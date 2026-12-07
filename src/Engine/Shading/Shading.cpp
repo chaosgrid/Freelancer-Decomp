@@ -36,8 +36,8 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             AggDesc14* materialDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (materialDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(materialDesc->interfaceName, m_Name) != 0)
+            if (materialDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(materialDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -52,8 +52,8 @@ namespace
             const Genresult result = material->InitializeFromDescriptor(materialDesc);
             if (result != GR_OK)
             {
-                if (materialDesc->innerOut != nullptr)
-                    *materialDesc->innerOut = nullptr;
+                if (materialDesc->InnerOut != nullptr)
+                    *materialDesc->InnerOut = nullptr;
                 material->ScalarDeletingDestructor(1);
                 *instance = nullptr;
                 return result;
@@ -73,8 +73,8 @@ namespace
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
             AggDesc14* batchedDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (batchedDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(batchedDesc->interfaceName, m_Name) != 0)
+            if (batchedDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(batchedDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -89,8 +89,8 @@ namespace
             const Genresult result = batched->InitializeFromDescriptor(batchedDesc);
             if (result != GR_OK)
             {
-                if (batchedDesc->innerOut != nullptr)
-                    *batchedDesc->innerOut = nullptr;
+                if (batchedDesc->InnerOut != nullptr)
+                    *batchedDesc->InnerOut = nullptr;
                 delete batched;
                 *instance = nullptr;
                 return result;
@@ -110,8 +110,8 @@ namespace
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
             AggDesc14* textureDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (textureDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(textureDesc->interfaceName, m_Name) != 0)
+            if (textureDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(textureDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -122,12 +122,12 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            texture->AttachOuter(textureDesc->outer, textureDesc->innerOut);
+            texture->AttachOuter(textureDesc->Outer, textureDesc->InnerOut);
             const Genresult result = texture->InitializeFromDescriptor(textureDesc);
             if (result != GR_OK)
             {
-                if (textureDesc->innerOut != nullptr)
-                    *textureDesc->innerOut = nullptr;
+                if (textureDesc->InnerOut != nullptr)
+                    *textureDesc->InnerOut = nullptr;
                 delete texture;
                 *instance = nullptr;
                 return result;
@@ -147,8 +147,8 @@ namespace
         {
             // LAB_06ec6d40.
             AggDesc14* animationDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (animationDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(animationDesc->interfaceName, m_Name) != 0)
+            if (animationDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(animationDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -159,7 +159,7 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            animation->AttachOuter(animationDesc->outer, animationDesc->innerOut);
+            animation->AttachOuter(animationDesc->Outer, animationDesc->InnerOut);
             *instance = static_cast<IMatAnimLibrary*>(animation);
             return GR_OK;
         }
@@ -175,8 +175,8 @@ namespace
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
             AggDesc14* batcherDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (batcherDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(batcherDesc->interfaceName, m_Name) != 0)
+            if (batcherDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(batcherDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -187,12 +187,12 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            batcher->AttachOuter(batcherDesc->outer, batcherDesc->innerOut);
+            batcher->AttachOuter(batcherDesc->Outer, batcherDesc->InnerOut);
             const Genresult result = batcher->InitializeFromDescriptor(batcherDesc);
             if (result != GR_OK)
             {
-                if (batcherDesc->innerOut != nullptr)
-                    *batcherDesc->innerOut = nullptr;
+                if (batcherDesc->InnerOut != nullptr)
+                    *batcherDesc->InnerOut = nullptr;
                 delete batcher;
                 *instance = nullptr;
                 return result;
@@ -213,8 +213,8 @@ namespace
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.
             AggDesc14* libraryDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (libraryDesc->size != sizeof(AggDesc14) ||
-                std::strcmp(libraryDesc->interfaceName, m_Name) != 0)
+            if (libraryDesc->Size != sizeof(AggDesc14) ||
+                std::strcmp(libraryDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -225,12 +225,12 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            library->AttachOuter(libraryDesc->outer, libraryDesc->innerOut);
+            library->AttachOuter(libraryDesc->Outer, libraryDesc->InnerOut);
             const Genresult result = library->InitializeFromDescriptor(libraryDesc);
             if (result != GR_OK)
             {
-                if (libraryDesc->innerOut != nullptr)
-                    *libraryDesc->innerOut = nullptr;
+                if (libraryDesc->InnerOut != nullptr)
+                    *libraryDesc->InnerOut = nullptr;
                 delete library;
                 *instance = nullptr;
                 return result;
@@ -250,7 +250,7 @@ namespace
         if (factory == nullptr)
             return;
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
         factory->Release();
     }
 
@@ -264,7 +264,7 @@ namespace
             return false;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
         factory->Release();
         return true;
     }

@@ -84,9 +84,9 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
         slot.SetSystemID(0);
         pub::Controller::SystemExitMessage payload;
         // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
-        payload.systemID = system.GetSystemInfo()->m_NicknameID;
-        payload.toSystemID = 0;
-        payload.playerID = sessionID;
+        payload.SystemID = system.GetSystemInfo()->NicknameID;
+        payload.ToSystemID = 0;
+        payload.PlayerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
@@ -95,7 +95,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
         return;
     system.SetLoaded(0);
     // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
-    unsigned int systemNickname = system.GetSystemInfo()->m_NicknameID;
+    unsigned int systemNickname = system.GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     system.Unload();                                           // FUN_06d072c0
 }
@@ -136,9 +136,9 @@ void Server_PhysicsUpdate(float dt) {
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it) {
         CSrvShip* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
-        event.systemID = exited->GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-        event.shipID = exited->GetID();
-        event.gateID = exited->GetDockedObjID();                       // +0x90, the dock object
+        event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
+        event.ShipID = exited->GetID();
+        event.GateID = exited->GetDockedObjID();                       // +0x90, the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();
@@ -168,12 +168,12 @@ BaseWatcher g_LookupCacheObject;           // DAT_06d8d8ec
 bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-    while (it != g_InTransitObjects.end() && it->obj != obj)
+    while (it != g_InTransitObjects.end() && it->Obj != obj)
         ++it;
     if (it == g_InTransitObjects.end())
         return false;
 
-    outParms = it->parms;
+    outParms = it->Parms;
     g_InTransitObjects.erase(it);
 
     // set(nullptr) is set_pointer(0): something is watched on this path.
@@ -189,7 +189,7 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-    while (it != g_InTransitObjects.end() && it->obj != obj)
+    while (it != g_InTransitObjects.end() && it->Obj != obj)
         ++it;
     if (it == g_InTransitObjects.end())
         return false;
@@ -204,12 +204,12 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
         g_LookupCacheObject.Set(nullptr);
 
     ObjectDestroyedMessage event;
-    event.killerID = 0;
-    event.systemID = 0;
-    event.ownerPlayer = 0;
-    event.kind = 0;
-    event.position = {0.0f, 0.0f, 0.0f};
-    event.objID = obj->GetID();
+    event.KillerID = 0;
+    event.SystemID = 0;
+    event.OwnerPlayer = 0;
+    event.Kind = 0;
+    event.Position = {0.0f, 0.0f, 0.0f};
+    event.ObjID = obj->GetID();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
 
     delete obj;
@@ -220,8 +220,8 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
 void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 {
     InTransitObject entry;
-    entry.parms = parms;
-    entry.obj = obj;
+    entry.Parms = parms;
+    entry.Obj = obj;
     g_InTransitObjects.push_back(entry);
 }
 
@@ -280,9 +280,9 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
             for (std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
                  it != g_InTransitObjects.end(); ++it)
             {
-                if (it->obj->GetID() == id)
+                if (it->Obj->GetID() == id)
                 {
-                    outObj = it->obj;
+                    outObj = it->Obj;
                     outSys = nullptr;
                 }
             }
@@ -422,8 +422,8 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             {
                 g_ReportedFreeTerminal = -1;
                 pub::Controller::FreeTerminalRequestMessage msg;
-                msg.dockTargetID = *outObjID;
-                msg.playerID = playerID;
+                msg.DockTargetID = *outObjID;
+                msg.PlayerID = playerID;
                 Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
                 int const reported = g_ReportedFreeTerminal;
                 *outKind = (reported == -1) ? 0 : reported;
@@ -447,7 +447,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     if (!startingRing.IsEmpty())
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].GetSystemID());
-        CSrvGameObject* const found = system->FindSolar(&startingRing.m_ID);
+        CSrvGameObject* const found = system->FindSolar(&startingRing.ID);
         CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
         *outObjID = solar->GetID();

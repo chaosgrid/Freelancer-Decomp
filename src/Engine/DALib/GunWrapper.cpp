@@ -36,11 +36,11 @@ namespace
     // to 1 and the hand-over clears.
     struct GunReleaseContext
     {
-        HMODULE module;             // +0x00
-        IGunConnection* connection; // +0x04
-        IGunHost* host;             // +0x08
-        IGunBrowser* browser;       // +0x0c
-        bool empty;                // +0x10
+        HMODULE Module;             // +0x00
+        IGunConnection* Connection; // +0x04
+        IGunHost* Host;             // +0x08
+        IGunBrowser* Browser;       // +0x0c
+        bool Empty;                // +0x10
     };
 
     // Worker handles have module lifetime and are joined by Shutdown.
@@ -51,31 +51,31 @@ namespace
     // when the module no longer exports DllGetClassObject; the block is emptied either way.
     void ReleaseGunContext(GunReleaseContext* context)
     {
-        if (GetProcAddress(context->module, "DllGetClassObject") != nullptr)
+        if (GetProcAddress(context->Module, "DllGetClassObject") != nullptr)
         {
-            if (context->host != nullptr)
+            if (context->Host != nullptr)
             {
-                context->host->Release();
-                context->host = nullptr;
+                context->Host->Release();
+                context->Host = nullptr;
             }
-            if (context->browser != nullptr)
+            if (context->Browser != nullptr)
             {
-                context->browser->Release();
-                context->browser = nullptr;
+                context->Browser->Release();
+                context->Browser = nullptr;
             }
-            if (context->connection != nullptr)
+            if (context->Connection != nullptr)
             {
-                context->connection->Disconnect();
-                context->connection->Release();
-                context->connection = nullptr;
+                context->Connection->Disconnect();
+                context->Connection->Release();
+                context->Connection = nullptr;
             }
-            FreeLibrary(context->module);
+            FreeLibrary(context->Module);
         }
-        context->module = nullptr;
-        context->connection = nullptr;
-        context->host = nullptr;
-        context->browser = nullptr;
-        context->empty = true;
+        context->Module = nullptr;
+        context->Connection = nullptr;
+        context->Host = nullptr;
+        context->Browser = nullptr;
+        context->Empty = true;
     }
 
     // Retail FUN_065c5a90 -- the worker thread. Releases only when COM initialised (S_OK or
@@ -86,7 +86,7 @@ namespace
         const HRESULT hr = CoInitialize(nullptr);
         if (hr == S_OK || hr == S_FALSE)
         {
-            if (context != nullptr && !context->empty)
+            if (context != nullptr && !context->Empty)
                 ReleaseGunContext(context);
             CoUninitialize();
         }
@@ -144,19 +144,19 @@ long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* message)
 CGunWrapper::~CGunWrapper()
 {
     GunReleaseContext* const context = new GunReleaseContext();
-    context->module = nullptr;
-    context->connection = nullptr;
-    context->host = nullptr;
-    context->browser = nullptr;
-    context->empty = true;
+    context->Module = nullptr;
+    context->Connection = nullptr;
+    context->Host = nullptr;
+    context->Browser = nullptr;
+    context->Empty = true;
     // The flag is set just above; retail tests it again (065c5953).
-    if (context->empty)
+    if (context->Empty)
     {
-        context->empty = false;
-        context->module = m_Module;
-        context->connection = m_Connection;
-        context->host = m_Host;
-        context->browser = m_Browser;
+        context->Empty = false;
+        context->Module = m_Module;
+        context->Connection = m_Connection;
+        context->Host = m_Host;
+        context->Browser = m_Browser;
     }
     m_Module = nullptr;
     m_Connection = nullptr;
@@ -167,7 +167,7 @@ CGunWrapper::~CGunWrapper()
     const HANDLE thread = CreateThread(nullptr, 0, &GunReleaseThread, context, CREATE_SUSPENDED, &threadID);
     if (thread == nullptr)
     {
-        if (!context->empty)
+        if (!context->Empty)
             ReleaseGunContext(context);
         delete context;
     }

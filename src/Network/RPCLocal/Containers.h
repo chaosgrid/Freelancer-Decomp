@@ -54,7 +54,7 @@
 //   rec+0x04 <- EquipDesc+0x14      Count
 //   rec+0x08 <- EquipDesc+0x10      Health (a float, x87)
 //   rec+0x0c <- EquipDesc+0x02      Id, 16 bits
-//   rec+0x0e <- EquipDesc+0x0c      m_Equipped, 8 bits
+//   rec+0x0e <- EquipDesc+0x0c      equipped, 8 bits
 //   rec+0x0f <- EquipDesc+0x18      bMission -- only the CHARACTERINFO sender fills it;
 //                                   the three above zero it and FUN_06d913f0 copies it
 //   rec+0x10 <- strlen(Hardpoint)+1 as a 16-bit count, 0 when the item is internal
@@ -87,8 +87,8 @@ class CRPCEquipListPacket;
 // byte. The fields stay `unsigned int` because every other user moves the pair as raw
 // dwords; the codecs bit-cast. TODO: retype +0x04 to float.
 struct RPCCollisionGroupDescMirror {
-    unsigned int id;                // +0x00  low byte == CollisionGroupDesc::Id
-    unsigned int healthBits;        // +0x04  float health fraction, bit pattern
+    unsigned int ID;                // +0x00  low byte == CollisionGroupDesc::Id
+    unsigned int HealthBits;        // +0x04  float health fraction, bit pattern
 };
 
 static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
@@ -96,18 +96,18 @@ static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
 
 // One node of a retail list whose value is a CollisionGroupDesc. operator new(0x10).
 struct RPCCollisionGroupNode {
-    RPCCollisionGroupNode* next;   // +0x00
-    RPCCollisionGroupNode* prev;   // +0x04
-    RPCCollisionGroupDescMirror value; // +0x08
+    RPCCollisionGroupNode* Next;   // +0x00
+    RPCCollisionGroupNode* Prev;   // +0x04
+    RPCCollisionGroupDescMirror Value; // +0x08
 };
 
 // The 0x0c-byte list header. For the two COLLISIONGROUPS types this struct IS the
 // payload, at packet+0x20, exactly as retail keeps it.
 // Retail size 0xc.
 struct RPCCollisionGroupList {
-    unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
-    RPCCollisionGroupNode* m_Head;   // +0x04  dummy node; next == prev == itself when empty
-    unsigned int m_Size;              // +0x08
+    unsigned char Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
+    RPCCollisionGroupNode* Head;   // +0x04  dummy node; next == prev == itself when empty
+    unsigned int Size;              // +0x08
 
     // The header-level primitive for the retail-image
     // collision lists that still exist (SETCOLLISIONGROUPS / REQCOLLISIONGROUPS payloads and
@@ -128,17 +128,17 @@ struct RPCCollisionGroupList {
 
 // One node of the equipment list. operator new(0x0c) -- the value is a POINTER.
 struct RPCEquipWireNode {
-    RPCEquipWireNode* next;        // +0x00
-    RPCEquipWireNode* prev;        // +0x04
-    RPCEquipWireRecord* value;     // +0x08
+    RPCEquipWireNode* Next;        // +0x00
+    RPCEquipWireNode* Prev;        // +0x04
+    RPCEquipWireRecord* Value;     // +0x08
 };
 
 // The header of the equipment list. Same 0x0c shape as the collision-group one.
 // Retail size 0xc.
 struct RPCEquipWireListHeader {
-    unsigned char allocator;        // +0x00
-    RPCEquipWireNode* head;        // +0x04
-    unsigned int size;              // +0x08
+    unsigned char Allocator;        // +0x00
+    RPCEquipWireNode* Head;        // +0x04
+    unsigned int Size;              // +0x08
 };
 
 // The 4-byte handle behind the equipment payload. FUN_06d8fa90 allocates it with
@@ -177,7 +177,7 @@ public:
     // tail and bumps size. The list takes ownership of record.
     void PushBack(RPCEquipWireRecord* record);
 
-    // FUN_06d91340 -- the handle's destructor. For every node: free record->hardpoint,
+    // FUN_06d91340 -- the handle's destructor. For every node: free record->Hardpoint,
     // then the record; then unlink and free every node, the dummy node and the header.
     // Retail leaves the handle's own pointer dangling afterwards; the port nulls it.
     void Destroy();
@@ -215,7 +215,7 @@ private:
 // AssignEquipHandle / ExtractEquipHandle (PacketClasses.h).
 
 // FUN_06d8c750 -- fills handle from a retail std::vector<EquipDesc>. all false keeps
-// only the items whose EquipDesc::m_Equipped is 0 (the cargo filter at 06d8c770).
+// only the items whose EquipDesc::Equipped is 0 (the cargo filter at 06d8c770).
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all);
@@ -244,7 +244,7 @@ void RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
 // Collision groups
 // ===========================================================================
 
-// The payload's own list header, i.e. retail FUN_06d8f7d0 (packet+0x20): the m_Wire member
+// The payload's own list header, i.e. retail FUN_06d8f7d0 (packet+0x20): the wire member
 // of CRPCCollisionGroupPacket (PacketClasses.h). Exported in this free form; packet
 // must be SETCOLLISIONGROUPS or REQCOLLISIONGROUPS.
 __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(const CDAPacket* packet);
@@ -254,25 +254,25 @@ __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(cons
 // PacketClasses.h, retail 0x06d9e8b0 / 0x06da10b0).
 
 // FUN_06d8f710 -- list assignment into the payload: CRPCCollisionGroupPacket::AssignGroups
-// (RPCCollisionGroupList::AssignRange on the packet's m_Wire).
+// (RPCCollisionGroupList::AssignRange on the packet's wire).
 
 // Walks a retail-layout node chain front to back, for RPCCollisionGroupList::AssignRange
 // when the SOURCE is itself a retail-layout list (the create-object record copy in
 // Containers.cpp).
 struct RPCCollisionGroupNodeIterator {
-    const RPCCollisionGroupNode* node;
+    const RPCCollisionGroupNode* Node;
 
     explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* inNode)
-        : node(inNode) {}
+        : Node(inNode) {}
     const RPCCollisionGroupDescMirror& operator*() const {
-        return node->value;
+        return Node->Value;
     }
     RPCCollisionGroupNodeIterator& operator++() {
-        node = node->next;
+        Node = Node->Next;
         return *this;
     }
     bool operator!=(const RPCCollisionGroupNodeIterator& other) const {
-        return node != other.node;
+        return Node != other.Node;
     }
 };
 
@@ -285,7 +285,7 @@ struct RPCCollisionGroupNodeIterator {
 // push_back plus a walk is the whole API -- retail has no assign for this one.
 // ===========================================================================
 
-// The header is CServerCreateLootPacket::m_Wire.items; the list operations are
+// The header is CServerCreateLootPacket::Wire.Items; the list operations are
 // members of that class (PacketClasses.h). Exported in this free form; packet must be
 // a CREATELOOT packet.
 __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* packet);
@@ -311,7 +311,7 @@ __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* 
 // destructors free the lists.
 
 // FUN_06d8cad0 / the tail of FUN_06d92760: operator new(8) for the value, operator
-// new(0xc) for the node, link at the tail, ++m_Size.
+// new(0xc) for the node, link at the tail, ++size.
 void RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
 
 // ===========================================================================
@@ -391,7 +391,7 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // EH map, FuncInfo_06db70a4 (handler 06db288a, pushed by both constructors), names the
 // sub-objects that have destructors, in construction order:
 //   state 0  CDAPacket base            -> Unwind@06db2860  FUN_06da1370
-//   state 1  +0x30 (Wire+0x10..+0x27)  -> Unwind@06db2868  FUN_06d95b60, frees +0x44 (m_IDs)
+//   state 1  +0x30 (Wire+0x10..+0x27)  -> Unwind@06db2868  FUN_06d95b60, frees +0x44 (ids)
 //   state 2  +0x70 (Wire+0x50)         -> Unwind@06db2873  FUN_06d91340, the handle
 //   state 3  +0x74 (Wire+0x54)         -> Unwind@06db287e  std::list<CollisionGroupDesc>::~list
 // and the DamageList at +0x80 is the last member built (06d9ccf3 / 06d9e6c8).
@@ -417,41 +417,41 @@ struct RPCCreateObjectHead {
     RPCCreateObjectHead(const RPCCreateObjectHead&) = delete;
     RPCCreateObjectHead& operator=(const RPCCreateObjectHead&) = delete;
 
-    unsigned int objID;                // +0x00 <- src+0x04
-    unsigned int archetypeNickname;                // +0x04 <- src+0x08
-    unsigned int dockingBaseID;                // +0x08 <- src+0x0c
-    int vibeGroupID;                        // +0x0c <- src+0x10
-    unsigned int costumeHead;                // +0x10 <- src+0x14
-    unsigned int costumeBody;                // +0x14 <- src+0x18
-    unsigned int costumeLeftHand;                // +0x18 <- src+0x1c
-    unsigned int costumeRightHand;                // +0x1c <- src+0x20
-    int idCount;                            // +0x20 <- src+0x44
-    unsigned int* ids;                      // +0x24    operator new(m_IDCount << 2)
-    unsigned int voiceID;                // +0x28 <- src+0x48
-    float posX;                       // +0x2c <- src+0x4c
-    float posY;                       // +0x30 <- src+0x50
-    float posZ;                       // +0x34 <- src+0x54
+    unsigned int ObjID;                // +0x00 <- src+0x04
+    unsigned int ArchetypeNickname;                // +0x04 <- src+0x08
+    unsigned int DockingBaseID;                // +0x08 <- src+0x0c
+    int VibeGroupID;                        // +0x0c <- src+0x10
+    unsigned int CostumeHead;                // +0x10 <- src+0x14
+    unsigned int CostumeBody;                // +0x14 <- src+0x18
+    unsigned int CostumeLeftHand;                // +0x18 <- src+0x1c
+    unsigned int CostumeRightHand;                // +0x1c <- src+0x20
+    int IDCount;                            // +0x20 <- src+0x44
+    unsigned int* IDs;                      // +0x24    operator new(idCount << 2)
+    unsigned int VoiceID;                // +0x28 <- src+0x48
+    float PosX;                       // +0x2c <- src+0x4c
+    float PosY;                       // +0x30 <- src+0x50
+    float PosZ;                       // +0x34 <- src+0x54
     // CEqObjCreateInfo::Orientation (src+0x58..+0x64), a unit float quaternion. It
     // ships as four quantized bytes in the order x,y,z,w, scaled by 127.0 and
     // sign-extended back through 1/127.
-    float orientW;                       // +0x38 <- src+0x58  quaternion w
-    float orientX;                       // +0x3c <- src+0x5c  quaternion x
-    float orientY;                       // +0x40 <- src+0x60  quaternion y
-    float orientZ;                       // +0x44 <- src+0x64  quaternion z
+    float OrientW;                       // +0x38 <- src+0x58  quaternion w
+    float OrientX;                       // +0x3c <- src+0x5c  quaternion x
+    float OrientY;                       // +0x40 <- src+0x60  quaternion y
+    float OrientZ;                       // +0x44 <- src+0x64  quaternion z
     // +0x48: an INTEGER hit-point count, not a float (FILD out, ftol back in). It ships
-    // as one byte of percentage against Archetype::GetArchMaxHitPts(m_ArchetypeNickname).
-    unsigned int hitPts;                // +0x48 <- src+0x68  current hit points
-    unsigned int loadoutID;                // +0x4c <- src+0x6c
-    RPCEquipWireHandle equipment;          // +0x50    packet+0x70, FUN_06d91580's this
+    // as one byte of percentage against Archetype::GetArchMaxHitPts(archetypeNickname).
+    unsigned int HitPts;                // +0x48 <- src+0x68  current hit points
+    unsigned int LoadoutID;                // +0x4c <- src+0x6c
+    RPCEquipWireHandle Equipment;          // +0x50    packet+0x70, FUN_06d91580's this
 };
 
 struct RPCCreateObjectWire : RPCCreateObjectHead {
     // packet+0x74. Retail constructs and destroys this one through the Common.dll import
     // (.rdata:06db30b4) rather than inline.
-    std::list<CollisionGroupDesc> collisionGroups;
+    std::list<CollisionGroupDesc> CollisionGroups;
     // packet+0x80, ONE Common.dll DamageList (CEqObjCreateInfo::Damage on the source side),
     // constructed through .rdata:06db310c, `??0DamageList@@QAE@XZ`.
-    DamageList damage;
+    DamageList Damage;
 };
 
 // std::list::operator= in retail's three phases: the body of FUN_06d8f710, and inlined at
@@ -465,26 +465,26 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
 template<typename IteratorType>
 void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
     static_assert(sizeof(*first) == 8, "a CollisionGroupDesc value is 8 bytes");
-    RPCCollisionGroupNode* dummy = m_Head;
+    RPCCollisionGroupNode* dummy = Head;
 
     // Phase 1: overwrite the values of the nodes already there, stopping at whichever of
     // the two lists runs out first.
-    RPCCollisionGroupNode* node = dummy->next;
+    RPCCollisionGroupNode* node = dummy->Next;
     while (node != dummy && first != last) {
         const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        node->value.id = value[0];
-        node->value.healthBits = value[1];
-        node = node->next;
+        node->Value.ID = value[0];
+        node->Value.HealthBits = value[1];
+        node = node->Next;
         ++first;
     }
 
-    // Phase 2: erase the surplus, decrementing m_Size per node.
+    // Phase 2: erase the surplus, decrementing size per node.
     while (node != dummy) {
-        RPCCollisionGroupNode* next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        RPCCollisionGroupNode* next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         ::operator delete(node);
-        --m_Size;
+        --Size;
         node = next;
     }
 
@@ -493,18 +493,18 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
         RPCCollisionGroupNode* newNode =
             static_cast<RPCCollisionGroupNode*>(::operator new(sizeof(RPCCollisionGroupNode),
                                                                 std::nothrow));
-        RPCCollisionGroupNode* tail = dummy->prev;
-        newNode->next = dummy;
+        RPCCollisionGroupNode* tail = dummy->Prev;
+        newNode->Next = dummy;
         if (tail == nullptr) {
             tail = newNode;
         }
-        newNode->prev = tail;
-        dummy->prev = newNode;
-        newNode->prev->next = newNode;
+        newNode->Prev = tail;
+        dummy->Prev = newNode;
+        newNode->Prev->Next = newNode;
         const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        newNode->value.id = value[0];
-        newNode->value.healthBits = value[1];
-        ++m_Size;
+        newNode->Value.ID = value[0];
+        newNode->Value.HealthBits = value[1];
+        ++Size;
         ++first;
     }
 }
@@ -544,15 +544,15 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
 // false) and SetAttitudeTowardsPlayer(*(&pkt+0x2c), pkt+0xb4).
 // ---------------------------------------------------------------------------
 struct PayloadServerCreateSolar {
-    RPCCreateObjectWire header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
-    unsigned char destructible;       // +0x7c <- src+0xad
-    unsigned char markedBy;       // +0x7d <- src+0xa8
-    unsigned int nameASize;         // +0x80
-    void* nameABuffer;              // +0x84
-    unsigned int nameBSize;         // +0x88
-    void* nameBBuffer;              // +0x8c
-    unsigned int affiliation;       // +0x90    Reputation::Vibe::GetAffiliation out
-    float attitude;                 // +0x94    Reputation::Vibe::AttitudeTowards out
+    RPCCreateObjectWire Header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
+    unsigned char Destructible;       // +0x7c <- src+0xad
+    unsigned char MarkedBy;       // +0x7d <- src+0xa8
+    unsigned int NameASize;         // +0x80
+    void* NameABuffer;              // +0x84
+    unsigned int NameBSize;         // +0x88
+    void* NameBBuffer;              // +0x8c
+    unsigned int Affiliation;       // +0x90    Reputation::Vibe::GetAffiliation out
+    float Attitude;                 // +0x94    Reputation::Vibe::AttitudeTowards out
 };
 // Retail's payload is 0x98 (operator new(0xb8)); the port's is sizeof(RPCCreateObjectWire)
 // + 0x1c.
@@ -579,33 +579,33 @@ struct PayloadServerCreateSolar {
 //   pkt+0xc4 <- WORD  src+0xd8
 // ---------------------------------------------------------------------------
 struct PayloadServerCreateShip {
-    RPCCreateObjectWire header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
-    unsigned char usingTradelane;       // +0x7c <- src+0xdc
-    unsigned int velXBits;        // +0x80 <- src+0xb8
-    float velY;               // +0x84 <- src+0xbc
-    float velZ;               // +0x88 <- src+0xc0
-    unsigned int angVelXBits;        // +0x8c <- src+0xc4
-    float angVelY;               // +0x90 <- src+0xc8
-    float angVelZ;               // +0x94 <- src+0xcc
+    RPCCreateObjectWire Header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
+    unsigned char UsingTradelane;       // +0x7c <- src+0xdc
+    unsigned int VelXBits;        // +0x80 <- src+0xb8
+    float VelY;               // +0x84 <- src+0xbc
+    float VelZ;               // +0x88 <- src+0xc0
+    unsigned int AngVelXBits;        // +0x8c <- src+0xc4
+    float AngVelY;               // +0x90 <- src+0xc8
+    float AngVelZ;               // +0x94 <- src+0xcc
     // A FLOAT: the encoder quantizes it with the 127.0 scale and the decoder sign-extends
     // the byte back through 1/127. Sender and receiver only ever move it as a dword.
-    float throttle;               // +0x98 <- src+0xd0, [-1,+1], one quantized byte
+    float Throttle;               // +0x98 <- src+0xd0, [-1,+1], one quantized byte
     // +0x9c is the wire's own discriminator as well as a value: the encoder sets flag
     // bit 0x04 from `ownerPlayer != 0` and only then ships its LOW BYTE plus groupID --
     // and the display name instead of the two FmtStrs.
-    unsigned int ownerPlayer;        // +0x9c <- src+0xac
-    unsigned short groupNameID;      // +0xa0 <- LOW WORD of src+0xb0
-    unsigned char reputationRank;       // +0xa2 <- LOW BYTE of src+0xb4
-    unsigned short groupID;      // +0xa4 <- LOW WORD of src+0xd8
-    unsigned int nameASize;         // +0xa8
-    void* nameABuffer;              // +0xac
-    unsigned int nameBSize;         // +0xb0
-    void* nameBBuffer;              // +0xb4
-    unsigned int displayNameLength; // +0xb8    wcslen, written but never read back
-    wchar_t* displayName;           // +0xbc    operator new((len*2)+2) + wcscpy
-    unsigned int affiliation;       // +0xc0
-    float attitude;                 // +0xc4
-    unsigned char markedBy;       // +0xc8 <- src+0xa8
+    unsigned int OwnerPlayer;        // +0x9c <- src+0xac
+    unsigned short GroupNameID;      // +0xa0 <- LOW WORD of src+0xb0
+    unsigned char ReputationRank;       // +0xa2 <- LOW BYTE of src+0xb4
+    unsigned short GroupID;      // +0xa4 <- LOW WORD of src+0xd8
+    unsigned int NameASize;         // +0xa8
+    void* NameABuffer;              // +0xac
+    unsigned int NameBSize;         // +0xb0
+    void* NameBBuffer;              // +0xb4
+    unsigned int DisplayNameLength; // +0xb8    wcslen, written but never read back
+    wchar_t* DisplayName;           // +0xbc    operator new((len*2)+2) + wcscpy
+    unsigned int Affiliation;       // +0xc0
+    float Attitude;                 // +0xc4
+    unsigned char MarkedBy;       // +0xc8 <- src+0xa8
 };
 // Retail's payload is 0xcc (operator new(0xec)); the port's is sizeof(RPCCreateObjectWire)
 // + 0x50, the tail offsets being asserted relative to sizeof(RPCCreateObjectWire) in WireCreateObject.cpp.
@@ -647,12 +647,12 @@ struct PayloadServerCreateShip {
 
 // The id block as it travels: operator new(0x18), the five fields and the array.
 struct RPCCostumeWire {
-    unsigned int m_Head;        // +0x00
-    unsigned int m_Body;        // +0x04
-    unsigned int m_LeftHand;        // +0x08
-    unsigned int m_RightHand;        // +0x0c
-    int m_Count;                      // +0x10
-    unsigned int* m_IDs;              // +0x14  operator new(m_Count << 2)
+    unsigned int Head;        // +0x00
+    unsigned int Body;        // +0x04
+    unsigned int LeftHand;        // +0x08
+    unsigned int RightHand;        // +0x0c
+    int Count;                      // +0x10
+    unsigned int* IDs;              // +0x14  operator new(count << 2)
 
     // FUN_06d95b60. Defined in Containers.cpp.
     void Destroy();
@@ -662,46 +662,46 @@ struct RPCCostumeWire {
 // names the CALLER-side offset each one comes from; the receiver (06d84630) re-inverts
 // every pair.
 struct RPCCharacterInfoWireRecord {
-    CharacterID characterID;              // +0x000 CHARACTER_ID::operator=
-    unsigned char isRestart;      // +0x200 <- src+0x200; the receiver re-normalises it
+    CharacterID CharID;              // +0x000 CHARACTER_ID::operator=
+    unsigned char IsRestart;      // +0x200 <- src+0x200; the receiver re-normalises it
                                     //          to 0/1
-    unsigned char isAutoSave;      // +0x201 <- src+0x201, same re-normalisation
+    unsigned char IsAutoSave;      // +0x201 <- src+0x201, same re-normalisation
     // +0x204 / +0x214: retail MSVCP60 basic_string<unsigned short> (decorated
     // `?$basic_string@GU?$char_traits@G@std@@...`), 0x10 bytes each -- VC6's wide string.
     // The codec writes the length as a CHARACTER count then length*2 bytes; the decoder
     // pads with a 16-bit fill (FUN_06d94420) and a 16-bit terminator.
-    std::wstring characterName;             // +0x204
-    std::wstring description;             // +0x214
-    unsigned int descripStrID;       // +0x224 <- src+0x224
-    unsigned int timestampLow;       // +0x228 <- src+0x228
-    unsigned int timestampHigh;       // +0x22c <- src+0x22c
-    unsigned int shipArchetype;       // +0x230 <- src+0x230
-    unsigned int money;       // +0x234 <- src+0x234
-    unsigned int systemID;       // +0x238 <- src+0x260
-    unsigned int baseID;       // +0x23c <- src+0x264
-    unsigned int locationID;       // +0x240 <- src+0x268
-    unsigned int voiceID;       // +0x244 <- src+0x26c
-    unsigned int rank;       // +0x248 <- src+0x270
+    std::wstring CharacterName;             // +0x204
+    std::wstring Description;             // +0x214
+    unsigned int DescripStrID;       // +0x224 <- src+0x224
+    unsigned int TimestampLow;       // +0x228 <- src+0x228
+    unsigned int TimestampHigh;       // +0x22c <- src+0x22c
+    unsigned int ShipArchetype;       // +0x230 <- src+0x230
+    unsigned int Money;       // +0x234 <- src+0x234
+    unsigned int SystemID;       // +0x238 <- src+0x260
+    unsigned int BaseID;       // +0x23c <- src+0x264
+    unsigned int LocationID;       // +0x240 <- src+0x268
+    unsigned int VoiceID;       // +0x244 <- src+0x26c
+    unsigned int Rank;       // +0x248 <- src+0x270
     // +0x24c: a DEAD field that nevertheless TRAVELS. Both record constructors zero it,
     // the sender never fills it, the receiver never reads it, but the codec pair and the
     // packet-bound copy carry it like any other dword. Same class as
-    // PayloadServerSendComm::receiverIsOwnShip.
+    // PayloadServerSendComm::ReceiverIsOwnShip.
     unsigned int Field_0x24c;       // +0x24c
     // +0x250: the encoder reads it as a float (x87) but the decoder and sender move it as
     // a raw dword, so the port keeps the bit pattern.
-    unsigned int hullStatusBits;       // +0x250 <- src+0x244
-    unsigned int numKills;       // +0x254 <- src+0x238
-    unsigned int numMissionFailures;       // +0x258 <- src+0x240
-    unsigned int numMissionSuccesses;       // +0x25c <- src+0x23c
+    unsigned int HullStatusBits;       // +0x250 <- src+0x244
+    unsigned int NumKills;       // +0x254 <- src+0x238
+    unsigned int NumMissionFailures;       // +0x258 <- src+0x240
+    unsigned int NumMissionSuccesses;       // +0x25c <- src+0x23c
     // +0x260: the EQUIPMENT ELEMENT COUNT, and it does travel. The first copy hop only
     // zeroes it; the packet-bound hop FUN_06d955c0 fills it with the low byte of the
     // equipment list's size (0 when the handle is still null). The decoder uses it as the
     // loop bound.
-    unsigned char equipmentCount;      // +0x260
-    RPCEquipWireHandle equipment;  // +0x264 built from the caller's EquipDescList
-    RPCCollisionGroupList collisionGroups; // +0x268 <- the caller's list at src+0x254
-    RPCCostumeWire* comCostume;   // +0x274 <- the inline block at src+0x274
-    RPCCostumeWire* baseCostume;   // +0x278 <- the inline block at src+0x2a8
+    unsigned char EquipmentCount;      // +0x260
+    RPCEquipWireHandle Equipment;  // +0x264 built from the caller's EquipDescList
+    RPCCollisionGroupList CollisionGroups; // +0x268 <- the caller's list at src+0x254
+    RPCCostumeWire* ComCostume;   // +0x274 <- the inline block at src+0x274
+    RPCCostumeWire* BaseCostume;   // +0x278 <- the inline block at src+0x2a8
 };
 
 // The caller's record, 0x2dc in retail, and the 0x18 argument IClient slot 13 takes:
@@ -717,15 +717,15 @@ struct RPCCharacterInfoWireRecord {
 // The wire list header, at packet+0x24. Same retail 0x0c shape as everywhere else, with
 // a pointer value.
 struct RPCCharacterInfoWireNode {
-    RPCCharacterInfoWireNode* next;        // +0x00
-    RPCCharacterInfoWireNode* prev;        // +0x04
-    RPCCharacterInfoWireRecord* value;     // +0x08
+    RPCCharacterInfoWireNode* Next;        // +0x00
+    RPCCharacterInfoWireNode* Prev;        // +0x04
+    RPCCharacterInfoWireRecord* Value;     // +0x08
 };
 // Retail size 0xc.
 struct RPCCharacterInfoWireList {
-    unsigned char m_Allocator;                // +0x00
-    RPCCharacterInfoWireNode* m_Head;        // +0x04
-    unsigned int m_Size;                      // +0x08
+    unsigned char Allocator;                // +0x00
+    RPCCharacterInfoWireNode* Head;        // +0x04
+    unsigned int Size;                      // +0x08
 
     // FUN_06d955c0 -- the sender's transfer of its temporary list into the packet. Retail
     // builds the deep copy twice (once into a stack list, then again into the packet, each
@@ -747,8 +747,8 @@ struct RPCCharacterInfoWireList {
 
 // Retail size 0x10.
 struct PayloadServerCharacterInfo {
-    unsigned int saveFailureCount;                // +0x00 <- argument struct +0x14
-    RPCCharacterInfoWireList records;      // +0x04 .. +0x0f
+    unsigned int SaveFailureCount;                // +0x00 <- argument struct +0x14
+    RPCCharacterInfoWireList Records;      // +0x04 .. +0x0f
 };
 
 // The receiver's inline teardown of ONE copied record, right after it is converted

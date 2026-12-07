@@ -23,9 +23,9 @@
 // Evaluate / EvaluateColor to map their own parameter range onto the curve's X range.
 struct GraphRange
 {
-    unsigned char m_Clamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
-    float m_Min;            // +0x04
-    float m_Max;            // +0x08
+    unsigned char Clamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
+    float Min;            // +0x04
+    float Max;            // +0x08
 
     // FUN_00419460 -- __thiscall on an GraphRange: clamp T into [Min, Max - 0.001] or wrap it
     // into [0, Max - Min).
@@ -42,8 +42,8 @@ struct GraphPoint
     float x;
     union
     {
-        float value;
-        unsigned bits;
+        float Value;
+        unsigned Bits;
     };
 };
 
@@ -51,9 +51,9 @@ struct GraphPoint
 // +0x14..+0x1C).
 struct GraphDesc
 {
-    int elemType;
-    unsigned count;
-    GraphPoint* data;
+    int ElemType;
+    unsigned Count;
+    GraphPoint* Data;
 };
 
 // FUN_004197e0 "type" values.
@@ -116,7 +116,7 @@ private:
     int m_ElemType;         // +0x14
     unsigned m_Count;       // +0x18
     GraphPoint* m_Data;    // +0x1C malloc/realloc'd, Count keys
-    GraphRange m_Range;    // +0x20 m_Clamp is always 0 here (wrap); Min/Max = key X extent
+    GraphRange m_Range;    // +0x20 clamp is always 0 here (wrap); Min/Max = key X extent
     int m_RefCount;         // +0x2C
 };
 

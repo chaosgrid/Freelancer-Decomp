@@ -54,8 +54,8 @@ class Csys;
 // lights (FUN_00452fa0) and the room's own lights (FUN_004496b0, RoomControl+0xe4) are these.
 struct GFLightWrapper
 {
-    CEngineLight* light;     // +0x00
-    unsigned char group;     // +0x04
+    CEngineLight* Light;     // +0x00
+    unsigned char Group;     // +0x04
 };
 
 // FUN_00556fd0(Frame, Source, Direction, Group): operator new(8) zeroed, then the engine light

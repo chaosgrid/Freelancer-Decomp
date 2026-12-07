@@ -178,7 +178,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     EngineJointBlock const* const rel = InstanceRelative(instance);
     if (rel != nullptr)
     {
-        if (fabs((double)rel->minimum - rel->maximum) >= 6.2831854820251465)
+        if (fabs((double)rel->Minimum - rel->Maximum) >= 6.2831854820251465)
             m_Limited = 0;
     }
     if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current) != 0)
@@ -187,8 +187,8 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     // No null guards on the owner chain.
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: ID(0x%X) Failed to get_joint_state() for gun.  Get Scott. ARCH(%s) FILE(%s)",
-          g_CEGunSource, 0x336, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->m_Nickname.GetString(),
-          m_Owner->m_Arch->m_DAArchetype.m_Value);
+          g_CEGunSource, 0x336, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetString(),
+          m_Owner->m_Arch->DAArchetype.Value);
 }
 
 // FUN_06299130. Values kept on the x87 stack (Delta, the unrounded Step) are doubles here.
@@ -206,7 +206,7 @@ void CEGun::CJointChannel::Tick(float dt)
     float next = m_Current;
     // The step is compared unrounded but added as a float.
     float const rate =
-        (m_Owner != nullptr) ? m_Owner->GunArch()->m_TurnRate : 0.0f;
+        (m_Owner != nullptr) ? m_Owner->GunArch()->TurnRate : 0.0f;
     double const step = (double)(rate) * (double)(dt);
     float const stepF = (float)(step);
     // A step past the remaining delta lands exactly on Desired; NaN steps backwards.
@@ -313,7 +313,7 @@ bool CEGun::Activate(bool on)
 bool CEGun::IsGuided() const
 {
     // FUN_06296ce0; no null or class test.
-    return MunitionArch()->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
+    return MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
 }
 
 FireResult CEGun::Fire(Vector const& target)
@@ -376,16 +376,16 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     // FUN_06297870. lockTarget / LockSubId keep the caller's default unless the lock block at
     // the end writes them. No null or class tests on Projectile, Owner or Arch.
     Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
-    if (munition->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (munition->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         // Unguided: muzzle velocity plus the owner's, oriented along the total.
         Vector const ownerVel = m_Owner->GetVelocity();
         Vector dirVel;
-        ComputeProjectilePosAndVelocityOneBarrel(out.pos, dirVel, barrel, target);
-        out.velocity.x = dirVel.x + ownerVel.x;
-        out.velocity.y = dirVel.y + ownerVel.y;
-        out.velocity.z = dirVel.z + ownerVel.z;
-        out.orient = LookMatrix(out.velocity);
+        ComputeProjectilePosAndVelocityOneBarrel(out.Pos, dirVel, barrel, target);
+        out.Velocity.x = dirVel.x + ownerVel.x;
+        out.Velocity.y = dirVel.y + ownerVel.y;
+        out.Velocity.z = dirVel.z + ownerVel.z;
+        out.Orient = LookMatrix(out.Velocity);
     }
     else
     {
@@ -393,10 +393,10 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     }
 
     // Dispersion. Intermediates stay on the x87 stack where noted; each float cast is a store.
-    float const spread = GunArch()->m_DispersionAngle;
+    float const spread = GunArch()->DispersionAngle;
     if (spread > 0.0f)
     {
-        Vector& vel = out.velocity;
+        Vector& vel = out.Velocity;
         Vector const randObject = RandomVector(1.0f);
         Vector perp;
         perp.x = (float)((double)(vel.z) * randObject.y - (double)(randObject.z) * vel.y);
@@ -425,22 +425,22 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         vel.x = (float)(keep * vel.x);
         vel.y = (float)(keep * vel.y);
         vel.z = (float)(keep * vel.z);
-        out.orient = LookMatrix(vel);
+        out.Orient = LookMatrix(vel);
     }
 
     // A lock seeker that has finished locking (NaN does not) hands over its target.
-    if (munition->m_Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
+    if (munition->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return;
 
-    double const remaining = (double)(munition->m_TimeToLock) - m_LockElapsed;
+    double const remaining = (double)(munition->TimeToLock) - m_LockElapsed;
     if (!(remaining <= 0.0))
         return;
 
     CSimple* const locked = DecodeLockWatchable(m_LockWatcher.Target());
     if (locked != nullptr)
     {
-        out.lockTarget = locked;
-        out.lockSubID = m_LockSubID;
+        out.LockTarget = locked;
+        out.LockSubID = m_LockSubID;
     }
 }
 
@@ -524,7 +524,7 @@ bool CEGun::Update(float dt, unsigned flags)
 
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
         return true;
-    if (!(MunitionArch()->m_TimeToLock > 0.0f))
+    if (!(MunitionArch()->TimeToLock > 0.0f))
         return true;
 
     bool increment = false;
@@ -562,14 +562,14 @@ bool CEGun::Update(float dt, unsigned flags)
 void CEGun::BindTurretJoints(long root)
 {
     const InstanceIndex rootInst = root;
-    if (InstanceRelative(root)->type == JOINT_TYPE_REV)
+    if (InstanceRelative(root)->Type == JOINT_TYPE_REV)
         m_Yaw.Bind(this, root);
 
     long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
     while (child != INVALID_ENGINE_INSTANCE)
     {
         EngineJointBlock const* const childRel = InstanceRelative(child);
-        if (childRel != nullptr && childRel->type == JOINT_TYPE_REV)
+        if (childRel != nullptr && childRel->Type == JOINT_TYPE_REV)
             m_Pitch.Bind(this, child);
         child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
     }
@@ -608,7 +608,7 @@ void CEGun::ComputeTurretFrame()
     Vector localYaw;
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
-        localYaw = InstanceRelative(root)->axis;
+        localYaw = InstanceRelative(root)->Axis;
     }
     else
     {
@@ -617,7 +617,7 @@ void CEGun::ComputeTurretFrame()
         up.x = 0.0f;
         up.y = 1.0f;
         up.z = 0.0f;
-        Acquire3DMathEngine()->TransformMatrix(localYaw, rel->orient, up);
+        Acquire3DMathEngine()->TransformMatrix(localYaw, rel->Orient, up);
     }
     Vector yawAxisWS;
     Acquire3DMathEngine()->TransformMatrix(yawAxisWS, connOri, localYaw);
@@ -630,7 +630,7 @@ void CEGun::ComputeTurretFrame()
         const InstanceIndex parent = DALib::g_Engine->GetInstanceParent((long)m_Pitch.GetEngineIndex());
         Matrix const parentOri = *DALib::g_Engine->GetInstanceOrientation(parent);
         EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
-        Acquire3DMathEngine()->TransformMatrix(pitchAxisWS, parentOri, rel->axis);
+        Acquire3DMathEngine()->TransformMatrix(pitchAxisWS, parentOri, rel->Axis);
     }
     else
     {
@@ -707,7 +707,7 @@ Vector CEGun::GetTurretOrigin() const
         Vector const pitchPos = *DALib::g_Engine->GetInstancePosition(pitchInst);
         EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
         Vector offset;
-        Acquire3DMathEngine()->TransformMatrix(offset, pitchOri, rel->childPos);
+        Acquire3DMathEngine()->TransformMatrix(offset, pitchOri, rel->ChildPos);
         Vector origin;
         origin.x = pitchPos.x - offset.x;
         origin.y = pitchPos.y - offset.y;
@@ -737,8 +737,8 @@ float CEGun::GetMunitionRange() const
     if (IsDestroyed())
         return 0.0f;
     Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
-    if (proj->m_Seeker == Archetype::CMunitionArchetype::SEEKER_LOCK && proj->m_SeekerRange > 0.0f && proj->m_SeekerFovCos < 1.0f)
-        return proj->m_SeekerRange;
+    if (proj->Seeker == Archetype::CMunitionArchetype::SEEKER_LOCK && proj->SeekerRange > 0.0f && proj->SeekerFovCos < 1.0f)
+        return proj->SeekerRange;
     return GunArch()->GetMunitionRange();
 }
 
@@ -746,9 +746,9 @@ float CEGun::GetSecondsTillLock() const
 {
     // FUN_06298ee0: clamped at 0 (NaN passes through). No null or class tests.
     Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
-    if (proj->m_Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
+    if (proj->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
-    double const remaining = (double)(proj->m_TimeToLock) - m_LockElapsed;
+    double const remaining = (double)(proj->TimeToLock) - m_LockElapsed;
     if (0.0 > remaining)
         return 0.0f;
     return (float)(remaining);
@@ -813,8 +813,8 @@ namespace
         if (engineIndex != INVALID_ENGINE_INSTANCE)
         {
             EngineJointBlock const* const rel = InstanceRelative(engineIndex);
-            lo = (float)((double)negAngle + rel->minimum);
-            hi = (double)angle + rel->maximum;
+            lo = (float)((double)negAngle + rel->Minimum);
+            hi = (double)angle + rel->Maximum;
         }
         double const twoPi = (double)(GUN_TWO_PI);
         double loX = (double)(lo);
@@ -931,7 +931,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 
     // The shooter is barrel 0's object (looked up unconditionally), else the owner.
     CObject* shooter = (CObject*)(DALib::g_Engine->GetInstanceUserData(
-        (long)(GetBarrels()[0].engineIndex)));
+        (long)(GetBarrels()[0].EngineIndex)));
     if (shooter == nullptr)
         shooter = m_Owner;
     Vector relPos;
@@ -945,8 +945,8 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     relVel.z = tgtVel.z - shootVel.z;
 
     // A guided munition leads as if instantaneous. No class or null test.
-    float speed = GunArch()->m_MuzzleVelocity;
-    if (MunitionArch()->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
+    float speed = GunArch()->MuzzleVelocity;
+    if (MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
         speed = SEEKER_LEAD_SPEED;
 
     float time = 0.0f;

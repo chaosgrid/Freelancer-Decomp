@@ -201,7 +201,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 int const count = GetPlayerWaypointCountRetail();
                 for (int i = 0; i < count; ++i)
                 {
-                    if (GetPlayerWaypointRetail(i)->autoID == m_ID)   // no null test
+                    if (GetPlayerWaypointRetail(i)->AutoID == m_ID)   // no null test
                     {
                         found = true;
                         break;
@@ -277,7 +277,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                     // The entry now at Index becomes the waypoint.
                     PlayerWaypointRecord* const next = GetPlayerWaypointRetail(m_Index);
                     if (next != nullptr)
-                        SetWaypoint(&next->pos, true, m_Index, next->autoID);
+                        SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
                 }
             }
         }
@@ -292,7 +292,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             PlayerWaypointRecord* const record = GetPlayerWaypointRetail(i);
             if (record == nullptr)
                 continue;
-            if (!(Distance(player->GetPosition(), record->pos) < USER_PICK_DISTANCE))
+            if (!(Distance(player->GetPosition(), record->Pos) < USER_PICK_DISTANCE))
                 continue;
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
@@ -362,41 +362,41 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     // The "waypoint" solar archetype, loaded, and its companion's Load(0). Retail tests
     // neither for null.
     IDString archName;
-    archName.m_ID = CreateID("waypoint");
+    archName.ID = CreateID("waypoint");
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
     arch->Load();
-    arch->m_Companion->Load(0);
+    arch->Companion->Load(0);
 
     // CSolar::CreateParms on the stack: the CEqObj part through FUN_004f4930, then the CSolar
     // part cleared.
     CSolar::CreateParms parms;
     parms.SetDefaults();
-    parms.nicknameSrc.Clear();
-    parms.visitValue = 0;
-    parms.parentNicknameID = 0;                                     // ID_String::clear
-    parms.destructible = 0;
-    parms.dynamic = 0;
-    parms.destSystem = 0;
-    parms.destGateID = 0;                                           // ID_String::clear
-    parms.prevRing = 0;
-    parms.nextRing = 0;
-    parms.tradelaneSpaceNameID = 0;
-    parms.atmosphereRange = 0.0f;
-    parms.dockWithBaseID = 0;
+    parms.NicknameSrc.Clear();
+    parms.VisitValue = 0;
+    parms.ParentNicknameID = 0;                                     // ID_String::clear
+    parms.Destructible = 0;
+    parms.Dynamic = 0;
+    parms.DestSystem = 0;
+    parms.DestGateID = 0;                                           // ID_String::clear
+    parms.PrevRing = 0;
+    parms.NextRing = 0;
+    parms.TradelaneSpaceNameID = 0;
+    parms.AtmosphereRange = 0.0f;
+    parms.DockWithBaseID = 0;
 
     // Nickname "waypoint_target<old counter>", the counter incremented; the id goes into Id,
     // the nickname and the reputation group, which gets an entry and affiliation -1.
     char nickname[0x80];
     int const suffix = m_SpawnCounter;
     // PTR_DAT_00613ed0 -> CreateParms+0x04.
-    parms.objDB = GetClientObjDB();
+    parms.ObjDB = GetClientObjDB();
     m_SpawnCounter = suffix + 1;
     sprintf(nickname, "waypoint_target%d", suffix);
     unsigned const newObjectID = CreateID(nickname);
-    parms.nicknameSrc.m_ID = newObjectID;
-    parms.id = newObjectID;
-    parms.vibeID = newObjectID;
-    int const& repGroup = reinterpret_cast<int const&>(parms.vibeID);
+    parms.NicknameSrc.ID = newObjectID;
+    parms.ID = newObjectID;
+    parms.VibeID = newObjectID;
+    int const& repGroup = reinterpret_cast<int const&>(parms.VibeID);
     Reputation::Vibe::Alloc(repGroup);
     Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
 
@@ -408,7 +408,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     Reputation::Vibe::SetName(repGroup, name, name2, nullptr);
     Reputation::Vibe::SetInfocard(repGroup, 0);
 
-    parms.pos = *pos;
+    parms.Pos = *pos;
 
     // A client Solar (FUN_005475b0), created, CSolar::init on its CObject when that is a solar
     // (retail calls init on whatever that yields, null included), then registered.
@@ -521,29 +521,29 @@ IObjRW* HUDWaypointGetObject(int objectIndex)
 void CEqObj::CreateParms::SetDefaults()
 {
     // FUN_004f4930, in retail's store order.
-    hitPts = -1.0f;                                                 // +0xc
-    id = 0;                                                         // +0x0
-    objDB = nullptr;                                                // +0x4
-    ownerPlayer = 0;                                                // +0x8
-    pos.x = 0.0f;                                                   // +0x10..+0x18
-    pos.y = 0.0f;
-    pos.z = 0.0f;
-    velocity.x = 0.0f;                                              // +0x40..+0x54
-    velocity.y = 0.0f;
-    velocity.z = 0.0f;
-    angularVelocity = {0.0f, 0.0f, 0.0f};
-    markedByPlayerID = 0;                                           // +0x58
-    Win3DIdentityRotation3X3(&orient); // FUN_004215b0 on +0x1c
-    dockingBaseID = 0;                                              // +0x5c
-    vibeID = 0xffffffff;                                            // +0x60
-    spaceCostume.m_PartIDs[0] = 0;                                  // +0x64..+0x70
-    spaceCostume.m_PartIDs[1] = 0;
-    spaceCostume.m_PartIDs[2] = 0;
-    spaceCostume.m_PartIDs[3] = 0;
-    spaceCostume.m_AccessoryCount = 0;                              // +0x94
-    voiceID = 0;                                                    // +0x98
+    HitPts = -1.0f;                                                 // +0xc
+    ID = 0;                                                         // +0x0
+    ObjDB = nullptr;                                                // +0x4
+    OwnerPlayer = 0;                                                // +0x8
+    Pos.x = 0.0f;                                                   // +0x10..+0x18
+    Pos.y = 0.0f;
+    Pos.z = 0.0f;
+    Velocity.x = 0.0f;                                              // +0x40..+0x54
+    Velocity.y = 0.0f;
+    Velocity.z = 0.0f;
+    AngularVelocity = {0.0f, 0.0f, 0.0f};
+    MarkedByPlayerID = 0;                                           // +0x58
+    Win3DIdentityRotation3X3(&Orient); // FUN_004215b0 on +0x1c
+    DockingBaseID = 0;                                              // +0x5c
+    VibeID = 0xffffffff;                                            // +0x60
+    SpaceCostume.PartIDs[0] = 0;                                  // +0x64..+0x70
+    SpaceCostume.PartIDs[1] = 0;
+    SpaceCostume.PartIDs[2] = 0;
+    SpaceCostume.PartIDs[3] = 0;
+    SpaceCostume.AccessoryCount = 0;                              // +0x94
+    VoiceID = 0;                                                    // +0x98
     // Equipment (+0x9c) and archGroupDescs (+0xac) are already empty from their std
-    // constructors. +0x74..+0x90 (m_AccessoryIDs) are not written.
+    // constructors. +0x74..+0x90 (accessoryIDs) are not written.
 }
 
 void HUDWaypointSelectBestPath(int pointIndex)
@@ -577,14 +577,14 @@ void HUDWaypointSelectPlayerWaypoint(int index)
     PlayerWaypointRecord* const record = GetPlayerWaypointRetail(index);
 
     // A waypoint on an object -- target it.
-    if (record->objectID != 0)
+    if (record->ObjectID != 0)
     {
-        SpaceSendSetTarget(record->objectID, SUBOBJ_ID_NONE);
+        SpaceSendSetTarget(record->ObjectID, SUBOBJ_ID_NONE);
         return;
     }
 
     // Otherwise its position becomes the waypoint (DAT_00674bc8 is not tested).
-    g_HUDWaypoint->SetWaypoint(&record->pos, true, index, record->autoID);
+    g_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 
 // Variables local to this file.

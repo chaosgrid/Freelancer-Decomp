@@ -94,20 +94,20 @@ struct COMMON_API Bodypart  // retail: bodypart
     DetailSwitchTable* GetSwitchTable() const;    // 0x062a0160  [+0x18]; retail: get_switch_table
     std::list<std::string>* GetPetalAnims() const; // 0x062629e0 [+0x1c]; retail: get_petal_anims
 
-    unsigned long m_ID;                               // +0x00
-    std::string m_Mesh;                               // +0x04
-    int m_Sex;                                        // +0x14
+    unsigned long ID;                               // +0x00
+    std::string Mesh;                               // +0x04
+    int Sex;                                        // +0x14
     // Borrowed, non-owning pointer into CostumeDescriptions::m_DetailSwitchTables (node-stable
     // std::list, as in retail). Null when no "[DetailSwitchTable]" preceded this bodypart.
-    DetailSwitchTable* m_Switch;                      // +0x18
+    DetailSwitchTable* SwitchTable;                      // +0x18
     // Borrowed, non-owning pointer into CostumeDescriptions::m_PetalAnimations (the most
     // recently parsed "[m_PetalAnimations]" block).
-    std::list<std::string>* m_PetalAnimations;        // +0x1c
+    std::list<std::string>* PetalAnimations;        // +0x1c
 };
 
 // accessory -- one [Accessory] entry of bodyparts.ini. Layout from the ctor (0x062ff160),
-// init (0x062ff2f0) and load_accessory. INI keys: "mesh", "hardpoint" (m_AccessoryHardpoint),
-// "body_hardpoint" (m_CharacterHardpoint), "material_library" (one Materials entry per line).
+// init (0x062ff2f0) and load_accessory. INI keys: "mesh", "hardpoint" (accessoryHardpoint),
+// "body_hardpoint" (characterHardpoint), "material_library" (one Materials entry per line).
 struct COMMON_API Accessory  // retail: accessory
 {
     Accessory();                                    // 0x062ff160
@@ -130,54 +130,54 @@ struct COMMON_API Accessory  // retail: accessory
     char const* GetCharacterHardpoint() const;    // 0x062b6910  [+0x24].c_str()
     std::list<std::string> const& GetMaterials() const; // 0x06295a30 [+0x34]; retail: get_materials
 
-    unsigned long m_ID;                               // +0x00
-    std::string m_Mesh;                               // +0x04
-    std::string m_AccessoryHardpoint;                 // +0x14
-    std::string m_CharacterHardpoint;                 // +0x24
-    std::list<std::string> m_Materials;               // +0x34
+    unsigned long ID;                               // +0x00
+    std::string Mesh;                               // +0x04
+    std::string AccessoryHardpoint;                 // +0x14
+    std::string CharacterHardpoint;                 // +0x24
+    std::list<std::string> Materials;               // +0x34
 };
 
 // costume -- the 0x3c-byte value of the costume map, as CostumeDescriptions::load_costumes
 // builds it and get_costume / get_costume_gender(id) read it. Retail stores no nickname.
 struct CostumeEntry  // retail: costume
 {
-    unsigned id;                        // +0x00
-    int gender;                         // +0x04, the first non-zero part sex
-    Bodypart const* parts[4];           // +0x08, indexed by body-part type (body/head/lhand/rhand)
-    Accessory const* accessories[8];    // +0x18
-    unsigned accessoryCount;            // +0x38
+    unsigned ID;                        // +0x00
+    int Gender;                         // +0x04, the first non-zero part sex
+    Bodypart const* Parts[4];           // +0x08, indexed by body-part type (body/head/lhand/rhand)
+    Accessory const* Accessories[8];    // +0x18
+    unsigned AccessoryCount;            // +0x38
 };
 
 // Shared runtime costume: head/body/left hand/right hand IDs. Bodypart TypeIds are
 // body/head/left hand/right hand, so TypeIds 0/1 must be swapped when converting.
 struct Costume
 {
-    unsigned m_PartIDs[4];
-    unsigned m_AccessoryIDs[8];
-    unsigned m_AccessoryCount;
+    unsigned PartIDs[4];
+    unsigned AccessoryIDs[8];
+    unsigned AccessoryCount;
 
     // An inline member in retail; Server.dll's copy is FUN_06d48940. No bound and no zero
     // test: an id of 0 is appended too.
     void AddAccessory(unsigned accessoryID)
     {
-        m_AccessoryIDs[m_AccessoryCount] = accessoryID;
-        ++m_AccessoryCount;
+        AccessoryIDs[AccessoryCount] = accessoryID;
+        ++AccessoryCount;
     }
 
     // An inline member in retail; Content.dll's copy is FUN_06eb8ef0 (thiscall, one argument).
     // The four parts, the accessory count, then that many accessories.
     bool operator==(Costume const& other) const
     {
-        if (m_PartIDs[0] != other.m_PartIDs[0] || m_PartIDs[1] != other.m_PartIDs[1] ||
-            m_PartIDs[2] != other.m_PartIDs[2] || m_PartIDs[3] != other.m_PartIDs[3])
+        if (PartIDs[0] != other.PartIDs[0] || PartIDs[1] != other.PartIDs[1] ||
+            PartIDs[2] != other.PartIDs[2] || PartIDs[3] != other.PartIDs[3])
             return false;
-        if (m_AccessoryCount != other.m_AccessoryCount)
+        if (AccessoryCount != other.AccessoryCount)
             return false;
         // The count is signed.
-        int const count = (int)m_AccessoryCount;
+        int const count = (int)AccessoryCount;
         for (int index = 0; index < count; ++index)
         {
-            if (m_AccessoryIDs[index] != other.m_AccessoryIDs[index])
+            if (AccessoryIDs[index] != other.AccessoryIDs[index])
                 return false;
         }
         return true;
@@ -185,19 +185,19 @@ struct Costume
 
     // Retail's operator= (it returns this): freelancer.exe FUN_0053c250, inline in Server.dll
     // (.text:06d49df4 .. .text:06d49e7f); the comm inbox and every CharacterInfo copy use it.
-    // The four parts, the count, and only the first m_AccessoryCount accessory ids, with a
+    // The four parts, the count, and only the first accessoryCount accessory ids, with a
     // signed count test and no bound; the rest keeps what it had. A named member, so that a
     // plain assignment still copies the whole record.
     void CopyFrom(Costume const* from)
     {
-        m_PartIDs[0] = from->m_PartIDs[0];
-        m_PartIDs[1] = from->m_PartIDs[1];
-        m_PartIDs[2] = from->m_PartIDs[2];
-        m_PartIDs[3] = from->m_PartIDs[3];
-        m_AccessoryCount = from->m_AccessoryCount;
-        for (int index = 0; index < (int)m_AccessoryCount; ++index)
+        PartIDs[0] = from->PartIDs[0];
+        PartIDs[1] = from->PartIDs[1];
+        PartIDs[2] = from->PartIDs[2];
+        PartIDs[3] = from->PartIDs[3];
+        AccessoryCount = from->AccessoryCount;
+        for (int index = 0; index < (int)AccessoryCount; ++index)
         {
-            m_AccessoryIDs[index] = from->m_AccessoryIDs[index];
+            AccessoryIDs[index] = from->AccessoryIDs[index];
         }
     }
 };
@@ -252,9 +252,9 @@ public:
     // MSVCP60 std::list; m_DetailSwitchTables and m_PetalAnimations hand out interior pointers that
     // must survive later insertions.
     //   +0x00 "[Animations]" / "anim="
-    std::list<std::string> m_AnimationNames;
+    std::list<std::string> AnimationNames;
     //   +0x0c "[Animations]" / "preload="
-    std::list<std::string> m_PreloadNames;
+    std::list<std::string> PreloadNames;
 
 private:
     //   +0x18 one entry per "[m_PetalAnimations]" section

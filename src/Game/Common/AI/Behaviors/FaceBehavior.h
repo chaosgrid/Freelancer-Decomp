@@ -1,5 +1,5 @@
 // FaceBehavior: the AI behavior that points the ship at its target, the engine-kill and
-// coast-and-face maneuver tuned by the personality's m_EngineKillParams.
+// coast-and-face maneuver tuned by the personality's engineKillParams.
 //
 // A single-inheritance child of Behavior. The RTTI and layout notes are below the includes.
 //
@@ -24,7 +24,7 @@ class SystemManager;
 
 // ============================================================================
 // FaceBehavior -- AI "point at target" state machine (Behavior family): the engine-kill /
-// coast-and-face manoeuvre, tuned by the personality's m_EngineKillParams.
+// coast-and-face manoeuvre, tuned by the personality's engineKillParams.
 // ============================================================================
 //
 // RTTI: COL .rdata:0x063a8e94 -> ".?AVFaceBehavior@@", numBaseClasses = 2 (self +
@@ -168,7 +168,7 @@ private:
     unsigned char m_LockedOn;         // +0x1c5. Zeroed by ctor/OnEngage(). Set when the target is within pi/16; then
                                      // engineKillFaceTime runs
     // +0x1c8: seconds the current engine-kill state has been held (x87 accesses at
-    // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against m_EngineKillParams'
+    // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against engineKillParams'
     // engineKillSearchTime / engineKillFaceTime.
     float m_EngineKillStateElapsed;                  // +0x1c8. Zeroed by ctor/OnEngage().
     float m_Field1cc;                  // +0x1cc. Zeroed by ctor; SetContext() stores Behavior_GetAngularSpeedXY(Owner, 0,
@@ -177,6 +177,6 @@ private:
     unsigned char m_ThrottleRequested; // +0x1d4. Set by set_throttle() (slot 13); Update consumes it and finishes with
                                       // result 2
     // +0x1d8: seconds spent turning toward the target while the bearing is still wide
-    // (.text:062c8ea6 / 062c8e68), capped by m_EngineKillParams.engineKillAfterburnerTime.
+    // (.text:062c8ea6 / 062c8e68), capped by engineKillParams.engineKillAfterburnerTime.
     float m_AfterburnerElapsed;                   // +0x1d8. Zeroed by ctor/OnEngage().
 };

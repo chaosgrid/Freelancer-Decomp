@@ -90,18 +90,18 @@ typedef std::map<std::string, std::string, ThornUserPropLess> ThornUserProps;
 // START_IK payload as the Lua parser builds it (port-side; no retail layout).
 struct ThornIkEventDesc
 {
-    int desc[11];
-    int countToRoot;
-    int lookAtUpAxis;
-    int lookAtFrontAxis;
-    float damping;
-    unsigned char pointAt;
-    unsigned char moveTo;
-    float transitionDuration;
-    const char* endEffector;
-    const char* targetPart;
-    int targetType;
-    int ikID;
+    int Desc[11];
+    int CountToRoot;
+    int LookAtUpAxis;
+    int LookAtFrontAxis;
+    float Damping;
+    unsigned char PointAt;
+    unsigned char MoveTo;
+    float TransitionDuration;
+    const char* EndEffector;
+    const char* TargetPart;
+    int TargetType;
+    int IkID;
 };
 
 class CThornEntity;
@@ -110,9 +110,9 @@ class CThornEntity;
 // callback returns, as FUN_06f41490/06f414d0/06f41540 do.
 struct ThornMonitorLinkNode
 {
-    ThornMonitorLinkNode* next;
-    ThornMonitorLinkNode* previous;
-    CThornEntity* entity;
+    ThornMonitorLinkNode* Next;
+    ThornMonitorLinkNode* Previous;
+    CThornEntity* Entity;
 };
 
 class ThornMonitorLinks
@@ -131,8 +131,8 @@ public:
     ThornMonitorLinks(const ThornMonitorLinks&) = delete;
     ThornMonitorLinks& operator=(const ThornMonitorLinks&) = delete;
 
-    ThornMonitorLinkNode* m_Sentinel;
-    unsigned int m_Count;
+    ThornMonitorLinkNode* Sentinel;
+    unsigned int Count;
 };
 
 // Scene entity (plain C++, not DACOM). Retail has one class per type (vtables
@@ -153,7 +153,7 @@ public:
     // InnerApplyDesc.
     void ApplyDesc(const ThornEntitySnap* snap);
     virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
-    // Refresh m_Snap.pos / m_Snap.orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
+    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
     // return them.
     const Vector* InnerGetPos();
     const Matrix* InnerGetOrient();
@@ -253,7 +253,7 @@ private:
 
 public:
     // Entity vtable +0x04 in retail: the descriptor's type.
-    int GetType() const { return m_Snap.type; }
+    int GetType() const { return m_Snap.Type; }
     const ThornEntitySnap& GetSnap() const { return m_Snap; }
     // IScriptEngine slots 8 / 9 hand the descriptor out by pointer; retail entity vtable +0x1c.
     ThornEntitySnap& GetMutableSnap() { return m_Snap; }
@@ -358,14 +358,14 @@ private:
     ThornLightProps m_LightEntityDescriptor;
     float m_Audio[8];
     int m_AudioMask;
-    float m_PsysRuntimeSparam; // Retail +0xd0; retained input lives in Snap.psysSparam.
+    float m_PsysRuntimeSparam; // Retail +0xd0; retained input lives in Snap.PsysSparam.
     char* m_PathType;
     std::size_t m_PathTypeCapacity;
     const char* m_MotionPathBoundType; // Retail +0xe4: constructor cache of PathType.
     char* m_PathData;
     int m_SceneAmbient[3];
     // Entity +0x11c: the live 15-dword scene blob (ambient 0..2, up/front axes
-    // 5/6, the 8-dword fog block at [7] = +0x138); Snap.sceneBlob is the
+    // 5/6, the 8-dword fog block at [7] = +0x138); Snap.SceneBlob is the
     // descriptor's copy.
     unsigned int m_LiveSceneBlob[15];
     // FUN_06f431d0 mirrors blob words 5/6 (+0x130/+0x134, the up/front axes)
@@ -380,9 +380,9 @@ class ThornScene;
 // pointers are separate.
 struct ThornConnectString
 {
-    std::unique_ptr<char[]> m_Data;
-    size_t m_Length = 0;
-    size_t m_Capacity = 0;
+    std::unique_ptr<char[]> Data;
+    size_t Length = 0;
+    size_t Capacity = 0;
     ThornConnectString() = default;
     ThornConnectString(const ThornConnectString&) = delete;
     ThornConnectString& operator=(const ThornConnectString&) = delete;
@@ -830,8 +830,8 @@ private:
     void DispatchWindow(int oldTime, int newTime);
     struct ActiveGroup
     {
-        std::vector<CThornEvent*> events;
-        bool visited = false;
+        std::vector<CThornEvent*> Events;
+        bool Visited = false;
     };
     void RebuildActiveGroups();
     void EmitActiveGroup(std::map<int, ActiveGroup>& groups,

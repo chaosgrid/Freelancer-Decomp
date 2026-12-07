@@ -50,7 +50,7 @@ void PlayerData::SendClientNullPacket() {
 unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
                                         unsigned int sessionID) {
     {
-        CaseInsensitiveWString loginName(info.accountName, wcslen(info.accountName));
+        CaseInsensitiveWString loginName(info.AccountName, wcslen(info.AccountName));
         m_Account = g_Players.FindAccountFromName(loginName);
     }
     CAccount* account = m_Account;
@@ -63,7 +63,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     m_ClientID = sessionID;
     if (account != nullptr)
         account->SetClientID(sessionID);
-    wcscpy(m_AccountName, info.accountName);
+    wcscpy(m_AccountName, info.AccountName);
 
     unsigned char result = 6;
     if (_access(accountDir, 6) == 0) {
@@ -96,7 +96,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
             result = LOGIN_ACCEPTED;
             if (!SinglePlayer()) {                                          // re-tested in retail
                 g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
-                      info.accountName, accountDir);
+                      info.AccountName, accountDir);
             }
             m_Account->SetDirectoryPath(accountDir);
         }
@@ -111,7 +111,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     m_CurrentLocation = 0;
     m_CharacterID = 0;
     {
-        CaseInsensitiveWString loginName(info.accountName, wcslen(info.accountName));
+        CaseInsensitiveWString loginName(info.AccountName, wcslen(info.AccountName));
         m_Account = g_Players.FindAccountFromName(loginName);
     }
     m_ExitedBaseID = 0;
@@ -207,7 +207,7 @@ void PlayerData::Teardown() {
     m_CurrentLocation = 0;
     m_CharacterID = 0;
     m_ExitedBaseID = 0;
-    m_StartingRing.m_ID = CreateID("NO WHERE");
+    m_StartingRing.ID = CreateID("NO WHERE");
     m_SelectedCharacter.Invalidate();
     // m_GroupMissionID (+0x408) is left alone.
     m_Group = nullptr;
@@ -239,16 +239,16 @@ PlayerData::PlayerData()
       m_LastBaseID(0), m_Account(nullptr), m_SavedCharacters(), m_CreatedShipID(0),
       m_CharacterID(0), m_ExitedBaseID(0) {
     for (int part = 0; part < 4; ++part) {
-        m_ComCostume.m_PartIDs[part] = 0;
-        m_Costume.m_PartIDs[part] = 0;
+        m_ComCostume.PartIDs[part] = 0;
+        m_Costume.PartIDs[part] = 0;
     }
-    m_ComCostume.m_AccessoryCount = 0;
-    m_Costume.m_AccessoryCount = 0;
+    m_ComCostume.AccessoryCount = 0;
+    m_Costume.AccessoryCount = 0;
     m_Voice[0] = '\0';
     // Not written by retail: zeroed for determinism only.
     for (int accessory = 0; accessory < 8; ++accessory) {
-        m_ComCostume.m_AccessoryIDs[accessory] = 0;
-        m_Costume.m_AccessoryIDs[accessory] = 0;
+        m_ComCostume.AccessoryIDs[accessory] = 0;
+        m_Costume.AccessoryIDs[accessory] = 0;
     }
     for (size_t index = 1; index < sizeof(m_Voice); ++index)
         m_Voice[index] = '\0';
@@ -288,16 +288,16 @@ namespace
     // Existing: Restart.fl first, then AutoSave.fl, then the more recent save.
     bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
                                   CharacterSet::CharacterInfo const& existing) {
-        if (newObject.isRestart != existing.isRestart)
-            return newObject.isRestart != 0;
-        if (newObject.isAutoSave != existing.isAutoSave)
-            return newObject.isAutoSave != 0;
+        if (newObject.IsRestart != existing.IsRestart)
+            return newObject.IsRestart != 0;
+        if (newObject.IsAutoSave != existing.IsAutoSave)
+            return newObject.IsAutoSave != 0;
         FILETIME newTime;
-        newTime.dwLowDateTime = newObject.timestampLow;
-        newTime.dwHighDateTime = newObject.timestampHigh;
+        newTime.dwLowDateTime = newObject.TimestampLow;
+        newTime.dwHighDateTime = newObject.TimestampHigh;
         FILETIME existingTime;
-        existingTime.dwLowDateTime = existing.timestampLow;
-        existingTime.dwHighDateTime = existing.timestampHigh;
+        existingTime.dwLowDateTime = existing.TimestampLow;
+        existingTime.dwHighDateTime = existing.TimestampHigh;
         LONG const order = CompareFileTime(&newTime, &existingTime);
         if (order == -1)
             return false;
@@ -310,7 +310,7 @@ namespace
 void PlayerData::BuildCharacterSet(CharacterSet& out) {
     // IsMPServer() twice, as retail: an MP server with a selected character leaves the
     // world first.
-    if (IsMPServer() && (!IsMPServer() || m_SelectedCharacter.m_Buffer[0] != '\0')) {
+    if (IsMPServer() && (!IsMPServer() || m_SelectedCharacter.Buffer[0] != '\0')) {
         AutoSave();
 
         // The session id is the slot's own m_ClientID.
@@ -343,56 +343,56 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
 
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();   // new(0x2dc)
 
-        info->id = it->first;
-        info->isRestart = (unsigned char)(_stricmp(restartName, saved.fileName) == 0);
-        info->isAutoSave = (unsigned char)(_stricmp(autoSaveName, saved.fileName) == 0);
-        info->name = saved.name;
-        info->description = saved.description;
-        info->descripStrID = saved.descripStrID;
-        info->timestampLow = saved.timestampLow;
-        info->timestampHigh = saved.timestampHigh;
+        info->ID = it->first;
+        info->IsRestart = (unsigned char)(_stricmp(restartName, saved.FileName) == 0);
+        info->IsAutoSave = (unsigned char)(_stricmp(autoSaveName, saved.FileName) == 0);
+        info->Name = saved.Name;
+        info->Description = saved.Description;
+        info->DescripStrID = saved.DescripStrID;
+        info->TimestampLow = saved.TimestampLow;
+        info->TimestampHigh = saved.TimestampHigh;
 
         // The autosave's description becomes L"" (.rdata:06d6b2f8) and its strid 0x65c.
-        if (info->isAutoSave != 0) {
-            info->description = L"";
-            info->descripStrID = 0x65c;
+        if (info->IsAutoSave != 0) {
+            info->Description = L"";
+            info->DescripStrID = 0x65c;
         }
 
-        info->shipArchetype = saved.shipArchetype;
-        info->money = saved.money;
-        info->numKills = saved.numKills;
-        info->numMissionSuccesses = saved.numMissionSuccesses;
-        info->numMissionFailures = saved.numMissionFailures;
-        info->hullStatus = saved.hullStatus;
-        info->equipment = saved.equipment;
-        info->collisionGroups = saved.collisionGroups;
-        info->systemID = saved.systemID;
-        info->baseID = saved.baseID;
-        info->locationID = saved.locationID;
-        info->voiceID = CreateID(saved.voice.data);
-        info->rank = saved.rank;
-        info->baseCostume.CopyFrom(&saved.baseCostume);
-        info->comCostume.CopyFrom(&saved.comCostume);
+        info->ShipArchetype = saved.ShipArchetype;
+        info->Money = saved.Money;
+        info->NumKills = saved.NumKills;
+        info->NumMissionSuccesses = saved.NumMissionSuccesses;
+        info->NumMissionFailures = saved.NumMissionFailures;
+        info->HullStatus = saved.HullStatus;
+        info->Equipment = saved.Equipment;
+        info->CollisionGroups = saved.CollisionGroups;
+        info->SystemID = saved.SystemID;
+        info->BaseID = saved.BaseID;
+        info->LocationID = saved.LocationID;
+        info->VoiceID = CreateID(saved.Voice.Data);
+        info->Rank = saved.Rank;
+        info->BaseCostume.CopyFrom(&saved.BaseCostume);
+        info->ComCostume.CopyFrom(&saved.ComCostume);
 
         // Sorted insert: linked after the node before the first one it goes before;
         // running off the end appends.
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
         MetaNode<CharacterSet::CharacterInfo>* previous = nullptr;
         bool placed = false;
-        while (out.characters.Traverse(node, true)) {
-            if (CharacterInfoGoesBefore(*info, *node->data)) {
-                out.characters.InsertAfter(previous, info);
+        while (out.Characters.Traverse(node, true)) {
+            if (CharacterInfoGoesBefore(*info, *node->Data)) {
+                out.Characters.InsertAfter(previous, info);
                 placed = true;
                 break;
             }
             previous = node;
         }
         if (!placed)
-            out.characters.Append(info);
+            out.Characters.Append(info);
     }
 
     // The failed-save counter travels with the list and is reset.
-    out.saveFailureCount = m_SaveFailureCount;
+    out.SaveFailureCount = m_SaveFailureCount;
     m_SaveFailureCount = 0;
 }
 
@@ -412,7 +412,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     // Restart.fl is never deleted.
     char restartName[0x200];
     sprintf(restartName, "%s.fl", "Restart");
-    if (_stricmp(record.fileName, restartName) == 0)
+    if (_stricmp(record.FileName, restartName) == 0)
         return false;
 
     // <accts>\<account dir>\<file name>: the inline FUN_06d46370 hash in MP, wcstombs in SP.
@@ -427,12 +427,12 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     char accountDir[0x104];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
     char path[0x104];
-    _makepath(path, nullptr, accountDir, record.fileName, nullptr);
+    _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
     // Lower-cases the RECORD's own file name, in place.
-    _strlwr(record.fileName);
+    _strlwr(record.FileName);
 
-    CaseInsensitiveString characterKey(record.fileName);
+    CaseInsensitiveString characterKey(record.FileName);
     g_Players.DeleteCharacterFromID(characterKey);
 
     _unlink(path);
@@ -451,7 +451,7 @@ bool PlayerData::HasSelectedCharacter() const
 {
     if (!IsMPServer())
         return true;
-    return m_SelectedCharacter.m_Buffer[0] != '\0';
+    return m_SelectedCharacter.Buffer[0] != '\0';
 }
 
 // Constants local to this file.
@@ -490,22 +490,22 @@ void PlayerData::ReloadShipData() {
     PlayerData::SavedCharacter& record =
         m_SavedCharacters[m_SelectedCharacter];
 
-    m_RelativeHealth = record.baseHullStatus;
-    m_CollisionGroups = record.baseCollisionGroups;
+    m_RelativeHealth = record.BaseHullStatus;
+    m_CollisionGroups = record.BaseCollisionGroups;
 
     std::list<EquipDesc> kept;
     std::list<EquipDesc>::const_iterator base;
-    for (base = record.baseEquipment.begin(); base != record.baseEquipment.end();
+    for (base = record.BaseEquipment.begin(); base != record.BaseEquipment.end();
          ++base) {
-        if (base->m_Equipped)
+        if (base->Equipped)
             kept.push_back(*base);
     }
     std::list<EquipDesc>::const_iterator cur;
     for (cur = m_Equipment.begin(); cur != m_Equipment.end(); ++cur) {
-        if (cur->m_Equipped)
+        if (cur->Equipped)
             continue;
         Archetype::AClassType const aClassType =
-            Archetype::GetEquipment(cur->m_ArchID)->GetClassType();
+            Archetype::GetEquipment(cur->ArchID)->GetClassType();
         if (aClassType == Archetype::A_CLASS_SHIELD_BATTERY ||                     // 0x1b
             aClassType == Archetype::A_CLASS_REPAIR_KIT ||                         // 0x1a
             aClassType == Archetype::A_CLASS_MUNITION ||                          // 0x1f
@@ -517,8 +517,8 @@ void PlayerData::ReloadShipData() {
 
     m_Equipment.Clear();
     m_Equipment.Assign(kept.begin(), kept.end());
-    record.baseEquipment = m_Equipment;
-    record.equipment = m_Equipment;
+    record.BaseEquipment = m_Equipment;
+    record.Equipment = m_Equipment;
 }
 
 // PlayerData::DeselectCharacter -- retail FUN_06d4a4a0 (thiscall). Leaving the world without
@@ -560,7 +560,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
 
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
 
-    m_SelectedCharacter.m_Buffer[0] = '\0';
+    m_SelectedCharacter.Buffer[0] = '\0';
 }
 
 // PlayerData::SelectCharacter -- retail FUN_06d4a5d0 (thiscall), only caller
@@ -585,7 +585,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             ownGroupID = owner.m_Group->GetID();
 
         // Only when a character is already selected.
-        if (m_SelectedCharacter.m_Buffer[0] != '\0') {
+        if (m_SelectedCharacter.Buffer[0] != '\0') {
             PlayerDB_LeaveSystem(owner, sessionID);
             PlayerDB_LeaveBase(owner, sessionID);
 
@@ -623,7 +623,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
 
         g_ClientInterface->SendServerPlayerListClear(sessionID);
 
-        wchar_t const* const recordName = record.name.c_str();
+        wchar_t const* const recordName = record.Name.c_str();
 
         // The reputation / player-list exchange with every other session.
         unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
@@ -632,7 +632,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 continue;
             PlayerData& otherSlot = g_Players[other];
             // On an MP server, only sessions that have picked a character.
-            if (IsMPServer() && otherSlot.m_SelectedCharacter.m_Buffer[0] == '\0')
+            if (IsMPServer() && otherSlot.m_SelectedCharacter.Buffer[0] == '\0')
                 continue;
 
             int otherVibe = otherSlot.m_RepVibe;
@@ -668,8 +668,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
             g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
-                                                            (int)record.rank);
-            g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.systemID);
+                                                            (int)record.Rank);
+            g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);
         }
     }
 
@@ -692,8 +692,8 @@ bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
 // vector.
 void PlayerData::QueueVisit(unsigned int key, unsigned char flags) {
     PlayerData::VisitedState state;
-    state.systemID = key;
-    state.visitFlags = flags;
+    state.SystemID = key;
+    state.VisitFlags = flags;
     m_VisitedStates.push_back(state);
 }
 
@@ -720,13 +720,13 @@ void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy) {
 void PlayerData::FlushPendingVisits() {
     for (size_t index = 0; index < m_VisitedStates.size(); ++index) {
         const PlayerData::VisitedState& pending = m_VisitedStates[index];
-        unsigned char flags = (unsigned char)(pending.visitFlags | 0x08);
+        unsigned char flags = (unsigned char)(pending.VisitFlags | 0x08);
 
         std::map<unsigned int, unsigned char>::iterator found =
-            m_VisitMap.find(pending.systemID);
+            m_VisitMap.find(pending.SystemID);
         if (found != m_VisitMap.end())
             flags = (unsigned char)(flags | found->second);
-        m_VisitMap[pending.systemID] = flags;
+        m_VisitMap[pending.SystemID] = flags;
     }
     m_VisitedStates.clear();
 }
@@ -807,9 +807,9 @@ namespace {
     int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID) {
         int total = 0;
         for (std::list<EquipDesc>::const_iterator it = items.begin(); it != items.end(); ++it) {
-            if (it->m_ArchID != archID)
+            if (it->ArchID != archID)
                 continue;
-            int const count = it->m_Count;
+            int const count = it->Count;
             if (count > 0 && count < 0xf4240)
                 total += count;
         }
@@ -823,7 +823,7 @@ bool PlayerData::HoldOverCapacity() const {
     Archetype::CShipArchetype* hull = Archetype::GetShip(m_ShipArchetype);
     if (hull == nullptr)
         return false;
-    return m_Equipment.GetCargoSpaceOccupied() > hull->m_HoldSize;
+    return m_Equipment.GetCargoSpaceOccupied() > hull->HoldSize;
 }
 
 // FUN_06d4faf0 -- the player's whole NET WORTH: cash plus every equipment item priced at
@@ -843,7 +843,7 @@ int PlayerData::TotalEquipmentValue() const {
     for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.begin();
          itemIt != m_Equipment.end(); ++itemIt) {
         EquipDesc const& item = *itemIt;
-        unsigned int const goodID = Arch2Good(item.m_ArchID);
+        unsigned int const goodID = Arch2Good(item.ArchID);
         if (goodID == 0)
             continue;
 
@@ -851,11 +851,11 @@ int PlayerData::TotalEquipmentValue() const {
         pub::Market::GetPrice(m_CurrentBase, goodID, price);
 
         int value = 0;
-        if (ArchIsCombinable(item.m_ArchID)) {
-            value = item.m_Count * (int)price;
+        if (ArchIsCombinable(item.ArchID)) {
+            value = item.Count * (int)price;
         } else {
             // .rdata:06d6ae7c = 0x3e99999a and .rdata:06d6b87c = 0x3effffde.
-            value = (int)(0.3f * price + 0.4999989867f) * item.m_Count;
+            value = (int)(0.3f * price + 0.4999989867f) * item.Count;
         }
 
         // Either side over the ceiling pins the running total AT the ceiling.
@@ -877,7 +877,7 @@ int PlayerData::TotalEquipmentValue() const {
             // GoodInfo+0x48 is the good's OWN Id (the market map key,
             // BaseDataList::load_market_data); find_by_ship_arch returns the
             // `shiphull` good, which carries the price.
-            pub::Market::GetPrice(m_CurrentBase, shipGood->m_ID, hullPrice);
+            pub::Market::GetPrice(m_CurrentBase, shipGood->ID, hullPrice);
             hullValue = (int)(0.8f * hullPrice);
             if (hullValue > CASH_CEILING)
                 return CASH_CEILING;
@@ -918,10 +918,10 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
         EquipDesc const& item = *itemIt;
 
         // Retail compares the interned Hardpoint POINTER.
-        if (item.m_Hardpoint == cargoBayHP.m_Value)
+        if (item.Hardpoint == cargoBayHP.Value)
             continue;
 
-        Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.m_ArchID);
+        Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
         if (equip == nullptr)
             continue;
 
@@ -983,26 +983,26 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
 
     if (!shipUnchanged) {
         CGoodInfo const* shipGood = nullptr;
-        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.begin();
-             it != data.m_Market.end(); ++it) {
-            if (it->second.type != TRANSACTION_BUY_AND_SELL &&
-                it->second.type != TRANSACTION_SALE_ONLY)
+        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.begin();
+             it != data.Market.end(); ++it) {
+            if (it->second.Type != TRANSACTION_BUY_AND_SELL &&
+                it->second.Type != TRANSACTION_SALE_ONLY)
                 continue;
-            CGoodInfo const* good = GoodList::FindByID(it->second.goodID);
+            CGoodInfo const* good = GoodList::FindByID(it->second.GoodID);
             if (good == nullptr)
                 continue;
-            if (good->m_Category != (unsigned)GOOD_CATEGORY_SHIP)
+            if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
                 continue;
             // The hull good is read off find_by_id's result with no null test.
-            CGoodInfo const* hull = GoodList::FindByID(good->m_HullGoodID);
-            if (hull->m_ShipArchID == m_ShipArchetype) {
+            CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
+            if (hull->ShipArchID == m_ShipArchetype) {
                 shipGood = good;
                 break;
             }
         }
         if (shipGood == nullptr)
             return true;
-        shipAddons.assign(shipGood->m_AddonLow.begin(), shipGood->m_AddonLow.end());
+        shipAddons.assign(shipGood->AddonLow.begin(), shipGood->AddonLow.end());
     }
 
     EquipDescList work(m_Equipment);
@@ -1010,7 +1010,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
     if (shipUnchanged) {
         for (std::list<EquipDesc>::const_iterator it = m_Equipment.begin();
              it != m_Equipment.end(); ++it) {
-            unsigned short const id = it->m_ID;
+            unsigned short const id = it->ID;
             if (m_EquipSnapshot.FindEquipmentItem(id) != nullptr)
                 work.RemoveEquipmentItem(id, -1);
         }
@@ -1018,17 +1018,17 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
 
     for (std::list<EquipDesc>::const_iterator workIt = work.begin();
          workIt != work.end(); ++workIt) {
-        unsigned int const archID = workIt->m_ArchID;
+        unsigned int const archID = workIt->ArchID;
 
         if (Archetype::GetEquipment(archID) == nullptr)
             return true;
 
         unsigned int const goodID = Arch2Good(archID);
         if (goodID != 0) {
-            std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.find(goodID);
-            if (it != data.m_Market.end() &&
-                (it->second.type == TRANSACTION_BUY_AND_SELL ||
-                 it->second.type == TRANSACTION_SALE_ONLY)) {
+            std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.find(goodID);
+            if (it != data.Market.end() &&
+                (it->second.Type == TRANSACTION_BUY_AND_SELL ||
+                 it->second.Type == TRANSACTION_SALE_ONLY)) {
                 continue; // sold here
             }
         }
@@ -1176,7 +1176,7 @@ void PlayerData::LoadEquipment(EquipDescList const& newList) {
     // Every element that arrived carrying SUBOBJ_ID_NONE gets a fresh id.
     for (std::list<EquipDesc>::iterator it = m_Equipment.begin();
          it != m_Equipment.end(); ++it) {
-        if (it->m_ID == SUBOBJ_ID_NONE) {
+        if (it->ID == SUBOBJ_ID_NONE) {
             it->SetID(NextEquipID());
         }
     }
@@ -1208,7 +1208,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
         combine = true;
         EquipDesc const* existing = m_Equipment.FindMatchingCargo(archID, 0, 1.0f);
         if (existing != nullptr) {
-            equipID = existing->m_ID;
+            equipID = existing->ID;
         } else {
             equipID = NextEquipID();
         }
@@ -1224,7 +1224,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     desc.SetCount(count);
     desc.SetStatus(health);
     desc.SetEquipped(equipped);
-    desc.m_Mission = mission;
+    desc.Mission = mission;
 
     int const combined = m_Equipment.AddEquipmentItem(desc, combine);
 
@@ -1261,7 +1261,7 @@ void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool 
               "Tried to remove cargo player doesn't have!");
         return;
     }
-    RemoveEquipment(found->m_ID, count, notify);
+    RemoveEquipment(found->ID, count, notify);
 }
 
 // PlayerData::SetCollisionGroups -- retail FUN_06d4f320. The only writer of +0x26C other
@@ -1282,8 +1282,8 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
 {
     for (std::list<CollisionGroupDesc>::iterator it = m_CollisionGroups.begin();
          it != m_CollisionGroups.end(); ++it) {
-        if (it->id == groupID) {
-            it->health = health;
+        if (it->ID == groupID) {
+            it->Health = health;
             return;
         }
     }

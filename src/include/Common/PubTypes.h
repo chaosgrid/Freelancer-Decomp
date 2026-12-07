@@ -147,7 +147,7 @@ struct CDirectiveCallback;
 // No retail module imports either, so the field layout is not recovered.
 struct COMMON_API GSplinePath
 {
-    uint32_t opaque[12];   // +0x00 .. +0x2F  meaning not recovered
+    uint32_t Opaque[12];   // +0x00 .. +0x2F  meaning not recovered
 
     GSplinePath();
     GSplinePath& operator=(GSplinePath const& other);

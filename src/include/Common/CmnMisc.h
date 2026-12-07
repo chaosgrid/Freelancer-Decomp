@@ -41,8 +41,8 @@ struct COMMON_API OptionSpec  // retail: option_spec
     // VC6 had none, and retail exports exactly the copy assignment.
     OptionSpec& operator=(OptionSpec const&) = default;
 
-    char const* name;     // +0x00
-    unsigned long value;  // +0x04
+    char const* Name;     // +0x00
+    unsigned long Value;  // +0x04
 };
 
 // retail: select_option_from_string

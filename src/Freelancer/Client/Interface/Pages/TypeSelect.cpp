@@ -37,11 +37,11 @@ namespace
     // DLLVERSIONINFO as the inlined DllGetVersion probe fills it (cbSize = 0x14).
     struct DllVersionInfo
     {
-        DWORD size;
-        DWORD major;
-        DWORD minor;
-        DWORD build;
-        DWORD platformID;
+        DWORD Size;
+        DWORD Major;
+        DWORD Minor;
+        DWORD Build;
+        DWORD PlatformID;
     };
     typedef HRESULT(CALLBACK* DllGetVersionFn)(DllVersionInfo* info);
 
@@ -107,11 +107,11 @@ void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
 bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005664a0.
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
     if (m_Enabled == 0)
         return false;
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (m_Parent == nullptr)
         return false;
@@ -213,16 +213,16 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
                 if (getVersion != nullptr)
                 {
                     DllVersionInfo info;
-                    info.size = 0x14;
-                    info.major = 0;
-                    info.minor = 0;
-                    info.build = 0;
-                    info.platformID = 0;
+                    info.Size = 0x14;
+                    info.Major = 0;
+                    info.Minor = 0;
+                    info.Build = 0;
+                    info.PlatformID = 0;
                     result = getVersion(&info);
                     if (result >= 0)
                     {
-                        major = info.major;
-                        minor = info.minor;
+                        major = info.Major;
+                        minor = info.Minor;
                     }
                 }
                 else

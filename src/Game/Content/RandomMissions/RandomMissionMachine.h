@@ -38,7 +38,7 @@ public:
     CRmSolarMessage(unsigned int type, unsigned int inObjectID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_ObjectID;                          // +0x1c
+    unsigned int ObjectID;                          // +0x1c
 };
 
 // Vtable 06fbc80c (0x24 bytes, ctor FUN_06f86c80, clone FUN_06f86cb0): loot events
@@ -49,8 +49,8 @@ public:
     CRmLootMessage(unsigned int type, unsigned int inObjectID, unsigned int inValue);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_ObjectID;                          // +0x1c
-    unsigned int m_Value;                             // +0x20 a player id, a count or 0
+    unsigned int ObjectID;                          // +0x1c
+    unsigned int Value;                             // +0x20 a player id, a count or 0
 };
 
 // Vtable 06fbc814 (0x28 bytes, clone FUN_06f86d20): the loot machine's message 0x27 answer
@@ -62,9 +62,9 @@ public:
                          unsigned int inBaseID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_ObjectID;                          // +0x1c
-    unsigned int m_ShipID;                            // +0x20 DockEventMessage::shipID
-    unsigned int m_BaseID;                            // +0x24 DockEventMessage::baseID
+    unsigned int ObjectID;                          // +0x1c
+    unsigned int ShipID;                            // +0x20 DockEventMessage::ShipID
+    unsigned int BaseID;                            // +0x24 DockEventMessage::BaseID
 };
 
 // Vtable 06fbc87c (0x24 bytes, clone FUN_06f87c40): ship events of the ship machine (types
@@ -75,8 +75,8 @@ public:
     CRmShipMessage(unsigned int type, unsigned int inGroup, unsigned int inObjectID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_Group;                             // +0x1c the ship record's +0x64
-    unsigned int m_ObjectID;                          // +0x20
+    unsigned int Group;                             // +0x1c the ship record's +0x64
+    unsigned int ObjectID;                          // +0x20
 };
 
 // Vtable 06fbc884 (0x20 bytes, ctor FUN_06f87d10 with type DAT_06fd3b78, clone
@@ -87,7 +87,7 @@ public:
     explicit CRmCookieMessage(unsigned int inCookie);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_Cookie;                            // +0x1c
+    unsigned int Cookie;                            // +0x1c
 };
 
 // Vtable 06fbc6d0 (0x20 bytes): a comm sequence conversation on its way to the runtime machine
@@ -106,7 +106,7 @@ public:
     ~CRmConversationMessage() override;             // FUN_06f87dc0
     CStateMachineMessage* Clone() const override;    // FUN_06f87e10
 
-    CRmConversationBase* m_Conversation;              // +0x1c owned
+    CRmConversationBase* Conversation;              // +0x1c owned
 };
 
 // =======================================================================================
@@ -133,18 +133,18 @@ public:
     CRmSpawnRecord();                               // FUN_06f866a0
     virtual ~CRmSpawnRecord();                      // FUN_06f86700 / FUN_06f87bf0
 
-    bool m_Hostile = true;                           // +0x04 hostile to players (ctor 1)
-    FixedString<0x30> m_Name;                             // +0x08 empty (Length 0, Data[0] 0)
+    bool Hostile = true;                           // +0x04 hostile to players (ctor 1)
+    FixedString<0x30> Name;                             // +0x08 empty (Length 0, Data[0] 0)
     // +0x3c: RmRecordState (4 only for loot, FUN_06f86fb0).
-    int m_State = RM_RECORD_ALIVE;
-    unsigned int m_Flags = 0;                         // +0x40 bit 1: counted by FUN_06f87e90
+    int State = RM_RECORD_ALIVE;
+    unsigned int Flags = 0;                         // +0x40 bit 1: counted by FUN_06f87e90
     // +0x44: the attitude towards the players (FUN_06f8b930), -2.0 (DAT_06fbc2e8) = none.
-    float m_Attitude = -2.0f;
-    unsigned int m_ObjectID = 0;                      // +0x48 the SpaceObj id
+    float Attitude = -2.0f;
+    unsigned int ObjectID = 0;                      // +0x48 the SpaceObj id
     // +0x4c: 0 here; the ship records keep their NPC ship in it (read by FUN_06f8a820 and
     // FUN_06f8b930).
-    CContentNpcShip* m_NpcShip = nullptr;
-    std::vector<RmLootSpawn> m_Loot;                 // +0x50 (alloc byte) / +0x54..+0x5c
+    CContentNpcShip* NpcShip = nullptr;
+    std::vector<RmLootSpawn> Loot;                 // +0x50 (alloc byte) / +0x54..+0x5c
 };
 
 // TU61 -- solar record (retail 0x68 bytes, vtable 06fbc800). Built by FUN_06f926b0 and
@@ -152,19 +152,19 @@ public:
 class CRmSolarRecord : public CRmSpawnRecord
 {
 public:
-    int m_SolarType = -1;                             // +0x60 RmSolarSpawn::SolarType (0 = big)
-    int m_Reputation = -1;                            // +0x64 the pub::Reputation::Alloc handle
+    int SolarType = -1;                             // +0x60 RmSolarSpawn::SolarType (0 = big)
+    int Reputation = -1;                            // +0x64 the pub::Reputation::Alloc handle
 };
 
 // TU61 -- ship record (retail 0x68 bytes, vtable 06fbc878). Built by FUN_06f915a0; copy ctors FUN_06f92440 / FUN_06f945f0. The ship machine keeps them.
 class CRmShipRecord : public CRmSpawnRecord
 {
 public:
-    // +0x60: CRmShipSpawn::m_ShipKind -- 2 the big ship, 1 a defensive ship (FUN_06f89e90
+    // +0x60: CRmShipSpawn::ShipKind -- 2 the big ship, 1 a defensive ship (FUN_06f89e90
     // speaker kinds 3 / 4). No other value: the only BuildRmShips call (06f97d11) passes
     // (target ? 2 : 1) for the first ship and 1 for the others.
-    int m_Kind = 0;
-    unsigned int m_Group = 0;                         // +0x64 the ship group's serial
+    int Kind = 0;
+    unsigned int Group = 0;                         // +0x64 the ship group's serial
 };
 
 // TU61 -- loot record (retail 0x7c bytes, vtable 06fbc850). Built by FUN_06f90f60. The loot
@@ -172,16 +172,16 @@ public:
 class CRmLootRecord : public CRmSpawnRecord
 {
 public:
-    // +0x60: the object the loot was spawned next to (RmLootSpawn::Info.ownerObjID);
+    // +0x60: the object the loot was spawned next to (RmLootSpawn::Info.OwnerObjID);
     // FUN_06f877c0 filters on it.
-    unsigned int m_ParentID = 0;
-    int m_Units = 0;                                  // +0x64 the loot's units left (msg 0x18)
-    int m_Kind = 0;                                   // +0x68 RmLootSpawn::Kind (2 critical)
-    int m_CriticalLootMode = 0;                       // +0x6c RmLootSpawn::CriticalLootMode
-    unsigned int m_HolderID = 0;                      // +0x70 the player holding it, 0 = none
-    unsigned short m_CargoSlot = 0;                   // +0x74 SUBOBJ_ID_NONE / msg 0x18 word
+    unsigned int ParentID = 0;
+    int Units = 0;                                  // +0x64 the loot's units left (msg 0x18)
+    int Kind = 0;                                   // +0x68 RmLootSpawn::Kind (2 critical)
+    int CriticalLootMode = 0;                       // +0x6c RmLootSpawn::CriticalLootMode
+    unsigned int HolderID = 0;                      // +0x70 the player holding it, 0 = none
+    unsigned short CargoSlot = 0;                   // +0x74 SUBOBJ_ID_NONE / msg 0x18 word
     // +0x78: the good (msg 0x18 parms +0xc; GetArchetypeID turns it back into loot).
-    unsigned int m_GoodID = 0;
+    unsigned int GoodID = 0;
 };
 
 // TU61 -- list of records (retail 0x10 bytes, vtable 06fbc7cc: [0] FUN_06f86800 / dtor
@@ -201,7 +201,7 @@ public:
     // Retail first tests &record->Name.Data for null, which never is.
     virtual CRmSpawnRecord* FindByName(FixedString<0x30> inName);
 
-    std::list<CRmSpawnRecord*> m_Records;             // +0x04 (alloc byte) / +0x08 head / +0x0c size
+    std::list<CRmSpawnRecord*> Records;             // +0x04 (alloc byte) / +0x08 head / +0x0c size
 };
 
 // =======================================================================================
@@ -244,7 +244,7 @@ public:
 
     CRmRecordList& GetMutableRecords() { return m_Records; }
     // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
 
 private:
     CRmRecordList m_Records;                          // +0x20 (vtable store 06fbc7cc)
@@ -268,7 +268,7 @@ public:
 
     CRmRecordList& GetMutableRecords() { return m_Records; }
     // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
 
 private:
     CRmRecordList m_Records;                          // +0x20
@@ -285,14 +285,14 @@ public:
     // LAB_06f86fb0: state 0; messages DAT_06fd3b6c, 0x39, 0x18, 0x27, 0x3d.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06f877c0: every argument 0 = any; compared in the retail order m_ParentID, m_HolderID,
+    // FUN_06f877c0: every argument 0 = any; compared in the retail order parentID, holderID,
     // CriticalLootMode, Kind, State.
     CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
                         unsigned int inHolderID);
 
     CRmRecordList& GetMutableRecords() { return m_Records; }
     // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
 
 private:
     CRmRecordList m_Records;                          // +0x20
@@ -319,7 +319,7 @@ public:
     // Slot 6, LAB_06f92dd0: in state 1, on an enter event or controller message 0x39,
     // slot 11 <= Threshold -> state 2; true for both, false for anything else.
     bool OnArmed(CSMEventData const* event, int const& state) override;
-    // Slot 11, LAB_06f92e50: the records with m_Hostile set and State 2.
+    // Slot 11, LAB_06f92e50: the records with hostile set and State 2.
     virtual int CountAlive();
 
 private:
@@ -341,7 +341,7 @@ public:
     // that record as the activator when the percent drop is below Threshold (true).
     bool OnArmed(CSMEventData const* event, int const& state) override;
     // Slot 11, LAB_06f92ff0: the lowest health percent (pub::SpaceObj::GetHealth, ftol of
-    // current / max * 100) of the alive records (m_Hostile, State 2) of Kind; -1 without one.
+    // current / max * 100) of the alive records (hostile, State 2) of Kind; -1 without one.
     virtual int GetLowestHealth();
 
 private:

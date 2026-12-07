@@ -23,9 +23,9 @@ namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 // Retail size 0x14.
 struct SpatialEntry
 {
-    void* object;    // +0x00
-    Vector position; // +0x04
-    float radius;    // +0x10
+    void* Object;    // +0x00
+    Vector Position; // +0x04
+    float Radius;    // +0x10
 };
 
 // The result buffer the queries write into. Every retail caller builds it on the stack as
@@ -33,9 +33,9 @@ struct SpatialEntry
 // The queries append while Count < Capacity and never reset Count.
 struct SpatialQueryResult
 {
-    unsigned capacity;  // +0x00
-    unsigned count;     // +0x04
-    void* items[0x800]; // +0x08
+    unsigned Capacity;  // +0x00
+    unsigned Count;     // +0x04
+    void* Items[0x800]; // +0x08
 
     // FUN_063311c0 (RET 4): append object when it is set and there is room (Common's
     // Spatial.cpp).
@@ -47,9 +47,9 @@ struct SpatialQueryResult
 // Retail size 0x1c.
 struct SpatialRay
 {
-    Vector origin;    // +0x00
-    Vector direction; // +0x0c
-    float length;     // +0x18
+    Vector Origin;    // +0x00
+    Vector Direction; // +0x0c
+    float Length;     // +0x18
 };
 
 // RTTI .?AUISpatialPartition@@ -- the base of BspPartition (vftable .rdata:063a4920) and

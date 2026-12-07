@@ -44,8 +44,8 @@ namespace
     // +4 vector<Reputation::Relation> ({group, feeling}), +0x14 player reputation (pub::Player::GetRep out).
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
     {
-        std::vector<Reputation::Relation> m_Feelings;          // +0x04
-        int m_Reputation = 0;                                   // +0x14
+        std::vector<Reputation::Relation> Feelings;          // +0x04
+        int PlayerRep = 0;                                   // +0x14
 
         char Execute(unsigned int groupID) override;
     };
@@ -55,13 +55,13 @@ namespace
     char CGroupFeelingEnumerator::Execute(unsigned int groupID)
     {
         float feeling;
-        if (pub::Reputation::GetGroupFeelingsTowards(m_Reputation, groupID, feeling) != 0)
+        if (pub::Reputation::GetGroupFeelingsTowards(PlayerRep, groupID, feeling) != 0)
             feeling = 0.0f;
 
         Reputation::Relation entry;
-        entry.groupID = groupID;
-        entry.feeling = feeling;
-        m_Feelings.push_back(entry);
+        entry.GroupID = groupID;
+        entry.Feeling = feeling;
+        Feelings.push_back(entry);
         return 1;
     }
 
@@ -69,19 +69,19 @@ namespace
     // then GroupCount {group, feeling} pairs.
     struct PlayerStatsBlock
     {
-        int randomMissionsCompleted;                          // +0x00 type 7 + types 0..5
-        int randomMissionsAborted;                            // +0x04 types 0..5
-        int randomMissionsFailed;                             // +0x08 types 0..5
-        float totalCashEarned;                                // +0x0c (float)(int)
-        float totalTimePlayed;                                // +0x10 (float)(int)
-        int systemsVisited;                                   // +0x14
-        int basesVisited;                                     // +0x18
-        int holesVisited;                                     // +0x1c
-        unsigned int shipTypesKilledCount;                    // +0x20
-        int rank;                                             // +0x24
-        int worth;                                            // +0x28 cash + (int)asset value
-        int moneyNeededToNextRank;                            // +0x2c
-        int groupCount;                                       // +0x30
+        int RandomMissionsCompleted;                          // +0x00 type 7 + types 0..5
+        int RandomMissionsAborted;                            // +0x04 types 0..5
+        int RandomMissionsFailed;                             // +0x08 types 0..5
+        float TotalCashEarned;                                // +0x0c (float)(int)
+        float TotalTimePlayed;                                // +0x10 (float)(int)
+        int SystemsVisited;                                   // +0x14
+        int BasesVisited;                                     // +0x18
+        int HolesVisited;                                     // +0x1c
+        unsigned int ShipTypesKilledCount;                    // +0x20
+        int Rank;                                             // +0x24
+        int Worth;                                            // +0x28 cash + (int)asset value
+        int MoneyNeededToNextRank;                            // +0x2c
+        int GroupCount;                                       // +0x30
     };
     static_assert(sizeof(PlayerStatsBlock) == 0x34, "retail stats header is 0x34 bytes");
 
@@ -89,20 +89,20 @@ namespace
     // Count points.
     struct BestPathHeader
     {
-        unsigned int clientCookie;                            // +0x00 = request +0x04
-        int count;                                            // +0x04
+        unsigned int ClientCookie;                            // +0x00 = request +0x04
+        int Count;                                            // +0x04
         // +0x08: same system -- set when BuildBestPathLegs (FUN_06f5e910) found no lane path;
         // across systems -- the failure flag (no route, a locked gate, a missing system
         // or a failed system path).
-        bool flag8;
+        bool Flag8;
     };
     static_assert(sizeof(BestPathHeader) == 0xc, "retail best path header is 0xc bytes");
 
     struct BestPathPoint
     {
-        Vector position;                                      // +0x00
-        unsigned int objectID;                                // +0x0c leg ring / connection
-        unsigned int systemID;                                // +0x10
+        Vector Position;                                      // +0x00
+        unsigned int ObjectID;                                // +0x0c leg ring / connection
+        unsigned int SystemID;                                // +0x10
     };
     static_assert(sizeof(BestPathPoint) == 0x14, "retail best path point is 0x14 bytes");
 
@@ -136,22 +136,22 @@ namespace
     BestPathPoint* AppendLegPoints(BestPathPoint* points, int* index, Vector* last,
                                     NNPathLeg const* leg, unsigned int systemID)
     {
-        if (!(last->x == leg->pointA.x && last->y == leg->pointA.y && last->z == leg->pointA.z))
+        if (!(last->x == leg->PointA.x && last->y == leg->PointA.y && last->z == leg->PointA.z))
         {
             BestPathPoint* start = &points[*index];
-            start->position = leg->pointA;
-            start->objectID = leg->objectA;
-            if (*index != 0 || leg->objectA != 0)
+            start->Position = leg->PointA;
+            start->ObjectID = leg->ObjectA;
+            if (*index != 0 || leg->ObjectA != 0)
             {
-                start->systemID = systemID;
+                start->SystemID = systemID;
                 ++*index;
             }
         }
         BestPathPoint* end = &points[*index];
-        end->position = leg->pointB;
-        end->systemID = systemID;
-        *last = end->position;
-        end->objectID = leg->objectB;
+        end->Position = leg->PointB;
+        end->SystemID = systemID;
+        *last = end->Position;
+        end->ObjectID = leg->ObjectB;
         ++*index;
         return end;
     }
@@ -160,18 +160,18 @@ namespace
     // pub::Player::ReturnBestPath.
     void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request)
     {
-        if (request->fromSystemID == request->toSystemID)
+        if (request->FromSystemID == request->ToSystemID)
         {
             // No system record -> no reply.
-            CSystemInfo* system = FindSystemInfo(&request->fromSystemID);        // FUN_06f75f30
+            CSystemInfo* system = FindSystemInfo(&request->FromSystemID);        // FUN_06f75f30
             if (system == nullptr)
                 return;
             system->Load(false);                                                // FUN_06f75830
 
             std::list<NNPathLeg> legs;
             float const range = 500.0f;
-            bool const path = BuildBestPathLegs(request->playerID, system, &request->fromPosition,
-                                                 &request->toPosition, &legs, 0x19, &range, 1);
+            bool const path = BuildBestPathLegs(request->PlayerID, system, &request->FromPosition,
+                                                 &request->ToPosition, &legs, 0x19, &range, 1);
 
             // Two points per leg at most.
             std::vector<unsigned char> data(legs.size() * 0x28 + sizeof(BestPathHeader));
@@ -182,12 +182,12 @@ namespace
             Vector last;
             last = {0.0f, 0.0f, 0.0f};
             for (std::list<NNPathLeg>::const_iterator leg = legs.begin(); leg != legs.end(); ++leg)
-                AppendLegPoints(points, &count, &last, &*leg, request->fromSystemID);
+                AppendLegPoints(points, &count, &last, &*leg, request->FromSystemID);
 
-            header->clientCookie = request->clientCookie;
-            header->count = count;
-            header->flag8 = !path;
-            pub::Player::ReturnBestPath(request->playerID, data.data(),
+            header->ClientCookie = request->ClientCookie;
+            header->Count = count;
+            header->Flag8 = !path;
+            pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                         count * (int)sizeof(BestPathPoint) +
                                             (int)sizeof(BestPathHeader));
             // The block is freed before the unload; the legs after it.
@@ -209,24 +209,24 @@ namespace
         BestPathPoint* points =
             reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
         std::list<unsigned int> route =
-            GetSystemPath(request->fromSystemID, request->toSystemID, CONN_TYPE_JUMP_GATE);
+            GetSystemPath(request->FromSystemID, request->ToSystemID, CONN_TYPE_JUMP_GATE);
 
         // The gates locked for the player (or everybody).
         std::vector<unsigned int> lockedGates;
-        CollectContentGateLocks(request->playerID, lockedGates);
+        CollectContentGateLocks(request->PlayerID, lockedGates);
 
         if (route.size() < 2)
         {
-            header->clientCookie = request->clientCookie;
-            header->count = 0;
-            header->flag8 = true;
-            pub::Player::ReturnBestPath(request->playerID, data.data(),
+            header->ClientCookie = request->ClientCookie;
+            header->Count = 0;
+            header->Flag8 = true;
+            pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                         (int)sizeof(BestPathHeader));
             return;
         }
 
         // The walk starts at the route's second system.
-        unsigned int currentSystemID = request->fromSystemID;
+        unsigned int currentSystemID = request->FromSystemID;
         unsigned int previousSystemID = currentSystemID;
         std::list<unsigned int>::const_iterator next = route.begin();
         ++next;
@@ -243,7 +243,7 @@ namespace
             }
             else
             {
-                nextSystemID = request->toSystemID;
+                nextSystemID = request->ToSystemID;
             }
 
             CSystemInfo* system = FindSystemInfo(&currentSystemID);
@@ -261,9 +261,9 @@ namespace
             bool exitIsConnection = false;
             unsigned int exitObjectID = 0;
             Vector start;
-            if (currentSystemID == request->fromSystemID)
+            if (currentSystemID == request->FromSystemID)
             {
-                start = request->fromPosition;
+                start = request->FromPosition;
             }
             else
             {
@@ -287,9 +287,9 @@ namespace
 
             // Where it ends: the request's point, or the jump out to the next system.
             Vector end;
-            if (currentSystemID == request->toSystemID)
+            if (currentSystemID == request->ToSystemID)
             {
-                end = request->toPosition;
+                end = request->ToPosition;
             }
             else
             {
@@ -320,7 +320,7 @@ namespace
                     lastPoint = AppendLegPoints(points, &count, &last, &*leg, currentSystemID);
                 }
                 if (lastPoint != nullptr && exitIsConnection)
-                    lastPoint->objectID = exitObjectID;
+                    lastPoint->ObjectID = exitObjectID;
             }
 
             system->Unload();
@@ -334,10 +334,10 @@ namespace
 
         if (failed)
             count = 0;
-        header->clientCookie = request->clientCookie;
-        header->flag8 = failed;
-        header->count = count;
-        pub::Player::ReturnBestPath(request->playerID, data.data(),
+        header->ClientCookie = request->ClientCookie;
+        header->Flag8 = failed;
+        header->Count = count;
+        pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                     count * (int)sizeof(BestPathPoint) +
                                         (int)sizeof(BestPathHeader));
     }
@@ -346,37 +346,37 @@ namespace
     void CGameSupport::OnPlayerLaunch(unsigned int const* playerID)
     {
         CContentPlayerShipParams params;                                        // FUN_06efff70
-        params.m_ShipID = 0;
-        pub::Player::GetShip(*playerID, params.m_ShipID);
+        params.ShipID = 0;
+        pub::Player::GetShip(*playerID, params.ShipID);
         unsigned int shipArch;
         pub::Player::GetShipID(*playerID, shipArch);
-        params.m_ShipArchID = shipArch;
-        GetShipMissionProperties(shipArch, &params.m_ClassIDs);                   // FUN_06f587d0
+        params.ShipArchID = shipArch;
+        GetShipMissionProperties(shipArch, &params.ClassIDs);                   // FUN_06f587d0
 
         // The reputation handle takes the player state.
         CContentPlayerState* state = FindContentPlayerState(*playerID);          // FUN_06f49b00
-        if (params.m_ReputationHandle != state)
+        if (params.ReputationHandle != state)
         {
-            if (params.m_ReputationHandle != nullptr)
-                params.m_ReputationHandle->Release();
-            params.m_ReputationHandle = state;
+            if (params.ReputationHandle != nullptr)
+                params.ReputationHandle->Release();
+            params.ReputationHandle = state;
             if (state != nullptr)
                 state->AddRef();
         }
-        params.m_System = state->GetSystemRecord();                               // FUN_06f478c0
+        params.System = state->GetSystemRecord();                               // FUN_06f478c0
 
         // Fighters and freighters get their class id once.
         unsigned int type;
-        pub::SpaceObj::GetType(params.m_ShipID, type);
+        pub::SpaceObj::GetType(params.ShipID, type);
         unsigned int const* classID = nullptr;
         if ((type & OBJ_FIGHTER) != 0)
             classID = &ID_FIGHTER;                                              // DAT_06fcf400
         else if ((type & OBJ_FREIGHTER) != 0)
             classID = &ID_FREIGHTER;                                            // DAT_06fcf3fc
         if (classID != nullptr &&
-            std::find(params.m_ClassIDs.begin(), params.m_ClassIDs.end(), *classID) == params.m_ClassIDs.end())
+            std::find(params.ClassIDs.begin(), params.ClassIDs.end(), *classID) == params.ClassIDs.end())
         {
-            params.m_ClassIDs.insert(params.m_ClassIDs.end(), *classID);           // FUN_06eae440
+            params.ClassIDs.insert(params.ClassIDs.end(), *classID);           // FUN_06eae440
         }
 
         state->SetShipObject(new CContentPlayerShip(&params));                   // FUN_06f471d0, FUN_06f47880
@@ -404,9 +404,9 @@ namespace
     // FUN_06f002e0 (06f002e0-06f003d6).
     void CGameSupport::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message)
     {
-        CContentPlayerState* state = ReplaceContentPlayerState(message->playerID);
-        message->reader->Reset();
-        state->Load(message->reader);
+        CContentPlayerState* state = ReplaceContentPlayerState(message->PlayerID);
+        message->Reader->Reset();
+        state->Load(message->Reader);
     }
 
     // GameSupport message 0x33: build the statistics block and send it with
@@ -418,9 +418,9 @@ namespace
             return;
 
         CGroupFeelingEnumerator groups;
-        pub::Player::GetRep(*playerID, groups.m_Reputation);
+        pub::Player::GetRep(*playerID, groups.PlayerRep);
         pub::Reputation::EnumerateGroups(groups);
-        int groupCount = (int)groups.m_Feelings.size();
+        int groupCount = (int)groups.Feelings.size();
 
         unsigned int shipTypeCount = state->GetShipTypesKilledCount();
         int groupsOffset = (int)(shipTypeCount * 8 + 0x34);
@@ -429,45 +429,45 @@ namespace
         PlayerStatsBlock* block = reinterpret_cast<PlayerStatsBlock*>(data);
 
         state->CopyShipTypesKilled(reinterpret_cast<unsigned int*>(data + 0x34));
-        block->randomMissionsCompleted = 0;
-        block->randomMissionsAborted = 0;
-        block->randomMissionsFailed = 0;
-        block->randomMissionsCompleted += state->GetRandomMissionsCompleted(7);
+        block->RandomMissionsCompleted = 0;
+        block->RandomMissionsAborted = 0;
+        block->RandomMissionsFailed = 0;
+        block->RandomMissionsCompleted += state->GetRandomMissionsCompleted(7);
         for (unsigned char missionType = 0; missionType < 6; ++missionType)
         {
-            block->randomMissionsCompleted += state->GetRandomMissionsCompleted(missionType);
-            block->randomMissionsAborted += state->GetRandomMissionsAborted(missionType);
-            block->randomMissionsFailed += state->GetRandomMissionsFailed(missionType);
+            block->RandomMissionsCompleted += state->GetRandomMissionsCompleted(missionType);
+            block->RandomMissionsAborted += state->GetRandomMissionsAborted(missionType);
+            block->RandomMissionsFailed += state->GetRandomMissionsFailed(missionType);
         }
-        block->basesVisited = state->GetBasesVisitedCount();
-        block->holesVisited = state->GetHolesVisitedCount();
-        block->systemsVisited = state->GetSystemsVisitedCount();
-        block->totalCashEarned = (float)state->GetTotalCashEarned();
-        block->totalTimePlayed = (float)state->GetTotalTimePlayed();
-        block->shipTypesKilledCount = shipTypeCount;
+        block->BasesVisited = state->GetBasesVisitedCount();
+        block->HolesVisited = state->GetHolesVisitedCount();
+        block->SystemsVisited = state->GetSystemsVisitedCount();
+        block->TotalCashEarned = (float)state->GetTotalCashEarned();
+        block->TotalTimePlayed = (float)state->GetTotalTimePlayed();
+        block->ShipTypesKilledCount = shipTypeCount;
 
         if (pub::SinglePlayer())
         {
-            pub::Player::GetRank(*playerID, block->rank);
+            pub::Player::GetRank(*playerID, block->Rank);
         }
         else
         {
             float rank;
-            pub::Reputation::GetRank(groups.m_Reputation, rank);
-            block->rank = (int)rank;
+            pub::Reputation::GetRank(groups.PlayerRep, rank);
+            block->Rank = (int)rank;
         }
 
         int cash;
         pub::Player::InspectCash(*playerID, cash);
         float assetValue = 0.0f;
         pub::Player::GetAssetValue(*playerID, assetValue);
-        block->worth = cash + (int)assetValue;
-        pub::Player::GetMoneyNeededToNextRank(*playerID, block->moneyNeededToNextRank);
+        block->Worth = cash + (int)assetValue;
+        pub::Player::GetMoneyNeededToNextRank(*playerID, block->MoneyNeededToNextRank);
 
-        block->groupCount = groupCount;
+        block->GroupCount = groupCount;
         Reputation::Relation* groupOut = reinterpret_cast<Reputation::Relation*>(data + groupsOffset);
         for (int index = 0; index < groupCount; ++index)
-            groupOut[index] = groups.m_Feelings[index];
+            groupOut[index] = groups.Feelings[index];
 
         pub::Player::ReturnPlayerStats(*playerID, data, blockSize);
         operator delete(data);
@@ -478,34 +478,34 @@ namespace
     void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
     {
         // Retail tests neither System nor the lane; the port tests both.
-        CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
+        CSystemInfo* system = FindSystemInfo(&lane->SystemID);              // FUN_06f75f30
         // Retail calls FindShip on the record without a null test; the port skips a message
         // for a system without a record.
         if (system == nullptr)
             return;
         CContentShipBase* ship =
-            static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
+            static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));  // FUN_06f73930
         if (ship == nullptr)
             return;
         TradeLane* tradeLane;
-        system->FindTradeLaneByRing(&lane->entranceRingID, &tradeLane);     // FUN_06f77e00
+        system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);     // FUN_06f77e00
         // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
         // the client, so the port skips a ring that has no lane.
         if (tradeLane == nullptr)
             return;
-        std::vector<TradeLaneRing> const& rings = tradeLane->rings;
+        std::vector<TradeLaneRing> const& rings = tradeLane->Rings;
         unsigned int entryIndex = 0xffffffff;
         unsigned int targetIndex = 0xffffffff;
         for (unsigned int index = 0; index < rings.size(); ++index)
         {
-            unsigned int const ringID = rings[index].m_ObjectID;
-            if (ringID == lane->entranceRingID)
+            unsigned int const ringID = rings[index].ObjectID;
+            if (ringID == lane->EntranceRingID)
             {
                 entryIndex = index;
                 if (targetIndex != 0xffffffff)
                     break;
             }
-            else if (ringID == lane->exitRingID)
+            else if (ringID == lane->ExitRingID)
             {
                 targetIndex = index;
                 if (entryIndex != 0xffffffff)
@@ -517,15 +517,15 @@ namespace
         if (entryIndex < targetIndex)
         {
             // FUN_06f576f0, FUN_06f78110.
-            ship->SetTradeLaneRings(&lane->entranceRingID, &rings.back().m_ObjectID);
+            ship->SetTradeLaneRings(&lane->EntranceRingID, &rings.back().ObjectID);
             int const direction = 1;
-            system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
+            system->AddTradeLaneShip(&lane->EntranceRingID, &direction, &shipID);
         }
         else
         {
-            ship->SetTradeLaneRings(&lane->entranceRingID, &rings.front().m_ObjectID);
+            ship->SetTradeLaneRings(&lane->EntranceRingID, &rings.front().ObjectID);
             int const direction = -1;
-            system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
+            system->AddTradeLaneShip(&lane->EntranceRingID, &direction, &shipID);
         }
     }
 
@@ -548,14 +548,14 @@ namespace
                 static_cast<pub::Controller::BaseMessage const*>(parms);
             // Retail calls OnBaseChange on the lookup without a test (06eff196); the port skips it
             // for a player Content has no state for.
-            CContentPlayerState* const state = FindContentPlayerState(message->playerID);
+            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
             if (state != nullptr)
-                state->OnBaseChange(message->baseID);
-            CContentBase* base = FindContentBaseInfo(&message->baseID);
+                state->OnBaseChange(message->BaseID);
+            CContentBase* base = FindContentBaseInfo(&message->BaseID);
             if (base != nullptr)
             {
                 base->Load(nullptr);                            // FUN_06eaa820
-                base->OnPlayerEnter(message->playerID);         // FUN_06eaa3e0
+                base->OnPlayerEnter(message->PlayerID);         // FUN_06eaa3e0
             }
             break;
         }
@@ -563,12 +563,12 @@ namespace
         {
             pub::Controller::BaseMessage const* message =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            CContentBase* base = FindContentBaseInfo(&message->baseID);
-            CContentPlayerState* state = FindContentPlayerState(message->playerID);
+            CContentBase* base = FindContentBaseInfo(&message->BaseID);
+            CContentPlayerState* state = FindContentPlayerState(message->PlayerID);
             if (state != nullptr)
             {
                 if (base != nullptr)
-                    base->OnPlayerExit(message->playerID);      // FUN_06eaa790
+                    base->OnPlayerExit(message->PlayerID);      // FUN_06eaa790
                 state->OnBaseChange(0);
             }
             break;
@@ -577,7 +577,7 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* message =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->Save(message->file);
+            FindContentPlayerState(message->PlayerID)->Save(message->File);
             break;
         }
         case Message::PLAYER_LOAD:
@@ -595,27 +595,27 @@ namespace
         {
             pub::Controller::LocationMessage const* message =
                 static_cast<pub::Controller::LocationMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->SetLocation(message->locationID);
+            FindContentPlayerState(message->PlayerID)->SetLocation(message->LocationID);
             break;
         }
         case Message::LOCATION_EXIT:
         {
             pub::Controller::LocationMessage const* message =
                 static_cast<pub::Controller::LocationMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->SetLocation(0);
+            FindContentPlayerState(message->PlayerID)->SetLocation(0);
             break;
         }
         case Message::SPACE_EXIT:
         {
             pub::Controller::SpaceExitMessage const* message =
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->SetShipObject(nullptr);
+            FindContentPlayerState(message->PlayerID)->SetShipObject(nullptr);
             break;
         }
         case Message::OBJECT_DESTROYED:
         {
             CContentPlayerState* state = FindContentPlayerStateByShip(
-                &static_cast<ObjectDestroyedMessage const*>(parms)->objID);
+                &static_cast<ObjectDestroyedMessage const*>(parms)->ObjID);
             if (state != nullptr)
             {
                 state->SetShipObject(nullptr);
@@ -627,7 +627,7 @@ namespace
         {
             pub::Controller::SystemExitMessage const* message =
                 static_cast<pub::Controller::SystemExitMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->OnSystemChange(0);
+            FindContentPlayerState(message->PlayerID)->OnSystemChange(0);
             break;
         }
         case Message::PLAYER_LOGOUT:
@@ -641,7 +641,7 @@ namespace
         {
             pub::Controller::SystemEnterMessage const* message =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->OnSystemChange(message->systemID);
+            FindContentPlayerState(message->PlayerID)->OnSystemChange(message->SystemID);
             break;
         }
         case Message::LOAD_GAME:
@@ -673,32 +673,32 @@ namespace
         {
             pub::Controller::TradelaneMessage const* lane =
                 static_cast<pub::Controller::TradelaneMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
+            CSystemInfo* system = FindSystemInfo(&lane->SystemID);              // FUN_06f75f30
             // Retail tests System only after FindShip used it (06efed1e-06efed2d); the port tests
             // it first.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
+                static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));  // FUN_06f73930
             if (ship == nullptr)
                 break;
             unsigned int const noRing = 0;                                      // DAT_06fb7d60
             ship->SetTradeLaneRings(&noRing, &noRing);                                // FUN_06f576f0
-            system->RemoveTradeLaneShip(&lane->shipID, &lane->entranceRingID);  // FUN_06f78dd0
+            system->RemoveTradeLaneShip(&lane->ShipID, &lane->EntranceRingID);  // FUN_06f78dd0
             break;
         }
         case Message::SHIP_LEFT_SYSTEM:
         {
             pub::Controller::ShipLeftSystemMessage const* left =
                 static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerStateByShip(&left->shipID); // FUN_06f49bc0
+            CContentPlayerState* state = FindContentPlayerStateByShip(&left->ShipID); // FUN_06f49bc0
             if (state != nullptr)
-                state->GetShipObject()->OnTargetChanged(&left->gateID);                // FUN_06f47430
+                state->GetShipObject()->OnTargetChanged(&left->GateID);                // FUN_06f47430
             break;
         }
         case Message::SPACE_ENTER:
             // Player launch.
-            OnPlayerLaunch(&static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->playerID);
+            OnPlayerLaunch(&static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
             break;
         case Message::REQUEST_BEST_PATH:
             OnBestPathRequest(static_cast<pub::Controller::BestPathRequestMessage const*>(parms));

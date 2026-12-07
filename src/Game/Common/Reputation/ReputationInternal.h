@@ -19,11 +19,11 @@ namespace CmnReputation
     // +0x1c ids_short_name, +0x20 feelings map.
     struct Group
     {
-        FixedString<16> nickname;
-        int idsName;
-        int idsInfo;
-        int idsShortName;
-        std::map<unsigned, float> feelings;
+        FixedString<16> Nickname;
+        int IDsName;
+        int IDsInfo;
+        int IDsShortName;
+        std::map<unsigned, float> Feelings;
     };
 
     // The story-faction ids, filled lazily by EnsureStoryFactionIDs.

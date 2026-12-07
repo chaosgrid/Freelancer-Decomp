@@ -80,7 +80,7 @@ namespace
     // attributes; the flags byte stays.
     void ChatStyleTakeColor(TextRenderAttributes& attrs, unsigned long rgba)
     {
-        attrs.packed = (attrs.packed & 0xff) | ((rgba & 0x00ffffff) << 8);
+        attrs.Packed = (attrs.Packed & 0xff) | ((rgba & 0x00ffffff) << 8);
     }
 } // namespace
 
@@ -130,7 +130,7 @@ void ChatRegisterTextStyles()
     RenderDisplayList style;
     {
         TextRenderAttributes attrs;
-        attrs.packed = 0xe0c38708;
+        attrs.Packed = 0xe0c38708;
         CTRANode tra(attrs, 0xffffffff, 0);
         RdlAppendClone(style, tra);
     }
@@ -250,9 +250,9 @@ namespace
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(prefix);
-        RdlAppendNode(entry->body, ref.Clone());
+        RdlAppendNode(entry->Body, ref.Clone());
         CTextNode text(name, -1);
-        RdlAppendNode(entry->body, text.Clone());
+        RdlAppendNode(entry->Body, text.Clone());
         ChatCommitEntries();
     }
 } // namespace
@@ -289,81 +289,81 @@ void ChatCommitEntries()
 // ChatChannelTable
 
 ChatChannelTable::ChatChannelTable()
-    : m_Generation(0)
+    : Generation(0)
 {
 }
 
 ChatChannelTable::~ChatChannelTable()
 {
     // FUN_00469e60.
-    for (NameMap::iterator it = m_Names.begin(); it != m_Names.end(); ++it)
+    for (NameMap::iterator it = Names.begin(); it != Names.end(); ++it)
     {
         delete it->second;
     }
-    m_Names.clear();
-    m_PlayerInfo.clear();
-    m_Generation = 0;
+    Names.clear();
+    PlayerInfo.clear();
+    Generation = 0;
 }
 
 void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
 {
-    NameMap::iterator it = m_Names.find(id.m_ID);
-    if (it == m_Names.end())
+    NameMap::iterator it = Names.find(id.ID);
+    if (it == Names.end())
     {
         RenderDisplayList* const copy = new RenderDisplayList();
         RdlAppendCopy(*copy, name);
-        m_Names[id.m_ID] = copy;
-        ChatPlayerInfo& info = m_PlayerInfo[id.m_ID];
-        info.groupID = 0;
-        info.rank = 0;
-        info.systemID = 0;
-        ++m_Generation;
+        Names[id.ID] = copy;
+        ChatPlayerInfo& info = PlayerInfo[id.ID];
+        info.GroupID = 0;
+        info.Rank = 0;
+        info.SystemID = 0;
+        ++Generation;
         ChatNotice(0x552, "Channel add successful.\n");
         return;
     }
 
     ChatNotice(0x558, "Channel add attempted on existing channel. Modifying instead.\n");
-    RenderDisplayList* const existing = m_Names[id.m_ID];
+    RenderDisplayList* const existing = Names[id.ID];
     RdlClear(*existing);
     RdlAppendCopy(*existing, name);
-    ChatPlayerInfo& info = m_PlayerInfo[id.m_ID];
-    info.groupID = 0;
-    info.rank = 0;
-    info.systemID = 0;
-    ++m_Generation;
+    ChatPlayerInfo& info = PlayerInfo[id.ID];
+    info.GroupID = 0;
+    info.Rank = 0;
+    info.SystemID = 0;
+    ++Generation;
 }
 
 void ChatChannelTable::RemovePlayerChannels()
 {
     // FUN_0045fb40.
-    NameMap::iterator it = m_Names.begin();
-    while (it != m_Names.end())
+    NameMap::iterator it = Names.begin();
+    while (it != Names.end())
     {
         unsigned const key = it->first;
-        if (((key >> 16) & 0xff) != 0 || key == CHAT_ID_NONE.m_ID)
+        if (((key >> 16) & 0xff) != 0 || key == CHAT_ID_NONE.ID)
         {
             ++it;
             continue;
         }
-        m_PlayerInfo.erase(key);
+        PlayerInfo.erase(key);
         delete it->second;
-        it = m_Names.erase(it);
+        it = Names.erase(it);
     }
-    ++m_Generation;
+    ++Generation;
 }
 
 RenderDisplayList* ChatChannelTable::FindName(ChatID id) const
 {
-    NameMap::const_iterator it = m_Names.find(id.m_ID);
-    if (it == m_Names.end())
+    NameMap::const_iterator it = Names.find(id.ID);
+    if (it == Names.end())
         return nullptr;
     return it->second;
 }
 
 ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
 {
-    std::map<unsigned, ChatPlayerInfo>::iterator it = m_PlayerInfo.find(id.m_ID);
-    if (it == m_PlayerInfo.end())
+    std::map<unsigned, ChatPlayerInfo>::iterator it = PlayerInfo.find(id.ID);
+    if (it == PlayerInfo.end())
         return nullptr;
     return &it->second;
 }
@@ -387,8 +387,8 @@ ChatMessageStore::~ChatMessageStore()
     for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
     {
         ChatMessageEntry* const entry = *it;
-        RdlClear(entry->body);
-        entry->timestampMs = 0;
+        RdlClear(entry->Body);
+        entry->TimestampMs = 0;
         m_Free.push_back(entry);
     }
     m_Active.clear();
@@ -405,8 +405,8 @@ void ChatMessageStore::RecycleOldest()
     if (m_Active.empty())
         return;
     ChatMessageEntry* const oldest = m_Active.front();
-    RdlClear(oldest->body);
-    oldest->timestampMs = 0;
+    RdlClear(oldest->Body);
+    oldest->TimestampMs = 0;
     m_Free.push_back(oldest);
     m_Active.pop_front();
     RebuildAll();
@@ -420,8 +420,8 @@ ChatMessageEntry* ChatMessageStore::Acquire()
     if (m_Free.empty() && !m_Active.empty())
         RecycleOldest();
     ChatMessageEntry* const entry = m_Free.front();
-    RdlClear(entry->body);
-    entry->timestampMs = ChatNowMsRounded();
+    RdlClear(entry->Body);
+    entry->TimestampMs = ChatNowMsRounded();
     m_Free.pop_front();
     m_Active.push_back(entry);
     return entry;
@@ -439,29 +439,29 @@ void ChatMessageStore::RebuildRecent()
     for (; it != m_Active.rend(); ++it)
     {
         ChatMessageEntry* const entry = *it;
-        unsigned const age = (unsigned)(nowMs - entry->timestampMs);
+        unsigned const age = (unsigned)(nowMs - entry->TimestampMs);
         if ((unsigned)m_MaxAgeMs < age || m_MaxCount < kept)
             break;
-        m_LastClockMs = entry->timestampMs;
+        m_LastClockMs = entry->TimestampMs;
         ++kept;
     }
 
     // Rebuilt only when something is kept or the snapshot was non-empty.
-    if (kept < 1 && m_Recent.display.GetCount() == 0)
+    if (kept < 1 && m_Recent.Display.GetCount() == 0)
         return;
-    RdlClear(m_Recent.display);
-    ++m_Recent.generation;
+    RdlClear(m_Recent.Display);
+    ++m_Recent.Generation;
     for (std::list<ChatMessageEntry*>::iterator fwd = it.base(); fwd != m_Active.end(); ++fwd)
-        AppendMessageLine(m_Recent.display, (*fwd)->body);
+        AppendMessageLine(m_Recent.Display, (*fwd)->Body);
 }
 
 void ChatMessageStore::RebuildAll()
 {
     // FUN_004686e0.
-    RdlClear(m_All.display);
+    RdlClear(m_All.Display);
     for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
-        AppendMessageLine(m_All.display, (*it)->body);
-    ++m_All.generation;
+        AppendMessageLine(m_All.Display, (*it)->Body);
+    ++m_All.Generation;
 }
 
 bool ChatMessageStore::Discard(ChatMessageEntry* entry)
@@ -470,8 +470,8 @@ bool ChatMessageStore::Discard(ChatMessageEntry* entry)
     {
         if (*it != entry)
             continue;
-        RdlClear(entry->body);
-        entry->timestampMs = 0;
+        RdlClear(entry->Body);
+        entry->TimestampMs = 0;
         m_Free.push_back(entry);
         m_Active.erase(it);
         return true;
@@ -484,8 +484,8 @@ void ChatMessageStore::DiscardAll()
     for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
     {
         ChatMessageEntry* const entry = *it;
-        RdlClear(entry->body);
-        entry->timestampMs = 0;
+        RdlClear(entry->Body);
+        entry->TimestampMs = 0;
         m_Free.push_back(entry);
     }
     m_Active.clear();
@@ -584,7 +584,7 @@ void ChatShutdown()
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
     // FUN_0046a150
-    if (sender.m_ID == CHAT_ID_GROUP_INVITE.m_ID)
+    if (sender.ID == CHAT_ID_GROUP_INVITE.ID)
     {
         if (g_ChatGroupControl != nullptr)
             g_ChatGroupControl->HandleInviteMessage(buffer, sizeBytes);
@@ -594,7 +594,7 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
     ChatMessageEntry* const entry = ChatAcquireEntry();
 
     CBinaryRDLReader reader;
-    if (!reader.ReadBuffer(entry->body, static_cast<char const*>(buffer), sizeBytes))
+    if (!reader.ReadBuffer(entry->Body, static_cast<char const*>(buffer), sizeBytes))
     {
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->Discard(entry);
@@ -622,9 +622,9 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
     CRDLRefNode ref(g_ChatPrefixNewPlayer);
-    RdlAppendNode(entry->body, ref.Clone());
+    RdlAppendNode(entry->Body, ref.Clone());
     CTextNode text(name, -1);
-    RdlAppendNode(entry->body, text.Clone());
+    RdlAppendNode(entry->Body, text.Clone());
     ChatCommitEntries();
 }
 
@@ -643,20 +643,20 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(g_ChatPrefixDepartingPlayer);
-        RdlAppendNode(entry->body, ref.Clone());
-        RdlAppendCopy(entry->body, *name);
+        RdlAppendNode(entry->Body, ref.Clone());
+        RdlAppendCopy(entry->Body, *name);
         ChatCommitEntries();
     }
 
     // Retail reloads DAT_0066da7c and looks the key up again.
     table = g_ChatChannelTable;
-    ChatChannelTable::NameMap::iterator it = table->m_Names.find(key.m_ID);
-    if (it == table->m_Names.end())
+    ChatChannelTable::NameMap::iterator it = table->Names.find(key.ID);
+    if (it == table->Names.end())
         return;
-    table->m_PlayerInfo.erase(key.m_ID);
+    table->PlayerInfo.erase(key.ID);
     delete it->second;
-    table->m_Names.erase(it);
-    ++table->m_Generation;
+    table->Names.erase(it);
+    ++table->Generation;
 }
 
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
@@ -667,8 +667,8 @@ void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->groupID = value;
-    ++g_ChatChannelTable->m_Generation;
+    info->GroupID = value;
+    ++g_ChatChannelTable->Generation;
 }
 
 void ChatSetPlayerRank(unsigned playerID, unsigned rank)
@@ -679,8 +679,8 @@ void ChatSetPlayerRank(unsigned playerID, unsigned rank)
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->rank = rank;
-    ++g_ChatChannelTable->m_Generation;
+    info->Rank = rank;
+    ++g_ChatChannelTable->Generation;
 }
 
 void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
@@ -691,8 +691,8 @@ void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->systemID = value;
-    ++g_ChatChannelTable->m_Generation;
+    info->SystemID = value;
+    ++g_ChatChannelTable->Generation;
 }
 
 RenderDisplayList* ChatFindPlayerName(unsigned playerID)
@@ -900,7 +900,7 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
     RenderDisplayList* const name = new RenderDisplayList();
     Archetype::CShipArchetype* const ship = Archetype::GetShip(shipArchID);
     return CacheNewName(*g_ChatShipArchNameCache, shipArchID, name, ship != nullptr,
-                        ship != nullptr ? (unsigned)ship->m_IDsName : 0);
+                        ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
 
 RenderDisplayList* ChatGetBaseName(unsigned baseID)
@@ -912,7 +912,7 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
     RenderDisplayList* const name = new RenderDisplayList();
     Universe::IBase* const base = Universe::GetBase(baseID);
     return CacheNewName(*g_ChatBaseNameCache, baseID, name, base != nullptr,
-                        base != nullptr ? (unsigned)base->m_StridName : 0);
+                        base != nullptr ? (unsigned)base->StridName : 0);
 }
 
 RenderDisplayList* ChatGetServerMotdRdl()

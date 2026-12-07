@@ -178,8 +178,8 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
     // (CGameLight::Enable sets them).
     m_RefCount = 1;
     memset(&m_Anim, 0, sizeof(m_Anim));
-    m_Anim.m_CurrentIndex = -1;
-    m_Anim.m_Elapsed = -1.0f;
+    m_Anim.CurrentIndex = -1;
+    m_Anim.Elapsed = -1.0f;
     m_EngineIndex = 0xffffffff;
     TransformSetIdentity(m_LocalXform);
     m_VelocityX = 0.0f;
@@ -219,19 +219,19 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
 }
 
 Light::CAnimationArch::CAnimationArch()
-    : COwnerList<AnimFrame>(), m_NameLen(0), m_KeyBuffers(true)
+    : COwnerList<AnimFrame>(), NameLen(0), KeyBuffers(true)
 {
-    m_Name[0] = '\0';
+    Name[0] = '\0';
 }
 
 Light::CAnimationArch::~CAnimationArch()
 {
     // FUN_00538560: free() each spare copy and clear the slot; the member's and base's
     // destructors then run as in retail.
-    for (MetaNode<void>* node = m_KeyBuffers.GetHead(); node != nullptr; node = node->next)
+    for (MetaNode<void>* node = KeyBuffers.GetHead(); node != nullptr; node = node->Next)
     {
-        ::free(node->data);
-        node->data = nullptr;
+        ::free(node->Data);
+        node->Data = nullptr;
     }
 }
 
@@ -257,36 +257,36 @@ void LightAnimationLoad(char const* path)
                     char const* const value = reader.GetValueString();
                     if (value == nullptr)
                     {
-                        anim->m_NameLen = 0;
-                        anim->m_Name[0] = '\0';
+                        anim->NameLen = 0;
+                        anim->Name[0] = '\0';
                     }
                     else
                     {
-                        anim->m_NameLen = CopyBoundedString(anim->m_Name, 0x20, value);
+                        anim->NameLen = CopyBoundedString(anim->Name, 0x20, value);
                     }
                 }
                 else if (reader.IsValue("frame"))
                 {
                     lastFrame = new Light::AnimFrame;
-                    lastFrame->time = reader.GetValueFloat(0);
-                    lastFrame->rgb[0] = (unsigned char)(
+                    lastFrame->Time = reader.GetValueFloat(0);
+                    lastFrame->Color[0] = (unsigned char)(
                         (int)reader.GetValueFloat(1));
-                    lastFrame->rgb[1] = (unsigned char)(
+                    lastFrame->Color[1] = (unsigned char)(
                         (int)reader.GetValueFloat(2));
-                    lastFrame->rgb[2] = (unsigned char)(
+                    lastFrame->Color[2] = (unsigned char)(
                         (int)reader.GetValueFloat(3));
-                    lastFrame->intensity = reader.GetValueFloat(4);
+                    lastFrame->Intensity = reader.GetValueFloat(4);
                     // Only a positive (or unordered) intensity is kept.
-                    if (lastFrame->intensity <= 0.0f)
-                        lastFrame->intensity = 0.01f;
-                    lastFrame->endMarker = 0;
+                    if (lastFrame->Intensity <= 0.0f)
+                        lastFrame->Intensity = 0.01f;
+                    lastFrame->EndMarker = 0;
                     anim->Append(lastFrame);
                 }
             } while (reader.ReadValue());
         }
 
         if (lastFrame != nullptr)
-            lastFrame->endMarker = -1;
+            lastFrame->EndMarker = -1;
         g_LightAnimations.Append(anim);
     } while (reader.ReadHeader());
 }
@@ -301,63 +301,63 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name)
 {
     // FUN_00538e80.
     for (MetaNode<Light::CAnimationArch>* node = g_LightAnimations.GetHead(); node != nullptr;
-         node = node->next)
+         node = node->Next)
     {
-        if (_stricmp(node->data->m_Name, name) == 0)
-            return node->data;
+        if (_stricmp(node->Data->Name, name) == 0)
+            return node->Data;
     }
     return nullptr;
 }
 
-void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float rangeScale,
+void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRangeScale,
                                       float intensityScale, float timeScale, float startTime)
 {
     // FUN_005388e0 — thiscall on the slot, RET 0x14.
-    if (m_Def != nullptr)
+    if (Def != nullptr)
     {
-        m_Def->m_KeyBuffers.Append(static_cast<void*>(this->m_Keys));
-        this->m_Keys = nullptr;
-        m_Def = nullptr;
+        Def->KeyBuffers.Append(static_cast<void*>(this->Keys));
+        this->Keys = nullptr;
+        Def = nullptr;
     }
 
-    m_Def = anim;
-    MetaNode<void>* spare = anim->m_KeyBuffers.GetHead();
+    Def = anim;
+    MetaNode<void>* spare = anim->KeyBuffers.GetHead();
     Light::AnimFrame* buffer;
     if (spare != nullptr)
-        buffer = static_cast<Light::AnimFrame*>(spare->data);
+        buffer = static_cast<Light::AnimFrame*>(spare->Data);
     else
         buffer = static_cast<Light::AnimFrame*>(malloc(anim->Count() * sizeof(Light::AnimFrame)));
-    anim->m_KeyBuffers.Remove(spare); // FUN_0043cf80; a null node is a no-op
-    this->m_Keys = buffer;
-    m_KeyCount = (int)m_Def->Count();
+    anim->KeyBuffers.Remove(spare); // FUN_0043cf80; a null node is a no-op
+    this->Keys = buffer;
+    KeyCount = (int)Def->Count();
 
     int index = 0;
-    for (MetaNode<Light::AnimFrame>* node = m_Def->GetHead(); node != nullptr;
-         node = node->next)
+    for (MetaNode<Light::AnimFrame>* node = Def->GetHead(); node != nullptr;
+         node = node->Next)
     {
-        this->m_Keys[index] = *node->data;
-        this->m_Keys[index].time *= timeScale;
-        this->m_Keys[index].intensity *= intensityScale;
+        this->Keys[index] = *node->Data;
+        this->Keys[index].Time *= timeScale;
+        this->Keys[index].Intensity *= intensityScale;
         ++index;
     }
 
-    m_Elapsed = startTime;
-    this->m_RangeScale = rangeScale;
-    m_CurrentIndex = 0;
+    Elapsed = startTime;
+    this->RangeScale = newRangeScale;
+    CurrentIndex = 0;
 
-    int const count = m_KeyCount;
-    Light::AnimFrame const* const keys = this->m_Keys;
+    int const count = KeyCount;
+    Light::AnimFrame const* const animKeys = this->Keys;
     // A last key at or before the start time (ordered) ends it here.
-    if (keys[count - 1].time <= startTime)
+    if (animKeys[count - 1].Time <= startTime)
     {
-        m_CurrentIndex = -1;
+        CurrentIndex = -1;
         return;
     }
     for (int key = 0; key < count; ++key)
     {
         // Keys at or after the start time (and unordered ones) are skipped.
-        if (keys[key].time < startTime)
-            m_CurrentIndex = key;
+        if (animKeys[key].Time < startTime)
+            CurrentIndex = key;
     }
 }
 
@@ -365,9 +365,9 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
                             float startTime)
 {
     // FUN_00537960.
-    this->m_Anim.BindAnimKeys(anim, GetD3d().range, intensityScale, timeScale,
+    this->m_Anim.BindAnimKeys(anim, GetD3d().Range, intensityScale, timeScale,
                             startTime);
-    bool const bound = this->m_Anim.m_Keys != nullptr;
+    bool const bound = this->m_Anim.Keys != nullptr;
     if (bound)
         ++m_RefCount;
     return bound;
@@ -376,68 +376,68 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
 void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
     // FUN_005386d0 — thiscall on the slot, RET 8.
-    Light::AnimFrame* const keys = this->m_Keys;
-    if (keys == nullptr)
+    Light::AnimFrame* const animKeys = this->Keys;
+    if (animKeys == nullptr)
         return;
-    if (m_CurrentIndex < 0)
+    if (CurrentIndex < 0)
         return;
 
-    int const count = m_KeyCount;
-    Light::AnimFrame const* const last = &keys[count - 1];
+    int const count = KeyCount;
+    Light::AnimFrame const* const last = &animKeys[count - 1];
     // The sum stays unrounded on the x87 stack for the compares.
-    double const elapsed = (double)dt + this->m_Elapsed;
-    this->m_Elapsed = (float)elapsed;
+    double const newElapsed = (double)dt + this->Elapsed;
+    this->Elapsed = (float)newElapsed;
 
     // Before the last key (or unordered) scans forward.
-    if (!(elapsed >= last->time))
+    if (!(newElapsed >= last->Time))
     {
-        for (int index = m_CurrentIndex; index < count; ++index)
+        for (int index = CurrentIndex; index < count; ++index)
         {
             // Only a key strictly before Elapsed moves the index.
-            if (elapsed > keys[index].time)
-                m_CurrentIndex = index;
+            if (newElapsed > animKeys[index].Time)
+                CurrentIndex = index;
         }
     }
     else
     {
-        m_CurrentIndex = -1;
+        CurrentIndex = -1;
     }
 
-    int const current = m_CurrentIndex;
+    int const current = CurrentIndex;
     if (current != -1)
     {
-        Light::AnimFrame const& from = keys[current];
-        Light::AnimFrame const& to = keys[current + 1];
+        Light::AnimFrame const& from = animKeys[current];
+        Light::AnimFrame const& to = animKeys[current + 1];
         // The blend is rounded to float before use.
-        float const blend = (float)((elapsed - from.time) /
-                                               ((double)to.time - from.time));
+        float const blend = (float)((newElapsed - from.Time) /
+                                               ((double)to.Time - from.Time));
 
         // Per channel in double, truncated, low byte kept.
         unsigned char rgb[3];
         for (int channel = 0; channel < 3; ++channel)
         {
             int const delta =
-                (int)to.rgb[channel] - (int)from.rgb[channel];
+                (int)to.Color[channel] - (int)from.Color[channel];
             rgb[channel] = (unsigned char)(
-                (int)(delta * (double)blend + from.rgb[channel]));
+                (int)(delta * (double)blend + from.Color[channel]));
         }
         light->SetColorBytesAlt(rgb); // FUN_004115b0
 
         double const intensity =
-            ((double)to.intensity - from.intensity) * blend + from.intensity;
-        light->SetRadius((float)(intensity * m_RangeScale));
+            ((double)to.Intensity - from.Intensity) * blend + from.Intensity;
+        light->SetRadius((float)(intensity * RangeScale));
         return;
     }
 
-    if (last->endMarker == -1)
+    if (last->EndMarker == -1)
     {
         // FUN_005379b0, inlined in retail.
         light->AnimDetach();
         return;
     }
 
-    light->SetColorBytesAlt(last->rgb);
-    light->SetRadius(last->intensity * m_RangeScale);
+    light->SetColorBytesAlt(last->Color);
+    light->SetRadius(last->Intensity * RangeScale);
 }
 
 CI3DMathEngine* g_GameLightMath = nullptr; // DAT_006789c0
@@ -474,7 +474,7 @@ void CGameLight::Tick(float dt)
         Transform const copy = world;
         SetTransform(&copy.rotation, &copy.translation);
     }
-    if (m_Anim.m_Keys != nullptr)
+    if (m_Anim.Keys != nullptr)
         m_Anim.TickAnim(dt, this);
 }
 
@@ -502,14 +502,14 @@ void CGameLight::LeaveSystem()
         CGameLight* const next = light->m_ListNext;
         ++light->m_RefCount;
         // FUN_005379b0, inlined in retail.
-        if (light->m_Anim.m_Keys != nullptr)
+        if (light->m_Anim.Keys != nullptr)
         {
-            if (light->m_Anim.m_Def != nullptr)
+            if (light->m_Anim.Def != nullptr)
             {
                 // FUN_005ae700 on Def+0x38 with Keys.
-                light->m_Anim.m_Def->m_KeyBuffers.Append(static_cast<void*>(light->m_Anim.m_Keys));
-                light->m_Anim.m_Keys = nullptr;
-                light->m_Anim.m_Def = nullptr;
+                light->m_Anim.Def->KeyBuffers.Append(static_cast<void*>(light->m_Anim.Keys));
+                light->m_Anim.Keys = nullptr;
+                light->m_Anim.Def = nullptr;
             }
             GameLightCallDisable(light);
             int const afterDetach = --light->m_RefCount;
@@ -623,13 +623,13 @@ int CGameLight::Release()
 void CGameLight::AnimDetach()
 {
     // FUN_005379b0.
-    if (m_Anim.m_Keys == nullptr)
+    if (m_Anim.Keys == nullptr)
         return;
-    if (m_Anim.m_Def != nullptr)
+    if (m_Anim.Def != nullptr)
     {
-        m_Anim.m_Def->m_KeyBuffers.Append(static_cast<void*>(m_Anim.m_Keys));
-        m_Anim.m_Keys = nullptr;
-        m_Anim.m_Def = nullptr;
+        m_Anim.Def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
+        m_Anim.Keys = nullptr;
+        m_Anim.Def = nullptr;
     }
 
     Disable(); // vtable slot 2
@@ -654,12 +654,12 @@ void CGameLight::Load(INIReader* reader)
 
 CGameLight::~CGameLight()
 {
-    Light::CAnimationArch* const def = m_Anim.m_Def;
+    Light::CAnimationArch* const def = m_Anim.Def;
     if (def != nullptr)
     {
-        def->m_KeyBuffers.Append(static_cast<void*>(m_Anim.m_Keys));
-        m_Anim.m_Keys = nullptr;
-        m_Anim.m_Def = nullptr;
+        def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
+        m_Anim.Keys = nullptr;
+        m_Anim.Def = nullptr;
     }
 }
 
@@ -688,19 +688,19 @@ namespace
     // through its first dword only (element i -> element i-1, the head the last element).
     void LightGridResetPools(int rootHalfSize)
     {
-        g_LightGridRoot.child[0] = nullptr;
-        g_LightGridRoot.child[1] = nullptr;
-        g_LightGridRoot.child[2] = nullptr;
-        g_LightGridRoot.child[3] = nullptr;
-        g_LightGridRoot.payload = nullptr;
-        g_LightGridRoot.cellX = 0;
-        g_LightGridRoot.cellZ = 0;
-        g_LightGridRoot.halfSize = rootHalfSize;
+        g_LightGridRoot.Child[0] = nullptr;
+        g_LightGridRoot.Child[1] = nullptr;
+        g_LightGridRoot.Child[2] = nullptr;
+        g_LightGridRoot.Child[3] = nullptr;
+        g_LightGridRoot.Payload = nullptr;
+        g_LightGridRoot.CellX = 0;
+        g_LightGridRoot.CellZ = 0;
+        g_LightGridRoot.HalfSize = rootHalfSize;
 
         FLightGridPayload* payloadPrev = nullptr;
         for (int i = 0; i < 256; ++i)
         {
-            g_LightPayloadPool[i].next = payloadPrev;
+            g_LightPayloadPool[i].Next = payloadPrev;
             payloadPrev = &g_LightPayloadPool[i];
         }
         g_LightPayloadFree = payloadPrev;
@@ -708,7 +708,7 @@ namespace
         FLightGridNode* treePrev = nullptr;
         for (int i = 0; i < 256; ++i)
         {
-            g_LightTreePool[i].child[0] = treePrev;
+            g_LightTreePool[i].Child[0] = treePrev;
             treePrev = &g_LightTreePool[i];
         }
         g_LightTreeFree = treePrev;
@@ -723,12 +723,12 @@ namespace
         FLightGridNode* node = g_LightTreeFree;
         if (node == nullptr)
             return nullptr;
-        g_LightTreeFree = node->child[0];
-        node->child[0] = nullptr;
-        node->child[1] = nullptr;
-        node->child[2] = nullptr;
-        node->child[3] = nullptr;
-        node->payload = nullptr;
+        g_LightTreeFree = node->Child[0];
+        node->Child[0] = nullptr;
+        node->Child[1] = nullptr;
+        node->Child[2] = nullptr;
+        node->Child[3] = nullptr;
+        node->Payload = nullptr;
         return node;
     }
 
@@ -737,8 +737,8 @@ namespace
         FLightGridPayload* node = g_LightPayloadFree;
         if (node == nullptr)
             return nullptr;
-        g_LightPayloadFree = node->next;
-        node->next = nullptr;
+        g_LightPayloadFree = node->Next;
+        node->Next = nullptr;
         return node;
     }
 
@@ -750,43 +750,43 @@ namespace
 
         int radius = record5[4];
         FLightGridNode* cur = node;
-        while (radius <= cur->halfSize)
+        while (radius <= cur->HalfSize)
         {
-            int relX = record5[2] - cur->cellX;
-            int relZ = record5[3] - cur->cellZ;
+            int relX = record5[2] - cur->CellX;
+            int relZ = record5[3] - cur->CellZ;
 
             if (relX < radius)
             {
                 if (relZ < radius)
                 {
-                    FLightGridNode* child = cur->child[1];
+                    FLightGridNode* child = cur->Child[1];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
                         if (child == nullptr)
                             goto AfterChild1;
-                        int half = cur->halfSize / 2;
-                        child->halfSize = half;
-                        child->cellX = cur->cellX - half;
-                        child->cellZ = cur->cellZ - half;
-                        cur->child[1] = child;
+                        int half = cur->HalfSize / 2;
+                        child->HalfSize = half;
+                        child->CellX = cur->CellX - half;
+                        child->CellZ = cur->CellZ - half;
+                        cur->Child[1] = child;
                     }
                     LightGridInsert(child, record5);
                 }
             AfterChild1:
                 if (-relZ < radius)
                 {
-                    FLightGridNode* child = cur->child[3];
+                    FLightGridNode* child = cur->Child[3];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
                         if (child == nullptr)
                             goto AfterChild3;
-                        int half = cur->halfSize / 2;
-                        child->halfSize = half;
-                        child->cellX = cur->cellX - half;
-                        child->cellZ = cur->cellZ + half;
-                        cur->child[3] = child;
+                        int half = cur->HalfSize / 2;
+                        child->HalfSize = half;
+                        child->CellX = cur->CellX - half;
+                        child->CellZ = cur->CellZ + half;
+                        cur->Child[3] = child;
                     }
                     LightGridInsert(child, record5);
                 }
@@ -796,17 +796,17 @@ namespace
                 return;
             if (relZ < radius)
             {
-                FLightGridNode* child = cur->child[0];
+                FLightGridNode* child = cur->Child[0];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
                     if (child == nullptr)
                         goto AfterChild0;
-                    int half = cur->halfSize / 2;
-                    child->halfSize = half;
-                    child->cellX = cur->cellX + half;
-                    child->cellZ = cur->cellZ - half;
-                    cur->child[0] = child;
+                    int half = cur->HalfSize / 2;
+                    child->HalfSize = half;
+                    child->CellX = cur->CellX + half;
+                    child->CellZ = cur->CellZ - half;
+                    cur->Child[0] = child;
                 }
                 LightGridInsert(child, record5);
             }
@@ -814,17 +814,17 @@ namespace
             if (radius <= -relZ)
                 return;
             {
-                FLightGridNode* child = cur->child[2];
+                FLightGridNode* child = cur->Child[2];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
                     if (child == nullptr)
                         return;
-                    int half = cur->halfSize / 2;
-                    child->halfSize = half;
-                    child->cellX = cur->cellX + half;
-                    child->cellZ = cur->cellZ + half;
-                    cur->child[2] = child;
+                    int half = cur->HalfSize / 2;
+                    child->HalfSize = half;
+                    child->CellX = cur->CellX + half;
+                    child->CellZ = cur->CellZ + half;
+                    cur->Child[2] = child;
                 }
                 radius = record5[4];
                 cur = child;
@@ -834,13 +834,13 @@ namespace
         FLightGridPayload* payload = LightGridAllocPayload();
         if (payload == nullptr)
             return;
-        payload->next = cur->payload;
-        payload->light = reinterpret_cast<CEngineLight*>((uintptr_t)(
+        payload->Next = cur->Payload;
+        payload->Light = reinterpret_cast<CEngineLight*>((uintptr_t)(
             (unsigned)record5[1]));
-        payload->ix = record5[2];
-        payload->iz = record5[3];
-        payload->range = record5[4];
-        cur->payload = payload;
+        payload->Ix = record5[2];
+        payload->Iz = record5[3];
+        payload->Range = record5[4];
+        cur->Payload = payload;
     }
 
     // FUN_00537c30 — reset pools + insert every Flags&8 light from DAT_00675570.
@@ -859,7 +859,7 @@ namespace
             record[1] = (int)reinterpret_cast<uintptr_t>(light);
             record[2] = (int)light->GetPosition().x;
             record[3] = (int)light->GetPosition().z;
-            record[4] = (int)light->GetD3d().range;
+            record[4] = (int)light->GetD3d().Range;
             LightGridInsert(&g_LightGridRoot, record);
         }
     }

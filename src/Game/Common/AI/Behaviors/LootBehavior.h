@@ -43,8 +43,8 @@ public:
     // Retail size 0xc.
     struct FLootTarget
     {
-        BaseWatcher watcher;            // +0x00
-        unsigned char directed;        // +0x08
+        BaseWatcher Watcher;            // +0x00
+        unsigned char Directed;        // +0x08
     };
 
     // FUN_062ce400 (.text:062ce400-062ce48f).

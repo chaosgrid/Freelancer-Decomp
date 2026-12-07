@@ -80,7 +80,7 @@ namespace
         float         x;
         float         y;
         float         z;
-        unsigned long diffuse;
+        unsigned long Diffuse;
         float         u;
         float         v;
     };
@@ -329,7 +329,7 @@ void Win3DVertex3f(float x, float y, float z)
     vertex.x = x;
     vertex.y = y;
     vertex.z = z;
-    vertex.diffuse = g_CurrentColour;
+    vertex.Diffuse = g_CurrentColour;
     vertex.u = g_CurrentU;
     vertex.v = g_CurrentV;
 }
@@ -1216,7 +1216,7 @@ namespace
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 {
     // FUN_00423be0.
-    if (line->curved != 0)
+    if (line->Curved != 0)
     {
         Win3DDrawFuzzyArc(line);
         return;
@@ -1224,49 +1224,49 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 
     // The length is kept as a float, but divided unrounded for the segment count.
     Vector dir;
-    Win3DVec3Sub(&dir, &line->end, &line->start);
+    Win3DVec3Sub(&dir, &line->End, &line->Start);
     double const lengthExt = FuzzyInlineLength(&dir);
     float const length = (float)lengthExt;
-    int const count = (int)(floor(lengthExt / line->width) + 1.0);
+    int const count = (int)(floor(lengthExt / line->Width) + 1.0);
 
     float const step = (float)((double)length / count);
     Vector unit = {dir.x, dir.y, dir.z};
     FuzzyRescale(&unit, step);
 
     // The colour, on both paths.
-    Win3DColor3f(line->color.r, line->color.g, line->color.b);
+    Win3DColor3f(line->Color.r, line->Color.g, line->Color.b);
 
-    float const jitter = line->jitterScale * line->width;
-    if (line->texture == nullptr)
+    float const jitter = line->JitterScale * line->Width;
+    if (line->Texture == nullptr)
     {
         // Start, the Count - 1 jittered interior points and End as one line strip. x87: the x
         // product stays double into its sum; y and z are rounded to float first.
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DDisable(WIN3D_BLEND);
         Win3DBegin(WIN3D_LINE_STRIP);
-        Win3DVertex3f(line->start.x, line->start.y, line->start.z);
+        Win3DVertex3f(line->Start.x, line->Start.y, line->Start.z);
         for (int index = 1; index < count; ++index)
         {
             double const scale = (double)index;
             float const stepY = (float)(unit.y * scale);
             float const stepZ = (float)(unit.z * scale);
             Vector const onLine = {
-                (float)(unit.x * scale + line->start.x),
-                stepY + line->start.y,
-                stepZ + line->start.z};
+                (float)(unit.x * scale + line->Start.x),
+                stepY + line->Start.y,
+                stepZ + line->Start.z};
             Vector point;
             FuzzyJitter(&point, &onLine, jitter);
             Win3DVertex3f(point.x, point.y, point.z);
         }
-        Win3DVertex3f(line->end.x, line->end.y, line->end.z);
+        Win3DVertex3f(line->End.x, line->End.y, line->End.z);
         Win3DEnd();
         return;
     }
 
     // Frame 0 of the texture, additive blend.
-    Vector cur = {line->start.x, line->start.y, line->start.z};
+    Vector cur = {line->Start.x, line->Start.y, line->Start.z};
     unsigned long frame[5];
-    DALib::g_TextureLib->GetTextureFrame(line->texture, 0, frame);
+    DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
@@ -1276,14 +1276,14 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         Vector next;
         if (index == count)
         {
-            next = line->end;
+            next = line->End;
         }
         else
         {
             Vector offset;
             Vector onLine;
             ScaleVec3(&offset.x, &unit.x, (float)index);
-            Win3DVec3Add(&onLine, &line->start, &offset);
+            Win3DVec3Add(&onLine, &line->Start, &offset);
             FuzzyJitter(&next, &onLine, jitter);
         }
 
@@ -1291,7 +1291,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         Vector toEye;
         Vector segment;
         Vector side;
-        Win3DVec3Sub(&toEye, &line->eyePos, &cur);
+        Win3DVec3Sub(&toEye, &line->EyePos, &cur);
         Win3DVec3Sub(&segment, &next, &cur);
         FuzzyCross(&side, &segment, &toEye);
 
@@ -1313,8 +1313,8 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
                               back.z * FUZZY_LINE_QUAD_SCALE};
         float const sideWide[3] = {side.x * FUZZY_LINE_QUAD_SCALE, side.y * FUZZY_LINE_QUAD_SCALE,
                                    side.z * FUZZY_LINE_QUAD_SCALE};
-        Vector const sideQuad = {sideWide[0] * line->sideScale, sideWide[1] * line->sideScale,
-                                 sideWide[2] * line->sideScale};
+        Vector const sideQuad = {sideWide[0] * line->SideScale, sideWide[1] * line->SideScale,
+                                 sideWide[2] * line->SideScale};
 
         FuzzyEmitQuad(frame[0], &mid, &along, &sideQuad);
 
@@ -1327,8 +1327,8 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
     // FUN_004231f0.
     Vector fromCentre;
     Vector toEnd;
-    Win3DVec3Sub(&fromCentre, &line->start, &line->control);
-    Win3DVec3Sub(&toEnd, &line->end, &line->control);
+    Win3DVec3Sub(&fromCentre, &line->Start, &line->Control);
+    Win3DVec3Sub(&toEnd, &line->End, &line->Control);
 
     // Either radius below 0.001 (compared with the unrounded root) draws nothing.
     double const radiusExt = FuzzyInlineLength(&fromCentre);
@@ -1339,7 +1339,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         return;
 
     // ToEnd rescaled to the start radius.
-    float const jitter = line->jitterScale * line->width;
+    float const jitter = line->JitterScale * line->Width;
     FuzzyRescale(&toEnd, radius);
 
     // The swept angle. The cosine is compared unrounded with -1.0f and then, rounded, with 1.0f;
@@ -1357,7 +1357,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
     float const angle = (float)acos((double)cosine);
 
     // The angle one chord of Width subtends, acos(1 - W^2 / (2 R^2)), clamped on the float.
-    double const width = line->width;
+    double const width = line->Width;
     float chordCosine = (float)(
         1.0 - width * width / ((double)radiusSq + radiusSq));
     if (chordCosine < -1.0f)
@@ -1374,15 +1374,15 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
     Vector const source = {fromCentre.x, fromCentre.y, fromCentre.z};
 
-    if (line->texture == nullptr)
+    if (line->Texture == nullptr)
     {
         // Start, the Count - 1 rotated and jittered interior points, and Control + ToEnd as a
         // line strip.
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DDisable(WIN3D_BLEND);
-        Win3DColor3f(line->color.r, line->color.g, line->color.b);
+        Win3DColor3f(line->Color.r, line->Color.g, line->Color.b);
         Win3DBegin(WIN3D_LINE_STRIP);
-        Win3DVertex3f(line->start.x, line->start.y, line->start.z);
+        Win3DVertex3f(line->Start.x, line->Start.y, line->Start.z);
         for (int index = 1; index < count; ++index)
         {
             // x87: the half angle stays double; the axis length is the inline
@@ -1405,22 +1405,22 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             Vector rotated;
             TransformMathEngine()->TransformMatrix(rotated, mat, source);
 
-            Vector const onArc = {rotated.x + line->control.x, rotated.y + line->control.y,
-                                  rotated.z + line->control.z};
+            Vector const onArc = {rotated.x + line->Control.x, rotated.y + line->Control.y,
+                                  rotated.z + line->Control.z};
             Vector point;
             FuzzyJitter(&point, &onArc, jitter);
             Win3DVertex3f(point.x, point.y, point.z);
         }
-        Win3DVertex3f(toEnd.x + line->control.x, toEnd.y + line->control.y,
-                      toEnd.z + line->control.z);
+        Win3DVertex3f(toEnd.x + line->Control.x, toEnd.y + line->Control.y,
+                      toEnd.z + line->Control.z);
         Win3DEnd();
         return;
     }
 
     // Frame 0 of the texture, additive blend. No colour is set on this path.
-    Vector cur = {line->start.x, line->start.y, line->start.z};
+    Vector cur = {line->Start.x, line->Start.y, line->Start.z};
     unsigned long frame[5];
-    DALib::g_TextureLib->GetTextureFrame(line->texture, 0, frame);
+    DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
@@ -1429,7 +1429,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         Vector next;
         if (index == count)
         {
-            Win3DVec3Add(&next, &line->control, &toEnd);
+            Win3DVec3Add(&next, &line->Control, &toEnd);
         }
         else
         {
@@ -1451,14 +1451,14 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             Win3DTransformByMatrix(rotated, mat, source);
             Vector const rotatedXyz = {rotated.x, rotated.y, rotated.z};
             Vector onArc;
-            Win3DVec3Add(&onArc, &line->control, &rotatedXyz);
+            Win3DVec3Add(&onArc, &line->Control, &rotatedXyz);
             FuzzyJitter(&next, &onArc, jitter);
         }
 
         Vector toEye;
         Vector segment;
         Vector side;
-        Win3DVec3Sub(&toEye, &line->eyePos, &cur);
+        Win3DVec3Sub(&toEye, &line->EyePos, &cur);
         Win3DVec3Sub(&segment, &next, &cur);
         FuzzyCross(&side, &segment, &toEye);
 

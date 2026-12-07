@@ -140,7 +140,7 @@ CUIScroll::CUIScroll()
         rects[index]->y0 = 0.0f;
         rects[index]->x1 = 0.0f;
         rects[index]->y1 = 0.0f;
-        rects[index]->hot = false;
+        rects[index]->Hot = false;
     }
     for (int index = 0; index < 12; ++index)
         (&m_InverseLayout.rotation.e[0][0])[index] = 0.0f;
@@ -203,14 +203,14 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
     if (payload != nullptr)
     {
         UIPayloadScrollCycle const* desc = static_cast<UIPayloadScrollCycle const*>(payload);
-        m_Width = desc->right;
-        m_Height = desc->bottom;
-        m_RangeMin = desc->rangeMin;
-        m_RangeMax = desc->rangeMax;
-        m_Page = desc->page;
-        m_Step = desc->step;
-        m_Horizontal = desc->flag != 0;
-        m_DefaultPage = desc->page;
+        m_Width = desc->Right;
+        m_Height = desc->Bottom;
+        m_RangeMin = desc->RangeMin;
+        m_RangeMax = desc->RangeMax;
+        m_Page = desc->Page;
+        m_Step = desc->Step;
+        m_Horizontal = desc->Flag != 0;
+        m_DefaultPage = desc->Page;
     }
 
     // Height when Height <= Width (or unordered), else Width; times 0.2 in double.
@@ -514,10 +514,10 @@ void CUIScroll::Update()
     for (size_t index = 0; index < m_HitRects.size(); ++index)
     {
         ScrollHitRect* const rect = m_HitRects[index];
-        rect->hot = ScrollRectContains(*rect, local.x, local.y);
+        rect->Hot = ScrollRectContains(*rect, local.x, local.y);
     }
     if (m_Dragging)
-        m_Thumb.hot = true;
+        m_Thumb.Hot = true;
 }
 
 void CUIScroll::BeginDraw()
@@ -538,7 +538,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
     Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
-        if (rect->hot)
+        if (rect->Hot)
         {
             unsigned long pulse = m_BarHotColor;
             NNUIPulseBlendFromARGB(&pulse, pulse);
@@ -570,7 +570,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
         }
         Win3DEnd();
     }
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->hot ? &m_BarIdleColor
+    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->Hot ? &m_BarIdleColor
                                                                      : &m_ArrowIdleColor));
 }
 
@@ -580,7 +580,7 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
     Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
-        if (rect->hot)
+        if (rect->Hot)
         {
             unsigned long pulse = m_BarHotColor;
             NNUIPulseBlendFromARGB(&pulse, pulse);
@@ -612,7 +612,7 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
         }
         Win3DEnd();
     }
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->hot ? &m_BarIdleColor
+    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->Hot ? &m_BarIdleColor
                                                                      : &m_ArrowIdleColor));
 }
 
@@ -664,7 +664,7 @@ void CUIScroll::Draw()
     }
 
     // The thumb: +0x418 pulsed while hot and active, else +0x410.
-    if (m_Thumb.hot && m_Active)
+    if (m_Thumb.Hot && m_Active)
     {
         unsigned long pulse = m_BarHotColor;
         NNUIPulseBlendFromARGB(&pulse, pulse);
@@ -840,7 +840,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     // LAB_00596d30 (RET 4).
     if (!m_Active)
         return false;
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
 
     bool handled = false;
@@ -848,7 +848,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocalViaHUD(&ray);
     m_DragPart = -1;
-    int const kind = event->action;
+    int const kind = event->Action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
     if (!press && m_Parent != nullptr)
     {
@@ -1064,7 +1064,7 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     // auto-repeat; anything else inside is swallowed.
     if (!m_Active)
         return false;
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     Vector ray;
     Win3DGetMouseRay(&ray);
@@ -1072,7 +1072,7 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     m_DragPart = -1;
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return CWinControl::MouseEvent(event);
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return true;
     if (ScrollRectContains(m_TopArrow, local.x, local.y))
     {

@@ -26,8 +26,8 @@ namespace
     // What the effect's GetBoundingSphere writes: the centre, then the radius.
     struct BoundingSphere
     {
-        Vector center;
-        float radius;
+        Vector Center;
+        float Radius;
     };
 } // namespace
 
@@ -46,7 +46,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     bool failed = true;
     if (DALib::g_Dacom->CreateInstance(&desc, reinterpret_cast<void**>(&node)) == GR_OK)
     {
-        if (DALib::g_FxEffectLibrary->CreateEffect(node, reinterpret_cast<void*>(m_Vis->m_EffectCRC),
+        if (DALib::g_FxEffectLibrary->CreateEffect(node, reinterpret_cast<void*>(m_Vis->EffectCRC),
                                                  &m_Effect) == GR_OK)
         {
             IDAComponent* root = nullptr;
@@ -60,7 +60,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     if (failed)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
-              g_LightsCameraFile, 0x215, m_Vis->m_Nickname);
+              g_LightsCameraFile, 0x215, m_Vis->Nickname);
         m_Vis->Release();
         m_Vis = nullptr;
     }
@@ -97,7 +97,7 @@ void FLightsCameraParticles::Draw(ICamera* camera)
     BoundingSphere sphere;
     if (m_Effect->GetBoundingSphere(&sphere) < 0)
         return;
-    if (!MiscUtilSphereInView(camera, &sphere.center, sphere.radius))
+    if (!MiscUtilSphereInView(camera, &sphere.Center, sphere.Radius))
         return;
     m_Effect->Draw(camera);
 }

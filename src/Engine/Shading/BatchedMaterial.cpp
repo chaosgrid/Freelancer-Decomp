@@ -57,11 +57,11 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
         owner->m_InnerController = nullptr;
     }
     AggDesc14 desc = {};
-    desc.size = sizeof(desc);
-    desc.interfaceName = (const char*)name;
-    desc.outer = this;
-    desc.innerOut = &owner->m_InnerController;
-    desc.value = nullptr;
+    desc.Size = sizeof(desc);
+    desc.InterfaceName = (const char*)name;
+    desc.Outer = this;
+    desc.InnerOut = &owner->m_InnerController;
+    desc.Value = nullptr;
     void* created = nullptr;
     const Genresult result = DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
     if (result >= 0)
@@ -208,9 +208,9 @@ Genresult CBatchedMaterial::InitializeFromDescriptor(AggDesc14* desc)
 
 void CBatchedMaterial::ConfigureAggregation(AggDesc14* desc)
 {
-    m_Outer = desc->outer;
+    m_Outer = desc->Outer;
     if (m_Outer != nullptr)
-        *desc->innerOut = static_cast<IDAComponent*>(&m_Controller);
+        *desc->InnerOut = static_cast<IDAComponent*>(&m_Controller);
 }
 
 Genresult DACOM_API CBatchedMaterial::QueryInterface(const char* iid, void** out)
@@ -325,8 +325,8 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
     {
         // Retail captures both pointers before the lazy math-engine creation.
         const MaterialSubmitContext* submitContext = context;
-        const Transform* view = submitContext->view;
-        const Vector* translation = &submitContext->world->translation;
+        const Transform* view = submitContext->View;
+        const Vector* translation = &submitContext->World->translation;
         static CI3DMathEngine* gBatchedMathEngine = nullptr; // retail DAT_06ed56c8
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
         if (gBatchedMathEngine == nullptr)

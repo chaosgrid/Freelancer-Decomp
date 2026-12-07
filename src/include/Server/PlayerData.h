@@ -58,8 +58,8 @@ struct PlayerData {
 public:
     // Visit tracking: an entry of the pending queue m_VisitedStates (see m_VisitMap).
     struct VisitedState {
-        unsigned int systemID;
-        unsigned char visitFlags;
+        unsigned int SystemID;
+        unsigned char VisitFlags;
     };
 
     // ------------------------------------------------------------------
@@ -75,63 +75,63 @@ public:
     // values are retail's. "(ctor: untouched)" fields are left to the per-[Player] reset.
     // ------------------------------------------------------------------
     struct SavedCharacter {
-        char fileName[0x200];                        // +0x000 ctor "" ; FUN_06d48d50 safe_strcpy's the file name here
-        std::wstring name;                           // +0x200 `name`, HexToWide'd
-        std::wstring description;                    // +0x210 `description`, HexToWide'd
-        unsigned int descripStrID;                   // +0x220 `descrip_strid`
-        unsigned int timestampLow;                   // +0x224 `tstamp` value 1
-        unsigned int timestampHigh;                  // +0x228 `tstamp` value 0
-        unsigned int shipArchetype;                  // +0x22c `m_ShipArchetype`
-        int money;                                   // +0x230 `money` (ftol of a float)
-        int numKills;                                // +0x234
-        int numMissionSuccesses;                     // +0x238
-        int numMissionFailures;                      // +0x23c
-        float hullStatus;                            // +0x240 ctor 1.0f
+        char FileName[0x200];                        // +0x000 ctor "" ; FUN_06d48d50 safe_strcpy's the file name here
+        std::wstring Name;                           // +0x200 `name`, HexToWide'd
+        std::wstring Description;                    // +0x210 `description`, HexToWide'd
+        unsigned int DescripStrID;                   // +0x220 `descrip_strid`
+        unsigned int TimestampLow;                   // +0x224 `tstamp` value 1
+        unsigned int TimestampHigh;                  // +0x228 `tstamp` value 0
+        unsigned int ShipArchetype;                  // +0x22c `m_ShipArchetype`
+        int Money;                                   // +0x230 `money` (ftol of a float)
+        int NumKills;                                // +0x234
+        int NumMissionSuccesses;                     // +0x238
+        int NumMissionFailures;                      // +0x23c
+        float HullStatus;                            // +0x240 ctor 1.0f
         // +0x244 / +0x260 are Common.dll EquipDescLists: the record's EH funclets destroy
         // them with the imported EquipDescList::~EquipDescList.
-        EquipDescList equipment;                     // +0x244 `equip` + `cargo`
-        std::list<CollisionGroupDesc> collisionGroups;     // +0x250
-        float baseHullStatus;                        // +0x25c ctor 1.0f
-        EquipDescList baseEquipment;                 // +0x260 `base_equip` + `base_cargo`
-        std::list<CollisionGroupDesc> baseCollisionGroups; // +0x26c
-        unsigned int baseID;                         // +0x278
-        unsigned int lastBaseID;                     // +0x27c
-        unsigned int locationID;                     // +0x280
-        unsigned int systemID;                       // +0x284
-        Vector position;                             // +0x288 (ctor: untouched)
-        Matrix orientation;                          // +0x294 (ctor: untouched)
-        unsigned int startingRing;                   // +0x2b8 an ID_String; ctor ID_String::clear
-        unsigned int rank;                           // +0x2bc
-        std::vector< ::Reputation::Relation> relations; // +0x2c0 `house` / `group` / `initial_rep`
-        unsigned int repGroup;                       // +0x2d0 ctor 0xffffffff
-        Costume comCostume;                          // +0x2d4 the `com_*` keys
-        FixedString<32> voice;                           // +0x308
-        Costume baseCostume;                         // +0x32c the bare costume keys
-        SubObjectID::EquipIDMaker equipIDMaker;      // +0x360 ctor 0x21 (Common.dll 0xd4580)
-        std::string weaponGroups;                    // +0x364 `wg` lines, verbatim
-        std::list<FmtStr> missionLog;                // +0x374 `log`
-        unsigned int interfaceValue;                      // +0x380 (ctor: untouched)
-        std::map<unsigned int, unsigned char> visits; // +0x384 `visit`
+        EquipDescList Equipment;                     // +0x244 `equip` + `cargo`
+        std::list<CollisionGroupDesc> CollisionGroups;     // +0x250
+        float BaseHullStatus;                        // +0x25c ctor 1.0f
+        EquipDescList BaseEquipment;                 // +0x260 `base_equip` + `base_cargo`
+        std::list<CollisionGroupDesc> BaseCollisionGroups; // +0x26c
+        unsigned int BaseID;                         // +0x278
+        unsigned int LastBaseID;                     // +0x27c
+        unsigned int LocationID;                     // +0x280
+        unsigned int SystemID;                       // +0x284
+        Vector Position;                             // +0x288 (ctor: untouched)
+        Matrix Orientation;                          // +0x294 (ctor: untouched)
+        unsigned int StartingRing;                   // +0x2b8 an ID_String; ctor ID_String::clear
+        unsigned int Rank;                           // +0x2bc
+        std::vector< ::Reputation::Relation> Relations; // +0x2c0 `house` / `group` / `initial_rep`
+        unsigned int RepGroup;                       // +0x2d0 ctor 0xffffffff
+        Costume ComCostume;                          // +0x2d4 the `com_*` keys
+        FixedString<32> Voice;                           // +0x308
+        Costume BaseCostume;                         // +0x32c the bare costume keys
+        SubObjectID::EquipIDMaker EquipIDGenerator;      // +0x360 ctor 0x21 (Common.dll 0xd4580)
+        std::string WeaponGroups;                    // +0x364 `wg` lines, verbatim
+        std::list<FmtStr> MissionLog;                // +0x374 `log`
+        unsigned int InterfaceValue;                      // +0x380 (ctor: untouched)
+        std::map<unsigned int, unsigned char> Visits; // +0x384 `visit`
 
         // FUN_06d46ab0. What retail leaves uninitialised (Position, Orientation,
         // Interface, accessory slots past the count) is zeroed here.
         SavedCharacter()
-            : name(), description(), descripStrID(0), timestampLow(0), timestampHigh(0),
-              shipArchetype(0), money(0), numKills(0), numMissionSuccesses(0),
-              numMissionFailures(0), hullStatus(1.0f), equipment(), collisionGroups(),
-              baseHullStatus(1.0f), baseEquipment(), baseCollisionGroups(), baseID(0),
-              lastBaseID(0), locationID(0), systemID(0), startingRing(0), rank(0),
-              relations(), repGroup(0xffffffff), equipIDMaker(), weaponGroups(),
-              missionLog(), interfaceValue(0), visits() {
-            fileName[0] = '\0';
-            position = {0.0f, 0.0f, 0.0f};
+            : Name(), Description(), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
+              ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
+              NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
+              BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
+              LastBaseID(0), LocationID(0), SystemID(0), StartingRing(0), Rank(0),
+              Relations(), RepGroup(0xffffffff), EquipIDGenerator(), WeaponGroups(),
+              MissionLog(), InterfaceValue(0), Visits() {
+            FileName[0] = '\0';
+            Position = {0.0f, 0.0f, 0.0f};
             for (int row = 0; row < 3; ++row)
                 for (int col = 0; col < 3; ++col)
-                    orientation.e[row][col] = 0.0f;
-            comCostume = Costume();
-            baseCostume = Costume();
-            voice.length = 0;
-            voice.data[0] = '\0';
+                    Orientation.e[row][col] = 0.0f;
+            ComCostume = Costume();
+            BaseCostume = Costume();
+            Voice.Length = 0;
+            Voice.Data[0] = '\0';
         }
     };
 
@@ -413,7 +413,7 @@ public:
     std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return m_CollisionGroups; }  // FUN_06d4f420
     Costume const& GetCostume() const { return m_Costume; }
     // pub::Player::SetMonkey / SetRobot write single part ids.
-    void SetCostumePart(unsigned int index, unsigned int partID) { m_Costume.m_PartIDs[index] = partID; }
+    void SetCostumePart(unsigned int index, unsigned int partID) { m_Costume.PartIDs[index] = partID; }
     // For CostumeDescriptions::GetCostume, which fills the costume in place (pub::Player::SetTrent).
     Costume& GetMutableCostume() { return m_Costume; }
     Costume const& GetComCostume() const { return m_ComCostume; }
@@ -522,7 +522,7 @@ private:
     unsigned int m_EquipSnapshotArch;  // +0x324: m_ShipArchetype at snapshot time
     EquipDescList m_EquipSnapshot;      // +0x328: equipment at snapshot time
 
-    // +0x2E4: the session Costume. pub::Player::SetMonkey / SetRobot write m_PartIDs
+    // +0x2E4: the session Costume. pub::Player::SetMonkey / SetRobot write partIDs
     // through SetCostumePart; SetTrent passes the same address to
     // CostumeDescriptions::get_costume.
     Costume m_Costume;                   // +0x2E4
@@ -619,7 +619,7 @@ private:
     // Visit tracking, two containers:
     //   +0x3A0  std::map<unsigned int, unsigned char>  -- the persistent table
     //   +0x3B8  std::vector<pair<unsigned int, unsigned char>> -- the pending queue
-    // The flush FUN_06d4b450 (PlayerData::FlushPendingVisits) ORs `entry.flags | 8` into the
+    // The flush FUN_06d4b450 (PlayerData::FlushPendingVisits) ORs `entry.Flags | 8` into the
     // map's byte for each pending key (inserting when absent) and empties the vector; bit 3
     // marks "committed". FUN_06d4b520 packs the map (dword key + byte flags per entry, after
     // a dword count) and hands it to IClient vtable +0x170.

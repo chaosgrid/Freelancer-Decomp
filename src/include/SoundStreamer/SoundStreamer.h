@@ -17,12 +17,12 @@
 
 struct StreamerInitDesc
 {
-    unsigned long size;        // +0x00 must be 0x18
-    IDirectSound* directSound; // +0x04
-    HWND window;               // +0x08
-    unsigned long extra;       // +0x0C never read after store
-    unsigned long unused10;    // +0x10
-    float gain;                // +0x14; 0 → 1.0f
+    unsigned long Size;        // +0x00 must be 0x18
+    IDirectSound* DirectSound; // +0x04
+    HWND Window;               // +0x08
+    unsigned long Extra;       // +0x0C never read after store
+    unsigned long Unused10;    // +0x10
+    float Gain;                // +0x14; 0 → 1.0f
 };
 
 // IStreamer2::QueryStatus results: FSoundStreamer::QueryStatus maps the handle's state onto them.

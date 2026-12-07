@@ -40,27 +40,27 @@ void VmeshGroup::ReleaseBuffers()
 // fixes the FVF; a different FVF -> false. Totals grow before the old group lets go.
 bool VmeshGroup::Add(VmeshData* data)
 {
-    if (data->m_Group == this)
+    if (data->Group == this)
         return true;
-    const VmeshDataHeader* header = data->m_Header;
+    const VmeshDataHeader* header = data->Header;
     if (m_Fvf == 0)
-        m_Fvf = header->fvf;
-    const bool sameFvf = m_Fvf == header->fvf;
+        m_Fvf = header->Fvf;
+    const bool sameFvf = m_Fvf == header->Fvf;
     if (!sameFvf)
         return sameFvf;
-    m_VertexTotal += header->vertices;
-    m_IndexTotal += header->indices;
-    if (data->m_Group != nullptr)
-        data->m_Group->Remove(data);
-    data->m_Group = this;
+    m_VertexTotal += header->Vertices;
+    m_IndexTotal += header->Indices;
+    if (data->Group != nullptr)
+        data->Group->Remove(data);
+    data->Group = this;
     VmeshData* last = this->m_Last;
     this->m_Last = data;
     if (last == nullptr)
         m_First = data;
     else
-        last->m_Next = data;
-    data->m_Prev = last;
-    data->m_Next = nullptr;
+        last->Next = data;
+    data->Prev = last;
+    data->Next = nullptr;
     m_Count += 1;
     return sameFvf;
 }
@@ -69,31 +69,31 @@ bool VmeshGroup::Add(VmeshData* data)
 int VmeshGroup::Remove(VmeshData* data)
 {
     int result = -1;
-    if (data->m_Group != this)
+    if (data->Group != this)
         return result;
-    const VmeshDataHeader* header = data->m_Header;
-    m_VertexTotal -= header->vertices;
-    m_IndexTotal -= header->indices;
+    const VmeshDataHeader* header = data->Header;
+    m_VertexTotal -= header->Vertices;
+    m_IndexTotal -= header->Indices;
     VmeshData* node = nullptr;
     while (true)
     {
         if (node == nullptr)
             node = m_First;
         else
-            node = node->m_Next;
+            node = node->Next;
         if (node == nullptr)
             break;
         if (node != data)
             continue;
-        node->m_Group = nullptr;
-        if (node->m_Prev == nullptr)
-            m_First = node->m_Next;
+        node->Group = nullptr;
+        if (node->Prev == nullptr)
+            m_First = node->Next;
         else
-            node->m_Prev->m_Next = node->m_Next;
-        if (node->m_Next == nullptr)
-            m_Last = node->m_Prev;
+            node->Prev->Next = node->Next;
+        if (node->Next == nullptr)
+            m_Last = node->Prev;
         else
-            node->m_Next->m_Prev = node->m_Prev;
+            node->Next->Prev = node->Prev;
         m_Count -= 1;
         const int count = m_Count;
         if (count == 0)
@@ -130,19 +130,19 @@ int VmeshGroup::EnsureVB()
             if (data == nullptr)
                 data = m_First;
             else
-                data = data->m_Next;
+                data = data->Next;
             if (data == nullptr)
                 break;
             RpVertexSrcDesc desc;
-            VMeshBuildVertexDesc(data->m_Header, 0, data->m_Header->vertices, &desc);
+            VMeshBuildVertexDesc(data->Header, 0, data->Header->Vertices, &desc);
             unsigned int outBase = base;
             if (g_VertexBuffer->CopyVertices(m_VertexBuffer, &outBase, &desc, 0,
-                                             desc.srcCount) < 0)
+                                             desc.SrcCount) < 0)
                 break;
-            data->m_VertexBuffer = m_VertexBuffer;
-            data->m_Fvf = m_Fvf;
-            data->m_BaseVertex = outBase;
-            base += data->m_Header->vertices;
+            data->VertexBuffer = m_VertexBuffer;
+            data->Fvf = m_Fvf;
+            data->BaseVertex = outBase;
+            base += data->Header->Vertices;
         }
         g_VertexBuffer->UnlockVB(m_VertexBuffer);
     }
@@ -172,23 +172,23 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             if (data == nullptr)
                 data = m_First;
             else
-                data = data->m_Next;
+                data = data->Next;
             if (data == nullptr)
                 break;
-            const VmeshDataHeader* header = data->m_Header;
+            const VmeshDataHeader* header = data->Header;
             const VmeshFacegroup* facegroups = reinterpret_cast<const VmeshFacegroup*>(
                 header + 1);
             const unsigned short* source = (const unsigned short*)(
-                facegroups + header->faceGroups);
-            if ((header->flags & 1) != 0)
+                facegroups + header->FaceGroups);
+            if ((header->Flags & 1) != 0)
             {
-                for (int groupIndex = 0; groupIndex < (int)header->faceGroups;
+                for (int groupIndex = 0; groupIndex < (int)header->FaceGroups;
                      ++groupIndex)
                 {
                     const VmeshFacegroup* facegroup = &facegroups[groupIndex];
-                    for (int index = 0; index < (int)facegroup->indexCount; ++index)
+                    for (int index = 0; index < (int)facegroup->IndexCount; ++index)
                     {
-                        *dest = (unsigned short)(facegroup->vertexBegin + *source);
+                        *dest = (unsigned short)(facegroup->VertexBegin + *source);
                         dest += 1;
                         source += 1;
                     }
@@ -196,12 +196,12 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             }
             else
             {
-                std::memcpy(dest, source, (size_t)header->indices * 2);
-                dest += header->indices;
+                std::memcpy(dest, source, (size_t)header->Indices * 2);
+                dest += header->Indices;
             }
-            data->m_IndexBuffer = m_IndexBuffer;
-            data->m_StartIndex = start;
-            start += header->indices;
+            data->IndexBuffer = m_IndexBuffer;
+            data->StartIndex = start;
+            start += header->Indices;
         }
         g_IndexBuffer->UnlockIB(m_IndexBuffer);
     }
@@ -342,7 +342,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
             FileSystemDesc desc;
             desc.Init(findData.cFileName, "FileSystem");
             child = nullptr;
-            desc.m_FindHandle = (unsigned long)find;
+            desc.FindHandle = (unsigned long)find;
             if (lodFilter >= 0)
             {
                 const char* lod = std::strstr(findData.cFileName, ".lod");
@@ -433,7 +433,7 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
 Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
-    if (extended->size != 0x14 || std::strcmp(extended->interfaceName, m_Name) != 0)
+    if (extended->Size != 0x14 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -444,7 +444,7 @@ Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** o
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->InitAggregate(extended->outer, extended->innerOut);
+    object->InitAggregate(extended->Outer, extended->InnerOut);
     *out = static_cast<IAggregateComponent*>(object);
     return GR_OK;
 }

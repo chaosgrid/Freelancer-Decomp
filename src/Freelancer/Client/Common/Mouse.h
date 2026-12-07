@@ -42,10 +42,10 @@
 // exactly what FUN_00577680 copies into the key-map record DAT_0067c278.
 struct MouseEvent
 {
-    HUDCmdRecord record;       // +0x00  Key +0x04 (-1 - button, -9 wheel), keyDown down,
+    HUDCmdRecord Record;       // +0x00  Key +0x04 (-1 - button, -9 wheel), keyDown down,
                                 //        repeat repeat (always 0), doubleClick double click
-    unsigned char move;        // +0x1c  a cursor-move event (FUN_0041f850)
-    unsigned buttonIndex;       // +0x20  0..7 buttons, 8 wheel
+    unsigned char Move;        // +0x1c  a cursor-move event (FUN_0041f850)
+    unsigned ButtonIndex;       // +0x20  0..7 buttons, 8 wheel
 };
 
 // FUN_0041e890 -- WM_MOUSEMOVE: with input focus (DAT_0061685c), make sure the device exists and

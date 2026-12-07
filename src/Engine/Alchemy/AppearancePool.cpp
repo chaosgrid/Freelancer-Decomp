@@ -77,26 +77,26 @@ namespace AlchemyImpl
 
     void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
     {
-        PoolLink* prev = node->prev;
-        PoolLink* next = node->next;
+        PoolLink* prev = node->Prev;
+        PoolLink* next = node->Next;
         if (prev != nullptr)
-            prev->next = next;
+            prev->Next = next;
         else
             *head = next;
         if (next != nullptr)
-            next->prev = prev;
+            next->Prev = prev;
         else
             *tail = prev;
-        node->next = nullptr;
-        node->prev = nullptr;
+        node->Next = nullptr;
+        node->Prev = nullptr;
     }
 
     void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
     {
-        node->next = nullptr;
-        node->prev = *tail;
+        node->Next = nullptr;
+        node->Prev = *tail;
         if (*tail != nullptr)
-            (*tail)->next = node;
+            (*tail)->Next = node;
         else
             *head = node;
         *tail = node;
@@ -106,26 +106,26 @@ namespace AlchemyImpl
     // particle list).
     void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        PooledParticle* prev = node->prev;
-        PooledParticle* next = node->next;
+        PooledParticle* prev = node->Prev;
+        PooledParticle* next = node->Next;
         if (prev != nullptr)
-            prev->next = next;
+            prev->Next = next;
         else
             *head = next;
         if (next != nullptr)
-            next->prev = prev;
+            next->Prev = prev;
         else
             *tail = prev;
-        node->next = nullptr;
-        node->prev = nullptr;
+        node->Next = nullptr;
+        node->Prev = nullptr;
     }
 
     void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        node->next = nullptr;
-        node->prev = *tail;
+        node->Next = nullptr;
+        node->Prev = *tail;
         if (*tail != nullptr)
-            (*tail)->next = node;
+            (*tail)->Next = node;
         else
             *head = node;
         *tail = node;
@@ -136,10 +136,10 @@ namespace AlchemyImpl
     // tail was empty. The beam spawn prepends; everything else appends.
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        node->prev = nullptr;
-        node->next = *head;
+        node->Prev = nullptr;
+        node->Next = *head;
         if (*head != nullptr)
-            (*head)->prev = node;
+            (*head)->Prev = node;
         PooledParticle* oldTail = *tail;
         *head = node;
         if (oldTail == nullptr)
@@ -148,11 +148,11 @@ namespace AlchemyImpl
 
     void AppearancePool::ResetLists()
     {
-        m_FreeCount = 0;
-        m_UsedHead = nullptr;
-        m_UsedTail = nullptr;
-        m_FreeHead = nullptr;
-        m_FreeTail = nullptr;
+        FreeCount = 0;
+        UsedHead = nullptr;
+        UsedTail = nullptr;
+        FreeHead = nullptr;
+        FreeTail = nullptr;
     }
 
     void ReleaseComPtr(IDAComponent** slot);
@@ -166,12 +166,12 @@ namespace AlchemyImpl
         // No COM release of any live item -- the per-item teardown
         // (IFxMesh slot 7, the particle record's child effects) belongs to the erasers.
         // On the perp/dust pools +0x30 is a float triple, not a COM pointer.
-        ::operator delete(m_Items);
-        ::operator delete(m_FreeNodes);
-        m_Items = nullptr;
-        m_FreeNodes = nullptr;
-        m_Stride = 0;
-        m_Capacity = 0;
+        ::operator delete(Items);
+        ::operator delete(FreeNodes);
+        Items = nullptr;
+        FreeNodes = nullptr;
+        Stride = 0;
+        Capacity = 0;
         ResetLists();
     }
 
@@ -221,14 +221,14 @@ namespace AlchemyImpl
 
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
     {
-        if (pool == nullptr || link == nullptr || pool->m_Items == nullptr ||
-            pool->m_FreeNodes == nullptr || pool->m_Stride < 0x30)
+        if (pool == nullptr || link == nullptr || pool->Items == nullptr ||
+            pool->FreeNodes == nullptr || pool->Stride < 0x30)
             return nullptr;
-        const unsigned long index = (unsigned long)(link - pool->m_FreeNodes);
-        if (index >= pool->m_Capacity)
+        const unsigned long index = (unsigned long)(link - pool->FreeNodes);
+        if (index >= pool->Capacity)
             return nullptr;
-        return reinterpret_cast<PooledParticle*>(static_cast<unsigned char*>(pool->m_Items) +
-                                                  index * pool->m_Stride);
+        return reinterpret_cast<PooledParticle*>(static_cast<unsigned char*>(pool->Items) +
+                                                  index * pool->Stride);
     }
 
     // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + 6 floats + 1/duration. Not poolSize loop.
@@ -241,12 +241,12 @@ namespace AlchemyImpl
         if (item == nullptr)
             return nullptr;
         PooledParticle* particle = reinterpret_cast<PooledParticle*>(item);
-        particle->appearance = appearance;
-        particle->pos = {six[0], six[1], six[2]};
-        particle->vel = {six[3], six[4], six[5]};
-        particle->age = age;
-        particle->duration = duration;
-        particle->invDuration = 1.0f / duration;
+        particle->Appearance = appearance;
+        particle->Pos = {six[0], six[1], six[2]};
+        particle->Vel = {six[3], six[4], six[5]};
+        particle->Age = age;
+        particle->Duration = duration;
+        particle->InvDuration = 1.0f / duration;
         // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne with
         // FUN_06224c20 (FXMeshAppearance.cpp), which asks the mesh factory and fills
         // Extra2 +0x30 itself. Particle (0x74) records never come through here either:
@@ -256,13 +256,13 @@ namespace AlchemyImpl
         // +0x30 (perp's persisted billboard axis, FUN_06233330; dust's previous
         // view-space position), not a COM pointer, so they are zeroed instead -- pool
         // storage is a raw new[], and the first frame reads them.
-        if (pool->m_Stride == STRIDE_PERP)
+        if (pool->Stride == STRIDE_PERP)
         {
-            Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->axis;
+            Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->Axis;
             *axis = {0.0f, 0.0f, 0.0f};
         }
-        else if (pool->m_Stride >= 0x34)
-            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->component, nullptr);
+        else if (pool->Stride >= 0x34)
+            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Component, nullptr);
         return particle;
     }
 
@@ -303,13 +303,13 @@ namespace AlchemyImpl
         PooledParticle* particle = owner->m_InstanceListHead;
         while (particle != nullptr)
         {
-            particle->age = (float)((double)dt + particle->age);
-            if (particle->age > particle->duration)
+            particle->Age = (float)((double)dt + particle->Age);
+            if (particle->Age > particle->Duration)
             {
-                PooledParticle* const next = particle->next;
+                PooledParticle* const next = particle->Next;
                 UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, particle);
                 CGenericFXObjectBase* const itemAppearance =
-                    particle->appearance;
+                    particle->Appearance;
                 if (itemAppearance != nullptr)
                     --itemAppearance->m_LiveInstanceCount;
                 ReleaseAppearancePoolItem(pool, particle);
@@ -318,13 +318,13 @@ namespace AlchemyImpl
             else
             {
                 // Retail rounds only the Z product before the three additions.
-                const double deltaX = (double)dt * particle->vel.x;
-                const double deltaY = (double)dt * particle->vel.y;
-                const float deltaZ = (float)((double)dt * particle->vel.z);
-                particle->pos.x = (float)(deltaX + particle->pos.x);
-                particle->pos.y = (float)(deltaY + particle->pos.y);
-                particle->pos.z = (float)((double)deltaZ + particle->pos.z);
-                particle = particle->next;
+                const double deltaX = (double)dt * particle->Vel.x;
+                const double deltaY = (double)dt * particle->Vel.y;
+                const float deltaZ = (float)((double)dt * particle->Vel.z);
+                particle->Pos.x = (float)(deltaX + particle->Pos.x);
+                particle->Pos.y = (float)(deltaY + particle->Pos.y);
+                particle->Pos.z = (float)((double)deltaZ + particle->Pos.z);
+                particle = particle->Next;
             }
         }
     }
@@ -336,17 +336,17 @@ namespace AlchemyImpl
         // FUN_0623ec90. Retail XREF only from emit-one (FUN_0620be90 / FUN_06211440 /
         // FUN_06215f40 / FUN_06234ab0 / FUN_0623a2e0): copy 6 floats + lifetime.
         // Not IAlchemy::Initialize / BeginDraw / IFxEffect+0x48. No poolSize one-shot.
-        if (m_FreeHead == nullptr)
+        if (FreeHead == nullptr)
             return nullptr;
-        PoolLink* node = m_FreeHead;
-        m_FreeCount -= 1;
-        UnlinkPoolNode(&m_FreeHead, &m_FreeTail, node);
-        AppendPoolNode(&m_UsedHead, &m_UsedTail, node);
+        PoolLink* node = FreeHead;
+        FreeCount -= 1;
+        UnlinkPoolNode(&FreeHead, &FreeTail, node);
+        AppendPoolNode(&UsedHead, &UsedTail, node);
         const unsigned long linkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(node) -
-            reinterpret_cast<std::uintptr_t>(m_FreeNodes));
-        const unsigned long itemOffset = (linkOffset >> 3) * m_Stride;
-        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(m_Items) +
+            reinterpret_cast<std::uintptr_t>(FreeNodes));
+        const unsigned long itemOffset = (linkOffset >> 3) * Stride;
+        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(Items) +
                                        itemOffset);
     }
 
@@ -354,22 +354,22 @@ namespace AlchemyImpl
     {
         const unsigned long offset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(item) -
-            reinterpret_cast<std::uintptr_t>(m_Items));
-        const unsigned long index = offset / m_Stride;
-        PoolLink* const node = &m_FreeNodes[index];
-        UnlinkPoolNode(&m_UsedHead, &m_UsedTail, node);
-        AppendPoolNode(&m_FreeHead, &m_FreeTail, node);
-        ++m_FreeCount;
+            reinterpret_cast<std::uintptr_t>(Items));
+        const unsigned long index = offset / Stride;
+        PoolLink* const node = &FreeNodes[index];
+        UnlinkPoolNode(&UsedHead, &UsedTail, node);
+        AppendPoolNode(&FreeHead, &FreeTail, node);
+        ++FreeCount;
     }
 
     template <typename ComponentType> struct PoolComponentSlotOwner
     {
-        ComponentType** m_Slot;
+        ComponentType** Slot;
 
         void Release()
         {
-            ComponentType** const current = m_Slot;
-            m_Slot = nullptr;
+            ComponentType** const current = Slot;
+            Slot = nullptr;
             if (*current != nullptr)
             {
                 (*current)->Release();
@@ -379,7 +379,7 @@ namespace AlchemyImpl
 
         ~PoolComponentSlotOwner() noexcept(false)
         {
-            if (m_Slot != nullptr)
+            if (Slot != nullptr)
                 Release();
         }
     };
@@ -389,22 +389,22 @@ namespace AlchemyImpl
         unsigned char* const bytes = static_cast<unsigned char*>(item);
         if (pool == &g_PoolMesh)
         {
-            IFxMesh** const meshSlot = &reinterpret_cast<PooledMeshParticle*>(bytes)->mesh;
+            IFxMesh** const meshSlot = &reinterpret_cast<PooledMeshParticle*>(bytes)->Mesh;
             PoolComponentSlotOwner<IFxMesh> meshOwner = {meshSlot};
             if (*meshSlot != nullptr)
                 (*meshSlot)->Destroy();
             meshOwner.Release();
         }
-        else if (pool->m_Stride != STRIDE_PERP && pool->m_Stride >= 0x34 &&
+        else if (pool->Stride != STRIDE_PERP && pool->Stride >= 0x34 &&
                  pool != &g_PoolParticle)
         {
-            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->component);
+            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Component);
         }
         if (pool == &g_PoolParticle)
         {
             ParticleAppRecord* const record = reinterpret_cast<ParticleAppRecord*>(bytes);
-            IFxEffect** const life = &record->lifeEffect;
-            IFxEffect** const death = &record->deathEffect;
+            IFxEffect** const life = &record->LifeEffect;
+            IFxEffect** const death = &record->DeathEffect;
             PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};
             PoolComponentSlotOwner<IFxEffect> deathOwner = {death};
             if (*life != nullptr)
@@ -420,40 +420,40 @@ namespace AlchemyImpl
 
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
-        while (pool->m_UsedHead != nullptr)
+        while (pool->UsedHead != nullptr)
         {
-            PoolLink* const node = pool->m_UsedHead;
-            pool->m_UsedHead = node->next;
-            node->next = nullptr;
-            node->prev = nullptr;
+            PoolLink* const node = pool->UsedHead;
+            pool->UsedHead = node->Next;
+            node->Next = nullptr;
+            node->Prev = nullptr;
         }
-        pool->m_UsedHead = nullptr;
-        pool->m_UsedTail = nullptr;
-        while (pool->m_FreeHead != nullptr)
+        pool->UsedHead = nullptr;
+        pool->UsedTail = nullptr;
+        while (pool->FreeHead != nullptr)
         {
-            PoolLink* const node = pool->m_FreeHead;
-            pool->m_FreeHead = node->next;
-            node->next = nullptr;
-            node->prev = nullptr;
+            PoolLink* const node = pool->FreeHead;
+            pool->FreeHead = node->Next;
+            node->Next = nullptr;
+            node->Prev = nullptr;
         }
-        pool->m_FreeHead = nullptr;
-        pool->m_FreeTail = nullptr;
-        if (pool->m_Items != nullptr)
-            ::operator delete(pool->m_Items);
-        pool->m_Items = nullptr;
-        if (pool->m_FreeNodes != nullptr)
-            ::operator delete(pool->m_FreeNodes);
-        pool->m_FreeNodes = nullptr;
-        pool->m_Stride = stride;
-        pool->m_Capacity = count;
-        pool->m_FreeCount = count;
+        pool->FreeHead = nullptr;
+        pool->FreeTail = nullptr;
+        if (pool->Items != nullptr)
+            ::operator delete(pool->Items);
+        pool->Items = nullptr;
+        if (pool->FreeNodes != nullptr)
+            ::operator delete(pool->FreeNodes);
+        pool->FreeNodes = nullptr;
+        pool->Stride = stride;
+        pool->Capacity = count;
+        pool->FreeCount = count;
         const unsigned long itemBytes = count * stride;
-        pool->m_Items = ::operator new(itemBytes);
+        pool->Items = ::operator new(itemBytes);
         const unsigned long linkBytes = count * sizeof(PoolLink);
-        pool->m_FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
+        pool->FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
         unsigned long index = 0;
-        for (index = 0; index < pool->m_Capacity; ++index)
-            AppendPoolNode(&pool->m_FreeHead, &pool->m_FreeTail, &pool->m_FreeNodes[index]);
+        for (index = 0; index < pool->Capacity; ++index)
+            AppendPoolNode(&pool->FreeHead, &pool->FreeTail, &pool->FreeNodes[index]);
     }
 
     void FreeAllAppearancePools()
@@ -493,12 +493,12 @@ namespace AlchemyImpl
 
     struct AlchemyINIParserRef
     {
-        IProfileParser* parser = nullptr;
+        IProfileParser* Parser = nullptr;
 
         ~AlchemyINIParserRef()
         {
-            if (parser != nullptr)
-                parser->Release();
+            if (Parser != nullptr)
+                Parser->Release();
         }
     };
 
@@ -512,23 +512,23 @@ namespace AlchemyImpl
             out = &localResult;
 
         AlchemyINIParserRef owned;
-        owned.parser = parser;
-        if (owned.parser != nullptr)
-            owned.parser->AddRef();
-        if (owned.parser == nullptr &&
+        owned.Parser = parser;
+        if (owned.Parser != nullptr)
+            owned.Parser->AddRef();
+        if (owned.Parser == nullptr &&
             manager->QueryInterface(Iids::g_ProfileParser,
-                                    reinterpret_cast<void**>(&owned.parser)) != GR_OK)
+                                    reinterpret_cast<void**>(&owned.Parser)) != GR_OK)
             return *out;
 
         *out = defaultValue;
-        void* section = owned.parser->OpenSection(sectionName, 3);
+        void* section = owned.Parser->OpenSection(sectionName, 3);
         if (section == nullptr)
             return *out;
 
-        const int got = owned.parser->GetString(section, key, g_AlchemyINIBuffer, 0x400);
+        const int got = owned.Parser->GetString(section, key, g_AlchemyINIBuffer, 0x400);
         if (got != 0)
             *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
-        owned.parser->CloseSection(section);
+        owned.Parser->CloseSection(section);
         // Capture the value before Owned releases the parser, as 06203dfe does.
         return *out;
     }
@@ -546,32 +546,32 @@ namespace AlchemyImpl
                             DEFAULT_POOL_SIZE, &basicPoolSize);
         ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxParticleAppearance.poolSize",
                             DEFAULT_POOL_SIZE, &particlePoolSize);
-        g_Defaults.basicPoolSize = basicPoolSize;
-        g_Defaults.particlePoolSize = particlePoolSize;
-        g_Defaults.rectPoolSize = ReadAlchemyINIValue(
+        g_Defaults.BasicPoolSize = basicPoolSize;
+        g_Defaults.ParticlePoolSize = particlePoolSize;
+        g_Defaults.RectPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.perpPoolSize = ReadAlchemyINIValue(
+        g_Defaults.PerpPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.meshPoolSize = ReadAlchemyINIValue(
+        g_Defaults.MeshPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.orientedPoolSize = ReadAlchemyINIValue(
+        g_Defaults.OrientedPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.dustPoolSize = ReadAlchemyINIValue(
+        g_Defaults.DustPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.beamPoolSize = ReadAlchemyINIValue(
+        g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         // Retail reads this key but discards its value (0620398c onward).
         ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "Alchemy.useMaterialBatcher",
                             DEFAULT_USE_MATERIAL_BATCHER, nullptr);
 
-        AllocateAppearancePool(&g_PoolBasic, g_Defaults.basicPoolSize, STRIDE_BASIC);
-        AllocateAppearancePool(&g_PoolParticle, g_Defaults.particlePoolSize, STRIDE_PARTICLE);
-        AllocateAppearancePool(&g_PoolRect, g_Defaults.rectPoolSize, STRIDE_RECT);
-        AllocateAppearancePool(&g_PoolPerp, g_Defaults.perpPoolSize, STRIDE_PERP);
-        AllocateAppearancePool(&g_PoolMesh, g_Defaults.meshPoolSize, STRIDE_MESH);
-        AllocateAppearancePool(&g_PoolOriented, g_Defaults.orientedPoolSize, STRIDE_ORIENTED);
-        AllocateAppearancePool(&g_PoolDust, g_Defaults.dustPoolSize, STRIDE_DUST);
-        AllocateAppearancePool(&g_PoolBeam, g_Defaults.beamPoolSize, STRIDE_BEAM);
+        AllocateAppearancePool(&g_PoolBasic, g_Defaults.BasicPoolSize, STRIDE_BASIC);
+        AllocateAppearancePool(&g_PoolParticle, g_Defaults.ParticlePoolSize, STRIDE_PARTICLE);
+        AllocateAppearancePool(&g_PoolRect, g_Defaults.RectPoolSize, STRIDE_RECT);
+        AllocateAppearancePool(&g_PoolPerp, g_Defaults.PerpPoolSize, STRIDE_PERP);
+        AllocateAppearancePool(&g_PoolMesh, g_Defaults.MeshPoolSize, STRIDE_MESH);
+        AllocateAppearancePool(&g_PoolOriented, g_Defaults.OrientedPoolSize, STRIDE_ORIENTED);
+        AllocateAppearancePool(&g_PoolDust, g_Defaults.DustPoolSize, STRIDE_DUST);
+        AllocateAppearancePool(&g_PoolBeam, g_Defaults.BeamPoolSize, STRIDE_BEAM);
         ComputeDrawBufferHints();
     }
 #pragma runtime_checks("", restore)
@@ -603,9 +603,9 @@ namespace AlchemyImpl
                 PooledParticle* particle = owner->m_InstanceListHead;
                 while (particle != nullptr)
                 {
-                    if (!liveItemsOnly || particle->age < particle->duration)
-                        AsFXNode(*position)->ApplyFieldToVel(&particle->pos.x, &particle->age);
-                    particle = particle->next;
+                    if (!liveItemsOnly || particle->Age < particle->Duration)
+                        AsFXNode(*position)->ApplyFieldToVel(&particle->Pos.x, &particle->Age);
+                    particle = particle->Next;
                 }
                 AsFXNode(*position)->EndField();
                 ++position;

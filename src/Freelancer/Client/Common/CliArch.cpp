@@ -241,37 +241,42 @@ namespace Archetype
         {
             if (vec == nullptr)
                 return;
-            delete[] vec->begin;
-            vec->begin = nullptr;
-            vec->end = nullptr;
-            vec->capacity = nullptr;
+            delete[] vec->Begin;
+            vec->Begin = nullptr;
+            vec->End = nullptr;
+            vec->Capacity = nullptr;
         }
     } // namespace
 
+    void CliDistanceRecord::FreeBuffers()
+    {
+        delete[] m_EffectIDBegin;
+        m_EffectIDBegin = nullptr;
+        m_EffectIDEnd = nullptr;
+        m_EffectIDCap = nullptr;
+        delete[] m_LiveBegin;
+        m_LiveBegin = nullptr;
+        m_LiveEnd = nullptr;
+        m_LiveCap = nullptr;
+    }
+
     void CCliObjArchetype::FreeVectorBuffers()
     {
-        if (m_DistanceRecords.begin != nullptr)
+        if (m_DistanceRecords.Begin != nullptr)
         {
-            CliDistanceRecord* it = m_DistanceRecords.begin;
-            CliDistanceRecord* end = m_DistanceRecords.end;
+            CliDistanceRecord* it = m_DistanceRecords.Begin;
+            CliDistanceRecord* end = m_DistanceRecords.End;
             while (it != end)
             {
                 // FUN_00406b80: buffers freed only; the live EffectArch references are NOT
                 // released here (that is Slot13's job, FUN_00407530).
-                delete[] it->m_EffectIDBegin;
-                it->m_EffectIDBegin = nullptr;
-                it->m_EffectIDEnd = nullptr;
-                it->m_EffectIDCap = nullptr;
-                delete[] it->m_LiveBegin;
-                it->m_LiveBegin = nullptr;
-                it->m_LiveEnd = nullptr;
-                it->m_LiveCap = nullptr;
+                it->FreeBuffers();
                 it += 1;
             }
-            delete[] m_DistanceRecords.begin;
-            m_DistanceRecords.begin = nullptr;
-            m_DistanceRecords.end = nullptr;
-            m_DistanceRecords.capacity = nullptr;
+            delete[] m_DistanceRecords.Begin;
+            m_DistanceRecords.Begin = nullptr;
+            m_DistanceRecords.End = nullptr;
+            m_DistanceRecords.Capacity = nullptr;
         }
 
         DestroyVc6Buffer(&m_ResolvedEntries);
@@ -306,84 +311,73 @@ namespace Archetype
                 return;
 
             unsigned srcCount = 0;
-            if (src->begin != nullptr && src->end != nullptr)
-                srcCount = static_cast<unsigned>(src->end - src->begin);
+            if (src->Begin != nullptr && src->End != nullptr)
+                srcCount = static_cast<unsigned>(src->End - src->Begin);
 
             unsigned dstCap = 0;
-            if (dst->begin != nullptr && dst->capacity != nullptr)
-                dstCap = static_cast<unsigned>(dst->capacity - dst->begin);
+            if (dst->Begin != nullptr && dst->Capacity != nullptr)
+                dstCap = static_cast<unsigned>(dst->Capacity - dst->Begin);
 
             if (dstCap < srcCount)
             {
-                delete[] dst->begin;
+                delete[] dst->Begin;
                 T* newBuf = nullptr;
                 if (srcCount > 0)
                     newBuf = new T[srcCount];
-                dst->begin = newBuf;
-                dst->end = newBuf;
-                dst->capacity = newBuf != nullptr ? newBuf + srcCount : nullptr;
+                dst->Begin = newBuf;
+                dst->End = newBuf;
+                dst->Capacity = newBuf != nullptr ? newBuf + srcCount : nullptr;
             }
 
             unsigned index = 0;
             while (index < srcCount)
             {
-                dst->begin[index] = src->begin[index];
+                dst->Begin[index] = src->Begin[index];
                 index += 1;
             }
-            if (dst->begin != nullptr)
-                dst->end = dst->begin + srcCount;
+            if (dst->Begin != nullptr)
+                dst->End = dst->Begin + srcCount;
             else
-                dst->end = nullptr;
-        }
-
-        // A record's +0x04 and +0x14 blocks are VC6 vector headers (cookie, begin, end, cap).
-        CliVc6Vector<unsigned>* RecordEffectIDs(CliDistanceRecord* record)
-        {
-            return reinterpret_cast<CliVc6Vector<unsigned>*>(&record->m_EffectIDCookie);
-        }
-
-        CliVc6Vector<void*>* RecordLive(CliDistanceRecord* record)
-        {
-            return reinterpret_cast<CliVc6Vector<void*>*>(&record->m_LiveCookie);
-        }
-
-        // FUN_0040dfa0 -- copy-construct a distance record in raw storage: threshold, both
-        // cookies, and each vector with a buffer of exactly its size (operator_new(n * 4) even
-        // for n == 0), end = cap = begin + n.
-        void CopyConstructDistanceRecord(CliDistanceRecord* dst, CliDistanceRecord const* src)
-        {
-            dst->m_DistanceThreshold = src->m_DistanceThreshold;
-            dst->m_EffectIDCookie = src->m_EffectIDCookie;
-            unsigned idCount = 0;
-            if (src->m_EffectIDBegin != nullptr)
-                idCount = (unsigned)(src->m_EffectIDEnd - src->m_EffectIDBegin);
-            unsigned* ids = new unsigned[idCount];
-            unsigned j = 0;
-            while (j < idCount)
-            {
-                ids[j] = src->m_EffectIDBegin[j];
-                j += 1;
-            }
-            dst->m_EffectIDBegin = ids;
-            dst->m_EffectIDEnd = ids + idCount;
-            dst->m_EffectIDCap = ids + idCount;
-
-            dst->m_LiveCookie = src->m_LiveCookie;
-            unsigned liveCount = 0;
-            if (src->m_LiveBegin != nullptr)
-                liveCount = (unsigned)(src->m_LiveEnd - src->m_LiveBegin);
-            EffectArch** live = new EffectArch*[liveCount];
-            j = 0;
-            while (j < liveCount)
-            {
-                live[j] = src->m_LiveBegin[j];
-                j += 1;
-            }
-            dst->m_LiveBegin = live;
-            dst->m_LiveEnd = live + liveCount;
-            dst->m_LiveCap = live + liveCount;
+                dst->End = nullptr;
         }
     } // namespace
+
+    // FUN_0040dfa0 -- copy-construct a distance record in raw storage: threshold, both
+    // cookies, and each vector with a buffer of exactly its size (operator_new(n * 4) even
+    // for n == 0), end = cap = begin + n.
+    void CliDistanceRecord::CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src)
+    {
+        dst->m_DistanceThreshold = src->m_DistanceThreshold;
+        dst->m_EffectIDCookie = src->m_EffectIDCookie;
+        unsigned idCount = 0;
+        if (src->m_EffectIDBegin != nullptr)
+            idCount = (unsigned)(src->m_EffectIDEnd - src->m_EffectIDBegin);
+        unsigned* ids = new unsigned[idCount];
+        unsigned j = 0;
+        while (j < idCount)
+        {
+            ids[j] = src->m_EffectIDBegin[j];
+            j += 1;
+        }
+        dst->m_EffectIDBegin = ids;
+        dst->m_EffectIDEnd = ids + idCount;
+        dst->m_EffectIDCap = ids + idCount;
+
+        dst->m_LiveCookie = src->m_LiveCookie;
+        unsigned liveCount = 0;
+        if (src->m_LiveBegin != nullptr)
+            liveCount = (unsigned)(src->m_LiveEnd - src->m_LiveBegin);
+        EffectArch** live = new EffectArch*[liveCount];
+        j = 0;
+        while (j < liveCount)
+        {
+            live[j] = src->m_LiveBegin[j];
+            j += 1;
+        }
+        dst->m_LiveBegin = live;
+        dst->m_LiveEnd = live + liveCount;
+        dst->m_LiveCap = live + liveCount;
+    }
 
     // FUN_0040e0a0 -- distance record operator=: threshold; the id vector (skipped only on
     // self-assignment); then the live vector through FUN_005595c0. Cookies are not copied.
@@ -392,8 +386,8 @@ namespace Archetype
         CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
         m_DistanceThreshold = src->m_DistanceThreshold;
         if (this != src)
-            AssignVc6Vector(RecordEffectIDs(this), RecordEffectIDs(mutableSrc));
-        AssignVc6Vector(RecordLive(this), RecordLive(mutableSrc));
+            AssignVc6Vector(GetEffectIDVector(), mutableSrc->GetEffectIDVector());
+        AssignVc6Vector(GetLiveVector(), mutableSrc->GetLiveVector());
     }
 
     // Helpers local to this file.
@@ -413,68 +407,68 @@ namespace Archetype
                 return;
 
             unsigned srcCount = 0;
-            if (src->begin != nullptr)
-                srcCount = (unsigned)(src->end - src->begin);
+            if (src->Begin != nullptr)
+                srcCount = (unsigned)(src->End - src->Begin);
             unsigned dstSize = 0;
-            if (dst->begin != nullptr)
-                dstSize = (unsigned)(dst->end - dst->begin);
+            if (dst->Begin != nullptr)
+                dstSize = (unsigned)(dst->End - dst->Begin);
 
             if (srcCount <= dstSize)
             {
                 unsigned index = 0;
                 while (index < srcCount)
                 {
-                    dst->begin[index].Assign(&src->begin[index]);
+                    dst->Begin[index].Assign(&src->Begin[index]);
                     index += 1;
                 }
-                CliDistanceRecord* it = dst->begin + srcCount;
-                while (it != dst->end)
+                CliDistanceRecord* it = dst->Begin + srcCount;
+                while (it != dst->End)
                 {
                     it->DestroyBuffers();
                     it += 1;
                 }
-                dst->end = dst->begin + srcCount;
+                dst->End = dst->Begin + srcCount;
                 return;
             }
 
             unsigned dstCap = 0;
-            if (dst->begin != nullptr)
-                dstCap = (unsigned)(dst->capacity - dst->begin);
+            if (dst->Begin != nullptr)
+                dstCap = (unsigned)(dst->Capacity - dst->Begin);
 
             if (srcCount <= dstCap)
             {
                 unsigned index = 0;
                 while (index < dstSize)
                 {
-                    dst->begin[index].Assign(&src->begin[index]);
+                    dst->Begin[index].Assign(&src->Begin[index]);
                     index += 1;
                 }
                 while (index < srcCount)
                 {
-                    CopyConstructDistanceRecord(&dst->begin[index], &src->begin[index]);
+                    CliDistanceRecord::CopyConstruct(&dst->Begin[index], &src->Begin[index]);
                     index += 1;
                 }
-                dst->end = dst->begin + srcCount;
+                dst->End = dst->Begin + srcCount;
                 return;
             }
 
-            CliDistanceRecord* it = dst->begin;
-            while (it != dst->end)
+            CliDistanceRecord* it = dst->Begin;
+            while (it != dst->End)
             {
                 it->DestroyBuffers();
                 it += 1;
             }
-            delete[] dst->begin;
+            delete[] dst->Begin;
             CliDistanceRecord* buf = new CliDistanceRecord[srcCount];
             unsigned index = 0;
             while (index < srcCount)
             {
-                CopyConstructDistanceRecord(&buf[index], &src->begin[index]);
+                CliDistanceRecord::CopyConstruct(&buf[index], &src->Begin[index]);
                 index += 1;
             }
-            dst->begin = buf;
-            dst->end = buf + srcCount;
-            dst->capacity = buf + srcCount;
+            dst->Begin = buf;
+            dst->End = buf + srcCount;
+            dst->Capacity = buf + srcCount;
         }
     } // namespace (reopened below): FUN_0040d830 has a caller outside this file (FUN_00446160)
 
@@ -487,16 +481,16 @@ namespace Archetype
                 return;
 
             unsigned count = 0;
-            if (vec->begin != nullptr && vec->end != nullptr)
-                count = (unsigned)(vec->end - vec->begin);
+            if (vec->Begin != nullptr && vec->End != nullptr)
+                count = (unsigned)(vec->End - vec->Begin);
             unsigned cap = 0;
-            if (vec->begin != nullptr && vec->capacity != nullptr)
-                cap = (unsigned)(vec->capacity - vec->begin);
+            if (vec->Begin != nullptr && vec->Capacity != nullptr)
+                cap = (unsigned)(vec->Capacity - vec->Begin);
 
             if (count + 1 > cap)
             {
                 unsigned grow = 1;
-                if (vec->begin != nullptr && count >= 1)
+                if (vec->Begin != nullptr && count >= 1)
                     grow = count;
                 unsigned newCap = count + grow;
                 if (newCap < count + 1)
@@ -505,18 +499,18 @@ namespace Archetype
                 unsigned index = 0;
                 while (index < count)
                 {
-                    newBuf[index] = vec->begin[index];
+                    newBuf[index] = vec->Begin[index];
                     index += 1;
                 }
-                delete[] vec->begin;
-                vec->begin = newBuf;
-                vec->end = newBuf + count;
-                vec->capacity = newBuf + newCap;
+                delete[] vec->Begin;
+                vec->Begin = newBuf;
+                vec->End = newBuf + count;
+                vec->Capacity = newBuf + newCap;
             }
 
-            vec->end->path = path;
-            vec->end->arg = arg;
-            vec->end += 1;
+            vec->End->Path = path;
+            vec->End->Arg = arg;
+            vec->End += 1;
         }
 
     // Helpers local to this file.
@@ -529,16 +523,16 @@ namespace Archetype
                 return nullptr;
 
             unsigned count = 0;
-            if (vec->begin != nullptr && vec->end != nullptr)
-                count = (unsigned)(vec->end - vec->begin);
+            if (vec->Begin != nullptr && vec->End != nullptr)
+                count = (unsigned)(vec->End - vec->Begin);
             unsigned cap = 0;
-            if (vec->begin != nullptr && vec->capacity != nullptr)
-                cap = (unsigned)(vec->capacity - vec->begin);
+            if (vec->Begin != nullptr && vec->Capacity != nullptr)
+                cap = (unsigned)(vec->Capacity - vec->Begin);
 
             if (count + 1 > cap)
             {
                 unsigned grow = 1;
-                if (vec->begin != nullptr && count >= 1)
+                if (vec->Begin != nullptr && count >= 1)
                     grow = count;
                 unsigned newCap = count + grow;
                 if (newCap < count + 1)
@@ -548,53 +542,53 @@ namespace Archetype
                 unsigned index = 0;
                 while (index < count)
                 {
-                    newBuf[index] = vec->begin[index];
+                    newBuf[index] = vec->Begin[index];
                     index += 1;
                 }
-                delete[] vec->begin;
-                vec->begin = newBuf;
-                vec->end = newBuf + count;
-                vec->capacity = newBuf + newCap;
+                delete[] vec->Begin;
+                vec->Begin = newBuf;
+                vec->End = newBuf + count;
+                vec->Capacity = newBuf + newCap;
             }
 
-            memset(vec->end, 0, sizeof(CliDistanceRecord));
-            CliDistanceRecord* added = vec->end;
-            vec->end += 1;
+            memset(vec->End, 0, sizeof(CliDistanceRecord));
+            CliDistanceRecord* added = vec->End;
+            vec->End += 1;
             return added;
         }
-
-        void PushEffectIDOnRecord(CliDistanceRecord* record, unsigned effectID)
-        {
-            if (record == nullptr)
-                return;
-
-            unsigned count = 0;
-            if (record->m_EffectIDBegin != nullptr && record->m_EffectIDEnd != nullptr)
-                count = (unsigned)(record->m_EffectIDEnd - record->m_EffectIDBegin);
-            unsigned cap = 0;
-            if (record->m_EffectIDBegin != nullptr && record->m_EffectIDCap != nullptr)
-                cap = (unsigned)(record->m_EffectIDCap - record->m_EffectIDBegin);
-
-            if (count + 1 > cap)
-            {
-                unsigned newCap = (count == 0) ? 1u : (count * 2);
-                unsigned* newBuf = new unsigned[newCap];
-                unsigned index = 0;
-                while (index < count)
-                {
-                    newBuf[index] = record->m_EffectIDBegin[index];
-                    index += 1;
-                }
-                delete[] record->m_EffectIDBegin;
-                record->m_EffectIDBegin = newBuf;
-                record->m_EffectIDEnd = newBuf + count;
-                record->m_EffectIDCap = newBuf + newCap;
-            }
-
-            *record->m_EffectIDEnd = effectID;
-            record->m_EffectIDEnd += 1;
-        }
     } // namespace
+
+    void CliDistanceRecord::PushEffectID(CliDistanceRecord* record, unsigned effectID)
+    {
+        if (record == nullptr)
+            return;
+
+        unsigned count = 0;
+        if (record->m_EffectIDBegin != nullptr && record->m_EffectIDEnd != nullptr)
+            count = (unsigned)(record->m_EffectIDEnd - record->m_EffectIDBegin);
+        unsigned cap = 0;
+        if (record->m_EffectIDBegin != nullptr && record->m_EffectIDCap != nullptr)
+            cap = (unsigned)(record->m_EffectIDCap - record->m_EffectIDBegin);
+
+        if (count + 1 > cap)
+        {
+            unsigned newCap = (count == 0) ? 1u : (count * 2);
+            unsigned* newBuf = new unsigned[newCap];
+            unsigned index = 0;
+            while (index < count)
+            {
+                newBuf[index] = record->m_EffectIDBegin[index];
+                index += 1;
+            }
+            delete[] record->m_EffectIDBegin;
+            record->m_EffectIDBegin = newBuf;
+            record->m_EffectIDEnd = newBuf + count;
+            record->m_EffectIDCap = newBuf + newCap;
+        }
+
+        *record->m_EffectIDEnd = effectID;
+        record->m_EffectIDEnd += 1;
+    }
 
     CCliObjArchetype::~CCliObjArchetype()
     {
@@ -645,7 +639,7 @@ namespace Archetype
 
         if (reader->IsValue("envmap_material"))
         {
-            m_EnvmapMaterial.m_Value = StringAlloc(reader->GetValueString(), true);
+            m_EnvmapMaterial.Value = StringAlloc(reader->GetValueString(), true);
             return true;
         }
 
@@ -657,12 +651,12 @@ namespace Archetype
         if (added == nullptr)
             return true;
 
-        added->m_DistanceThreshold = threshold;
+        added->SetDistanceThreshold(threshold);
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {
             unsigned effectID = CreateID(reader->GetValueString(valueIndex));
-            PushEffectIDOnRecord(added, effectID);
+            CliDistanceRecord::PushEffectID(added, effectID);
             valueIndex += 1;
         }
         return true;
@@ -698,7 +692,7 @@ namespace Archetype
 
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, nullptr, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
     }
 
     void CCliObjArchetype::Bind(CRootArchetype* record)
@@ -718,7 +712,7 @@ namespace Archetype
         m_LODHead = src->m_LODHead;
         m_DistanceRender = src->m_DistanceRender;
         m_LODPick = src->m_LODPick;
-        m_EnvmapMaterial.m_Value = src->m_EnvmapMaterial.m_Value;
+        m_EnvmapMaterial.Value = src->m_EnvmapMaterial.Value;
         m_BoundRoot = src->m_BoundRoot;
         m_RefCount = src->m_RefCount;
         m_PendingLoad = src->m_PendingLoad;
@@ -772,7 +766,7 @@ namespace Archetype
             return;
         }
 
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, blendSource, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
     // FUN_00406cd0 — explicit-parameter overload (no Root::is_loaded gate).
@@ -793,17 +787,17 @@ namespace Archetype
         // FUN_00407100 append into vector B (+0x30): VC6 growth when free slots < 1.
         // grow = 1 if empty or size < 2, else grow = size; new_cap = size + grow.
         unsigned count = 0;
-        if (m_ResolvedEntries.begin != nullptr && m_ResolvedEntries.end != nullptr)
-            count = (unsigned)(m_ResolvedEntries.end - m_ResolvedEntries.begin);
+        if (m_ResolvedEntries.Begin != nullptr && m_ResolvedEntries.End != nullptr)
+            count = (unsigned)(m_ResolvedEntries.End - m_ResolvedEntries.Begin);
 
         unsigned cap = 0;
-        if (m_ResolvedEntries.begin != nullptr && m_ResolvedEntries.capacity != nullptr)
-            cap = (unsigned)(m_ResolvedEntries.capacity - m_ResolvedEntries.begin);
+        if (m_ResolvedEntries.Begin != nullptr && m_ResolvedEntries.Capacity != nullptr)
+            cap = (unsigned)(m_ResolvedEntries.Capacity - m_ResolvedEntries.Begin);
 
         if (count + 1 > cap)
         {
             unsigned grow = 1;
-            if (m_ResolvedEntries.begin != nullptr && count >= 2)
+            if (m_ResolvedEntries.Begin != nullptr && count >= 2)
                 grow = count;
             unsigned newCap = count + grow;
             if (newCap < count + 1)
@@ -813,18 +807,18 @@ namespace Archetype
             unsigned index = 0;
             while (index < count)
             {
-                newBuf[index] = m_ResolvedEntries.begin[index];
+                newBuf[index] = m_ResolvedEntries.Begin[index];
                 index += 1;
             }
             // Retail OnReceive(ICF) on old [begin,end) is a no-op for POD pointers.
-            delete[] m_ResolvedEntries.begin;
-            m_ResolvedEntries.begin = newBuf;
-            m_ResolvedEntries.end = newBuf + count;
-            m_ResolvedEntries.capacity = newBuf + newCap;
+            delete[] m_ResolvedEntries.Begin;
+            m_ResolvedEntries.Begin = newBuf;
+            m_ResolvedEntries.End = newBuf + count;
+            m_ResolvedEntries.Capacity = newBuf + newCap;
         }
 
-        *m_ResolvedEntries.end = entry;
-        m_ResolvedEntries.end += 1;
+        *m_ResolvedEntries.End = entry;
+        m_ResolvedEntries.End += 1;
     }
 
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
@@ -839,14 +833,14 @@ namespace Archetype
 
         bool const forceApply = applyNow;
 
-        CliMaterialPathPair* pair = m_MaterialPaths.begin;
-        CliMaterialPathPair* pairEnd = m_MaterialPaths.end;
+        CliMaterialPathPair* pair = m_MaterialPaths.Begin;
+        CliMaterialPathPair* pairEnd = m_MaterialPaths.End;
         if (pair != pairEnd)
         {
             while (pair != pairEnd)
             {
                 CliMaterialEntry* entry =
-                    ResolveMaterialEntry(pair->path, forceApply, pair->arg);
+                    ResolveMaterialEntry(pair->Path, forceApply, pair->Arg);
                 if (entry != nullptr)
                     PushResolvedEntry(entry);
                 pair += 1;
@@ -854,7 +848,7 @@ namespace Archetype
         }
 
         // Retail does not test m_BoundRoot for null.
-        char const* archPath = m_BoundRoot->m_DAArchetype.m_Value;
+        char const* archPath = m_BoundRoot->DAArchetype.Value;
         CliMaterialEntry* rootEntry =
             ResolveMaterialEntry(archPath, forceApply, 0xFFFFFFFF);
         if (rootEntry != nullptr)
@@ -872,8 +866,8 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_MATERIALS_REALIZED) == 0)
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
-            CliMaterialEntry** it = m_ResolvedEntries.begin;
-            CliMaterialEntry** end = m_ResolvedEntries.end;
+            CliMaterialEntry** it = m_ResolvedEntries.Begin;
+            CliMaterialEntry** end = m_ResolvedEntries.End;
             while (it != end)
             {
                 // FUN_0041afd0 — force-realize, not release.
@@ -887,7 +881,7 @@ namespace Archetype
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
             // Retail does not test m_BoundRoot for null.
             if (m_BoundRoot->IsLoaded())
-                UnloadEngineComponents(m_BoundRoot->m_EngineIndex);
+                UnloadEngineComponents(m_BoundRoot->EngineIndex);
         }
     }
 
@@ -897,13 +891,13 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
         {
             // Retail's m_PendingLoad branch is unreachable: nothing ever sets it non-null.
-            CliMaterialEntry** it = m_ResolvedEntries.begin;
-            while (it != m_ResolvedEntries.end)
+            CliMaterialEntry** it = m_ResolvedEntries.Begin;
+            while (it != m_ResolvedEntries.End)
             {
                 ReleaseMaterialEntrySlot(it);
                 it += 1;
             }
-            m_ResolvedEntries.end = m_ResolvedEntries.begin;
+            m_ResolvedEntries.End = m_ResolvedEntries.Begin;
             m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_CACHE_BUILT | CLI_OBJ_FLAG_MATERIALS_REALIZED));
         }
 
@@ -915,8 +909,8 @@ namespace Archetype
     {
         // FUN_004074f0
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
-        CliDistanceRecord* it = m_DistanceRecords.begin;
-        CliDistanceRecord* end = m_DistanceRecords.end;
+        CliDistanceRecord* it = m_DistanceRecords.Begin;
+        CliDistanceRecord* end = m_DistanceRecords.End;
         while (it != end)
         {
             it->Apply(arg);
@@ -930,8 +924,8 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
             return;
 
-        CliDistanceRecord* it = m_DistanceRecords.begin;
-        CliDistanceRecord* end = m_DistanceRecords.end;
+        CliDistanceRecord* it = m_DistanceRecords.Begin;
+        CliDistanceRecord* end = m_DistanceRecords.End;
         while (it != end)
         {
             it->ClearLiveEffects();
@@ -962,18 +956,18 @@ namespace Archetype
         // whose threshold is above Distance (strictly, ordered) selects the record before it, or 0 when it is the first; no such record -> the last.
         EffectArch* PickRecordByDistance(CliVc6Vector<CliDistanceRecord> const* records, float distance)
         {
-            if (records->begin == nullptr)
+            if (records->Begin == nullptr)
                 return nullptr;
 
-            int count = (int)(records->end - records->begin);
+            int count = (int)(records->End - records->Begin);
             if (count == 0)
                 return nullptr;
 
             int index = 0;
-            CliDistanceRecord* it = records->begin;
+            CliDistanceRecord* it = records->Begin;
             while (index < count)
             {
-                if (distance < it->m_DistanceThreshold)
+                if (distance < it->GetDistanceThreshold())
                 {
                     if (index == 0)
                         return nullptr;
@@ -983,7 +977,7 @@ namespace Archetype
                 it += 1;
             }
 
-            return (records->end - 1)->Activate();
+            return (records->End - 1)->Activate();
         }
     } // namespace
 
@@ -1048,7 +1042,7 @@ namespace Archetype
             return 1;
         }
 
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, nullptr, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
         return 1;
     }
@@ -1080,25 +1074,25 @@ namespace Archetype
 
         if (reader->IsValue("bay_doors_open_snd"))
         {
-            m_BayDoorsOpenSnd.m_ID = CreateID(reader->GetValueString());
+            m_BayDoorsOpenSnd.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("bay_doors_close_snd"))
         {
-            m_BayDoorsCloseSnd.m_ID = CreateID(reader->GetValueString());
+            m_BayDoorsCloseSnd.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cockpit"))
         {
-            m_CockpitINI.m_Value = StringAlloc(reader->GetValueString(), true);
+            m_CockpitINI.Value = StringAlloc(reader->GetValueString(), true);
             return true;
         }
 
         if (reader->IsValue("pilot_mesh"))
         {
-            m_PilotMesh.m_ID = CreateID(reader->GetValueString());
+            m_PilotMesh.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1159,10 +1153,10 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliShipArchetype* src = AsCliShip(donor);
-        if (src->m_BayDoorsOpenSnd.m_ID != m_BayDoorsOpenSnd.m_ID)
-            m_BayDoorsOpenSnd.m_ID = src->m_BayDoorsOpenSnd.m_ID;
-        if (src->m_BayDoorsCloseSnd.m_ID != m_BayDoorsCloseSnd.m_ID)
-            m_BayDoorsCloseSnd.m_ID = src->m_BayDoorsCloseSnd.m_ID;
+        if (src->m_BayDoorsOpenSnd.ID != m_BayDoorsOpenSnd.ID)
+            m_BayDoorsOpenSnd.ID = src->m_BayDoorsOpenSnd.ID;
+        if (src->m_BayDoorsCloseSnd.ID != m_BayDoorsCloseSnd.ID)
+            m_BayDoorsCloseSnd.ID = src->m_BayDoorsCloseSnd.ID;
         if (src->m_CamAngularSlerp != m_CamAngularSlerp)
             m_CamAngularSlerp = src->m_CamAngularSlerp;
         if (src->m_CamAngularAccel != m_CamAngularAccel)
@@ -1193,10 +1187,10 @@ namespace Archetype
 
         AssignRootMembers(donorShip);
 
-        m_BayDoorsOpenSnd.m_ID = donorShip->m_BayDoorsOpenSnd.m_ID;
-        m_BayDoorsCloseSnd.m_ID = donorShip->m_BayDoorsCloseSnd.m_ID;
-        m_CockpitINI.m_Value = donorShip->m_CockpitINI.m_Value;
-        m_PilotMesh.m_ID = donorShip->m_PilotMesh.m_ID;
+        m_BayDoorsOpenSnd.ID = donorShip->m_BayDoorsOpenSnd.ID;
+        m_BayDoorsCloseSnd.ID = donorShip->m_BayDoorsCloseSnd.ID;
+        m_CockpitINI.Value = donorShip->m_CockpitINI.Value;
+        m_PilotMesh.ID = donorShip->m_PilotMesh.ID;
         m_CameraOffsetX = donorShip->m_CameraOffsetX;
         m_CameraOffsetY = donorShip->m_CameraOffsetY;
         m_CamAngularAccel = donorShip->m_CamAngularAccel;
@@ -1267,13 +1261,13 @@ namespace Archetype
 
         if (reader->IsValue("open_sound"))
         {
-            m_OpenSound.m_ID = CreateID(reader->GetValueString());
+            m_OpenSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("close_sound"))
         {
-            m_CloseSound.m_ID = CreateID(reader->GetValueString());
+            m_CloseSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1325,27 +1319,27 @@ namespace Archetype
         // exe FUN_00537260 (vector<unsigned>::insert(end(), 1, value), i.e. push_back).
         void PushU32ToVc6Vector(CliVc6Vector<unsigned>* vec, unsigned value)
         {
-            if (vec->end == vec->capacity)
+            if (vec->End == vec->Capacity)
             {
                 unsigned oldCount = 0;
-                if (vec->begin != nullptr && vec->end != nullptr)
-                    oldCount = (unsigned)(vec->end - vec->begin);
+                if (vec->Begin != nullptr && vec->End != nullptr)
+                    oldCount = (unsigned)(vec->End - vec->Begin);
                 unsigned newCap = (oldCount == 0) ? 1u : (oldCount * 2);
                 unsigned* newBuf = new unsigned[newCap];
                 unsigned index = 0;
                 while (index < oldCount)
                 {
-                    newBuf[index] = vec->begin[index];
+                    newBuf[index] = vec->Begin[index];
                     index += 1;
                 }
-                delete[] vec->begin;
-                vec->begin = newBuf;
-                vec->end = newBuf + oldCount;
-                vec->capacity = newBuf + newCap;
+                delete[] vec->Begin;
+                vec->Begin = newBuf;
+                vec->End = newBuf + oldCount;
+                vec->Capacity = newBuf + newCap;
             }
 
-            *vec->end = value;
-            vec->end += 1;
+            *vec->End = value;
+            vec->End += 1;
         }
 
         template <typename T>
@@ -1379,13 +1373,13 @@ namespace Archetype
 
         if (reader->IsValue("const_effect"))
         {
-            m_ConstEffect.m_ID = CreateID(reader->GetValueString());
+            m_ConstEffect.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("one_shot_sound"))
         {
-            m_OneShotSound.m_ID = CreateID(reader->GetValueString());
+            m_OneShotSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1401,8 +1395,8 @@ namespace Archetype
         CCliProjArchetype* src = static_cast<CCliProjArchetype*>(donor);
         if (src->m_ConstEffectDelay != m_ConstEffectDelay)
             m_ConstEffectDelay = src->m_ConstEffectDelay;
-        if (src->m_ConstEffect.m_ID != m_ConstEffect.m_ID)
-            m_ConstEffect.m_ID = src->m_ConstEffect.m_ID;
+        if (src->m_ConstEffect.ID != m_ConstEffect.ID)
+            m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
 
     // FUN_00407fc0. __RTDynamicCast(Donor, ICliObj -> CliProj) with no null test, RefCount
@@ -1415,8 +1409,8 @@ namespace Archetype
 
         AssignRootMembers(src);
         m_ConstEffectDelay = src->m_ConstEffectDelay;
-        m_ConstEffect.m_ID = src->m_ConstEffect.m_ID;
-        m_OneShotSound.m_ID = src->m_OneShotSound.m_ID;
+        m_ConstEffect.ID = src->m_ConstEffect.ID;
+        m_OneShotSound.ID = src->m_OneShotSound.ID;
 
         m_RefCount = savedRef;
     }
@@ -1435,7 +1429,7 @@ namespace Archetype
 
         if (reader->IsValue("particles"))
         {
-            m_Particles.m_ID = CreateID(reader->GetValueString());
+            m_Particles.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1455,8 +1449,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQAttachedFXArchetype* src = static_cast<CCliEQAttachedFXArchetype*>(donor);
-        if (src->m_Particles.m_ID != m_Particles.m_ID)
-            m_Particles.m_ID = src->m_Particles.m_ID;
+        if (src->m_Particles.ID != m_Particles.ID)
+            m_Particles.ID = src->m_Particles.ID;
         if (src->m_UseThrottle != m_UseThrottle)
             m_UseThrottle = src->m_UseThrottle;
     }
@@ -1469,7 +1463,7 @@ namespace Archetype
         int savedRef = m_RefCount;
 
         AssignRootMembers(src);
-        m_Particles.m_ID = src->m_Particles.m_ID;
+        m_Particles.ID = src->m_Particles.ID;
         m_UseThrottle = src->m_UseThrottle;
 
         m_RefCount = savedRef;
@@ -1489,7 +1483,7 @@ namespace Archetype
     CCliDynamicAsteroidArchetype::CCliDynamicAsteroidArchetype()
     {
         m_ParticleEffect.Clear();
-        m_ParticleEffect.m_ID = CreateID(nullptr);
+        m_ParticleEffect.ID = CreateID(nullptr);
         m_HasParticleEffect = false;
     }
 
@@ -1501,7 +1495,7 @@ namespace Archetype
 
         if (reader->IsValue("particle_effect"))
         {
-            m_ParticleEffect.m_ID = CreateID(reader->GetValueString());
+            m_ParticleEffect.ID = CreateID(reader->GetValueString());
             m_HasParticleEffect = true;
             return true;
         }
@@ -1516,7 +1510,7 @@ namespace Archetype
         CCliDynamicAsteroidArchetype* src = static_cast<CCliDynamicAsteroidArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_ParticleEffect.m_ID = src->m_ParticleEffect.m_ID;
+        m_ParticleEffect.ID = src->m_ParticleEffect.ID;
         m_HasParticleEffect = src->m_HasParticleEffect;
         m_RefCount = savedRef;
     }
@@ -1548,13 +1542,13 @@ namespace Archetype
 
         if (reader->IsValue("operating_effect"))
         {
-            m_OperatingEffect.m_ID = CreateID(reader->GetValueString());
+            m_OperatingEffect.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("tractor_complete_snd"))
         {
-            m_CompleteSound.m_ID = CreateID(reader->GetValueString());
+            m_CompleteSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1586,8 +1580,8 @@ namespace Archetype
         m_Color[0] = src->m_Color[0];
         m_Color[1] = src->m_Color[1];
         m_Color[2] = src->m_Color[2];
-        m_OperatingEffect.m_ID = src->m_OperatingEffect.m_ID;
-        m_CompleteSound.m_ID = src->m_CompleteSound.m_ID;
+        m_OperatingEffect.ID = src->m_OperatingEffect.ID;
+        m_CompleteSound.ID = src->m_CompleteSound.ID;
         m_RefCount = savedRef;
     }
 
@@ -1605,13 +1599,13 @@ namespace Archetype
 
         if (reader->IsValue("particles"))
         {
-            m_Particles.m_ID = CreateID(reader->GetValueString());
+            m_Particles.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("hp_particles"))
         {
-            m_HPParticles.m_Value = StringAlloc(reader->GetValueString(), false);
+            m_HPParticles.Value = StringAlloc(reader->GetValueString(), false);
             return true;
         }
 
@@ -1626,10 +1620,10 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQThrusterArchetype* src = static_cast<CCliEQThrusterArchetype*>(donor);
-        if (src->m_Particles.m_ID != m_Particles.m_ID)
-            m_Particles.m_ID = src->m_Particles.m_ID;
-        if (src->m_HPParticles.m_Value != m_HPParticles.m_Value)
-            m_HPParticles.m_Value = src->m_HPParticles.m_Value;
+        if (src->m_Particles.ID != m_Particles.ID)
+            m_Particles.ID = src->m_Particles.ID;
+        if (src->m_HPParticles.Value != m_HPParticles.Value)
+            m_HPParticles.Value = src->m_HPParticles.Value;
     }
 
     // CliSolar's vtable 005c7908 slot 4 is the same FUN_0040a0e0: open_sound (+0x54) and
@@ -1639,10 +1633,10 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliSolarArchetype* src = static_cast<CCliSolarArchetype*>(donor);
-        if (src->m_OpenSound.m_ID != m_OpenSound.m_ID)
-            m_OpenSound.m_ID = src->m_OpenSound.m_ID;
-        if (src->m_CloseSound.m_ID != m_CloseSound.m_ID)
-            m_CloseSound.m_ID = src->m_CloseSound.m_ID;
+        if (src->m_OpenSound.ID != m_OpenSound.ID)
+            m_OpenSound.ID = src->m_OpenSound.ID;
+        if (src->m_CloseSound.ID != m_CloseSound.ID)
+            m_CloseSound.ID = src->m_CloseSound.ID;
     }
 
     // FUN_0040a190: __RTDynamicCast to CliEQThruster (no null test), RefCount saved,
@@ -1652,8 +1646,8 @@ namespace Archetype
         CCliEQThrusterArchetype* src = static_cast<CCliEQThrusterArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_Particles.m_ID = src->m_Particles.m_ID;
-        m_HPParticles.m_Value = src->m_HPParticles.m_Value;
+        m_Particles.ID = src->m_Particles.ID;
+        m_HPParticles.Value = src->m_HPParticles.Value;
         m_RefCount = savedRef;
     }
 
@@ -1873,7 +1867,7 @@ namespace Archetype
 
         if (reader->IsValue("use_sound"))
         {
-            m_UseSound.m_ID = CreateID(reader->GetValueString());
+            m_UseSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1905,8 +1899,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
-        if (src->m_UseSound.m_ID != m_UseSound.m_ID)
-            m_UseSound.m_ID = src->m_UseSound.m_ID;
+        if (src->m_UseSound.ID != m_UseSound.ID)
+            m_UseSound.ID = src->m_UseSound.ID;
         if (!(src->m_InsideSoundCone == m_InsideSoundCone))
             m_InsideSoundCone = src->m_InsideSoundCone;
         if (!(src->m_OutsideSoundCone == m_OutsideSoundCone))
@@ -1922,7 +1916,7 @@ namespace Archetype
         CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_UseSound.m_ID = src->m_UseSound.m_ID;
+        m_UseSound.ID = src->m_UseSound.ID;
         m_InsideSoundCone = src->m_InsideSoundCone;
         m_OutsideSoundCone = src->m_OutsideSoundCone;
         m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
@@ -1944,13 +1938,13 @@ namespace Archetype
 
         if (reader->IsValue("const_effect"))
         {
-            m_ConstEffect.m_ID = CreateID(reader->GetValueString());
+            m_ConstEffect.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("one_shot_sound"))
         {
-            m_OneShotSound.m_ID = CreateID(reader->GetValueString());
+            m_OneShotSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -1962,7 +1956,7 @@ namespace Archetype
 
         if (reader->IsValue("HP_trail_parent"))
         {
-            m_HPTrailParent.m_Value = StringAlloc(reader->GetValueString(), false);
+            m_HPTrailParent.Value = StringAlloc(reader->GetValueString(), false);
             return true;
         }
 
@@ -1981,14 +1975,14 @@ namespace Archetype
     // that happens in Slot11 before Release reaches the destructor), then the CliRoot part.
     CCliMunitionArchetype::~CCliMunitionArchetype()
     {
-        delete[] m_LiveEffects.begin;
-        m_LiveEffects.begin = nullptr;
-        m_LiveEffects.end = nullptr;
-        m_LiveEffects.capacity = nullptr;
-        delete[] m_HitEffectIDs.begin;
-        m_HitEffectIDs.begin = nullptr;
-        m_HitEffectIDs.end = nullptr;
-        m_HitEffectIDs.capacity = nullptr;
+        delete[] m_LiveEffects.Begin;
+        m_LiveEffects.Begin = nullptr;
+        m_LiveEffects.End = nullptr;
+        m_LiveEffects.Capacity = nullptr;
+        delete[] m_HitEffectIDs.Begin;
+        m_HitEffectIDs.Begin = nullptr;
+        m_HitEffectIDs.End = nullptr;
+        m_HitEffectIDs.Capacity = nullptr;
     }
 
     void CCliMunitionArchetype::DestroyMostDerived()
@@ -1999,13 +1993,13 @@ namespace Archetype
     // Inlined in FUN_004089a0 and in Load: release every live EffectArch, then erase.
     void CCliMunitionArchetype::ReleaseLiveEffects()
     {
-        EffectArch** it = m_LiveEffects.begin;
-        while (it != m_LiveEffects.end)
+        EffectArch** it = m_LiveEffects.Begin;
+        while (it != m_LiveEffects.End)
         {
             (*it)->Release();
             it += 1;
         }
-        m_LiveEffects.end = m_LiveEffects.begin;
+        m_LiveEffects.End = m_LiveEffects.Begin;
     }
 
     // Tail of LAB_004081c0.
@@ -2016,37 +2010,37 @@ namespace Archetype
         // reserve(m_HitEffectIDs.size()): a buffer of exactly that many slots when the
         // capacity is smaller.
         unsigned idCount = 0;
-        if (m_HitEffectIDs.begin != nullptr)
-            idCount = (unsigned)(m_HitEffectIDs.end - m_HitEffectIDs.begin);
+        if (m_HitEffectIDs.Begin != nullptr)
+            idCount = (unsigned)(m_HitEffectIDs.End - m_HitEffectIDs.Begin);
         unsigned liveCap = 0;
-        if (m_LiveEffects.begin != nullptr)
-            liveCap = (unsigned)(m_LiveEffects.capacity - m_LiveEffects.begin);
+        if (m_LiveEffects.Begin != nullptr)
+            liveCap = (unsigned)(m_LiveEffects.Capacity - m_LiveEffects.Begin);
         if (liveCap < idCount)
         {
             EffectArch** newBuf = new EffectArch*[idCount];
-            unsigned liveCount = (unsigned)(m_LiveEffects.end - m_LiveEffects.begin);
+            unsigned liveCount = (unsigned)(m_LiveEffects.End - m_LiveEffects.Begin);
             unsigned index = 0;
             while (index < liveCount)
             {
-                newBuf[index] = m_LiveEffects.begin[index];
+                newBuf[index] = m_LiveEffects.Begin[index];
                 index += 1;
             }
-            delete[] m_LiveEffects.begin;
-            m_LiveEffects.capacity = newBuf + idCount;
-            m_LiveEffects.end = newBuf + liveCount;
-            m_LiveEffects.begin = newBuf;
+            delete[] m_LiveEffects.Begin;
+            m_LiveEffects.Capacity = newBuf + idCount;
+            m_LiveEffects.End = newBuf + liveCount;
+            m_LiveEffects.Begin = newBuf;
         }
 
         // The reserve above guarantees room for every push.
-        unsigned* idIt = m_HitEffectIDs.begin;
-        while (idIt != m_HitEffectIDs.end)
+        unsigned* idIt = m_HitEffectIDs.Begin;
+        while (idIt != m_HitEffectIDs.End)
         {
             EffectArch* arch = FindEffectArch(idIt);
             if (arch != nullptr)
             {
                 arch->AddRef(arg);
-                *m_LiveEffects.end = arch;
-                m_LiveEffects.end += 1;
+                *m_LiveEffects.End = arch;
+                m_LiveEffects.End += 1;
             }
             idIt += 1;
         }
@@ -2055,16 +2049,16 @@ namespace Archetype
     // FUN_00408a70 (thiscall).
     EffectArch* CCliMunitionArchetype::PickLiveEffect()
     {
-        if (m_LiveEffects.begin == nullptr)
+        if (m_LiveEffects.Begin == nullptr)
             return nullptr;
-        int count = (int)(m_LiveEffects.end - m_LiveEffects.begin);
+        int count = (int)(m_LiveEffects.End - m_LiveEffects.Begin);
         if (count == 0)
             return nullptr;
 
         // Signed divide by 0x8000, as in FUN_00555810.
         int raw = rand() * count;
         int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
-        return m_LiveEffects.begin[pick];
+        return m_LiveEffects.Begin[pick];
     }
 
     // FUN_004089a0: release + erase the live list, then CliRoot's Slot11 (00406d20) inlined.
@@ -2104,10 +2098,10 @@ namespace Archetype
 
         if (src->m_ConstEffectDelay != m_ConstEffectDelay)
             m_ConstEffectDelay = src->m_ConstEffectDelay;
-        if (src->m_ConstEffect.m_ID != m_ConstEffect.m_ID)
-            m_ConstEffect.m_ID = src->m_ConstEffect.m_ID;
-        if (src->m_HPTrailParent.m_Value != m_HPTrailParent.m_Value)
-            m_HPTrailParent.m_Value = src->m_HPTrailParent.m_Value;
+        if (src->m_ConstEffect.ID != m_ConstEffect.ID)
+            m_ConstEffect.ID = src->m_ConstEffect.ID;
+        if (src->m_HPTrailParent.Value != m_HPTrailParent.Value)
+            m_HPTrailParent.Value = src->m_HPTrailParent.Value;
     }
 
     // FUN_00408520: __RTDynamicCast to CliMunition (no null test), RefCount saved,
@@ -2122,9 +2116,9 @@ namespace Archetype
         AssignRootMembers(src);
 
         m_ConstEffectDelay = src->m_ConstEffectDelay;
-        m_ConstEffect.m_ID = src->m_ConstEffect.m_ID;
-        m_OneShotSound.m_ID = src->m_OneShotSound.m_ID;
-        m_HPTrailParent.m_Value = src->m_HPTrailParent.m_Value;
+        m_ConstEffect.ID = src->m_ConstEffect.ID;
+        m_OneShotSound.ID = src->m_OneShotSound.ID;
+        m_HPTrailParent.Value = src->m_HPTrailParent.Value;
 
         AssignVc6Vector(&m_HitEffectIDs, &src->m_HitEffectIDs);
         AssignVc6Vector(&m_LiveEffects, &src->m_LiveEffects);
@@ -2150,7 +2144,7 @@ namespace Archetype
 
         if (reader->IsValue("active_effect"))
         {
-            m_ActiveEffect.m_ID = CreateID(reader->GetValueString());
+            m_ActiveEffect.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2164,8 +2158,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliRepairDroidArchetype* src = static_cast<CCliRepairDroidArchetype*>(donor);
-        if (src->m_ActiveEffect.m_ID != m_ActiveEffect.m_ID)
-            m_ActiveEffect.m_ID = src->m_ActiveEffect.m_ID;
+        if (src->m_ActiveEffect.ID != m_ActiveEffect.ID)
+            m_ActiveEffect.ID = src->m_ActiveEffect.ID;
     }
 
     // FUN_0040c860: __RTDynamicCast to CliEQRepairDroid (no null test), RefCount saved,
@@ -2175,7 +2169,7 @@ namespace Archetype
         CCliRepairDroidArchetype* src = static_cast<CCliRepairDroidArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_ActiveEffect.m_ID = src->m_ActiveEffect.m_ID;
+        m_ActiveEffect.ID = src->m_ActiveEffect.ID;
         m_RefCount = savedRef;
     }
 
@@ -2191,17 +2185,17 @@ namespace Archetype
     // the vector's own buffer; then the CliRoot part.
     CCliShieldGeneratorArchetype::~CCliShieldGeneratorArchetype()
     {
-        CliDistanceRecord* it = m_ShieldHitEffects.begin;
-        CliDistanceRecord* end = m_ShieldHitEffects.end;
+        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
+        CliDistanceRecord* end = m_ShieldHitEffects.End;
         while (it != end)
         {
             it->DestroyBuffers();
             it += 1;
         }
-        delete[] m_ShieldHitEffects.begin;
-        m_ShieldHitEffects.begin = nullptr;
-        m_ShieldHitEffects.end = nullptr;
-        m_ShieldHitEffects.capacity = nullptr;
+        delete[] m_ShieldHitEffects.Begin;
+        m_ShieldHitEffects.Begin = nullptr;
+        m_ShieldHitEffects.End = nullptr;
+        m_ShieldHitEffects.Capacity = nullptr;
     }
 
     void CCliShieldGeneratorArchetype::DestroyMostDerived()
@@ -2217,19 +2211,19 @@ namespace Archetype
 
         if (reader->IsValue("shield_collapse_particle"))
         {
-            m_CollapseParticle.m_ID = CreateID(reader->GetValueString());
+            m_CollapseParticle.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("shield_collapse_sound"))
         {
-            m_CollapseSound.m_ID = CreateID(reader->GetValueString());
+            m_CollapseSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("shield_rebuilt_sound"))
         {
-            m_RebuiltSound.m_ID = CreateID(reader->GetValueString());
+            m_RebuiltSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2239,12 +2233,12 @@ namespace Archetype
         // Unlike the base's surface_hit_effects, the appended record is not null-tested.
         float threshold = reader->GetValueFloat(0);
         CliDistanceRecord* added = PushEmptyDistanceRecord(&m_ShieldHitEffects);
-        added->m_DistanceThreshold = threshold;
+        added->SetDistanceThreshold(threshold);
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {
             unsigned effectID = CreateID(reader->GetValueString(valueIndex));
-            PushEffectIDOnRecord(added, effectID);
+            CliDistanceRecord::PushEffectID(added, effectID);
             valueIndex += 1;
         }
         return true;
@@ -2257,8 +2251,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
-        if (src->m_CollapseParticle.m_ID != m_CollapseParticle.m_ID)
-            m_CollapseParticle.m_ID = src->m_CollapseParticle.m_ID;
+        if (src->m_CollapseParticle.ID != m_CollapseParticle.ID)
+            m_CollapseParticle.ID = src->m_CollapseParticle.ID;
     }
 
     // LAB_00409c80: __RTDynamicCast to CliEQShieldGenerator (no null test), RefCount saved;
@@ -2270,9 +2264,9 @@ namespace Archetype
         CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_CollapseParticle.m_ID = src->m_CollapseParticle.m_ID;
-        m_CollapseSound.m_ID = src->m_CollapseSound.m_ID;
-        m_RebuiltSound.m_ID = src->m_RebuiltSound.m_ID;
+        m_CollapseParticle.ID = src->m_CollapseParticle.ID;
+        m_CollapseSound.ID = src->m_CollapseSound.ID;
+        m_RebuiltSound.ID = src->m_RebuiltSound.ID;
         AssignDistanceRecords(&m_ShieldHitEffects, &src->m_ShieldHitEffects);
         m_RefCount = savedRef;
     }
@@ -2282,8 +2276,8 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned arg)
     {
         CCliObjArchetype::LoadHitEffects(arg);
-        CliDistanceRecord* it = m_ShieldHitEffects.begin;
-        while (it != m_ShieldHitEffects.end)
+        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
+        while (it != m_ShieldHitEffects.End)
         {
             it->Apply(arg);
             it += 1;
@@ -2295,8 +2289,8 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::ReleaseHitEffects()
     {
         CCliObjArchetype::ReleaseHitEffects();
-        CliDistanceRecord* it = m_ShieldHitEffects.begin;
-        while (it != m_ShieldHitEffects.end)
+        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
+        while (it != m_ShieldHitEffects.End)
         {
             it->ClearLiveEffects();
             it += 1;
@@ -2349,13 +2343,13 @@ namespace Archetype
 
         if (reader->IsValue("flash_particle_name"))
         {
-            m_FlashParticle.m_ID = CreateID(reader->GetValueString());
+            m_FlashParticle.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("dry_fire_sound"))
         {
-            m_DryFireSound.m_ID = CreateID(reader->GetValueString());
+            m_DryFireSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2375,8 +2369,8 @@ namespace Archetype
             m_FlashRadius = src->m_FlashRadius;
         if (strcmp(src->m_LightAnim, m_LightAnim) != 0)
             AssignLightAnim(src->m_LightAnim);
-        if (src->m_FlashParticle.m_ID != m_FlashParticle.m_ID)
-            m_FlashParticle.m_ID = src->m_FlashParticle.m_ID;
+        if (src->m_FlashParticle.ID != m_FlashParticle.ID)
+            m_FlashParticle.ID = src->m_FlashParticle.ID;
     }
 
     // LAB_0040a720: __RTDynamicCast to CliEQLauncher (no null test), RefCount saved,
@@ -2387,10 +2381,10 @@ namespace Archetype
         CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_FlashParticle.m_ID = src->m_FlashParticle.m_ID;
+        m_FlashParticle.ID = src->m_FlashParticle.ID;
         m_FlashRadius = src->m_FlashRadius;
         AssignLightAnim(src->m_LightAnim);
-        m_DryFireSound.m_ID = src->m_DryFireSound.m_ID;
+        m_DryFireSound.ID = src->m_DryFireSound.ID;
         m_RefCount = savedRef;
     }
 
@@ -2408,14 +2402,14 @@ namespace Archetype
             return result;
 
         CLauncherArchetype const* launcherArch = static_cast<CLauncherArchetype const*>(m_BoundRoot);
-        if (launcherArch->m_ProjectileArchetype.IsEmpty())
+        if (launcherArch->ProjectileArchetype.IsEmpty())
             return result;
 
-        CEquipmentArchetype* projectile = GetEquipment(launcherArch->m_ProjectileArchetype.m_ID);
+        CEquipmentArchetype* projectile = GetEquipment(launcherArch->ProjectileArchetype.ID);
         if (projectile == nullptr)
             return result;
 
-        return projectile->m_Companion->Load(loadMode);
+        return projectile->Companion->Load(loadMode);
     }
 
     CCliGunArchetype::CCliGunArchetype()
@@ -2431,7 +2425,7 @@ namespace Archetype
 
         if (reader->IsValue("turret_sound"))
         {
-            m_TurretSound.m_ID = CreateID(reader->GetValueString());
+            m_TurretSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2445,11 +2439,11 @@ namespace Archetype
         CCliGunArchetype* src = static_cast<CCliGunArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_FlashParticle.m_ID = src->m_FlashParticle.m_ID;
+        m_FlashParticle.ID = src->m_FlashParticle.ID;
         m_FlashRadius = src->m_FlashRadius;
         AssignLightAnim(src->m_LightAnim);
-        m_DryFireSound.m_ID = src->m_DryFireSound.m_ID;
-        m_TurretSound.m_ID = src->m_TurretSound.m_ID;
+        m_DryFireSound.ID = src->m_DryFireSound.ID;
+        m_TurretSound.ID = src->m_TurretSound.ID;
         m_RefCount = savedRef;
     }
 
@@ -2518,25 +2512,25 @@ namespace Archetype
 
         if (reader->IsValue("flame_effect"))
         {
-            m_FlameEffect.m_ID = CreateID(reader->GetValueString(0));
+            m_FlameEffect.ID = CreateID(reader->GetValueString(0));
             return true;
         }
 
         if (reader->IsValue("trail_effect"))
         {
-            m_TrailEffect.m_ID = CreateID(reader->GetValueString(0));
+            m_TrailEffect.ID = CreateID(reader->GetValueString(0));
             return true;
         }
 
         if (reader->IsValue("trail_effect_player"))
         {
-            m_TrailEffectPlayer.m_ID = CreateID(reader->GetValueString(0));
+            m_TrailEffectPlayer.ID = CreateID(reader->GetValueString(0));
             return true;
         }
 
         if (reader->IsValue("cruise_disrupt_effect"))
         {
-            m_CruiseDisruptEffect.m_ID = CreateID(reader->GetValueString(0));
+            m_CruiseDisruptEffect.ID = CreateID(reader->GetValueString(0));
             return true;
         }
 
@@ -2560,7 +2554,7 @@ namespace Archetype
 
         if (reader->IsValue("rumble_sound"))
         {
-            m_RumbleSound.m_ID = CreateID(reader->GetValueString());
+            m_RumbleSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2578,13 +2572,13 @@ namespace Archetype
 
         if (reader->IsValue("character_start_sound"))
         {
-            m_CharacterStartSound.m_ID = CreateID(reader->GetValueString());
+            m_CharacterStartSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("character_loop_sound"))
         {
-            m_CharacterLoopSound.m_ID = CreateID(reader->GetValueString());
+            m_CharacterLoopSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2597,37 +2591,37 @@ namespace Archetype
 
         if (reader->IsValue("cruise_start_sound"))
         {
-            m_CruiseStartSound.m_ID = CreateID(reader->GetValueString());
+            m_CruiseStartSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cruise_loop_sound"))
         {
-            m_CruiseLoopSound.m_ID = CreateID(reader->GetValueString());
+            m_CruiseLoopSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cruise_stop_sound"))
         {
-            m_CruiseStopSound.m_ID = CreateID(reader->GetValueString());
+            m_CruiseStopSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cruise_disrupt_sound"))
         {
-            m_CruiseDisruptSound.m_ID = CreateID(reader->GetValueString());
+            m_CruiseDisruptSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cruise_backfire_sound"))
         {
-            m_CruiseBackfireSound.m_ID = CreateID(reader->GetValueString());
+            m_CruiseBackfireSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("engine_kill_sound"))
         {
-            m_EngineKillSound.m_ID = CreateID(reader->GetValueString());
+            m_EngineKillSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2671,25 +2665,25 @@ namespace Archetype
         m_InsideSoundCone = src->m_InsideSoundCone;
         m_OutsideSoundCone = src->m_OutsideSoundCone;
         m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
-        m_RumbleSound.m_ID = src->m_RumbleSound.m_ID;
+        m_RumbleSound.ID = src->m_RumbleSound.ID;
         m_RumblePitchRange[0] = src->m_RumblePitchRange[0];
         m_RumblePitchRange[1] = src->m_RumblePitchRange[1];
         m_RumbleAttenRange[0] = src->m_RumbleAttenRange[0];
         m_RumbleAttenRange[1] = src->m_RumbleAttenRange[1];
-        m_CharacterStartSound.m_ID = src->m_CharacterStartSound.m_ID;
-        m_CharacterLoopSound.m_ID = src->m_CharacterLoopSound.m_ID;
+        m_CharacterStartSound.ID = src->m_CharacterStartSound.ID;
+        m_CharacterLoopSound.ID = src->m_CharacterLoopSound.ID;
         m_CharacterPitchRange[0] = src->m_CharacterPitchRange[0];
         m_CharacterPitchRange[1] = src->m_CharacterPitchRange[1];
-        m_EngineKillSound.m_ID = src->m_EngineKillSound.m_ID;
-        m_CruiseStartSound.m_ID = src->m_CruiseStartSound.m_ID;
-        m_CruiseLoopSound.m_ID = src->m_CruiseLoopSound.m_ID;
-        m_CruiseStopSound.m_ID = src->m_CruiseStopSound.m_ID;
-        m_CruiseDisruptSound.m_ID = src->m_CruiseDisruptSound.m_ID;
-        m_CruiseBackfireSound.m_ID = src->m_CruiseBackfireSound.m_ID;
-        m_FlameEffect.m_ID = src->m_FlameEffect.m_ID;
-        m_TrailEffect.m_ID = src->m_TrailEffect.m_ID;
-        m_TrailEffectPlayer.m_ID = src->m_TrailEffectPlayer.m_ID;
-        m_CruiseDisruptEffect.m_ID = src->m_CruiseDisruptEffect.m_ID;
+        m_EngineKillSound.ID = src->m_EngineKillSound.ID;
+        m_CruiseStartSound.ID = src->m_CruiseStartSound.ID;
+        m_CruiseLoopSound.ID = src->m_CruiseLoopSound.ID;
+        m_CruiseStopSound.ID = src->m_CruiseStopSound.ID;
+        m_CruiseDisruptSound.ID = src->m_CruiseDisruptSound.ID;
+        m_CruiseBackfireSound.ID = src->m_CruiseBackfireSound.ID;
+        m_FlameEffect.ID = src->m_FlameEffect.ID;
+        m_TrailEffect.ID = src->m_TrailEffect.ID;
+        m_TrailEffectPlayer.ID = src->m_TrailEffectPlayer.ID;
+        m_CruiseDisruptEffect.ID = src->m_CruiseDisruptEffect.ID;
         m_RefCount = savedRef;
     }
 
@@ -2737,8 +2731,8 @@ namespace Archetype
 
         struct IDKey
         {
-            char const* key;
-            IDString CCliTradeLaneArchetype::* field;
+            char const* Key;
+            IDString CCliTradeLaneArchetype::* Field;
         };
         static IDKey const idKeys[16] = {
             { "tl_player_enter", &CCliTradeLaneArchetype::m_PlayerEnter },
@@ -2761,9 +2755,9 @@ namespace Archetype
         unsigned index = 0;
         while (index < 16)
         {
-            if (reader->IsValue(idKeys[index].key))
+            if (reader->IsValue(idKeys[index].Key))
             {
-                (this->*(idKeys[index].field)).m_ID = CreateID(reader->GetValueString());
+                (this->*(idKeys[index].Field)).ID = CreateID(reader->GetValueString());
                 return true;
             }
             index += 1;
@@ -2771,8 +2765,8 @@ namespace Archetype
 
         struct FloatKey
         {
-            char const* key;
-            float CCliTradeLaneArchetype::* field;
+            char const* Key;
+            float CCliTradeLaneArchetype::* Field;
         };
         static FloatKey const floatKeys[7] = {
             { "secs_before_enter", &CCliTradeLaneArchetype::m_SecsBeforeEnter },
@@ -2786,9 +2780,9 @@ namespace Archetype
         index = 0;
         while (index < 7)
         {
-            if (reader->IsValue(floatKeys[index].key))
+            if (reader->IsValue(floatKeys[index].Key))
             {
-                this->*(floatKeys[index].field) = reader->GetValueFloat(0);
+                this->*(floatKeys[index].Field) = reader->GetValueFloat(0);
                 return true;
             }
             index += 1;
@@ -2901,11 +2895,11 @@ namespace Archetype
             unsigned slot = 0;
             while (slot < 5)
             {
-                EffectArch* fx = FindEffectArch(&(this->*(playerIDs[slot])).m_ID);
+                EffectArch* fx = FindEffectArch(&(this->*(playerIDs[slot])).ID);
                 m_Effects[slot] = fx;
                 if (fx == nullptr)
                 {
-                    fx = FindEffectArch(&(this->*(shipIDs[slot])).m_ID);
+                    fx = FindEffectArch(&(this->*(shipIDs[slot])).ID);
                     m_Effects[slot] = fx;
                 }
                 if (m_Effects[slot] != nullptr)
@@ -3168,7 +3162,7 @@ namespace Archetype
     // The raw-offset reads Gf::ObjectProp (FUN_004464f0) makes on Root+0x04: +0x10 and +0x20. The same CCliObjArchetype-or-subclass guarantee as above holds.
     char const* CliObjEnvmapMaterial(ICliObj* companion)
     {
-        return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().m_Value;
+        return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().Value;
     }
 
     CliVc6Vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion)
@@ -3212,7 +3206,7 @@ namespace Archetype
     {
         // The raw +0x60 read Guided slot 112 LAB_0053f030 makes: the CacheString's text
         // pointer, tested by its first byte.
-        return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetHPTrailParent().m_Value;
+        return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetHPTrailParent().Value;
     }
 
     bool CliDynamicAsteroidHasParticleEffect(ICliObj* companion)
@@ -3232,14 +3226,14 @@ namespace Archetype
         // FUN_004252d0 (cdecl).
         for (EquipDesc const* desc = items->begin(); desc != items->end(); ++desc)
         {
-            CEquipmentArchetype* const arch = GetEquipment(desc->m_ArchID);
+            CEquipmentArchetype* const arch = GetEquipment(desc->ArchID);
             if (arch == nullptr)
                 continue;
             if (desc->IsInternal())
                 continue;
-            if (!desc->m_Equipped)
+            if (!desc->Equipped)
                 continue;
-            arch->m_Companion->Load(loadMode);
+            arch->Companion->Load(loadMode);
         }
     }
 

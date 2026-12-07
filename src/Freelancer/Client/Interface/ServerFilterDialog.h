@@ -34,11 +34,11 @@ struct ServerFilterRowDesc
     float y;                  // +0x00
     float z;                  // +0x04
     float x;                  // +0x08
-    float labelX;             // +0x0c
-    float dataX;              // +0x10
-    unsigned char hasData;   // +0x14 -- build "FilterData%d"; the label is 0.28 wide, else 0.38
-    unsigned labelIDs;        // +0x18
-    int toolTipIDs;           // +0x1c -- the toggle's two tooltip ids and the label's m_IDsAlt
+    float LabelX;             // +0x0c
+    float DataX;              // +0x10
+    unsigned char HasData;   // +0x14 -- build "FilterData%d"; the label is 0.28 wide, else 0.38
+    unsigned LabelIDs;        // +0x18
+    int ToolTipIDs;           // +0x1c -- the toggle's two tooltip ids and the label's idsAlt
 };
 
 // +0x338 element, 0xc bytes (ctor LAB_00562a40 / dtor LAB_00562a50 zero all three).
@@ -48,9 +48,9 @@ struct ServerFilterDialogRow
     // "FilterData%d" under Dialog, then the row counter DAT_006148c8 raised.
     void Build(CWinControl* dialog, ServerFilterRowDesc const& desc);
 
-    CWinControl* m_Check = nullptr;      // +0x0 -- ToggleButtonControl
-    CRichTextWin* m_Label = nullptr;     // +0x4
-    CRichTextEditWin* m_Data = nullptr;  // +0x8 -- null unless the row description has one
+    CWinControl* Check = nullptr;      // +0x0 -- ToggleButtonControl
+    CRichTextWin* Label = nullptr;     // +0x4
+    CRichTextEditWin* Data = nullptr;  // +0x8 -- null unless the row description has one
 };
 
 class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog

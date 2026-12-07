@@ -44,15 +44,15 @@ struct UVDeformBinding;
 // Retail size 0x24.
 struct FaceGroup
 {
-    unsigned long m_Kind;       // +0 = 4
-    unsigned long m_MaterialCRC;
-    IMaterial* m_Material;
-    UVDeformBinding* m_UVBinding; // +0x0C
-    unsigned long m_IndexMin;
-    unsigned long m_IndexMax;
-    unsigned short* m_Indices;
-    unsigned long m_IndexCount;
-    unsigned long m_UVBoneIndex; // +0x20 FUN_065f7590: -1 none; 0 = EyeMaterial
+    unsigned long Kind;       // +0 = 4
+    unsigned long MaterialCRC;
+    IMaterial* Material;
+    UVDeformBinding* UVBinding; // +0x0C
+    unsigned long IndexMin;
+    unsigned long IndexMax;
+    unsigned short* Indices;
+    unsigned long IndexCount;
+    unsigned long UVBoneIndex; // +0x20 FUN_065f7590: -1 none; 0 = EyeMaterial
 
     // FUN_065f7c70. Defined in DeformablePartArchetype.cpp.
     void Construct();
@@ -64,15 +64,15 @@ struct FaceGroup
 // One row of the nine Geometry streams FUN_065f8480 zips.
 struct UVDeformRecord
 {
-    int boneID;
-    int vertexCount;
-    float planeDistance;
-    float boneXToU;
-    float boneYToV;
-    float minDu;
-    float maxDu;
-    float minDv;
-    float maxDv;
+    int BoneID;
+    int VertexCount;
+    float PlaneDistance;
+    float BoneXToU;
+    float BoneYToV;
+    float MinDu;
+    float MaxDu;
+    float MinDv;
+    float MaxDv;
 };
 
 struct CBoneRuntime;
@@ -82,39 +82,39 @@ struct CBoneRuntime;
 // three, fills the first two per group, and copies the third into mesh +0x48 afterwards.
 struct UVDeformBinding
 {
-    UVDeformRecord* record;   // m_UVDeform[group +0x20]
-    CBoneRuntime* bone;        // m_BoneSlots[Record->boneID]
+    UVDeformRecord* Record;   // m_UVDeform[group +0x20]
+    CBoneRuntime* Bone;        // m_BoneSlots[Record->BoneID]
     // EyeMaterial Bind (LAB_065fff20) counts every eye texture transform it sets.
-    unsigned long eyeUVTransformCount;
+    unsigned long EyeUVTransformCount;
 };
 
 // Bone_id_chain + Bone_weight_chain pair.
 struct SkinPair
 {
-    int boneID;
-    float weight;
+    int BoneID;
+    float Weight;
 };
 
 struct SkinVertex
 {
-    int boneCount;
-    SkinPair* pairs;
+    int BoneCount;
+    SkinPair* Pairs;
 };
 
 // FUN_065f89e0 / FUN_065f96b0: per-bone std::vector<ushort> of vertex indices.
 // Retail size 0x10.
 struct BoneVertexList
 {
-    unsigned char m_Allocator;    // +0x00 the STL allocator byte
-    unsigned short* m_Start;
-    unsigned short* m_Finish;
-    unsigned short* m_CapacityEnd;
+    unsigned char Allocator;    // +0x00 the STL allocator byte
+    unsigned short* Start;
+    unsigned short* Finish;
+    unsigned short* CapacityEnd;
 
     // FUN_065f9430. Defined in DeformablePartArchetype.cpp.
     void Destroy();
 
     // FUN_065f96b0 (thiscall) is the vector's insert(pos, n, value); its only caller passes
-    // (m_Finish, 1, &value), so the port's member appends one index. Defined in
+    // (finish, 1, &value), so the port's member appends one index. Defined in
     // DeformablePartArchetype.cpp.
     void PushBack(unsigned short vertexIndex);
 };
@@ -123,10 +123,10 @@ struct BoneVertexList
 // Retail size 0x10.
 struct VertexRemapList
 {
-    unsigned char m_Allocator;    // +0x00 the STL allocator byte
-    unsigned int* m_Start;
-    unsigned int* m_Finish;
-    unsigned int* m_CapacityEnd;
+    unsigned char Allocator;    // +0x00 the STL allocator byte
+    unsigned int* Start;
+    unsigned int* Finish;
+    unsigned int* CapacityEnd;
 
     // FUN_065f9ba0 (thiscall), the scalar deleting destructor with flags 0. Defined in
     // DeformablePartArchetype.cpp.
@@ -217,7 +217,7 @@ private:
     VertexRemapList* m_RemapStart;    // +0x64 FUN_065f75f0
     VertexRemapList* m_RemapFinish;   // +0x68
     VertexRemapList* m_RemapCapacity; // +0x6C
-    // +0x70 LodIndex < DeformPartDesc::lodLimit: bones are skinned; else they stay identity.
+    // +0x70 LodIndex < DeformPartDesc::LODLimit: bones are skinned; else they stay identity.
     unsigned char m_Skinned;
     unsigned char m_SphereReady;  // +0x71 LAB_065f8d00 cache
     Vector m_SphereCenter;        // +0x74
@@ -404,18 +404,18 @@ public:
 // Retail size 0x34.
 struct BoneSlot
 {
-    int parent;
-    Transform boneToRoot;
+    int Parent;
+    Transform BoneToRoot;
 };
 
 // Retail size 0x1e88.
 struct Skeleton
 {
-    float m_Scale;
-    int m_BoneCount;
-    BoneSlot m_Bones[150];
-    ArchetypeIndex m_EngineHandle;
-    int m_RefCount;
+    float Scale;
+    int BoneCount;
+    BoneSlot Bones[150];
+    ArchetypeIndex EngineHandle;
+    int RefCount;
 
     // FUN_065f10c0. Defined in Deformable.cpp.
     void DestroyHandles();
@@ -576,11 +576,11 @@ struct SvdMatrix::LayoutCheck
 // Retail size 0x14.
 struct IkListNode
 {
-    unsigned char active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
-    struct CIkEvent* event; // +4 handle or CIkEvent*
-    float startHeight; // +8 the root height FUN_065f41d0 played at
-    IkListNode* prev; // +0xC
-    IkListNode* next; // +0x10
+    unsigned char Active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
+    struct CIkEvent* Event; // +4 handle or CIkEvent*
+    float StartHeight; // +8 the root height FUN_065f41d0 played at
+    IkListNode* Prev; // +0xC
+    IkListNode* Next; // +0x10
 };
 
 // CIkEvent::StateFlags.
@@ -655,20 +655,20 @@ public:
 // at CTypedChannel+8). +0 skip DLS (the channel kind, 0 = joint); +0xC joint for +0xC4/+0xD4.
 struct IkApplyGate
 {
-    int skipFlag;
-    void* sink;           // +0x04 the channel's sink (PlayScript's), not read here
-    void* sinkContext;    // +0x08 the sink's context, not read here
-    int joint;    // +0x0C
+    int SkipFlag;
+    void* Sink;           // +0x04 the channel's sink (PlayScript's), not read here
+    void* SinkContext;    // +0x08 the sink's context, not read here
+    int Joint;    // +0x0C
 };
 
-static_assert(offsetof(IkApplyGate, joint) == 0x0C, "IK apply gate +C");
+static_assert(offsetof(IkApplyGate, Joint) == 0x0C, "IK apply gate +C");
 
 // Material-context VB listing followed by its allocation capacity.
 // Retail size 0x10.
 struct DeformVBDesc
 {
-    VBListing listing;
-    int capacity;
+    VBListing Listing;
+    int Capacity;
 };
 
 // The part's dynamic index buffer (part +0x24): {Handle, lock offset, capacity}; the first
@@ -676,8 +676,8 @@ struct DeformVBDesc
 // Retail size 0xc.
 struct DeformIBDesc
 {
-    IBScratch scratch;
-    int capacity;
+    IBScratch Scratch;
+    int Capacity;
 };
 
 // FUN_065f6720 constructs it (13 zero dwords, then byte +0x30 |= 1).

@@ -41,27 +41,27 @@ struct DockQueueEntry
     // FUN_06f6bbf0: Time = the game time (FUN_06efec10).
     DockQueueEntry();
 
-    unsigned int systemID;           // +0x00
-    unsigned int shipID;             // +0x04
-    unsigned int dockTargetID;       // +0x08
-    int dockIndex;                   // +0x0c terminal index, -1 = any
+    unsigned int SystemID;           // +0x00
+    unsigned int ShipID;             // +0x04
+    unsigned int DockTargetID;       // +0x08
+    int DockIndex;                   // +0x0c terminal index, -1 = any
     // +0x10: set on a docking entry for a ship leaving the terminal (player launch, airlock
     // arrival, NPC launch out of LaunchQueuedShips) and by SpaceSupport message 0x27: the entry
     // then does not time out and is finished by FUN_06f6e9d0 once the ship is off the dock
     // point. Waiting entries keep 0, which FinishDocking reads as a docking ring's terminal.
-    bool finishOnClear;
-    double time;                     // +0x18 game time the ship entered the docking list
+    bool FinishOnClear;
+    double Time;                     // +0x18 game time the ship entered the docking list
     // +0x20: set, the docking entry never times out. It is the dock request's +0x0c byte;
     // waiting entries keep 0, so a grant out of the wait queue passes 0.
-    bool noTimeout;
+    bool NoTimeout;
 };
 
 // DAT_06fd1c88 element (0xc).
 struct DockTerminal
 {
-    unsigned int dockTargetID;       // +0x00
-    int dockIndex;                   // +0x04
-    bool occupied;                  // +0x08
+    unsigned int DockTargetID;       // +0x00
+    int DockIndex;                   // +0x04
+    bool Occupied;                  // +0x08
 };
 
 extern std::list<DockQueueEntry> g_DockWaitingShips;                                  // DAT_06fd1bb8

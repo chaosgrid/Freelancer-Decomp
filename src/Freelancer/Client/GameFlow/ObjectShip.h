@@ -38,14 +38,14 @@ struct ObjectShipDesc
     // FUN_00446c50 -- malloc_strfree on +0x34.
     ~ObjectShipDesc();
 
-    Archetype::CShipArchetype* ship;             // +0x00
-    Vector pos;                        // +0x04
-    Matrix orient;                     // +0x10
-    char* launchScript;                // +0x34 malloc_strcpy'd; FUN_004487f0: the pad's
-                                       //       ShipPlaceInfo::m_LaunchingScript
-    unsigned char shadow;             // +0x38 FUN_004487f0: 1
-    float floorHeight;                 // +0x3c RoomObject slot 3; FUN_004487f0: the pad's y
-    EquipDescList const* equipment;    // +0x40 copied into the ship's own list
+    Archetype::CShipArchetype* Ship;             // +0x00
+    Vector Pos;                        // +0x04
+    Matrix Orient;                     // +0x10
+    char* LaunchScript;                // +0x34 malloc_strcpy'd; FUN_004487f0: the pad's
+                                       //       ShipPlaceInfo::LaunchingScript
+    unsigned char Shadow;             // +0x38 FUN_004487f0: 1
+    float FloorHeight;                 // +0x3c RoomObject slot 3; FUN_004487f0: the pad's y
+    EquipDescList const* Equipment;    // +0x40 copied into the ship's own list
 
 private:
     ObjectShipDesc(ObjectShipDesc const&) = delete;
@@ -55,9 +55,9 @@ private:
 // One engine flame effect (0x44 bytes, array +0xa0, one per hardpoint of the ship model).
 struct ObjectShipEngineFX
 {
-    // LAB_00446c60 -- Particles zero, Instance -1, m_Stopping 0, Lifetime 0.
+    // LAB_00446c60 -- Particles zero, Instance -1, stopping 0, Lifetime 0.
     ObjectShipEngineFX();
-    // FUN_00446c80 -- FUN_005574a0 (Particles.Destroy), Instance -1, m_Stopping 0, Lifetime 0.
+    // FUN_00446c80 -- FUN_005574a0 (Particles.Destroy), Instance -1, stopping 0, Lifetime 0.
     ~ObjectShipEngineFX();
 
     // FUN_00446ca0 -- the old effect destroyed, the frame kept, and for an engine (class 0xc)
@@ -69,12 +69,12 @@ struct ObjectShipEngineFX
     // count-down (a negative Lifetime never ends) or, once stopping, destroyed when finished.
     void Update(float delta);
 
-    FLightsCameraParticles m_Particles;  // +0x00
-    InstanceIndex m_Instance;            // +0x08 the hardpoint's engine instance
-    Vector m_Pos;                        // +0x0c the hardpoint's local position
-    Matrix m_Orient;                     // +0x18 the hardpoint's local orientation
-    unsigned char m_Stopping;           // +0x3c
-    float m_Lifetime;                    // +0x40 seconds left, negative = endless
+    FLightsCameraParticles Particles;  // +0x00
+    InstanceIndex Instance;            // +0x08 the hardpoint's engine instance
+    Vector Pos;                        // +0x0c the hardpoint's local position
+    Matrix Orient;                     // +0x18 the hardpoint's local orientation
+    unsigned char Stopping;           // +0x3c
+    float Lifetime;                    // +0x40 seconds left, negative = endless
 
 private:
     ObjectShipEngineFX(ObjectShipEngineFX const&) = delete;
@@ -90,8 +90,8 @@ struct ObjectShipEngineSound
     // (retail).
     ~ObjectShipEngineSound();
 
-    InstanceIndex instance;            // +0x00 the hardpoint's engine instance
-    ISoundSource* source;              // +0x04
+    InstanceIndex Instance;            // +0x00 the hardpoint's engine instance
+    ISoundSource* Source;              // +0x04
 
 private:
     ObjectShipEngineSound(ObjectShipEngineSound const&) = delete;
@@ -126,7 +126,7 @@ public:
     CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
     // FUN_00447d70 -- start the engine particle effects: on each "HpEngine0<n>" hardpoint
-    // (n = 1..the ship's m_NumExhaustNozzles) of the model, the flame effect of the first engine
+    // (n = 1..the ship's numExhaustNozzles) of the model, the flame effect of the first engine
     // in the player's equipment. Caller: Thorn_PlayerEnginePsys IPSysControl slot 3
     // (LAB_00454150).
     void StartEngineEffects();
@@ -209,12 +209,12 @@ struct DealerShipDesc
     // FUN_00443770 -- everything zero, the orientation identity.
     DealerShipDesc();
 
-    Archetype::CShipArchetype* ship;             // +0x00
-    Vector pos;                        // +0x04
-    Matrix orient;                     // +0x10
-    unsigned char shadow;             // +0x34 FUN_00448700: 1
-    float height;                      // +0x38 FUN_00448700: the pad's y
-    EquipDescList const* loadout;      // +0x3c the package's addon list (GoodInfo +0x94)
+    Archetype::CShipArchetype* Ship;             // +0x00
+    Vector Pos;                        // +0x04
+    Matrix Orient;                     // +0x10
+    unsigned char Shadow;             // +0x34 FUN_00448700: 1
+    float Height;                      // +0x38 FUN_00448700: the pad's y
+    EquipDescList const* Loadout;      // +0x3c the package's addon list (GoodInfo +0x94)
 
 private:
     DealerShipDesc(DealerShipDesc const&) = delete;

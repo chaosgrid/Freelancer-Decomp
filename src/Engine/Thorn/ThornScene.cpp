@@ -327,8 +327,8 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->GetSnap().sceneBlob[5];
-        m_SceneFrontAxis = entity->GetSnap().sceneBlob[6];
+        m_SceneUpAxis = entity->GetSnap().SceneBlob[5];
+        m_SceneFrontAxis = entity->GetSnap().SceneBlob[6];
     }
     // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
@@ -719,7 +719,7 @@ Genresult ThornScene::AddEntityFromDesc(void* desc, int* outIndex)
     // index and increment the count.
     *outIndex = -1;
     const ThornEntitySnap* snap = static_cast<const ThornEntitySnap*>(desc);
-    const int type = snap->type;
+    const int type = snap->Type;
     if (type < THORN_ENTITY_COMPOUND || type > THORN_ENTITY_PSYS || type == THORN_ENTITY_DELETED)
         return GR_GENERIC;
     // Throwing new; retail's VC6 operator new could return null and then crash.
@@ -1104,12 +1104,12 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
                                  std::map<int, ActiveGroup>::iterator group)
 {
     // Visited is per group and set before sorting.
-    if (group->second.visited)
+    if (group->second.Visited)
         return;
-    std::vector<CThornEvent*>& events = group->second.events;
+    std::vector<CThornEvent*>& events = group->second.Events;
     CThornEvent** begin = events.data();
     CThornEvent** end = events.empty() ? begin : begin + events.size();
-    group->second.visited = true;
+    group->second.Visited = true;
     if (events.size() <= 16)
         SortActiveEventTypes(begin, end);
     else
@@ -1149,8 +1149,8 @@ void ThornScene::RebuildActiveGroups()
         const std::pair<std::map<int, ActiveGroup>::iterator, bool> registration =
             groups.insert(std::make_pair(primary, ActiveGroup()));
         if (registration.second)
-            registration.first->second.visited = false;
-        registration.first->second.events.push_back(event);
+            registration.first->second.Visited = false;
+        registration.first->second.Events.push_back(event);
         ++slot;
     }
     // ACTIVE is cleared only after all groups are collected.

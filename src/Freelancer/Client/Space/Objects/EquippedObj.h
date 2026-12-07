@@ -25,9 +25,9 @@ struct EquipFXList
     EquipFXList(EquipFXList const&) = delete;
     EquipFXList& operator=(EquipFXList const&) = delete;
 
-    unsigned char allocatorByte; // +0x00  the kind's low byte
-    EquipFXListNode* head;      // +0x04  sentinel, operator_new(0xc), next = prev = itself
-    int count;                   // +0x08
+    unsigned char AllocatorByte; // +0x00  the kind's low byte
+    EquipFXListNode* Head;      // +0x04  sentinel, operator_new(0xc), next = prev = itself
+    int Count;                   // +0x08
 };
 
 // EquippedObj+0xc0 -- the list of burning fuses (VC6 std::list<ClientFuse>, node 0x40 =
@@ -41,19 +41,19 @@ struct EquippedFuseList
     EquippedFuseList(EquippedFuseList const&) = delete;
     EquippedFuseList& operator=(EquippedFuseList const&) = delete;
 
-    unsigned char allocatorByte; // +0x00  the kind's low byte
-    FuseBurnNode* head;         // +0x04  sentinel, operator_new(0x40), only the links written
-    int count;                   // +0x08
+    unsigned char AllocatorByte; // +0x00  the kind's low byte
+    FuseBurnNode* Head;         // +0x04  sentinel, operator_new(0x40), only the links written
+    int Count;                   // +0x08
 };
 
 // EquippedObj+0xcc map value (retail node +0x10 / +0x14): the target object id and its
 // sub-object. A new entry is {0, SUBOBJ_ID_NONE}.
 struct EquipSubTarget
 {
-    EquipSubTarget() : targetID(0), targetSubObj(SUBOBJ_ID_NONE) {}
+    EquipSubTarget() : TargetID(0), TargetSubObj(SUBOBJ_ID_NONE) {}
 
-    unsigned targetID;            // +0x00 (node +0x10)
-    unsigned short targetSubObj;  // +0x04 (node +0x14)
+    unsigned TargetID;            // +0x00 (node +0x10)
+    unsigned short TargetSubObj;  // +0x04 (node +0x14)
 };
 
 // EquippedObj : Simple, INotify -- FUN_00532bc0. INotify's vptr lands at +0xac (right after

@@ -33,7 +33,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     // ICF-folded getter (CAsteroid::asteroidarch); Object is not tested.
     Archetype::CRootArchetype const* const arch = object->GetArchetype();
     if (arch != nullptr)
-        m_CollisionType = (unsigned char)arch->m_PhantomPhysics;
+        m_CollisionType = (unsigned char)arch->PhantomPhysics;
 }
 
 // FUN_06280aa0: the padding is not copied.

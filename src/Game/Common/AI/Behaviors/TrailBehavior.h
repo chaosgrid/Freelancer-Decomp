@@ -91,17 +91,17 @@ private:
     unsigned m_LeaderID;           // +0x1dc, id of the ship last trailed (OnEngage / OnUpdate)
     unsigned char m_HasDirectiveTarget; // +0x1e0, OnApplyDirective sets, SetContext / OnDisengage clear
     float m_TrailOffset;           // +0x1e4, ctor 0; OnUpdate: leader extent + m_TrailDistance
-    float m_TrailDistance;         // +0x1e8, ctor 50.0f; op +0x10, SetDirection z, m_TrailParams.TrailDistance
+    float m_TrailDistance;         // +0x1e8, ctor 50.0f; op +0x10, SetDirection z, trailParams.TrailDistance
     unsigned char m_Lagging;      // +0x1ec, not written by the ctor; OnEngage clears
-    float m_FacingCos;             // +0x1f0, ctor cos(pi/6); OnEngage cos(m_TrailParams.trailLockConeAngle)
+    float m_FacingCos;             // +0x1f0, ctor cos(pi/6); OnEngage cos(trailParams.trailLockConeAngle)
     float m_LagTimer;              // +0x1f4, not written by the ctor; OnEngage clears
     float m_AxisTimer;             // +0x1f8, not written by the ctor; OnEngage clears
-    float m_LagTime;               // +0x1fc, ctor 2.5f; m_TrailParams.trailBreakTime
+    float m_LagTime;               // +0x1fc, ctor 2.5f; trailParams.trailBreakTime
     float m_AxisPause;             // +0x200, ctor 5.0f; never reloaded
-    float m_AxisTime;              // +0x204, ctor 3.0f; m_TrailParams.trailMinNoLockTime
-    float m_BreakRollThrottle;                 // +0x208, ctor 0; m_TrailParams.trailBreakRollThrottle
-    unsigned char m_BreakAfterburner;  // +0x20c, ctor 0; m_TrailParams.trailBreakAfterburner
-    float m_MaxTurnThrottle;                 // +0x210, ctor 1.0f; m_TrailParams.trailMaxTurnThrottle (also FaceIdea +0x94)
+    float m_AxisTime;              // +0x204, ctor 3.0f; trailParams.trailMinNoLockTime
+    float m_BreakRollThrottle;                 // +0x208, ctor 0; trailParams.trailBreakRollThrottle
+    unsigned char m_BreakAfterburner;  // +0x20c, ctor 0; trailParams.trailBreakAfterburner
+    float m_MaxTurnThrottle;                 // +0x210, ctor 1.0f; trailParams.trailMaxTurnThrottle (also FaceIdea +0x94)
     unsigned char m_AxisArmed;    // +0x214, ctor 0
     float m_SightTimer;            // +0x218, not written by the ctor; OnEngage clears
     float m_SightTime;             // +0x21c, ctor 4.0f

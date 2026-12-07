@@ -58,7 +58,7 @@ void CInstantTradeLaneBehavior::TurnOff()
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                                    // FUN_062d21d0
     m_LaneState = ITL_STATE_START;
     CBehavior::OnEngage();
-    m_SysMgr->m_Thrust.EngageCruise(false);
+    m_SysMgr->Thrust.EngageCruise(false);
 }
 
 // Slot 4, FUN_062cef40.
@@ -220,12 +220,12 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 {
     m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    SystemManagerTimerTable const* const lookupThis = &m_SysMgr->m_Timers;
+    SystemManagerTimerTable const* const lookupThis = &m_SysMgr->Timers;
 
-    m_EntranceRing = lookupThis->FindVerifiedObject(&op->m_TradeLaneID);
-    m_ExitRing = lookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->m_ExitRingID));
+    m_EntranceRing = lookupThis->FindVerifiedObject(&op->TradeLaneID);
+    m_ExitRing = lookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->ExitRingID));
 
-    m_LaneSpeed = *reinterpret_cast<float const*>(&op->m_LaneSpeed);   // float bits
+    m_LaneSpeed = *reinterpret_cast<float const*>(&op->LaneSpeed);   // float bits
 
     if (m_EntranceRing != nullptr)
         m_StateFlags |= BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
@@ -238,11 +238,11 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 // Slot 22, LAB_062cf1d0. Proceeds only for Tag 4 with a zero first payload byte.
 void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
 {
-    if (event->type != BehaviorManagerEvent::EVENT_TRADELANE ||
-        static_cast<BehaviorTradelaneEvent const*>(event->data)->enteringLane != 0)                         // no null test
+    if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE ||
+        static_cast<BehaviorTradelaneEvent const*>(event->Data)->EnteringLane != 0)                         // no null test
         return;
 
-    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(event->data)->shipID)
+    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(event->Data)->ShipID)
         return;
 
     // Set regardless of m_EntranceRing; its null test gates only the cancel below.

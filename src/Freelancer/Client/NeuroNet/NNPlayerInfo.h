@@ -36,28 +36,28 @@ class CUIScroll;
 // The field names are the headings NN_PlayerInfo shows each value under (resources.dll ids).
 struct NNPlayerStatsBlock
 {
-    int totalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
-    int randomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by NN_PlayerInfo
-    int randomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by NN_PlayerInfo
-    float totalCashEarned;      // +0x0c -- total cash earned (save key total_cash_earned); not shown by
+    int TotalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
+    int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by NN_PlayerInfo
+    int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by NN_PlayerInfo
+    float TotalCashEarned;      // +0x0c -- total cash earned (save key total_cash_earned); not shown by
                                 // NN_PlayerInfo
-    float totalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
-    int systemsVisited;         // +0x14 -- ids 0x647
-    int basesVisited;           // +0x18 -- ids 0x648
-    int jumpHolesFound;         // +0x1c -- ids 0x649
-    int shipKillCount;          // +0x20 -- entries of the first table
-    int level;                  // +0x24 -- ids 0x61d "Current Level:"
-    int worth;                  // +0x28 -- ids 0x61e "Current Worth:"
-    int nextLevelRequirement;   // +0x2c -- ids 0x61f; 0x7fffffff = max level, <= 0 = mission
-    int reputationCount;        // +0x30 -- entries of the second table
+    float TotalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
+    int SystemsVisited;         // +0x14 -- ids 0x647
+    int BasesVisited;           // +0x18 -- ids 0x648
+    int JumpHolesFound;         // +0x1c -- ids 0x649
+    int ShipKillCount;          // +0x20 -- entries of the first table
+    int Level;                  // +0x24 -- ids 0x61d "Current Level:"
+    int Worth;                  // +0x28 -- ids 0x61e "Current Worth:"
+    int NextLevelRequirement;   // +0x2c -- ids 0x61f; 0x7fffffff = max level, <= 0 = mission
+    int ReputationCount;        // +0x30 -- entries of the second table
 };
 static_assert(sizeof(NNPlayerStatsBlock) == 0x34, "player-stats block head is 0x34 bytes");
 
 // One entry of the block's first table: kills per ship archetype.
 struct NNPlayerStatsShipKills
 {
-    unsigned shipArchID; // +0x00 -- Archetype::GetShip
-    int count;           // +0x04
+    unsigned ShipArchID; // +0x00 -- Archetype::GetShip
+    int Count;           // +0x04
 };
 static_assert(sizeof(NNPlayerStatsShipKills) == 8, "ship-kill entry is 8 bytes");
 
@@ -66,8 +66,8 @@ struct PlayerStatsRepEntry; // NNDealer.h
 // One faction row (the 8-byte element of the vector at +0x410).
 struct NNPlayerInfoFaction
 {
-    unsigned groupID; // +0x00
-    float attitude;   // +0x04
+    unsigned GroupID; // +0x00
+    float Attitude;   // +0x04
 };
 
 class CNNPlayerInfo : public CWinControl

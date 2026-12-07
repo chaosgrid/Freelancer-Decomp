@@ -43,8 +43,8 @@ struct IFileSystem;
 // Retail size 0x8.
 struct TextureRef
 {
-    void* m_Texture; // +0x00 ITextureLibrary2 texture record* (Slot12 OutTex)
-    int m_AlphaCache;   // +0x04 FUN_00552420 cache (-1 = unprobed; 0/1 = has-alpha)
+    void* Texture; // +0x00 ITextureLibrary2 texture record* (Slot12 OutTex)
+    int AlphaCache;   // +0x04 FUN_00552420 cache (-1 = unprobed; 0/1 = has-alpha)
 
     TextureRef();
     TextureRef(TextureRef const& other);
@@ -68,16 +68,16 @@ struct TextureRef
 // copy is TextureRef's copy plus a member-wise copy of the rest.
 struct TexShape : TextureRef
 {
-    float m_U0;      // +0x08
-    float m_V0;      // +0x0c
-    float m_U1;      // +0x10
-    float m_V1;      // +0x14
-    int m_PixelW;    // +0x18 ftol(w)
-    int m_PixelH;    // +0x1c ftol(h)
-    float m_ScaleU;  // +0x20
-    float m_ScaleV;  // +0x24
-    float m_OffsetU; // +0x28
-    float m_OffsetV; // +0x2c
+    float u0;      // +0x08
+    float v0;      // +0x0c
+    float u1;      // +0x10
+    float v1;      // +0x14
+    int PixelW;    // +0x18 ftol(w)
+    int PixelH;    // +0x1c ftol(h)
+    float ScaleU;  // +0x20
+    float ScaleV;  // +0x24
+    float OffsetU; // +0x28
+    float OffsetV; // +0x2c
 
     // FUN_004256c0 -- recompute the UV rect and the centred scale/offset from a pixel (or
     // normalised) rect plus an optional explicit upper-left / lower-right pair. Negative

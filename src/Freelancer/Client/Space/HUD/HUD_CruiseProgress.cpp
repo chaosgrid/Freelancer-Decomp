@@ -137,7 +137,7 @@ void CHUD_CruiseProgress::Draw()
     }
 
     // Leaves only on an exactly-zero charge time (a NaN one goes on).
-    float const chargeTime = engine->EngineArch()->m_CruiseChargeTime;   // Engine +0x80
+    float const chargeTime = engine->EngineArch()->CruiseChargeTime;   // Engine +0x80
     if (chargeTime == 0.0f)
     {
         return;

@@ -146,10 +146,10 @@ namespace
         // Every star of the list DAT_00675180 (GetStarSphereList): its sun body (+0x14) gets
         // m_LODReduction (+0x2b8) = ftol(m_MaxLOD (+0x2b4) * (1.0f - Q) + 0.5f). No null tests.
         double const keep = 1.0 - q;
-        StarSphereListNode* const sentinel = GetStarSphereList()->sentinel;
-        for (StarSphereListNode* node = sentinel->next; node != sentinel; node = node->next)
+        StarSphereListNode* const sentinel = GetStarSphereList()->Sentinel;
+        for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
         {
-            SunEffectBody* const body = node->sphere->GetSunBody();
+            SunEffectBody* const body = node->Sphere->GetSunBody();
             body->SetLODReduction((int)((double)body->GetMaxLOD() * keep + 0.5));
         }
     }
@@ -244,8 +244,8 @@ namespace
     {
         bool Enumerate(Archetype::CRootArchetype* record) override
         {
-            if (record->m_Companion != nullptr)
-                Archetype::CliObjRecomputeLODPick(record->m_Companion, nullptr);
+            if (record->Companion != nullptr)
+                Archetype::CliObjRecomputeLODPick(record->Companion, nullptr);
             return true;
         }
     };
@@ -404,7 +404,7 @@ PerfOption* FindPerfOption(char const* name)
     // FUN_005b36b0 — the first option whose name (+0x04) matches; Name is not null-tested.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (strcmp(g_Options[index].name, name) == 0)
+        if (strcmp(g_Options[index].Name, name) == 0)
             return &g_Options[index];
     }
     return nullptr;
@@ -416,7 +416,7 @@ PerfOption* FindPerfOptionByIDs(int idsName)
     // special-cased: it finds the first option registered without an IDS name.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (g_Options[index].idsName == idsName)
+        if (g_Options[index].IDsName == idsName)
             return &g_Options[index];
     }
     return nullptr;
@@ -434,11 +434,11 @@ void ApplyChangedPerfOptions()
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         PerfOption& option = g_Options[index];
-        if (option.applied == option.value)
+        if (option.Applied == option.Value)
             continue;
-        option.applied = option.value;
-        if (option.apply != nullptr)
-            option.apply(option.value);
+        option.Applied = option.Value;
+        if (option.Apply != nullptr)
+            option.Apply(option.Value);
     }
 }
 
@@ -537,7 +537,7 @@ bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display)
                         versionOk = false;
                         continue;
                     }
-                    option->value = value;
+                    option->Value = value;
                     ok = versionOk;
                 } while (ini.ReadValue());
             }
@@ -549,13 +549,13 @@ bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display)
                 {
                     if (ini.IsValue("size"))
                     {
-                        display->width = ini.GetValueInt(0);
-                        display->height = ini.GetValueInt(1);
+                        display->Width = ini.GetValueInt(0);
+                        display->Height = ini.GetValueInt(1);
                     }
                     else if (ini.IsValue("color_bpp"))
-                        display->colorBpp = ini.GetValueInt(0);
+                        display->ColorBpp = ini.GetValueInt(0);
                     else if (ini.IsValue("depth_bpp"))
-                        display->depthBpp = ini.GetValueInt(0);
+                        display->DepthBpp = ini.GetValueInt(0);
                 } while (ini.ReadValue());
             }
         } while (ini.ReadHeader());
@@ -594,14 +594,14 @@ void SavePerfOptions(char const* fileName)
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         // Retail writes only options it has applied at least once (+0x14 >= 0).
-        if (g_Options[index].applied >= 0.f)
-            fprintf(file, "%s = %.2f\n", g_Options[index].name,
-                    (double)g_Options[index].applied);
+        if (g_Options[index].Applied >= 0.f)
+            fprintf(file, "%s = %.2f\n", g_Options[index].Name,
+                    (double)g_Options[index].Applied);
     }
     // Always written, straight from the options object.
     fprintf(file, "\n[Display]\n");
-    fprintf(file, "size= %d, %d\n", g_Display.m_Width, g_Display.m_Height);
-    fprintf(file, "color_bpp= %d\n", g_Display.m_ColorBpp);
-    fprintf(file, "depth_bpp= %d\n", g_Display.m_DepthBpp);
+    fprintf(file, "size= %d, %d\n", g_Display.Width, g_Display.Height);
+    fprintf(file, "color_bpp= %d\n", g_Display.ColorBpp);
+    fprintf(file, "depth_bpp= %d\n", g_Display.DepthBpp);
     fclose(file);
 }

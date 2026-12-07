@@ -56,62 +56,62 @@ EquippedFuseList::EquippedFuseList(unsigned char inAllocatorByte)
 {
     // Inlined in FUN_00532bc0. Only the head's links are written; its ClientFuse payload stays
     // raw memory.
-    allocatorByte = inAllocatorByte;
+    AllocatorByte = inAllocatorByte;
     FuseBurnNode* const newHead = static_cast<FuseBurnNode*>(::operator new(sizeof(FuseBurnNode)));
-    newHead->next = newHead;
-    newHead->prev = newHead;
-    head = newHead;
-    count = 0;
+    newHead->Next = newHead;
+    newHead->Prev = newHead;
+    Head = newHead;
+    Count = 0;
 }
 
 EquippedFuseList::~EquippedFuseList()
 {
     // FUN_005359c0. Retail calls the fuse's destructor (vt+0 with 0) and frees the node;
     // `delete Node` does the same two steps.
-    FuseBurnNode* const listHead = head;
-    FuseBurnNode* node = listHead->next;
+    FuseBurnNode* const listHead = Head;
+    FuseBurnNode* node = listHead->Next;
     while (node != listHead)
     {
-        FuseBurnNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        FuseBurnNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
-        count = count - 1;
+        Count = Count - 1;
         node = next;
     }
-    ::operator delete(head);
-    head = nullptr;
-    count = 0;
+    ::operator delete(Head);
+    Head = nullptr;
+    Count = 0;
 }
 
 EquipFXList::EquipFXList(unsigned char inAllocatorByte)
 {
     // Inlined in FUN_00532bc0.
-    allocatorByte = inAllocatorByte;
+    AllocatorByte = inAllocatorByte;
     EquipFXListNode* const newHead = static_cast<EquipFXListNode*>(::operator new(sizeof(EquipFXListNode)));
-    newHead->next = newHead;
-    newHead->prev = newHead;
-    head = newHead;
-    count = 0;
+    newHead->Next = newHead;
+    newHead->Prev = newHead;
+    Head = newHead;
+    Count = 0;
 }
 
 EquipFXList::~EquipFXList()
 {
     // FUN_004a2d30, the shared pointer-list destructor: the wrappers are not touched.
-    EquipFXListNode* const listHead = head;
-    EquipFXListNode* node = listHead->next;
+    EquipFXListNode* const listHead = Head;
+    EquipFXListNode* node = listHead->Next;
     while (node != listHead)
     {
-        EquipFXListNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        EquipFXListNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         ::operator delete(node);
-        count = count - 1;
+        Count = Count - 1;
         node = next;
     }
-    ::operator delete(head);
-    head = nullptr;
-    count = 0;
+    ::operator delete(Head);
+    Head = nullptr;
+    Count = 0;
 }
 
 CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
@@ -140,13 +140,13 @@ CClientEquippedObj::~CClientEquippedObj()
     // Every fuse of the archetype's fuse list (arch +0x78; the port's Archetype::EqObj keeps a
     // vector* there, null for an empty list) found in the fuse DB is UnLoad'ed.
     Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
-    if (eqArch->m_Fuses != nullptr)
+    if (eqArch->Fuses != nullptr)
     {
-        std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->m_Fuses;
+        std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->Fuses;
         size_t fuseIndex = 0;
         for (fuseIndex = 0; fuseIndex < archFuses.size(); ++fuseIndex)
         {
-            CClientFuse* const proto = ClientFuseDB::Find(archFuses[fuseIndex].fuse.m_ID);
+            CClientFuse* const proto = ClientFuseDB::Find(archFuses[fuseIndex].Fuse.ID);
             if (proto != nullptr)
                 proto->UnLoad();
         }
@@ -157,13 +157,13 @@ CClientEquippedObj::~CClientEquippedObj()
     while (group != nullptr)
     {
         Archetype::FuseIgnitionList const& ignitions = group->FuseIgnitions();
-        if (ignitions.items != nullptr)
+        if (ignitions.Items != nullptr)
         {
-            std::vector<Archetype::GroupFuse> const& groupFuses = *ignitions.items;
+            std::vector<Archetype::GroupFuse> const& groupFuses = *ignitions.Items;
             size_t groupFuseIndex = 0;
             for (groupFuseIndex = 0; groupFuseIndex < groupFuses.size(); ++groupFuseIndex)
             {
-                CClientFuse* const proto = ClientFuseDB::Find(groupFuses[groupFuseIndex].fuse.m_ID);
+                CClientFuse* const proto = ClientFuseDB::Find(groupFuses[groupFuseIndex].Fuse.ID);
                 if (proto != nullptr)
                     proto->UnLoad();
             }
@@ -193,12 +193,12 @@ void CClientEquippedObj::Notify(Event code, void* param)
         CObject* const partObject = attached->RetrieveDebrisObject();
         if (IsExploding())
         {
-            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->m_DebrisType, nullptr);
+            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->DebrisType, nullptr);
         }
         else
         {
-            IDString const* const explosion = &attached->AttachedEquipArch()->m_SeparationExplosion;
-            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->m_DebrisType, explosion);
+            IDString const* const explosion = &attached->AttachedEquipArch()->SeparationExplosion;
+            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->DebrisType, explosion);
         }
         break;
     }
@@ -239,7 +239,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
     DebrisArch* debrisArch = FindDebrisArch(debrisType);
     if (debrisArch == nullptr)
     {
-        char const* const archName = partObject->GetArchetype()->m_Nickname.GetString();
+        char const* const archName = partObject->GetArchetype()->Nickname.GetString();
         char const* const typeName = debrisType->GetString();
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
@@ -280,26 +280,26 @@ void CClientEquippedObj::Update(float dt)
     // The equip-FX list (EquipFXListNode, ClientEquipFX.h), the head re-read at every loop
     // test. A wrapper whose Update answers false is deleted and its node freed; the walk goes
     // on from the old Next.
-    EquipFXListNode* node = m_EquipFX.head->next;
-    while (node != m_EquipFX.head)
+    EquipFXListNode* node = m_EquipFX.Head->Next;
+    while (node != m_EquipFX.Head)
     {
-        if (node->wrapper->Update(dt))
+        if (node->Wrapper->Update(dt))
         {
-            node = node->next;
+            node = node->Next;
             continue;
         }
-        delete node->wrapper;
-        EquipFXListNode* const next = node->next;
-        node->prev->next = next;
-        next->prev = node->prev;
+        delete node->Wrapper;
+        EquipFXListNode* const next = node->Next;
+        node->Prev->Next = next;
+        next->Prev = node->Prev;
         ::operator delete(node);
-        m_EquipFX.count = m_EquipFX.count - 1;
+        m_EquipFX.Count = m_EquipFX.Count - 1;
         node = next;
     }
 
-    FuseBurnNode* const fuseListHead = m_Fuses.head;
-    for (FuseBurnNode* node = fuseListHead->next; node != fuseListHead; node = node->next)
-        node->live.Burn(dt);
+    FuseBurnNode* const fuseListHead = m_Fuses.Head;
+    for (FuseBurnNode* node = fuseListHead->Next; node != fuseListHead; node = node->Next)
+        node->Live.Burn(dt);
 }
 
 unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
@@ -350,7 +350,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         if (again != nullptr)
         {
             Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
-            if (arch != nullptr && !arch->m_Nomad)
+            if (arch != nullptr && !arch->Nomad)
                 GetAppearanceOverrideMaterial(3, &extra);
         }
     }
@@ -378,50 +378,50 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
     // with no null test.
     if (!SinglePlayer())
     {
-        for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
-             it != damage.m_Entries.end(); ++it)
+        for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
+             it != damage.Entries.end(); ++it)
         {
             DamageEntry const& entry = *it;
-            if (entry.m_SubObjID == SUBOBJ_ID_ROOT)
+            if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
-                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetHitPts(entry.m_HitPts);
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetHitPts(entry.HitPts);
             }
-            else if (entry.m_SubObjID == SUBOBJ_ID_POWER)
+            else if (entry.SubObjID == SUBOBJ_ID_POWER)
             {
-                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetPower(entry.m_HitPts);
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetPower(entry.HitPts);
             }
-            else if (SubObjectID::IsEquipID(entry.m_SubObjID))
+            else if (SubObjectID::IsEquipID(entry.SubObjID))
             {
                 // No equipment with that id -> the next entry.
                 CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-                CEquip* const equip = eqObj->GetEquipManager().FindByID(entry.m_SubObjID);
+                CEquip* const equip = eqObj->GetEquipManager().FindByID(entry.SubObjID);
                 if (equip == nullptr)
                     continue;
-                if (damage.m_Cause == DamageCause::SHIELD_BATTERY)
+                if (damage.Cause == DamageCause::SHIELD_BATTERY)
                 {
                     // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
                     // (00533af1); the port skips an entry that names no shield.
                     CEShield* const shield = CEShield::Cast(equip);
                     if (shield == nullptr)
                         continue;
-                    shield->ShieldBatteryBoost(entry.m_HitPts);
+                    shield->ShieldBatteryBoost(entry.HitPts);
                 }
                 else if (equip->GetType() == EQUIP_TYPE_CARGO &&
-                         static_cast<CECargo*>(equip)->GetCount() > 1 && entry.m_HitPts == 0.0f)
+                         static_cast<CECargo*>(equip)->GetCount() > 1 && entry.HitPts == 0.0f)
                 {
                     // Stacked cargo whose entry is exactly 0 loses one unit.
                     static_cast<CECargo*>(equip)->RemoveFromStack(1);
                 }
                 else
                 {
-                    equip->SetHitPoints(entry.m_HitPts);
+                    equip->SetHitPoints(entry.HitPts);
                 }
             }
             else
             {
                 // A collision group.
                 ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)
-                    ->SetSubObjHitPts(entry.m_SubObjID, entry.m_HitPts);
+                    ->SetSubObjHitPts(entry.SubObjID, entry.HitPts);
             }
         }
     }
@@ -475,8 +475,8 @@ void CClientEquippedObj::SetSubTarget(unsigned short subObj, unsigned targetID, 
 {
     // LAB_005356c0: the map's operator[] (insert FUN_00535dd0).
     EquipSubTarget& entry = m_SubTargets[subObj];
-    entry.targetID = targetID;
-    entry.targetSubObj = targetSubObj;
+    entry.TargetID = targetID;
+    entry.TargetSubObj = targetSubObj;
 }
 
 void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
@@ -486,9 +486,9 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
     EquipSubTarget const& entry = inserted.first->second;
 
-    if (entry.targetID == 0)
+    if (entry.TargetID == 0)
         return;
-    CClientGameobj* const target = ClientObjDB_FindObject(entry.targetID, 0);
+    CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, 0);
     if (target == nullptr)
         return;
 
@@ -503,7 +503,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         {
             unsigned const currentID = current->GetID();
             unsigned const targetGoID = target->GetID();
-            if (currentID == targetGoID && currentSub == entry.targetSubObj)
+            if (currentID == targetGoID && currentSub == entry.TargetSubObj)
                 return;
         }
     }
@@ -524,14 +524,14 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         if (gunTarget != nullptr)
         {
             unsigned const targetGoID = target->GetID();
-            if (gunTarget->GetID() == targetGoID && gunSub == entry.targetSubObj)
+            if (gunTarget->GetID() == targetGoID && gunSub == entry.TargetSubObj)
                 return;
         }
     }
 
     // IObjAffect slot 17.
     static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
-                                            entry.targetSubObj, 0);
+                                            entry.TargetSubObj, 0);
 }
 
 void CClientEquippedObj::Explode(Vector const* pos)
@@ -572,14 +572,14 @@ void CClientEquippedObj::Explode(Vector const* pos)
 bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
 {
     // FUN_005343d0
-    FuseBurnNode* const sentinel = m_Fuses.head;
+    FuseBurnNode* const sentinel = m_Fuses.Head;
     bool found = false;
-    for (FuseBurnNode* node = sentinel->next; node != sentinel && !found; node = node->next)
+    for (FuseBurnNode* node = sentinel->Next; node != sentinel && !found; node = node->Next)
     {
-        if (node->live.Name().m_ID == fuseID->m_ID)
+        if (node->Live.Name().ID == fuseID->ID)
         {
             found = true;
-            node->live.UnBurn(subObjID, atT);
+            node->Live.UnBurn(subObjID, atT);
         }
     }
     return found;
@@ -588,10 +588,10 @@ bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subO
 bool CClientEquippedObj::IsDeathFuseBurning()
 {
     // FUN_00534420
-    FuseBurnNode* const sentinel = m_Fuses.head;
-    for (FuseBurnNode* node = sentinel->next; node != sentinel; node = node->next)
+    FuseBurnNode* const sentinel = m_Fuses.Head;
+    for (FuseBurnNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        if (node->live.IsDeathFuse() && !node->live.IsSpent())
+        if (node->Live.IsDeathFuse() && !node->Live.IsSpent())
             return true;
     }
     return false;
@@ -657,37 +657,37 @@ namespace
 unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 {
     // FUN_00534460. Neither `this` nor the command is tested at entry.
-    if (command->id == USER_USE_ITEM)
+    if (command->ID == USER_USE_ITEM)
     {
         // The whole +0x10 dword is tested; the id pushed is its low word.
-        unsigned short hp = command->equipID;
+        unsigned short hp = command->EquipID;
         unsigned short const* ids = nullptr;
         unsigned count = 0;
-        if (command->equipID != 0 || command->equipIDHigh != 0)
+        if (command->EquipID != 0 || command->EquipIDHigh != 0)
         {
             ids = &hp;
             count = 1;
         }
-        Vector target = command->targetPos;
+        Vector target = command->TargetPos;
         int const playerID = (int)GetPlayerConnectionID();
         FireWeapons(ids, count, &target, playerID);
         return 1;
     }
 
-    if (command->id != USER_ACTIVATE_ITEM)
+    if (command->ID != USER_ACTIVATE_ITEM)
         return 0;
 
     // ActivateEquip arm, cases 0..4 (all return 0). FindByID is called with no test of the
     // class & 0x103 narrowing's result.
     CEqObj* ship = ResolveEqObjFromHost(this);
 
-    CEquip* equip = ship->GetEquipManager().FindByID(command->equipID);
+    CEquip* equip = ship->GetEquipManager().FindByID(command->EquipID);
     if (equip == nullptr || equip->IsDestroyed())
         return 0;
 
     int const playerID = (int)GetPlayerConnectionID();
     unsigned short hpID = equip->GetID();
-    int const sub = command->activateSubOp;
+    int const sub = command->ActivateSubOp;
 
     switch (sub)
     {
@@ -752,7 +752,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 {
     // FUN_00534870 (on the IObjAffect sub-object). Every launcher that fired is remembered (at most ten, retail's
     // stack array at +0x84); afterwards the ones sharing a one-shot sound play it once together.
-    EquipFXListNode* const head = static_cast<EquipFXListNode*>(m_EquipFX.head);
+    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(m_EquipFX.Head);
     // Retail's inlined CEqObj cast of the host object (class & 0x103); a null result would
     // fault at +0xe4 in CEquipManager::FindByID, and an equipped object's object always is one.
     CEqObj* const ship = static_cast<CEqObj*>(m_Object);
@@ -765,9 +765,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         // The shot record (id 0, target FLT_MAX x3, empty vector), the host id, the target when
         // one is given; the ids that fire go straight into the record's own vector.
         FireWeaponInfo info;
-        info.objectID = GetID();
+        info.ObjectID = GetID();
         if (targetPos != nullptr)
-            info.targetPos = *targetPos;
+            info.TargetPos = *targetPos;
 
         if (count != 0)
         {
@@ -777,12 +777,12 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             for (unsigned i = 0; i < count; ++i)
             {
                 CEquip* const equip = ship->GetEquipManager().FindByID(equipIDs[i]);
-                EquipFXListNode* node = head->next;
-                while (node != head && node->wrapper->GetEquip() != equip)
-                    node = node->next;
-                if (node == head)
+                EquipFXListNode* node = listHead->Next;
+                while (node != listHead && node->Wrapper->GetEquip() != equip)
+                    node = node->Next;
+                if (node == listHead)
                     continue;
-                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
                 if (launcher == nullptr || launcher->GetEquip() == nullptr)
                     continue;
                 CELauncher* const launch = CELauncher::Cast(launcher->GetEquip());
@@ -793,11 +793,11 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     continue;
                 unsigned char firedFlag = 0;
                 if (targetPos != nullptr &&
-                    !launch->ProjectileArch()->m_ForceGunOri)
+                    !launch->ProjectileArch()->ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
                     if (firedFlag != 0)
-                        info.hardpoints.insert(info.hardpoints.end(), 1u, equipIDs[i]);
+                        info.Hardpoints.insert(info.Hardpoints.end(), 1u, equipIDs[i]);
                 }
                 else
                 {
@@ -814,19 +814,19 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         {
             // No ids: every wrapper whose equipment is an active launcher, the same slot 3 /
             // slot 4 choice, the launcher's own id recorded.
-            for (EquipFXListNode* node = head->next; node != head; node = node->next)
+            for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
             {
-                CELauncher* const launch = CELauncher::Cast(node->wrapper->GetEquip());
+                CELauncher* const launch = CELauncher::Cast(node->Wrapper->GetEquip());
                 if (launch == nullptr || !launch->IsActive())
                     continue;
-                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
                 unsigned char firedFlag = 0;
                 if (targetPos != nullptr &&
-                    !launch->ProjectileArch()->m_ForceGunOri)
+                    !launch->ProjectileArch()->ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
                     if (firedFlag != 0)
-                        info.hardpoints.insert(info.hardpoints.end(), 1u, launch->GetID());
+                        info.Hardpoints.insert(info.Hardpoints.end(), 1u, launch->GetID());
                 }
                 else
                 {
@@ -841,7 +841,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         }
 
         // A non-empty record goes to the server.
-        if (!info.hardpoints.empty())
+        if (!info.Hardpoints.empty())
         {
             GetLocalServerInterface()
                 ->FireWeapon(GetPlayerConnectionID(), info);
@@ -856,12 +856,12 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         for (unsigned i = 0; i < count; ++i)
         {
             CEquip* const equip = ship->GetEquipManager().FindByID(equipIDs[i]);
-            EquipFXListNode* node = head->next;
-            while (node != head && node->wrapper->GetEquip() != equip)
-                node = node->next;
-            if (node == head)
+            EquipFXListNode* node = listHead->Next;
+            while (node != listHead && node->Wrapper->GetEquip() != equip)
+                node = node->Next;
+            if (node == listHead)
                 continue;
-            CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+            CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
             if (launcher == nullptr || launcher->GetEquip() == nullptr)
                 continue;
             // Retail calls slot 5 (FireDirect) on the wrapper of whatever equipment the id names
@@ -888,7 +888,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     // target's transform (math engine DAT_00675540); every later launcher
                     // reuses it.
                     CEGun* const gun = CEGun::Cast(launcher->GetEquip());
-                    if (gun != nullptr && gun->MunitionArch()->m_Seeker == 0)
+                    if (gun != nullptr && gun->MunitionArch()->Seeker == 0)
                     {
                         CSimple* target = nullptr;
                         unsigned short targetSubObj = 0;
@@ -936,7 +936,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         for (unsigned j = i + 1; j < firedCount; ++j)
         {
             CCliLauncherFX* const other = fired[j];
-            if (other == nullptr || other->OneShotSoundID().m_ID != soundID.m_ID)
+            if (other == nullptr || other->OneShotSoundID().ID != soundID.ID)
                 continue;
             CELauncher* const otherLaunch = other->LaunchEquip();
             shotCount = shotCount + (int)otherLaunch->GetProjectilesPerFire();
@@ -1011,11 +1011,11 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 
     // The server hears the id of EVERY target, accepted or not (IServer slot 5).
     TractorObjectsInfo info;
-    info.objectID = GetID();
-    info.tractorEquipID = *equipID;
+    info.ObjectID = GetID();
+    info.TractorEquipID = *equipID;
     info.Pad_0x06 = 0;
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
-        info.targetIDs.push_back((*it)->GetID());
+        info.TargetIDs.push_back((*it)->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
@@ -1044,10 +1044,10 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
         return 0;
 
     TractorObjectsInfo info;
-    info.objectID = GetID();
-    info.tractorEquipID = *equipID;
+    info.ObjectID = GetID();
+    info.TractorEquipID = *equipID;
     info.Pad_0x06 = 0;
-    info.targetIDs.push_back(target->GetID());
+    info.TargetIDs.push_back(target->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
@@ -1090,10 +1090,10 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 
     SetTargetInfo info;
     std::memset(&info, 0, sizeof(info));
-    info.objectID = HostObjectID(this);
-    info.subObjID = *equipID;
-    info.targetObjectID = TargetObjectID(target);
-    info.targetSubObjID = subTarget;
+    info.ObjectID = HostObjectID(this);
+    info.SubObjID = *equipID;
+    info.TargetObjectID = TargetObjectID(target);
+    info.TargetSubObjID = subTarget;
     InvokeServerSetTarget(info);
     return 0;
 }
@@ -1140,9 +1140,9 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
         return 0;
 
     ActivateEquipInfo info;
-    info.objectID = GetID();
-    info.equipID = *equipID;
-    info.activate = activate;
+    info.ObjectID = GetID();
+    info.EquipID = *equipID;
+    info.Activate = activate;
     info.Pad_0x07 = 0;
     GetLocalServerInterface()->ActivateEquip(GetPlayerConnectionID(),
                                              info);
@@ -1201,9 +1201,9 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
 
     // IServer slot 56, no null test.
     SPUseItem info;
-    info.objectID = GetID();
-    info.itemID = equipID;
-    info.count = (unsigned short)useCount;
+    info.ObjectID = GetID();
+    info.ItemID = equipID;
+    info.Count = (unsigned short)useCount;
     GetLocalServerInterface()->SPRequestUseItem(info, GetPlayerConnectionID());
     return 0;
 }

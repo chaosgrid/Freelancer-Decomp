@@ -57,8 +57,8 @@ CClientSolarGameobj::CClientSolarGameobj()
 {
     // FUN_005475b0. m_DockScript's buffer past the first char is not written.
     m_StarSphere = 0;
-    m_DockScript.length = 0;
-    m_DockScript.data[0] = '\0';
+    m_DockScript.Length = 0;
+    m_DockScript.Data[0] = '\0';
     m_TradeLaneIdle = 1;
     m_BurnColor.r = 1.0f;
     m_BurnColor.g = 1.0f;
@@ -324,7 +324,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             zone = reader.GetValueString(0);
             FixedString<0x104> file;
             file = reader.GetValueString(1);
-            TexturePanelsCreate()->Load(file.data, zone.data);
+            TexturePanelsCreate()->Load(file.Data, zone.Data);
         }
         else if (reader.IsValue("burn_color"))
         {
@@ -351,7 +351,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("jump_effect"))
         {
-            m_JumpEffectID.m_ID = CreateID(reader.GetValueString());
+            m_JumpEffectID.ID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("star"))
         {
@@ -386,9 +386,9 @@ namespace
         CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
-        EffectArch& arch = scoped.arch;
+        EffectArch& arch = scoped.Arch;
         IDString const* const soundID =
-            Archetype::CliSolarDoorSound(solar->GetArchetype()->m_Companion, open);
+            Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
         arch.SetSndEffect(LookupClientSoundArch(soundID));
 
         Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
@@ -409,7 +409,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         Archetype::CEqObjArchetype const* const solarArch =
             static_cast<Archetype::CEqObjArchetype const*>(solar->GetArchetype());
-        if (solarArch->m_DockingCamera)
+        if (solarArch->DockingCamera)
             SolarDoorSound(this, *static_cast<unsigned char const*>(param) != 0);
     }
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)

@@ -39,17 +39,17 @@ struct COMMON_API CollisionGroupDesc
     // VC6 had none, and retail exports exactly the copy assignment.
     CollisionGroupDesc& operator=(CollisionGroupDesc const&) = default;
 
-    unsigned short id;            // +0x00
+    unsigned short ID;            // +0x00
     unsigned short Pad02;
-    float health;                 // +0x04 relative
+    float Health;                 // +0x04 relative
 
     // The operators compare by id only. Retail: FUN_0626c550 / FUN_0626c570 / FUN_0626c590 /
     // FUN_0626c5b0 (<, >, ==, !=); operator= is ICF-folded with option_spec::operator=
     // (FUN_06280ee0, an 8-byte copy).
-    bool operator<(CollisionGroupDesc const& other) const { return id < other.id; }
-    bool operator>(CollisionGroupDesc const& other) const { return other.id < id; }
-    bool operator==(CollisionGroupDesc const& other) const { return id == other.id; }
-    bool operator!=(CollisionGroupDesc const& other) const { return id != other.id; }
+    bool operator<(CollisionGroupDesc const& other) const { return ID < other.ID; }
+    bool operator>(CollisionGroupDesc const& other) const { return other.ID < ID; }
+    bool operator==(CollisionGroupDesc const& other) const { return ID == other.ID; }
+    bool operator!=(CollisionGroupDesc const& other) const { return ID != other.ID; }
 };
 
 static_assert(sizeof(CollisionGroupDesc) == 8, "CollisionGroupDesc sizeof 8");
@@ -128,7 +128,7 @@ class INIReader;
 // Retail size 0x4.
 struct CacheString
 {
-    char const* m_Value;
+    char const* Value;
 
     COMMON_API void Clear();  // retail: clear
 };
@@ -353,17 +353,17 @@ namespace Archetype
         // Slot 2.
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
 
-        // Slot 3. Mesh via Archetype::Load(m_DAArchetype) → EngineIndex, then PhyArch::LoadSurfaces
-        // unless ext is .sph. Increments m_LoadCount (retail +0x3C).
+        // Slot 3. Mesh via Archetype::Load(daArchetype) → EngineIndex, then PhyArch::LoadSurfaces
+        // unless ext is .sph. Increments loadCount (retail +0x3C).
         virtual bool Load();  // retail: load
 
         // Slot 4. Map name: get_class_type.
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         bool IsLoaded() const;  // retail: is_loaded
-        long GetEngineIndex() const { return m_EngineIndex; }  // retail: get_engine_index
-        int GetScriptIndex() const { return m_AnimIndex; }  // retail: get_script_index
-        unsigned GetID() const { return m_Nickname.m_ID; }  // retail: get_id
+        long GetEngineIndex() const { return EngineIndex; }  // retail: get_engine_index
+        int GetScriptIndex() const { return AnimIndex; }  // retail: get_script_index
+        unsigned GetID() const { return Nickname.ID; }  // retail: get_id
         void AddRef();
         int Release();
         int GetRef() const;
@@ -373,29 +373,29 @@ namespace Archetype
         // Mesh not loaded → FDUMP, -1.
         long CreateInstance(IEngineInstance* engineInstance) const;  // retail: create_instance
 
-        ICliObj* m_Companion;                 // +0x04
-        IDString m_Nickname;                 // +0x08
-        CacheString m_DAArchetype;            // +0x0C
-        unsigned m_ObjectType;                // +0x10  OBJECT_TYPE bits
-        int m_IDsName;                        // +0x14
-        int m_IDsInfo;                        // +0x18
-        float m_HitPts;                       // +0x1C  default 100
-        float m_Mass;                         // +0x20  default 1
-        IDString m_ExplosionArch;            // +0x24
-        float m_ExplosionResistance;          // +0x28  default 1
-        float m_RotationInertiaX;             // +0x2C
-        float m_RotationInertiaY;             // +0x30
-        float m_RotationInertiaZ;             // +0x34
-        bool m_HasRotationInertia;           // +0x38
-        bool m_PhantomPhysics;               // +0x39
-        int m_LoadCount;                      // +0x3C  AddRef/Release *and* load attempts
-        long m_EngineIndex;                   // +0x40  -1 = not loaded
-        int m_AnimIndex;                      // +0x44  -1
+        ICliObj* Companion;                 // +0x04
+        IDString Nickname;                 // +0x08
+        CacheString DAArchetype;            // +0x0C
+        unsigned ObjectType;                // +0x10  OBJECT_TYPE bits
+        int IDsName;                        // +0x14
+        int IDsInfo;                        // +0x18
+        float HitPts;                       // +0x1C  default 100
+        float Mass;                         // +0x20  default 1
+        IDString ExplosionArch;            // +0x24
+        float ExplosionResistance;          // +0x28  default 1
+        float RotationInertiaX;             // +0x2C
+        float RotationInertiaY;             // +0x30
+        float RotationInertiaZ;             // +0x34
+        bool HasRotationInertia;           // +0x38
+        bool PhantomPhysics;               // +0x39
+        int LoadCount;                      // +0x3C  AddRef/Release *and* load attempts
+        long EngineIndex;                   // +0x40  -1 = not loaded
+        int AnimIndex;                      // +0x44  -1
         // +0x48: the surfaces map PhyArch::LoadSurfaces fills (retail's export takes it as
         // std::map<unsigned int, PhyArch::Part>&). A modern std::map is smaller than retail's
         // 0x14-byte span here, so the pad keeps every derived archetype's offsets unchanged.
-        std::map<unsigned int, PhyArch::Part> m_PhyParts;
-        unsigned char m_PhyPartsPad[0x14 - sizeof(std::map<unsigned int, PhyArch::Part>)];
+        std::map<unsigned int, PhyArch::Part> PhyParts;
+        unsigned char PhyPartsPad[0x14 - sizeof(std::map<unsigned int, PhyArch::Part>)];
 
     protected:
         // Retail 0x90be0: distinct from load() -- returns false if not yet loaded (does NOT
@@ -420,10 +420,10 @@ namespace Archetype
         ShieldLink();
         ShieldLink& operator=(ShieldLink const&) = default;
 
-        IDString shieldArch;                 // value 0 CreateID
-        unsigned short equipID;               // ShieldIdMaker CreateShieldID
-        CacheString hardpoint;                 // value 1 -- CEShield::Connect
-        std::vector<CacheString> generatorHps; // values 2+ generator hardpoints
+        IDString ShieldArch;                 // value 0 CreateID
+        unsigned short EquipID;               // ShieldIdMaker CreateShieldID
+        CacheString Hardpoint;                 // value 1 -- CEShield::Connect
+        std::vector<CacheString> GeneratorHps; // values 2+ generator hardpoints
     };
 
     // Archetype::DamageObjInfo -- CollisionGroup dmg_hp/dmg_obj pair. Listing VC6 list node +8
@@ -437,8 +437,8 @@ namespace Archetype
         DamageObjInfo(DamageObjInfo const& other);
         DamageObjInfo& operator=(DamageObjInfo const&) = default;
 
-        CacheString hardpoint;
-        IDString arch;
+        CacheString Hardpoint;
+        IDString Arch;
 
         // The comparisons look at the Arch id only (unsigned); Hardpoint is not compared.
         bool operator<(DamageObjInfo const& other) const;  // 0xf840
@@ -452,9 +452,9 @@ namespace Archetype
     // (EqObj::Fuses, EqObj::read's "fuse" case); retail parses "fuse" identically in both.
     struct GroupFuse
     {
-        IDString fuse;
-        float value1;
-        float value2;
+        IDString Fuse;
+        float Value1;
+        float Value2;
     };
 
     // Archetype::DamageObjInfoList -- retail's list of DamageObjInfo (a class, per the mangling:
@@ -483,9 +483,9 @@ namespace Archetype
         // (true for an empty list).
         bool IsValid();
 
-        unsigned char m_Allocator;             // +0x00  VC6 list allocator byte (only copied by the port)
-        std::vector<DamageObjInfo>* m_Items;   // +0x04  retail head node*
-        unsigned m_Count;                      // +0x08
+        unsigned char Allocator;             // +0x00  VC6 list allocator byte (only copied by the port)
+        std::vector<DamageObjInfo>* Items;   // +0x04  retail head node*
+        unsigned Count;                      // +0x08
     };
 
     // Archetype::FuseIgnitionList -- same embedded-list pattern as DamageObjInfoList, but over
@@ -503,9 +503,9 @@ namespace Archetype
         ~FuseIgnitionList();
         FuseIgnitionList& operator=(FuseIgnitionList const& other);
 
-        unsigned char allocator;           // +0x00  VC6 list allocator byte (only copied by the port)
-        std::vector<GroupFuse>* items;    // +0x04  retail head node*
-        unsigned count;                    // +0x08
+        unsigned char Allocator;           // +0x00  VC6 list allocator byte (only copied by the port)
+        std::vector<GroupFuse>* Items;    // +0x04  retail head node*
+        unsigned Count;                    // +0x08
     };
 
     // sizeof 0x6c. operator_new(0x6c) FUN_062f9b10. Next* at +0. The three VC6 lists at
@@ -517,11 +517,11 @@ namespace Archetype
         ~CollisionGroup();
         CollisionGroup& operator=(CollisionGroup const& other);
 
-        CollisionGroup* next;                         // +0x00
-        unsigned short id;                            // +0x04 CollGroupIdMaker
+        CollisionGroup* Next;                         // +0x00
+        unsigned short ID;                            // +0x04 CollGroupIdMaker
         // +0x06, +0x17 and +0x25..+0x27 are alignment padding: no retail ctor, copy or
         // operator= (062f9930 / 0626fa70 / 0626fbc0) writes them and nothing reads them.
-        char const* objName;                          // +0x08 obj
+        char const* ObjName;                          // +0x08 obj
         // The "type" values the loader maps from the names of PTR_DAT_063ec968 (named as that
         // table's strings; the default 1 has no name there).
         enum GroupType : unsigned
@@ -547,38 +547,38 @@ namespace Archetype
             GROUP_TYPE_PORT_ARM = 0x40000,
             GROUP_TYPE_STARBOARD_ARM = 0x80000,
         };
-        unsigned type;                                // +0x0C default 1
-        int hitPts;                                   // +0x10
-        bool separable;                              // +0x14
-        bool destroyParent;                          // +0x15
-        bool rootHealthProxy;                        // +0x16
-        float parentImpulse;                          // +0x18
-        float childImpulse;                           // +0x1C
-        float mass;                                   // +0x20 default 1
-        bool hasRotationInertia;                     // +0x24
-        float rotationInertiaX;                       // +0x28
-        float rotationInertiaY;                       // +0x2C
-        float rotationInertiaZ;                       // +0x30
-        IDString separationExplosion;                // +0x34
-        IDString debrisType;                         // +0x38
-        float explosionResistance;                    // +0x3C default 1
-        DamageObjInfoList dmgObjs;                    // +0x40 dmg_hp / dmg_obj (ParentDamageObjs)
-        DamageObjInfoList groupDmgObjs;               // +0x4C group_dmg_hp / group_dmg_obj
-        FuseIgnitionList fuses;                       // +0x58 fuse
-        unsigned linkedEquipType;                     // +0x64
-        float linkedEquipHealth;                      // +0x68
+        unsigned Type;                                // +0x0C default 1
+        int HitPts;                                   // +0x10
+        bool Separable;                              // +0x14
+        bool DestroyParent;                          // +0x15
+        bool RootHealthProxy;                        // +0x16
+        float ParentImpulse;                          // +0x18
+        float ChildImpulse;                           // +0x1C
+        float Mass;                                   // +0x20 default 1
+        bool HasRotationInertia;                     // +0x24
+        float RotationInertiaX;                       // +0x28
+        float RotationInertiaY;                       // +0x2C
+        float RotationInertiaZ;                       // +0x30
+        IDString SeparationExplosion;                // +0x34
+        IDString DebrisType;                         // +0x38
+        float ExplosionResistance;                    // +0x3C default 1
+        DamageObjInfoList DmgObjs;                    // +0x40 dmg_hp / dmg_obj (ParentDamageObjs)
+        DamageObjInfoList GroupDmgObjs;               // +0x4C group_dmg_hp / group_dmg_obj
+        FuseIgnitionList Fuses;                       // +0x58 fuse
+        unsigned LinkedEquipType;                     // +0x64
+        float LinkedEquipHealth;                      // +0x68
     };
 
     static_assert(sizeof(CollisionGroup) == 0x6c, "CollisionGroup sizeof 0x6c");
-    static_assert(offsetof(CollisionGroup, id) == 0x04, "CollisionGroup+0x04 id");
-    static_assert(offsetof(CollisionGroup, objName) == 0x08, "CollisionGroup+0x08 obj");
-    static_assert(offsetof(CollisionGroup, hitPts) == 0x10, "CollisionGroup+0x10 hit_pts");
-    static_assert(offsetof(CollisionGroup, parentImpulse) == 0x18, "CollisionGroup+0x18 parent_impulse");
-    static_assert(offsetof(CollisionGroup, rotationInertiaX) == 0x28, "CollisionGroup+0x28 rotation_inertia");
-    static_assert(offsetof(CollisionGroup, dmgObjs) == 0x40, "CollisionGroup+0x40 dmg list");
-    static_assert(offsetof(CollisionGroup, groupDmgObjs) == 0x4c, "CollisionGroup+0x4c group dmg list");
-    static_assert(offsetof(CollisionGroup, fuses) == 0x58, "CollisionGroup+0x58 fuse list");
-    static_assert(offsetof(CollisionGroup, linkedEquipType) == 0x64, "CollisionGroup+0x64 linked_equip");
+    static_assert(offsetof(CollisionGroup, ID) == 0x04, "CollisionGroup+0x04 id");
+    static_assert(offsetof(CollisionGroup, ObjName) == 0x08, "CollisionGroup+0x08 obj");
+    static_assert(offsetof(CollisionGroup, HitPts) == 0x10, "CollisionGroup+0x10 hit_pts");
+    static_assert(offsetof(CollisionGroup, ParentImpulse) == 0x18, "CollisionGroup+0x18 parent_impulse");
+    static_assert(offsetof(CollisionGroup, RotationInertiaX) == 0x28, "CollisionGroup+0x28 rotation_inertia");
+    static_assert(offsetof(CollisionGroup, DmgObjs) == 0x40, "CollisionGroup+0x40 dmg list");
+    static_assert(offsetof(CollisionGroup, GroupDmgObjs) == 0x4c, "CollisionGroup+0x4c group dmg list");
+    static_assert(offsetof(CollisionGroup, Fuses) == 0x58, "CollisionGroup+0x58 fuse list");
+    static_assert(offsetof(CollisionGroup, LinkedEquipType) == 0x64, "CollisionGroup+0x64 linked_equip");
 
     // FUN_062f9b10. Appends to EqObj+0x5C. LoadShips/LoadSolar [CollisionGroup] only.
     void ReadCollisionGroup(INIReader& reader, CEqObjArchetype* owner, unsigned short groupID);
@@ -647,7 +647,7 @@ namespace Archetype
         // belongs to each loader. Does not take ownership.
         bool Insert(T* record, IDString const& nickname, char const* kindName)
         {
-            unsigned const nicknameID = nickname.m_ID;
+            unsigned const nicknameID = nickname.ID;
             if (nicknameID == 0)
             {
                 ArchDBDumpNoNickname(kindName);
@@ -680,7 +680,7 @@ namespace Archetype
         }
         T* Get(IDString const& name) const
         {
-            T* record = Find(name.m_ID);
+            T* record = Find(name.ID);
             if (record == nullptr)
                 ArchDBDumpMiss(name);
             return record;
@@ -813,7 +813,7 @@ namespace Archetype
 COMMON_API unsigned __cdecl DecodeType(char const* name);
 
 // The OBJECT_TYPE bits DecodeType returns, named as in its table (PTR_DAT_063ec810,
-// Archetype::GObjectTypes; "NONE" is 0). Archetype::Root::m_ObjectType holds them, CSimple::m_TypeBits
+// Archetype::GObjectTypes; "NONE" is 0). Archetype::Root::objectType holds them, CSimple::m_TypeBits
 // (+0xe0) copies it, and pub::SpaceObj::GetType / pub::GetType / IObjInspect::get_type answer it.
 enum ObjectType : unsigned int
 {
@@ -847,7 +847,7 @@ enum ObjectType : unsigned int
     OBJ_COUNTERMEASURE = 0x8000000,   // CounterMeasure::GetTypeBits (.text:06ce61f0)
     OBJ_LOOT = 0x10000000,
     OBJ_ASTEROID = 0x20000000,
-    OBJ_DYNAMIC_ASTEROID = 0x40000000,  // Archetype::DynamicAsteroid::m_ObjectType
+    OBJ_DYNAMIC_ASTEROID = 0x40000000,  // Archetype::DynamicAsteroid::objectType
     OBJ_DEBRIS = 0x80000000,            // FClientDebrisGameobj::get_type
     // The seven ship types, FIGHTER .. MINING.
     OBJ_SHIP_MASK = 0x7f0000,

@@ -30,7 +30,7 @@
 class CDacomComponentFactory : public IComponentFactory
 {
 public:
-    explicit CDacomComponentFactory(const char* inName) : m_RefCount(1), m_Name(inName) {}
+    explicit CDacomComponentFactory(const char* inName) : RefCount(1), Name(inName) {}
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -42,23 +42,23 @@ public:
         return GR_OK;
     }
 
-    unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
+    unsigned long DACOM_API AddRef() override { return ++RefCount; }
 
     unsigned long DACOM_API Release() override
     {
-        if (m_RefCount > 0)
-            --m_RefCount;
-        const unsigned long remaining = m_RefCount;
+        if (RefCount > 0)
+            --RefCount;
+        const unsigned long remaining = RefCount;
         if (remaining == 0)
         {
-            m_RefCount = 1;
+            RefCount = 1;
             ::operator delete(this);
         }
         return remaining;
     }
 
-    unsigned long m_RefCount; // +0x04
-    const char* m_Name;       // +0x08  the registered component name
+    unsigned long RefCount; // +0x04
+    const char* Name;       // +0x08  the registered component name
 };
 
 static_assert(sizeof(Iids::g_ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");

@@ -160,7 +160,7 @@ public:
 // IRenderer2 slot 4 / FUN_0059f0d0 out — 6 floats (AABB max/min XYZ, per RendComp slot 13).
 struct ClientMeshAABB
 {
-    float values[6] = {};
+    float Values[6] = {};
 };
 
 
@@ -169,9 +169,9 @@ struct ClientMeshAABB
 // material-cache entries -- alive until the Win3D manager shuts down.
 struct Win3DModelCacheEntry
 {
-    ArchetypeIndex archHandle;                          // +0x00
-    Archetype::CliMaterialEntry* materialEntry;        // +0x04
-    Archetype::CliMaterialEntry* auxMaterialEntry;     // +0x08
+    ArchetypeIndex ArchHandle;                          // +0x00
+    Archetype::CliMaterialEntry* MaterialEntry;        // +0x04
+    Archetype::CliMaterialEntry* AuxMaterialEntry;     // +0x08
 };
 
 // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8) -- preload Path into the model cache.

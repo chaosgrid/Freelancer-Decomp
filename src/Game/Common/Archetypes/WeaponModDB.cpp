@@ -34,7 +34,7 @@ namespace
 } // namespace
 
 // FUN_06341790 (called from DataConfig::startup with the resolved path). The path is opened as
-// given. Each [m_WeaponType] starts with no current type;
+// given. Each [weaponType] starts with no current type;
 // "nickname" inserts {id, empty map} (an existing entry is kept) and makes it current;
 // "shield_mod" with a current type inserts CreateID(value 0) -> value 1 (first one stays).
 void __cdecl WeaponModDBLoad(char const* path)
@@ -65,7 +65,7 @@ void __cdecl WeaponModDBLoad(char const* path)
                 if (it == g_WeaponTypes.end())
                 {
                     WeaponType type;
-                    type.nicknameID = nicknameID;
+                    type.NicknameID = nicknameID;
                     it = g_WeaponTypes.insert(std::pair<unsigned, WeaponType>(nicknameID, type))
                              .first;
                 }
@@ -75,8 +75,8 @@ void __cdecl WeaponModDBLoad(char const* path)
             {
                 unsigned shieldID = CreateID(reader.GetValueString(0));
                 float modifier = reader.GetValueFloat(1);
-                if (current->shieldMods.find(shieldID) == current->shieldMods.end())
-                    current->shieldMods[shieldID] = modifier;
+                if (current->ShieldMods.find(shieldID) == current->ShieldMods.end())
+                    current->ShieldMods[shieldID] = modifier;
             }
         } while (reader.ReadValue());
     }
@@ -93,8 +93,8 @@ float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldType
     if (weaponIt == g_WeaponTypes.end())
         return DEFAULT_SHIELD_MOD;
 
-    std::map<unsigned, float>::const_iterator modIt = weaponIt->second.shieldMods.find(shieldTypeID);
-    if (modIt == weaponIt->second.shieldMods.end())
+    std::map<unsigned, float>::const_iterator modIt = weaponIt->second.ShieldMods.find(shieldTypeID);
+    if (modIt == weaponIt->second.ShieldMods.end())
         return DEFAULT_SHIELD_MOD;
     return modIt->second;
 }

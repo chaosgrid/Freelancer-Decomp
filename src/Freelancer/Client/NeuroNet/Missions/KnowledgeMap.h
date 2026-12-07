@@ -25,16 +25,16 @@ struct FmtStr;
 // One further `map` line of a key (retail 0xc-byte link node).
 struct KnowledgeMapLink
 {
-    unsigned id;          // +0x00
-    unsigned char flags;  // +0x04
+    unsigned ID;          // +0x00
+    unsigned char Flags;  // +0x04
 };
 
 // The tree node's value: the key's first line and the lines linked after it.
 struct KnowledgeMapEntry
 {
-    unsigned id;                              // node +0x10
-    unsigned char flags;                      // node +0x14
-    std::forward_list<KnowledgeMapLink> more; // node +0x18 -- newest line first
+    unsigned ID;                              // node +0x10
+    unsigned char Flags;                      // node +0x14
+    std::forward_list<KnowledgeMapLink> More; // node +0x18 -- newest line first
 };
 
 struct KnowledgeMap
@@ -49,7 +49,7 @@ struct KnowledgeMap
     // or a faction's name. True with *OutId / *OutFlags on a hit.
     bool Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags);
 
-    std::map<unsigned, KnowledgeMapEntry> m_Entries;
+    std::map<unsigned, KnowledgeMapEntry> Entries;
 };
 
 // DAT_0066d334.

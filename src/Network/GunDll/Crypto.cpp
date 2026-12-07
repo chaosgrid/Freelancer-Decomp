@@ -100,7 +100,7 @@ HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
     if (result < 0)
         return result;
     HCRYPTKEY newKey = 0;
-    if (!CryptImportKey(m_Provider, blob->bytes, blob->length, 0, 0, &newKey))
+    if (!CryptImportKey(m_Provider, blob->Bytes, blob->Length, 0, 0, &newKey))
         return HRESULT_FROM_WIN32(GetLastError());
     if (m_ExchangeKey != 0)
         CryptDestroyKey(m_ExchangeKey);

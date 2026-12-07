@@ -120,7 +120,7 @@ namespace
 void SpaceDustSetSystemDust(CacheString const* dust)
 {
     // FUN_0054bde0
-    g_SystemDust.m_Value = dust->m_Value;
+    g_SystemDust.Value = dust->Value;
     g_SystemDustAtFullDetail = 0x50;
     g_SystemDustAtZeroDetail = 0x1e;
     g_ZoneDust.Clear();
@@ -180,7 +180,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
             Universe::IZone const* const zone = system->GetSmallestZoneWithPropertiesAt(&dustPos, PROP_DUST_ZONE_MASK);
             if (zone != nullptr)
             {
-                if (!zone->GetSpacedust(name.m_Value, particles))
+                if (!zone->GetSpacedust(name.Value, particles))
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_SpaceDustCppPath, 0xa8,
                           "zone flagged as PROP_DUST_ZONE but has no dust");
@@ -193,9 +193,9 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
 
         // A different zone dust name (pointer compare, as retail) moves the current zone effect
         // to the fading slot and starts the new one.
-        if (name.m_Value != g_ZoneDust.m_Value)
+        if (name.Value != g_ZoneDust.Value)
         {
-            g_ZoneDust.m_Value = name.m_Value;
+            g_ZoneDust.Value = name.Value;
             if (g_FadingDustEffect != nullptr)
             {
                 g_FadingDustEffect->Kill();
@@ -204,8 +204,8 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
             g_FadingDustEffect = g_ZoneDustEffect;
             g_FadingDustParticles = g_ZoneDustParticles;
             g_ZoneDustEffect = nullptr;
-            if (name.m_Value[0] != '\0')
-                CreateDustEffect(&g_ZoneDustEffect, name.m_Value);
+            if (name.Value[0] != '\0')
+                CreateDustEffect(&g_ZoneDustEffect, name.Value);
         }
 
         // The fading effect dies once its level reaches 1e-5.
@@ -258,6 +258,6 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
         PlaceDustEffect(g_SystemDustEffect, dustXform, level);
         return;
     }
-    if (g_SystemDust.m_Value[0] != '\0')
-        CreateDustEffect(&g_SystemDustEffect, g_SystemDust.m_Value);
+    if (g_SystemDust.Value[0] != '\0')
+        CreateDustEffect(&g_SystemDustEffect, g_SystemDust.Value);
 }

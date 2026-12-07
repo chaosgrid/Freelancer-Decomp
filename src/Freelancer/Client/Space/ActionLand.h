@@ -51,7 +51,7 @@ private:
     unsigned m_BaseID;           // +0x18  the dock's CEqObj::m_DockingPointBaseID (+0x164)
     float m_Elapsed;             // +0x1c  0 at construction, + Dt every update
     float m_Speed;               // +0x20  |velocity| at construction
-    bool m_NoDockingCamera;     // +0x24  !dock->eqobjarch()->m_DockingCamera (+0x81)
+    bool m_NoDockingCamera;     // +0x24  !dock->eqobjarch()->dockingCamera (+0x81)
     Matrix m_Orient;             // +0x28  the dock's launch orientation, columns 0 and 2 negated
 };
 

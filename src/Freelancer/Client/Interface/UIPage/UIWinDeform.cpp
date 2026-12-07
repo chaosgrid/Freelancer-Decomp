@@ -132,8 +132,8 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     if (payload != nullptr)
     {
         UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
-        m_Width = bounds->right;
-        m_Height = bounds->bottom;
+        m_Width = bounds->Right;
+        m_Height = bounds->Bottom;
     }
     return true;
 }
@@ -209,16 +209,16 @@ void CUIWinDeform::SetCostume(char const* name)
     if (descs == nullptr)
         return;
     CostumeEntry const* const found = descs->FindCostume(name);
-    if (found == nullptr || found->id == 0)
+    if (found == nullptr || found->ID == 0)
         return;
 
     Costume local;
-    local.m_PartIDs[0] = 0;
-    local.m_PartIDs[1] = 0;
-    local.m_PartIDs[2] = 0;
-    local.m_PartIDs[3] = 0;
-    local.m_AccessoryCount = 0;
-    descs->GetCostume((int)found->id, local);
+    local.PartIDs[0] = 0;
+    local.PartIDs[1] = 0;
+    local.PartIDs[2] = 0;
+    local.PartIDs[3] = 0;
+    local.AccessoryCount = 0;
+    descs->GetCostume((int)found->ID, local);
 
     if (!m_Body.Build(local))
     {

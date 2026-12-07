@@ -46,12 +46,12 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
         // The system's parameters for that id, bound to this zone and tagged with the level.
         EncounterParameters parameters;                                    // FUN_06ef3950
         inSystem->GetEncounterParameters(encounterID, &parameters);         // FUN_06f78ef0
-        parameters.SetZoneID(zone->m_ZoneID);
+        parameters.SetZoneID(zone->ZoneID);
         parameters.ApplyDifficulty(level);                                  // FUN_06ef39a0
 
         // Parameters without faction weights take the "faction = name, weight" lines that
         // follow; the first other line is put back (set_state).
-        if (parameters.GetFactions().m_Items.empty())
+        if (parameters.GetFactions().Items.empty())
         {
             WeightedVector<unsigned int> factions;
             for (;;)
@@ -68,7 +68,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
                 unsigned int faction;
                 pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
                 float const weight = reader->GetValueFloat(1);
-                factions.m_Items.insert(factions.m_Items.end(), 1,
+                factions.Items.insert(factions.Items.end(), 1,
                                       std::pair<unsigned int, float>(faction, weight));  // FUN_06f96770
             }
             parameters.SetFactions(factions);
@@ -81,9 +81,9 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
     else if (reader->IsValue("density_restriction"))
     {
         DensityRestriction restriction;
-        restriction.type.Clear();
-        restriction.maxCount = reader->GetValueInt(0);
-        restriction.type.m_ID = CreateID(reader->GetValueString(1));
+        restriction.Type.Clear();
+        restriction.MaxCount = reader->GetValueInt(0);
+        restriction.Type.ID = CreateID(reader->GetValueString(1));
         m_DensityRestrictions.push_back(restriction);
     }
     else if (reader->IsValue("population_additive"))
@@ -155,7 +155,7 @@ namespace
         {
             pool->insert(pool->end(), 1,
                          std::pair<unsigned int, float>((unsigned int)index,
-                                                        population->GetEncounters()[index].chance));   // FUN_06f96770
+                                                        population->GetEncounters()[index].Chance));   // FUN_06f96770
         }
     }
 
@@ -216,7 +216,7 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
     int const starredCount = RefreshAndSpawnStarred(request, time);
 
     int drawnCount = 0;
-    if (!RollSpawnChance(&request->placement, densityScale, maxDensity))  // FUN_06ef9940
+    if (!RollSpawnChance(&request->Placement, densityScale, maxDensity))  // FUN_06ef9940
         return starredCount + drawnCount;
 
     EncounterPool pool;

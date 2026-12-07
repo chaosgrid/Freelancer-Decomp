@@ -19,18 +19,18 @@
 // 'trim' (taken when cb == 4).
 struct RiffDwordChunk
 {
-    RIFFCHUNK header;   // +0x00
-    DWORD value;        // +0x08
+    RIFFCHUNK Header;   // +0x00
+    DWORD Value;        // +0x08
 };
-static_assert(offsetof(RiffDwordChunk, value) == 8, "dword chunk Value");
+static_assert(offsetof(RiffDwordChunk, Value) == 8, "dword chunk Value");
 static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
 
 // The instance block handed to acmDriverEnum with AcmDriverSearchCallback: the long name to match
 // and the id of the driver found (left as it was when none matches).
 struct AcmDriverSearch
 {
-    const char* longName;  // +0
-    HACMDRIVERID driverID; // +4
+    const char* LongName;  // +0
+    HACMDRIVERID DriverID; // +4
 };
 
 // ACMDRIVERENUMCB over an AcmDriverSearch: the first driver whose long name matches is stored and
@@ -38,7 +38,7 @@ struct AcmDriverSearch
 inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR instance, DWORD /*Support*/)
 {
     AcmDriverSearch* search = reinterpret_cast<AcmDriverSearch*>(instance);
-    if (search == nullptr || search->longName == nullptr)
+    if (search == nullptr || search->LongName == nullptr)
         return TRUE;
     ACMDRIVERDETAILSA details;
     details.cbStruct = 0x398;
@@ -46,9 +46,9 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
         return TRUE;
     // SOUND-ACM-DECODE-ONLY (docs/deviations.md): deviation, the decode-only codec is accepted
     // too. Owner-requested; remove only on owner instruction.
-    if (std::strcmp(search->longName, details.szLongName) != 0 &&
+    if (std::strcmp(search->LongName, details.szLongName) != 0 &&
         std::strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
         return TRUE;
-    search->driverID = driverID;
+    search->DriverID = driverID;
     return FALSE;
 }

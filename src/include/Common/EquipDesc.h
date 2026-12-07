@@ -42,10 +42,10 @@ struct COMMON_API EquipDesc
 
     // 06263be0/06263c00/06263c20/06263c40 -- retail compares only the Id field for all
     // four relational operators.
-    bool operator==(EquipDesc const& other) const { return m_ID == other.m_ID; }
-    bool operator!=(EquipDesc const& other) const { return m_ID != other.m_ID; }
-    bool operator<(EquipDesc const& other) const { return m_ID < other.m_ID; }
-    bool operator>(EquipDesc const& other) const { return m_ID > other.m_ID; }
+    bool operator==(EquipDesc const& other) const { return ID == other.ID; }
+    bool operator!=(EquipDesc const& other) const { return ID != other.ID; }
+    bool operator<(EquipDesc const& other) const { return ID < other.ID; }
+    bool operator>(EquipDesc const& other) const { return ID > other.ID; }
 
     unsigned short GetID() const;  // retail: get_id
     CacheString const& GetHardpoint() const;  // retail: get_hardpoint
@@ -85,15 +85,15 @@ struct COMMON_API EquipDesc
     // FSTP double).
     double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
-    unsigned short m_Cached;          // +0x00
-    unsigned short m_ID;              // +0x02
-    unsigned m_ArchID;                // +0x04
-    char const* m_Hardpoint;          // +0x08  CacheString
-    unsigned char m_Equipped;        // +0x0C; native raw BYTE, preserved by RPC
-    float m_Health;                   // +0x10  default 1
-    int m_Count;                      // +0x14  default 1
-    bool m_Mission;                  // +0x18
-    unsigned m_Owner;                 // +0x1C
+    unsigned short Cached;          // +0x00
+    unsigned short ID;              // +0x02
+    unsigned ArchID;                // +0x04
+    char const* Hardpoint;          // +0x08  CacheString
+    unsigned char Equipped;        // +0x0C; native raw BYTE, preserved by RPC
+    float Health;                   // +0x10  default 1
+    int Count;                      // +0x14  default 1
+    bool Mission;                  // +0x18
+    unsigned Owner;                 // +0x1C
 };
 
 static_assert(sizeof(EquipDesc) == 0x20, "EquipDesc sizeof 0x20");
@@ -147,7 +147,7 @@ struct COMMON_API EquipDescVector
     void Append(EquipDescVector const& other);  // retail: append
 
     // 0xaa0b0. When bCombinable and an existing element matches Desc's
-    // m_ArchID+bMission+Owner+Hardpoint, folds Desc into it (Health-aware: a
+    // archID+bMission+Owner+Hardpoint, folds Desc into it (Health-aware: a
     // full-health existing element just absorbs Desc's Count and takes Desc's
     // Health; otherwise Health/Count are summed, rolling over into "-1 count,
     // -Health 1.0" once combined Health reaches 1.0) and returns 1. Otherwise
@@ -155,7 +155,7 @@ struct COMMON_API EquipDescVector
     int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
 
     // 0xaa350 ?traverse_equipment_type@EquipDescVector@@QAEPAUEquipDesc@@IPBU2@@Z.
-    // Linear scan for the element whose m_ArchID == Type. Pass Prev == nullptr to get
+    // Linear scan for the element whose archID == Type. Pass Prev == nullptr to get
     // the first match; pass a previously-returned pointer as Prev to get the NEXT
     // match after it (retail: once the scan reaches the element == Prev, it clears
     // its internal "looking for this one" flag and keeps scanning for the next hit).
@@ -214,7 +214,7 @@ public:
 
     // 0xaa4d0 ?add_equipment_item@EquipDescList@@QAEHABUEquipDesc@@_N@Z. When
     // bCombinable and an existing element matches Desc's
-    // m_ArchID+bMission+Owner+Hardpoint, folds Desc into it (same Health-aware
+    // archID+bMission+Owner+Hardpoint, folds Desc into it (same Health-aware
     // rule as EquipDescVector::add_equipment_item) and returns 1; otherwise
     // appends a copy of Desc verbatim (retail does NOT assign it a fresh Id
     // here -- Desc.Id is copied as-is) and returns 0. Does not touch m_NextID.

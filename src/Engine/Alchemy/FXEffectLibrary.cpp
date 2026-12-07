@@ -65,10 +65,10 @@ namespace AlchemyImpl
     {
         const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
         ComReference<IFxEffectArchetype> existing;
-        if (FindByHash(hash, &existing.m_Interface) >= 0)
+        if (FindByHash(hash, &existing.Pointer) >= 0)
         {
             const char* newName = archetype->GetName();
-            const char* existingName = existing.m_Interface->GetName();
+            const char* existingName = existing.Pointer->GetName();
             if (std::strcmp(existingName, newName) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -94,15 +94,15 @@ namespace AlchemyImpl
         }
         if (inserted == nullptr)
             return GR_GENERIC;
-        inserted->next = nullptr;
+        inserted->Next = nullptr;
         if (m_Tail != nullptr)
         {
-            m_Tail->next = inserted;
-            inserted->prev = m_Tail;
+            m_Tail->Next = inserted;
+            inserted->Prev = m_Tail;
         }
         else
         {
-            inserted->prev = nullptr;
+            inserted->Prev = nullptr;
             m_Head = inserted;
         }
         m_Tail = inserted;
@@ -116,21 +116,21 @@ namespace AlchemyImpl
         if (found == m_Entries->end())
             return GR_GENERIC;
         ALELibEntry* entry = &found->second;
-        ALELibEntry* prev = entry->prev;
-        ALELibEntry* next = entry->next;
+        ALELibEntry* prev = entry->Prev;
+        ALELibEntry* next = entry->Next;
         if (prev != nullptr)
-            prev->next = next;
+            prev->Next = next;
         else
             m_Head = next;
         if (next != nullptr)
-            next->prev = prev;
+            next->Prev = prev;
         else
             m_Tail = prev;
-        entry->prev = nullptr;
-        entry->next = nullptr;
+        entry->Prev = nullptr;
+        entry->Next = nullptr;
         {
             ArchetypeMap::node_type removed = m_Entries->extract(found);
-            removed.mapped().reference.Reset();
+            removed.mapped().Reference.Reset();
         }
         --m_EntryCount;
         return GR_OK;
@@ -157,10 +157,10 @@ namespace AlchemyImpl
         }
 
         FXEffectCreateDesc desc;
-        desc.size = 8;
-        desc.nameAt4 = "FxEffect";
-        desc.archetype = archetype;
-        desc.rootParent = param1;
+        desc.Size = 8;
+        desc.NameAt4 = "FxEffect";
+        desc.Archetype = archetype;
+        desc.RootParent = param1;
         const Genresult result = effect->Initialize(reinterpret_cast<Aggdesc*>(&desc));
         if (out != nullptr)
             *out = effect;
@@ -182,7 +182,7 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            IFxEffectArchetype* archetype = entry->reference.m_Interface;
+            IFxEffectArchetype* archetype = entry->Reference.Pointer;
             chunk.WriteString(archetype->GetName());
             unsigned char header16[16];
             archetype->GetHeader16(header16);
@@ -204,7 +204,7 @@ namespace AlchemyImpl
                 archetype->GetRec8((unsigned long)index, &rec);
                 chunk.WriteBytes(&rec, 8);
             }
-            entry = entry->next;
+            entry = entry->Next;
         }
         chunk.OpenNode(g_ALELeaveNode);
         chunk.CloseChunk();
@@ -301,9 +301,9 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            if (callback(entry->reference.m_Interface, context) != 0)
+            if (callback(entry->Reference.Pointer, context) != 0)
                 break;
-            entry = entry->next;
+            entry = entry->Next;
         }
         return GR_OK;
     }
@@ -316,7 +316,7 @@ namespace AlchemyImpl
         ArchetypeMap::iterator entry = m_Entries->find(hash);
         if (entry == m_Entries->end())
             return GR_GENERIC;
-        IFxEffectArchetype* found = entry->second.reference.m_Interface;
+        IFxEffectArchetype* found = entry->second.Reference.Pointer;
         *out = found;
         found->AddRef();
         return GR_OK;
@@ -363,8 +363,8 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            entry->reference.m_Interface->RemapRec16FieldD(oldID, newID);
-            entry = entry->next;
+            entry->Reference.Pointer->RemapRec16FieldD(oldID, newID);
+            entry = entry->Next;
         }
         return GR_OK;
     }
@@ -379,9 +379,9 @@ namespace AlchemyImpl
         while (m_Head != nullptr)
         {
             ALELibEntry* entry = m_Head;
-            m_Head = entry->next;
-            entry->next = nullptr;
-            entry->prev = nullptr;
+            m_Head = entry->Next;
+            entry->Next = nullptr;
+            entry->Prev = nullptr;
         }
         m_Head = nullptr;
         m_Tail = nullptr;
@@ -392,7 +392,7 @@ namespace AlchemyImpl
         for (ArchetypeMap::reverse_iterator entry = storage->rbegin();
              entry != storage->rend(); ++entry)
         {
-            entry->second.reference.Reset();
+            entry->second.Reference.Reset();
         }
         storage->clear();
     }

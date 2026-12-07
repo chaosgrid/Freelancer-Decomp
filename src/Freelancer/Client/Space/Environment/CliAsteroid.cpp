@@ -74,7 +74,7 @@ namespace
     // DAT_006753c0 / c4 / c8 — a VC6 std::list<CliAsteroid*> (allocator byte, head node, size):
     // XC LAB_0051fe10 (initializer slot .data:0060fa74) builds the self-linked head
     // (operator new(0xc)) with size 0 and registers LAB_0051fe50 with atexit to free the nodes.
-    // Fields are appended at the tail and walked head->next forward.
+    // Fields are appended at the tail and walked head->Next forward.
     //
     // LIFETIME. The list is a namespace-scope static on purpose, not a function-local one: it
     // is constructed during CRT start-up, like the XC initializer, so its destructor is
@@ -110,10 +110,10 @@ int FloatToIntTrunc(float v)
 // (end = begin). The storage is kept.
 void CliAsteroid::ClearExclusionBands()
 {
-    if (m_ExclusionBands.begin == nullptr || m_ExclusionBands.end - m_ExclusionBands.begin <= 0)
+    if (m_ExclusionBands.Begin == nullptr || m_ExclusionBands.End - m_ExclusionBands.Begin <= 0)
         return;
 
-    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
         if (band != nullptr)
@@ -122,32 +122,32 @@ void CliAsteroid::ClearExclusionBands()
             operator delete(band);
         }
     }
-    m_ExclusionBands.end = m_ExclusionBands.begin;
+    m_ExclusionBands.End = m_ExclusionBands.Begin;
 }
 
 void CliAsteroid::PushExclusionBand(AsteroidBand* band)
 {
     size_t count = 0;
     size_t cap = 0;
-    if (m_ExclusionBands.begin != nullptr)
+    if (m_ExclusionBands.Begin != nullptr)
     {
-        count = (size_t)(m_ExclusionBands.end - m_ExclusionBands.begin);
-        cap = (size_t)(m_ExclusionBands.capacity - m_ExclusionBands.begin);
+        count = (size_t)(m_ExclusionBands.End - m_ExclusionBands.Begin);
+        cap = (size_t)(m_ExclusionBands.Capacity - m_ExclusionBands.Begin);
     }
     if (count + 1 > cap)
     {
         size_t newCap = cap == 0 ? 4 : cap * 2;
         AsteroidBand** newBuf =
             static_cast<AsteroidBand**>(operator new(sizeof(AsteroidBand*) * newCap));
-        if (m_ExclusionBands.begin != nullptr && count != 0)
-            memcpy(newBuf, m_ExclusionBands.begin, count * sizeof(AsteroidBand*));
-        operator delete(m_ExclusionBands.begin);
-        m_ExclusionBands.begin = newBuf;
-        m_ExclusionBands.end = newBuf + count;
-        m_ExclusionBands.capacity = newBuf + newCap;
+        if (m_ExclusionBands.Begin != nullptr && count != 0)
+            memcpy(newBuf, m_ExclusionBands.Begin, count * sizeof(AsteroidBand*));
+        operator delete(m_ExclusionBands.Begin);
+        m_ExclusionBands.Begin = newBuf;
+        m_ExclusionBands.End = newBuf + count;
+        m_ExclusionBands.Capacity = newBuf + newCap;
     }
-    *m_ExclusionBands.end = band;
-    ++m_ExclusionBands.end;
+    *m_ExclusionBands.End = band;
+    ++m_ExclusionBands.End;
 }
 
 // ---- FCliDynamicAsteroid vector (the manager itself is in CliDynamicAsteroidGameobj.cpp) ----
@@ -156,34 +156,34 @@ void CliAsteroid::PushDynamicAsteroid(CliDynamicAsteroid* dyn)
 {
     size_t count = 0;
     size_t cap = 0;
-    if (m_DynamicAsteroids.begin != nullptr)
+    if (m_DynamicAsteroids.Begin != nullptr)
     {
-        count = (size_t)(m_DynamicAsteroids.end - m_DynamicAsteroids.begin);
-        cap = (size_t)(m_DynamicAsteroids.capacity - m_DynamicAsteroids.begin);
+        count = (size_t)(m_DynamicAsteroids.End - m_DynamicAsteroids.Begin);
+        cap = (size_t)(m_DynamicAsteroids.Capacity - m_DynamicAsteroids.Begin);
     }
     if (count + 1 > cap)
     {
         size_t newCap = cap == 0 ? 4 : cap * 2;
         void** newBuf = static_cast<void**>(operator new(sizeof(void*) * newCap));
-        if (m_DynamicAsteroids.begin != nullptr && count != 0)
-            memcpy(newBuf, m_DynamicAsteroids.begin, count * sizeof(void*));
-        operator delete(m_DynamicAsteroids.begin);
-        m_DynamicAsteroids.begin = newBuf;
-        m_DynamicAsteroids.end = newBuf + count;
-        m_DynamicAsteroids.capacity = newBuf + newCap;
+        if (m_DynamicAsteroids.Begin != nullptr && count != 0)
+            memcpy(newBuf, m_DynamicAsteroids.Begin, count * sizeof(void*));
+        operator delete(m_DynamicAsteroids.Begin);
+        m_DynamicAsteroids.Begin = newBuf;
+        m_DynamicAsteroids.End = newBuf + count;
+        m_DynamicAsteroids.Capacity = newBuf + newCap;
     }
-    *m_DynamicAsteroids.end = dyn;
-    ++m_DynamicAsteroids.end;
+    *m_DynamicAsteroids.End = dyn;
+    ++m_DynamicAsteroids.End;
 }
 
 // Inlined in FUN_00520850: every non-null dynamic asteroid manager destroyed and freed,
 // then the vector erased (end = begin). The storage is kept.
 void CliAsteroid::ClearDynamicAsteroids()
 {
-    if (m_DynamicAsteroids.begin == nullptr || m_DynamicAsteroids.end - m_DynamicAsteroids.begin <= 0)
+    if (m_DynamicAsteroids.Begin == nullptr || m_DynamicAsteroids.End - m_DynamicAsteroids.Begin <= 0)
         return;
 
-    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
+    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
         void* const dyn = *it;
         if (dyn != nullptr)
@@ -192,7 +192,7 @@ void CliAsteroid::ClearDynamicAsteroids()
             operator delete(dyn);
         }
     }
-    m_DynamicAsteroids.end = m_DynamicAsteroids.begin;
+    m_DynamicAsteroids.End = m_DynamicAsteroids.Begin;
 }
 
 // Helpers local to this file.
@@ -247,14 +247,14 @@ void CliAsteroid::ApplyDetail(float detail)
     // Every dynamic asteroid manager: DetailScale and its inverse (no zero guard) computed
     // once, then per manager the slots released (FUN_005267b0's loop, inlined), the array
     // freed and a new zeroed one allocated (operator new even for 0 slots).
-    if (m_DynamicAsteroids.begin == m_DynamicAsteroids.end)
+    if (m_DynamicAsteroids.Begin == m_DynamicAsteroids.End)
         return;
     // Each rounded to float before the next step.
     float const dynDetail = (float)(
         (double)oneMinusDetailF * (double)0.5f +
         (double)detail);
     float const invDyn = (float)(1.0 / (double)dynDetail);
-    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
+    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
         CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
         dyn->ReleaseSlots();
@@ -299,9 +299,9 @@ CliAsteroid::CliAsteroid()
 
     m_Band.Init();
 
-    m_ExclusionBands.begin = nullptr;
-    m_ExclusionBands.end = nullptr;
-    m_ExclusionBands.capacity = nullptr;
+    m_ExclusionBands.Begin = nullptr;
+    m_ExclusionBands.End = nullptr;
+    m_ExclusionBands.Capacity = nullptr;
 
     m_Billboard.m_Up[0] = 0.0f;
     m_Billboard.m_Up[1] = 1.0f;
@@ -338,9 +338,9 @@ CliAsteroid::CliAsteroid()
     m_Billboard.m_QualityB = 1.0f;
     m_Billboard.m_Parsed = 0;
 
-    m_DynamicAsteroids.begin = nullptr;
-    m_DynamicAsteroids.end = nullptr;
-    m_DynamicAsteroids.capacity = nullptr;
+    m_DynamicAsteroids.Begin = nullptr;
+    m_DynamicAsteroids.End = nullptr;
+    m_DynamicAsteroids.Capacity = nullptr;
 
     CmnAsteroid::AsteroidField* field =
         CmnAsteroid::CreateAsteroidField(StarSysGetActiveSystemID());
@@ -543,7 +543,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 PushExclusionBand(band);
 
                 // The vector's last element, no null test, as retail.
-                AsteroidBand* const last = m_ExclusionBands.end[-1];
+                AsteroidBand* const last = m_ExclusionBands.End[-1];
                 last->ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
 
                 // The section again: every "zone" into the band's Zone.
@@ -565,7 +565,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                     }
                     else
                     {
-                        last->m_Zone = const_cast<Universe::IZone*>(z);
+                        last->SetZone(const_cast<Universe::IZone*>(z));
                     }
                 }
             }
@@ -677,18 +677,18 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     int pieceCursor = 0;
     if (m_HasBand != 0)
     {
-        this->m_Band.m_Zone = m_Zone;
+        this->m_Band.SetZone(m_Zone);
         this->m_Band.BuildExclusionRings();
-        pieceCursor = this->m_Band.m_RenderParts;
+        pieceCursor = this->m_Band.GetRenderParts();
     }
     // Every exclusion band gets the tints, the ambient increase, its rings and its first piece
     // index, and adds its piece count to m_ExclusionPieceCount. No null test of the band, as
     // retail.
     m_ExclusionPieceCount = 0;
-    if (m_ExclusionBands.begin != nullptr && m_ExclusionBands.end != m_ExclusionBands.begin)
+    if (m_ExclusionBands.Begin != nullptr && m_ExclusionBands.End != m_ExclusionBands.Begin)
     {
         m_HasExclusionBands = 1;
-        for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+        for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
         {
             AsteroidBand* const band = *it;
             ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
@@ -700,8 +700,8 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         (float)m_AmbientIncrease2);
             band->SetAmbientIncrease(&inc);
             band->BuildExclusionRings();
-            band->m_FirstPiece = pieceCursor;
-            int const pieceCount = band->m_RenderParts;
+            band->SetFirstPiece(pieceCursor);
+            int const pieceCount = band->GetRenderParts();
             pieceCursor += pieceCount;
             m_ExclusionPieceCount += (unsigned)pieceCount;
         }
@@ -822,7 +822,7 @@ void CliAsteroid::Destruct()
     operator delete(m_MeshIndices);
     m_MeshIndices = nullptr;
     ShapeDBAt(m_ShapeDBStorage)->Clear();
-    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
         if (band != nullptr)
@@ -831,8 +831,8 @@ void CliAsteroid::Destruct()
             operator delete(band);
         }
     }
-    m_ExclusionBands.end = m_ExclusionBands.begin;
-    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
+    m_ExclusionBands.End = m_ExclusionBands.Begin;
+    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
         CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
         if (dyn != nullptr)
@@ -841,20 +841,20 @@ void CliAsteroid::Destruct()
             operator delete(dyn);
         }
     }
-    m_DynamicAsteroids.end = m_DynamicAsteroids.begin;
+    m_DynamicAsteroids.End = m_DynamicAsteroids.Begin;
     m_ExclusionMgr = nullptr;
-    operator delete(m_DynamicAsteroids.begin);
-    m_DynamicAsteroids.begin = nullptr;
-    m_DynamicAsteroids.end = nullptr;
-    m_DynamicAsteroids.capacity = nullptr;
+    operator delete(m_DynamicAsteroids.Begin);
+    m_DynamicAsteroids.Begin = nullptr;
+    m_DynamicAsteroids.End = nullptr;
+    m_DynamicAsteroids.Capacity = nullptr;
     // The Rocks pointer itself is left as it was.
     operator delete(m_Billboard.m_Rocks);
     m_Billboard.m_Count = 0;
     m_Billboard.m_ZoneRef = nullptr;
-    operator delete(m_ExclusionBands.begin);
-    m_ExclusionBands.begin = nullptr;
-    m_ExclusionBands.end = nullptr;
-    m_ExclusionBands.capacity = nullptr;
+    operator delete(m_ExclusionBands.Begin);
+    m_ExclusionBands.Begin = nullptr;
+    m_ExclusionBands.End = nullptr;
+    m_ExclusionBands.Capacity = nullptr;
     this->m_Band.FreeRingMesh();
     ShapeDBDestructAt(m_ShapeDBStorage);
     CubeMapDestruct();
@@ -901,7 +901,7 @@ void CliAsteroidApplyGlobalDetail(float detail)
 int CliAsteroid::PieceCount()
 {
     // No null test, as retail.
-    return m_Band.m_RenderParts + (int)m_ExclusionPieceCount;
+    return m_Band.GetRenderParts() + (int)m_ExclusionPieceCount;
 }
 
 void CliAsteroid::Update(CSpaceCamera* cam, float dt)
@@ -938,24 +938,24 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 
         // Every change event of the common field, in list order.
         for (CmnAsteroid::AsteroidMarker* event = m_CmnField->GetChanges();
-             event != nullptr; event = event->next)
+             event != nullptr; event = event->Next)
         {
-            CliAsteroidCubeMap::iterator it = cubes.find(event->cubeID);
+            CliAsteroidCubeMap::iterator it = cubes.find(event->CubeID);
             if (it == cubes.end())
             {
                 it = cubes.insert(std::pair<unsigned long const, CliAsteroidCube>(
-                                      event->cubeID, CliAsteroidCube()))
+                                      event->CubeID, CliAsteroidCube()))
                          .first;
                 CliAsteroidCube& value = it->second;
                 // The common cube copied in (looked up by value).
-                CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event->cubeID);
+                CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event->CubeID);
                 if (cube != nullptr)
                 {
-                    value.m_Cube = cube;
-                    value.m_CubeID = cube->GetID();
-                    value.m_Orient = cube->m_Orient;
-                    value.m_Pos = cube->m_Pos;
-                    value.m_CubeSize = m_CubeSize;
+                    value.Cube = cube;
+                    value.CubeID = cube->GetID();
+                    value.Orient = cube->Orient;
+                    value.Pos = cube->Pos;
+                    value.CubeSize = m_CubeSize;
                 }
                 else
                 {
@@ -971,14 +971,14 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
         CliAsteroidCubeMap::iterator cubeIt = cubes.begin();
         while (cubeIt != cubes.end())
         {
-            if (cubeIt->second.m_Asteroids.size() == 0)
+            if (cubeIt->second.Asteroids.size() == 0)
                 cubeIt = cubes.erase(cubeIt);
             else
                 ++cubeIt;
         }
 
         // The exclusion manager is re-read per manager.
-        for (void** dynIt = m_DynamicAsteroids.begin; dynIt != m_DynamicAsteroids.end; ++dynIt)
+        for (void** dynIt = m_DynamicAsteroids.Begin; dynIt != m_DynamicAsteroids.End; ++dynIt)
         {
             (static_cast<CliDynamicAsteroid*>(*dynIt))->Update(cam, dt,
                                                                 m_ExclusionMgr);
@@ -1000,9 +1000,9 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     if (m_HasExclusionBands == 0)
         return;
     float const fraction = m_CmnField->NearFieldFraction(camPos, 1000.0f);
-    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
-        (*it)->m_MaxAlpha = fraction;
+        (*it)->SetMaxAlpha(fraction);
         (*it)->Update(&camPos);
     }
 }
@@ -1010,17 +1010,17 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 {
     // A piece in [0, band count +0x154) comes from the field's own band.
-    int const primary = this->m_Band.m_RenderParts;
+    int const primary = this->m_Band.GetRenderParts();
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPiecePos(pieceIndex, outXYZ);
 
     // Otherwise the first exclusion band with m_FirstPiece <= piece < m_FirstPiece + RenderParts;
     // entries are read unchecked.
-    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
-        int const base = band->m_FirstPiece;
-        if (pieceIndex >= base && pieceIndex < base + band->m_RenderParts)
+        int const base = band->GetFirstPiece();
+        if (pieceIndex >= base && pieceIndex < base + band->GetRenderParts())
             return band->GetPiecePos(pieceIndex, outXYZ);
     }
 
@@ -1036,15 +1036,15 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
     // Same band lookup as FCliAsteroid::GetPiecePos.
-    int const primary = this->m_Band.m_RenderParts;
+    int const primary = this->m_Band.GetRenderParts();
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPieceRadius(pieceIndex);
 
-    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
-        int const base = band->m_FirstPiece;
-        if (pieceIndex >= base && pieceIndex < base + band->m_RenderParts)
+        int const base = band->GetFirstPiece();
+        if (pieceIndex >= base && pieceIndex < base + band->GetRenderParts())
             return band->GetPieceRadius(pieceIndex);
     }
 
@@ -1105,19 +1105,19 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 
         // The own band when piece < count (+0x154) + base (+0x158); otherwise the first
         // exclusion band that holds it, read unchecked. No band -- nothing drawn.
-        int const primaryCount = m_Band.m_RenderParts;
-        int const primaryBase = m_Band.m_FirstPiece;
+        int const primaryCount = m_Band.GetRenderParts();
+        int const primaryBase = m_Band.GetFirstPiece();
         if (pieceIndex < primaryCount + primaryBase)
         {
             m_Band.DrawPiece(pieceIndex);
         }
         else
         {
-            for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
+            for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
             {
                 AsteroidBand* const exBand = *it;
-                int const exBase = exBand->m_FirstPiece;
-                if (pieceIndex >= exBase && pieceIndex < exBase + exBand->m_RenderParts)
+                int const exBase = exBand->GetFirstPiece();
+                if (pieceIndex >= exBase && pieceIndex < exBase + exBand->GetRenderParts())
                 {
                     exBand->DrawPiece(pieceIndex);
                     break;
@@ -1208,34 +1208,34 @@ namespace
     {
         unsigned char* const base = static_cast<unsigned char*>(verts);
         unsigned int const count = (unsigned int)vertCount;
-        desc->flags = RP_VERTEX_SRC_INTERLEAVED;
-        desc->position.base = base;
-        desc->position.byteSize = 0xC;
-        desc->position.stride = 0x2C;
-        desc->position.indexArray = nullptr;
-        desc->position.count = count;
-        desc->normal.base = base + 0xC;
-        desc->normal.byteSize = 0xC;
-        desc->normal.stride = 0x2C;
-        desc->normal.indexArray = nullptr;
-        desc->normal.count = count;
-        desc->diffuse.base = base + 0x18;
-        desc->diffuse.byteSize = 4;
-        desc->diffuse.stride = 0x2C;
-        desc->diffuse.indexArray = nullptr;
-        desc->diffuse.count = count;
-        desc->tex[0].base = base + 0x1C;
-        desc->tex[0].byteSize = 8;
-        desc->tex[0].stride = 0x2C;
-        desc->tex[0].indexArray = nullptr;
-        desc->tex[0].count = count;
-        desc->tex[1].base = base + 0x24;
-        desc->tex[1].byteSize = 8;
-        desc->tex[1].stride = 0x2C;
-        desc->tex[1].indexArray = nullptr;
-        desc->tex[1].count = count;
-        desc->srcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
-        desc->srcCount = count;
+        desc->Flags = RP_VERTEX_SRC_INTERLEAVED;
+        desc->Position.Base = base;
+        desc->Position.ByteSize = 0xC;
+        desc->Position.Stride = 0x2C;
+        desc->Position.IndexArray = nullptr;
+        desc->Position.Count = count;
+        desc->Normal.Base = base + 0xC;
+        desc->Normal.ByteSize = 0xC;
+        desc->Normal.Stride = 0x2C;
+        desc->Normal.IndexArray = nullptr;
+        desc->Normal.Count = count;
+        desc->Diffuse.Base = base + 0x18;
+        desc->Diffuse.ByteSize = 4;
+        desc->Diffuse.Stride = 0x2C;
+        desc->Diffuse.IndexArray = nullptr;
+        desc->Diffuse.Count = count;
+        desc->Tex[0].Base = base + 0x1C;
+        desc->Tex[0].ByteSize = 8;
+        desc->Tex[0].Stride = 0x2C;
+        desc->Tex[0].IndexArray = nullptr;
+        desc->Tex[0].Count = count;
+        desc->Tex[1].Base = base + 0x24;
+        desc->Tex[1].ByteSize = 8;
+        desc->Tex[1].Stride = 0x2C;
+        desc->Tex[1].IndexArray = nullptr;
+        desc->Tex[1].Count = count;
+        desc->SrcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
+        desc->SrcCount = count;
     }
 
     // Stride-0x2C merged cube vertex (FVF 0x252): pos/nrm/diff/two uv sets.
@@ -1245,14 +1245,14 @@ namespace
     // D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2 and FUN_0051feb0 describes it.
     struct AsteroidCubeVertex
     {
-        Vector position;     // +0x00
-        Vector normal;       // +0x0c
-        unsigned diffuse;    // +0x18
-        float tex[2][2];     // +0x1c, +0x24 the two texture coordinate sets
+        Vector Position;     // +0x00
+        Vector Normal;       // +0x0c
+        unsigned Diffuse;    // +0x18
+        float Tex[2][2];     // +0x1c, +0x24 the two texture coordinate sets
     };
-    static_assert(offsetof(AsteroidCubeVertex, normal) == 0x0c, "cube vertex normal +0x0c");
-    static_assert(offsetof(AsteroidCubeVertex, diffuse) == 0x18, "cube vertex diffuse +0x18");
-    static_assert(offsetof(AsteroidCubeVertex, tex) == 0x1c, "cube vertex tex +0x1c");
+    static_assert(offsetof(AsteroidCubeVertex, Normal) == 0x0c, "cube vertex normal +0x0c");
+    static_assert(offsetof(AsteroidCubeVertex, Diffuse) == 0x18, "cube vertex diffuse +0x18");
+    static_assert(offsetof(AsteroidCubeVertex, Tex) == 0x1c, "cube vertex tex +0x1c");
     static_assert(sizeof(AsteroidCubeVertex) == CUBE_VERT_STRIDE, "cube vertex stride 0x2c");
 
     // FUN_00520850's local std::list element (node+0x08..+0x14, node 0x18 bytes): the
@@ -1261,24 +1261,24 @@ namespace
     // free the two buffers, so the element owns them. Built in place here, never copied.
     struct AsteroidMergeChunk
     {
-        AsteroidCubeVertex* verts; // node+0x08
-        int vertCount;           // node+0x0c
-        unsigned short* indices; // node+0x10
-        int indexCount;          // node+0x14
+        AsteroidCubeVertex* Verts; // node+0x08
+        int VertCount;           // node+0x0c
+        unsigned short* Indices; // node+0x10
+        int IndexCount;          // node+0x14
 
         AsteroidMergeChunk()
-            : verts(nullptr)
-            , vertCount(0)
-            , indices(nullptr)
-            , indexCount(0)
+            : Verts(nullptr)
+            , VertCount(0)
+            , Indices(nullptr)
+            , IndexCount(0)
         {
         }
         AsteroidMergeChunk(AsteroidMergeChunk const&) = delete;
         AsteroidMergeChunk& operator=(AsteroidMergeChunk const&) = delete;
         ~AsteroidMergeChunk()
         {
-            operator delete(verts);
-            operator delete(indices);
+            operator delete(Verts);
+            operator delete(Indices);
         }
     };
 } // namespace
@@ -1295,7 +1295,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
     if (m_CmnField != nullptr)
     {
         std::list<CmnAsteroid::AsteroidCubeArchEntry> const& archList =
-            m_CmnField->archList;
+            m_CmnField->ArchList;
 
         // A material from an earlier load is released and the pointer is left as it was
         // (so it is not queried again below).
@@ -1306,17 +1306,17 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
              entryIt != archList.end(); ++entryIt)
         {
             CmnAsteroid::AsteroidCubeArchEntry const& entry = *entryIt;
-            Archetype::CAsteroidArchetype* const arch = entry.arch;
+            Archetype::CAsteroidArchetype* const arch = entry.Arch;
             IMesh* mesh = nullptr;
             IRenderableMesh* rMesh = nullptr;
 
-            int const engineIndex = (int)arch->m_EngineIndex;
+            int const engineIndex = (int)arch->EngineIndex;
             if (DALib::g_Engine->QueryEngineComponent(engineIndex, Iids::g_Mesh,
                                                     reinterpret_cast<void**>(&mesh)) < 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
                       "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x28e,
-                      arch->m_Nickname.GetString());
+                      arch->Nickname.GetString());
             }
 
             // No mesh -> straight to the releases.
@@ -1347,7 +1347,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                           "%s(%d) : *** ERROR: IRenderableMesh query failed, on asteroid arch "
                           "(%s)",
                           "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2a7,
-                          arch->m_Nickname.GetString());
+                          arch->Nickname.GetString());
                 }
 
                 if (rMesh != nullptr)
@@ -1356,34 +1356,34 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                     AsteroidMergeChunk& chunk = chunks.back();
 
                     // Retail's per-vertex texcoord constructors (FUN_0043d950) write nothing.
-                    rMesh->GetVertexCount(&chunk.vertCount);
-                    chunk.verts = static_cast<AsteroidCubeVertex*>(
-                        operator new((unsigned)chunk.vertCount * CUBE_VERT_STRIDE));
-                    totalVerts += chunk.vertCount;
-                    rMesh->CopyVertexData(chunk.verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, chunk.vertCount);
+                    rMesh->GetVertexCount(&chunk.VertCount);
+                    chunk.Verts = static_cast<AsteroidCubeVertex*>(
+                        operator new((unsigned)chunk.VertCount * CUBE_VERT_STRIDE));
+                    totalVerts += chunk.VertCount;
+                    rMesh->CopyVertexData(chunk.Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, chunk.VertCount);
 
-                    rMesh->GetIndexCount(&chunk.indexCount);
-                    chunk.indices = static_cast<unsigned short*>(
-                        operator new((unsigned)chunk.indexCount * 2));
-                    rMesh->CopyIndices(&chunk.indices, chunk.indexCount);
-                    totalIdx += chunk.indexCount;
+                    rMesh->GetIndexCount(&chunk.IndexCount);
+                    chunk.Indices = static_cast<unsigned short*>(
+                        operator new((unsigned)chunk.IndexCount * 2));
+                    rMesh->CopyIndices(&chunk.Indices, chunk.IndexCount);
+                    totalIdx += chunk.IndexCount;
 
                     // Position and normal rotated by the node's orientation (node+0x18),
                     // then the node's offset (node+0x0c) added to the position.
-                    for (unsigned vi = 0; vi < (unsigned)chunk.vertCount; ++vi)
+                    for (unsigned vi = 0; vi < (unsigned)chunk.VertCount; ++vi)
                     {
-                        AsteroidCubeVertex* const vert = &chunk.verts[vi];
+                        AsteroidCubeVertex* const vert = &chunk.Verts[vi];
                         Vector outPos;
                         CliAsteroidMathEngine()->TransformMatrix(
-                            outPos, entry.orient, vert->position);
-                        vert->position = outPos;
+                            outPos, entry.Orient, vert->Position);
+                        vert->Position = outPos;
                         Vector outNrm;
                         CliAsteroidMathEngine()->TransformMatrix(
-                            outNrm, entry.orient, vert->normal);
-                        vert->normal = outNrm;
-                        vert->position.x = entry.extent.x + vert->position.x;
-                        vert->position.y = vert->position.y + entry.extent.y;
-                        vert->position.z = vert->position.z + entry.extent.z;
+                            outNrm, entry.Orient, vert->Normal);
+                        vert->Normal = outNrm;
+                        vert->Position.x = entry.Extent.x + vert->Position.x;
+                        vert->Position.y = vert->Position.y + entry.Extent.y;
+                        vert->Position.z = vert->Position.z + entry.Extent.z;
                     }
                 }
             }
@@ -1414,15 +1414,15 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
         AsteroidMergeChunk const& chunk = *it;
         memcpy(static_cast<unsigned char*>(m_MeshVerts) +
                    (unsigned)vertBase * CUBE_VERT_STRIDE,
-               chunk.verts, (unsigned)chunk.vertCount * CUBE_VERT_STRIDE);
+               chunk.Verts, (unsigned)chunk.VertCount * CUBE_VERT_STRIDE);
         unsigned short* const dst = static_cast<unsigned short*>(m_MeshIndices);
-        for (unsigned ii = 0; ii < (unsigned)chunk.indexCount; ++ii)
+        for (unsigned ii = 0; ii < (unsigned)chunk.IndexCount; ++ii)
         {
             dst[(unsigned)idxBase + ii] = (unsigned short)(
-                chunk.indices[ii] + (unsigned short)vertBase);
+                chunk.Indices[ii] + (unsigned short)vertBase);
         }
-        idxBase += chunk.indexCount;
-        vertBase += chunk.vertCount;
+        idxBase += chunk.IndexCount;
+        vertBase += chunk.VertCount;
     }
 
     CliAsteroidFillMeshDesc(&m_MeshDesc, m_MeshVerts,
@@ -1518,14 +1518,14 @@ int AsteroidFtol(double x)
 bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
 {
     IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
-    if (vbMgr->LockVertexMemory(m_MeshDesc.srcFvf, m_MeshDesc.srcCount, desc) < 0)
+    if (vbMgr->LockVertexMemory(m_MeshDesc.SrcFvf, m_MeshDesc.SrcCount, desc) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", line,
               "Vertex buffer copy in asteroid field failed");
         return false;
     }
-    vbMgr->CopyVertexData(desc->vertices, desc->listing.fvf, &m_MeshDesc, 0, m_MeshDesc.srcCount);
+    vbMgr->CopyVertexData(desc->Vertices, desc->Listing.Fvf, &m_MeshDesc, 0, m_MeshDesc.SrcCount);
     vbMgr->UnlockVertexMemory(desc);
     if (m_Material != nullptr)
     {
@@ -1600,9 +1600,9 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendSta
     if (g_AsteroidSkipDraw != 0)
         return;
 
-    pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->listing.vertexBuffer,
-                                 (unsigned int)desc->listing.baseVertex,
-                                 m_MeshDesc.srcCount, m_MeshIndices,
+    pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->Listing.VertexBuffer,
+                                 (unsigned int)desc->Listing.BaseVertex,
+                                 m_MeshDesc.SrcCount, m_MeshIndices,
                                  m_MeshIndexCount, 0);
 }
 
@@ -1986,7 +1986,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
             ambientDone = 0;
     }
 
-    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
+    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
         (static_cast<CliDynamicAsteroid*>(*it))->Draw(cam, &ambientDone,
                                                        this);
 }

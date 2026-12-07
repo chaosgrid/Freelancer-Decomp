@@ -44,8 +44,8 @@ namespace
     // The inlined priority default (FUN_06f57c80).
     void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase* ship)
     {
-        if (op->m_Priority == 0)
-            op->m_Priority = (uint32_t)ship->GetPriority();
+        if (op->Priority == 0)
+            op->Priority = (uint32_t)ship->GetPriority();
     }
 
     // The inlined mute before a goto / guide / follow (IsSpacePopShip = FUN_06f33e80,
@@ -147,8 +147,8 @@ namespace
 {
     struct ObjListKey
     {
-        char const* key;
-        int type;
+        char const* Key;
+        int Type;
     };
 
     // The is_value chain of FUN_06f25260, in retail order.
@@ -200,9 +200,9 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
         for (int index = 0; index < (int)(sizeof(g_ObjListKeys) / sizeof(g_ObjListKeys[0]));
              ++index)
         {
-            if (reader->IsValue(g_ObjListKeys[index].key))
+            if (reader->IsValue(g_ObjListKeys[index].Key))
             {
-                type = g_ObjListKeys[index].type;
+                type = g_ObjListKeys[index].Type;
                 break;
             }
         }
@@ -212,7 +212,7 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
         // The creation reference lives in a local handle (FUN_06f28e10); the list takes its
         // own reference.
         RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(type, &directive.pointer);
+        CreateObjListDirective(type, &directive.Pointer);
         directive->SetName(reader->GetLinePtr());
         directive->Parse(reader);
         list->push_back(directive);
@@ -236,8 +236,8 @@ bool CObjListAvoidance::Execute(CContentShipBase* ship)
 // FUN_06f25fe0.
 void CObjListAvoidance::Parse(INIReader* reader)
 {
-    m_Op.m_FlagID = 0;
-    m_Op.m_Value = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
+    m_Op.FlagID = 0;
+    m_Op.Value = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
 }
 
 // 06ea1450.
@@ -249,8 +249,8 @@ int CObjListAvoidance::GetType()
 // FUN_06f26020.
 void CObjListAvoidance::SetAvoidance(bool avoid)
 {
-    m_Op.m_FlagID = 0;
-    m_Op.m_Value = avoid ? 1 : 0;
+    m_Op.FlagID = 0;
+    m_Op.Value = avoid ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -260,14 +260,14 @@ void CObjListAvoidance::SetAvoidance(bool avoid)
 // FUN_06f27900 (SubmitDirective = FUN_06f57c60).
 bool CObjListDelay::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    DefaultPriority(&Op, ship);
+    return ship->SubmitDirective(&Op);
 }
 
 // FUN_06f27950.
 void CObjListDelay::Parse(INIReader* reader)
 {
-    m_Op.m_DelaySeconds = reader->GetValueFloat(0);
+    Op.DelaySeconds = reader->GetValueFloat(0);
 }
 
 // 06ee9e10.
@@ -279,7 +279,7 @@ int CObjListDelay::GetType()
 // FUN_06f27940.
 void CObjListDelay::SetDelay(float seconds)
 {
-    m_Op.m_DelaySeconds = seconds;
+    Op.DelaySeconds = seconds;
 }
 
 // FUN_06f27900 (the Delay body, ICF-folded).
@@ -307,10 +307,10 @@ namespace
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
                              FixedString<0x30> const* objectName)
     {
-        if (objectName->length != 0)
+        if (objectName->Length != 0)
         {
             unsigned int id = FindTargetID(ship, objectName);
-            op->m_TetherObjectID = id;
+            op->TetherObjectID = id;
             if ((id & ID_VALUE_MASK) == 0)
             {
                 ship->AdvanceDirective();
@@ -333,20 +333,20 @@ CObjListGotoShip::CObjListGotoShip()
 // FUN_06f26040. A name that does not resolve finishes the directive.
 bool CObjListGotoShip::Execute(CContentShipBase* ship)
 {
-    if (m_TargetName.length != 0)
+    if (m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.m_TargetID = (int32_t)id;
+        m_Op.TargetID = (int32_t)id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
             return true;
         }
     }
-    if (m_ObjectName.length != 0)
+    if (m_ObjectName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
-        m_Op.m_TetherObjectID = id;
+        m_Op.TetherObjectID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -362,20 +362,20 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
 void CObjListGotoShip::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
-    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
-    m_Op.m_GotoKind = GOTO_KIND_OBJECT;
+    ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
+    m_Op.GotoKind = GOTO_KIND_OBJECT;
     m_TargetName = reader->GetValueString(1);
-    m_Op.m_ArrivalRange = reader->GetValueFloat(2);
-    m_Op.m_FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
+    m_Op.ArrivalRange = reader->GetValueFloat(2);
+    m_Op.FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
     if (!reader->IsValueEmpty(4))
-        m_Op.m_MaxSpeed = (float)reader->GetValueInt(4);
+        m_Op.MaxSpeed = (float)reader->GetValueInt(4);
     if (reader->IsValueEmpty(5))
         return;
     m_ObjectName = reader->GetValueString(5);
-    m_Op.m_TetherNearRange = (float)reader->GetValueInt(6);
-    m_Op.m_TetherFarRange = (float)reader->GetValueInt(7);
+    m_Op.TetherNearRange = (float)reader->GetValueInt(6);
+    m_Op.TetherFarRange = (float)reader->GetValueInt(7);
     if (!reader->IsValueEmpty(8))
-        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+        m_Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
     if (!reader->IsValueEmpty(9))
         m_FailTextID = reader->GetValueInt(9);
 }
@@ -389,11 +389,11 @@ int CObjListGotoShip::GetType()
 // FUN_06f26150.
 void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float param3)
 {
-    m_Op.m_GotoKind = GOTO_KIND_OBJECT;
-    m_Op.m_TargetID = (int32_t)(*targetID);
-    m_Op.m_FlyThrough = 0;
-    m_Op.m_ArrivalRange = range;
-    m_Op.m_MaxSpeed = param3;
+    m_Op.GotoKind = GOTO_KIND_OBJECT;
+    m_Op.TargetID = (int32_t)(*targetID);
+    m_Op.FlyThrough = 0;
+    m_Op.ArrivalRange = range;
+    m_Op.MaxSpeed = param3;
 }
 
 // Inlined in factory case 4.
@@ -413,35 +413,35 @@ bool CObjListGotoSpline::Execute(CContentShipBase* ship)
 void CObjListGotoSpline::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
-    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
-    m_Op.m_GotoKind = GOTO_KIND_SPLINE;
+    ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
+    m_Op.GotoKind = GOTO_KIND_SPLINE;
 
-    // DirectiveGotoOp declares the spline points and m_TetherCruiseRatio as integers; the
+    // DirectiveGotoOp declares the spline points and tetherCruiseRatio as integers; the
     // float's bits are stored.
-    m_Op.m_SplineP0X = BitCast<uint32_t>((float)reader->GetValueFloat(1));
-    m_Op.m_SplineP0Y = BitCast<uint32_t>((float)reader->GetValueFloat(2));
-    m_Op.m_SplineP0Z = BitCast<uint32_t>((float)reader->GetValueFloat(3));
-    m_Op.m_SplineP1X = BitCast<uint32_t>((float)reader->GetValueFloat(4));
-    m_Op.m_SplineP1Y = BitCast<uint32_t>((float)reader->GetValueFloat(5));
-    m_Op.m_SplineP1Z = BitCast<uint32_t>((float)reader->GetValueFloat(6));
-    m_Op.m_SplineP2X = BitCast<uint32_t>((float)reader->GetValueFloat(7));
-    m_Op.m_SplineP2Y = BitCast<uint32_t>((float)reader->GetValueFloat(8));
-    m_Op.m_SplineP2Z = BitCast<uint32_t>((float)reader->GetValueFloat(9));
-    m_Op.m_SplineP3X = BitCast<uint32_t>((float)reader->GetValueFloat(10));
-    m_Op.m_SplineP3Y = BitCast<uint32_t>((float)reader->GetValueFloat(11));
-    m_Op.m_SplineP3Z = BitCast<uint32_t>((float)reader->GetValueFloat(12));
+    m_Op.SplineP0X = BitCast<uint32_t>((float)reader->GetValueFloat(1));
+    m_Op.SplineP0Y = BitCast<uint32_t>((float)reader->GetValueFloat(2));
+    m_Op.SplineP0Z = BitCast<uint32_t>((float)reader->GetValueFloat(3));
+    m_Op.SplineP1X = BitCast<uint32_t>((float)reader->GetValueFloat(4));
+    m_Op.SplineP1Y = BitCast<uint32_t>((float)reader->GetValueFloat(5));
+    m_Op.SplineP1Z = BitCast<uint32_t>((float)reader->GetValueFloat(6));
+    m_Op.SplineP2X = BitCast<uint32_t>((float)reader->GetValueFloat(7));
+    m_Op.SplineP2Y = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+    m_Op.SplineP2Z = BitCast<uint32_t>((float)reader->GetValueFloat(9));
+    m_Op.SplineP3X = BitCast<uint32_t>((float)reader->GetValueFloat(10));
+    m_Op.SplineP3Y = BitCast<uint32_t>((float)reader->GetValueFloat(11));
+    m_Op.SplineP3Z = BitCast<uint32_t>((float)reader->GetValueFloat(12));
 
-    m_Op.m_ArrivalRange = reader->GetValueFloat(13);
-    m_Op.m_FlyThrough = reader->GetValueBool(14) ? 1 : 0;
+    m_Op.ArrivalRange = reader->GetValueFloat(13);
+    m_Op.FlyThrough = reader->GetValueBool(14) ? 1 : 0;
     if (!reader->IsValueEmpty(15))
-        m_Op.m_MaxSpeed = (float)reader->GetValueInt(15);
+        m_Op.MaxSpeed = (float)reader->GetValueInt(15);
     if (reader->IsValueEmpty(16))
         return;
     m_ObjectName = reader->GetValueString(16);
-    m_Op.m_TetherNearRange = (float)reader->GetValueInt(17);
-    m_Op.m_TetherFarRange = (float)reader->GetValueInt(18);
+    m_Op.TetherNearRange = (float)reader->GetValueInt(17);
+    m_Op.TetherFarRange = (float)reader->GetValueInt(18);
     if (!reader->IsValueEmpty(19))
-        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(19));
+        m_Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(19));
     if (!reader->IsValueEmpty(20))
         m_FailTextID = reader->GetValueInt(20);
 }
@@ -455,36 +455,36 @@ int CObjListGotoSpline::GetType()
 // Inlined in factory case 5.
 CObjListGotoVec::CObjListGotoVec()
 {
-    m_ObjectName.Clear();
+    ObjectName.Clear();
 }
 
 bool CObjListGotoVec::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
+    return ExecuteGotoToObject(ship, &Op, &ObjectName);
 }
 
 // FUN_06f264d0. m_GotoKind = 1 (a point); the point and m_ArrivalRange are read as ints.
 void CObjListGotoVec::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
-    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
-    m_Op.m_GotoKind = GOTO_KIND_POINT;
-    m_Op.m_Destination = {(float)reader->GetValueInt(1),
+    FailTextID = 1;
+    ParseGotoKind(reader->GetValueString(0), &Op.GotoNoCruise, &Op.GotoCruise);
+    Op.GotoKind = GOTO_KIND_POINT;
+    Op.Destination = {(float)reader->GetValueInt(1),
                       (float)reader->GetValueInt(2),
                       (float)reader->GetValueInt(3)};
-    m_Op.m_ArrivalRange = (float)reader->GetValueInt(4);
-    m_Op.m_FlyThrough = reader->GetValueBool(5) ? 1 : 0;
+    Op.ArrivalRange = (float)reader->GetValueInt(4);
+    Op.FlyThrough = reader->GetValueBool(5) ? 1 : 0;
     if (!reader->IsValueEmpty(6))
-        m_Op.m_MaxSpeed = (float)reader->GetValueInt(6);
+        Op.MaxSpeed = (float)reader->GetValueInt(6);
     if (reader->IsValueEmpty(7))
         return;
-    m_ObjectName = reader->GetValueString(7);
-    m_Op.m_TetherNearRange = (float)reader->GetValueInt(8);
-    m_Op.m_TetherFarRange = (float)reader->GetValueInt(9);
+    ObjectName = reader->GetValueString(7);
+    Op.TetherNearRange = (float)reader->GetValueInt(8);
+    Op.TetherFarRange = (float)reader->GetValueInt(9);
     if (!reader->IsValueEmpty(10))
-        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(10));
+        Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(10));
     if (!reader->IsValueEmpty(11))
-        m_FailTextID = reader->GetValueInt(11);
+        FailTextID = reader->GetValueInt(11);
 }
 
 // 06ee99a0.
@@ -497,15 +497,15 @@ int CObjListGotoVec::GetType()
 void CObjListGotoVec::SetDestination(Vector const* destination, float range, float maxSpeed,
                                      unsigned int objectID, bool noCruise, bool cruise)
 {
-    m_Op.m_GotoKind = GOTO_KIND_POINT;
-    m_Op.m_Destination = *destination;
-    m_Op.m_ArrivalRange = range;
-    m_Op.m_MaxSpeed = maxSpeed;
-    m_Op.m_FlyThrough = 0;
-    m_Op.m_GotoCruise = cruise ? 1 : 0;
+    Op.GotoKind = GOTO_KIND_POINT;
+    Op.Destination = *destination;
+    Op.ArrivalRange = range;
+    Op.MaxSpeed = maxSpeed;
+    Op.FlyThrough = 0;
+    Op.GotoCruise = cruise ? 1 : 0;
     if ((objectID & ID_VALUE_MASK) != 0)
-        m_Op.m_TetherObjectID = objectID;
-    m_Op.m_GotoNoCruise = noCruise ? 1 : 0;
+        Op.TetherObjectID = objectID;
+    Op.GotoNoCruise = noCruise ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -523,10 +523,10 @@ CObjListTrail::CObjListTrail()
 bool CObjListTrail::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
-    if (m_TargetName.length != 0)
+    if (m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.m_TargetID = id;
+        m_Op.TargetID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -541,7 +541,7 @@ bool CObjListTrail::Execute(CContentShipBase* ship)
 void CObjListTrail::Parse(INIReader* reader)
 {
     m_TargetName = reader->GetValueString(0);
-    m_Op.m_TrailDistance = (float)reader->GetValueInt(1);
+    m_Op.TrailDistance = (float)reader->GetValueInt(1);
 }
 
 // 06f250c0.
@@ -553,8 +553,8 @@ int CObjListTrail::GetType()
 // FUN_06f275b0.
 void CObjListTrail::SetTarget(unsigned int const* targetID, float distance)
 {
-    m_Op.m_TargetID = *targetID;
-    m_Op.m_TrailDistance = distance;
+    m_Op.TargetID = *targetID;
+    m_Op.TrailDistance = distance;
 }
 
 // Inlined in factory case 7.
@@ -566,10 +566,10 @@ CObjListFollow::CObjListFollow()
 // LAB_06f27340. A name that does not resolve finishes the directive.
 bool CObjListFollow::Execute(CContentShipBase* ship)
 {
-    if (m_TargetName.length != 0)
+    if (m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.m_TargetID = id;
+        m_Op.TargetID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -586,17 +586,17 @@ void CObjListFollow::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
-    m_Op.m_FollowDistance = (float)reader->GetValueInt(1);
-    if (m_Op.m_FollowDistance == -1.0f)
-        m_Op.m_FollowDistance = 2500.0f;
+    m_Op.FollowDistance = (float)reader->GetValueInt(1);
+    if (m_Op.FollowDistance == -1.0f)
+        m_Op.FollowDistance = 2500.0f;
     if (!reader->IsValueEmpty(2))
     {
-        m_Op.m_FollowOffsetX = (float)reader->GetValueInt(2);
-        m_Op.m_FollowOffsetY = (float)reader->GetValueInt(3);
-        m_Op.m_FollowOffsetZ = (float)reader->GetValueInt(4);
+        m_Op.FollowOffsetX = (float)reader->GetValueInt(2);
+        m_Op.FollowOffsetY = (float)reader->GetValueInt(3);
+        m_Op.FollowOffsetZ = (float)reader->GetValueInt(4);
     }
     if (!reader->IsValueEmpty(5))
-        m_Op.m_EngageRange = (float)reader->GetValueInt(5);
+        m_Op.EngageRange = (float)reader->GetValueInt(5);
 }
 
 // 06f250d0.
@@ -620,17 +620,17 @@ CObjListGuide::CObjListGuide()
 bool CObjListGuide::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
-    if (m_TargetName.length != 0)
+    if (m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.m_GotoParams.m_TetherObjectID = id;
+        m_Op.GotoParams.TetherObjectID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
             return true;
         }
     }
-    m_Op.m_FollowParams.m_TargetID = m_Op.m_GotoParams.m_TetherObjectID;
+    m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
     DefaultPriority(&m_Op, ship);
     MuteNpcShip(ship);
     return ship->SubmitDirective(&m_Op);
@@ -641,31 +641,31 @@ void CObjListGuide::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
-    m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
-    m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
-    m_Op.m_FollowParams.m_FollowOffsetZ = (float)reader->GetValueInt(3);
-    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_POINT;
-    ParseGotoKind(reader->GetValueString(4), &m_Op.m_GotoParams.m_GotoNoCruise, &m_Op.m_GotoParams.m_GotoCruise);
-    m_Op.m_GotoParams.m_Destination = {(float)reader->GetValueInt(5),
+    m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
+    m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
+    m_Op.FollowParams.FollowOffsetZ = (float)reader->GetValueInt(3);
+    m_Op.GotoParams.GotoKind = GOTO_KIND_POINT;
+    ParseGotoKind(reader->GetValueString(4), &m_Op.GotoParams.GotoNoCruise, &m_Op.GotoParams.GotoCruise);
+    m_Op.GotoParams.Destination = {(float)reader->GetValueInt(5),
                                  (float)reader->GetValueInt(6),
                                  (float)reader->GetValueInt(7)};
-    m_Op.m_GotoParams.m_ArrivalRange = (float)reader->GetValueInt(8);
-    m_Op.m_GotoParams.m_FlyThrough = reader->GetValueBool(9) ? 1 : 0;
-    m_Op.m_GotoParams.m_MaxSpeed = (float)reader->GetValueInt(10);
-    m_Op.m_GotoParams.m_TetherNearRange = (float)reader->GetValueInt(11);
-    m_Op.m_GotoParams.m_TetherFarRange = (float)reader->GetValueInt(12);
+    m_Op.GotoParams.ArrivalRange = (float)reader->GetValueInt(8);
+    m_Op.GotoParams.FlyThrough = reader->GetValueBool(9) ? 1 : 0;
+    m_Op.GotoParams.MaxSpeed = (float)reader->GetValueInt(10);
+    m_Op.GotoParams.TetherNearRange = (float)reader->GetValueInt(11);
+    m_Op.GotoParams.TetherFarRange = (float)reader->GetValueInt(12);
     if (!reader->IsValueEmpty(13))
-        m_Op.m_StartFollowing = reader->GetValueBool(13) ? 1 : 0;
+        m_Op.StartFollowing = reader->GetValueBool(13) ? 1 : 0;
     if (!reader->IsValueEmpty(14))
-        m_Op.m_FieldAC = reader->GetValueInt(14);
+        m_Op.FieldAC = reader->GetValueInt(14);
     if (!reader->IsValueEmpty(15))
-        m_Op.m_SampleInterval = reader->GetValueFloat(15);
+        m_Op.SampleInterval = reader->GetValueFloat(15);
     if (!reader->IsValueEmpty(16))
-        m_Op.m_ProgressHighThreshold = reader->GetValueFloat(16);
+        m_Op.ProgressHighThreshold = reader->GetValueFloat(16);
     if (!reader->IsValueEmpty(17))
-        m_Op.m_ProgressLowThreshold = reader->GetValueFloat(17);
+        m_Op.ProgressLowThreshold = reader->GetValueFloat(17);
     if (!reader->IsValueEmpty(18))
-        m_Op.m_CourseAngleThreshold = reader->GetValueFloat(18);
+        m_Op.CourseAngleThreshold = reader->GetValueFloat(18);
     if (!reader->IsValueEmpty(19))
         m_FailTextID = reader->GetValueInt(19);
 }
@@ -681,20 +681,20 @@ void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followO
                              Vector const* destination, float range, bool noCruise,
                              bool cruise, bool startFollowing, bool flyThrough)
 {
-    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_POINT;
-    m_Op.m_GotoParams.m_Destination = *destination;
-    m_Op.m_GotoParams.m_FlyThrough = flyThrough ? 1 : 0;
-    m_Op.m_GotoParams.m_ArrivalRange = range;
-    m_Op.m_GotoParams.m_TetherObjectID = *targetID;
-    m_Op.m_GotoParams.m_GotoNoCruise = noCruise ? 1 : 0;
-    m_Op.m_GotoParams.m_GotoCruise = cruise ? 1 : 0;
-    m_Op.m_GotoParams.m_TetherNearRange = 200.0f;
-    m_Op.m_GotoParams.m_TetherFarRange = 500.0f;
-    m_Op.m_FollowParams.m_TargetID = *targetID;
-    m_Op.m_FollowParams.m_FollowOffsetX = followOffset->x;
-    m_Op.m_FollowParams.m_FollowOffsetY = followOffset->y;
-    m_Op.m_FollowParams.m_FollowOffsetZ = followOffset->z;
-    m_Op.m_StartFollowing = startFollowing ? 1 : 0;
+    m_Op.GotoParams.GotoKind = GOTO_KIND_POINT;
+    m_Op.GotoParams.Destination = *destination;
+    m_Op.GotoParams.FlyThrough = flyThrough ? 1 : 0;
+    m_Op.GotoParams.ArrivalRange = range;
+    m_Op.GotoParams.TetherObjectID = *targetID;
+    m_Op.GotoParams.GotoNoCruise = noCruise ? 1 : 0;
+    m_Op.GotoParams.GotoCruise = cruise ? 1 : 0;
+    m_Op.GotoParams.TetherNearRange = 200.0f;
+    m_Op.GotoParams.TetherFarRange = 500.0f;
+    m_Op.FollowParams.TargetID = *targetID;
+    m_Op.FollowParams.FollowOffsetX = followOffset->x;
+    m_Op.FollowParams.FollowOffsetY = followOffset->y;
+    m_Op.FollowParams.FollowOffsetZ = followOffset->z;
+    m_Op.StartFollowing = startFollowing ? 1 : 0;
 }
 
 // Inlined in factory case 9.
@@ -710,24 +710,24 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
     unsigned int targetID = FindTargetID(ship, &m_TargetName);
-    m_Op.m_GotoParams.m_TetherObjectID = targetID;
+    m_Op.GotoParams.TetherObjectID = targetID;
     if ((targetID & ID_VALUE_MASK) == 0)
     {
         ship->AdvanceDirective();
         return true;
     }
     unsigned int objectID = FindTargetID(ship, &m_ObjectName);
-    m_Op.m_GotoParams.m_TargetID = (int32_t)objectID;
+    m_Op.GotoParams.TargetID = (int32_t)objectID;
     if ((objectID & ID_VALUE_MASK) == 0)
     {
         ship->AdvanceDirective();
         return true;
     }
-    m_Op.m_FollowParams.m_TargetID = m_Op.m_GotoParams.m_TetherObjectID;
+    m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
     DefaultPriority(&m_Op, ship);
     Vector position;
     Matrix orientation;
-    pub::SpaceObj::GetLocation((unsigned int)m_Op.m_GotoParams.m_TargetID, position,
+    pub::SpaceObj::GetLocation((unsigned int)m_Op.GotoParams.TargetID, position,
                                orientation);
     MuteNpcShip(ship);
     return ship->SubmitDirective(&m_Op);
@@ -738,29 +738,29 @@ void CObjListGuideShip::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
-    m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
-    m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
-    m_Op.m_FollowParams.m_FollowOffsetZ = (float)reader->GetValueInt(3);
-    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_OBJECT;
-    ParseGotoKind(reader->GetValueString(4), &m_Op.m_GotoParams.m_GotoNoCruise, &m_Op.m_GotoParams.m_GotoCruise);
+    m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
+    m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
+    m_Op.FollowParams.FollowOffsetZ = (float)reader->GetValueInt(3);
+    m_Op.GotoParams.GotoKind = GOTO_KIND_OBJECT;
+    ParseGotoKind(reader->GetValueString(4), &m_Op.GotoParams.GotoNoCruise, &m_Op.GotoParams.GotoCruise);
     m_ObjectName = reader->GetValueString(5);
-    m_Op.m_GotoParams.m_ArrivalRange = (float)reader->GetValueInt(6);
-    m_Op.m_GotoParams.m_FlyThrough = reader->GetValueBool(7) ? 1 : 0;
-    m_Op.m_GotoParams.m_MaxSpeed = (float)reader->GetValueInt(8);
-    m_Op.m_GotoParams.m_TetherNearRange = (float)reader->GetValueInt(9);
-    m_Op.m_GotoParams.m_TetherFarRange = (float)reader->GetValueInt(10);
+    m_Op.GotoParams.ArrivalRange = (float)reader->GetValueInt(6);
+    m_Op.GotoParams.FlyThrough = reader->GetValueBool(7) ? 1 : 0;
+    m_Op.GotoParams.MaxSpeed = (float)reader->GetValueInt(8);
+    m_Op.GotoParams.TetherNearRange = (float)reader->GetValueInt(9);
+    m_Op.GotoParams.TetherFarRange = (float)reader->GetValueInt(10);
     if (!reader->IsValueEmpty(11))
-        m_Op.m_StartFollowing = reader->GetValueBool(11) ? 1 : 0;
+        m_Op.StartFollowing = reader->GetValueBool(11) ? 1 : 0;
     if (!reader->IsValueEmpty(12))
-        m_Op.m_FieldAC = reader->GetValueInt(12);
+        m_Op.FieldAC = reader->GetValueInt(12);
     if (!reader->IsValueEmpty(13))
-        m_Op.m_SampleInterval = reader->GetValueFloat(13);
+        m_Op.SampleInterval = reader->GetValueFloat(13);
     if (!reader->IsValueEmpty(14))
-        m_Op.m_ProgressHighThreshold = reader->GetValueFloat(14);
+        m_Op.ProgressHighThreshold = reader->GetValueFloat(14);
     if (!reader->IsValueEmpty(15))
-        m_Op.m_ProgressLowThreshold = reader->GetValueFloat(15);
+        m_Op.ProgressLowThreshold = reader->GetValueFloat(15);
     if (!reader->IsValueEmpty(16))
-        m_Op.m_CourseAngleThreshold = reader->GetValueFloat(16);
+        m_Op.CourseAngleThreshold = reader->GetValueFloat(16);
     if (!reader->IsValueEmpty(17))
         m_FailTextID = reader->GetValueInt(17);
 }
@@ -786,10 +786,10 @@ CObjListFace::CObjListFace()
 bool CObjListFace::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
-    if (m_Op.m_Mode == FACE_KIND_OBJECT && m_TargetName.length != 0)
+    if (m_Op.Mode == FACE_KIND_OBJECT && m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.m_TargetID = id;
+        m_Op.TargetID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -804,24 +804,24 @@ bool CObjListFace::Execute(CContentShipBase* ship)
 void CObjListFace::Parse(INIReader* reader)
 {
     if (_stricmp(reader->GetValueString(0), "OBJECT") == 0)
-        m_Op.m_Mode = FACE_KIND_OBJECT;
+        m_Op.Mode = FACE_KIND_OBJECT;
     else if (_stricmp(reader->GetValueString(0), "POINT") == 0)
-        m_Op.m_Mode = FACE_KIND_POINT;
+        m_Op.Mode = FACE_KIND_POINT;
 
-    if (m_Op.m_Mode == FACE_KIND_OBJECT)
+    if (m_Op.Mode == FACE_KIND_OBJECT)
     {
         m_TargetName = reader->GetValueString(1);
         if (!reader->IsValueEmpty(2))
-            m_Op.m_KillEngine = reader->GetValueBool(2) ? 1 : 0;
+            m_Op.KillEngine = reader->GetValueBool(2) ? 1 : 0;
         return;
     }
-    if (m_Op.m_Mode != FACE_KIND_POINT)
+    if (m_Op.Mode != FACE_KIND_POINT)
         return;
-    m_Op.m_FacePoint.x = reader->GetValueFloat(1);
-    m_Op.m_FacePoint.y = reader->GetValueFloat(2);
-    m_Op.m_FacePoint.z = reader->GetValueFloat(3);
+    m_Op.FacePoint.x = reader->GetValueFloat(1);
+    m_Op.FacePoint.y = reader->GetValueFloat(2);
+    m_Op.FacePoint.z = reader->GetValueFloat(3);
     if (!reader->IsValueEmpty(4))
-        m_Op.m_KillEngine = reader->GetValueBool(4) ? 1 : 0;
+        m_Op.KillEngine = reader->GetValueBool(4) ? 1 : 0;
 }
 
 // 06f25070.
@@ -911,21 +911,21 @@ int CObjListSetPriority::GetType()
 // Helpers local to this file.
 namespace
 {
-    // LAB_06f27cb0 / LAB_06f27fa0 (identical bodies). Mode 1 computes m_BoxMax - m_BoxMin
+    // LAB_06f27cb0 / LAB_06f27fa0 (identical bodies). Mode 1 computes boxMax - boxMin
     // (FUN_06eeaee0) into a local nothing reads. A name that does not resolve finishes the
     // directive.
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
                      FixedString<0x30> const* objectName)
     {
-        if (op->m_Mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
+        if (op->Mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
         {
-            Vector const unused = SubtractVectors(op->m_BoxMax, op->m_BoxMin);
+            Vector const unused = SubtractVectors(op->BoxMax, op->BoxMin);
             (void)unused;
         }
-        if (objectName->length != 0)
+        if (objectName->Length != 0)
         {
             unsigned int id = FindTargetID(ship, objectName);
-            op->m_TargetID = id;
+            op->TargetID = id;
             if ((id & ID_VALUE_MASK) == 0)
             {
                 ship->AdvanceDirective();
@@ -939,43 +939,43 @@ namespace
         return true;
     }
 
-    // LAB_06f27df0 / LAB_06f280a0 after their first store (m_InvertMode = 0 / 1): a box (Mode
+    // LAB_06f27df0 / LAB_06f280a0 after their first store (invertMode = 0 / 1): a box (Mode
     // 1, op +0x24..+0x38), then a sphere (Mode 0) or a named object (Mode 2). The value after
-    // them, when present and false, sets m_InvertMode = 2.
+    // them, when present and false, sets invertMode = 2.
     void ParseZone(INIReader* reader, pub::AI::CSetZoneBehaviorParams* op,
                    FixedString<0x30>* objectName)
     {
         unsigned int index = 0;
         if (!reader->IsValueEmpty(5))
         {
-            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_BOX;
-            op->m_BoxMin.x = reader->GetValueFloat(0);
-            op->m_BoxMin.y = reader->GetValueFloat(1);
-            op->m_BoxMin.z = reader->GetValueFloat(2);
-            op->m_BoxMax.x = reader->GetValueFloat(3);
-            op->m_BoxMax.y = reader->GetValueFloat(4);
-            op->m_BoxMax.z = reader->GetValueFloat(5);
+            op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_BOX;
+            op->BoxMin.x = reader->GetValueFloat(0);
+            op->BoxMin.y = reader->GetValueFloat(1);
+            op->BoxMin.z = reader->GetValueFloat(2);
+            op->BoxMax.x = reader->GetValueFloat(3);
+            op->BoxMax.y = reader->GetValueFloat(4);
+            op->BoxMax.z = reader->GetValueFloat(5);
             index = 6;
         }
         // Retail quirk (06f27e7e): the box is followed by the is_value_empty(3) test, not
         // an else branch, so slot 3 decides the mode even after a box.
         if (!reader->IsValueEmpty(3))
         {
-            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
-            op->m_TargetPoint = {(float)reader->GetValueInt(index), (float)reader->GetValueInt(index + 1),
+            op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
+            op->TargetPoint = {(float)reader->GetValueInt(index), (float)reader->GetValueInt(index + 1),
                                (float)reader->GetValueInt(index + 2)};
-            op->m_Radius = (float)reader->GetValueInt(index + 3);
+            op->Radius = (float)reader->GetValueInt(index + 3);
             index += 4;
         }
         else
         {
-            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT;
+            op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT;
             *objectName = reader->GetValueString(index);
-            op->m_Radius = (float)reader->GetValueInt(index + 1);
+            op->Radius = (float)reader->GetValueInt(index + 1);
             index += 2;
         }
         if (!reader->IsValueEmpty(index) && !reader->GetValueBool(index))
-            op->m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
+            op->ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
     }
 } // namespace
 
@@ -992,7 +992,7 @@ bool CObjListStayInRange::Execute(CContentShipBase* ship)
 
 void CObjListStayInRange::Parse(INIReader* reader)
 {
-    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
+    m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
     ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
@@ -1005,10 +1005,10 @@ int CObjListStayInRange::GetType()
 // FUN_06f27db0.
 void CObjListStayInRange::SetSphere(Vector const* center, float radius)
 {
-    m_Op.m_TargetPoint = *center;
-    m_Op.m_Radius = radius;
-    m_Op.m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
-    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
+    m_Op.TargetPoint = *center;
+    m_Op.Radius = radius;
+    m_Op.Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
+    m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
 }
 
 // Inlined in factory case 0xe.
@@ -1024,7 +1024,7 @@ bool CObjListStayOutOfRange::Execute(CContentShipBase* ship)
 
 void CObjListStayOutOfRange::Parse(INIReader* reader)
 {
-    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_INVERTED;
+    m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_INVERTED;
     ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
@@ -1051,7 +1051,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
         for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin();
              it != m_MemberNames.end(); ++it)
         {
-            CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
+            CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
             if (object == nullptr || ship == nullptr)
                 continue;
             if (object->GetSpaceObjID() == ship->GetSpaceObjID())
@@ -1111,7 +1111,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     CSystemInfo* system = ship->GetSystem();
     unusedShips.push_back(ship);
 
-    int slotCount = (int)m_Formation->m_Slots.size();
+    int slotCount = (int)m_Formation->Slots.size();
     int leaderSlot = -1;
     if (m_Formation->IsPlayerSlot(slotCount - 1))
         leaderSlot = slotCount - 1;
@@ -1120,7 +1120,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin(); it != m_MemberNames.end();
          ++it)
     {
-        CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
+        CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
         if (object == nullptr || ship == nullptr)
             continue;
         if (object->GetSpaceObjID() == ship->GetSpaceObjID())
@@ -1130,14 +1130,14 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
             RemoveFromFormation(member);
 
         pub::AI::CDirectiveFollowOp followOp;
-        followOp.m_TargetID = ship->GetSpaceObjID();
-        followOp.m_FollowDistance = 1000.0f;
+        followOp.TargetID = ship->GetSpaceObjID();
+        followOp.FollowDistance = 1000.0f;
         Vector leaderPosition = m_Formation->GetSlotPosition((unsigned int)leaderSlot);
         Vector memberPosition = m_Formation->GetSlotPosition(memberSlot);
         ++memberSlot;
-        followOp.m_FollowOffsetX = memberPosition.x - leaderPosition.x;
-        followOp.m_FollowOffsetY = memberPosition.y - leaderPosition.y;
-        followOp.m_FollowOffsetZ = memberPosition.z - leaderPosition.z;
+        followOp.FollowOffsetX = memberPosition.x - leaderPosition.x;
+        followOp.FollowOffsetY = memberPosition.y - leaderPosition.y;
+        followOp.FollowOffsetZ = memberPosition.z - leaderPosition.z;
 
         member->CancelDirectives();
         DefaultPriority(&followOp, member);
@@ -1152,9 +1152,9 @@ void CObjListFollowPlayer::Parse(INIReader* reader)
 {
     unsigned int formationID = CreateID(reader->GetValueString(0));
     m_Formation = FindFormation(&formationID);
-    if (m_Formation == nullptr || m_Formation->m_Slots.empty())
+    if (m_Formation == nullptr || m_Formation->Slots.empty())
         return;
-    int last = (int)m_Formation->m_Slots.size() + 1;
+    int last = (int)m_Formation->Slots.size() + 1;
     for (int index = 1; index <= last; ++index)
     {
         if (reader->IsValueEmpty((unsigned int)index))
@@ -1215,10 +1215,10 @@ CObjListDock::CObjListDock()
 // FUN_06f27660. A name that does not resolve finishes the directive.
 bool CObjListDock::Execute(CContentShipBase* ship)
 {
-    if (m_ObjectName.length != 0)
+    if (m_ObjectName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
-        m_Op.m_TetherObjectID = (int32_t)id;
+        m_Op.TetherObjectID = (int32_t)id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -1232,21 +1232,21 @@ bool CObjListDock::Execute(CContentShipBase* ship)
 // LAB_06f27710.
 void CObjListDock::Parse(INIReader* reader)
 {
-    m_Op.m_DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    m_Op.DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        m_Op.m_NextRingID = 0;
+        m_Op.NextRingID = 0;
         return;
     }
     if (_stricmp(reader->GetValueString(1), "NONE") == 0)
-        m_Op.m_NextRingID = 0;
+        m_Op.NextRingID = 0;
     else
-        m_Op.m_NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+        m_Op.NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
     if (reader->IsValueEmpty(2))
         return;
     m_ObjectName = reader->GetValueString(2);
-    m_Op.m_TetherNearRange = (float)reader->GetValueInt(3);
-    m_Op.m_TetherFarRange = (float)reader->GetValueInt(4);
+    m_Op.TetherNearRange = (float)reader->GetValueInt(3);
+    m_Op.TetherFarRange = (float)reader->GetValueInt(4);
 }
 
 // 06f250a0.
@@ -1258,8 +1258,8 @@ int CObjListDock::GetType()
 // FUN_06f276f0.
 void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
 {
-    m_Op.m_DockObjectID = *dockObjectID;
-    m_Op.m_NextRingID = (int32_t)(*nextRingID);
+    m_Op.DockObjectID = *dockObjectID;
+    m_Op.NextRingID = (int32_t)(*nextRingID);
 }
 
 // LAB_06f27830. Retail calls vtbl +4 and drops the result.
@@ -1273,13 +1273,13 @@ bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 // LAB_06f278a0.
 void CObjListInstantTradelane::Parse(INIReader* reader)
 {
-    m_Op.m_TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
+    m_Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        m_Op.m_ExitRingID = 0;
+        m_Op.ExitRingID = 0;
         return;
     }
-    m_Op.m_ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+    m_Op.ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
 }
 
 // 06f250a0 (Dock's body, so InstantTradelane reports 0x13).
@@ -1292,10 +1292,10 @@ int CObjListInstantTradelane::GetType()
 void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float offset,
                                        unsigned int const* nextRingID)
 {
-    m_Op.m_TradeLaneID = *tradeLaneID;
-    m_Op.m_ExitRingID = (int32_t)(*nextRingID);
+    m_Op.TradeLaneID = *tradeLaneID;
+    m_Op.ExitRingID = (int32_t)(*nextRingID);
     // The op declares +0x14 as an integer; the offset's float bits are stored.
-    m_Op.m_LaneSpeed = BitCast<int32_t>(offset);
+    m_Op.LaneSpeed = BitCast<int32_t>(offset);
 }
 
 // LAB_06f27970. Retail calls vtbl +4 and drops the result. Without a launch object (or dock
@@ -1303,13 +1303,13 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
 bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
-    if (m_Op.m_DockPortIndex == -1 || m_Op.m_LaunchObjectID == 0)
+    if (m_Op.DockPortIndex == -1 || m_Op.LaunchObjectID == 0)
     {
         unsigned int shipID = ship->GetSpaceObjID();
-        unsigned int terminalType = (unsigned int)m_Op.m_TerminalType;
-        if (!GetShipDockingTarget(&shipID, &m_Op.m_LaunchObjectID, &m_Op.m_DockPortIndex, &terminalType))
+        unsigned int terminalType = (unsigned int)m_Op.TerminalType;
+        if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &terminalType))
             return false;
-        m_Op.m_TerminalType = (int32_t)terminalType;
+        m_Op.TerminalType = (int32_t)terminalType;
     }
     DefaultPriority(&m_Op, ship);
     SetDockEquipment(ship->GetSpaceObjID(), false, false, nullptr);
@@ -1319,25 +1319,25 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
 // LAB_06f27a40. An unknown terminal type leaves TerminalType.
 void CObjListLaunch::Parse(INIReader* reader)
 {
-    m_Op.m_LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
-    m_Op.m_DockPortIndex = reader->GetValueInt(1);
+    m_Op.LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    m_Op.DockPortIndex = reader->GetValueInt(1);
     char const* kind = reader->GetValueString(2);
     if (_stricmp(kind, "NONE") == 0)
-        m_Op.m_TerminalType = TERM_NONE;
+        m_Op.TerminalType = TERM_NONE;
     else if (_stricmp(kind, "BERTH") == 0)
-        m_Op.m_TerminalType = TERM_BERTH;
+        m_Op.TerminalType = TERM_BERTH;
     else if (_stricmp(kind, "PAD") == 0)
-        m_Op.m_TerminalType = TERM_PAD;
+        m_Op.TerminalType = TERM_PAD;
     else if (_stricmp(kind, "MOOR_SMALL") == 0)
-        m_Op.m_TerminalType = TERM_MOOR_SMALL;
+        m_Op.TerminalType = TERM_MOOR_SMALL;
     else if (_stricmp(kind, "MOOR_MEDIUM") == 0)
-        m_Op.m_TerminalType = TERM_MOOR_MEDIUM;
+        m_Op.TerminalType = TERM_MOOR_MEDIUM;
     else if (_stricmp(kind, "MOOR_LARGE") == 0)
-        m_Op.m_TerminalType = TERM_MOOR_LARGE;
+        m_Op.TerminalType = TERM_MOOR_LARGE;
     else if (_stricmp(kind, "RING") == 0)
-        m_Op.m_TerminalType = TERM_RING;
+        m_Op.TerminalType = TERM_RING;
     else if (_stricmp(kind, "JUMP_GATE") == 0)
-        m_Op.m_TerminalType = TERM_JUMP;
+        m_Op.TerminalType = TERM_JUMP;
 }
 
 // 06f25090.
@@ -1349,9 +1349,9 @@ int CObjListLaunch::GetType()
 // FUN_06f27a10.
 void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType)
 {
-    m_Op.m_LaunchObjectID = *launchObjectID;
-    m_Op.m_DockPortIndex = dockIndex;
-    m_Op.m_TerminalType = terminalType;
+    m_Op.LaunchObjectID = *launchObjectID;
+    m_Op.DockPortIndex = dockIndex;
+    m_Op.TerminalType = terminalType;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1394,7 +1394,7 @@ void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 {
     strncpy(m_BehaviorName, reader->GetValueString(0), sizeof(m_BehaviorName) - 1);
     m_BehaviorName[sizeof(m_BehaviorName) - 1] = '\0';
-    m_Op.m_BehaviorName = m_BehaviorName;
+    m_Op.BehaviorName = m_BehaviorName;
 }
 
 // 06f251a0.
@@ -1418,6 +1418,6 @@ int CObjListTractorBeam::GetType()
 // FUN_06f28df0.
 void CObjListTractorBeam::SetTarget(unsigned int targetID, bool field10)
 {
-    m_Op.m_TargetID = targetID;
-    m_Op.m_Field10 = field10 ? 1 : 0;
+    m_Op.TargetID = targetID;
+    m_Op.Field10 = field10 ? 1 : 0;
 }

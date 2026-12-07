@@ -57,9 +57,9 @@ ServerControl::ServerControl()
 	memset(m_INIPath, 0, sizeof(m_INIPath));
 	memset(Field_0x104, 0, sizeof(Field_0x104));
 	memset(&m_StartupInfo, 0, sizeof(m_StartupInfo));
-	m_StartupInfo.allowPvp = 0;
-	m_StartupInfo.port = 0x36d9;
-	m_StartupInfo.allowNewPlayers = 1;
+	m_StartupInfo.AllowPvp = 0;
+	m_StartupInfo.Port = 0x36d9;
+	m_StartupInfo.AllowNewPlayers = 1;
 	memset(m_INIDir, 0, sizeof(m_INIDir));
 	memset(m_INIDrive, 0, sizeof(m_INIDrive));
 
@@ -122,7 +122,7 @@ bool ServerControl::SetINIPath(const char* path)
 		strcat(localName, m_INIFileName);
 		_makepath(m_LocalServerINIPath, m_INIDrive, m_INIDir, localName, nullptr);
 	}
-	strcpy(m_StartupInfo.iniPath, m_INIPath);
+	strcpy(m_StartupInfo.INIPath, m_INIPath);
 	return true;
 }
 
@@ -150,7 +150,7 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 	{
 		return false;
 	}
-	m_StartupInfo.maxPlayers = maxPlayers;
+	m_StartupInfo.MaxPlayers = maxPlayers;
 	return true;
 }
 
@@ -315,7 +315,7 @@ bool ServerControl::SetServerDescription(const wchar_t* text)
 // .text:00402330
 bool ServerControl::SetServerPort(unsigned int port)
 {
-	m_StartupInfo.port = port;
+	m_StartupInfo.Port = port;
 	return true;
 }
 
@@ -329,25 +329,25 @@ void ServerControl::SetBandwidthLogPath(const char* path)
 // .text:00402370
 void ServerControl::SetAllowNewPlayers(unsigned char value)
 {
-	m_StartupInfo.allowNewPlayers = value;
+	m_StartupInfo.AllowNewPlayers = value;
 }
 
 // .text:00402380 — returns the raw byte.
 unsigned char ServerControl::GetAllowNewPlayers() const
 {
-	return m_StartupInfo.allowNewPlayers;
+	return m_StartupInfo.AllowNewPlayers;
 }
 
 // .text:00402390
 void ServerControl::SetAllowPvp(unsigned char value)
 {
-	m_StartupInfo.allowPvp = value;
+	m_StartupInfo.AllowPvp = value;
 }
 
 // .text:004023a0
 unsigned char ServerControl::GetAllowPvp() const
 {
-	return m_StartupInfo.allowPvp;
+	return m_StartupInfo.AllowPvp;
 }
 
 // .text:004023b0

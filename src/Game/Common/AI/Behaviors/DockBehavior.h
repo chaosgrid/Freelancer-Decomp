@@ -187,7 +187,7 @@ public:
     //     unless StateFlags bit 0, the resets.
     //   * Shared tail LAB_062c3a9e: clear m_RequestPending/m_InTradeLane, m_GotoDirective vtbl+0x10,
     //     Face.Commit(), Move.Commit(), SetAvoidanceAllowed(1,3),
-    //     m_GunGroups.SetShieldActive(1) (FUN_062e9a60), FUN_062d20f0, m_DockState = 0.
+    //     gunGroups.SetShieldActive(1) (FUN_062e9a60), FUN_062d20f0, m_DockState = 0.
     //     GotoWatcherPtr is not cleared here.
     void Disengage();
 
@@ -277,8 +277,8 @@ private:
     // Retail size 0x18.
     struct GotoDirectiveHandle
     {
-        CAfterburnerIdea idea;               // +0x00 (absolute +0x2dc)
-        CBehavior* navPilotPtr;              // +0x14 (absolute +0x2f0), the manager's Goto behavior
+        CAfterburnerIdea Idea;               // +0x00 (absolute +0x2dc)
+        CBehavior* NavPilotPtr;              // +0x14 (absolute +0x2f0), the manager's Goto behavior
     };
     GotoDirectiveHandle m_GotoDirective; // +0x2dc
 

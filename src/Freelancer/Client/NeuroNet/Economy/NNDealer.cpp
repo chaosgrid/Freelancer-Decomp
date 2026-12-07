@@ -617,7 +617,7 @@ void CNNDealer::Update()
         RefreshItemList(&m_Ship.GetLoadout(), 0, 0); // FUN_0047d2f0
         EquipDesc* const item = GetSelectedItem();
         if (item != nullptr)
-            ShowInfoCard(item->m_ArchID, 0); // FUN_0047ba90
+            ShowInfoCard(item->ArchID, 0); // FUN_0047ba90
         m_Field4e2 = 0;
     }
 
@@ -698,7 +698,7 @@ void CNNDealer::Update()
         m_Quantity = 1;
         EquipDesc* const partnerItem = m_Inventory->GetSelectedItem();
         if (partnerItem != nullptr)
-            m_Quantity = partnerItem->m_Count;
+            m_Quantity = partnerItem->Count;
         m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_Quantity, 0);
         swprintf(m_ToolTipText, 0xff, L"%d", m_Quantity); // PTR_DAT_005d0ec4
         m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
@@ -791,12 +791,12 @@ void CNNDealer::Update()
                 EquipDesc* const item = GetSelectedItem();
                 if (item != nullptr && m_Inventory != nullptr)
                 {
-                    if (item->m_ArchID != 0)
+                    if (item->ArchID != 0)
                     {
-                        Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->m_ArchID);
+                        Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->ArchID);
                         if (equipment != nullptr)
                         {
-                            float const volume = equipment->m_Volume; // +0x5c
+                            float const volume = equipment->Volume; // +0x5c
                             if (volume > 0.0f)
                             {
                                 float capacity = 0.0f;
@@ -813,7 +813,7 @@ void CNNDealer::Update()
                         }
                     }
 
-                    unsigned const archID = item->m_ArchID;
+                    unsigned const archID = item->ArchID;
                     if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
                     {
                         Archetype::CShipArchetype const* const shipArch =
@@ -823,9 +823,9 @@ void CNNDealer::Update()
                             bool const nanobots = archID == g_NanobotArchID;
                             EquipDesc const* const carried =
                                 m_Inventory->GetShip().GetLoadout().FindMatchingCargo(archID, 0, 1.0f);
-                            int const carriedCount = carried != nullptr ? carried->m_Count : 0;
-                            int const limit = nanobots ? shipArch->m_NanobotLimit       // +0x140
-                                                        : shipArch->m_ShieldBatteryLimit; // +0x144
+                            int const carriedCount = carried != nullptr ? carried->Count : 0;
+                            int const limit = nanobots ? shipArch->NanobotLimit       // +0x140
+                                                        : shipArch->ShieldBatteryLimit; // +0x144
                             int const room = limit - carriedCount;
                             if (maxCount > room && limit >= 0)
                                 maxCount = room;
@@ -897,7 +897,7 @@ void CNNDealer::Update()
             if ((m_TradeMode == TRADE_MODE_COMMODITY || m_TradeMode == TRADE_MODE_EQUIPMENT) && m_Inventory != nullptr)
             {
                 EquipDesc* const partnerItem = m_Inventory->GetSelectedItem();
-                if (partnerItem != nullptr && partnerItem->m_Mission) // +0x18
+                if (partnerItem != nullptr && partnerItem->Mission) // +0x18
                     ShowErrorText(IDS_ERR_MISSION_CARGO_NOT_SELLABLE, 0);
             }
             Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
@@ -998,15 +998,15 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // An item dropped on hardpoint A. The name goes into the argument's slot.
         CacheString hardpoint;
-        hardpoint.m_Value = StringAlloc(reinterpret_cast<char const*>(a), false);
+        hardpoint.Value = StringAlloc(reinterpret_cast<char const*>(a), false);
         if (m_Inventory != nullptr && m_Inventory->GetSelectedItem() != nullptr)
         {
             // The partner's selected item, mounted on this window's ship.
             EquipDesc* const item = m_Inventory->GetSelectedItem();
             if (item == nullptr)
                 return 0;
-            m_Ship.GetShipView()->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
-            int const filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460
+            m_Ship.GetShipView()->CollectHPTypes(hardpoint.Value); // FUN_00586560
+            int const filter = NNItemFilterMode(item->ArchID); // FUN_0047e460
             int group = 0;
             if (filter == NN_FILTER_WEAPONS)
                 group = 0;
@@ -1029,8 +1029,8 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         EquipDesc* const item = GetSelectedItem();
         if (item == nullptr)
             return 0;
-        m_Ship.GetShipView()->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
-        int const filter = NNItemFilterMode(item->m_ArchID);
+        m_Ship.GetShipView()->CollectHPTypes(hardpoint.Value); // FUN_00586560
+        int const filter = NNItemFilterMode(item->ArchID);
         int group = 0;
         if (filter == NN_FILTER_WEAPONS)
             group = 0;
@@ -1040,7 +1040,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         if (!m_Ship.GetShipView()->HasHPTypeGroup(group)) // FUN_00586800
             return 0;
-        m_Ship.SetItemHardpoint(item, hardpoint.m_Value); // FUN_004c6910
+        m_Ship.SetItemHardpoint(item, hardpoint.Value); // FUN_004c6910
         ClearSelection();
         if (m_Inventory == nullptr)
             return 0;
@@ -1263,7 +1263,7 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
     // argument's slot ([ESP+0x10]).
     bool const flag = m_TradeMode == TRADE_MODE_SHIP || m_TradeMode == TRADE_MODE_EQUIPMENT;
     EquipDesc* const item = GetSelectedItem(); // FUN_0047e790
-    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->m_ArchID) : NN_FILTER_NONE); // FUN_004c6a50
+    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE); // FUN_004c6a50
 
     // A commodity dealer puts its partner on the cargo filter.
     if (m_Inventory != nullptr && m_TradeMode == TRADE_MODE_COMMODITY && m_Inventory->GetMode() != NN_FILTER_COMMODITY)
@@ -1329,7 +1329,7 @@ void CNNDealer::BuyShip()
     std::list<CollisionGroupDesc> const& playerGroups = GetPlayerCollisionGroupListRetail(); // FUN_004c3f00
     groups.insert(groups.begin(), playerGroups.begin(), playerGroups.end());
     for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
-        it->health = 1.0f; // +0xc of the node
+        it->Health = 1.0f; // +0xc of the node
     ReqPlayerCollisionGroupsRetail(&groups); // FUN_004c3f10
 
     m_Ship.Clear();             // FUN_004c6250
@@ -1383,14 +1383,14 @@ void CNNDealer::RefreshMarketList()
     for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
     {
         ClientMarketGood const* const entry = *it;
-        if (entry->stock <= 0)
+        if (entry->Stock <= 0)
             continue;
-        int const stock = entry->stock;
+        int const stock = entry->Stock;
 
         // The filter -- the archetype's own in mode 3, otherwise 4, or 5
         // while docked at a base whose market prices the good at exactly 0.0 (FCOMP 0, TEST
         // AH,0x44 + JP: only "equal" falls through to the 5).
-        unsigned const archID = Good2Arch(entry->info.goodID);
+        unsigned const archID = Good2Arch(entry->Info.GoodID);
         int filter = NN_FILTER_COMMODITY;
         if (m_TradeMode == TRADE_MODE_EQUIPMENT)
             filter = NNItemFilterMode(archID); // FUN_0047e460
@@ -1409,8 +1409,8 @@ void CNNDealer::RefreshMarketList()
 
         // FillItemRow(&Counter, arch, filter, stock, package price, 0, 0,
         // 0, 0, the CanBuyGood byte, 0, 0, 0).
-        int const price = GetMarketPackagePrice(entry->info.goodID); // FUN_0047f040
-        unsigned char const canBuy = (unsigned char)(entry->canBuyFlags & 0xff);
+        int const price = GetMarketPackagePrice(entry->Info.GoodID); // FUN_0047f040
+        unsigned char const canBuy = (unsigned char)(entry->CanBuyFlags & 0xff);
         bool const rowSelected =
             FillItemRow(&counter, archID, filter, stock, price, 0, 0, 0, 0, canBuy, 0, 0, 0);
 
@@ -1421,7 +1421,7 @@ void CNNDealer::RefreshMarketList()
 
     // That entry's archetype on the info card.
     if (selected != nullptr)
-        ShowInfoCard(Good2Arch(selected->info.goodID), 0); // FUN_0047ba90
+        ShowInfoCard(Good2Arch(selected->Info.GoodID), 0); // FUN_0047ba90
 
     m_Field4e2 = 0;
     UpdateRowVisibility(counter); // FUN_0047f3e0
@@ -1517,20 +1517,20 @@ namespace
     void NNDealerSetCanBuyByte(ClientMarketGood const* entry, bool canBuy)
     {
         ClientMarketGood* const writable = const_cast<ClientMarketGood*>(entry);
-        writable->canBuyFlags = (writable->canBuyFlags & ~0xffu) | (canBuy ? 1u : 0u);
+        writable->CanBuyFlags = (writable->CanBuyFlags & ~0xffu) | (canBuy ? 1u : 0u);
     }
 
     unsigned char NNDealerCanBuyByte(ClientMarketGood const* entry)
     {
-        return (unsigned char)(entry->canBuyFlags & 0xff);
+        return (unsigned char)(entry->CanBuyFlags & 0xff);
     }
 } // namespace
 
 // FUN_00482f10's 8-byte record: the entry and its index into the name buffer.
 struct NNDealerNameSortRecord
 {
-    ClientMarketGood const* entry; // +0
-    int nameIndex;                  // +4
+    ClientMarketGood const* Entry; // +0
+    int NameIndex;                  // +4
 };
 
 void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
@@ -1548,16 +1548,16 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
          ++it, ++index)
     {
         ClientMarketGood const* const entry = *it;
-        records[index].entry = entry;
-        records[index].nameIndex = index;
-        NNDealerSetCanBuyByte(entry, CanBuyGood(entry->info.goodID));
+        records[index].Entry = entry;
+        records[index].NameIndex = index;
+        NNDealerSetCanBuyByte(entry, CanBuyGood(entry->Info.GoodID));
         Archetype::CEquipmentArchetype const* const equip =
-            Archetype::GetEquipment(Good2Arch(entry->info.goodID));
+            Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         wchar_t* const name = &names[(size_t)index * 0x40];
         if (equip == nullptr)
             name[0] = L'\0';
         else
-            GetIDsStringWWithRawFallback((unsigned)equip->m_IDsName, name, 0x40);
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, 0x40);
     }
 
     // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and
@@ -1570,14 +1570,14 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
         {
             NNDealerNameSortRecord& a = records[pair];
             NNDealerNameSortRecord& b = records[pair + 1];
-            unsigned char const canBuyA = NNDealerCanBuyByte(a.entry);
-            unsigned char const canBuyB = NNDealerCanBuyByte(b.entry);
+            unsigned char const canBuyA = NNDealerCanBuyByte(a.Entry);
+            unsigned char const canBuyB = NNDealerCanBuyByte(b.Entry);
             bool swap = false;
             if (canBuyA == 0 && canBuyB != 0)
                 swap = true;
             else if (canBuyA == canBuyB &&
-                     _wcsicmp(&names[(size_t)a.nameIndex * 0x40],
-                              &names[(size_t)b.nameIndex * 0x40]) > 0)
+                     _wcsicmp(&names[(size_t)a.NameIndex * 0x40],
+                              &names[(size_t)b.NameIndex * 0x40]) > 0)
                 swap = true;
             if (!swap)
                 continue;
@@ -1593,16 +1593,16 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
     // in order; the two buffers freed.
     goods->clear();
     for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].entry);
+        goods->push_back(records[out].Entry);
 }
 
 // FUN_00483230's 0x10-byte record.
 struct NNDealerEquipSortRecord
 {
-    ClientMarketGood const* entry; // +0x0
-    int classValue;                      // +0x4 Equipment vt+0x10 (get_class_type), 0 without one
-    int special;                   // +0x8 the byte flag, zero-extended
-    float price;                    // +0xc
+    ClientMarketGood const* Entry; // +0x0
+    int ClassValue;                      // +0x4 Equipment vt+0x10 (get_class_type), 0 without one
+    int Special;                   // +0x8 the byte flag, zero-extended
+    float Price;                    // +0xc
 };
 
 void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods)
@@ -1621,14 +1621,14 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
         int classValue = 0;
 
         // The price as an unsigned 32-bit value, rounded to float.
-        int const packagePrice = GetMarketPackagePrice(entry->info.goodID); // FUN_0047f040
+        int const packagePrice = GetMarketPackagePrice(entry->Info.GoodID); // FUN_0047f040
         float const price = (float)(unsigned)packagePrice;
 
-        NNDealerSetCanBuyByte(entry, CanBuyGood(entry->info.goodID));
+        NNDealerSetCanBuyByte(entry, CanBuyGood(entry->Info.GoodID));
 
         // The class and the flag.
         Archetype::CEquipmentArchetype const* const equip =
-            Archetype::GetEquipment(Good2Arch(entry->info.goodID));
+            Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         if (equip != nullptr)
         {
             classValue = (int)equip->GetClassType(); // vt+0x10
@@ -1638,31 +1638,31 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
                 // (+0x98, not IsEmpty, GetEquipmentByName) is a munition (0x1f) with a seeker
                 // (+0x90 != 0).
                 Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(equip);
-                if (gun->m_AutoTurret)
+                if (gun->AutoTurret)
                     special = true;
-                else if (!gun->m_ProjectileArchetype.IsEmpty())
+                else if (!gun->ProjectileArchetype.IsEmpty())
                 {
                     Archetype::CEquipmentArchetype const* const projectile =
-                        Archetype::GetEquipmentByName(gun->m_ProjectileArchetype);
+                        Archetype::GetEquipmentByName(gun->ProjectileArchetype);
                     if (projectile != nullptr &&
                         projectile->GetClassType() == Archetype::A_CLASS_MUNITION &&
-                        static_cast<Archetype::CMunitionArchetype const*>(projectile)->m_Seeker != 0)
+                        static_cast<Archetype::CMunitionArchetype const*>(projectile)->Seeker != 0)
                         special = true;
                 }
             }
             else if (classValue == Archetype::A_CLASS_MUNITION) // 0x1f
             {
                 // A munition is special when its hp type (+0xa8) is 0xa or 0x23.
-                unsigned const hpType = static_cast<Archetype::CMunitionArchetype const*>(equip)->m_HPType;
+                unsigned const hpType = static_cast<Archetype::CMunitionArchetype const*>(equip)->HPType;
                 if (hpType == HP_TYPE_TORPEDO || hpType == HP_TYPE_TORPEDO_SPECIAL2)
                     special = true;
             }
         }
 
-        records[index].entry = entry;
-        records[index].classValue = classValue;
-        records[index].special = special ? 1 : 0;
-        records[index].price = price;
+        records[index].Entry = entry;
+        records[index].ClassValue = classValue;
+        records[index].Special = special ? 1 : 0;
+        records[index].Price = price;
     }
 
     // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and the second can; with equal bytes,
@@ -1676,21 +1676,21 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
         {
             NNDealerEquipSortRecord& a = records[pair];
             NNDealerEquipSortRecord& b = records[pair + 1];
-            unsigned char const canBuyA = NNDealerCanBuyByte(a.entry);
-            unsigned char const canBuyB = NNDealerCanBuyByte(b.entry);
+            unsigned char const canBuyA = NNDealerCanBuyByte(a.Entry);
+            unsigned char const canBuyB = NNDealerCanBuyByte(b.Entry);
             bool swap = false;
             if (canBuyA == 0 && canBuyB != 0)
                 swap = true;
             else if (canBuyA == canBuyB)
             {
-                if (a.classValue > b.classValue)
+                if (a.ClassValue > b.ClassValue)
                     swap = true;
-                else if (a.classValue == b.classValue)
+                else if (a.ClassValue == b.ClassValue)
                 {
-                    if (a.special > b.special)
+                    if (a.Special > b.Special)
                         swap = true;
-                    else if (a.special == b.special &&
-                             (double)a.price > (double)b.price)
+                    else if (a.Special == b.Special &&
+                             (double)a.Price > (double)b.Price)
                         swap = true;
                 }
             }
@@ -1708,7 +1708,7 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
     // the record buffer freed.
     goods->clear();
     for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].entry);
+        goods->push_back(records[out].Entry);
 }
 
 int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
@@ -1727,7 +1727,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // entry FUN_00437d90(GoodId); no entry, or none in stock (+0x1c <= 0) -- 0.
     ClientMarketGood const* const entry =
         ClientMarketFindEntry(GetClientLocationBaseMarket(GetClientLocationCurrentBase()), goodID);
-    if (entry == nullptr || entry->stock <= 0)
+    if (entry == nullptr || entry->Stock <= 0)
         return 0;
 
     // n = credits / the package price (unsigned); n <= 0 (signed) -- reason 2. Retail divides
@@ -1735,7 +1735,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // a price of 0 as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
     // below decide.
     unsigned const packagePrice =
-        (unsigned)GetMarketPackagePrice(entry->info.goodID); // FUN_0047f040
+        (unsigned)GetMarketPackagePrice(entry->Info.GoodID); // FUN_0047f040
     int count = packagePrice != 0
                     ? (int)(GetPlayerCreditsRetail() / packagePrice) // FUN_004c4ce0
                     : INT_MAX;
@@ -1751,7 +1751,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // min(n, min(stock, 1)).
     if (m_Inventory != nullptr)
     {
-        if (m_Inventory->GetPendingMountHardpoint().m_Value[0] == '\0')
+        if (m_Inventory->GetPendingMountHardpoint().Value[0] == '\0')
         {
             m_Inventory->ClearPendingMountHardpoint();
             unsigned const selected = GetSelectedMarketGood(); // FUN_00483580
@@ -1763,9 +1763,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                     m_Inventory->SetPendingMountHardpointValue(StringAlloc(hardpoint, false));
             }
         }
-        if (m_Inventory->GetPendingMountHardpoint().m_Value[0] != '\0')
+        if (m_Inventory->GetPendingMountHardpoint().Value[0] != '\0')
         {
-            int cap = entry->stock;
+            int cap = entry->Stock;
             if (cap > 1)
                 cap = 1;
             return count >= cap ? cap : count;
@@ -1775,18 +1775,18 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // The hold cap -- (hold size FUN_004c4610 - used FUN_004c4640) / the good's volume
     // (Equipment +0x5c) when Good2Arch and GetEquipment answer and the volume is not 0.0 (x87:
     // only "equal" takes the stock branch); otherwise the stock. ftol either way.
-    unsigned const archID = Good2Arch(entry->info.goodID);
-    double holdValue = (double)entry->stock;
+    unsigned const archID = Good2Arch(entry->Info.GoodID);
+    double holdValue = (double)entry->Stock;
     if (archID != 0)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
-        if (equip != nullptr && (double)equip->m_Volume != 0.0)
+        if (equip != nullptr && (double)equip->Volume != 0.0)
         {
             float const holdSize = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
             float const used =
                 GetPlayerEquipDescListRetail().GetCargoSpaceOccupied(); // FUN_004c4640
             holdValue = ((double)holdSize - (double)used) /
-                        (double)equip->m_Volume;
+                        (double)equip->Volume;
         }
     }
     int const holdCap = (int)holdValue; // ftol, [ESP+0x14]
@@ -1794,8 +1794,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // n = min(n, hold cap, stock), at least 0.
     if (count >= holdCap)
         count = holdCap;
-    if (count >= entry->stock)
-        count = entry->stock;
+    if (count >= entry->Stock)
+        count = entry->Stock;
     if (count < 0)
         count = 0;
 
@@ -1823,8 +1823,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                 {
                     EquipDesc const* const carried =
                         m_Inventory->GetShip().GetLoadout().FindMatchingCargo(g_NanobotArchID, 0, 1.0f);
-                    int const carriedCount = carried != nullptr ? carried->m_Count : 0;
-                    int const limit = playerShipArch->m_NanobotLimit; // retail +0x140
+                    int const carriedCount = carried != nullptr ? carried->Count : 0;
+                    int const limit = playerShipArch->NanobotLimit; // retail +0x140
                     int const room = limit - carriedCount;
                     if (count > room && limit >= 0)
                         count = room;
@@ -1838,8 +1838,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                 {
                     EquipDesc const* const carried =
                         m_Inventory->GetShip().GetLoadout().FindMatchingCargo(g_ShieldBatteryArchID, 0, 1.0f);
-                    int const carriedCount = carried != nullptr ? carried->m_Count : 0;
-                    int const limit = playerShipArch->m_ShieldBatteryLimit; // retail +0x144
+                    int const carriedCount = carried != nullptr ? carried->Count : 0;
+                    int const limit = playerShipArch->ShieldBatteryLimit; // retail +0x144
                     int const room = limit - carriedCount;
                     if (count > room && limit >= 0)
                         count = room;
@@ -1863,7 +1863,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         int room = g_MaxPlayerAmmo;
         EquipDesc const* const carried = m_Inventory->GetShip().GetLoadout().FindMatchingCargo(archID, 0, 1.0f);
         if (carried != nullptr)
-            room -= carried->m_Count;
+            room -= carried->Count;
         if (count > room)
             count = room;
         if (count <= 0)
@@ -1922,13 +1922,13 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
 
     // Remember the package, show its hull (the hull good is not
     // null-tested) with the package's first addon list (GoodInfo +0x94).
-    m_ShipPackageGoodID = (int)package->m_ID;
-    CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID);
-    m_Ship.SetShipArchID(hull->m_ShipArchID);
+    m_ShipPackageGoodID = (int)package->ID;
+    CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
+    m_Ship.SetShipArchID(hull->ShipArchID);
     // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
     // addons in a vector (GoodList.h), so they are copied into an EquipDescList first.
     EquipDescList addons;
-    addons.Assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
+    addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
     m_Ship.LoadShip(&addons, 0);
 
     // +0x9f8 = ftol(the hull's price in the market of the base the player
@@ -1936,7 +1936,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
     // FUN_00438060(Hull->Id).
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     if (market != nullptr)
-        m_ShipHullPrice = (int)ClientMarketGetPrice(market, hull->m_ID);
+        m_ShipHullPrice = (int)ClientMarketGetPrice(market, hull->ID);
 }
 
 unsigned CNNDealer::GetSelectedMarketGood()
@@ -1969,12 +1969,12 @@ unsigned CNNDealer::GetSelectedMarketGood()
     for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
     {
         ClientMarketGood const* const entry = *it;
-        if (entry->stock <= 0)
+        if (entry->Stock <= 0)
             continue;
-        if (m_TradeMode == TRADE_MODE_EQUIPMENT && NNItemFilterMode(Good2Arch(entry->info.goodID)) != m_Mode)
+        if (m_TradeMode == TRADE_MODE_EQUIPMENT && NNItemFilterMode(Good2Arch(entry->Info.GoodID)) != m_Mode)
             continue;
         if (row == m_SelectedIndex)
-            return entry->info.goodID;
+            return entry->Info.GoodID;
         ++row;
     }
     return 0;
@@ -1996,14 +1996,14 @@ float CNNDealer::GetBaseFactionFeeling()
     {
         if (!system->GetSystemObject(index, &object)) // vt+0x40
             continue;
-        if (object.dockWith != baseID)
+        if (object.DockWith != baseID)
             continue;
 
         // The feeling of the player's group towards the object's
         // reputation group; a non-zero result means none, 1.0.
         int const playerGroup = GetPlayerRepVibeRetail(); // FUN_004c4670, DAT_0061226c
         FixedString<16> groupName;
-        groupName = object.reputation.data;
+        groupName = object.Reputation.Data;
         unsigned const group = Reputation::GetID(groupName);
         float feeling = 0.0f;
         if (Reputation::Vibe::GetGroupFeelingsTowards(playerGroup, group, feeling) != 0)
@@ -2034,7 +2034,7 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
     {
         if (index >= objectCount)
             return;
-        if (system->GetSystemObject(index, &object) && object.dockWith == baseID) // vt+0x40
+        if (system->GetSystemObject(index, &object) && object.DockWith == baseID) // vt+0x40
             break;
         ++index;
     }
@@ -2042,7 +2042,7 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
     // Retail calls FUN_004c4670 and drops its result; it only reads DAT_0061226c, so the call
     // has no effect and is not ported. The nickname's length is clamped to 15.
     FixedString<16> groupName;
-    groupName = object.reputation.data;
+    groupName = object.Reputation.Data;
     // -1 ends the call.
     unsigned const group = Reputation::GetID(groupName);
     if (group == 0xffffffff)
@@ -2052,9 +2052,9 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
     // its value to the dealer's +0x990.
     for (int entry = 0; entry < count; ++entry)
     {
-        if (table[entry].groupID == group)
+        if (table[entry].GroupID == group)
         {
-            dealer->m_BaseFeeling = table[entry].feeling;
+            dealer->m_BaseFeeling = table[entry].Feeling;
             return;
         }
     }

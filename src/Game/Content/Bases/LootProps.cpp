@@ -28,7 +28,7 @@ namespace
     {
         for (int index = 0; index < (int)g_LootProps.size(); ++index)
         {
-            if (g_LootProps[index].nickname.m_ID == id)
+            if (g_LootProps[index].Nickname.ID == id)
                 return &g_LootProps[index];
         }
         return nullptr;
@@ -44,29 +44,29 @@ void __cdecl LoadLootProps(INIReader* reader)
             continue;
 
         FLootProps record;
-        record.nickname.Clear();
-        record.dropChance = 0.0f;
-        record.minWorth = 0;
-        record.worthPerUnit = 0;
-        record.bonusCount = 0;
-        record.maxCandidates = 0;
-        record.maxDrops = 0;
+        record.Nickname.Clear();
+        record.DropChance = 0.0f;
+        record.MinWorth = 0;
+        record.WorthPerUnit = 0;
+        record.BonusCount = 0;
+        record.MaxCandidates = 0;
+        record.MaxDrops = 0;
 
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
             {
-                record.nickname.m_ID = CreateID(reader->GetValueString());
+                record.Nickname.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("drop_properties"))
             {
                 // 0.01f = DAT_06fb8064.
-                record.dropChance = reader->GetValueFloat(0) * 0.01f;
-                record.minWorth = reader->GetValueInt(1);
-                record.worthPerUnit = reader->GetValueInt(2);
-                record.bonusCount = reader->GetValueInt(3);
-                record.maxCandidates = reader->GetValueInt(4);
-                record.maxDrops = reader->GetValueInt(5);
+                record.DropChance = reader->GetValueFloat(0) * 0.01f;
+                record.MinWorth = reader->GetValueInt(1);
+                record.WorthPerUnit = reader->GetValueInt(2);
+                record.BonusCount = reader->GetValueInt(3);
+                record.MaxCandidates = reader->GetValueInt(4);
+                record.MaxDrops = reader->GetValueInt(5);
             }
         }
 
@@ -83,34 +83,34 @@ void __cdecl LoadPhantomLoot(INIReader* reader)
             continue;
 
         PhantomLoot record;
-        record.nickname.Clear();
-        record.toughnessMin = 0;
-        record.toughnessMax = 0;
-        record.percentChance = 0.0f;
-        record.numToDropMin = 0;
-        record.numToDropMax = 0;
+        record.Nickname.Clear();
+        record.ToughnessMin = 0;
+        record.ToughnessMax = 0;
+        record.PercentChance = 0.0f;
+        record.NumToDropMin = 0;
+        record.NumToDropMax = 0;
 
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
             {
-                record.nickname.m_ID = CreateID(reader->GetValueString());
+                record.Nickname.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("toughness_range"))
             {
-                record.toughnessMin = reader->GetValueInt(0);
-                record.toughnessMax = reader->GetValueInt(1);
-                if (record.toughnessMax == -1)
-                    record.toughnessMax = 0x7fffffff;
+                record.ToughnessMin = reader->GetValueInt(0);
+                record.ToughnessMax = reader->GetValueInt(1);
+                if (record.ToughnessMax == -1)
+                    record.ToughnessMax = 0x7fffffff;
             }
             else if (reader->IsValue("percent_chance"))
             {
-                record.percentChance = reader->GetValueFloat(0) * 0.01f;
+                record.PercentChance = reader->GetValueFloat(0) * 0.01f;
             }
             else if (reader->IsValue("num_to_drop"))
             {
-                record.numToDropMin = reader->GetValueInt(0);
-                record.numToDropMax = reader->GetValueInt(1);
+                record.NumToDropMin = reader->GetValueInt(0);
+                record.NumToDropMax = reader->GetValueInt(1);
             }
         }
 
@@ -142,7 +142,7 @@ void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot co
     for (std::vector<PhantomLoot>::const_iterator it = g_PhantomLoots.begin();
          it != g_PhantomLoots.end(); ++it)
     {
-        if (it->toughnessMin > *toughness || it->toughnessMax < *toughness)
+        if (it->ToughnessMin > *toughness || it->ToughnessMax < *toughness)
             continue;
         out->insert(out->end(), 1, &*it);
     }

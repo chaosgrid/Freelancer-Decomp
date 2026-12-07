@@ -36,11 +36,11 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars);
 // default {-1, 0, 0, 0, 0}).
 struct UTFArchiveMap
 {
-    HANDLE file;           // +0x00  -1 when none
-    HANDLE mapping;        // +0x04
-    void* view;            // +0x08
-    unsigned long size;    // +0x0C
-    unsigned long pos;     // +0x10
+    HANDLE File;           // +0x00  -1 when none
+    HANDLE Mapping;        // +0x04
+    void* View;            // +0x08
+    unsigned long Size;    // +0x0C
+    unsigned long Pos;     // +0x10
 };
 
 unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
@@ -48,28 +48,28 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
 // Handle to an in-place archive record; a null Node marks a released handle.
 struct UTFHandle
 {
-    bool m_Node2C;
-    const unsigned char* m_Node;   // +0x04
-    unsigned long m_Position;      // +0x08
+    bool Node2C;
+    const unsigned char* Node;   // +0x04
+    unsigned long Position;      // +0x08
 
     // Slot 1: 06b73e50 (byte [node+8] >> 4 & 1) / 06b73e90 (node[0] >> 31).
     bool IsDirectory() const
     {
-        if (m_Node2C)
-            return ((m_Node[8] >> 4) & 1) != 0;
-        return (ReadUTFDword(m_Node, 0) >> 31) != 0;
+        if (Node2C)
+            return ((Node[8] >> 4) & 1) != 0;
+        return (ReadUTFDword(Node, 0) >> 31) != 0;
     }
 
     // Slot 2: 06b73e30 (node +0x1c) / 06b73e70 (node +8).
     unsigned long Size() const
     {
-        return ReadUTFDword(m_Node, m_Node2C ? 0x1Cu : 0x08u);
+        return ReadUTFDword(Node, Node2C ? 0x1Cu : 0x08u);
     }
 
     // Slot 3: 06b73e40 (node +0x10) / 06b73e80 (node +4).
     unsigned long DataOffset() const
     {
-        return ReadUTFDword(m_Node, m_Node2C ? 0x10u : 0x04u);
+        return ReadUTFDword(Node, Node2C ? 0x10u : 0x04u);
     }
 };
 
@@ -77,32 +77,32 @@ struct UTFHandle
 // Retail size 0x114.
 struct UTFFindSlot
 {
-    const unsigned char* next;
-    const unsigned char* last;
-    char pattern[0x108];
-    unsigned long remaining;
+    const unsigned char* Next;
+    const unsigned char* Last;
+    char Pattern[0x108];
+    unsigned long Remaining;
 };
 
 // The first block is embedded; the walker owns and zero-initializes appended blocks.
 // Retail size 0x454.
 struct UTFFindBlock
 {
-    UTFFindBlock* next;
-    UTFFindSlot slots[4];
+    UTFFindBlock* Next;
+    UTFFindSlot Slots[4];
 };
 
 struct DosOpenFile
 {
-    HANDLE file;
-    HANDLE mapping;
-    void* view;
-    unsigned long size;
-    unsigned long pos;
+    HANDLE File;
+    HANDLE Mapping;
+    void* View;
+    unsigned long Size;
+    unsigned long Pos;
 };
 
 struct DosMapToken
 {
-    DosOpenFile* open;
+    DosOpenFile* Open;
 };
 
 // Reads either archive record layout in place. Clones borrow their owner's walker.

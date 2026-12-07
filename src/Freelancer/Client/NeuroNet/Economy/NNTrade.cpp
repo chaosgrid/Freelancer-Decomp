@@ -125,7 +125,7 @@ namespace
     // EquipDesc keeps the word +0 as Cached).
     void SetTradeMark(EquipDesc* item, unsigned char marked)
     {
-        item->m_Cached = (unsigned short)((item->m_Cached & 0xff00) | marked);
+        item->Cached = (unsigned short)((item->Cached & 0xff00) | marked);
     }
 
     // Port-only helper for the scroll range and Refresh(-1) FUN_004c2220 / FUN_004c2380 /
@@ -331,15 +331,15 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
-        key.name = name;
-        key.crc = DACOM_CRC::GetCRC32(name);
+        key.Name = name;
+        key.CRC = DACOM_CRC::GetCRC32(name);
         HardpointInfo hardpoint;
         if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
         {
             // This window's +0xa8 is added, then the z translation is overwritten with 0.
             Transform local;
-            local.rotation = hardpoint.orient;
-            local.translation = hardpoint.position;
+            local.rotation = hardpoint.Orient;
+            local.translation = hardpoint.Position;
             *outXform = local;
             outXform->translation.x = m_Offset.x + outXform->translation.x;
             outXform->translation.y = m_Offset.y + outXform->translation.y;
@@ -363,17 +363,17 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     EquipDesc* const nanobots = FindPlayerNonMissionEquipRetail(g_NanobotArchID);    // FUN_004c45d0
     EquipDesc* const batteries = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
     if (nanobots != nullptr)
-        m_PlayerNanobots = nanobots->m_Count;
+        m_PlayerNanobots = nanobots->Count;
     if (batteries != nullptr)
-        m_PlayerBatteries = batteries->m_Count;
+        m_PlayerBatteries = batteries->Count;
 
     // The player's ship (FUN_00543320 inlined) and its limits.
     CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0
     if (ship != nullptr)
     {
         Archetype::CShipArchetype const* const shipArch = ship->Shiparch(); // CObject +0x88
-        m_PlayerNanobotLimit = shipArch->m_NanobotLimit;
-        m_PlayerBatteryLimit = shipArch->m_ShieldBatteryLimit;
+        m_PlayerNanobotLimit = shipArch->NanobotLimit;
+        m_PlayerBatteryLimit = shipArch->ShieldBatteryLimit;
         if (m_PlayerBatteryLimit == -1)
             m_PlayerBatteryLimit = UNLIMITED_AMMO;
         if (m_PlayerNanobotLimit == -1)
@@ -889,11 +889,11 @@ void CNNTrade::SetMode(int newMode)
     // when one of them is missing.
     int held = 0;
     int most;
-    if (unit.m_ArchID == g_ShieldBatteryArchID) // DAT_00674a88
+    if (unit.ArchID == g_ShieldBatteryArchID) // DAT_00674a88
     {
         most = m_TargetBatteryLimit - m_TargetBatteries - (fromPlayer ? m_BatteriesOffered : 0);
     }
-    else if (unit.m_ArchID == g_NanobotArchID) // DAT_00674a8c
+    else if (unit.ArchID == g_NanobotArchID) // DAT_00674a8c
     {
         most = m_TargetNanobotLimit - m_TargetNanobots - (fromPlayer ? m_NanobotsOffered : 0);
     }
@@ -904,18 +904,18 @@ void CNNTrade::SetMode(int newMode)
         {
             most = 0;
         }
-        else if (m_PlayerShip->GetAmmoCapacityRemaining(unit.m_ArchID) > -1)
+        else if (m_PlayerShip->GetAmmoCapacityRemaining(unit.ArchID) > -1)
         {
             // Ammo: the other ship's room less what is already offered.
             if (fromPlayer)
             {
-                EquipDesc const* const offered = m_CenterList->GetItems().FindMatchingCargo(unit.m_ArchID, 1, 1.0f);
+                EquipDesc const* const offered = m_CenterList->GetItems().FindMatchingCargo(unit.ArchID, 1, 1.0f);
                 if (offered != nullptr)
-                    held = offered->m_Count;
+                    held = offered->Count;
             }
             m_TargetShip = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
             if (m_TargetShip != nullptr)
-                most = m_TargetShip->GetAmmoCapacityRemaining(unit.m_ArchID) - held;
+                most = m_TargetShip->GetAmmoCapacityRemaining(unit.ArchID) - held;
             else
                 most = 0;
             held = 0;
@@ -926,18 +926,18 @@ void CNNTrade::SetMode(int newMode)
         }
         else
         {
-            most = m_SelectedItem->m_Count;
+            most = m_SelectedItem->Count;
         }
     }
     if (most < held)
         most = 0;
     if (!fromPlayer)
-        most = m_SelectedItem->m_Count;
+        most = m_SelectedItem->Count;
 
     // A single unit of the player's has no bar.
     m_QuantityBar->SetMinRange(held);
-    m_QuantityBar->SetMaxRange((m_SelectedItem->m_Count < most) ? m_SelectedItem->m_Count : most);
-    if (fromPlayer && m_SelectedItem->m_Count == 1)
+    m_QuantityBar->SetMaxRange((m_SelectedItem->Count < most) ? m_SelectedItem->Count : most);
+    if (fromPlayer && m_SelectedItem->Count == 1)
         m_QuantityBar->Hide();
 
     // Re-entered (4) with a value that no longer fits: the voice line; a fresh panel forgets
@@ -981,7 +981,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
     // faults. The port leaves such an item out of the window and ends the trade as the close
     // button does (0x004c2e4a..0x004c2e70), so that the trade cannot be accepted with an item
     // the window does not show.
-    if (item->m_ArchID != 0 && Archetype::GetEquipment(item->m_ArchID) == nullptr)
+    if (item->ArchID != 0 && Archetype::GetEquipment(item->ArchID) == nullptr)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
         m_TradeClose->Disable();
@@ -993,7 +993,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         // A copy without the selection mark, merged when combinable.
         EquipDesc copy = *item;
         SetTradeMark(&copy, 0);
-        m_TargetList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+        m_TargetList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
         m_TargetList->SetCargoVolume(m_TargetList->GetItems().GetCargoSpaceOccupied());
         RefreshTradeListRange(m_TargetList);
 
@@ -1025,10 +1025,10 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
     if (m_TargetList != nullptr)
     {
         EquipDescList& items = m_TargetList->GetItems();
-        EquipDesc* const before = items.FindEquipmentItem(item->m_ID);
-        items.RemoveEquipmentItem(item->m_ID, item->m_Count);
+        EquipDesc* const before = items.FindEquipmentItem(item->ID);
+        items.RemoveEquipmentItem(item->ID, item->Count);
         m_TargetList->SetCargoVolume(items.GetCargoSpaceOccupied());
-        EquipDesc* const after = items.FindEquipmentItem(item->m_ID);
+        EquipDesc* const after = items.FindEquipmentItem(item->ID);
         RefreshTradeListRange(m_TargetList);
         EquipDesc* const kept = (after != nullptr) ? before : nullptr;
 
@@ -1086,18 +1086,18 @@ void CNNTrade::SetTarget(unsigned objectID)
     CShip* const ship = HUDShipOfObjRw(object); // FUN_00543320, not null-tested after
     m_TargetShip = ship;
     Archetype::CShipArchetype const* const shipArch = ship->Shiparch(); // CObject +0x88
-    m_TargetHoldSize = shipArch->m_HoldSize;
+    m_TargetHoldSize = shipArch->HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
     m_TargetOwnerPlayer = ship->GetOwnerPlayer(); // CSimple +0xb4
-    m_TargetNanobotLimit = shipArch->m_NanobotLimit;
+    m_TargetNanobotLimit = shipArch->NanobotLimit;
     if (m_TargetNanobotLimit == -1)
         m_TargetNanobotLimit = UNLIMITED_AMMO;
-    m_TargetNanobots = shipArch->m_NanobotLimit - ship->GetRepairKitCapacityRemaining();
-    m_TargetBatteryLimit = shipArch->m_ShieldBatteryLimit;
+    m_TargetNanobots = shipArch->NanobotLimit - ship->GetRepairKitCapacityRemaining();
+    m_TargetBatteryLimit = shipArch->ShieldBatteryLimit;
     if (m_TargetBatteryLimit == -1)
         m_TargetBatteryLimit = UNLIMITED_AMMO;
-    m_TargetBatteries = shipArch->m_ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
+    m_TargetBatteries = shipArch->ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
 }
 
 void CNNTrade::SetTargetAccepted(unsigned char accepted)
@@ -1162,8 +1162,8 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
         if (show != 0)
         {
             // Retail's FUN_0053e4a0(1) on the ship view is a bare RET 4 and is not ported.
-            if (mesh.m_Value != nullptr)
-                m_PlayerCardModel->LoadMesh(mesh.m_Value, material.m_Value, false,
+            if (mesh.Value != nullptr)
+                m_PlayerCardModel->LoadMesh(mesh.Value, material.Value, false,
                                           false); // FUN_00585890
             m_PlayerCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
             RenderDisplayList card;
@@ -1196,7 +1196,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
         m_TargetCardTitle->SetProperty(WIN_PROP_HIDE, hide, 0);
         if (show != 0)
         {
-            m_TargetCardModel->LoadMesh(mesh.m_Value, material.m_Value, false, false);
+            m_TargetCardModel->LoadMesh(mesh.Value, material.Value, false, false);
             m_TargetCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
             RenderDisplayList card;
             {
@@ -1345,29 +1345,29 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         EquipDesc* const item = m_SelectedItem;
         unsigned const session = GetPlayerConnectionID(); // DAT_00673344
 
-        if (item->m_ArchID == 0)
+        if (item->ArchID == 0)
         {
             // Credits.
             if (m_SelectedLine->GetOwner() == m_CenterList)
             {
                 int const value = m_QuantityBar->GetValue();
-                if (value < item->m_Count)
+                if (value < item->Count)
                 {
-                    int const back = item->m_Count - value;
-                    if (m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().m_Count - back) == 0)
+                    int const back = item->Count - value;
+                    if (m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().Count - back) == 0)
                         unmark = nullptr;
-                    m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().m_Count + back);
+                    m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().Count + back);
                     g_Server->SetTradeMoney(
-                        session, (unsigned long)m_CenterList->GetCreditsTemplate().m_Count);
+                        session, (unsigned long)m_CenterList->GetCreditsTemplate().Count);
                 }
             }
             else if (m_QuantityBar->GetValue() != 0)
             {
                 g_Server->SetTradeMoney(session, (unsigned long)(
-                                                     m_CenterList->GetCreditsTemplate().m_Count +
+                                                     m_CenterList->GetCreditsTemplate().Count +
                                                      m_QuantityBar->GetValue()));
-                m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().m_Count + m_QuantityBar->GetValue());
-                if (m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().m_Count - m_QuantityBar->GetValue()) == 0)
+                m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().Count + m_QuantityBar->GetValue());
+                if (m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().Count - m_QuantityBar->GetValue()) == 0)
                     unmark = nullptr;
             }
         }
@@ -1375,13 +1375,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             // Back from the offer to the player.
             int const value = m_QuantityBar->GetValue();
-            if (value < item->m_Count)
+            if (value < item->Count)
             {
                 EquipDesc moved = *item;
-                int const back = moved.m_Count - value;
-                if (moved.m_ArchID == g_ShieldBatteryArchID)
+                int const back = moved.Count - value;
+                if (moved.ArchID == g_ShieldBatteryArchID)
                     m_BatteriesOffered = value;
-                else if (moved.m_ArchID == g_NanobotArchID)
+                else if (moved.ArchID == g_NanobotArchID)
                     m_NanobotsOffered = value;
                 if (back > 0)
                 {
@@ -1389,16 +1389,16 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     g_Server->DelTradeEquip(session, moved); // IServer +0x150
 
                     EquipDescList& offer = m_CenterList->GetItems();
-                    EquipDesc* const before = offer.FindEquipmentItem(moved.m_ID);
-                    offer.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
+                    EquipDesc* const before = offer.FindEquipmentItem(moved.ID);
+                    offer.RemoveEquipmentItem(moved.ID, moved.Count);
                     m_CenterList->SetCargoVolume(offer.GetCargoSpaceOccupied());
-                    EquipDesc* const after = offer.FindEquipmentItem(moved.m_ID);
+                    EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
                     RefreshTradeListRange(m_CenterList);
                     unmark = (after != nullptr) ? before : nullptr;
 
                     EquipDesc copy(moved);
                     SetTradeMark(&copy, 0);
-                    m_PlayerList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                    m_PlayerList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
                     m_PlayerList->SetCargoVolume(m_PlayerList->GetItems().GetCargoSpaceOccupied());
                     RefreshTradeListRange(m_PlayerList);
 
@@ -1426,22 +1426,22 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 EquipDesc moved = *item;
                 moved.SetCount(m_QuantityBar->GetValue());
                 g_Server->AddTradeEquip(session, moved); // IServer +0x14c
-                if (moved.m_ArchID == g_ShieldBatteryArchID)
+                if (moved.ArchID == g_ShieldBatteryArchID)
                     m_BatteriesOffered += m_QuantityBar->GetValue();
-                else if (moved.m_ArchID == g_NanobotArchID)
+                else if (moved.ArchID == g_NanobotArchID)
                     m_NanobotsOffered += m_QuantityBar->GetValue();
 
                 EquipDesc copy(moved);
                 SetTradeMark(&copy, 0);
-                m_CenterList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                m_CenterList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
                 m_CenterList->SetCargoVolume(m_CenterList->GetItems().GetCargoSpaceOccupied());
                 RefreshTradeListRange(m_CenterList);
 
                 EquipDescList& cargo = m_PlayerList->GetItems();
-                EquipDesc* const before = cargo.FindEquipmentItem(moved.m_ID);
-                cargo.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
+                EquipDesc* const before = cargo.FindEquipmentItem(moved.ID);
+                cargo.RemoveEquipmentItem(moved.ID, moved.Count);
                 m_PlayerList->SetCargoVolume(cargo.GetCargoSpaceOccupied());
-                EquipDesc* const after = cargo.FindEquipmentItem(moved.m_ID);
+                EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
                 RefreshTradeListRange(m_PlayerList);
                 unmark = (after != nullptr) ? before : nullptr;
 

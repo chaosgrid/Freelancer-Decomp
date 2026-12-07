@@ -17,15 +17,15 @@
 // FUN_06f571a0. Retail does not write +0x164 (see ContentShipBase.h).
 CContentShipBase::CContentShipBase(CContentShipParams const* params)
     : CContentSpaceObj(params)
-    , m_ClassIDs(params->m_ClassIDs)
-    , m_ShipArchID(params->m_ShipArchID)
-    , m_FormationSlot(params->m_FormationSlot)
-    , m_Formation(params->m_Formation)
-    , m_FormationID(params->m_FormationID)
-    , m_Priority(params->m_Priority)
-    , m_ControllerID(params->m_ControllerID)
+    , m_ClassIDs(params->ClassIDs)
+    , m_ShipArchID(params->ShipArchID)
+    , m_FormationSlot(params->FormationSlot)
+    , m_Formation(params->FormationArch)
+    , m_FormationID(params->FormationID)
+    , m_Priority(params->Priority)
+    , m_ControllerID(params->ControllerID)
 {
-    m_CurrentDirective = m_Directives.m_Items.end();
+    m_CurrentDirective = m_Directives.Items.end();
 }
 
 // FUN_06f33d20; the members (queued directives released without a null check), then the TU20
@@ -72,7 +72,7 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
 {
     (void)completedBehavior;
     (void)directiveResult;
-    if (!m_Directives.m_Items.empty())
+    if (!m_Directives.Items.empty())
         AdvanceDirective();
 }
 
@@ -213,7 +213,7 @@ void CContentShipBase::CancelDirectives()
 {
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(m_SpaceObjID, &op);
-    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->Release();
     std::list<CObjListDirective*>::iterator node = items.begin();
@@ -225,7 +225,7 @@ void CContentShipBase::CancelDirectives()
 // FUN_06f577d0 (no null check).
 void CContentShipBase::AddDirective(CObjListDirective* directive)
 {
-    m_Directives.m_Items.push_back(directive);
+    m_Directives.Items.push_back(directive);
     directive->AddRef();
 }
 
@@ -237,7 +237,7 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(m_SpaceObjID, &op);
 
-    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->Release();
     items.clear();
@@ -259,7 +259,7 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
 void CContentShipBase::AdvanceDirective()
 {
     RefHandle<CObjListDirective> next;
-    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    std::list<CObjListDirective*>& items = m_Directives.Items;
     if (m_CurrentDirective != items.end())
     {
         if (*m_CurrentDirective != nullptr)
@@ -295,7 +295,7 @@ void CContentShipBase::AdvanceDirective()
 // FUN_06f57c00.
 void CContentShipBase::RestartDirectives()
 {
-    m_CurrentDirective = m_Directives.m_Items.end();
+    m_CurrentDirective = m_Directives.Items.end();
     AdvanceDirective();
 }
 
@@ -311,7 +311,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(m_SpaceObjID, &op);
 
-    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->Release();
     items.clear();
@@ -320,7 +320,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
         (*it)->Release();
     items.clear();
 
-    items = leader->m_Directives.m_Items;
+    items = leader->m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->AddRef();
 
@@ -331,18 +331,18 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
         CObjListDock* dock = dynamic_cast<CObjListDock*>(items.front());
         if (dock != nullptr)
         {
-            if (GetShipDockingTarget(&ownID, &dock->GetMutableOp().m_DockObjectID, &dockIndex, nullptr))
+            if (GetShipDockingTarget(&ownID, &dock->GetMutableOp().DockObjectID, &dockIndex, nullptr))
             {
-                dock->GetMutableOp().m_HasDockPortIndex = 1;
-                dock->GetMutableOp().m_DockPortIndex = dockIndex;
+                dock->GetMutableOp().HasDockPortIndex = 1;
+                dock->GetMutableOp().DockPortIndex = dockIndex;
             }
         }
         else
         {
             CObjListInstantTradelane* lane =
                 static_cast<CObjListInstantTradelane*>(items.front());
-            if (GetShipDockingTarget(&ownID, &lane->GetMutableOp().m_TradeLaneID, &dockIndex, nullptr))
-                reinterpret_cast<unsigned char*>(&lane->GetMutableOp().m_LaneSpeed)[0] = 1;
+            if (GetShipDockingTarget(&ownID, &lane->GetMutableOp().TradeLaneID, &dockIndex, nullptr))
+                reinterpret_cast<unsigned char*>(&lane->GetMutableOp().LaneSpeed)[0] = 1;
         }
     }
 
@@ -353,7 +353,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 // FUN_06f14400.
 std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
 {
-    std::list<CObjListDirective*> copy = m_Directives.m_Items;
+    std::list<CObjListDirective*> copy = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = copy.begin(); it != copy.end(); ++it)
         (*it)->AddRef();
     return copy;
@@ -362,7 +362,7 @@ std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
 // FUN_06f57c20.
 bool CContentShipBase::HasNoDirectives() const
 {
-    return m_Directives.m_Items.empty();
+    return m_Directives.Items.empty();
 }
 
 // FUN_06f57c60.

@@ -150,7 +150,7 @@ namespace
 
         // FUN_005a8260, FUN_005a8960(&DAT_00679d04), FUN_005aa680.
         ShutdownServerConnection();
-        if (!ConnectAndLogin(g_Display.m_INIPath.m_Text))
+        if (!ConnectAndLogin(g_Display.INIPath.Text))
             return previousState;
         if (g_LoginMgr.RequestCharacterInfo() == 0)
             return previousState;
@@ -160,7 +160,7 @@ namespace
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Selection of character id %s failed\n",
                   "E:\\FL\\Scratch\\Source\\Client\\main.cpp", 0x6fd,
-                  g_LoadGameCharacterID.m_Buffer);
+                  g_LoadGameCharacterID.Buffer);
             SetClientQuitRequested(true);
             return previousState;
         }
@@ -193,7 +193,7 @@ void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
     // FUN_005b2c70 (cdecl): an empty id does nothing; otherwise queue state 7, copy the id
     // (CHARACTER_ID::operator=, COMMON.DLL) and, for the autosave, IServer::CharacterSkipAutosave
     // (+0x60) -- no server test.
-    if (charID->m_Buffer[0] == 0)
+    if (charID->Buffer[0] == 0)
         return;
     g_PendingClientStateID = CLIENT_STATE_LOAD_GAME;
     g_LoadGameCharacterID = *charID;
@@ -258,7 +258,7 @@ IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
 bool IsClientIntroEnvironment()
 {
     // FUN_005b0880. Only IntroFocus answers 2.
-    IEnvironment* const current = g_Client.currentState;
+    IEnvironment* const current = g_Client.CurrentState;
     if (current == nullptr)
         return false;
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;
@@ -266,7 +266,7 @@ bool IsClientIntroEnvironment()
 
 void CallClientStateUpdateSlot(float deltaSeconds)
 {
-    IEnvironment* const current = g_Client.currentState;
+    IEnvironment* const current = g_Client.CurrentState;
     if (current != nullptr)
         current->Update(deltaSeconds);
 }

@@ -64,22 +64,22 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
                 continue;
 
             RmRankDifficulty record;
-            record.stage = 0;
-            record.difficulty = 0.0f;
+            record.Stage = 0;
+            record.Difficulty = 0.0f;
 
             lastStage = FindContentStageValue(reader->GetValueString(0), lastStage);
-            record.stage = lastStage;
+            record.Stage = lastStage;
 
             // x87 compare order: 100.0 when the floored value is not below 100 (NaN
             // included); else 0.0 when v < 0, else v.
             float const value = reader->GetValueFloat(1);
             float const floor = (value < 0.0f) ? 0.0f : value;
             if (!(floor < 100.0f))
-                record.difficulty = 100.0f;
+                record.Difficulty = 100.0f;
             else if (value < 0.0f)
-                record.difficulty = 0.0f;
+                record.Difficulty = 0.0f;
             else
-                record.difficulty = value;
+                record.Difficulty = value;
 
             g_RmRankDifficulties.push_back(record);
         } while (reader->ReadValue());
@@ -92,7 +92,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
     ContentSort(first, first + g_RmRankDifficulties.size(),
                 [](RmRankDifficulty const& left, RmRankDifficulty const& right)
                 {
-                    return left.stage < right.stage;
+                    return left.Stage < right.Stage;
                 });
 }
 
@@ -158,18 +158,18 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     for (std::vector<RmRankDifficulty>::const_iterator it = g_RmRankDifficulties.begin();
          it != g_RmRankDifficulties.end(); ++it)
     {
-        if (it->stage == stage)
+        if (it->Stage == stage)
         {
-            stageDifficulty = it->difficulty;
+            stageDifficulty = it->Difficulty;
             found = true;
             break;
         }
-        if (it->stage > stage)
+        if (it->Stage > stage)
             break;
         previous = it;
     }
     if (!found)
-        stageDifficulty = previous->difficulty;
+        stageDifficulty = previous->Difficulty;
 
     // A window [stage / step^3, stage * step^3], each end clamped.
     double const window = pow(rankStep, 3.0);                   // DAT_06fbb234 = 3.0f
@@ -255,9 +255,9 @@ namespace
     {
         for (unsigned int index = 0; index < count; ++index)
         {
-            if (table[index].name != nullptr && _stricmp(name, table[index].name) == 0)
+            if (table[index].Name != nullptr && _stricmp(name, table[index].Name) == 0)
             {
-                *outValue = table[index].value;
+                *outValue = table[index].Value;
                 return true;
             }
         }
@@ -302,7 +302,7 @@ void __cdecl LoadShipClasses(INIReader* reader)
         {
             if (reader->IsValue("nickname"))
             {
-                classID.m_ID = CreateID(reader->GetValueString());
+                classID.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("member"))
             {
@@ -328,7 +328,7 @@ void __cdecl LoadShipClasses(INIReader* reader)
 
         // FUN_06f58870 is insert-unique: an existing class keeps its first definition.
         g_RmShipClasses.insert(
-            std::map<unsigned int, std::vector<unsigned int>>::value_type(classID.m_ID, members));
+            std::map<unsigned int, std::vector<unsigned int>>::value_type(classID.ID, members));
     }
 }
 
@@ -450,28 +450,28 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         IDString nickname;
         nickname.Clear();
         RmSolarFormation formation;
-        formation.m_Nickname = 0;
-        formation.m_Type = -1;
-        std::vector<RmSolarFormationSlot>& slots = formation.m_Slots;
+        formation.Nickname = 0;
+        formation.Type = -1;
+        std::vector<RmSolarFormationSlot>& slots = formation.Slots;
 
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
             {
-                nickname.m_ID = CreateID(reader->GetValueString());
+                nickname.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("type"))
             {
                 int type = 0;
                 if (LookupNamedValue(g_RmSolarFormationTypes, reader->GetValueString(), &type, 4))
-                    formation.m_Type = type;
+                    formation.Type = type;
             }
             else if (reader->IsValue("pos"))
             {
                 RmSolarFormationSlot slot;
                 // FUN_06efc7a0: identity.
-                MatrixSetIdentity(slot.orientation);
-                slot.position = {0.0f, 0.0f, 0.0f};
+                MatrixSetIdentity(slot.Orientation);
+                slot.Position = {0.0f, 0.0f, 0.0f};
 
                 if (_stricmp(reader->GetValueString(0), "mandatory") == 0)
                     mandatory = 1;
@@ -483,7 +483,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 float const x = reader->GetValueFloat(2);
                 float const y = reader->GetValueFloat(3);
                 float const z = reader->GetValueFloat(4);
-                slot.position = {x, y, z};
+                slot.Position = {x, y, z};
 
                 if (!reader->IsValueEmpty(5))
                 {
@@ -507,54 +507,54 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 
                     Matrix rotation;
                     ContentMathEngine()->QuaternionToMatrix(rotation, quat);
-                    slot.orientation = rotation;
+                    slot.Orientation = rotation;
                 }
 
-                slot.mandatory = mandatory;
-                slot.solarType = solarType;
+                slot.Mandatory = mandatory;
+                slot.SolarType = solarType;
                 slots.push_back(slot);
             }
         }
 
-        formation.m_Nickname = nickname.m_ID;
+        formation.Nickname = nickname.ID;
         // FUN_06f59620 is insert-unique; the pair dies before the record.
         g_RmSolarFormations.insert(
-            std::map<unsigned int, RmSolarFormation>::value_type(nickname.m_ID, formation));
+            std::map<unsigned int, RmSolarFormation>::value_type(nickname.ID, formation));
     }
 }
 
 // FUN_06f592f0.
 void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const
 {
-    int count = (int)m_Slots.size();
+    int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
-        if (m_Slots[index].mandatory == 0)
-            AppendUnique(inOutTypes, m_Slots[index].solarType);
+        if (Slots[index].Mandatory == 0)
+            AppendUnique(inOutTypes, Slots[index].SolarType);
     }
 }
 
 // FUN_06f593a0.
 void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const
 {
-    int count = (int)m_Slots.size();
+    int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
-        if (m_Slots[index].mandatory != 0)
-            AppendUnique(inOutTypes, m_Slots[index].solarType);
+        if (Slots[index].Mandatory != 0)
+            AppendUnique(inOutTypes, Slots[index].SolarType);
     }
 }
 
 // FUN_06f59450.
 int RmSolarFormation::GetSlotCount() const
 {
-    return (int)m_Slots.size();
+    return (int)Slots.size();
 }
 
 // FUN_06f59480.
 RmSolarFormationSlot* RmSolarFormation::GetSlot(unsigned int index)
 {
-    if (index < (unsigned int)m_Slots.size())
-        return &m_Slots[index];
+    if (index < (unsigned int)Slots.size())
+        return &Slots[index];
     return nullptr;
 }

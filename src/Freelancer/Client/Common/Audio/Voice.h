@@ -100,7 +100,7 @@ public:
     // slot 2 LAB_00431590 — DALib::g_Data CreateInstance("FileSystem"/"UTF", m_UTFPath).
     IFileSystem* OpenScriptFileSystem() override;
     // slot 3 LAB_004313f0.
-    unsigned int GetID() const override { return m_ID.m_ID; }
+    unsigned int GetID() const override { return m_ID.ID; }
     // slot 4 LAB_00431400 — ID_String::get_string, i.e. the hex id, not Name.
     char const* GetName() const override { return m_ID.GetString(); }
     // slot 5 LAB_00431630.

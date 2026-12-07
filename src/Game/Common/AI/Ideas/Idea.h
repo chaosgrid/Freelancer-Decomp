@@ -112,7 +112,7 @@ protected:
     IObjRW* m_Object;            // +0x04. SetContext()'s 1st arg (ctor-zeroed).
     SystemManager* m_Handle;      // +0x08. SetContext()'s 2nd arg (ctor-zeroed): the owner's
                                 // SystemManager, the behaviors' +0x24 m_SysMgr. Retail reaches
-                                // its m_SelfTarget (+0x14fc) and Thrust (+0x18) with plain ADDs
+                                // its selfTarget (+0x14fc) and Thrust (+0x18) with plain ADDs
                                 // and never tests it.
     IBehaviorManager* m_Context;    // +0x0c. SetContext()'s 3rd arg. Retail's ctors leave it
                                    // uninitialized; the port zeroes it. MoveIdea's SetPosition /
@@ -195,7 +195,7 @@ public:
     void Commit() override {}
 };
 
-// The direction GenericWeightedPick (FUN_062d76d0) draws, stored in DirectionPicker::m_LastDirection:
+// The direction GenericWeightedPick (FUN_062d76d0) draws, stored in DirectionPicker::LastDirection:
 // the tag of the weight it drew, in the order of SetWeights(Left, Right, Up, Down). 0 before the
 // first draw.
 enum DodgeDirection
@@ -237,8 +237,8 @@ struct DirectionPicker
     // FUN_062d88e0 (RET 4). Retail's receiver is
     // the enclosing Idea (DodgeIdea at EvadeBehavior+0x30, BreakAwayIdea at +0x110 --
     // .text:062c8295/062c82b1), and it touches only the Idea's +0x28 and +0x30, i.e. this
-    // picker's Watcher (rel +0x14) and m_AlongWatchedHeading (rel +0x1c): Watcher.set(Object ? Object+8 :
-    // null) with set()'s own dedup, then m_AlongWatchedHeading = 1. Declared on the picker because both
+    // picker's Watcher (rel +0x14) and alongWatchedHeading (rel +0x1c): Watcher.set(Object ? Object+8 :
+    // null) with set()'s own dedup, then alongWatchedHeading = 1. Declared on the picker because both
     // receiving Idea classes hold it at +0x14 and the body reads nothing else.
     void SetWatchObject(IObjRW const* object);
 
@@ -253,12 +253,12 @@ struct DirectionPicker
     // rel +0x00. Ctor-zeroed. GenericWeightedPick (FUN_062d76d0) zeroes the
     // weight of the direction stored here (1 Left, 2 Right, 3 Up, 4 Down), draws a new one and
     // stores it back -- so it is the last picked direction, never picked twice running.
-    int m_LastDirection;
-    float m_WeightLeft;          // rel +0x04. Ctor default 1.0f.
-    float m_WeightRight;          // rel +0x08. Ctor default 1.0f.
-    float m_WeightUp;             // rel +0x0c. Ctor default 1.0f.
-    float m_WeightDown;           // rel +0x10. Ctor default 1.0f.
-    BaseWatcher m_Watcher;        // rel +0x14, ends rel +0x1c.
-    unsigned char m_AlongWatchedHeading; // rel +0x1c. Set: aim along the watched object's forward (Dodge: also its
+    int LastDirection;
+    float WeightLeft;          // rel +0x04. Ctor default 1.0f.
+    float WeightRight;          // rel +0x08. Ctor default 1.0f.
+    float WeightUp;             // rel +0x0c. Ctor default 1.0f.
+    float WeightDown;           // rel +0x10. Ctor default 1.0f.
+    BaseWatcher Watcher;        // rel +0x14, ends rel +0x1c.
+    unsigned char AlongWatchedHeading; // rel +0x1c. Set: aim along the watched object's forward (Dodge: also its
                                         // speed); clear: opposite
 };

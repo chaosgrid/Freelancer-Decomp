@@ -77,14 +77,14 @@ namespace
     // (inlined at 0x004b3c77 / 0x004b3c9f).
     char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
     {
-        Archetype::ICliObj* const companion = equipment->m_Companion;
+        Archetype::ICliObj* const companion = equipment->Companion;
         if (companion == nullptr)
             return nullptr;
         Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
             Archetype::CliObjMaterialPaths(companion);
-        if (paths->begin == nullptr || paths->end - paths->begin == 0)
+        if (paths->Begin == nullptr || paths->End - paths->Begin == 0)
             return nullptr;
-        return paths->begin->path;
+        return paths->Begin->Path;
     }
 } // namespace
 
@@ -110,8 +110,8 @@ int CNNRepair::SelectedTotal() const
     int total = 0;
     for (size_t index = 0; index < m_Items.size(); ++index)
     {
-        if (m_Items[index].selected != 0)
-            total += m_Items[index].cost;
+        if (m_Items[index].Selected != 0)
+            total += m_Items[index].Cost;
     }
     return total;
 }
@@ -319,7 +319,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 continue;
             unsigned const index = (unsigned)(m_ScrollOffset + row);
             if (index < m_Items.size())
-                m_Items[index].selected = (b == 0) ? 1 : 0;
+                m_Items[index].Selected = (b == 0) ? 1 : 0;
         }
         ShowTotalCost();
         return 0;
@@ -372,7 +372,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
 
         for (size_t index = 0; index < m_Items.size(); ++index)
-            m_Items[index].selected = (m_Items[index].selected == 0) ? 1 : 0;
+            m_Items[index].Selected = (m_Items[index].Selected == 0) ? 1 : 0;
         RefreshRows();
         ShowTotalCost();
         return 0;
@@ -390,7 +390,7 @@ void CNNRepair::PopulateList()
     // The base's repair scale (BaseData +0x0c). The FPU keeps the product at extended
     // precision; the port's double product truncates the same way for every realistic
     // hit-point and scale value.
-    float const repairScale = GetClientCurrentLocationBaseData()->m_ShipRepairCost;
+    float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
     float const health = GetPlayerHealthScaleRetail();
     Archetype::CShipArchetype const* ship = nullptr;
     int hullCost = 0;
@@ -400,7 +400,7 @@ void CNNRepair::PopulateList()
         ship = Archetype::GetShip(shipArchID);
         if (ship != nullptr)
             hullCost = (int)((1.0 - (double)health) *
-                                        (double)ship->m_HitPts *
+                                        (double)ship->HitPts *
                                         (double)repairScale);
     }
 
@@ -427,14 +427,14 @@ void CNNRepair::PopulateList()
     {
         RepairItem item;
         memset(&item, 0, sizeof(item));
-        item.kind = REPAIR_ITEM_HULL;
-        item.id = 0;
-        item.nameIDs = 0x428;
-        item.cost = hullCost;
-        item.healthPercent = (int)((double)health * 100.0);
-        item.iconMesh = nullptr;
-        item.iconMaterial = nullptr;
-        item.selected = 1;
+        item.Kind = REPAIR_ITEM_HULL;
+        item.ID = 0;
+        item.NameIDs = 0x428;
+        item.Cost = hullCost;
+        item.HealthPercent = (int)((double)health * 100.0);
+        item.IconMesh = nullptr;
+        item.IconMaterial = nullptr;
+        item.Selected = 1;
         m_Items.push_back(item); // FUN_004b49a0(end, &Item)
     }
 
@@ -445,21 +445,21 @@ void CNNRepair::PopulateList()
     {
         CollisionGroupDesc const& desc = *it;
         // The bits of the health are compared with those of 1.0f (0x004b3ab8), not the value.
-        if (BitCast<uint32_t>(desc.health) == 0x3f800000)
+        if (BitCast<uint32_t>(desc.Health) == 0x3f800000)
             continue;
         int nameIDs = 0x429;
         int cost = 0;
         if (ship != nullptr)
         {
-            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.id);
+            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
             // Retail (004b3ad9 `call [005c6220h]`, then `mov eax,[edi+0Ch]`) reads the group
             // through null when the ship archetype has no group with this id; the port leaves the
             // entry out of the list, as GFShipApplyCollisionDamage leaves such a group out.
             if (group == nullptr)
                 continue;
-            nameIDs = (int)HUDCollisionGroupTypeIDs(group->type); // FUN_0045a7c0
-            cost = (int)((1.0 - (double)desc.health) *
-                                    (double)group->hitPts *
+            nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type); // FUN_0045a7c0
+            cost = (int)((1.0 - (double)desc.Health) *
+                                    (double)group->HitPts *
                                     (double)repairScale);
         }
         if (cost == 0)
@@ -467,14 +467,14 @@ void CNNRepair::PopulateList()
 
         RepairItem item;
         memset(&item, 0, sizeof(item));
-        item.kind = REPAIR_ITEM_COLLISION_GROUP;
-        item.id = desc.id;
-        item.nameIDs = nameIDs;
-        item.cost = cost;
-        item.healthPercent = (int)((double)desc.health * 100.0);
-        item.iconMesh = nullptr;
-        item.iconMaterial = nullptr;
-        item.selected = 1;
+        item.Kind = REPAIR_ITEM_COLLISION_GROUP;
+        item.ID = desc.ID;
+        item.NameIDs = nameIDs;
+        item.Cost = cost;
+        item.HealthPercent = (int)((double)desc.Health * 100.0);
+        item.IconMesh = nullptr;
+        item.IconMaterial = nullptr;
+        item.Selected = 1;
         m_Items.push_back(item); // FUN_004b49a0(end, &Item)
     }
 
@@ -489,27 +489,27 @@ void CNNRepair::PopulateList()
         // Items of hp class 1 are never repaired.
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(desc.m_ArchID, &weapon, &shield) == 1) // FUN_005835f0
+        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1) // FUN_005835f0
             continue;
 
         // 30% (DAT_005d51b4) of the market price, scaled by the damage and the count. Both
         // prices go back to the FPU as unsigned qwords; the cost is stored as float.
-        unsigned const goodID = Arch2Good(desc.m_ArchID);
+        unsigned const goodID = Arch2Good(desc.ArchID);
         int const price1 = (int)ClientMarketGetPrice(market, goodID); // FUN_00438060
         int const price2 = (int)(
             (double)(uint32_t)price1 * (double)0.3f);
         float const costF = (float)(
             (double)(uint32_t)price2 *
-            (1.0 - (double)desc.m_Health) * (double)desc.m_Count);
+            (1.0 - (double)desc.Health) * (double)desc.Count);
 
         // An unknown archetype, one without a name or an undamaged item is skipped.
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.m_ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
-        int const idsName = arch->m_IDsName;
+        int const idsName = arch->IDsName;
         if (idsName == 0)
             continue;
-        if (desc.m_Health == 1.0f)
+        if (desc.Health == 1.0f)
             continue;
 
         // The icon: the good's item icon; else its shop model with the companion's first
@@ -519,16 +519,16 @@ void CNNRepair::PopulateList()
         CGoodInfo const* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
         {
-            mesh = good->m_ItemIcon.m_Value; // +0x78
+            mesh = good->ItemIcon.Value; // +0x78
             if (mesh == nullptr)
             {
-                mesh = good->m_ShopArchetype.m_Value; // +0x74
+                mesh = good->ShopArchetype.Value; // +0x74
                 material = FirstMaterialPath(arch);
             }
         }
         else
         {
-            mesh = arch->m_DAArchetype.m_Value; // +0x0c
+            mesh = arch->DAArchetype.Value; // +0x0c
             material = FirstMaterialPath(arch);
         }
 
@@ -537,14 +537,14 @@ void CNNRepair::PopulateList()
             cost = 1;
         RepairItem item;
         memset(&item, 0, sizeof(item));
-        item.kind = REPAIR_ITEM_EQUIPMENT;
-        item.id = desc.m_ID;
-        item.nameIDs = idsName;
-        item.cost = cost;
-        item.healthPercent = (int)((double)desc.m_Health * 100.0);
-        item.iconMesh = mesh;
-        item.iconMaterial = material;
-        item.selected = 1;
+        item.Kind = REPAIR_ITEM_EQUIPMENT;
+        item.ID = desc.ID;
+        item.NameIDs = idsName;
+        item.Cost = cost;
+        item.HealthPercent = (int)((double)desc.Health * 100.0);
+        item.IconMesh = mesh;
+        item.IconMaterial = material;
+        item.Selected = 1;
         m_Items.insert(m_Items.end(), 1, item); // FUN_004b4ba0(end, 1, &Item)
     }
 
@@ -570,17 +570,17 @@ void CNNRepair::RefreshRows()
         m_TextAreas[row]->Enable();
         m_ItemDamages[row]->Show();
 
-        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.nameIDs, 0);
-        swprintf(buffer, 0x100, g_CountFormat, item.cost);
+        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.NameIDs, 0);
+        swprintf(buffer, 0x100, g_CountFormat, item.Cost);
         m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.selected, 0);
+        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.Selected, 0);
 
-        if (item.iconMesh == nullptr)
+        if (item.IconMesh == nullptr)
             m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(g_BlackBoxMesh), 0);
         else
-            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.iconMesh), PointerArg(item.iconMaterial));
+            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.IconMesh), PointerArg(item.IconMaterial));
 
-        int const percent = item.healthPercent;
+        int const percent = item.HealthPercent;
         m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
         unsigned colour = 0;
         if (percent >= 0x46)
@@ -631,9 +631,9 @@ void CNNRepair::DoRepair()
     for (size_t index = 0; index < m_Items.size(); ++index)
     {
         RepairItem const& item = m_Items[index];
-        if (item.selected == 0)
+        if (item.Selected == 0)
             continue;
-        switch (item.kind)
+        switch (item.Kind)
         {
         case REPAIR_ITEM_HULL:
             ReqPlayerHullStatusRetail(1.0f); // FUN_004c4f50
@@ -641,9 +641,9 @@ void CNNRepair::DoRepair()
         case REPAIR_ITEM_COLLISION_GROUP:
             for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
             {
-                if (it->id == item.id)
+                if (it->ID == item.ID)
                 {
-                    it->health = 1.0f;
+                    it->Health = 1.0f;
                     groupsChanged = true;
                 }
             }
@@ -652,7 +652,7 @@ void CNNRepair::DoRepair()
             for (std::list<EquipDesc>::iterator it = equipment.begin();
                  it != equipment.end(); ++it)
             {
-                if (it->m_ID == item.id)
+                if (it->ID == item.ID)
                 {
                     it->SetStatus(1.0f);
                     equipmentChanged = true;
@@ -722,7 +722,7 @@ bool CNNRepair::PlayerNeedsRepair()
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
-        if (BitCast<uint32_t>(it->health) != 0x3f800000)
+        if (BitCast<uint32_t>(it->Health) != 0x3f800000)
             return true;
     }
 
@@ -731,11 +731,11 @@ bool CNNRepair::PlayerNeedsRepair()
     for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
     {
-        if (it->m_Health == 1.0f)
+        if (it->Health == 1.0f)
             continue;
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(it->m_ArchID, &weapon, &shield) != 1) // FUN_005835f0
+        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != 1) // FUN_005835f0
             return true;
     }
     return false;

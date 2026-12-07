@@ -146,7 +146,7 @@ Transform const* Behavior_GetTransform(IObjInspect const* node);
 // FUN_062e8910 / FUN_062e8940 / FUN_062e8970 (.text:062e8910-062e899e, RET 0 each), three
 // byte-identical bodies on the SystemManagerTimerTable (SystemManager+0x34) differing only in
 // the threshold: m_BestValueSoFar (+0xf4) > 0.0f (`TEST AH,0x41; JNZ false`) and m_BestValueSoFar
-// <= Owner->m_PersonalityData.MissileReaction.EvadeBreak / EvadeSlide / EvadeAfterburn
+// <= Owner->personalityData.MissileReaction.EvadeBreak / EvadeSlide / EvadeAfterburn
 // MissileReactionTime (Sys+0x17b4 /
 // +0x17b8 / +0x17bc; `TEST AH,0x41; JP false`, so equality is true). Owner (+4) is
 // dereferenced unconditionally. Only caller: EvadeBehavior::OnUpdate mode 4. Retail names
@@ -370,7 +370,7 @@ public:
     // PathfindManager::SetAvoidanceAllowed (FUN_062dd3d0) via [[this+0x20]+0xc]: Value (low byte)
     // goes to the pathfinder's two obstacle-avoidance latches selected by Mask (bit 0
     // m_ObstacleNudgeAllowed, bit 1 m_AvoidPointAllowed). FreeFlightBehavior passes the thrust
-    // manager's m_AutoAvoidance, GotoBehavior `m_DisableAvoidance == 0`.
+    // manager's m_AutoAvoidance, GotoBehavior `disableAvoidance == 0`.
     void SetAvoidanceAllowed(int value, int mask);
 
     void SetDeltaTime(float value) { m_DeltaTime = value; }

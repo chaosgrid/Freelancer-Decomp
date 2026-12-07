@@ -27,20 +27,20 @@ const size_t XML_MAX_ATTRIBUTE_NAME = 127;
 
 struct XMLAttribute
 {
-    std::string name;
-    std::string value;      // entities decoded; UTF-8 as received
+    std::string Name;
+    std::string Value;      // entities decoded; UTF-8 as received
 };
 
 struct XMLElement
 {
-    std::string name;
-    std::vector<XMLAttribute> attributes;
-    int parent;             // index in XMLMessage::elements; -1 for the root
+    std::string Name;
+    std::vector<XMLAttribute> Attributes;
+    int Parent;             // index in XMLMessage::Elements; -1 for the root
 };
 
 struct XMLMessage
 {
-    std::vector<XMLElement> elements;       // in document order; the root first
+    std::vector<XMLElement> Elements;       // in document order; the root first
 };
 
 // Parses length bytes of text (the message without its NUL). False with a short reason otherwise.

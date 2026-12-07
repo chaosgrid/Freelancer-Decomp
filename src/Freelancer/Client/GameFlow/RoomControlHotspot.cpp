@@ -70,7 +70,7 @@ void CRoomRuntime::BuildButtons()
     for (index = 0; index < room->GetHotspots().size(); ++index)
     {
         RoomButtonInfo const* const info = room->GetHotspots()[index];
-        int const behavior = info->m_Behavior;
+        int const behavior = info->Behavior;
         // The next slot is cleared before the type test.
         m_Controllers[m_ControllerCount] = nullptr;
 
@@ -114,8 +114,8 @@ void CRoomRuntime::BuildButtons()
         m_Controllers[m_ControllerCount] = button;
 
         unsigned location = 0;
-        if (info->m_RoomSwitch != nullptr)
-            location = MakeLocationID(m_BaseID, info->m_RoomSwitch);
+        if (info->RoomSwitch != nullptr)
+            location = MakeLocationID(m_BaseID, info->RoomSwitch);
         m_Controllers[m_ControllerCount]->Set(location, behavior);
         ++m_ControllerCount;
     }

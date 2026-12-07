@@ -93,7 +93,7 @@ public:
     int SetModeFromFlags();
 
     // Slot 10, FUN_062cdf30 (46 instructions). FUN_062e74a0(SysMgr+0x34,
-    // &op->m_LaunchObjectID) (FindVerifiedObject), adjusted by -8; if that differs from the
+    // &op->launchObjectID) (FindVerifiedObject), adjusted by -8; if that differs from the
     // current m_TargetWatcher.Watched, re-points m_TargetWatcher via
     // `BaseWatcher::set_pointer` (Watchable.h); copies
     // op->m_DockPortIndex (+0x10) into m_DockPortIndex; then re-derives the (possibly

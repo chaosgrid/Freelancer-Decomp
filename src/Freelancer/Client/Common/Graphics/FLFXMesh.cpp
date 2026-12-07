@@ -46,8 +46,8 @@ namespace
     // FUN_004f6ac0's destination: a length and 32 characters, 0x24 bytes.
     struct FXMeshPath
     {
-        unsigned length; // +0x00
-        char text[32];   // +0x04
+        unsigned Length; // +0x00
+        char Text[32];   // +0x04
     };
 
     // s_fx\misc\%s.3db_005d98d0.
@@ -64,27 +64,27 @@ namespace
         size_t length = strlen(buffer);
         if (length >= 0x20)
             length = 0x1f;
-        memcpy(out->text, buffer, length);
-        out->text[length] = '\0';
-        out->length = (unsigned)length;
+        memcpy(out->Text, buffer, length);
+        out->Text[length] = '\0';
+        out->Length = (unsigned)length;
     }
 
     // The two render-state guards FUN_004f6970 keeps on its stack (EH states 0 and 1).
     struct FXMeshRenderState
     {
-        IRenderPipeline* pipe;
-        int state;
-        int saved;
+        IRenderPipeline* Pipe;
+        int State;
+        int Saved;
 
         explicit FXMeshRenderState(int inState)
-            : pipe(DALib::g_Pipeline), state(inState), saved(0)
+            : Pipe(DALib::g_Pipeline), State(inState), Saved(0)
         {
-            pipe->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
+            Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
         }
 
         ~FXMeshRenderState()
         {
-            pipe->SetRenderState((D3DRENDERSTATETYPE)state, saved);
+            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
         }
     };
 
@@ -179,11 +179,11 @@ namespace
     {
         // FUN_004f6970 (RET 8). D3DRS_ZWRITEENABLE (0xe) off.
         FXMeshRenderState zWrite(0xe);
-        zWrite.pipe->SetRenderState((D3DRENDERSTATETYPE)zWrite.state, 0);
+        zWrite.Pipe->SetRenderState((D3DRENDERSTATETYPE)zWrite.State, 0);
 
         // D3DRS_ZFUNC (0x17) = D3DCMP_LESSEQUAL.
         FXMeshRenderState zFunc(0x17);
-        zFunc.pipe->SetRenderState((D3DRENDERSTATETYPE)zFunc.state, 4);
+        zFunc.Pipe->SetRenderState((D3DRENDERSTATETYPE)zFunc.State, 4);
 
         CMeshHolder::Render(camera, 0x100);
 
@@ -277,18 +277,18 @@ namespace
         // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
         // always "(null)".
         FXMeshPath path;
-        path.length = 0;
-        path.text[0] = '\0';
+        path.Length = 0;
+        path.Text[0] = '\0';
         FXMeshPathFormat(&path, g_FXMeshPathFormat, path);
 
         // Failure returns 0 with *Out untouched and the new mesh never released.
         long archHandle = 0;
-        if (!Archetype::LoadMesh(path.text, &archHandle, nullptr))
+        if (!Archetype::LoadMesh(path.Text, &archHandle, nullptr))
             return GR_OK;
 
         *out = mesh;
         const ArchetypeIndex loaded = archHandle;
-        mesh->SetMaterials(path.text, nullptr);
+        mesh->SetMaterials(path.Text, nullptr);
         mesh->BindInstance(loaded);
         mesh->SetPosition(reinterpret_cast<Vector const*>(position));
         DALib::g_Engine->ReleaseHandle(loaded);

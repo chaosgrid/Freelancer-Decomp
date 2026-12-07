@@ -76,10 +76,10 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Explain = static_cast<CUIRichTextWin*>(FindWidget("Explain"));
     m_AccountBox = FindWidget("AccountBoxShort");
 
-    // Widget slot 46; m_IDsAlt is +4 of the record it returns.
-    m_AccountID->GetToolTipHoverInfo()->m_IDsAlt = 0xaca;
-    m_SelectServer->GetToolTipHoverInfo()->m_IDsAlt = 0xace;
-    m_Back->GetToolTipHoverInfo()->m_IDsAlt = 0xac6;
+    // Widget slot 46; idsAlt is +4 of the record it returns.
+    m_AccountID->GetToolTipHoverInfo()->IDsAlt = 0xaca;
+    m_SelectServer->GetToolTipHoverInfo()->IDsAlt = 0xace;
+    m_Back->GetToolTipHoverInfo()->IDsAlt = 0xac6;
 
     RegisterEvent(USER_CANCEL); // FUN_005760d0 on the Event::Handler face
 

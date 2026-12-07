@@ -92,8 +92,8 @@ namespace
 
     struct StringCacheTally
     {
-        unsigned int strings;
-        unsigned int bytes;
+        unsigned int Strings;
+        unsigned int Bytes;
     };
 
     StringCacheTally g_StringCacheTally[STRING_CACHE_SOURCE_COUNT];
@@ -103,8 +103,8 @@ namespace
     void CountStringCacheCopy(unsigned int bytes)
     {
         StringCacheTally& tally = g_StringCacheTally[g_StringCacheSource];
-        tally.strings += 1;
-        tally.bytes += bytes;
+        tally.Strings += 1;
+        tally.Bytes += bytes;
     }
 
     // The first time a StringAlloc fails in a process: the bytes and strings of the game's own
@@ -121,14 +121,14 @@ namespace
         for (unsigned int source = 1; source < STRING_CACHE_SOURCE_COUNT; ++source)
         {
             StringCacheTally const& tally = g_StringCacheTally[source];
-            clientStrings += tally.strings;
-            clientBytes += tally.bytes;
-            if (tally.strings == 0)
+            clientStrings += tally.Strings;
+            clientBytes += tally.Bytes;
+            if (tally.Strings == 0)
                 continue;
             unsigned int candidate = source;
             for (unsigned int rank = 0; rank < 3; ++rank)
             {
-                if (top[rank] != 0 && g_StringCacheTally[candidate].bytes <= g_StringCacheTally[top[rank]].bytes)
+                if (top[rank] != 0 && g_StringCacheTally[candidate].Bytes <= g_StringCacheTally[top[rank]].Bytes)
                     continue;
 
                 unsigned int const displaced = top[rank];
@@ -146,13 +146,13 @@ namespace
         for (unsigned int rank = 0; rank < 3 && top[rank] != 0; ++rank)
         {
             sprintf(clients + strlen(clients), "%s client %u: %u bytes in %u strings",
-                    rank == 0 ? "; most from" : ",", top[rank], g_StringCacheTally[top[rank]].bytes,
-                    g_StringCacheTally[top[rank]].strings);
+                    rank == 0 ? "; most from" : ",", top[rank], g_StringCacheTally[top[rank]].Bytes,
+                    g_StringCacheTally[top[rank]].Strings);
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: StringCache full: game data %u bytes in %u strings, clients %u bytes "
               "in %u strings%s",
-              g_StringCacheSourcePath, line, g_StringCacheTally[0].bytes, g_StringCacheTally[0].strings, clientBytes,
+              g_StringCacheSourcePath, line, g_StringCacheTally[0].Bytes, g_StringCacheTally[0].Strings, clientBytes,
               clientStrings, clients);
     }
 } // namespace
@@ -219,7 +219,7 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
 void CacheString::Clear()
 {
     // 06333e30: the pool's shared empty string.
-    m_Value = g_StringCachePool;
+    Value = g_StringCachePool;
 }
 
 void __cdecl StringShutdown()

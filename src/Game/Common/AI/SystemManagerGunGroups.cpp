@@ -33,13 +33,13 @@ namespace
         for (int i = 0; i < 0x40; ++i)
         {
             GunGroupSlot& slot = slots[i];
-            slot.autoTurret = 0;
-            slot.seekerMunition = 0;
-            slot.fireTick = 0;
-            slot.burstTime = 3.0f;
-            slot.noBurstTime = 1.5f;
-            slot.fireInterval = 0.5f;
-            slot.phase = 0.0f;                                  // retail stores int 0
+            slot.AutoTurret = 0;
+            slot.SeekerMunition = 0;
+            slot.FireTick = 0;
+            slot.BurstTime = 3.0f;
+            slot.NoBurstTime = 1.5f;
+            slot.FireInterval = 0.5f;
+            slot.Phase = 0.0f;                                  // retail stores int 0
             slot.Field_0x1C = 0;
         }
     }
@@ -60,13 +60,13 @@ void SystemManagerGunGroupManager::Construct()
     for (int i = 0; i < 0x10; ++i)
     {
         FLauncherFireCacheSlot& slot = m_LineOfFireCache[i];
-        slot.inUse = 0;
-        slot.targetID = 0;
-        slot.hardpointID = 0;
-        slot.needsRefresh = 1;
-        slot.age = 0.0f;
-        slot.refreshTimer = 0.0f;
-        slot.blocked = 0;
+        slot.InUse = 0;
+        slot.TargetID = 0;
+        slot.HardpointID = 0;
+        slot.NeedsRefresh = 1;
+        slot.Age = 0.0f;
+        slot.RefreshTimer = 0.0f;
+        slot.Blocked = 0;
     }
 
     m_Owner = nullptr;
@@ -128,24 +128,24 @@ namespace
 // its store.
 void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
 {
-    int const caseValue = slot->munitionKind;
+    int const caseValue = slot->MunitionKind;
 
     bool haveResult = true;
     float result = 0.0f;
     switch (caseValue)
     {
     case GunGroupSlot::KIND_PLAIN:
-        if (slot->autoTurret == 0)
+        if (slot->AutoTurret == 0)
         {
-            slot->burstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireBurstIntervalTime);
-            slot->noBurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireNoBurstIntervalTime);
+            slot->BurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireBurstIntervalTime);
+            slot->NoBurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireNoBurstIntervalTime);
             result = JitterAround(m_GunFireIntervalVariance, m_GunFireIntervalTime);
         }
         else
         {
             // Doubles .rdata:0639df88 / 0639fe28.
-            slot->burstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
-            slot->noBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
+            slot->BurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
+            slot->NoBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
             result = (float)((RandUnit() * 0.5 + 0.75) * m_AutoTurretIntervalTime);
         }
         break;
@@ -155,13 +155,13 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     case GunGroupSlot::KIND_TORPEDO:
     case GunGroupSlot::KIND_MINE_DROPPER:
         // The doubles at .rdata:063a07f0 / 063a07e8 are (double)0.40000004f and (double)0.8f.
-        slot->burstTime = 0.0f;
-        slot->noBurstTime = 0.0f;
+        slot->BurstTime = 0.0f;
+        slot->NoBurstTime = 0.0f;
         result = (float)((RandUnit() * (double)0.40000004f + (double)0.8f) * m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_CRUISE_DISRUPTOR:
         // Owner+0x176c: anti_cruise_missile_interval_time.
-        slot->fireInterval = m_Owner->m_PersonalityData.m_MissileParams.antiCruiseMissileIntervalTime;
+        slot->FireInterval = m_Owner->PersonalityData.MissileParams.AntiCruiseMissileIntervalTime;
         haveResult = false;
         break;
     default:
@@ -170,12 +170,12 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     }
 
     if (haveResult)
-        slot->fireInterval = result;
+        slot->FireInterval = result;
 
     // Phase = S * Unit - S, in [-S, 0).
-    float const neg = -slot->fireInterval;
+    float const neg = -slot->FireInterval;
     double const unit = RandUnit();
-    slot->phase = (float)(-(double)neg * unit + neg);
+    slot->Phase = (float)(-(double)neg * unit + neg);
 }
 
 // FUN_062e9770. One stack slot serves as every get_equipment_val's out-parameter; it is
@@ -195,9 +195,9 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             unsigned short const id = sourceIDs[count];
             if (id == SUBOBJ_ID_NONE)
                 break;
-            slot->hardpointID = id;
-            slot->autoTurret = 0;
-            slot->munitionKind = GunGroupSlot::KIND_UNCLASSIFIED;
+            slot->HardpointID = id;
+            slot->AutoTurret = 0;
+            slot->MunitionKind = GunGroupSlot::KIND_UNCLASSIFIED;
             ++count;
             ++slot;
         } while (count < maxCount);
@@ -217,12 +217,12 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
     {
         if (mineDroppers)
         {
-            slot->munitionKind = GunGroupSlot::KIND_MINE_DROPPER;
+            slot->MunitionKind = GunGroupSlot::KIND_MINE_DROPPER;
         }
         else
         {
             EquipmentVal val{};
-            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
             if (result == 0)
             {
                 int classify;
@@ -237,32 +237,32 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
                 default: break; // retail's own jump table has exactly 4 entries; anything else leaves the field untouched
                 }
                 if (newKind != -1)
-                    slot->munitionKind = newKind;
+                    slot->MunitionKind = newKind;
             }
         }
 
         {
             // Only the low byte is tested.
             EquipmentVal val{};
-            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
             unsigned char lowByte;
             std::memcpy(&lowByte, &val, sizeof(lowByte));
             if (result == 0 && lowByte != 0)
-                slot->autoTurret = 1;
+                slot->AutoTurret = 1;
         }
 
         {
             // Its low byte is stored.
             EquipmentVal val{};
-            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_SEEKER, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_SEEKER, 0.0f);
             if (result == 0)
-                std::memcpy(&slot->seekerMunition, &val, sizeof(slot->seekerMunition));
+                std::memcpy(&slot->SeekerMunition, &val, sizeof(slot->SeekerMunition));
         }
 
         // A non-player ship whose Status bit 0 is clear toggles the item on.
-        if (m_Owner->OwnerObject()->GetEquipmentStatus(status, slot->hardpointID) == 0 &&
+        if (m_Owner->OwnerObject()->GetEquipmentStatus(status, slot->HardpointID) == 0 &&
             !m_Owner->OwnerObject()->IsPlayer() &&
-            (status.flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
+            (status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
         {
             m_Owner->OwnerObject()->ToggleItem(sourceCursor, true, -1);
         }
@@ -348,7 +348,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
         return true;
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].hardpointID, newTarget, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, newTarget, SUBOBJ_ID_NONE, -1);
     return true;
 }
 
@@ -357,7 +357,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].hardpointID, nullptr, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, -1);
 }
 
 // FUN_062e9c50, RET 4. The only caller is IBehaviorManager::UpdateBehaviorTick
@@ -380,7 +380,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     float const rangeSq = (float)(range * range);
 
     SystemManager* const sys = m_Owner;
-    IObjInspect const* const ownIface = sys->m_SelfTarget.m_Iface;
+    IObjInspect const* const ownIface = sys->SelfTarget.Iface;
 
     // When our ship is the player, remember its own target and subtarget.
     unsigned short playerSubTarget = SUBOBJ_ID_NONE;
@@ -401,7 +401,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     }
 
     // The self record's lazily cached type flags.
-    AITarget* const selfRecord = &sys->m_SelfTarget;
+    AITarget* const selfRecord = &sys->SelfTarget;
     bool const selfMayEngage = (selfRecord->GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
     bool anyHostile = false;
 
@@ -410,29 +410,29 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     {
         GunGroupSlot& slot = m_Guns[slotIndex];
 
-        if (slot.autoTurret == 0)
+        if (slot.AutoTurret == 0)
             continue;
 
         float bestDistSq = 3.40282347e+38f;
         IObjInspect* bestIface = nullptr;
 
         AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
-        for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
+        for (AITarget* elem = list->Begin; elem != list->End; ++elem)
         {
             // FUN_062ee530: the candidate must match the job attack order.
-            if (!sys->m_Targeting.MatchesAttackOrder(elem))
+            if (!sys->Targeting.MatchesAttackOrder(elem))
                 continue;
 
             // Retail does not null-test the CEqObj before reading its m_EquipManager (+0xE4).
             CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
             CEqObj* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
-            CELauncher* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.hardpointID));
+            CELauncher* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.HardpointID));
             if (launcher == nullptr)
                 continue;
 
             // Squared distance from barrel 0, rounded to float once.
             Vector const barrelPos = launcher->GetBarrelPosWS(0);
-            Vector const& elemPos = elem->m_Iface->GetPosition();
+            Vector const& elemPos = elem->Iface->GetPosition();
             double const dx = (double)elemPos.x - (double)barrelPos.x;
             double const dy = (double)elemPos.y - (double)barrelPos.y;
             double const dz = (double)elemPos.z - (double)barrelPos.z;
@@ -440,7 +440,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 
             // A ship-class candidate whose behavior manager was created with content creation
             // type 2 is skipped unless bSelfMayEngage.
-            CObject const* const elemCObj = elem->m_Iface->Cobject();
+            CObject const* const elemCObj = elem->Iface->Cobject();
             if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
             {
                 IBehaviorManager* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
@@ -462,13 +462,13 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             bool canPoint = false;
-            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.hardpointID, elem->m_Iface->GetPosition(), 0.3f);
+            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, elem->Iface->GetPosition(), 0.3f);
 
             // Strictly nearer, ordered.
             if (canPoint && distSq < bestDistSq)
             {
                 bestDistSq = distSq;
-                bestIface = elem->m_Iface;
+                bestIface = elem->Iface;
             }
         }
 
@@ -477,13 +477,13 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             ? playerSubTarget
             : SUBOBJ_ID_NONE;
 
-        m_Owner->OwnerObject()->SetGunTarget(&slot.hardpointID, static_cast<IObjRW*>(bestIface), subTarget, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, static_cast<IObjRW*>(bestIface), subTarget, -1);
     }
 
     // FUN_062ee280: 0 when any hostile was seen this scan, 2 otherwise.
     if ((selfRecord->GetFlags() & OBJ_SHIP_MASK) != 0)
         return;
-    sys->m_Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
+    sys->Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
 }
 
 // Helpers local to this file.
@@ -493,33 +493,33 @@ namespace
     // loops, which are byte-identical apart from the base and the count.
     void StepGunGroupPhase(GunGroupSlot& slot, float dt)
     {
-        float const phase = slot.phase;
+        float const phase = slot.Phase;
 
-        if (slot.munitionKind != GunGroupSlot::KIND_PLAIN)
+        if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
         {
-            slot.fireTick = 1;
-            slot.phase = dt + phase;
+            slot.FireTick = 1;
+            slot.Phase = dt + phase;
             return;
         }
 
-        float const period = slot.fireInterval;
+        float const period = slot.FireInterval;
         if (!(period > 0.0f))
         {
-            slot.fireTick = 1;
+            slot.FireTick = 1;
         }
         else
         {
             // The flag is set on the tick the phase wraps past a period boundary.
             double const a = std::fmod((double)dt + (double)phase, (double)period);
             double const b = std::fmod((double)phase, (double)period);
-            slot.fireTick = (b > a) ? 1 : 0;
+            slot.FireTick = (b > a) ? 1 : 0;
         }
 
         // The unrounded sum is compared; past burstTime the phase restarts at -noBurstTime.
         double const newPhase = (double)dt + (double)phase;
-        slot.phase = (float)newPhase;
-        if (newPhase > (double)slot.burstTime)
-            slot.phase = -slot.noBurstTime;
+        slot.Phase = (float)newPhase;
+        if (newPhase > (double)slot.BurstTime)
+            slot.Phase = -slot.NoBurstTime;
     }
 } // namespace
 
@@ -532,21 +532,21 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
     for (int slotIndex = 0; slotIndex < 0x10; ++slotIndex)
     {
         FLauncherFireCacheSlot& slot = m_LineOfFireCache[slotIndex];
-        if (slot.inUse == 0)
+        if (slot.InUse == 0)
             continue;
 
-        float const age = dt + slot.age;
-        slot.age = age;
+        float const age = dt + slot.Age;
+        slot.Age = age;
 
-        if (slot.needsRefresh == 0)
+        if (slot.NeedsRefresh == 0)
         {
             // 1.0f is DAT_063a07ac; below it (or unordered) keeps counting.
-            double const refreshAge = (double)dt + (double)slot.refreshTimer;
-            slot.refreshTimer = (float)refreshAge;
+            double const refreshAge = (double)dt + (double)slot.RefreshTimer;
+            slot.RefreshTimer = (float)refreshAge;
             if (refreshAge >= 1.0)
             {
-                slot.refreshTimer = 0.0f;
-                slot.needsRefresh = 1;
+                slot.RefreshTimer = 0.0f;
+                slot.NeedsRefresh = 1;
             }
         }
 
@@ -554,13 +554,13 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
         if (!(age > 10.0f))
             continue;
 
-        slot.inUse = 0;
-        slot.targetID = 0;
-        slot.hardpointID = SUBOBJ_ID_NONE;
-        slot.needsRefresh = 1;
-        slot.age = 0.0f;
-        slot.refreshTimer = 0.0f;
-        slot.blocked = 0;
+        slot.InUse = 0;
+        slot.TargetID = 0;
+        slot.HardpointID = SUBOBJ_ID_NONE;
+        slot.NeedsRefresh = 1;
+        slot.Age = 0.0f;
+        slot.RefreshTimer = 0.0f;
+        slot.Blocked = 0;
     }
 
     // How long the target has been in cruise.

@@ -38,10 +38,10 @@ namespace
 // stack garbage; the port's constructor zeroes them.
 void ToolTipHoverInit(ToolTipHoverInfo* info)
 {
-    info->m_IDs = -1;
-    info->m_IDsAlt = 0;
-    info->m_AuxField = 0;
-    info->m_Live = 0;
+    info->IDs = -1;
+    info->IDsAlt = 0;
+    info->AuxField = 0;
+    info->Live = 0;
 }
 
 // FUN_004142a0(Length + 1) then wcsncpy + NUL.
@@ -49,33 +49,33 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 {
     unsigned const length = (unsigned)wcslen(text);
     unsigned const need = length + 1;
-    if (need > info->m_CaptionCapacity)
+    if (need > info->CaptionCapacity)
     {
-        if (info->m_CaptionW != nullptr)
+        if (info->CaptionW != nullptr)
         {
-            info->m_CaptionW = static_cast<wchar_t*>(realloc(info->m_CaptionW, need * sizeof(wchar_t)));
+            info->CaptionW = static_cast<wchar_t*>(realloc(info->CaptionW, need * sizeof(wchar_t)));
         }
         else
         {
-            info->m_CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-            info->m_CaptionW[0] = L'\0';
+            info->CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+            info->CaptionW[0] = L'\0';
         }
-        info->m_CaptionCapacity = need;
+        info->CaptionCapacity = need;
     }
-    wcsncpy(info->m_CaptionW, text, length);
-    info->m_CaptionW[length] = L'\0';
+    wcsncpy(info->CaptionW, text, length);
+    info->CaptionW[length] = L'\0';
 }
 
 // FUN_00444ee0, the record's destructor: the Font::String at +0x10, then the caption buffer at
 // +0x08. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
 void ToolTipHoverInfo::Destroy()
 {
-    m_Text.Destroy();
-    if (m_CaptionW != nullptr)
+    Text.Destroy();
+    if (CaptionW != nullptr)
     {
-        free(m_CaptionW);
-        m_CaptionW = nullptr;
-        m_CaptionCapacity = 0;
+        free(CaptionW);
+        CaptionW = nullptr;
+        CaptionCapacity = 0;
     }
 }
 
@@ -423,8 +423,8 @@ void CCargoBarControl::Update()
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
-            info.m_IDs = (int)reinterpret_cast<intptr_t>(this);
-            info.m_IDsAlt = 0;
+            info.IDs = (int)reinterpret_cast<intptr_t>(this);
+            info.IDsAlt = 0;
             NNToolTipFeedHover(&info);
         }
         else if (m_ToolTipIDs != 0)
@@ -432,8 +432,8 @@ void CCargoBarControl::Update()
             // The plain tooltip id, which is also the record's key.
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
-            info.m_IDsAlt = m_ToolTipIDs;
-            info.m_IDs = m_ToolTipIDs;
+            info.IDsAlt = m_ToolTipIDs;
+            info.IDs = m_ToolTipIDs;
             NNToolTipFeedHover(&info);
         }
         else
@@ -446,8 +446,8 @@ void CCargoBarControl::Update()
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
-            info.m_IDs = (int)reinterpret_cast<intptr_t>(this);
-            info.m_IDsAlt = 0;
+            info.IDs = (int)reinterpret_cast<intptr_t>(this);
+            info.IDsAlt = 0;
             NNToolTipFeedHover(&info);
         }
     }

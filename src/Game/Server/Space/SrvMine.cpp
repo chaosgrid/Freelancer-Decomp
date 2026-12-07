@@ -98,22 +98,22 @@ bool CSrvMine::Find(unsigned int const& id)
 // ---------------------------------------------------------------------------
 void CSrvMine::Arm()
 {
-    // A seeking mine (m_SeekDist +0x88 > 0) registers its controller and uses m_SeekDist as the
-    // phantom radius. Retail quirk: a non-seeking mine with m_DetonationDist (+0x84) > 0 also
-    // takes m_SeekDist as the radius (.text:06cf35c5).
+    // A seeking mine (seekDist +0x88 > 0) registers its controller and uses seekDist as the
+    // phantom radius. Retail quirk: a non-seeking mine with detonationDist (+0x84) > 0 also
+    // takes seekDist as the radius (.text:06cf35c5).
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     float radius;
-    if (arch->m_SeekDist > 0.0f)
+    if (arch->SeekDist > 0.0f)
     {
-        radius = arch->m_SeekDist;
+        radius = arch->SeekDist;
         PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
     }
     else
     {
-        if (!(arch->m_DetonationDist > 0.0f))
+        if (!(arch->DetonationDist > 0.0f))
             return;
-        radius = arch->m_SeekDist;
+        radius = arch->SeekDist;
     }
 
     // Only a radius of exactly zero (ordered) makes no phantom.
@@ -122,15 +122,15 @@ void CSrvMine::Arm()
 
     // The listener is the CObjectCB sub-object (+0x70).
     PhySys::PhantomParms parms;
-    parms.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-    parms.physicalUnmoveable = 0;
-    parms.resolveCompoundMindists = 1;
-    parms.name[0] = '\0';
-    parms.position = GetPosition();
-    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
+    parms.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    parms.PhysicalUnmoveable = 0;
+    parms.ResolveCompoundMindists = 1;
+    parms.Name[0] = '\0';
+    parms.Position = GetPosition();
+    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    parms.listener = static_cast<PhySys::CObjectCB*>(this);
+    parms.Listener = static_cast<PhySys::CObjectCB*>(this);
 
     PhySys::CreatePhantom(parms, radius, m_Phantom);
     PhySys::AttachPhantom(m_Object, m_Phantom);
@@ -173,8 +173,8 @@ bool CSrvMine::Update(float dt)
                 Archetype::CMineArchetype const* const arch =
                     static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
                 float const detonationSq = (float)(
-                    (double)arch->m_DetonationDist *
-                    (double)arch->m_DetonationDist);
+                    (double)arch->DetonationDist *
+                    (double)arch->DetonationDist);
 
                 // Summed z, x, then y in double precision; strictly inside detonates.
                 Vector const& pos = GetPosition();
@@ -235,26 +235,26 @@ bool CSrvMine::Destroy(int kind, unsigned int objID)
         return true;
 
     Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    if (arch->m_ExplosionArch.IsEmpty())
+    if (arch->ExplosionArch.IsEmpty())
         return true;
 
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->m_ExplosionArch);
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
     double const epsilon = 0.0001;
     if (explosion != nullptr &&
-        (double)explosion->m_Radius > epsilon &&
-        ((double)explosion->m_Impulse > epsilon ||
-         (double)explosion->m_HullDamage > epsilon ||
-         (double)explosion->m_EnergyDamage > epsilon))
+        (double)explosion->Radius > epsilon &&
+        ((double)explosion->Impulse > epsilon ||
+         (double)explosion->HullDamage > epsilon ||
+         (double)explosion->EnergyDamage > epsilon))
     {
         // Owner is CMine+0xe4 (narrowing not null-tested). Cause 7; retail first
         // stores 4, then overwrites it.
         ExplosionDamageEvent blast;
-        blast.explodingObjID = GetID();
-        blast.inflictorID = Cmine()->GetOwner();
-        blast.cause = DamageCause::MINE;
-        blast.position = GetPosition();
-        blast.explosion = explosion;
-        blast.skipCollisionGroup = nullptr;
+        blast.ExplodingObjID = GetID();
+        blast.InflictorID = Cmine()->GetOwner();
+        blast.Cause = DamageCause::MINE;
+        blast.Position = GetPosition();
+        blast.ExplosionArch = explosion;
+        blast.SkipCollisionGroup = nullptr;
         GetOwnerSystem()->Explode(blast);
     }
 
@@ -268,7 +268,7 @@ void CSrvMine::Added(CObject* obj)
 {
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-    if (arch->m_SeekDist > 0.0f)
+    if (arch->SeekDist > 0.0f)
     {
         // A seeking mine counts CSimple roots as intruders.
         CObject* const root = GetRoot(obj);
@@ -300,7 +300,7 @@ void CSrvMine::Deleted(CObject* obj)
     // Only a seeking mine counts intruders.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-    if (!(arch->m_SeekDist > 0.0f))
+    if (!(arch->SeekDist > 0.0f))
         return;
     CObject* const root = GetRoot(obj);
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
@@ -340,30 +340,30 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
          (double)velocity.y * (double)dir.y) +
         (double)velocity.x * (double)dir.x);
 
-    // What is missing to m_TopSpeed (+0x90); stored as a float but the unrounded difference
+    // What is missing to topSpeed (+0x90); stored as a float but the unrounded difference
     // is tested.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-    double const missing = (double)arch->m_TopSpeed - (double)speed;
+    double const missing = (double)arch->TopSpeed - (double)speed;
     float delta = (float)missing;
     if (!(missing > 0.0))
         return;
 
-    if (!(arch->m_TopSpeed > delta))
-        delta = arch->m_TopSpeed;
+    if (!(arch->TopSpeed > delta))
+        delta = arch->TopSpeed;
 
     // Also capped at Acceleration (+0x8c) * dt, unless Acceleration is exactly -1.0f
     // (.rdata:06d6572c).
     float const dt = eventSim->delta_time;
-    if (!(arch->m_Acceleration == -1.0f))
+    if (!(arch->Acceleration == -1.0f))
     {
-        double const cap = (double)arch->m_Acceleration * (double)dt;
+        double const cap = (double)arch->Acceleration * (double)dt;
         if ((double)delta > cap)
             delta = (float)cap;
     }
 
     // Drag-compensated push; LinearDrag is Mine+0x80, Mass Root+0x20.
-    double const dragDt = ((double)arch->m_LinearDrag / (double)arch->m_Mass) *
+    double const dragDt = ((double)arch->LinearDrag / (double)arch->Mass) *
                           (double)dt;
     double const k = ((double)delta + (double)speed) * dragDt +
                      (double)delta;
@@ -384,7 +384,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
-    damage.m_Destroyed = true;
+    damage.Destroyed = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -393,9 +393,9 @@ void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     // A seeker munition (Munition+0x90 != 0) always kills.
-    if (hit.munition->m_Seeker != 0)
+    if (hit.Munition->Seeker != 0)
     {
-        damage.m_Destroyed = true;
+        damage.Destroyed = true;
         return;
     }
     // Tail-jumps to GameObject's body (FUN_06ceeb40).

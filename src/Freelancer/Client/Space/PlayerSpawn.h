@@ -23,10 +23,10 @@ class CClientShipGameobj;
 // waypoint sits on, 0 for none (FUN_005416c0 lookup and the target command in the HUD).
 struct PlayerWaypointRecord
 {
-    Vector pos;          // +0x00
-    unsigned systemID;   // +0x0c
-    unsigned objectID;   // +0x10
-    int autoID;          // +0x14  largest id + 1 at insert time
+    Vector Pos;          // +0x00
+    unsigned SystemID;   // +0x0c
+    unsigned ObjectID;   // +0x10
+    int AutoID;          // +0x14  largest id + 1 at insert time
 };
 
 int GetPlayerWaypointCountRetail();                    // FUN_004c4690

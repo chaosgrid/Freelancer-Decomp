@@ -45,14 +45,14 @@ namespace
 
 // Timer node of the FUN_06d5df60 timer list.
 struct TimerNode {
-    TimerNode* prev;             // +0x00
-    TimerNode* next;             // +0x04
-    unsigned int targetController; // +0x08  target controller flid
+    TimerNode* Prev;             // +0x00
+    TimerNode* Next;             // +0x04
+    unsigned int TargetController; // +0x08  target controller flid
     // +0x0c/+0x10 are pub::Controller::TimerExpired's two dwords, copied by pub::SetTimer
     // and handed back to the controller as the message payload when the timer fires.
-    unsigned int param1;          // +0x0C
-    unsigned int param2;          // +0x10
-    float remainingTime;          // +0x14  countdown
+    unsigned int Param1;          // +0x0C
+    unsigned int Param2;          // +0x10
+    float RemainingTime;          // +0x14  countdown
 };
 
 // Variables local to this file.
@@ -67,17 +67,17 @@ namespace
 // freed and nulled; the port's head is the static sentinel, relinked to itself instead.
 struct TimerListTeardown {
     ~TimerListTeardown() {
-        TimerNode* cur = g_TimerListSentinel.next;
+        TimerNode* cur = g_TimerListSentinel.Next;
         while (cur != &g_TimerListSentinel) {
             TimerNode* node = cur;
-            cur = cur->next;
-            node->prev->next = node->next;
-            node->next->prev = node->prev;
+            cur = cur->Next;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
             free(node);
             g_TimerCount--;
         }
-        g_TimerListSentinel.prev = &g_TimerListSentinel;
-        g_TimerListSentinel.next = &g_TimerListSentinel;
+        g_TimerListSentinel.Prev = &g_TimerListSentinel;
+        g_TimerListSentinel.Next = &g_TimerListSentinel;
         g_TimerCount = 0;
     }
 };
@@ -88,10 +88,10 @@ namespace
     TimerListTeardown g_TimerListTeardown;
 
     void TimerListRemove(TimerNode* node) {
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        node->prev = node;
-        node->next = node;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
+        node->Prev = node;
+        node->Next = node;
     }
 } // namespace
 
@@ -102,10 +102,10 @@ void Server_TimerFiring(float dt) {
 
     // Every timer loses dt; while fewer than 0x80 are collected, one whose remaining time
     // is below 0.0 is collected.
-    TimerNode* cur = g_TimerListSentinel.next;
+    TimerNode* cur = g_TimerListSentinel.Next;
     while (cur != &g_TimerListSentinel) {
-        cur->remainingTime -= dt;
-        if (expiredCount < 128 && cur->remainingTime < 0.0f) {
+        cur->RemainingTime -= dt;
+        if (expiredCount < 128 && cur->RemainingTime < 0.0f) {
             expired[expiredCount] = cur;
             expiredCount++;
             // Filling the 128th entry warns once (retail's text says 64).
@@ -117,17 +117,17 @@ void Server_TimerFiring(float dt) {
                     "The next ones will fire on the next frame.",
                     g_TimerCount);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c, text.data);
+                      "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c, text.Data);
             }
         }
-        cur = cur->next;
+        cur = cur->Next;
     }
 
     for (unsigned int i = 0; i < expiredCount; i++) {
         TimerNode* timer = expired[i];
         // Delivered to the timer's own controller, not broadcast.
-        Server_ControllerDispatch(timer->targetController, pub::Controller::Message::TIMER_EXPIRED,
-                                  &timer->param1);
+        Server_ControllerDispatch(timer->TargetController, pub::Controller::Message::TIMER_EXPIRED,
+                                  &timer->Param1);
         TimerListRemove(timer);
         g_TimerCount--;
         free(timer);
@@ -150,7 +150,7 @@ SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
     if (info == nullptr)
         return -4;
 
-    outPrefix = info->GetMsgIDPrefix().data;
+    outPrefix = info->GetMsgIDPrefix().Data;
     return 0;
 }
 
@@ -163,7 +163,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
     if (shipArch == nullptr)
         return -4;
 
-    outPrefix = shipArch->GetMsgIDPrefix().data;
+    outPrefix = shipArch->GetMsgIDPrefix().Data;
     return 0;
 }
 
@@ -174,7 +174,7 @@ SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, Fixed
     if (sys == nullptr) {
         return -4;
     }
-    outPrefix = sys->GetMsgIDPrefix().data;
+    outPrefix = sys->GetMsgIDPrefix().Data;
     return 0;
 }
 
@@ -195,7 +195,7 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch != nullptr) {
         // ftol truncates to 64 bits; the low dword is stored.
-        outHealth = (unsigned int)(long long)shipArch->m_HitPts;
+        outHealth = (unsigned int)(long long)shipArch->HitPts;
         return 0;
     }
     result = -2;
@@ -208,7 +208,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
     if ((objID & 0x3fffffff) == 0)
         return -4;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
-    unsigned int stridValue = (unsigned int)shipArch->m_IDsName;
+    unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     // 0 for a valid strid, -2 otherwise (branchless in retail).
     return (-(int)((stridValue & 0x3fffffff) != 0) & 2) - 2;
@@ -226,7 +226,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
 {
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
-    char const* daPath = shipArch->m_DAArchetype.m_Value;
+    char const* daPath = shipArch->DAArchetype.Value;
     long engineIndex = (long)shipArchID;
     bool loaded = Archetype::LoadMesh(daPath, &engineIndex, nullptr);
     if (!loaded)
@@ -246,7 +246,7 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
 
     unsigned int nicknameID = CreateID(shipName);
     IDString name;
-    name.m_ID = nicknameID;
+    name.ID = nicknameID;
     unsigned int shipID = Archetype::GetShipID(name);
     outShipID = shipID;
     if ((shipID & 0x3fffffff) != 0)
@@ -254,14 +254,14 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     return -2;
 }
 
-// pub::GetType -- retail 0x7e330 (ordinal 294). Root::m_ObjectType is +0x10.
+// pub::GetType -- retail 0x7e330 (ordinal 294). Root::objectType is +0x10.
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType) {
     int result = -4;
     if ((objID & 0x3fffffff) == 0)
         return result;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch != nullptr) {
-        outType = shipArch->m_ObjectType;
+        outType = shipArch->ObjectType;
         return 0;
     }
     result = -2;
@@ -275,7 +275,7 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
         return result;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch != nullptr) {
-        outType = solarArch->m_ObjectType;
+        outType = solarArch->ObjectType;
         return 0;
     }
     result = -2;
@@ -290,7 +290,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch != nullptr) {
         // ftol: 64-bit truncation, low dword stored.
-        outHP = (int)(long long)solarArch->m_HitPts;
+        outHP = (int)(long long)solarArch->HitPts;
         return 0;
     }
     result = -2;
@@ -305,8 +305,8 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
     unsigned int archID = Good2Arch(goodID);
     Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
     if (equip != nullptr) {
-        outVolume = equip->m_Volume;
-        outMass = equip->m_Mass;
+        outVolume = equip->Volume;
+        outMass = equip->Mass;
         return 0;
     }
     result = -2;
@@ -318,11 +318,11 @@ SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodit
     CGoodInfo const* info = GoodList::FindByID(goodID);
     if (info == nullptr)
         return -4;
-    outCommodity = (info->m_Category == GOOD_CATEGORY_COMMODITY);
+    outCommodity = (info->Category == GOOD_CATEGORY_COMMODITY);
     return 0;
 }
 
-// pub::GetCargoHoldSize -- retail 0x7e480 (ordinal 161). m_HoldSize is Ship+0x100 (ftol).
+// pub::GetCargoHoldSize -- retail 0x7e480 (ordinal 161). holdSize is Ship+0x100 (ftol).
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize) {
     outSize = 0;
     if ((shipArchID & 0x3fffffff) == 0)
@@ -330,7 +330,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
         return -2;
-    outSize = (unsigned int)(long long)shipArch->m_HoldSize;
+    outSize = (unsigned int)(long long)shipArch->HoldSize;
     return 0;
 }
 
@@ -343,7 +343,7 @@ SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBu
     if (loadoutMap == nullptr)
         return -2;
     IDString name;
-    name.m_ID = loadoutMap->nicknameID;
+    name.ID = loadoutMap->NicknameID;
     char const* str = name.GetString();
     if (str == nullptr)
         return -2;
@@ -373,8 +373,8 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     if (loadoutMap == nullptr) {
         return -2;
     }
-    EquipDesc* srcBegin = const_cast<EquipDesc*>(loadoutMap->items.data());
-    unsigned int srcCount = (unsigned int)loadoutMap->items.size();
+    EquipDesc* srcBegin = const_cast<EquipDesc*>(loadoutMap->Items.data());
+    unsigned int srcCount = (unsigned int)loadoutMap->Items.size();
     EquipDesc* dstBegin = outLoadout.begin();
     unsigned int dstSize = 0;
     unsigned int dstCap = 0;
@@ -422,7 +422,7 @@ SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname)
     if (nickname == nullptr || nickname[0] == '\0')
         return -4;
     IDString name;
-    name.m_ID = CreateID(nickname);
+    name.ID = CreateID(nickname);
     unsigned int id = Archetype::GetEquipmentID(name);
     outID = id;
     return ((id & 0x3fffffff) != 0) ? 0 : -2;
@@ -435,7 +435,7 @@ SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname) {
     CGoodInfo const* info = GoodList::FindByNickname(nickname);
     if (info == nullptr)
         return -2;
-    unsigned int id = info->m_ID;
+    unsigned int id = info->ID;
     outID = id;
     return ((id & 0x3fffffff) != 0) ? 0 : -2;
 }
@@ -464,7 +464,7 @@ SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname) {
     CostumeEntry const* found = GetCostumeDescriptions()->FindCostume(nickname);
     int id = 0;
     if (found != nullptr)
-        id = (int)found->id;
+        id = (int)found->ID;
     outID = id;
     return (id != 0) ? 0 : -2;
 }
@@ -492,7 +492,7 @@ SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID) {
     Universe::ISystem const* sys = Universe::GetFirstSystem();
     if (inOutID != 0) {
         while (sys != nullptr) {
-            bool const match = (sys->m_NicknameID == inOutID);
+            bool const match = (sys->NicknameID == inOutID);
             sys = Universe::GetNextSystem();
             if (match)
                 break;
@@ -500,7 +500,7 @@ SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID) {
     }
     if (sys == nullptr)
         return false;
-    inOutID = sys->m_NicknameID;
+    inOutID = sys->NicknameID;
     return true;
 }
 
@@ -509,7 +509,7 @@ SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID) {
     Universe::IBase const* base = Universe::GetFirstBase();
     if (inOutID != 0) {
         while (base != nullptr) {
-            bool const match = (base->m_NicknameID == inOutID);
+            bool const match = (base->NicknameID == inOutID);
             base = Universe::GetNextBase();
             if (match)
                 break;
@@ -517,7 +517,7 @@ SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID) {
     }
     if (base == nullptr)
         return false;
-    inOutID = base->m_NicknameID;
+    inOutID = base->NicknameID;
     return true;
 }
 
@@ -561,7 +561,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     if (sys == nullptr)
         return -2;
     char path[0x104];
-    Universe::GetFilename(path, sys->m_File);
+    Universe::GetFilename(path, sys->File);
     if (reader.Open(path, false))
         return 0;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing System file '%s'",
@@ -579,7 +579,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     char dataDir[0x104];
     DALib::g_Data->GetFileSysPath(dataDir, 0x104);
     char path[0x104];
-    _makepath(path, nullptr, dataDir, base->m_File, nullptr);
+    _makepath(path, nullptr, dataDir, base->File, nullptr);
     if (reader.Open(path, false))
         return 0;
     return -2;
@@ -591,10 +591,10 @@ SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int 
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return 0;
-    unsigned int needed = (unsigned int)strlen(sys->m_Nickname) + 1;
+    unsigned int needed = (unsigned int)strlen(sys->Nickname) + 1;
     if (maxLen < needed)
         return needed;
-    memcpy(outBuffer, sys->m_Nickname, needed);
+    memcpy(outBuffer, sys->Nickname, needed);
     return 0;
 }
 
@@ -603,10 +603,10 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int ma
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr)
         return 0;
-    unsigned int needed = (unsigned int)strlen(base->m_Nickname) + 1;
+    unsigned int needed = (unsigned int)strlen(base->Nickname) + 1;
     if (needed > maxLen)
         return needed;
-    memcpy(outBuffer, base->m_Nickname, needed);
+    memcpy(outBuffer, base->Nickname, needed);
     return 0;
 }
 
@@ -614,7 +614,7 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int ma
 SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned int& baseID) {
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base) {
-        outStrid = base->m_StridName;
+        outStrid = base->StridName;
         return 0;
     }
     return -2;
@@ -659,8 +659,8 @@ SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* cons
     unsigned int count = 0;
     Universe::IBase const* base = Universe::GetFirstBase();
     while (base != nullptr) {
-        if (base->m_SystemID == systemID && count < maxCount) {
-            outBases[count] = base->m_NicknameID;
+        if (base->SystemID == systemID && count < maxCount) {
+            outBases[count] = base->NicknameID;
             ++count;
         }
         base = Universe::GetNextBase();
@@ -673,7 +673,7 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
     outSystemID = 0;
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base) {
-        outSystemID = base->m_SystemID;
+        outSystemID = base->SystemID;
         return 0;
     }
     return -2;
@@ -685,10 +685,10 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
 namespace
 {
     void TimerListInsertBefore(TimerNode* sentinel, TimerNode* node) {
-        node->next = sentinel;
-        node->prev = sentinel->prev;
-        sentinel->prev->next = node;
-        sentinel->prev = node;
+        node->Next = sentinel;
+        node->Prev = sentinel->Prev;
+        sentinel->Prev->Next = node;
+        sentinel->Prev = node;
     }
 } // namespace
 
@@ -699,10 +699,10 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
                                                  unsigned int param2, float timeout) {
     if (timeout < 0.0f) return -4;
     TimerNode* node = static_cast<TimerNode*>(malloc(sizeof(TimerNode)));
-    node->targetController = flid;
-    node->param1 = param1;
-    node->param2 = param2;
-    node->remainingTime = timeout;
+    node->TargetController = flid;
+    node->Param1 = param1;
+    node->Param2 = param2;
+    node->RemainingTime = timeout;
     TimerListInsertBefore(&g_TimerListSentinel, node);
     g_TimerCount++;
     return 0;
@@ -715,7 +715,7 @@ namespace pub {
 // Nothing is sent at insert time; message 0x3e goes to that one controller when the tick
 // (0x06d5df60) expires the timer.
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout) {
-    return Server_ControllerSetTimer(flid, timer.param1, timer.param2, timeout);
+    return Server_ControllerSetTimer(flid, timer.Param1, timer.Param2, timeout);
 }
 
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname) {
@@ -737,9 +737,9 @@ namespace Audio {
 SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track) {
     // Field14 holds the fade's float bits (retail pushes the dword; the sender FLDs it).
     float fade = 0.0f;
-    memcpy(&fade, &track.fadeBits, sizeof(fade));
-    g_ClientInterface->SendServerSetMusic(playerID, track.spaceMusic, track.dangerMusic, track.battleMusic,
-                                           track.overrideMusic, track.playOnce != 0, fade);
+    memcpy(&fade, &track.FadeBits, sizeof(fade));
+    g_ClientInterface->SendServerSetMusic(playerID, track.SpaceMusic, track.DangerMusic, track.BattleMusic,
+                                           track.OverrideMusic, track.PlayOnce != 0, fade);
     return 0;
 }
 
@@ -782,13 +782,13 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType) {
     return 0;
 }
 
-// pub::GetNavMapScale -- retail 0x7f000 (ordinal 226). m_NavMapScale is ISystem+0x50.
+// pub::GetNavMapScale -- retail 0x7f000 (ordinal 226). navMapScale is ISystem+0x50.
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale) {
     outScale = 0.0f;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return -1;
-    outScale = sys->m_NavMapScale;
+    outScale = sys->NavMapScale;
     return 0;
 }
 

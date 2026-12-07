@@ -170,15 +170,15 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 
     // Built as extents and converted to inclusive edges before it reaches the camera.
     Rect bounds;
-    bounds.m_Left = 0;
-    bounds.m_Top = bars;
-    bounds.m_Width = width;
-    bounds.m_Height = height - bars * 2;
+    bounds.Left = 0;
+    bounds.Top = bars;
+    bounds.RectWidth = width;
+    bounds.RectHeight = height - bars * 2;
 
     const ViewRect view = RectToViewRect(bounds);
 
     // The flag argument is dead.
-    cam->SetViewportEx(&view.left, 0);
+    cam->SetViewportEx(&view.Left, 0);
 }
 
 void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
@@ -202,20 +202,20 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     const int bars = GetLetterboxBarHeight(g_LetterboxAmount);
 
     Rect bounds;
-    bounds.m_Left = 0;
-    bounds.m_Top = bars;
-    bounds.m_Width = width;
-    bounds.m_Height = height - bars * 2;
+    bounds.Left = 0;
+    bounds.Top = bars;
+    bounds.RectWidth = width;
+    bounds.RectHeight = height - bars * 2;
 
     const ViewRect view = RectToViewRect(bounds);
 
     // ICamera slot 6 -- read BEFORE the viewport is stored.
     const float halfFovXDeg = cam->GetHalfFovXDeg();
 
-    cam->m_Viewport[0] = view.left;
-    cam->m_Viewport[1] = view.top;
-    cam->m_Viewport[2] = view.right;
-    cam->m_Viewport[3] = view.bottom;
+    cam->m_Viewport[0] = view.Left;
+    cam->m_Viewport[1] = view.Top;
+    cam->m_Viewport[2] = view.Right;
+    cam->m_Viewport[3] = view.Bottom;
 
     // Half extents from the edges, NO +1; 0.5f is .rdata 0x005c75e0.
     cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
@@ -231,7 +231,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
         tan(((double)halfFovXDeg + (double)halfFovXDeg) * PI_OVER360);
     // Port-only Hor+ (RoomCamera.cpp): +0x14 keeps the 4:3 angle; the full-width rectangle
     // widens +0x24 and the X plane, so the bars only crop height (retail: TanX itself).
-    const double tanXWide = tanX * WidescreenHorPlusScale(bounds.m_Width);
+    const double tanXWide = tanX * WidescreenHorPlusScale(bounds.RectWidth);
     cam->m_TanHalfFovX = (float)tanXWide;
     cam->m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
     cam->m_PlaneX = {1.0f, 0.0f, (float)tanXWide};
@@ -240,7 +240,7 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
 
     // The aspect is the RECTANGLE's, not the edges'; it stays unrounded for the division below.
-    const double aspect = (double)bounds.m_Width / (double)bounds.m_Height;
+    const double aspect = (double)bounds.RectWidth / (double)bounds.RectHeight;
     cam->m_Aspect = (float)aspect;
 
     // tanY from the stored tanX.

@@ -51,8 +51,8 @@ FLControllerGolemParms::FLControllerGolemParms()
     MaxTorque = 1.0e6f;
 
     // FUN_06343020
-    maxDeltaPosition = 10.0f;
-    deltaOrientation = 1.5707964f;
+    MaxDeltaPosition = 10.0f;
+    DeltaOrientation = 1.5707964f;
     Field_0x2c = 10.0f;
     Field_0x30 = 1.0e20f;
     Field_0x34 = 5.0f;
@@ -136,8 +136,8 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLController
     TargetPosition.set(0.0f, 0.0f, 0.0f);
     TargetSpeed.set(0.0f, 0.0f, 0.0f);
 
-    MaxDeltaPosition = parms.maxDeltaPosition;
-    DeltaOrientation = parms.deltaOrientation;
+    MaxDeltaPosition = parms.MaxDeltaPosition;
+    DeltaOrientation = parms.DeltaOrientation;
     Field_0xc4 = parms.Field_0x2c;
     Field_0xc8 = parms.Field_0x30;
     Field_0xcc = parms.Field_0x34;
@@ -601,7 +601,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
 void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& parms)
 {
     // CreateParms+0x18: 1 golem, 2 weld, anything else returns.
-    if (parms.type == PhySys::ANIM_TECHNIQUE_GOLEM)
+    if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
         // The mode is set before the controller exists.
         object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_GOLEM);
@@ -617,8 +617,8 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         golemParms.MaxTranslationForce[1] = PhySys::g_GolemMaxTranslationForce.y;
         golemParms.MaxTranslationForce[2] = PhySys::g_GolemMaxTranslationForce.z;
         golemParms.MaxTorque = PhySys::g_GolemMaxTorque;
-        golemParms.maxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
-        golemParms.deltaOrientation = PhySys::g_GolemDeltaOrientation;
+        golemParms.MaxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
+        golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
 
         // Deviation: retail copies an uninitialised stack local into parms+0x1c. Nothing reads
         // that field, so the port keeps the 0.0f default.
@@ -629,7 +629,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         object->SetGolemController(golem);
 
         // No miss test on the system lookup, as in retail.
-        IVP_Time const now = PhySys::GetCurrentTime(parms.systemID);
+        IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
 
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
@@ -646,7 +646,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         return;
     }
 
-    if (parms.type != PhySys::ANIM_TECHNIQUE_MERGED)
+    if (parms.Type != PhySys::ANIM_TECHNIQUE_MERGED)
         return;
 
     object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_MERGED);

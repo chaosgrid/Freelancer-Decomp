@@ -42,15 +42,15 @@ struct CEngineObject::LayoutCheck
     static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
 };
 static_assert(sizeof(ConstraintRecord) == 0x64, "constraint record 0x64");
-static_assert(offsetof(ConstraintRecord, childPart) == 0x00, "constraint.ChildPart");
-static_assert(offsetof(ConstraintRecord, parentPart) == 0x04, "constraint.ParentPart");
-static_assert(offsetof(ConstraintRecord, payload) == 0x08, "constraint.Payload");
+static_assert(offsetof(ConstraintRecord, ChildPart) == 0x00, "constraint.ChildPart");
+static_assert(offsetof(ConstraintRecord, ParentPart) == 0x04, "constraint.ParentPart");
+static_assert(offsetof(ConstraintRecord, Payload) == 0x08, "constraint.Payload");
 
 // FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
-    : m_Name(TextOrEmpty(source->name))
-    , m_CRC(source->crc)
-    , m_RefCount(0)
+    : Name(TextOrEmpty(source->Name))
+    , CRC(source->CRC)
+    , RefCount(0)
 {
 }
 
@@ -58,30 +58,30 @@ ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
 // IEngine slot 14 with its +0x44 handle. No tests.
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
-    m_RefCount += 1;
-    for (std::vector<ArchetypeChild>::iterator child = m_Children.begin();
-         child != m_Children.end(); ++child)
-        engine->AddRefHandle((ArchetypeIndex)child->handle);
-    return m_RefCount;
+    RefCount += 1;
+    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
+         child != Children.end(); ++child)
+        engine->AddRefHandle((ArchetypeIndex)child->Handle);
+    return RefCount;
 }
 
 // FUN_0661eaf0: no floor on the decrement; children go through IEngine slot 15.
 unsigned long ArchetypeHandle::Release(CEngineObject* engine)
 {
-    m_RefCount -= 1;
-    for (std::vector<ArchetypeChild>::iterator child = m_Children.begin();
-         child != m_Children.end(); ++child)
-        engine->ReleaseHandle((ArchetypeIndex)child->handle);
-    return m_RefCount;
+    RefCount -= 1;
+    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
+         child != Children.end(); ++child)
+        engine->ReleaseHandle((ArchetypeIndex)child->Handle);
+    return RefCount;
 }
 
 // FUN_0661eb30: the first child whose +0x40 equals the CRC. No tests.
-ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long crc)
+ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 {
-    for (std::vector<ArchetypeChild>::iterator child = m_Children.begin();
-         child != m_Children.end(); ++child)
+    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
+         child != Children.end(); ++child)
     {
-        if (child->crc == crc)
+        if (child->CRC == childCRC)
             return &*child;
     }
     return nullptr;
@@ -126,7 +126,7 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     m_Extent = -1.0f;
     m_WorldDirty = 1;
     m_JointState[3] = 1.0f;
-    m_Relative.type = 0xFFFFFFFF;
+    m_Relative.Type = 0xFFFFFFFF;
     InitInstanceMatrix();
     return this;
 }
@@ -499,8 +499,8 @@ namespace
     {
         EngineChildNode* sentinel =
             new EngineChildNode;
-        sentinel->m_Next = sentinel;
-        sentinel->m_Prev = sentinel;
+        sentinel->Next = sentinel;
+        sentinel->Prev = sentinel;
         return sentinel;
     }
 } // namespace
@@ -545,28 +545,28 @@ void CEngineObject::Destruct()
     m_Archetypes.clear();
 
     EngineChildNode* sentinel = m_ComponentList;
-    EngineChildNode* node = sentinel->m_Next;
+    EngineChildNode* node = sentinel->Next;
     while (node != sentinel)
     {
-        node->m_Object->Release();
-        EngineChildNode* next = node->m_Next;
-        node->m_Prev->m_Next = next;
-        next->m_Prev = node->m_Prev;
+        node->Object->Release();
+        EngineChildNode* next = node->Next;
+        node->Prev->Next = next;
+        next->Prev = node->Prev;
         DestroyChildNodeValue(node);
         delete node;
         m_ComponentCount -= 1;
         node = next;
     }
 
-    EraseChildNodes(m_EngineComponentList->m_Next, m_EngineComponentList,
+    EraseChildNodes(m_EngineComponentList->Next, m_EngineComponentList,
                     &m_EngineComponentCount);
     m_Initialized = 0;
-    EraseChildNodes(m_EngineComponentList->m_Next, m_EngineComponentList,
+    EraseChildNodes(m_EngineComponentList->Next, m_EngineComponentList,
                     &m_EngineComponentCount);
     delete m_EngineComponentList;
     m_EngineComponentList = nullptr;
     m_EngineComponentCount = 0;
-    EraseChildNodes(m_ComponentList->m_Next, m_ComponentList, &m_ComponentCount);
+    EraseChildNodes(m_ComponentList->Next, m_ComponentList, &m_ComponentCount);
     delete m_ComponentList;
     m_ComponentList = nullptr;
     m_ComponentCount = 0;
@@ -579,9 +579,9 @@ ArchetypeHandle* const g_InvalidArchetype =
 // FUN_0661f8b0: find(Crc) in the map at +0x30 (lower_bound FUN_0661a260).
 ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 {
-    if (name->crc == 0)
+    if (name->CRC == 0)
         return g_InvalidArchetype;
-    ArchetypeMap::iterator it = m_Archetypes.find(name->crc);
+    ArchetypeMap::iterator it = m_Archetypes.find(name->CRC);
     if (it == m_Archetypes.end())
         return g_InvalidArchetype;
     return it->second;
@@ -694,12 +694,12 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         IDAComponent* componentInner = nullptr;
         void* created = nullptr;
         AggDesc18 desc;
-        desc.size = AGG_DESC_SIZE_ANIMATION;
-        desc.interfaceName = name;
-        desc.outer = this;
-        desc.innerOut = &componentInner;
-        desc.value = value;
-        desc.systemContainer = systemContainer;
+        desc.Size = AGG_DESC_SIZE_ANIMATION;
+        desc.InterfaceName = name;
+        desc.Outer = this;
+        desc.InnerOut = &componentInner;
+        desc.Value = value;
+        desc.SystemContainer = systemContainer;
 
         const char* status = g_StatusFailed;
         if (dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created) >= 0)
@@ -719,7 +719,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     // Pass 2. Aggregate is a smart pointer: released before every QI and once after the walk.
     EngineChildNode* sentinel = m_ComponentList;
     IAggregateComponent* aggregate = nullptr;
-    EngineChildNode* node = sentinel->m_Next;
+    EngineChildNode* node = sentinel->Next;
     while (node != sentinel)
     {
         if (aggregate != nullptr)
@@ -727,11 +727,11 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
             aggregate->Release();
             aggregate = nullptr;
         }
-        if (node->m_Object->QueryInterface(Iids::g_AggregateComponent,
+        if (node->Object->QueryInterface(Iids::g_AggregateComponent,
                                          (void**)(&aggregate)) >= 0 &&
             aggregate->Initialize() >= 0)
         {
-            node = node->m_Next;
+            node = node->Next;
             continue;
         }
 
@@ -739,14 +739,14 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         std::sprintf(warning,
                      "ENGINE::load_engine_components: initialization of '%s' failed, removing "
                      "from aggregate\n",
-                     node->m_Name);
+                     node->Name);
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x224, warning);
-        node->m_Prev->m_Next = node->m_Next;
-        node->m_Next->m_Prev = node->m_Prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         DestroyChildNodeValue(node);
         delete node;
         m_ComponentCount -= 1;
-        node = m_ComponentList->m_Next;
+        node = m_ComponentList->Next;
     }
     if (aggregate != nullptr)
     {
@@ -756,14 +756,14 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
     // Pass 3.
     sentinel = m_ComponentList;
-    for (node = sentinel->m_Next; node != sentinel; node = node->m_Next)
+    for (node = sentinel->Next; node != sentinel; node = node->Next)
     {
         IDAComponent* engineComponent = nullptr;
-        if (node->m_Object->QueryInterface(Iids::g_EngineComponent,
+        if (node->Object->QueryInterface(Iids::g_EngineComponent,
                                          (void**)(&engineComponent)) < 0)
             continue;
         engineComponent->Release();
-        BuildNodeName(nodeName, node->m_Name);
+        BuildNodeName(nodeName, node->Name);
         m_EngineComponentList->Insert(&m_EngineComponentCount, nodeName,
                                           engineComponent);
     }
@@ -782,9 +782,9 @@ unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
         return m_EngineComponentCount;
 
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        if ((unsigned char)(callback(node->m_Name, node->m_Object)) == 0)
+        if ((unsigned char)(callback(node->Name, node->Object)) == 0)
             break;
     }
     return m_EngineComponentCount;
@@ -802,8 +802,8 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     else
     {
         Aggdesc desc;
-        desc.size = AGG_DESC_SIZE_SEARCH_PATH;
-        desc.interfaceName = g_NameSearchPath;
+        desc.Size = AGG_DESC_SIZE_SEARCH_PATH;
+        desc.InterfaceName = g_NameSearchPath;
         if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                             (void**)(&created)) >= 0)
         {
@@ -928,27 +928,27 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
     DACOM_CRC::GetCRC32(nullptr);
     ArchetypeName local;
     char anonymous[0x100];
-    if (name->crc != 0)
+    if (name->CRC != 0)
     {
-        local.name = name->name;
-        local.crc = name->crc;
+        local.Name = name->Name;
+        local.CRC = name->CRC;
     }
     else
     {
-        local.name = anonymous;
+        local.Name = anonymous;
         do
         {
             wsprintfA(anonymous, g_AnonymousFormat, g_AnonymousIndex++);
-            local.crc = DACOM_CRC::GetCRC32(anonymous);
+            local.CRC = DACOM_CRC::GetCRC32(anonymous);
         } while (LookupArchetype(&local) != g_InvalidArchetype);
-        local.crc = DACOM_CRC::GetCRC32(anonymous);
+        local.CRC = DACOM_CRC::GetCRC32(anonymous);
     }
 
     void* block = g_ArchetypeHandlePool.Alloc();
     ArchetypeHandle* handle = nullptr;
     if (block != nullptr)
         handle = new (block) ArchetypeHandle(&local);
-    m_Archetypes.insert(ArchetypeMap::value_type(local.crc, handle));
+    m_Archetypes.insert(ArchetypeMap::value_type(local.CRC, handle));
     AddRefHandle((ArchetypeIndex)handle);
     return (ArchetypeIndex)handle;
 }
@@ -959,7 +959,7 @@ namespace
     // The resize(n) back to the size before a failed FUN_066201b0 (erase, FUN_066230f0).
     void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
     {
-        handle->m_Children.erase(handle->m_Children.begin() + count, handle->m_Children.end());
+        handle->Children.erase(handle->Children.begin() + count, handle->Children.end());
     }
 
     // The "Object name" / "File name" reads of FUN_066201b0, capped at 0x3F bytes.
@@ -993,7 +993,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
 {
     FileSystemDesc partDesc;
     partDesc.Init(name, g_NameFileSystem);
-    partDesc.m_FindHandle = findHandle;
+    partDesc.FindHandle = findHandle;
     IFileSystem* fileFs = nullptr;
     IFileSystem* partFs = nullptr;
     Genresult objectResult = GR_GENERIC;
@@ -1002,7 +1002,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     if (cmpndFs->CreateInstance(reinterpret_cast<Aggdesc*>(&partDesc), (void**)&partFs) == 0)
     {
         IFileSystem* fs = partFs;
-        objectResult = ReadPartNameField(fs, g_NameObjectName, child->name) ? GR_OK : GR_E_FAIL;
+        objectResult = ReadPartNameField(fs, g_NameObjectName, child->Name) ? GR_OK : GR_E_FAIL;
         fileResult = ReadPartNameField(fs, g_NameFileName, fileName) ? GR_OK : GR_E_FAIL;
     }
     if (partFs != nullptr)
@@ -1029,8 +1029,8 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     }
 
     ArchetypeName nested;
-    nested.name = fileName;
-    nested.crc = DACOM_CRC::GetCRC32(fileName);
+    nested.Name = fileName;
+    nested.CRC = DACOM_CRC::GetCRC32(fileName);
     ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs); // +0x30
     if (partHandle == (ArchetypeIndex)g_InvalidArchetype)
     {
@@ -1038,8 +1038,8 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
             fileFs->Release();
         return GR_E_FAIL;
     }
-    child->handle = reinterpret_cast<ArchetypeHandle*>(partHandle);
-    child->crc = DACOM_CRC::GetCRC32(child->name);
+    child->Handle = reinterpret_cast<ArchetypeHandle*>(partHandle);
+    child->CRC = DACOM_CRC::GetCRC32(child->Name);
     if (fileFs != nullptr)
         fileFs->Release();
     return GR_OK;
@@ -1051,9 +1051,9 @@ namespace
     // The child vector's resize(size + 1, element) in FUN_06620500.
     ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)
     {
-        const std::size_t count = handle->m_Children.size();
-        handle->m_Children.resize(count + 1, ArchetypeChild());
-        return handle->m_Children.data() + count;
+        const std::size_t count = handle->Children.size();
+        handle->Children.resize(count + 1, ArchetypeChild());
+        return handle->Children.data() + count;
     }
 
     const unsigned long JOINT_UTF_NAME_BYTES = 0x40;
@@ -1130,11 +1130,11 @@ namespace
                 {
                     // A zeroed temporary appended with insert(end, 1, record) (FUN_066237a0).
                     ConstraintRecord record = {};
-                    record.childPart = secondPart;
-                    record.parentPart = firstPart;
-                    record.payload[0] = type;
-                    RemapJointPayload(type, buffer + JOINT_UTF_HEADER_BYTES, record.payload);
-                    handle->m_Constraints.push_back(record);
+                    record.ChildPart = secondPart;
+                    record.ParentPart = firstPart;
+                    record.Payload[0] = type;
+                    RemapJointPayload(type, buffer + JOINT_UTF_HEADER_BYTES, record.Payload);
+                    handle->Constraints.push_back(record);
                 }
             }
             left -= 1;
@@ -1178,7 +1178,7 @@ namespace
                     continue;
                 FileSystemDesc desc;
                 desc.Init(findData.cFileName, g_NameFileSystem);
-                desc.m_FindHandle = (unsigned long)findHandle;
+                desc.FindHandle = (unsigned long)findHandle;
                 const int file = fs->OpenByDesc(&desc); // +0x7C
                 if (file == -1)
                     continue;
@@ -1215,7 +1215,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     if (handle == g_InvalidArchetype || handle == nullptr)
         return GR_E_FAIL;
 
-    std::size_t count = handle->m_Children.size();
+    std::size_t count = handle->Children.size();
     ArchetypeChild* child = AppendArchetypeChild(handle);
     if (LinkCmpndPartHandle(g_NameRoot, cmpndFs, 0xFFFFFFFF, parentFs, child) < 0)
     {
@@ -1230,7 +1230,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     {
         do
         {
-            count = handle->m_Children.size();
+            count = handle->Children.size();
             child = AppendArchetypeChild(handle);
             if (LinkCmpndPartHandle(findData.cFileName, cmpndFs,
                                     (unsigned long)findHandle, parentFs, child) < 0)
@@ -1252,8 +1252,8 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
 void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->CreateArchetype((ArchetypeIndex)handle, fileSystem);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->CreateArchetype((ArchetypeIndex)handle, fileSystem);
 }
 
 // LAB_06621150 (IEngine +0x30).
@@ -1262,7 +1262,7 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
     FileSystemDesc desc;
     desc.Init(g_NameCmpnd, g_NameFileSystem);
     IFileSystem* cmpndFs = nullptr;
-    if (name->crc == 0)
+    if (name->CRC == 0)
         return (ArchetypeIndex)g_InvalidArchetype;
 
     ArchetypeHandle* existing = LookupArchetype(name);
@@ -1291,8 +1291,8 @@ void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle* newHandle, Archety
 {
     // IEC +0x14 on every node of +0x54, no tests.
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->DuplicateArchetype((ArchetypeIndex)newHandle, (ArchetypeIndex)oldHandle);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->DuplicateArchetype((ArchetypeIndex)newHandle, (ArchetypeIndex)oldHandle);
 }
 
 // LAB_066212c0 (IEngine+0x34).
@@ -1302,7 +1302,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
     ArchetypeName* name = inName;
     if (archIn == g_InvalidArchetype)
         return (ArchetypeIndex)g_InvalidArchetype;
-    if (archIn != nullptr && archIn->m_Children.size() != 0)
+    if (archIn != nullptr && archIn->Children.size() != 0)
     {
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42A,
                 "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
@@ -1344,13 +1344,13 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
         return count;
 
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->DestroyArchetype((ArchetypeIndex)handle);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->DestroyArchetype((ArchetypeIndex)handle);
 
-    if (m_Archetypes.erase(handle->m_CRC) == 0)
+    if (m_Archetypes.erase(handle->CRC) == 0)
     {
         char message[0x2000];
-        std::sprintf(message, "Failed to find %s in archetype name map\n", handle->m_Name.c_str());
+        std::sprintf(message, "Failed to find %s in archetype name map\n", handle->Name.c_str());
         FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x47E, message);
     }
 
@@ -1380,9 +1380,9 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
         return GR_INVALID_PARMS;
 
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        const Genresult result = AsEngineComponent(node->m_Object)->QueryArchetype(
+        const Genresult result = AsEngineComponent(node->Object)->QueryArchetype(
             archetype, iid, out);
         if (result >= 0)
             return GR_OK;
@@ -1418,8 +1418,8 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     EngineInstance* instance = AllocEngineInstance(handle);
     SetInstanceTransform((InstanceIndex)instance, callbacks);
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->CreateInstance((InstanceIndex)instance, (ArchetypeIndex)handle);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->CreateInstance((InstanceIndex)instance, (ArchetypeIndex)handle);
     instance->GetCallbacks()->CreateInstance((long)instance);
     return instance;
 }
@@ -1431,7 +1431,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, I
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype || handle == nullptr)
         return (InstanceIndex)g_InvalidInstance;
-    if (handle->m_Children.size() != 0)
+    if (handle->Children.size() != 0)
     {
         EngineInstance* root = CreateInstanceTree(handle, transform);
         if (root == g_InvalidInstance)
@@ -1451,8 +1451,8 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     if (instance->GetParent() != nullptr)
         instance->GetParent()->UnlinkChild(instance);
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->DestroyInstance((InstanceIndex)instance);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->DestroyInstance((InstanceIndex)instance);
     if ((instance->GetFlags() & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->GetCallbacks() != nullptr)
         static_cast<CInstanceTransform*>(instance->GetCallbacks())->Free(); // flag 2: ours
     instance->SetCallbacks(nullptr);
@@ -1480,13 +1480,13 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype || handle == nullptr)
     {
-        out->name = nullptr;
-        out->crc = DACOM_CRC::GetCRC32(nullptr);
+        out->Name = nullptr;
+        out->CRC = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
     // Retail returns the string's _Ptr (+4), or MSVCP60's _Nullstr when it has none.
-    out->name = handle->m_Name.c_str();
-    out->crc = handle->m_CRC;                                  // +0x10
+    out->Name = handle->Name.c_str();
+    out->CRC = handle->CRC;                                  // +0x10
     return out;
 }
 
@@ -1574,9 +1574,9 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
     if (instance == g_InvalidInstance || iid == nullptr)
         return GR_INVALID_PARMS;
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        const Genresult result = AsEngineComponent(node->m_Object)->QueryInstance((InstanceIndex)instance, iid, out);
+        const Genresult result = AsEngineComponent(node->Object)->QueryInstance((InstanceIndex)instance, iid, out);
         if (result >= 0)
             return GR_OK;
     }
@@ -1744,9 +1744,9 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 
     *out = nullptr;
     EngineChildNode* sentinel = m_ComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        if (node->m_Object->QueryInterface(iid, out) >= 0)
+        if (node->Object->QueryInterface(iid, out) >= 0)
             return GR_OK;
     }
     *out = nullptr;
@@ -1757,8 +1757,8 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* arg)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->UpdateInstance((InstanceIndex)instance, arg);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, arg);
 }
 
 // FUN_06621ea0.
@@ -1783,8 +1783,8 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
 Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* arg)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
-    for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
-        AsEngineComponent(node->m_Object)->Notify(arg);
+    for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        AsEngineComponent(node->Object)->Notify(arg);
     for (EngineInstanceMap::iterator it = m_Instances.begin(); it != m_Instances.end();
          ++it)
         UpdateInstanceTree(it->second, 0, nullptr);
@@ -1947,13 +1947,13 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype)
         return (Genresult)(-1);
-    ConstraintRecord* record = handle->m_Constraints.data();
-    ConstraintRecord* const end = record + handle->m_Constraints.size();
+    ConstraintRecord* record = handle->Constraints.data();
+    ConstraintRecord* const end = record + handle->Constraints.size();
     while (record != end)
     {
-        if ((unsigned char)(callback((ArchetypeIndex)record->parentPart->handle,
-                                     (ArchetypeIndex)record->childPart->handle,
-                                     &record->payload[0], context)) == 0)
+        if ((unsigned char)(callback((ArchetypeIndex)record->ParentPart->Handle,
+                                     (ArchetypeIndex)record->ChildPart->Handle,
+                                     &record->Payload[0], context)) == 0)
             break;
         record += 1;
     }
@@ -1967,11 +1967,11 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype)
         return (Genresult)(-1);
-    ArchetypeChild* child = handle->m_Children.data();
-    ArchetypeChild* const end = child + handle->m_Children.size();
+    ArchetypeChild* child = handle->Children.data();
+    ArchetypeChild* const end = child + handle->Children.size();
     while (child != end)
     {
-        if ((unsigned char)(callback((ArchetypeIndex)handle, (ArchetypeIndex)child->handle, 0,
+        if ((unsigned char)(callback((ArchetypeIndex)handle, (ArchetypeIndex)child->Handle, 0,
                                      context)) == 0)
             break;
         child += 1;
@@ -1985,7 +1985,7 @@ unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex inHand
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype || handle == nullptr)
         return 0;
-    return handle->m_Children.size() != 0 ? 1 : 0;
+    return handle->Children.size() != 0 ? 1 : 0;
 }
 
 // LAB_06622450 (IEngine+0xE0): find the archetype child record by nested handle.
@@ -1995,11 +1995,11 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex inHandle, Arche
     ArchetypeHandle* childHandle = reinterpret_cast<ArchetypeHandle*>(inChildHandle);
     if (handle == g_InvalidArchetype || handle == nullptr)
         return nullptr;
-    ArchetypeChild* child = handle->m_Children.data();          // end read once
-    ArchetypeChild* const end = child + handle->m_Children.size();
+    ArchetypeChild* child = handle->Children.data();          // end read once
+    ArchetypeChild* const end = child + handle->Children.size();
     while (child != end)
     {
-        if (child->handle == childHandle)
+        if (child->Handle == childHandle)
             return child;
         child += 1;
     }
@@ -2061,15 +2061,15 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
         return nullptr;
     if (!IsValidInstance(instance) || instance->GetParentArchetype() == nullptr)
     {
-        out->name = nullptr;
-        out->crc = DACOM_CRC::GetCRC32(nullptr);
+        out->Name = nullptr;
+        out->CRC = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
-    out->name = (char*)(instance->GetPartChild());
+    out->Name = (char*)(instance->GetPartChild());
     if (instance->GetPartChild() != nullptr)
-        out->crc = instance->GetPartChild()->crc;
+        out->CRC = instance->GetPartChild()->CRC;
     else
-        out->crc = DACOM_CRC::GetCRC32(nullptr);
+        out->CRC = DACOM_CRC::GetCRC32(nullptr);
     return out;
 }
 
@@ -2115,7 +2115,7 @@ unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, 
         return 1;
     }
 
-    const unsigned long type = instance->GetRelative().type;
+    const unsigned long type = instance->GetRelative().Type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
         CopyJointFloats(out, instance->GetJointState(), 1);
@@ -2159,12 +2159,12 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
     }
 
     instance->SetWorldDirty(1);
-    const unsigned long type = instance->GetRelative().type;
+    const unsigned long type = instance->GetRelative().Type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
         const float input = values[0];
-        const float minLimit = instance->GetRelative().minimum;
-        const float maxLimit = instance->GetRelative().maximum;
+        const float minLimit = instance->GetRelative().Minimum;
+        const float maxLimit = instance->GetRelative().Maximum;
         if (minLimit > input)
             instance->SetFirstJointState(minLimit);
         else if (maxLimit < input)
@@ -2208,18 +2208,18 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     // The caller's transform goes to every child until the first one is created
     // successfully; every later part then gets its own engine-owned transform.
     IEngineInstance* childTransform = callbacks;
-    ArchetypeChild* child = handle->m_Children.data();
-    while (child != handle->m_Children.data() + handle->m_Children.size())
+    ArchetypeChild* child = handle->Children.data();
+    while (child != handle->Children.data() + handle->Children.size())
     {
         // No filtering: slot 23 itself answers -1 for a -1/null handle.
         EngineInstance* childInst =
-            reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->handle, childTransform));
+            reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->Handle, childTransform));
         if (childInst != g_InvalidInstance)
         {
             childInst->SetParentArchetype(handle); // +0xC
             childInst->SetPartChild(child);        // +0xE8
             // Overwrites an existing entry with the same CRC, as operator[] does.
-            parts[child->crc] = childInst;
+            parts[child->CRC] = childInst;
             AddRefHandle((ArchetypeIndex)handle);
             childTransform = nullptr;
         }
@@ -2227,48 +2227,48 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     }
 
     EngineInstance* root = nullptr;
-    ConstraintRecord* constraint = handle->m_Constraints.data();
-    while (constraint != handle->m_Constraints.data() + handle->m_Constraints.size())
+    ConstraintRecord* constraint = handle->Constraints.data();
+    while (constraint != handle->Constraints.data() + handle->Constraints.size())
     {
         // A record with a null child or parent part is skipped silently.
-        if (constraint->childPart != nullptr && constraint->parentPart != nullptr)
+        if (constraint->ChildPart != nullptr && constraint->ParentPart != nullptr)
         {
             std::map<unsigned long, EngineInstance*>::iterator childIt =
-                parts.find(constraint->childPart->crc);
+                parts.find(constraint->ChildPart->CRC);
             if (childIt == parts.end())
             {
                 NameKey archName;
-                const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->name;
+                const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
                 if (archText == nullptr)
                     archText = "";               // DAT_0662ace4
                 char message[0x2000];
                 _snprintf(message, sizeof(message),
                           "Unable to find child part '%s' in archetype '%s'",
-                          constraint->childPart->name, archText);
+                          constraint->ChildPart->Name, archText);
                 FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8D7, message);
             }
             else
             {
                 EngineInstance* childInst = childIt->second;
                 std::map<unsigned long, EngineInstance*>::iterator parentIt =
-                    parts.find(constraint->parentPart->crc);
+                    parts.find(constraint->ParentPart->CRC);
                 if (parentIt == parts.end())
                 {
                     NameKey archName;
-                    const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->name;
+                    const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
                     if (archText == nullptr)
                         archText = "";           // DAT_0662ace4
                     char message[0x2000];
                     _snprintf(message, sizeof(message),
                               "Unable to find parent part '%s' in archetype '%s'",
-                              constraint->parentPart->name, archText);
+                              constraint->ParentPart->Name, archText);
                     FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8E0, message);
                 }
                 else
                 {
                     // The parent is kept as Root even when the connect fails.
                     root = parentIt->second;
-                    if (root->ConnectChild(childInst, constraint->payload) == 0)
+                    if (root->ConnectChild(childInst, constraint->Payload) == 0)
                         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8EB,
                                 "Unable to connect child to parent");
                 }
@@ -2297,15 +2297,15 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
 }
 
 // FUN_066235d0 (list insert(where, value)): operator new(0x3c), 0x34-byte value copy.
-void EngineChildNode::Insert(unsigned long* count, const char* name, IDAComponent* object)
+void EngineChildNode::Insert(unsigned long* count, const char* childName, IDAComponent* childObject)
 {
     EngineChildNode* node = new EngineChildNode;
-    node->m_Next = this;
-    node->m_Prev = m_Prev != nullptr ? m_Prev : node;
-    m_Prev = node;
-    node->m_Prev->m_Next = node;
-    std::memcpy(node->m_Name, name, sizeof(node->m_Name));
-    node->m_Object = object;
+    node->Next = this;
+    node->Prev = Prev != nullptr ? Prev : node;
+    Prev = node;
+    node->Prev->Next = node;
+    std::memcpy(node->Name, childName, sizeof(node->Name));
+    node->Object = childObject;
     *count += 1;
 }
 
@@ -2318,9 +2318,9 @@ namespace
         EngineChildNode* node = first;
         while (node != last)
         {
-            EngineChildNode* next = node->m_Next;
-            node->m_Prev->m_Next = node->m_Next;
-            node->m_Next->m_Prev = node->m_Prev;
+            EngineChildNode* next = node->Next;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
             DestroyChildNodeValue(node);
             delete node;
             *count -= 1;
@@ -2355,7 +2355,7 @@ void CEngineObject::EraseRootInstance(EngineInstance* instance)
 // LAB_06625380.
 Genresult DACOM_API CEngineFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    if (desc->size != AGG_DESC_SIZE_ENGINE || std::strcmp(desc->interfaceName, m_Name) != 0)
+    if (desc->Size != AGG_DESC_SIZE_ENGINE || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -2407,8 +2407,8 @@ namespace
     // FUN_066254d0 with the flag clear: the node value's dtor zeroes name[0] and the +0x38 pointer.
     void DestroyChildNodeValue(EngineChildNode* node)
     {
-        node->m_Name[0] = '\0';
-        node->m_Object = nullptr;
+        node->Name[0] = '\0';
+        node->Object = nullptr;
     }
 
     // PTR_LAB_06621118: joint type to UTF record size (not the FUN_06625560 apply).
@@ -2427,12 +2427,12 @@ namespace
 
     void CopyRelative3X3(Transform* dest, const EngineJointBlock* rel)
     {
-        dest->rotation = rel->orient;
+        dest->rotation = rel->Orient;
     }
 
     void CopyRelativeTranslation(Transform* dest, const EngineJointBlock* rel)
     {
-        dest->translation = rel->childPos;
+        dest->translation = rel->ChildPos;
     }
 
     void ApplyFixJoint(Transform* dest, const EngineJointBlock* rel)
@@ -2451,7 +2451,7 @@ namespace
     void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         CopyRelative3X3(dest, rel);
-        AddVec3(&dest->translation, jointState, &rel->childPos);
+        AddVec3(&dest->translation, jointState, &rel->ChildPos);
     }
 
 
@@ -2498,8 +2498,8 @@ namespace
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
     {
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
-        SubVec3(&dest->translation, &rel->parentPos, &rotated);
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        SubVec3(&dest->translation, &rel->ParentPos, &rotated);
     }
 
     // LAB_066255e0 (Rev): the joint rotation multiplies on the LEFT of the rest 3x3.
@@ -2507,10 +2507,10 @@ namespace
     {
         Quaternion quat;
         Matrix rot;
-        AxisAngleToQuat(&quat, &rel->axis, jointState[0]);
+        AxisAngleToQuat(&quat, &rel->Axis, jointState[0]);
         JointMath()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->orient);
+        JointMath()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         ApplyRestTranslation(dest, rel);
     }
@@ -2519,12 +2519,12 @@ namespace
     void SlideTranslation(Vector* outT, const EngineJointBlock* rel, float slide, const Vector* v)
     {
         const double s = slide;
-        const double ax = (double)(rel->axis.x) * s;
-        const float ty = (float)(s * (double)(rel->axis.y));
-        const float tz = (float)(s * (double)(rel->axis.z));
-        const float pz = (float)((double)tz + (double)(rel->parentPos.z));
-        outT->x = (float)((ax + (double)(rel->parentPos.x)) - (double)(v->x));
-        outT->y = (float)(((double)ty + (double)(rel->parentPos.y)) -
+        const double ax = (double)(rel->Axis.x) * s;
+        const float ty = (float)(s * (double)(rel->Axis.y));
+        const float tz = (float)(s * (double)(rel->Axis.z));
+        const float pz = (float)((double)tz + (double)(rel->ParentPos.z));
+        outT->x = (float)((ax + (double)(rel->ParentPos.x)) - (double)(v->x));
+        outT->y = (float)(((double)ty + (double)(rel->ParentPos.y)) -
                                      (double)(v->y));
         outT->z = (float)((double)pz - (double)(v->z));
     }
@@ -2534,7 +2534,7 @@ namespace
     {
         CopyRelative3X3(dest, rel);
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
@@ -2543,13 +2543,13 @@ namespace
     {
         Quaternion quat;
         Matrix rot;
-        AxisAngleToQuat(&quat, &rel->axis, jointState[1]);
+        AxisAngleToQuat(&quat, &rel->Axis, jointState[1]);
         JointMath()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rel->orient, rot);
+        JointMath()->MulMatrix(product, rel->Orient, rot);
         dest->rotation = product;
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
@@ -2561,7 +2561,7 @@ namespace
         Matrix rot;
         JointMath()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->orient);
+        JointMath()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         ApplyRestTranslation(dest, rel);
     }
@@ -2574,9 +2574,9 @@ namespace
         Matrix rot;
         JointMath()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->orient);
+        JointMath()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
-        AddVec3(&dest->translation, jointState, &rel->childPos);
+        AddVec3(&dest->translation, jointState, &rel->ChildPos);
     }
 } // namespace
 
@@ -2586,7 +2586,7 @@ unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
     if (m_WorldDirty == 0 && force == 0)
         return 0;
     m_WorldDirty = 0;
-    const unsigned long type = m_Relative.type;
+    const unsigned long type = m_Relative.Type;
     if (type == 0xFFFFFFFF)
         return 0;
 
@@ -2615,24 +2615,24 @@ unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
 // FUN_06625bd0:an element's first dword is the next link. The memory is not cleared.
 void* EngBaseFreeList::Alloc()
 {
-    void* element = m_FreeHead;
+    void* element = FreeHead;
     if (element != nullptr)
     {
-        m_FreeHead = *(void**)element;
-        m_FreeCount -= 1;
+        FreeHead = *(void**)element;
+        FreeCount -= 1;
         return element;
     }
-    return std::malloc(m_ElementSize);
+    return std::malloc(ElementSize);
 }
 
 // FUN_06625c00: a negative limit means unbounded.
 void EngBaseFreeList::Free(void* element)
 {
-    if (m_FreeLimit > m_FreeCount || m_FreeLimit < 0)
+    if (FreeLimit > FreeCount || FreeLimit < 0)
     {
-        m_FreeCount += 1;
-        *(void**)element = m_FreeHead;
-        m_FreeHead = element;
+        FreeCount += 1;
+        *(void**)element = FreeHead;
+        FreeHead = element;
         return;
     }
     std::free(element);
@@ -2641,15 +2641,15 @@ void EngBaseFreeList::Free(void* element)
 // FUN_06625c40. Live elements are not tracked and are not touched.
 void EngBaseFreeList::Drain()
 {
-    void* element = m_FreeHead;
+    void* element = FreeHead;
     while (element != nullptr)
     {
         void* next = *(void**)element;
         std::free(element);
         element = next;
     }
-    m_FreeCount = 0;
-    m_FreeHead = nullptr;
+    FreeCount = 0;
+    FreeHead = nullptr;
 }
 
 // 06626ce0 (IEngine +0xA4 and +0xAC, also the hardpoint's IEngineComponent UpdateInstance): a

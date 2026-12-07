@@ -13,20 +13,20 @@
 // The active-playback tree (+0x7c) borrows these stable map values.
 struct TexturePlayback
 {
-    TextureEntry* m_Source;
-    float m_LocalRate;
-    bool m_UseLocalRate;
-    float m_PlaybackDirection;
-    unsigned int m_CurrentFrame;
-    unsigned int m_FrameCount;
-    double m_ElapsedTime;
-    double m_TotalDuration;
-    unsigned int m_RefCount;
-    int m_WrapMode;
+    TextureEntry* Source;
+    float LocalRate;
+    bool UseLocalRate;
+    float PlaybackDirection;
+    unsigned int CurrentFrame;
+    unsigned int FrameCount;
+    double ElapsedTime;
+    double TotalDuration;
+    unsigned int RefCount;
+    int WrapMode;
 
-    TexturePlayback() : m_Source(nullptr), m_LocalRate(0.0f), m_UseLocalRate(false),
-        m_PlaybackDirection(1.0f), m_CurrentFrame(0), m_FrameCount(0), m_ElapsedTime(0.0),
-        m_TotalDuration(0.0), m_RefCount(0), m_WrapMode(TEXTURE_WRAP_LOOP) {}
+    TexturePlayback() : Source(nullptr), LocalRate(0.0f), UseLocalRate(false),
+        PlaybackDirection(1.0f), CurrentFrame(0), FrameCount(0), ElapsedTime(0.0),
+        TotalDuration(0.0), RefCount(0), WrapMode(TEXTURE_WRAP_LOOP) {}
 
     // FUN_06ebe7f0 (thiscall). Defined in TextureLibrary.cpp.
     Genresult ReadFrame(unsigned int frame, unsigned long* out);
@@ -43,18 +43,18 @@ struct TexturePlayback
 // Named group owns playback IDs, independently of canonical name records.
 struct TextureGroup
 {
-    std::unique_ptr<char[]> m_Name;
-    std::vector<int> m_Members;
+    std::unique_ptr<char[]> Name;
+    std::vector<int> Members;
 
-    ~TextureGroup() { m_Name.reset(); }
+    ~TextureGroup() { Name.reset(); }
     void SetName(const char* source)
     {
-        m_Name.reset();
+        Name.reset();
         if (source != nullptr)
         {
             const size_t length = std::strlen(source) + 1;
-            m_Name.reset(new char[length]);
-            std::memcpy(m_Name.get(), source, length);
+            Name.reset(new char[length]);
+            std::memcpy(Name.get(), source, length);
         }
     }
 };

@@ -47,8 +47,8 @@ HRESULT GunCreateBlob(struct GunBlob** blob, unsigned long length, const void* d
 // The blob of 0x1000c140: Length bytes at Bytes, which points just behind this header.
 struct GunBlob
 {
-    unsigned long length;   // +0x00
-    unsigned char* bytes;   // +0x04
+    unsigned long Length;   // +0x00
+    unsigned char* Bytes;   // +0x04
 };
 
 // A pool of equal-sized elements in page-sized blocks, 0x3c bytes (0x1000c2e0). Elements are taken

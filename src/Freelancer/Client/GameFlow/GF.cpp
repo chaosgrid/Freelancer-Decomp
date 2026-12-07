@@ -51,7 +51,7 @@
 // handler DAT_0067dbf0) in the _initterm table, and FUN_00576410 calls the handlers of one id in
 // reverse registration order, so Win3D sees every mouse event first and a click on a window
 // never reaches a room hotspot. Port: MSVC orders the user segment by link order, which would
-// put win3d.obj first and let a character's hotspot take clicks through the NeuroNet windows;
+// put win3d.Obj first and let a character's hotspot take clicks through the NeuroNet windows;
 // init_seg(lib) runs this file ahead of every user initializer. Nothing constructed here reads
 // another file's dynamic initializer: the HUD registry is a pointer allocated on first insert
 // (EnsureHudCmdRegistry), GF only stamps its vptr, the instance cache fills constants.
@@ -101,13 +101,13 @@ namespace
             return;
         if (g_HoveredHotspot != nullptr)
         {
-            g_HoveredHotspot->m_Hovered = 0;
+            g_HoveredHotspot->Hovered = 0;
             g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
         }
         g_HoveredHotspot = hit;
         if (hit != nullptr)
         {
-            hit->m_Hovered = 1;
+            hit->Hovered = 1;
             g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
         }
     }
@@ -213,7 +213,7 @@ namespace
             if (g_HoveredHotspot != nullptr)
             {
                 int const zero[2] = {0, 0};
-                g_HoveredHotspot->m_Hovered = 0;
+                g_HoveredHotspot->Hovered = 0;
                 g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
             }
             g_HoveredHotspot = nullptr;
@@ -224,7 +224,7 @@ namespace
         bool OnButton(int const* point)
         {
             // Only a button-down record (+0x18), and not while locked.
-            if (HUDCommandRecord()->keyDown == 0)
+            if (HUDCommandRecord()->KeyDown == 0)
                 return false;
             if (g_HotspotInputLock != 0)
                 return false;
@@ -237,13 +237,13 @@ namespace
             {
                 if (g_HoveredHotspot != nullptr)
                 {
-                    g_HoveredHotspot->m_Hovered = 0;
+                    g_HoveredHotspot->Hovered = 0;
                     g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
                 }
                 g_HoveredHotspot = hit;
                 if (hit == nullptr)
                     return false;
-                hit->m_Hovered = 1;
+                hit->Hovered = 1;
                 g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
             }
             if (g_HoveredHotspot == nullptr)
@@ -576,10 +576,10 @@ namespace
         {
             for (int index = 0; index < 0x100; ++index)
             {
-                m_Handles[index] = INVALID_ARCHETYPE_INDEX;
-                m_Entries[index] = nullptr;
+                Handles[index] = INVALID_ARCHETYPE_INDEX;
+                Entries[index] = nullptr;
             }
-            m_Count = 0;
+            Count = 0;
         }
 
         // LAB_00434950: FUN_004348b0's body on this table.
@@ -592,22 +592,22 @@ namespace
         // 15 without a -1 test.
         void Reset()
         {
-            for (int index = 0; index < m_Count; ++index)
+            for (int index = 0; index < Count; ++index)
             {
-                Archetype::ReleaseMaterialEntrySlot(&m_Entries[index]); // FUN_0041b030
-                DALib::g_Engine->ReleaseHandle(m_Handles[index]);         // vt+0x3c
+                Archetype::ReleaseMaterialEntrySlot(&Entries[index]); // FUN_0041b030
+                DALib::g_Engine->ReleaseHandle(Handles[index]);         // vt+0x3c
             }
             for (int index = 0; index < 0x100; ++index)
             {
-                m_Handles[index] = INVALID_ARCHETYPE_INDEX;
-                m_Entries[index] = nullptr;
+                Handles[index] = INVALID_ARCHETYPE_INDEX;
+                Entries[index] = nullptr;
             }
-            m_Count = 0;
+            Count = 0;
         }
 
-        ArchetypeIndex m_Handles[0x100];                // +0x000
-        Archetype::CliMaterialEntry* m_Entries[0x100]; // +0x400 (DAT_00668250)
-        int m_Count;                                    // +0x800 (DAT_00668650)
+        ArchetypeIndex Handles[0x100];                // +0x000
+        Archetype::CliMaterialEntry* Entries[0x100]; // +0x400 (DAT_00668250)
+        int Count;                                    // +0x800 (DAT_00668650)
     };
 
     EngineInstanceCache g_EngineInstanceCache; // DAT_00667e50
@@ -814,7 +814,7 @@ void ReleaseHoveredHotspot()
     if (g_HoveredHotspot != nullptr)
     {
         int const zero[2] = {0, 0};
-        g_HoveredHotspot->m_Hovered = 0;
+        g_HoveredHotspot->Hovered = 0;
         g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
     }
     g_HoveredHotspot = nullptr;

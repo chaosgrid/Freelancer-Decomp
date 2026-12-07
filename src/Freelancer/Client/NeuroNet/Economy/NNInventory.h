@@ -192,7 +192,7 @@ public:
     void SetDealer(CNNDealer* value) { m_Dealer = value; }
     CacheString const& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
     void ClearPendingMountHardpoint() { m_PendingMountHardpoint.Clear(); }
-    void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.m_Value = value; }
+    void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.Value = value; }
     CRichTextWin* GetInfoCardFacts() const { return m_InfoCardFacts; }
     // The three info card panes stored together.
     void SetInfoCardPanes(CRichTextWin* facts, CRichTextWin* stats, CRichTextWin* values);

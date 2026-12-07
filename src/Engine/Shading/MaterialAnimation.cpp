@@ -15,13 +15,13 @@ namespace
 
 struct MatAnimLoadEntry
 {
-    unsigned long crc;
-    CImaData* data;
+    unsigned long CRC;
+    CImaData* Data;
 };
 
 struct MatAnimLoadGroup
 {
-    std::vector<MatAnimLoadEntry> entries;
+    std::vector<MatAnimLoadEntry> Entries;
 };
 
 void CImaInstance::LinkInstance()
@@ -66,10 +66,10 @@ namespace
         {
             const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
             if (readResult != 0 && bytesRead == 4)
-                block->count = scalar;
+                block->Count = scalar;
             fs->CloseFile(handle);
         }
-        if (block->count == 0)
+        if (block->Count == 0)
             return;
 
         desc.Init("MAFlags", "FileSystem");
@@ -78,11 +78,11 @@ namespace
         {
             const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
             if (readResult != 0 && bytesRead == 4)
-                block->flags = scalar;
+                block->Flags = scalar;
             fs->CloseFile(handle);
         }
 
-        unsigned long deltaCount = block->count;
+        unsigned long deltaCount = block->Count;
         desc.Init("MADeltas", "FileSystem");
         handle = fs->OpenByDesc(&desc);
         if (handle != -1)
@@ -94,16 +94,16 @@ namespace
             MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
             if (deltas != nullptr)
             {
-                block->deltas = deltas;
+                block->Deltas = deltas;
                 fs->Read(handle, deltas, deltaBytes, &bytesRead, 0);
             }
             fs->CloseFile(handle);
         }
 
         // The MAKeys branch is independent of MADeltas open/allocation/read success.
-        if (block->count <= 1)
+        if (block->Count <= 1)
             return;
-        unsigned long keyCount = block->count - 1;
+        unsigned long keyCount = block->Count - 1;
         desc.Init("MAKeys", "FileSystem");
         handle = fs->OpenByDesc(&desc);
         if (handle == -1)
@@ -115,7 +115,7 @@ namespace
         MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
         if (keys != nullptr)
         {
-            block->keys = keys;
+            block->Keys = keys;
             fs->Read(handle, keys, keyBytes, &bytesRead, 0);
         }
         fs->CloseFile(handle);
@@ -124,10 +124,10 @@ namespace
 
 CImaData::CImaData() : m_NameCRC(0), m_RefCount(1)
 {
-    m_Keys.count = 0;
-    m_Keys.flags = 0;
-    m_Keys.deltas = nullptr;
-    m_Keys.keys = nullptr;
+    m_Keys.Count = 0;
+    m_Keys.Flags = 0;
+    m_Keys.Deltas = nullptr;
+    m_Keys.Keys = nullptr;
 }
 
 Genresult DACOM_API CImaData::QueryInterface(const char* iid, void** out)
@@ -246,16 +246,16 @@ void DACOM_API CImaInstance::Tick(float dt)
     if (m_Data == nullptr || !(dt > 0.0f))
         return;
     MaKeyBlock* block = GetKeyBlock();
-    if (block->count == 0)
+    if (block->Count == 0)
         return;
     double comparisonTime = (double)dt + m_Time;
     m_Time = (float)comparisonTime; // the first compare uses the unrounded sum
-    while (comparisonTime > block->deltas[m_Frame].duration)
+    while (comparisonTime > block->Deltas[m_Frame].Duration)
     {
-        const double remainingTime = (double)m_Time - block->deltas[m_Frame].duration;
+        const double remainingTime = (double)m_Time - block->Deltas[m_Frame].Duration;
         ++m_Frame;
         m_Time = (float)remainingTime; // later compares use the rounded float
-        if (m_Frame >= block->count)
+        if (m_Frame >= block->Count)
             m_Frame = 0;
         comparisonTime = m_Time;
     }
@@ -280,18 +280,18 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     float keyD = 0.0f;
     if (m_Frame != 0)
     {
-        const MaKey& key = block->keys[m_Frame - 1];
+        const MaKey& key = block->Keys[m_Frame - 1];
         keyA = key.a;
         keyB = key.b;
         keyC = key.c;
         keyD = key.d;
     }
-    const MaDelta& delta = block->deltas[m_Frame];
+    const MaDelta& delta = block->Deltas[m_Frame];
     // Retail rounds B and D to float before use; C and the A product stay double.
-    const float valueB = (float)((double)delta.rateB * m_Time + keyB);
-    const double valueC = (double)delta.rateC * m_Time + keyC;
-    const float valueD = (float)((double)delta.rateD * m_Time + keyD);
-    const double valueAProduct = (double)delta.rateA * m_Time;
+    const float valueB = (float)((double)delta.RateB * m_Time + keyB);
+    const double valueC = (double)delta.RateC * m_Time + keyC;
+    const float valueD = (float)((double)delta.RateD * m_Time + keyD);
+    const double valueAProduct = (double)delta.RateA * m_Time;
     out[6] = valueB;
     out[2] = (float)(valueAProduct + keyA);
     out[0] = (float)(valueC + 1.0); // DAT_06ed2bd8 = double 1
@@ -380,10 +380,10 @@ CMaterialAnimation::~CMaterialAnimation()
 {
     for (size_t index = 0; index < m_CRCMap.size(); ++index)
     {
-        if (m_CRCMap[index].data != nullptr)
+        if (m_CRCMap[index].Data != nullptr)
         {
-            m_CRCMap[index].data->Release();
-            m_CRCMap[index].data = nullptr; // FUN_06ec8240 clears after Release.
+            m_CRCMap[index].Data->Release();
+            m_CRCMap[index].Data = nullptr; // FUN_06ec8240 clears after Release.
         }
     }
     m_CRCMap.clear();
@@ -410,23 +410,23 @@ unsigned long DACOM_API CMaterialAnimation::Release()
 void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)
 {
     size_t index = 0;
-    while (index < m_CRCMap.size() && m_CRCMap[index].crc != crc)
+    while (index < m_CRCMap.size() && m_CRCMap[index].CRC != crc)
         ++index;
     if (index == m_CRCMap.size())
     {
         CRCAnimSlot slot;
-        slot.crc = crc;
-        slot.data = nullptr;
+        slot.CRC = crc;
+        slot.Data = nullptr;
         m_CRCMap.push_back(slot);
     }
-    if (m_CRCMap[index].data == data)
+    if (m_CRCMap[index].Data == data)
         return;
-    if (m_CRCMap[index].data != nullptr)
+    if (m_CRCMap[index].Data != nullptr)
     {
-        m_CRCMap[index].data->Release();
-        m_CRCMap[index].data = nullptr;
+        m_CRCMap[index].Data->Release();
+        m_CRCMap[index].Data = nullptr;
     }
-    m_CRCMap[index].data = data;
+    m_CRCMap[index].Data = data;
     if (data != nullptr)
         data->AddRef();
 }
@@ -454,7 +454,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             data->SetNameCRC(crc);
             FileSystemDesc desc;
             desc.Init(childName, "FileSystem");
-            desc.m_FindHandle = (unsigned long)find;
+            desc.FindHandle = (unsigned long)find;
             IFileSystem* childFs = nullptr;
             const Genresult result = fs->CreateInstance(
                 reinterpret_cast<Aggdesc*>(&desc), (void**)&childFs);
@@ -466,10 +466,10 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                     group = new MatAnimLoadGroup();
                 StoreData(data->GetNameCRC(), data);
                 MatAnimLoadEntry entry;
-                entry.crc = data->GetNameCRC();
-                entry.data = data;
+                entry.CRC = data->GetNameCRC();
+                entry.Data = data;
                 data->AddRef(); // Temporary smart-pointer source (06ec7010).
-                group->entries.push_back(entry);
+                group->Entries.push_back(entry);
                 data->AddRef(); // Copied group payload (FUN_06ec7460).
                 data->Release(); // Temporary source (06ec7035).
             }
@@ -490,29 +490,29 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
 
     MatAnimLoadGroup* group = static_cast<MatAnimLoadGroup*>(arg);
     // LAB_06ec70c0: remove every live CRC before releasing any group reference.
-    for (size_t entryIndex = 0; entryIndex < group->entries.size(); ++entryIndex)
+    for (size_t entryIndex = 0; entryIndex < group->Entries.size(); ++entryIndex)
     {
         unsigned long crc;
-        group->entries[entryIndex].data->CRCOut(&crc);
+        group->Entries[entryIndex].Data->CRCOut(&crc);
         size_t mapIndex = 0;
         while (mapIndex < m_CRCMap.size())
         {
-            if (m_CRCMap[mapIndex].crc != crc)
+            if (m_CRCMap[mapIndex].CRC != crc)
             {
                 ++mapIndex;
                 continue;
             }
-            CImaData* data = m_CRCMap[mapIndex].data;
+            CImaData* data = m_CRCMap[mapIndex].Data;
             m_CRCMap.erase(m_CRCMap.begin() + mapIndex);
             if (data != nullptr)
                 data->Release();
         }
     }
     // FUN_06ec75d0 unlinks each group node before releasing its payload.
-    while (!group->entries.empty())
+    while (!group->Entries.empty())
     {
-        CImaData* data = group->entries.front().data;
-        group->entries.erase(group->entries.begin());
+        CImaData* data = group->Entries.front().Data;
+        group->Entries.erase(group->Entries.begin());
         if (data != nullptr)
             data->Release();
     }
@@ -523,15 +523,15 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
 Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, const NameKey* query, IImaInstance** outInstance)
 {
     // LAB_06ec7190: lookup miss leaves the caller's output untouched.
-    const unsigned long crc = query->crc;
+    const unsigned long crc = query->CRC;
     size_t mapIndex = 0;
-    while (mapIndex < m_CRCMap.size() && m_CRCMap[mapIndex].crc != crc)
+    while (mapIndex < m_CRCMap.size() && m_CRCMap[mapIndex].CRC != crc)
         ++mapIndex;
     if (mapIndex == m_CRCMap.size())
         return GR_GENERIC;
     CImaInstance* inst = new CImaInstance();
     // Reload map payload after construction, as retail does after linking the instance.
-    inst->AttachData(m_CRCMap[mapIndex].data);
+    inst->AttachData(m_CRCMap[mapIndex].Data);
     *outInstance = inst;
     return GR_OK;
 }

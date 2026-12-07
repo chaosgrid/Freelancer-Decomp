@@ -26,8 +26,8 @@ struct MirrorPropertyBucket
 {
     // FUN_0043c0d0.
     MirrorPropertyBucket()
-        : m_List(false)
-        , m_Complete(0)
+        : List(false)
+        , Complete(0)
     {
     }
 
@@ -42,13 +42,13 @@ struct MirrorPropertyBucket
     void Clear()
     {
         MetaNode<T>* node = nullptr;
-        while (m_List.Traverse(node, true))
+        while (List.Traverse(node, true))
         {
-            delete node->data;
-            node->data = nullptr;
+            delete node->Data;
+            node->Data = nullptr;
         }
-        m_List.Free();
-        m_Complete = 0;
+        List.Free();
+        Complete = 0;
     }
 
     // FUN_0043c1b0: the element with Value's key (dword +0x00) is replaced by a copy appended at
@@ -58,9 +58,9 @@ struct MirrorPropertyBucket
         unsigned long const key = value.GetKey();
         MetaNode<T>* found = nullptr;
         MetaNode<T>* node = nullptr;
-        while (m_List.Traverse(node, true))
+        while (List.Traverse(node, true))
         {
-            if (node->data->GetKey() == key)
+            if (node->Data->GetKey() == key)
             {
                 found = node;
                 break;
@@ -68,12 +68,12 @@ struct MirrorPropertyBucket
         }
         if (found != nullptr)
         {
-            delete found->data;
-            m_List.Remove(found);
+            delete found->Data;
+            List.Remove(found);
         }
         T* const copy = new T();
         *copy = value;
-        m_List.Append(copy);
+        List.Append(copy);
     }
 
     // The erase the LocationController inlines (MirrorDatabase.h line 0xf6; in FUN_0043a9f0 for
@@ -82,9 +82,9 @@ struct MirrorPropertyBucket
     {
         MetaNode<T>* found = nullptr;
         MetaNode<T>* node = nullptr;
-        while (m_List.Traverse(node, true))
+        while (List.Traverse(node, true))
         {
-            if (node->data->GetKey() == key)
+            if (node->Data->GetKey() == key)
             {
                 found = node;
                 break;
@@ -97,11 +97,11 @@ struct MirrorPropertyBucket
                   "Cannot find record to remove\n");
             return;
         }
-        if (found->data != nullptr)
-            delete found->data;
-        m_List.Remove(found);
+        if (found->Data != nullptr)
+            delete found->Data;
+        List.Remove(found);
     }
 
-    CMetaList<T> m_List;          // +0x00 (vptr, Head +0x04, Tail +0x08, m_UseHeap +0x0c, FreeList +0x10)
-    unsigned char m_Complete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
+    CMetaList<T> List;          // +0x00 (vptr, Head +0x04, Tail +0x08, m_UseHeap +0x0c, FreeList +0x10)
+    unsigned char Complete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
 };

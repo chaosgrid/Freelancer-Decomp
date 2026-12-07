@@ -153,33 +153,33 @@ namespace
     // +0x10 priority, +0x14 name of the library that registered it}.
     struct FactoryLink
     {
-        IComponentFactory* m_Factory;
-        char* m_Name;
-        unsigned long m_Priority;
-        char* m_LibraryName;
+        IComponentFactory* Factory;
+        char* Name;
+        unsigned long Priority;
+        char* LibraryName;
 
         // Retail FUN_065b2490 (the destructor; also FUN_065b4320 and the inline copy in
         // FUN_065b3dc0). Called before the list node is erased.
         void Destroy()
         {
-            if (m_Factory != nullptr)
+            if (Factory != nullptr)
             {
-                m_Factory->Release();
-                m_Factory = nullptr;
+                Factory->Release();
+                Factory = nullptr;
             }
-            m_Priority = 0;
-            FreeString(m_Name);
-            m_Name = nullptr;
-            FreeString(m_LibraryName);
-            m_LibraryName = nullptr;
+            Priority = 0;
+            FreeString(Name);
+            Name = nullptr;
+            FreeString(LibraryName);
+            LibraryName = nullptr;
         }
     };
 
     // Retail library record (0x10-byte list node): {+8 HMODULE, +0xC name without extension}.
     struct FLibraryRecord
     {
-        HMODULE module;
-        char* name;
+        HMODULE Module;
+        char* Name;
     };
 
     typedef std::list<FactoryLink> FactoryLinkList;
@@ -260,10 +260,10 @@ namespace
         // {0x14, "ProfileParser2", outer = this, &this+0x2c, 0}: the parser is aggregated, its
         // IProfileParser* lands in +0x28 and its inner unknown in +0x2c.
         AggDesc14 desc = {};
-        desc.size = sizeof(AggDesc14);
-        desc.interfaceName = "ProfileParser2";
-        desc.outer = static_cast<ICOManager*>(this);
-        desc.innerOut = &m_ParserInner;
+        desc.Size = sizeof(AggDesc14);
+        desc.InterfaceName = "ProfileParser2";
+        desc.Outer = static_cast<ICOManager*>(this);
+        desc.InnerOut = &m_ParserInner;
         factory->CreateInstance(&desc, reinterpret_cast<void**>(&m_Parser));
         factory->Release();
     }
@@ -273,14 +273,14 @@ namespace
     Genresult DACOM_API CFCOManager::CreateInstance(Aggdesc* desc, void** instance)
     {
         *instance = nullptr;
-        if (desc == nullptr || desc->interfaceName == nullptr || std::strcmp(desc->interfaceName, "COManager") == 0)
+        if (desc == nullptr || desc->InterfaceName == nullptr || std::strcmp(desc->InterfaceName, "COManager") == 0)
         {
             *instance = static_cast<ICOManager*>(this);
             AddRef();
             return GR_OK;
         }
 
-        ComponentRegistry::iterator bucket = m_Registry.find(DACOM_CRC::GetCRC32(desc->interfaceName));
+        ComponentRegistry::iterator bucket = m_Registry.find(DACOM_CRC::GetCRC32(desc->InterfaceName));
         if (bucket == m_Registry.end())
             return GR_INTERFACE_UNSUPPORTED;
         FactoryLinkList& links = bucket->second;
@@ -290,7 +290,7 @@ namespace
         Genresult result = GR_INTERFACE_UNSUPPORTED;
         for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
         {
-            result = it->m_Factory->CreateInstance(desc, instance);
+            result = it->Factory->CreateInstance(desc, instance);
             if (result == GR_OK)
                 return GR_OK;
         }
@@ -308,14 +308,14 @@ namespace
         FactoryLinkList& links = m_Registry[DACOM_CRC::GetCRC32(name)];
         const unsigned long newPriority = (unsigned long)((uintptr_t)priority);
         FactoryLinkList::iterator position = links.begin();
-        while (position != links.end() && newPriority < position->m_Priority)
+        while (position != links.end() && newPriority < position->Priority)
             ++position;
 
         FactoryLink link;
-        link.m_Factory = static_cast<IComponentFactory*>(factory);
-        link.m_Name = DuplicateString(name);
-        link.m_Priority = newPriority;
-        link.m_LibraryName = DuplicateString(m_CurrentLibrary);
+        link.Factory = static_cast<IComponentFactory*>(factory);
+        link.Name = DuplicateString(name);
+        link.Priority = newPriority;
+        link.LibraryName = DuplicateString(m_CurrentLibrary);
         factory->AddRef();
         links.insert(position, link);
         return GR_OK;
@@ -341,7 +341,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (static_cast<IDAComponent*>(it->m_Factory) != factory)
+                if (static_cast<IDAComponent*>(it->Factory) != factory)
                     continue;
                 it->Destroy();
                 links.erase(it);
@@ -378,8 +378,8 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (callback(reinterpret_cast<IDAComponent*>(it->m_Factory), it->m_Name,
-                             reinterpret_cast<void*>((uintptr_t)(it->m_Priority)), context) == 0)
+                if (callback(reinterpret_cast<IDAComponent*>(it->Factory), it->Name,
+                             reinterpret_cast<void*>((uintptr_t)(it->Priority)), context) == 0)
                     return GR_OK;
             }
         }
@@ -423,8 +423,8 @@ namespace
               FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
         FLibraryRecord record;
-        record.module = module;
-        record.name = DuplicateString(fileName);
+        record.Module = module;
+        record.Name = DuplicateString(fileName);
         m_Libraries.push_back(record);
         m_CurrentLibrary[0] = '\0';
         return GR_OK;
@@ -440,12 +440,12 @@ namespace
         _splitpath(dllName, nullptr, nullptr, fileName, nullptr);
         for (std::list<FLibraryRecord>::iterator it = m_Libraries.begin(); it != m_Libraries.end(); ++it)
         {
-            if (_stricmp(it->name, fileName) != 0)
+            if (_stricmp(it->Name, fileName) != 0)
                 continue;
-            UnregisterLibraryComponents(it->name);
-            FreeLibrary(it->module);
-            FreeString(it->name);
-            it->name = nullptr;
+            UnregisterLibraryComponents(it->Name);
+            FreeLibrary(it->Module);
+            FreeString(it->Name);
+            it->Name = nullptr;
             m_Libraries.erase(it);
             return GR_OK;
         }
@@ -462,7 +462,7 @@ namespace
             FactoryLinkList::iterator it = links.begin();
             while (it != links.end())
             {
-                if (_stricmp(libraryName, it->m_LibraryName) != 0)
+                if (_stricmp(libraryName, it->LibraryName) != 0)
                 {
                     ++it;
                     continue;
@@ -503,9 +503,9 @@ namespace
         while (!m_Libraries.empty())
         {
             FLibraryRecord& record = m_Libraries.front();
-            FreeLibrary(record.module);
-            FreeString(record.name);
-            record.name = nullptr;
+            FreeLibrary(record.Module);
+            FreeString(record.Name);
+            record.Name = nullptr;
             m_Libraries.pop_front();
         }
 
@@ -741,8 +741,8 @@ namespace
     {
         while (!m_Libraries.empty())
         {
-            FreeString(m_Libraries.front().name);
-            m_Libraries.front().name = nullptr;
+            FreeString(m_Libraries.front().Name);
+            m_Libraries.front().Name = nullptr;
             m_Libraries.pop_front();
         }
         for (ComponentRegistry::iterator bucket = m_Registry.begin(); bucket != m_Registry.end(); ++bucket)

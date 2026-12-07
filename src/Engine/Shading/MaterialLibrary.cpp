@@ -85,7 +85,7 @@ Genresult DACOM_API CFLibraryAggregate::Initialize()
 Genresult CMaterialLibrary::InitializeFromDescriptor(const AggDesc14* desc)
 {
     // FUN_06ecbfb0: mandatory descriptor, copy +8 outer into library +40.
-    m_Outer = desc->outer;
+    m_Outer = desc->Outer;
     return GR_OK;
 }
 
@@ -168,11 +168,11 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
     char typeCopy[64];
     std::strncpy(typeCopy, typeName, sizeof(typeCopy));
     typeCopy[sizeof(typeCopy) - 1] = '\0';
-    rule.key = key;
-    rule.namePattern = (key == MAP_RULE_NAME);
-    rule.expression = MaterialRegex::Compile(pattern);
-    rule.pattern.assign(pattern);
-    rule.type.assign(typeCopy);
+    rule.Key = key;
+    rule.NamePattern = (key == MAP_RULE_NAME);
+    rule.Expression = MaterialRegex::Compile(pattern);
+    rule.Pattern.assign(pattern);
+    rule.Type.assign(typeCopy);
     m_MapRules.insert(m_MapRules.begin(), std::move(rule));
     return GR_OK;
 }
@@ -183,9 +183,9 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
         const MaterialMapRule& rule = m_MapRules[index];
-        if (rule.key == key && std::strcmp(rule.pattern.c_str(), pattern) == 0)
+        if (rule.Key == key && std::strcmp(rule.Pattern.c_str(), pattern) == 0)
         {
-            std::strcpy(outType, rule.type.c_str());
+            std::strcpy(outType, rule.Type.c_str());
             return GR_OK;
         }
     }
@@ -198,12 +198,12 @@ Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* ty
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
         const MaterialMapRule& rule = m_MapRules[index];
-        if (rule.key != MAP_RULE_NAME && rule.key != MAP_RULE_TYPE)
+        if (rule.Key != MAP_RULE_NAME && rule.Key != MAP_RULE_TYPE)
             continue;
-        const char* candidate = rule.namePattern ? name : type;
-        if (!MaterialRegex::Search(rule.expression.get(), candidate))
+        const char* candidate = rule.NamePattern ? name : type;
+        if (!MaterialRegex::Search(rule.Expression.get(), candidate))
             continue;
-        std::strcpy(outType, rule.type.c_str());
+        std::strcpy(outType, rule.Type.c_str());
         return GR_OK;
     }
     return (Genresult)-1;
@@ -214,7 +214,7 @@ Genresult DACOM_API CMaterialLibrary::RemoveMapRule(int key, const char* pattern
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
         const MaterialMapRule& rule = m_MapRules[index];
-        if (rule.key != key || std::strcmp(rule.pattern.c_str(), pattern) != 0)
+        if (rule.Key != key || std::strcmp(rule.Pattern.c_str(), pattern) != 0)
             continue;
         m_MapRules.erase(m_MapRules.begin() + (long)index);
         return GR_OK;
@@ -225,10 +225,10 @@ Genresult DACOM_API CMaterialLibrary::RemoveMapRule(int key, const char* pattern
 Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
 {
     MaterialGroup& group = m_Groups[m_NextGroupID];
-    group.id = m_NextGroupID;
-    group.name.clear();
-    group.hasName = false;
-    group.members.clear();
+    group.ID = m_NextGroupID;
+    group.Name.clear();
+    group.HasName = false;
+    group.Members.clear();
     *outID = m_NextGroupID;
     ++m_NextGroupID;
     return GR_OK;
@@ -280,8 +280,8 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
             {
                 if (outGroupID != nullptr)
                 {
-                    ++slot->refCount;
-                    slot->material->AddRef();
+                    ++slot->RefCount;
+                    slot->Material->AddRef();
                     loadedMembers.push_back(crc);
                 }
                 continue;
@@ -289,7 +289,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
             if (files->OpenNode(childName) == 0)
                 continue;
 
-            desc.m_Path = "Type";
+            desc.Path = "Type";
             const int typeHandle = files->OpenByDesc(&desc);
             char type[0x104];
             bool typeRead = false;
@@ -313,13 +313,13 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                 slot = CreateAfterMap(childName, type, 1, nullptr);
                 if (slot != nullptr)
                 {
-                    if (slot->material->LoadFromFileSystem(fileSystem) >= 0)
+                    if (slot->Material->LoadFromFileSystem(fileSystem) >= 0)
                     {
-                        slot->material->SetName(childName);
+                        slot->Material->SetName(childName);
                         if (outGroupID != nullptr)
                         {
-                            ++slot->refCount;
-                            slot->material->AddRef();
+                            ++slot->RefCount;
+                            slot->Material->AddRef();
                             loadedMembers.push_back(crc);
                         }
                     }
@@ -345,10 +345,10 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
         return GR_OK;
 
     MaterialGroup* group = &m_Groups[m_NextGroupID];
-    group->id = m_NextGroupID;
-    group->name.clear();
-    group->hasName = false;
-    group->members = loadedMembers;
+    group->ID = m_NextGroupID;
+    group->Name.clear();
+    group->HasName = false;
+    group->Members = loadedMembers;
     *outGroupID = m_NextGroupID;
     ++m_NextGroupID;
     return GR_OK;
@@ -369,11 +369,11 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
         while (it != m_CRCMap.end())
         {
             CRCSlot& slot = it->second;
-            if ((int)slot.refCount <= 1)
+            if ((int)slot.RefCount <= 1)
             {
-                --slot.refCount;
-                slot.material->Release();
-                slot.material = nullptr;
+                --slot.RefCount;
+                slot.Material->Release();
+                slot.Material = nullptr;
                 it = m_CRCMap.erase(it);
             }
             else
@@ -386,23 +386,23 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return (Genresult)-1;
-    for (size_t index = 0; index < group->members.size(); ++index)
+    for (size_t index = 0; index < group->Members.size(); ++index)
     {
-        CRCSlot* slot = FindByCRC(group->members[index]);
+        CRCSlot* slot = FindByCRC(group->Members[index]);
         if (slot == nullptr)
             continue;
-        if ((int)slot->refCount > 1)
+        if ((int)slot->RefCount > 1)
         {
-            --slot->refCount;
-            slot->material->Release();
+            --slot->RefCount;
+            slot->Material->Release();
         }
-        if ((int)slot->refCount > 1)
+        if ((int)slot->RefCount > 1)
             continue;
 
-        --slot->refCount;
-        slot->material->Release();
-        slot->material = nullptr;
-        m_CRCMap.erase(group->members[index]);
+        --slot->RefCount;
+        slot->Material->Release();
+        slot->Material = nullptr;
+        m_CRCMap.erase(group->Members[index]);
     }
     m_Groups.erase((unsigned long)groupID);
     return GR_OK;
@@ -417,18 +417,18 @@ Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* contex
         MaterialGroup* group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return GR_OK;
-        for (size_t index = 0; index < group->members.size(); ++index)
+        for (size_t index = 0; index < group->Members.size(); ++index)
         {
-            CRCSlot* slot = FindByCRC(group->members[index]);
+            CRCSlot* slot = FindByCRC(group->Members[index]);
             if (slot != nullptr)
-                slot->material->ApplyVerify(context, extra);
+                slot->Material->ApplyVerify(context, extra);
         }
         return GR_OK;
     }
     for (std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
          it != m_CRCMap.end(); ++it)
     {
-        it->second.material->ApplyVerify(context, extra);
+        it->second.Material->ApplyVerify(context, extra);
     }
     return GR_OK;
 }
@@ -442,18 +442,18 @@ Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float de
         MaterialGroup* group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return GR_OK;
-        for (size_t index = 0; index < group->members.size(); ++index)
+        for (size_t index = 0; index < group->Members.size(); ++index)
         {
-            CRCSlot* slot = FindByCRC(group->members[index]);
+            CRCSlot* slot = FindByCRC(group->Members[index]);
             if (slot != nullptr)
-                slot->material->ResolveTextures(delta);
+                slot->Material->ResolveTextures(delta);
         }
         return GR_OK;
     }
     for (std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
          it != m_CRCMap.end(); ++it)
     {
-        it->second.material->ResolveTextures(delta);
+        it->second.Material->ResolveTextures(delta);
     }
     return GR_OK;
 }
@@ -465,12 +465,12 @@ Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return (Genresult)-1;
-    group->name.clear();
-    group->hasName = false;
+    group->Name.clear();
+    group->HasName = false;
     if (name != nullptr)
     {
-        group->name = name;
-        group->hasName = true;
+        group->Name = name;
+        group->HasName = true;
     }
     return GR_OK;
 }
@@ -482,9 +482,9 @@ Genresult DACOM_API CMaterialLibrary::GetGroupName(int groupID, char* buffer, un
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return (Genresult)-1;
-    if (group->hasName)
+    if (group->HasName)
     {
-        std::strncpy(buffer, group->name.c_str(), size);
+        std::strncpy(buffer, group->Name.c_str(), size);
         buffer[size - 1] = '\0';
     }
     else
@@ -503,11 +503,11 @@ CRCSlot* CMaterialLibrary::FindByCRC(unsigned long crc)
 void CMaterialLibrary::StoreCRC(unsigned long crc, IMaterial* material)
 {
     CRCSlot& slot = m_CRCMap[crc];
-    slot.crc = crc;
-    slot.material = material;
+    slot.CRC = crc;
+    slot.Material = material;
     if (material != nullptr)
         material->AddRef();
-    slot.refCount = 1;
+    slot.RefCount = 1;
 }
 
 MaterialGroup* CMaterialLibrary::FindGroup(unsigned long id)
@@ -527,27 +527,27 @@ Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char*
         if (record == nullptr)
             return (Genresult)-1;
     }
-    *out = record->material;
-    if (record->material != nullptr)
-        record->material->AddRef();
+    *out = record->Material;
+    if (record->Material != nullptr)
+        record->Material->AddRef();
     return GR_OK;
 }
 
 Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IMaterial** out)
 {
     // LAB_06ecd5c0: a miss leaves the caller's output untouched.
-    const unsigned long crc = query->crc;
+    const unsigned long crc = query->CRC;
     CRCSlot* slot = FindByCRC(crc);
     if (slot == nullptr)
         return (Genresult)-1;
-    *out = slot->material;
-    slot->material->AddRef();
+    *out = slot->Material;
+    slot->Material->AddRef();
     return GR_OK;
 }
 
 Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* record, IMaterial* material)
 {
-    const unsigned long crc = record->crc;
+    const unsigned long crc = record->CRC;
     MaterialGroup* group = nullptr;
     if (groupID != 0)
     {
@@ -555,30 +555,30 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
         if (group == nullptr)
             return (Genresult)-1;
         // The retail group append precedes the master lookup and its error path.
-        group->members.push_back(crc);
+        group->Members.push_back(crc);
     }
     CRCSlot* slot = FindByCRC(crc);
     if (slot != nullptr)
     {
         if (group == nullptr)
             return (Genresult)-1;
-        ++slot->refCount;
-        slot->material->AddRef();
+        ++slot->RefCount;
+        slot->Material->AddRef();
         return GR_OK;
     }
     StoreCRC(crc, material);
     if (group != nullptr)
     {
         slot = FindByCRC(crc);
-        slot->refCount = 2;
-        slot->material->AddRef();
+        slot->RefCount = 2;
+        slot->Material->AddRef();
     }
     return GR_OK;
 }
 
 Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, const NameKey* record)
 {
-    const unsigned long crc = record->crc;
+    const unsigned long crc = record->CRC;
     CRCSlot* slot = FindByCRC(crc);
     Genresult result = GR_OK;
     if (groupID != 0)
@@ -590,34 +590,34 @@ Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, cons
         }
         else
         {
-            for (size_t index = 0; index < group->members.size(); ++index)
+            for (size_t index = 0; index < group->Members.size(); ++index)
             {
-                if (group->members[index] != crc)
+                if (group->Members[index] != crc)
                     continue;
-                group->members.erase(group->members.begin() + index);
+                group->Members.erase(group->Members.begin() + index);
                 if (slot == nullptr)
                     break;
 
-                if ((int)slot->refCount <= 1)
+                if ((int)slot->RefCount <= 1)
                 {
                     m_CRCMap.erase(crc);
                     return result;
                 }
-                --slot->refCount;
-                slot->material->Release();
+                --slot->RefCount;
+                slot->Material->Release();
                 break;
             }
         }
     }
     else if (slot != nullptr)
     {
-        --slot->refCount;
-        slot->material->Release();
-        slot->material = nullptr;
+        --slot->RefCount;
+        slot->Material->Release();
+        slot->Material = nullptr;
     }
     // Retail (06ecd7c7) reads the slot's count also when the CRC is not registered; the port
     // tests the slot first (erasing an absent key would change nothing).
-    if (slot != nullptr && (int)slot->refCount <= 1)
+    if (slot != nullptr && (int)slot->RefCount <= 1)
         m_CRCMap.erase(crc);
     return result;
 }
@@ -643,7 +643,7 @@ Genresult DACOM_API CMaterialLibrary::EnumGroup(unsigned long index, unsigned lo
     std::map<unsigned long, MaterialGroup>::iterator it = m_Groups.begin();
     for (unsigned long ordinal = 1; ordinal < index; ++ordinal)
         ++it;
-    *outID = it->second.id;
+    *outID = it->second.ID;
     return GR_OK;
 }
 
@@ -659,7 +659,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupI
     MaterialGroup* group = FindGroup(groupID);
     if (group == nullptr)
         return (Genresult)-1;
-    *outCount = (int)group->members.size();
+    *outCount = (int)group->Members.size();
     return GR_OK;
 }
 
@@ -675,26 +675,26 @@ Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, u
         std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
         for (unsigned long ordinal = 0; ordinal < index; ++ordinal)
             ++it;
-        *out = it->second.material;
-        it->second.material->AddRef();
+        *out = it->second.Material;
+        it->second.Material->AddRef();
         return GR_OK;
     }
     MaterialGroup* group = FindGroup(groupID);
-    if (group == nullptr || index >= group->members.size())
+    if (group == nullptr || index >= group->Members.size())
         return (Genresult)-1;
-    CRCSlot* slot = FindByCRC(group->members[index]);
+    CRCSlot* slot = FindByCRC(group->Members[index]);
     if (slot == nullptr)
         return (Genresult)-1;
-    *out = slot->material;
-    if (slot->material != nullptr)
-        slot->material->AddRef();
+    *out = slot->Material;
+    if (slot->Material != nullptr)
+        slot->Material->AddRef();
     return GR_OK;
 }
 
 struct GlobalMaterialRecord
 {
-    unsigned char active;
-    unsigned long value;
+    unsigned char Active;
+    unsigned long Value;
 };
 
 static_assert(sizeof(GlobalMaterialRecord) == 8, "global material record stride");
@@ -779,8 +779,8 @@ namespace
             g_GlobalMaterialRecordsInitialized |= 1;
             g_GlobalMaterialRecords.Clear();
             GlobalMaterialRecord empty;
-            empty.active = 0;
-            empty.value = (unsigned long)-1;
+            empty.Active = 0;
+            empty.Value = (unsigned long)-1;
             unsigned char* data = new unsigned char[5 * sizeof(GlobalMaterialRecord)];
             for (unsigned long index = 0; index < 5; ++index)
             {
@@ -864,8 +864,8 @@ void GlobalMaterialRecordBuffer::Resize(unsigned long size)
     if (oldSize < size)
     {
         GlobalMaterialRecord empty;
-        empty.active = 0;
-        empty.value = (unsigned long)-1;
+        empty.Active = 0;
+        empty.Value = (unsigned long)-1;
         Append(size - oldSize, empty);
     }
     else if (m_Data != nullptr && size < oldSize)
@@ -886,13 +886,13 @@ void ActivateMaterialGlobalRecord(unsigned long index)
         records.Resize(index + 1);
     }
     GlobalMaterialRecord* record = records.Record(index);
-    record->value = 1;
-    record->active = 1;
+    record->Value = 1;
+    record->Active = 1;
 }
 
 unsigned long GetMaterialGlobalRecordValue(unsigned long index)
 {
-    return GlobalMaterialRecords().Record(index)->value;
+    return GlobalMaterialRecords().Record(index)->Value;
 }
 
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
@@ -907,8 +907,8 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
         records.Resize(index + 1);
     }
     GlobalMaterialRecord* record = records.Record(index);
-    record->value = *value;
-    record->active = 1;
+    record->Value = *value;
+    record->Active = 1;
     return GR_OK;
 }
 
@@ -917,7 +917,7 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     unsigned long* recordValue = (unsigned long*)((uintptr_t)records.GetData() +
-        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
+        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, Value));
     // Retail tests only the computed address; Index is not range-checked.
     if (recordValue == nullptr)
         return (Genresult)-1;
@@ -930,7 +930,7 @@ Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     const unsigned long* recordValue = (const unsigned long*)((uintptr_t)records.GetData() +
-        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
+        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, Value));
     // As above; OutValue is not null-checked.
     if (recordValue == nullptr)
         return (Genresult)-1;
@@ -958,10 +958,10 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
 
     AggDesc14 desc = {};
     IDAComponent* inner;
-    desc.size = sizeof(desc);
-    desc.interfaceName = selectedType;
-    desc.outer = aggregateOuter;
-    desc.innerOut = &inner;
+    desc.Size = sizeof(desc);
+    desc.InterfaceName = selectedType;
+    desc.Outer = aggregateOuter;
+    desc.InnerOut = &inner;
     IDAComponent* created = nullptr;
     IMaterial* material = nullptr;
     MaterialLibraryRecord* record = nullptr;
@@ -1019,11 +1019,11 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     {
         const BatchRule& rule = m_OwnerBatcher->GetRuleList()[index];
         const char* candidate = nullptr;
-        if (rule.kind == BATCH_RULE_TYPE)
+        if (rule.Kind == BATCH_RULE_TYPE)
             candidate = selectedType;
-        else if (rule.kind == BATCH_RULE_NAME)
+        else if (rule.Kind == BATCH_RULE_NAME)
             candidate = nameCopy;
-        if (MaterialRegex::Search(rule.expression.get(), candidate))
+        if (MaterialRegex::Search(rule.Expression.get(), candidate))
         {
             wrap = true;
             break;
@@ -1034,10 +1034,10 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
 
     AggDesc14 desc = {};
     IDAComponent* inner;
-    desc.size = sizeof(desc);
-    desc.interfaceName = "BatchedMaterial";
-    desc.outer = aggregateOuter;
-    desc.innerOut = &inner;
+    desc.Size = sizeof(desc);
+    desc.InterfaceName = "BatchedMaterial";
+    desc.Outer = aggregateOuter;
+    desc.InnerOut = &inner;
     IDAComponent* created = nullptr;
     IMaterial* material = nullptr;
     IBatchedMaterial* batched = nullptr;

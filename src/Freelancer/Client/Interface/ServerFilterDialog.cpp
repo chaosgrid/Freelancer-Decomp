@@ -91,78 +91,78 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
     _snprintf(name, 0x2000, "FilterCheck%d", g_ServerFilterRowCounter);
-    m_Check = dialog->CreateToggleButtonControl(name, g_CheckMesh, g_CheckAltMesh, g_CheckSound,
+    Check = dialog->CreateToggleButtonControl(name, g_CheckMesh, g_CheckAltMesh, g_CheckSound,
                                               nullptr, &checkOffset, nullptr, &checkHalfExtents,
-                                              0, 0, 0, 0, desc.toolTipIDs,
-                                              desc.toolTipIDs);
-    m_Check->SetProperty(BUTTON_PROP_GLOW, 1, 0);
+                                              0, 0, 0, 0, desc.ToolTipIDs,
+                                              desc.ToolTipIDs);
+    Check->SetProperty(BUTTON_PROP_GLOW, 1, 0);
 
     _snprintf(name, 0x2000, "FilterLabel%d", g_ServerFilterRowCounter);
-    m_Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
+    Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
     {
         RenderDisplayList text;
-        LoadIDsIntoRdl(desc.labelIDs, text); // result ignored
-        m_Label->ClearContent();
+        LoadIDsIntoRdl(desc.LabelIDs, text); // result ignored
+        Label->ClearContent();
         {
             CStyleNode const style(0x5724);
-            m_Label->AppendNode(style);
+            Label->AppendNode(style);
         }
-        m_Label->AppendContent(text);
+        Label->AppendContent(text);
     }
 
     // Summed in double in this order and rounded to float.
     Vector const labelOffset = {
-        (float)((double)desc.labelX +
+        (float)((double)desc.LabelX +
                            (double)dialogOffset->x),
         (float)((0.0299999993f * 0.5 + (double)desc.y) +
                            (double)dialogOffset->y),
         (float)((double)desc.z + (double)dialogOffset->z)};
-    m_Label->SetAttachOffset(&labelOffset);
+    Label->SetAttachOffset(&labelOffset);
 
-    m_Label->SetNormSize(desc.hasData != 0 ? 0.280000001f : 0.379999995f, 0.0299999993f);
+    Label->SetNormSize(desc.HasData != 0 ? 0.280000001f : 0.379999995f, 0.0299999993f);
 
-    m_Label->GetToolTipHoverInfo()->m_IDsAlt = desc.toolTipIDs;
-    m_Label->SetToolTipEnabled(true);
-    m_Label->SetAlignMode(RICH_ALIGN_MIDDLE);
+    Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
+    Label->SetToolTipEnabled(true);
+    Label->SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    if (desc.hasData == 0)
+    if (desc.HasData == 0)
     {
-        m_Data = nullptr;
+        Data = nullptr;
     }
     else
     {
         // The edit box: fixed style 0x9ca4, no IME, a centred one-space prefix, four characters.
         _snprintf(name, 0x2000, "FilterData%d", g_ServerFilterRowCounter);
-        m_Data = static_cast<CRichTextEditWin*>(
+        Data = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = {
-            (float)((double)desc.dataX +
+            (float)((double)desc.DataX +
                                (double)dialogOffset->x),
             (float)((0.0299999993f * 0.5 + (double)desc.y) +
                                (double)dialogOffset->y),
             (float)((double)desc.z +
                                (double)dialogOffset->z)};
-        m_Data->SetAttachOffset(&dataOffset);
-        m_Data->SetNormSize(0.100000001f, 0.0299999993f);
-        m_Data->SetFixedStyle(true);
-        m_Data->SetIMEEnabled(false);
+        Data->SetAttachOffset(&dataOffset);
+        Data->SetNormSize(0.100000001f, 0.0299999993f);
+        Data->SetFixedStyle(true);
+        Data->SetIMEEnabled(false);
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(m_Data->GetFixedStyle(), style);
+            RdlAppendClone(Data->GetFixedStyle(), style);
         }
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(m_Data->GetPrefix(), justify);
+            RdlAppendClone(Data->GetPrefix(), justify);
         }
         {
             CTextNode const space(L" ", -1);                   // DAT_005cef90
-            RdlAppendClone(m_Data->GetPrefix(), space);
+            RdlAppendClone(Data->GetPrefix(), space);
         }
-        m_Data->SetMaxLength(4);
-        m_Data->SetDrawFrame(true);
-        m_Data->SetFrameColor(
+        Data->SetMaxLength(4);
+        Data->SetDrawFrame(true);
+        Data->SetFrameColor(
             reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
-        m_Data->SetAlignMode(RICH_ALIGN_MIDDLE);
+        Data->SetAlignMode(RICH_ALIGN_MIDDLE);
     }
 
     g_ServerFilterRowCounter = g_ServerFilterRowCounter + 1;
@@ -176,20 +176,20 @@ void CServerFilterDialog::ReadControls()
     if (m_Target == nullptr)
         return;
     int state = 0;
-    m_Rows[0].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[0].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->SetFilterPing((unsigned char)(state == 0));
-    m_Rows[1].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[1].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->SetFilterKnown((unsigned char)(state == 0));
-    m_Rows[2].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[2].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->SetFilterVersion((unsigned char)(state == 0));
-    m_Rows[3].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[3].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->SetFilterPassword((unsigned char)(state == 0));
-    m_Rows[4].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[4].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->SetFilterLan((unsigned char)(state == 0));
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
-    m_Rows[0].m_Data->GetText(text, 0x10);
+    m_Rows[0].Data->GetText(text, 0x10);
     m_Target->SetPingMax((unsigned)MsvcrtWtoi(text));
     m_Target->SetPingMin(0);
 }
@@ -199,15 +199,15 @@ void CServerFilterDialog::WriteControls()
     // FUN_005630f0. Property 0x30 with the enable byte (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
-    m_Rows[0].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPing(), 0);
-    m_Rows[1].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterKnown(), 0);
-    m_Rows[2].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterVersion(), 0);
-    m_Rows[3].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPassword(), 0);
-    m_Rows[4].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterLan(), 0);
+    m_Rows[0].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPing(), 0);
+    m_Rows[1].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterKnown(), 0);
+    m_Rows[2].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterVersion(), 0);
+    m_Rows[3].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPassword(), 0);
+    m_Rows[4].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterLan(), 0);
 
     wchar_t text[0x10];
     _ultow(m_Target->GetPingMax(), text, 10);
-    m_Rows[0].m_Data->SetText(text, nullptr);
+    m_Rows[0].Data->SetText(text, nullptr);
 }
 
 void CServerFilterDialog::Close()
@@ -270,8 +270,8 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 
     WriteControls();
     CaptureMouse();
-    if (m_Rows[0].m_Data != nullptr)
-        m_Rows[0].m_Data->Activate();
+    if (m_Rows[0].Data != nullptr)
+        m_Rows[0].Data->Activate();
     return true;
 }
 
@@ -279,7 +279,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005635a0. On a button-down the edit boxes are dropped one by one until the mouse is
     // over one of them or its label, which then takes the focus. Every mouse event is taken.
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
     bool focused = false;
@@ -287,13 +287,13 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
     {
         if (focused)
             continue;
-        CRichTextEditWin* const data = m_Rows[index].m_Data;
+        CRichTextEditWin* const data = m_Rows[index].Data;
         if (data == nullptr)
             continue;
         data->Deactivate(false);
         Vector ray;
         if (data->HitTest(Win3DGetMouseRay(&ray)) ||
-            m_Rows[index].m_Label->HitTest(Win3DGetMouseRay(&ray)))
+            m_Rows[index].Label->HitTest(Win3DGetMouseRay(&ray)))
         {
             data->Activate();
             focused = true;
@@ -318,7 +318,7 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_ENTER)
     {
         // The ping box finished.
-        CRichTextEditWin* const data = m_Rows[0].m_Data;
+        CRichTextEditWin* const data = m_Rows[0].Data;
         if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)a)
         {
             if (data != nullptr)

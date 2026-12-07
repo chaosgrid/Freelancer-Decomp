@@ -52,14 +52,14 @@ namespace
     // destructor (FUN_00526a20) also runs on the unwind path.
     struct PartComHolder
     {
-        IDAComponent* ptr = nullptr;
+        IDAComponent* Ptr = nullptr;
 
         PartComHolder() = default;
         PartComHolder(PartComHolder const&) = delete;
         PartComHolder& operator=(PartComHolder const&) = delete;
         ~PartComHolder()
         {
-            ReleaseCom(&ptr);
+            ReleaseCom(&Ptr);
         }
     };
 
@@ -168,12 +168,12 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     VmeshDataHeader const* meshHeader = reinterpret_cast<VmeshDataHeader*>(headerBytes);
     VwireDataHeader const* partHeader = reinterpret_cast<VwireDataHeader*>(partBytes);
 
-    unsigned remapCount = partHeader->remapCount;
+    unsigned remapCount = partHeader->RemapCount;
     m_VertexCount = remapCount;
     if (remapCount == 0)
         return;
 
-    unsigned fvf = meshHeader->fvf;
+    unsigned fvf = meshHeader->Fvf;
     unsigned extraPos = 0;
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
         extraPos = 0x1C;
@@ -197,17 +197,17 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 
     m_Vertices = static_cast<PartCacheVertex*>(
         operator new((std::size_t)m_VertexCount << 4));
-    m_IndexCount = partHeader->count;
+    m_IndexCount = partHeader->Count;
     m_Indices = static_cast<unsigned short*>(
         operator new((std::size_t)m_IndexCount * 2));
 
-    unsigned short const headerVerts = meshHeader->vertices;
+    unsigned short const headerVerts = meshHeader->Vertices;
     unsigned short* remap = static_cast<unsigned short*>(
         operator new((std::size_t)headerVerts * 2));
     FillUshortOnes(remap, headerVerts);
 
-    unsigned short faceGroups = meshHeader->faceGroups;
-    unsigned short meshIndices = meshHeader->indices;
+    unsigned short faceGroups = meshHeader->FaceGroups;
+    unsigned short meshIndices = meshHeader->Indices;
     unsigned char const* vertexPool =
         headerBytes + 0x10
         + ((unsigned)meshIndices + (unsigned)faceGroups * 6) * 2U;
@@ -222,7 +222,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
         do
         {
             unsigned short rawIndex = partIndices[indexIter];
-            unsigned short ibBias = partHeader->ibBias;
+            unsigned short ibBias = partHeader->IBBias;
             unsigned short* remapSlot = remap + rawIndex;
             unsigned short mapped = *remapSlot;
             if (mapped == 0xFFFF)
@@ -238,7 +238,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
                 outVert->x = transformed.x;
                 outVert->y = transformed.y;
                 outVert->z = transformed.z;
-                outVert->tag = m_Tag;
+                outVert->Tag = m_Tag;
                 mapped = compacted;
                 compacted = (unsigned short)(compacted + 1);
             }
@@ -356,7 +356,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                             outVert->x = transformed.x;
                             outVert->y = transformed.y;
                             outVert->z = transformed.z;
-                            outVert->tag = m_Tag;
+                            outVert->Tag = m_Tag;
                         }
 
                         m_Indices[writeCursor] = mapped;
@@ -408,7 +408,7 @@ void PartCacheEntry::Activate(unsigned tag)
         return;
     m_Tag = tag;
     for (int vertIndex = 0; vertIndex < (int)m_VertexCount; ++vertIndex)
-        m_Vertices[vertIndex].tag = tag;
+        m_Vertices[vertIndex].Tag = tag;
 }
 
 // FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
@@ -554,16 +554,16 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         // EH states 1 and 2: FUN_00526a20 release-and-clear holders, destroyed Mesh first.
         PartComHolder wire;
         if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_VMeshWire,
-                                  reinterpret_cast<void**>(&wire.ptr)) >= 0)
+                                  reinterpret_cast<void**>(&wire.Ptr)) >= 0)
         {
-            entries[0].BuildFromWire(static_cast<IVMeshWire*>(wire.ptr), &worldXform);
+            entries[0].BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
         }
         else
         {
             PartComHolder mesh;
             if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_Mesh,
-                                      reinterpret_cast<void**>(&mesh.ptr)) >= 0)
-                entries[0].BuildFromMeshTwice(static_cast<IMesh*>(mesh.ptr),
+                                      reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
+                entries[0].BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
                                               &worldXform);
         }
     }
@@ -586,16 +586,16 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         {
             PartComHolder wire;
             if (engine->QueryInstance(entry->m_InstanceID, Iids::g_VMeshWire,
-                                      reinterpret_cast<void**>(&wire.ptr)) >= 0)
+                                      reinterpret_cast<void**>(&wire.Ptr)) >= 0)
             {
-                entry->BuildFromWire(static_cast<IVMeshWire*>(wire.ptr), &worldXform);
+                entry->BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
             }
             else
             {
                 PartComHolder mesh;
                 if (engine->QueryInstance(entry->m_InstanceID, Iids::g_Mesh,
-                                          reinterpret_cast<void**>(&mesh.ptr)) >= 0)
-                    entry->BuildFromMeshTwice(static_cast<IMesh*>(mesh.ptr),
+                                          reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
+                    entry->BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
                                               &worldXform);
             }
         }
@@ -673,20 +673,20 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     // The result of the lock is not tested. Only the source-block fields below are ever written
     // (retail's normal and texcoord streams stay as the stack left them).
     RpVertexSrcDesc source;
-    source.flags = RP_VERTEX_SRC_INTERLEAVED;
-    source.position.byteSize = 0xc;
-    source.position.stride = 0x10;
-    source.position.indexArray = nullptr;
-    source.diffuse.byteSize = 4;
-    source.diffuse.stride = 0x10;
-    source.diffuse.indexArray = nullptr;
-    source.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+    source.Flags = RP_VERTEX_SRC_INTERLEAVED;
+    source.Position.ByteSize = 0xc;
+    source.Position.Stride = 0x10;
+    source.Position.IndexArray = nullptr;
+    source.Diffuse.ByteSize = 4;
+    source.Diffuse.Stride = 0x10;
+    source.Diffuse.IndexArray = nullptr;
+    source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned indexTotal = 0;
     VertexMemoryLock lockOut; // vertex buffer, FVF, base vertex, memory
     DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, m_TotalVertices, &lockOut);
 
     // The stride of the locked FVF.
-    unsigned const fvf = (unsigned)lockOut.listing.fvf;
+    unsigned const fvf = (unsigned)lockOut.Listing.Fvf;
     int positionBytes = 0;
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
     {
@@ -733,15 +733,15 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         }
         indexTotal += entry->m_IndexCount;
 
-        source.position.base = reinterpret_cast<unsigned char const*>(entry->m_Vertices);
-        source.position.count = entry->m_VertexCount;
-        source.diffuse.base = reinterpret_cast<unsigned char const*>(&entry->m_Vertices->tag);
-        source.diffuse.count = entry->m_VertexCount;
-        source.srcCount = entry->m_VertexCount;
+        source.Position.Base = reinterpret_cast<unsigned char const*>(entry->m_Vertices);
+        source.Position.Count = entry->m_VertexCount;
+        source.Diffuse.Base = reinterpret_cast<unsigned char const*>(&entry->m_Vertices->Tag);
+        source.Diffuse.Count = entry->m_VertexCount;
+        source.SrcCount = entry->m_VertexCount;
         unsigned char* const dest =
-            (unsigned char*)lockOut.vertices + stride * (int)vertexTotal;
+            (unsigned char*)lockOut.Vertices + stride * (int)vertexTotal;
         DALib::g_VertexBuffer->CopyVertexData(
-            dest, lockOut.listing.fvf, &source, 0, entry->m_VertexCount);
+            dest, lockOut.Listing.Fvf, &source, 0, entry->m_VertexCount);
         vertexTotal += entry->m_VertexCount;
     }
     DALib::g_VertexBuffer->UnlockVertexMemory(&lockOut);
@@ -775,8 +775,8 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     }
 
     // D3DPT_LINELIST over everything placed above.
-    DALib::g_Pipeline->DrawIndexedPrimitiveVB(2, lockOut.listing.vertexBuffer,
-                                            (unsigned)lockOut.listing.baseVertex, vertexTotal,
+    DALib::g_Pipeline->DrawIndexedPrimitiveVB(2, lockOut.Listing.VertexBuffer,
+                                            (unsigned)lockOut.Listing.BaseVertex, vertexTotal,
                                             m_MergedIndices, indexTotal, 0);
     PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOff);
 }

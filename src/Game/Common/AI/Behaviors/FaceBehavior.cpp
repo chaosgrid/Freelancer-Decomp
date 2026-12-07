@@ -1,5 +1,5 @@
 // The Face behavior: turns the ship to point at an object, a point or an orientation, including
-// the engine-kill manoeuvre tuned by the personality's m_EngineKillParams.
+// the engine-kill manoeuvre tuned by the personality's engineKillParams.
 //
 // The class is declared in DirectiveOps.h; FaceKind selects the target kind.
 //
@@ -90,7 +90,7 @@ void CFaceBehavior::OnEngage()
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
 
     // FUN_062e91d0.
-    m_SysMgr->m_Thrust.SetEngineActive(m_KillEngine == 0);
+    m_SysMgr->Thrust.SetEngineActive(m_KillEngine == 0);
 
     m_FaceAxisSet = 0;
     m_FaceAxisX = 0.0f;
@@ -128,14 +128,14 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
 
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     SystemManager* const sys = m_SysMgr;
-    if (!sys->m_FormationLeaders.FollowerDirectiveGateA())     // FUN_062ecb20
+    if (!sys->FormationLeaders.FollowerDirectiveGateA())     // FUN_062ecb20
     {
         // A cached pathfind obstacle skips the scan. Retail also copies m_CachedObstacleID into
         // a local that nothing reads.
         PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
         if (!(pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle()))
         {
-            IObjInspect* const closest = sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EngineKillParams.engineKillMaxTargetDistance);
+            IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
             m_TargetWatcher.Set(static_cast<IObjRW*>(closest));
 
             IObjRW* const watched = GetWatchedRawBlock();
@@ -147,12 +147,12 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
                 if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
                 {
                     // Own speed squared on the x87 stack, strictly above 2500.0f (DAT_0639f9c8).
-                    Vector const v = sys->m_SelfTarget.m_Iface->GetVelocity();
+                    Vector const v = sys->SelfTarget.Iface->GetVelocity();
                     double const speedSq = ((double)v.z * v.z + (double)v.y * v.y) +
                                            (double)v.x * v.x;
                     if (speedSq > 2500.0)
                     {
-                        result = sys->m_Timers.IsTimer3Active() ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;   // FUN_062e8830
+                        result = sys->Timers.IsTimer3Active() ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;   // FUN_062e8830
                     }
                 }
             }
@@ -175,7 +175,7 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
     // The owner's own target goes to the ship's TargetManager.
     IObjRW* target = nullptr;
     m_OwnerContext->GetTarget(target);
-    m_SysMgr->m_Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
+    m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
     return EVAL_BLOCKED;
 }
 
@@ -204,7 +204,7 @@ int CFaceBehavior::Update()
 
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::EngineKillUseStruct const& engineKill =
-        sys->m_PersonalityData.m_EngineKillParams;
+        sys->PersonalityData.EngineKillParams;
 
     double const WIDE_BEARING_GATE = 1.5707963705062866;    // DAT_0639e2d8, float pi/2 widened
     double const FACE_LOCK_GATE    = 0.19634954631328583;   // DAT_0639f9d0, float pi/16 widened
@@ -214,7 +214,7 @@ int CFaceBehavior::Update()
     int result = BEHAVIOR_UPDATE_ABORTED;
 
     // A player-flown ship skips the re-validation block and goes straight to the switch.
-    if (!sys->m_SelfTarget.m_Iface->IsPlayer())
+    if (!sys->SelfTarget.Iface->IsPlayer())
     {
         // Four gates in retail's evaluation order; any failure goes to the re-validation
         // block at LAB_062c8f0a.
@@ -224,10 +224,10 @@ int CFaceBehavior::Update()
         if (m_TargetWatcher.Target() != nullptr && watchedBlock != nullptr)
         {
             // TEST AH,0x44 / JNP equality idiom: continue only when non-zero.
-            if (engineKill.engineKillUseAfterburner != 0.0f)
+            if (engineKill.EngineKillUseAfterburner != 0.0f)
             {
                 // Strictly less (unordered fails).
-                if (m_AfterburnerElapsed < engineKill.engineKillAfterburnerTime)
+                if (m_AfterburnerElapsed < engineKill.EngineKillAfterburnerTime)
                 {
                     // The argument order is the opposite of the second BearingAngleToIface
                     // call below: Self is the owner, Target the watched block.
@@ -262,7 +262,7 @@ int CFaceBehavior::Update()
         if (m_LockedOn != 0)
         {
             // Strictly less keeps the accumulator running.
-            if (m_EngineKillStateElapsed < engineKill.engineKillFaceTime)
+            if (m_EngineKillStateElapsed < engineKill.EngineKillFaceTime)
             {
                 result = BEHAVIOR_UPDATE_BUSY;
                 m_EngineKillStateElapsed += m_DeltaTime;
@@ -293,7 +293,7 @@ int CFaceBehavior::Update()
             if (angle > FACE_LOCK_GATE)
             {
                 // Anything but strictly-less (unordered included) ends the attempt.
-                if (!(m_EngineKillStateElapsed < engineKill.engineKillSearchTime))
+                if (!(m_EngineKillStateElapsed < engineKill.EngineKillSearchTime))
                 {
                     result = BEHAVIOR_UPDATE_ABORTED;
                 }
@@ -313,10 +313,10 @@ int CFaceBehavior::Update()
                 // Sys+0x14fc is the ship's own AITarget record. The compare uses the
                 // unrounded ST0 return, hence double.
                 double const clearance = GetInterceptClearanceOfIface(
-                    &sys->m_SelfTarget, GetWatchedRawBlock());
+                    &sys->SelfTarget, GetWatchedRawBlock());
 
                 // Strictly greater (unordered skips).
-                if (clearance > engineKill.engineKillMaxTargetDistance)
+                if (clearance > engineKill.EngineKillMaxTargetDistance)
                     result = BEHAVIOR_UPDATE_FINISHED;
             }
         }
@@ -332,7 +332,7 @@ int CFaceBehavior::Update()
         {
             // Retail calls get_transform() and discards the result; kept so the call count
             // matches.
-            (void)sys->m_SelfTarget.m_Iface->GetTransform();
+            (void)sys->SelfTarget.Iface->GetTransform();
 
             // FaceIdea tag 5 on m_FaceAxisX/Y/Z (+0x1b8).
             Vector axis;
@@ -358,7 +358,7 @@ int CFaceBehavior::Update()
         if (m_FaceAxisSet != 0)
         {
             Vector const col2 = MatrixColumn2(
-                sys->m_SelfTarget.m_Iface->GetTransform().rotation);
+                sys->SelfTarget.Iface->GetTransform().rotation);
             Vector negCol2;
             negCol2 = -col2;
 
@@ -379,15 +379,15 @@ int CFaceBehavior::Update()
         else
         {
             bool frameBuilt = false;
-            if (!sys->m_Thrust.CheckSteeringGate())   // FUN_062e92e0
+            if (!sys->Thrust.CheckSteeringGate())   // FUN_062e92e0
             {
-                sys->m_SelfTarget.RefreshPos();
+                sys->SelfTarget.RefreshPos();
 
                 Vector diff;
                 Vec3Assign(&diff,
-                           m_TargetPosition.x - sys->m_SelfTarget.m_CachedPos.x,
-                           m_TargetPosition.y - sys->m_SelfTarget.m_CachedPos.y,
-                           m_TargetPosition.z - sys->m_SelfTarget.m_CachedPos.z);
+                           m_TargetPosition.x - sys->SelfTarget.CachedPos.x,
+                           m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
+                           m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
 
                 frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation, 0.999f /* 0x3f7fbe77 */, nullptr);   // FUN_062e3460
             }
@@ -395,18 +395,18 @@ int CFaceBehavior::Update()
             if (!frameBuilt)
             {
                 // Retail recomputes the cache check and the difference here.
-                sys->m_SelfTarget.RefreshPos();
+                sys->SelfTarget.RefreshPos();
 
                 Vector diff;
                 Vec3Assign(&diff,
-                           m_TargetPosition.x - sys->m_SelfTarget.m_CachedPos.x,
-                           m_TargetPosition.y - sys->m_SelfTarget.m_CachedPos.y,
-                           m_TargetPosition.z - sys->m_SelfTarget.m_CachedPos.z);
+                           m_TargetPosition.x - sys->SelfTarget.CachedPos.x,
+                           m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
+                           m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
 
                 // FUN_062e1f40; retail copies its returned out-buffer into m_Orientation.
                 Matrix frame;
                 BuildOrientationBasis(frame,
-                                      sys->m_SelfTarget.m_Iface->GetTransform().rotation,
+                                      sys->SelfTarget.Iface->GetTransform().rotation,
                                       diff, nullptr);
                 m_Orientation = frame;
             }
@@ -423,7 +423,7 @@ int CFaceBehavior::Update()
     {
         // The jump-table case 4 entry at 062c90c3, not the shared tail.
         Vector const col2 = MatrixColumn2(
-            sys->m_SelfTarget.m_Iface->GetTransform().rotation);
+            sys->SelfTarget.Iface->GetTransform().rotation);
         Vector negCol2;
         negCol2 = -col2;
         m_Face.SetDirection(negCol2);   // FaceIdea tag 3
@@ -435,12 +435,12 @@ int CFaceBehavior::Update()
     }
 
     // Shared tail, LAB_062c92ae.
-    sys->m_Thrust.SetEngineActive(m_KillEngine == 0);
+    sys->Thrust.SetEngineActive(m_KillEngine == 0);
 
     m_Face.Update(m_DeltaTime);
 
     // is_player() a second time; a player-flown ship always returns 1.
-    if (sys->m_SelfTarget.m_Iface->IsPlayer())
+    if (sys->SelfTarget.Iface->IsPlayer())
         result = BEHAVIOR_UPDATE_RUNNING;
 
     m_UpdateResult = result;
@@ -457,8 +457,8 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 
     pub::AI::CDirectiveFaceOp const* const op = static_cast<pub::AI::CDirectiveFaceOp const*>(directiveOp);
-    m_KillEngine = op->m_KillEngine;
-    int const kind = op->m_Mode;
+    m_KillEngine = op->KillEngine;
+    int const kind = op->Mode;
     m_TargetKind = (FaceKind)kind;
 
     switch (kind)
@@ -466,7 +466,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     case FACE_KIND_OBJECT:
     {
         // FUN_062e74a0; then the watch must be live.
-        IObjRW* const t = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);
+        IObjRW* const t = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
         m_TargetWatcher.Set(t);
         if (GetWatchedRawBlock() == nullptr)
         {
@@ -478,13 +478,13 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
     case FACE_KIND_POINT:
     {
-        m_TargetPosition = op->m_FacePoint;
+        m_TargetPosition = op->FacePoint;
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return true;
     }
     case FACE_KIND_ORIENTATION:
     {
-        m_Orientation = op->m_Orientation;
+        m_Orientation = op->Orientation;
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return true;
     }

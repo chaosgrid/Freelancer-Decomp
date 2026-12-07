@@ -425,7 +425,7 @@ TextFile32::TextFile32()
 
 TextFile32::TextFile32(TextFile32 const& other)
     : FileMap(other)
-    , m_LineNum(other.m_LineNum)
+    , LineNum(other.LineNum)
 {
     // .text:06263070
 }
@@ -439,14 +439,14 @@ TextFile32& TextFile32::operator=(TextFile32 const& other)
 {
     // .text:062631b0
     FileMap::operator=(other);
-    m_LineNum = other.m_LineNum;
+    LineNum = other.LineNum;
     return *this;
 }
 
 unsigned int TextFile32::GetLineNum() const
 {
     // .text:06263030
-    return m_LineNum;
+    return LineNum;
 }
 
 bool TextFile32::ReadLine(LineParser32& line)
@@ -455,7 +455,7 @@ bool TextFile32::ReadLine(LineParser32& line)
     // 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
     // "\n\r") is consumed only when inside the window.
     unsigned int const start = (m_View != nullptr) ? m_Cursor : 0;
-    m_LineNum += 1;
+    LineNum += 1;
 
     if (m_View != nullptr && m_Cursor < m_Size)
     {

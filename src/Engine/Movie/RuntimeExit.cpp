@@ -26,8 +26,8 @@ namespace
 
 struct MovieRuntimeErrorEntry
 {
-    uint32_t code;
-    const char* text;
+    uint32_t Code;
+    const char* Text;
 };
 
 // Helpers local to this file.
@@ -93,7 +93,7 @@ void MovieRuntimeError(unsigned int code)
 {
     int count = (int)(sizeof(g_MovieRuntimeErrors) / sizeof(g_MovieRuntimeErrors[0]));
     int index = 0;
-    while (index < count && g_MovieRuntimeErrors[index].code != code)
+    while (index < count && g_MovieRuntimeErrors[index].Code != code)
     {
         index = index + 1;
     }
@@ -101,7 +101,7 @@ void MovieRuntimeError(unsigned int code)
     {
         return;
     }
-    const char* text = g_MovieRuntimeErrors[index].text;
+    const char* text = g_MovieRuntimeErrors[index].Text;
     if (g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1))
     {
         DWORD written = 0;

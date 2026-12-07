@@ -137,18 +137,18 @@ void Server_PumpPhantomEvents()
         for (std::list<unsigned int>::const_iterator id = ph->GetEntered().begin();
              id != ph->GetEntered().end(); ++id) {
             pub::Controller::PhantomMessage event;
-            event.objectID = *id;
-            event.phantom = ph;
-            event.systemID = ph->GetSystemID();
+            event.ObjectID = *id;
+            event.Phantom = ph;
+            event.SystemID = ph->GetSystemID();
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
         ph->ClearEntered();
         for (std::list<unsigned int>::const_iterator id = ph->GetLeft().begin();
              id != ph->GetLeft().end(); ++id) {
             pub::Controller::PhantomMessage event;
-            event.objectID = *id;
-            event.phantom = ph;
-            event.systemID = ph->GetSystemID();
+            event.ObjectID = *id;
+            event.Phantom = ph;
+            event.SystemID = ph->GetSystemID();
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
         }
         ph->ClearLeft();
@@ -176,13 +176,13 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     CServerPhantom* const ph = new CServerPhantom();                       // operator new(0x28)
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));
-    parms.systemID = systemID;
-    parms.physicalUnmoveable = 1;
-    parms.resolveCompoundMindists = 0;
-    parms.name[0] = 0;
-    parms.position = pos;
-    parms.orientation = orient;
-    parms.listener = ph;
+    parms.SystemID = systemID;
+    parms.PhysicalUnmoveable = 1;
+    parms.ResolveCompoundMindists = 0;
+    parms.Name[0] = 0;
+    parms.Position = pos;
+    parms.Orientation = orient;
+    parms.Listener = ph;
     ph->SetTypeMask(typeMask);
     ph->SetSystemID(systemID);
     ph->CreatePhysics(parms, size);
@@ -202,15 +202,15 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     CServerPhantom* const ph = new CServerPhantom();
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));
-    parms.systemID = systemID;
-    parms.physicalUnmoveable = 1;
-    parms.resolveCompoundMindists = 0;
-    parms.name[0] = 0;
-    parms.position = center;
-    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
+    parms.SystemID = systemID;
+    parms.PhysicalUnmoveable = 1;
+    parms.ResolveCompoundMindists = 0;
+    parms.Name[0] = 0;
+    parms.Position = center;
+    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    parms.listener = ph;
+    parms.Listener = ph;
     ph->SetTypeMask(typeMask);
     ph->SetSystemID(systemID);
     ph->CreatePhysics(parms, radius);

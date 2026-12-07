@@ -24,16 +24,16 @@
 // ---------------------------------------------------------------------------
 // Retail size 0x78.
 struct ServerSetReputationInfo {
-    int vibeHandle;                         // +0x00
-    float attitude;                         // +0x04  Reputation::Vibe::AttitudeTowards out-param
-    unsigned int affiliation;                // +0x08  Reputation::Vibe::Get out-param 2
-    unsigned int rank;                // +0x0c  Get out-param 3 -- never reaches the wire
-    ::Reputation::Relation* relations;      // +0x10  Get out-param 5
-    unsigned char relationCount;            // +0x14  Get out-param 4 (a byte on both sides)
+    int VibeHandle;                         // +0x00
+    float Attitude;                         // +0x04  Reputation::Vibe::AttitudeTowards out-param
+    unsigned int Affiliation;                // +0x08  Reputation::Vibe::Get out-param 2
+    unsigned int Rank;                // +0x0c  Get out-param 3 -- never reaches the wire
+    ::Reputation::Relation* Relations;      // +0x10  Get out-param 5
+    unsigned char RelationCount;            // +0x14  Get out-param 4 (a byte on both sides)
     unsigned char Pad_0x15[3];              // +0x15
-    FmtStr nameA;                           // +0x18  Get out-param 6
-    FmtStr nameB;                           // +0x30  Get out-param 7
-    wchar_t displayName[24];                // +0x48  Get out-param 8, wcscpy'd in by the caller
+    FmtStr NameA;                           // +0x18  Get out-param 6
+    FmtStr NameB;                           // +0x30  Get out-param 7
+    wchar_t DisplayName[24];                // +0x48  Get out-param 8, wcscpy'd in by the caller
 };
 
 // ---------------------------------------------------------------------------
@@ -44,9 +44,9 @@ struct ServerSetReputationInfo {
 // dwords 0, 2 and 3 (PayloadChannel2.cpp, MarshalCharSelectVerified).
 // ---------------------------------------------------------------------------
 struct ServerCharSelectVerifiedInfo {
-    int vibeHandle;                         // +0x00
+    int VibeHandle;                         // +0x00
     unsigned int Unused_0x04;               // +0x04  not written by the sender's caller
-    double serverTime;                      // +0x08
+    double ServerTime;                      // +0x08
 };
 static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
               "CHARSELECTVERIFIED argument struct 0x10");
@@ -61,10 +61,10 @@ static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
 // ---------------------------------------------------------------------------
 // Retail size 0xc.
 struct PayloadServerActivateObject {
-    unsigned int objectID;      // +0x00
-    unsigned char activate;    // +0x04
+    unsigned int ObjectID;      // +0x00
+    unsigned char Activate;    // +0x04
     unsigned char Pad_0x05[3];
-    unsigned int activateParam;    // +0x08  index into CObject::get_activate_state's vector
+    unsigned int ActivateParam;    // +0x08  index into CObject::get_activate_state's vector
 };
 
 // ---------------------------------------------------------------------------
@@ -78,10 +78,10 @@ struct PayloadServerActivateObject {
 // MatrixToQuaternion(*Orient).
 // ---------------------------------------------------------------------------
 struct PayloadServerSystemSwitchIn {
-    unsigned int shipID;     // +0x00  object id              -> .data:0x06dbb91c
-    unsigned int jumpObjTypeBits;     // +0x04  jump object type bits  -> .data:0x06dbb920
-    Vector position;             // +0x08  -> 0x06dbb924/928/92c
-    Quaternion orientation;      // +0x14  -> 0x06dbb930/934/938/93c
+    unsigned int ShipID;     // +0x00  object id              -> .data:0x06dbb91c
+    unsigned int JumpObjTypeBits;     // +0x04  jump object type bits  -> .data:0x06dbb920
+    Vector Position;             // +0x08  -> 0x06dbb924/928/92c
+    Quaternion Orientation;      // +0x14  -> 0x06dbb930/934/938/93c
 };
 
 // ---------------------------------------------------------------------------
@@ -91,10 +91,10 @@ struct PayloadServerSystemSwitchIn {
 // low word of the count.
 // ---------------------------------------------------------------------------
 struct PayloadServerItemTractored {
-    unsigned int lootID;     // +0x00  loot object id
-    unsigned int shipID;     // +0x04  tractoring ship id
-    unsigned short tractorEquipID;   // +0x08  tractor equipment id
-    unsigned short unitsTaken;   // +0x0a  units taken
+    unsigned int LootID;     // +0x00  loot object id
+    unsigned int ShipID;     // +0x04  tractoring ship id
+    unsigned short TractorEquipID;   // +0x08  tractor equipment id
+    unsigned short UnitsTaken;   // +0x0a  units taken
 };
 static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload 0x0c");
 
@@ -104,9 +104,9 @@ static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload
 // only builder is StarSystem::UseItem (FUN_06d0efe0); count is the low word.
 // ---------------------------------------------------------------------------
 struct PayloadServerUseItem {
-    unsigned int objectID;     // +0x00  object id
-    unsigned short equipID;   // +0x04  equipment id
-    unsigned short count;   // +0x06  count
+    unsigned int ObjectID;     // +0x00  object id
+    unsigned short EquipID;   // +0x04  equipment id
+    unsigned short Count;   // +0x06  count
 };
 static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 
@@ -120,11 +120,11 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 // ---------------------------------------------------------------------------
 // Retail size 0x28.
 struct ServerLaunchInfo {
-    unsigned int shipID;        // +0x00  ship id
-    unsigned int launchObjID;   // +0x04  launch object id
-    unsigned int launchPosIndex; // +0x08  launch_pos index (-1: none)
-    Quaternion orientation;     // +0x0c
-    Vector position;            // +0x1c
+    unsigned int ShipID;        // +0x00  ship id
+    unsigned int LaunchObjID;   // +0x04  launch object id
+    unsigned int LaunchPosIndex; // +0x08  launch_pos index (-1: none)
+    Quaternion Orientation;     // +0x0c
+    Vector Position;            // +0x1c
 };
 
 // ---------------------------------------------------------------------------
@@ -137,12 +137,12 @@ struct ServerLaunchInfo {
 // ---------------------------------------------------------------------------
 // Retail size 0x2c.
 struct CommonUpdateObjectInfo {
-    unsigned int objectID;       // +0x00
-    Quaternion orientation;      // +0x04
-    Vector position;             // +0x14
-    float timestamp;            // +0x20  timestamp
-    float throttle;             // +0x24  SSPObjUpdateInfo::throttleBits, bit copy
-    unsigned char state;        // +0x28  SSPObjUpdateInfo::State (the ship's BehaviorIndex)
+    unsigned int ObjectID;       // +0x00
+    Quaternion Orientation;      // +0x04
+    Vector Position;             // +0x14
+    float Timestamp;            // +0x20  timestamp
+    float Throttle;             // +0x24  SSPObjUpdateInfo::throttleBits, bit copy
+    unsigned char State;        // +0x28  SSPObjUpdateInfo::State (the ship's BehaviorIndex)
     unsigned char Pad_0x29[3];
 };
 
@@ -179,13 +179,13 @@ struct CommonUpdateObjectInfo {
 // uint32 fields of DirectiveGotoOp unchanged; as floats those copies would turn into float
 // moves and conversions.
 struct RPCDirectiveBlock {
-    unsigned int xBits;             // +0x00  spline control point x (float bits)
-    unsigned int yBits;             // +0x04  spline control point y (float bits)
-    unsigned int zBits;             // +0x08  spline control point z (float bits)
+    unsigned int XBits;             // +0x00  spline control point x (float bits)
+    unsigned int YBits;             // +0x04  spline control point y (float bits)
+    unsigned int ZBits;             // +0x08  spline control point z (float bits)
 };
 static_assert(sizeof(RPCDirectiveBlock) == 0x0c, "FUN_06d8f510 moves exactly three dwords");
 
-// The values of PayloadServerSetDirective::directiveKind.
+// The values of PayloadServerSetDirective::DirectiveKind.
 enum ServerDirectiveKind {
     DIRECTIVE_KIND_CANCEL = 0,
     DIRECTIVE_KIND_DELAY = 1,
@@ -196,43 +196,43 @@ enum ServerDirectiveKind {
 };
 
 struct PayloadServerSetDirective {
-    unsigned int directiveKind;        // +0x00  ServerDirectiveKind (see above); never seeded
+    unsigned int DirectiveKind;        // +0x00  ServerDirectiveKind (see above); never seeded
     unsigned int Field_0x04;        // +0x04  0 from the ctor seed (SubmitDirective never sets it); the client receiver
                                     // never reads it
-    unsigned char dockApproachCleared;       // +0x08  a byte on both sides (06d8a4b4); dock op+0x14
+    unsigned char DockApproachCleared;       // +0x08  a byte on both sides (06d8a4b4); dock op+0x14
     unsigned char Pad_0x09[3];      // +0x09  retail leaves these three bytes untouched
-    float delaySeconds;               // +0x0c  delay op+0x0c (m_DelaySeconds)
-    unsigned int dockObjectID;        // +0x10  dock op+0x0c (DockObjectId)
-    int dockSecondaryObjectID;                 // +0x14  dock op+0x10
-    int dockPortIndex;                 // +0x18  ctor seed -1; dock op+0x18 (m_DockPortIndex)
-    unsigned int proxTargetID;        // +0x1c  dock op+0x1c / goto op+0x5c
-    float proxNearDist;               // +0x20  dock op+0x20 / goto op+0x60
-    float proxFarDist;               // +0x24  dock op+0x24 / goto op+0x64
-    unsigned int followTargetID;        // +0x28  follow op+0x0c (TargetId)
-    float followDistance;               // +0x2c  follow op+0x10 (m_FollowDistance)
-    Vector followOffset;              // +0x30  follow op+0x14..0x1c
-    float followEngageRange;        // +0x3c  follow op+0x20 (m_EngageRange)
-    int gotoMode;                 // +0x40  GotoKind, ctor seed GOTO_KIND_NONE; goto op+0x0c
-    Vector gotoDestination;              // +0x44  goto op+0x10 (Destination)
-    int gotoTargetID;                 // +0x50  goto op+0x1c
-    RPCDirectiveBlock splineP1;  // +0x54  goto op+0x20..0x28
-    RPCDirectiveBlock splineP2;  // +0x60  goto op+0x2c..0x34
-    RPCDirectiveBlock splineP0;  // +0x6c  goto op+0x38..0x40
-    RPCDirectiveBlock splineP3;  // +0x78  goto op+0x44..0x4c
-    float gotoRange;               // +0x84  goto op+0x50
-    float gotoSpeed;               // +0x88  goto op+0x54
-    unsigned char gotoFlyThrough;  // +0x8c  goto op+0x58 (m_FlyThrough)
-    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (m_Field59): relayed into the client's GotoOp, which no
+    float DelaySeconds;               // +0x0c  delay op+0x0c (m_DelaySeconds)
+    unsigned int DockObjectID;        // +0x10  dock op+0x0c (DockObjectId)
+    int DockSecondaryObjectID;                 // +0x14  dock op+0x10
+    int DockPortIndex;                 // +0x18  ctor seed -1; dock op+0x18 (m_DockPortIndex)
+    unsigned int ProxTargetID;        // +0x1c  dock op+0x1c / goto op+0x5c
+    float ProxNearDist;               // +0x20  dock op+0x20 / goto op+0x60
+    float ProxFarDist;               // +0x24  dock op+0x24 / goto op+0x64
+    unsigned int FollowTargetID;        // +0x28  follow op+0x0c (TargetId)
+    float FollowDistance;               // +0x2c  follow op+0x10 (m_FollowDistance)
+    Vector FollowOffset;              // +0x30  follow op+0x14..0x1c
+    float FollowEngageRange;        // +0x3c  follow op+0x20 (m_EngageRange)
+    int GotoMode;                 // +0x40  GotoKind, ctor seed GOTO_KIND_NONE; goto op+0x0c
+    Vector GotoDestination;              // +0x44  goto op+0x10 (Destination)
+    int GotoTargetID;                 // +0x50  goto op+0x1c
+    RPCDirectiveBlock SplineP1;  // +0x54  goto op+0x20..0x28
+    RPCDirectiveBlock SplineP2;  // +0x60  goto op+0x2c..0x34
+    RPCDirectiveBlock SplineP0;  // +0x6c  goto op+0x38..0x40
+    RPCDirectiveBlock SplineP3;  // +0x78  goto op+0x44..0x4c
+    float GotoRange;               // +0x84  goto op+0x50
+    float GotoSpeed;               // +0x88  goto op+0x54
+    unsigned char GotoFlyThrough;  // +0x8c  goto op+0x58 (m_FlyThrough)
+    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (field59): relayed into the client's GotoOp, which no
                                     // common.dll code reads
-    unsigned char gotoCruise;       // +0x8e  goto op+0x5a
-    unsigned char gotoNoCruise;       // +0x8f  goto op+0x5b
-    unsigned char gotoDisableAvoidance; // +0x90  goto op+0x6c (m_DisableAvoidance)
+    unsigned char GotoCruise;       // +0x8e  goto op+0x5a
+    unsigned char GotoNoCruise;       // +0x8f  goto op+0x5b
+    unsigned char GotoDisableAvoidance; // +0x90  goto op+0x6c (disableAvoidance)
     unsigned char Pad_0x91[3];      // +0x91  swept up by the receiver's REP MOVSD
 };
-static_assert(offsetof(PayloadServerSetDirective, followOffset) == 0x30, "SETDIRECTIVE +0x30");
-static_assert(offsetof(PayloadServerSetDirective, gotoDestination) == 0x44, "SETDIRECTIVE +0x44");
-static_assert(offsetof(PayloadServerSetDirective, splineP3) == 0x78, "SETDIRECTIVE +0x78");
-static_assert(offsetof(PayloadServerSetDirective, gotoDisableAvoidance) == 0x90, "SETDIRECTIVE +0x90");
+static_assert(offsetof(PayloadServerSetDirective, FollowOffset) == 0x30, "SETDIRECTIVE +0x30");
+static_assert(offsetof(PayloadServerSetDirective, GotoDestination) == 0x44, "SETDIRECTIVE +0x44");
+static_assert(offsetof(PayloadServerSetDirective, SplineP3) == 0x78, "SETDIRECTIVE +0x78");
+static_assert(offsetof(PayloadServerSetDirective, GotoDisableAvoidance) == 0x90, "SETDIRECTIVE +0x90");
 static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0x94");
 
 // ---------------------------------------------------------------------------
@@ -246,8 +246,8 @@ static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0
 // ---------------------------------------------------------------------------
 // Retail size 0x1c.
 struct SetMissionMessageInfo {  // retail: CSetMissionMessage
-    FmtStr text;                    // +0x00
-    unsigned int type;              // +0x18  MissionMessageType
+    FmtStr Text;                    // +0x00
+    unsigned int Type;              // +0x18  MissionMessageType
 };
 typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 
@@ -260,10 +260,10 @@ typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 // ---------------------------------------------------------------------------
 // Retail size 0x24.
 struct ServerReplaceMissionObjectiveInfo {
-    unsigned int missionID;        // +0x00  mission id
-    FmtStr text;                    // +0x04  MissionObjective::Description
-    unsigned int objectiveType;     // +0x1c  MissionObjective::Type (Server writes it, rpclocal never reads it)
-    unsigned char objectiveIndex;            // +0x20  ReplaceMissionObjective's third argument, as a byte
+    unsigned int MissionID;        // +0x00  mission id
+    FmtStr Text;                    // +0x04  MissionObjective::Description
+    unsigned int ObjectiveType;     // +0x1c  MissionObjective::Type (Server writes it, rpclocal never reads it)
+    unsigned char ObjectiveIndex;            // +0x20  ReplaceMissionObjective's third argument, as a byte
     unsigned char Pad_0x21[3];      // +0x21
 };
 
@@ -276,10 +276,10 @@ struct ServerReplaceMissionObjectiveInfo {
 // ---------------------------------------------------------------------------
 // Retail size 0xc.
 struct ServerMissionObjectiveStateInfo {
-    unsigned int missionID;    // +0x00  mission id
-    unsigned char objectiveIndex;   // +0x04  objective index (third argument, as a byte)
+    unsigned int MissionID;    // +0x00  mission id
+    unsigned char ObjectiveIndex;   // +0x04  objective index (third argument, as a byte)
     unsigned char Pad_0x05[3];
-    unsigned int state;    // +0x08  the fourth argument; receiver zero-extends the word
+    unsigned int State;    // +0x08  the fourth argument; receiver zero-extends the word
 };
 
 // ---------------------------------------------------------------------------
@@ -293,14 +293,14 @@ struct ServerMissionObjectiveStateInfo {
 // ---------------------------------------------------------------------------
 // Retail size 0x1c.
 struct ServerBurnFuseInfo {
-    unsigned int sourceID;      // +0x00
-    unsigned int objectID;      // +0x04
-    unsigned int fuseID;        // +0x08  ID_String value
-    unsigned short subObjID;    // +0x0c
+    unsigned int SourceID;      // +0x00
+    unsigned int ObjectID;      // +0x04
+    unsigned int FuseID;        // +0x08  ID_String value
+    unsigned short SubObjID;    // +0x0c
     unsigned short Pad_0x0e;
-    float atT;                  // +0x10
-    float lifetime;             // +0x14
-    unsigned char lit;         // +0x18
+    float AtT;                  // +0x10
+    float Lifetime;             // +0x14
+    unsigned char Lit;         // +0x18
     unsigned char Pad_0x19[3];
 };
 
@@ -314,17 +314,17 @@ struct ServerBurnFuseInfo {
 // cookie in the first dword); the port uses a plain array plus the struct's count.
 // Retail size 0x1c.
 struct ServerMissionObjectiveEntry {
-    FmtStr text;                    // +0x00
-    unsigned int state;             // +0x18  a BYTE on the wire, MOVZX'd to a dword here
+    FmtStr Text;                    // +0x00
+    unsigned int State;             // +0x18  a BYTE on the wire, MOVZX'd to a dword here
 };
 
 struct ServerSetMissionObjectivesInfo {
-    unsigned int missionID;                // +0x00
-    ServerMissionObjectiveEntry* entries;  // +0x04
-    unsigned int count;                     // +0x08
-    FmtStr textA;                           // +0x0c
-    FmtStr textB;                           // +0x24
-    unsigned char missionType;               // +0x3c
+    unsigned int MissionID;                // +0x00
+    ServerMissionObjectiveEntry* Entries;  // +0x04
+    unsigned int Count;                     // +0x08
+    FmtStr TextA;                           // +0x0c
+    FmtStr TextB;                           // +0x24
+    unsigned char MissionType;               // +0x3c
     unsigned char Pad_0x3d[3];              // +0x3d
 };
 static_assert(sizeof(ServerSetMissionObjectivesInfo) == 0x40,
@@ -350,12 +350,12 @@ const unsigned int REQUEST_SPACE_SCRIPT_NAME_SIZE = 0x104;
 
 // Retail size 0x118.
 struct ServerRequestSpaceScriptInfo {
-    unsigned int objectID;                       // +0x000  object id
-    char name[REQUEST_SPACE_SCRIPT_NAME_SIZE];         // +0x004  script name
-    unsigned int posXBits;                       // +0x108  position x (float bits)
-    unsigned int posYBits;                       // +0x10c  position y (float bits)
-    unsigned int posZBits;                       // +0x110  position z (float bits)
-    unsigned int cameraMode;                       // +0x114  1 or 2; see Payloads.h remap
+    unsigned int ObjectID;                       // +0x000  object id
+    char Name[REQUEST_SPACE_SCRIPT_NAME_SIZE];         // +0x004  script name
+    unsigned int PosXBits;                       // +0x108  position x (float bits)
+    unsigned int PosYBits;                       // +0x10c  position y (float bits)
+    unsigned int PosZBits;                       // +0x110  position z (float bits)
+    unsigned int CameraMode;                       // +0x114  1 or 2; see Payloads.h remap
 };
 
 // ---------------------------------------------------------------------------
@@ -368,9 +368,9 @@ struct ServerRequestSpaceScriptInfo {
 // ---------------------------------------------------------------------------
 // Retail size 0x18.
 struct ServerSetGroupFeelingsInfo {
-    char name[0x10];                        // +0x00
-    ::Reputation::Relation* relations;      // +0x10
-    unsigned char relationCount;            // +0x14
+    char Name[0x10];                        // +0x00
+    ::Reputation::Relation* Relations;      // +0x10
+    unsigned char RelationCount;            // +0x14
     unsigned char Pad_0x15[3];              // +0x15
 };
 
@@ -385,8 +385,8 @@ struct ServerSetGroupFeelingsInfo {
 // stands.
 // ---------------------------------------------------------------------------
 struct ServerSystemSwitchOutInfo {
-    unsigned int shipID;        // +0x00
-    unsigned int gateID;        // +0x04  the jump object the ship leaves through
+    unsigned int ShipID;        // +0x00
+    unsigned int GateID;        // +0x04  the jump object the ship leaves through
 };
 static_assert(sizeof(ServerSystemSwitchOutInfo) == 0x08, "SYSTEM_SWITCH_OUT argument struct 0x08");
 
@@ -401,9 +401,9 @@ static_assert(sizeof(ServerSystemSwitchOutInfo) == 0x08, "SYSTEM_SWITCH_OUT argu
 // struct as it stands.
 // ---------------------------------------------------------------------------
 struct ServerLandInfo {
-    unsigned int shipID;        // +0x00
-    unsigned int dockID;        // +0x04  the object docked with
-    unsigned int baseID;        // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int DockID;        // +0x04  the object docked with
+    unsigned int BaseID;        // +0x08
 };
 static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 
@@ -421,8 +421,8 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // PayloadServerDestroyObject (Payloads.h).
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo {
-    unsigned int objectID;      // +0x00
-    unsigned char destroyType;  // +0x04  0 = vanish / out-of-range, 1 = destroyed (explosion/death camera)
+    unsigned int ObjectID;      // +0x00
+    unsigned char DestroyType;  // +0x04  0 = vanish / out-of-range, 1 = destroyed (explosion/death camera)
     unsigned char Pad_0x05[3];
 };
 static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct 0x08");
@@ -435,10 +435,10 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 // ---------------------------------------------------------------------------
 // Retail size 0xc.
 struct ServerRepairObjectInfo {
-    unsigned int objectID;
-    unsigned short equipID;
+    unsigned int ObjectID;
+    unsigned short EquipID;
     unsigned short Pad_0x06;    // the receiver never writes this half
-    unsigned int points;
+    unsigned int Points;
 };
 
 // ---------------------------------------------------------------------------
@@ -450,9 +450,9 @@ struct ServerRepairObjectInfo {
 // freelancer.exe reads +0x04 as float bits -- TODO(type).
 // ---------------------------------------------------------------------------
 struct PayloadServerCfgInterfaceNotification {
-    unsigned int notifType;
-    unsigned int param;
-    unsigned char enable;
+    unsigned int NotifType;
+    unsigned int Param;
+    unsigned char Enable;
     unsigned char Pad_0x09[3];
 };
 
@@ -466,10 +466,10 @@ struct PayloadServerCfgInterfaceNotification {
 // below are that builder's.
 // ---------------------------------------------------------------------------
 struct PayloadServerSetCamera {
-    Vector position;            // +0x00
-    Quaternion orient;          // +0x0c  (W, X, Y, Z)
-    float fov;                  // +0x1c
-    float aspect;               // +0x20
+    Vector Position;            // +0x00
+    Quaternion Orient;          // +0x0c  (W, X, Y, Z)
+    float Fov;                  // +0x1c
+    float Aspect;               // +0x20
 };
 
 // ---------------------------------------------------------------------------
@@ -479,8 +479,8 @@ struct PayloadServerSetCamera {
 // 0x06d88f96 and 0x06d8131a). The argument IS the wire payload; no Server.dll caller.
 // ---------------------------------------------------------------------------
 struct PayloadServerAdjustAttitude {
-    unsigned int vibeHandle;    // +0x00
-    float attitude;           // +0x04
+    unsigned int VibeHandle;    // +0x00
+    float Attitude;           // +0x04
 };
 static_assert(sizeof(PayloadServerAdjustAttitude) == 0x08, "ADJUSTATTITUDE payload 0x08");
 
@@ -511,6 +511,6 @@ enum LoadHintKind : unsigned int
 // (vt +0x20) at +0, then Direction scaled by m_ExplosionOffset at +4 .. +0xc.
 // Retail size 0x10.
 struct MineExplosion {
-    unsigned int mineID;              // +0x00  FUN_06cf6df0 resolves it (.text:06cf6df9)
-    Vector offset;                    // +0x04
+    unsigned int MineID;              // +0x00  FUN_06cf6df0 resolves it (.text:06cf6df9)
+    Vector Offset;                    // +0x04
 };

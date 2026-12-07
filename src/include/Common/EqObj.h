@@ -29,36 +29,36 @@ public:
     // CEqObj::CreateParms extends CSimple::CreateParms (init 0x492e0).
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned dockingBaseID;   // +0x5c → CEqObj::DockingBaseId (+0x160); a solar's "base"
-        unsigned vibeID;          // +0x60 → this+0x104 (stored as int)
-        Costume spaceCostume;     // +0x64 → this+0x108 (13 dwords)
-        unsigned voiceID;         // +0x98 → this+0x13c
-        EquipDescVector equipment; // +0x9c load_equip_and_cargo
+        unsigned DockingBaseID;   // +0x5c → CEqObj::DockingBaseId (+0x160); a solar's "base"
+        unsigned VibeID;          // +0x60 → this+0x104 (stored as int)
+        Costume SpaceCostume;     // +0x64 → this+0x108 (13 dwords)
+        unsigned VoiceID;         // +0x98 → this+0x13c
+        EquipDescVector Equipment; // +0x9c load_equip_and_cargo
         // Retail +0xac: a std::list<CollisionGroupDesc> (VC6: allocator, head, size). The
         // export ?load_arch_groups@CEqObj@@QAEXABV?$list@UCollisionGroupDesc@@...@std@@@Z takes
         // it, CEqObj::init passes Parms+0xac, and CSolar::ReadObj hands the same address to
         // Archetype::EqObj::get_undamaged_collision_group_list (.text:062b808e-062b8097).
         // A modern std::list is smaller than VC6's, so every offset from here on is retail's,
         // given in the comments only; the fields are reached by name.
-        std::list<CollisionGroupDesc> archGroupDescs; // retail +0xac load_arch_groups
+        std::list<CollisionGroupDesc> ArchGroupDescs; // retail +0xac load_arch_groups
         // Retail +0xb8, an ID_String. Read by CSolar::init (0x57560) to seed CSolar+0x1a4 and to name the object in its "dockable but no destination"
         // warning. CEqObj/CShip themselves never read it -- only CSolar does.
-        IDString nicknameSrc;
+        IDString NicknameSrc;
         // Retail +0xbc..+0xe7: written by CSolar::ReadObj (0x57ff0) and read back by
         // CSolar::init (0x57560). Named after the CSolar fields they seed.
-        unsigned char visitValue;        // retail +0xbc  "visit" -> CSolar::VisitValue
+        unsigned char VisitValue;        // retail +0xbc  "visit" -> CSolar::VisitValue
                                          // retail +0xbd..+0xbf: alignment
-        unsigned parentNicknameID;       // retail +0xc0  "parent" -> CSolar::m_ParentNickname
-        unsigned char destructible;     // retail +0xc4  "destructible" -> CSolar::bDestructible
-        unsigned char dynamic;          // retail +0xc5  -> CSolar::bDynamic
+        unsigned ParentNicknameID;       // retail +0xc0  "parent" -> CSolar::m_ParentNickname
+        unsigned char Destructible;     // retail +0xc4  "destructible" -> CSolar::bDestructible
+        unsigned char Dynamic;          // retail +0xc5  -> CSolar::bDynamic
                                          // retail +0xc6/+0xc7: alignment
-        unsigned destSystem;             // retail +0xc8  "goto" system -> CSolar::DestSystem
-        unsigned destGateID;             // retail +0xcc  "goto" gate -> CSolar::m_DestGate
-        unsigned prevRing;               // retail +0xd0  "prev_ring"
-        unsigned nextRing;               // retail +0xd4  "next_ring"
-        unsigned tradelaneSpaceNameID;   // retail +0xd8  "tradelane_space_name" (an int in the ini)
-        float atmosphereRange;           // retail +0xdc  "atmosphere_range"
-        unsigned dockWithBaseID;         // retail +0xe0  "dock_with" -> CSolar::init_docking_points
+        unsigned DestSystem;             // retail +0xc8  "goto" system -> CSolar::DestSystem
+        unsigned DestGateID;             // retail +0xcc  "goto" gate -> CSolar::m_DestGate
+        unsigned PrevRing;               // retail +0xd0  "prev_ring"
+        unsigned NextRing;               // retail +0xd4  "next_ring"
+        unsigned TradelaneSpaceNameID;   // retail +0xd8  "tradelane_space_name" (an int in the ini)
+        float AtmosphereRange;           // retail +0xdc  "atmosphere_range"
+        unsigned DockWithBaseID;         // retail +0xe0  "dock_with" -> CSolar::init_docking_points
         // Retail's CEqObj::CreateParms ends here, at +0xe4. Both extensions start at that
         // boundary with unrelated content: CSolar::CreateParms puts its anim-name std::list
         // there (+0xe4..+0xef), CShip::CreateParms its own fields (+0xe8..+0xf4). Server's
@@ -81,15 +81,15 @@ public:
         // accessory count 0 (the accessory ids are not written).
         void SetEqObjDefaults()
         {
-            markedByPlayerID = 0;
-            dockingBaseID = 0;
-            vibeID = 0xffffffff;
-            spaceCostume.m_PartIDs[0] = 0;
-            spaceCostume.m_PartIDs[1] = 0;
-            spaceCostume.m_PartIDs[2] = 0;
-            spaceCostume.m_PartIDs[3] = 0;
-            spaceCostume.m_AccessoryCount = 0;
-            voiceID = 0;
+            MarkedByPlayerID = 0;
+            DockingBaseID = 0;
+            VibeID = 0xffffffff;
+            SpaceCostume.PartIDs[0] = 0;
+            SpaceCostume.PartIDs[1] = 0;
+            SpaceCostume.PartIDs[2] = 0;
+            SpaceCostume.PartIDs[3] = 0;
+            SpaceCostume.AccessoryCount = 0;
+            VoiceID = 0;
         }
     };
 
@@ -161,7 +161,7 @@ public:
     // (IBehaviorManager::UpdateBehaviorTick, FUN_062d2b10) when allowed, docking animations.
     virtual int Update(float dt, unsigned flags) override;  // retail: update
     // 0x062ab130. Toggles m_DockingPoints[DockIndex]'s activation flag. m_DockingPoints mirrors
-    // Archetype::EqObj::m_DockingSpheres 1:1, so its size() stands in for retail's archetype
+    // Archetype::EqObj::dockingSpheres 1:1, so its size() stands in for retail's archetype
     // begin/end count.
     virtual ObjActivateResult Activate(bool on, unsigned dockIndex);  // retail: activate
     // 0x062ab190. Appends one bool per m_DockingPoints entry (bActive) and returns true if
@@ -349,12 +349,12 @@ public:
         DockAnimInfo();
         DockAnimInfo& operator=(DockAnimInfo const&) = default;
 
-        bool active;                                      // +0x00 (+0x01..+0x03: alignment, the ctor leaves them)
-        int animChannel;                                   // +0x04 (-1 if none/failed)
+        bool Active;                                      // +0x00 (+0x01..+0x03: alignment, the ctor leaves them)
+        int AnimChannel;                                   // +0x04 (-1 if none/failed)
         // +0x08: update_docking_animations caches the previous frame's Anim
         // GetStoredDuration() (vtable slot 16) here for its threshold comparisons.
-        float lastDuration;                                // +0x08
-        Archetype::CEqObjArchetype::DockingSphere const* archPoint;  // +0x0C (pointer into Archetype)
+        float LastDuration;                                // +0x08
+        Archetype::CEqObjArchetype::DockingSphere const* ArchPoint;  // +0x0C (pointer into Archetype)
     };
 
 protected:

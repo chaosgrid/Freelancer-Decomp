@@ -28,11 +28,11 @@ enum FireResult
 // Retail size 0x44.
 struct ProjLaunchInfo
 {
-    Vector pos;                       // +0x00
-    Matrix orient;                    // +0x0c
-    Vector velocity;                  // +0x30
-    CSimple* lockTarget;              // +0x3c  Watchable* - 0x9c
-    unsigned short lockSubID;         // +0x40  CEGun+0x258 (+0x42: alignment)
+    Vector Pos;                       // +0x00
+    Matrix Orient;                    // +0x0c
+    Vector Velocity;                  // +0x30
+    CSimple* LockTarget;              // +0x3c  Watchable* - 0x9c
+    unsigned short LockSubID;         // +0x40  CEGun+0x258 (+0x42: alignment)
 };
 
 // Listing CELauncher 0x1F4. CAttachedEquip 0x4c + projectile +0x4c / refire +0x50 / barrels +0x54.
@@ -68,9 +68,9 @@ public:
     // Retail size 0x34.
     struct Barrel
     {
-        int engineIndex;              // +0x00  -1 unused
-        Matrix orient;                // +0x04
-        Vector position;              // +0x28
+        int EngineIndex;              // +0x00  -1 unused
+        Matrix Orient;                // +0x04
+        Vector Position;              // +0x28
     };
 
     Barrel const* GetBarrelInfo(unsigned index) const;
@@ -112,7 +112,7 @@ private:
 
 // Listing CEGun operator_new(0x270). Type 0x80. Fire JMP CELauncher::Fire; CanFire adds cone.
 // Seeker==2 lock: BaseWatcher at +0x250 (Watchable* = CSimple+0x9c), subid +0x258,
-// lock elapsed +0x26c vs Munition::m_TimeToLock. ComputeLaunchInfo_OneBarrel 0x37870.
+// lock elapsed +0x26c vs Munition::timeToLock. ComputeLaunchInfo_OneBarrel 0x37870.
 // Update 0x37120: turret aim + AnimDB::Add + lock timer on +0x26c.
 class COMMON_API CEGun : public CELauncher
 {
@@ -126,7 +126,7 @@ public:
     {
         CJointChannel();
 
-        // .text:06299130: slew Current toward Desired at Gun::m_TurnRate, push the angle into the
+        // .text:06299130: slew Current toward Desired at Gun::turnRate, push the angle into the
         // engine joint and read it back.
         virtual void Tick(float dt) override;
         // .text:062a66a0 (ICF-folded `MOV EAX,[this+8]; RET`): the joint's engine instance.
@@ -283,9 +283,9 @@ public:
     virtual ~CECounterMeasureDropper();
 
     // 0x3a320. If functioning, flag 0x20 isn't set on Flags, and
-    // this launcher's archetype m_AIRangeSq (already squared on read) is positive: scans the
+    // this launcher's archetype aiRangeSq (already squared on read) is positive: scans the
     // owning ship's own CEScanner (Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER)) tracked-
-    // contact list for a same-owner missile/projectile within m_AIRangeSq of this equip's own
+    // contact list for a same-owner missile/projectile within aiRangeSq of this equip's own
     // GetCenterOfMass(), and fires Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr) on the first hit -- see
     // the .cpp for the full IObjRW vtable-slot trace. Then the shared CELauncher::Update
     // epilogue (m_RefireElapsed accumulate + CAttachedEquip::Update).

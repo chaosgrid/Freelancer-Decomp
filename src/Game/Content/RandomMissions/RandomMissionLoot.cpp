@@ -45,8 +45,8 @@ namespace
     // FUN_06f564d0 candidate: {record pointer, weight copied from record+0x14}.
     struct RmBonusLootCandidate
     {
-        RmBonusLootEntry const* record;
-        float weight;
+        RmBonusLootEntry const* Record;
+        float Weight;
     };
 
     // FUN_06f564d0 inner loop over one faction list; unordered compares skip the record.
@@ -60,13 +60,13 @@ namespace
         for (std::vector<RmBonusLootEntry>::const_iterator record = records.begin();
              record != records.end(); ++record)
         {
-            if (!((record->difficultyMin < difficulty || record->difficultyMin == difficulty) &&
-                (difficulty < record->difficultyMax || difficulty == record->difficultyMax)))
+            if (!((record->DifficultyMin < difficulty || record->DifficultyMin == difficulty) &&
+                (difficulty < record->DifficultyMax || difficulty == record->DifficultyMax)))
                 continue;
 
             RmBonusLootCandidate candidate;
-            candidate.record = &*record;
-            candidate.weight = record->weight;
+            candidate.Record = &*record;
+            candidate.Weight = record->Weight;
             candidates->push_back(candidate);
         }
     }
@@ -83,12 +83,12 @@ float __cdecl GetRmBonusLootDropChance()
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
     RmBonusLootEntry record;
-    record.archetype = 0;
-    record.numToDropMin = 0;
-    record.numToDropMax = 0;
-    record.difficultyMin = 0.0f;
-    record.difficultyMax = 0.0f;
-    record.weight = 0.0f;
+    record.Archetype = 0;
+    record.NumToDropMin = 0;
+    record.NumToDropMax = 0;
+    record.DifficultyMin = 0.0f;
+    record.DifficultyMax = 0.0f;
+    record.Weight = 0.0f;
     std::vector<unsigned int> factions;
     // Written only by GetReputationGroup, lives across the section.
     unsigned int groupID = 0;
@@ -97,15 +97,15 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     {
         if (reader->IsValue("archetype"))
         {
-            pub::GetEquipmentID(record.archetype, reader->GetValueString(0));
+            pub::GetEquipmentID(record.Archetype, reader->GetValueString(0));
         }
         else if (reader->IsValue("num_to_drop"))
         {
-            record.numToDropMin = reader->GetValueInt(0);
+            record.NumToDropMin = reader->GetValueInt(0);
             if (reader->IsValueEmpty(1))
-                record.numToDropMax = record.numToDropMin;
+                record.NumToDropMax = record.NumToDropMin;
             else
-                record.numToDropMax = reader->GetValueInt(1);
+                record.NumToDropMax = reader->GetValueInt(1);
         }
         else if (reader->IsValue("faction"))
         {
@@ -127,12 +127,12 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
         }
         else if (reader->IsValue("difficulty_range"))
         {
-            record.difficultyMin = reader->GetValueFloat(0);
-            record.difficultyMax = reader->GetValueFloat(1);
+            record.DifficultyMin = reader->GetValueFloat(0);
+            record.DifficultyMax = reader->GetValueFloat(1);
         }
         else if (reader->IsValue("weight"))
         {
-            record.weight = (float)reader->GetValueInt(0);
+            record.Weight = (float)reader->GetValueInt(0);
         }
     }
 
@@ -196,7 +196,7 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
          it != candidates.end(); ++it)
     {
-        sum = sum + it->weight;
+        sum = sum + it->Weight;
     }
     float const total = (float)sum;
 
@@ -213,10 +213,10 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
          it != candidates.end(); ++it)
     {
-        accumulated = accumulated + it->weight;
+        accumulated = accumulated + it->Weight;
         if (target < accumulated || target == accumulated)
         {
-            picked = it->record;
+            picked = it->Record;
             break;
         }
     }
@@ -244,24 +244,24 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
 
         RmKillableSolar entry;
-        entry.nickname.Clear();
-        entry.solarType = -1;
-        entry.stringID = 0;
-        entry.anyFaction = 0;
-        entry.archetypeID = 0;
-        entry.loadoutID = 0;
-        entry.hitpointsMin = 0.0f;
-        entry.hitpointsMax = 0.0f;
-        entry.difficultyMin = 0.0f;
-        entry.difficultyMax = 0.0f;
-        entry.zoneTypeMask = 0;
-        entry.pilotChoices = 1;
+        entry.Nickname.Clear();
+        entry.SolarType = -1;
+        entry.StringID = 0;
+        entry.AnyFaction = 0;
+        entry.ArchetypeID = 0;
+        entry.LoadoutID = 0;
+        entry.HitpointsMin = 0.0f;
+        entry.HitpointsMax = 0.0f;
+        entry.DifficultyMin = 0.0f;
+        entry.DifficultyMax = 0.0f;
+        entry.ZoneTypeMask = 0;
+        entry.PilotChoices = 1;
 
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
             {
-                entry.nickname.m_ID = CreateID(reader->GetValueString());
+                entry.Nickname.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("solar_type"))
             {
@@ -270,113 +270,113 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                 char const* value = reader->GetValueString();
                 for (unsigned int index = 0; index < 4; ++index)
                 {
-                    if (g_RmSolarTypes[index].name != nullptr &&
-                        _stricmp(value, g_RmSolarTypes[index].name) == 0)
+                    if (g_RmSolarTypes[index].Name != nullptr &&
+                        _stricmp(value, g_RmSolarTypes[index].Name) == 0)
                     {
-                        entry.solarType = g_RmSolarTypes[index].value;
+                        entry.SolarType = g_RmSolarTypes[index].Value;
                         break;
                     }
                 }
             }
             else if (reader->IsValue("string_id"))
             {
-                entry.stringID = reader->GetValueInt(0);
+                entry.StringID = reader->GetValueInt(0);
             }
             else if (reader->IsValue("faction"))
             {
                 if (_stricmp(reader->GetValueString(), "all") == 0)
                 {
-                    entry.anyFaction = 1;
+                    entry.AnyFaction = 1;
                 }
                 else
                 {
-                    entry.anyFaction = 0;
+                    entry.AnyFaction = 0;
                     for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                     {
                         unsigned int groupID;
                         pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        AppendUnique(&entry.factions, groupID);
+                        AppendUnique(&entry.Factions, groupID);
                     }
                 }
             }
             else if (reader->IsValue("archetype"))
             {
-                entry.archetypeID = pub::GetNicknameID(reader->GetValueString());
+                entry.ArchetypeID = pub::GetNicknameID(reader->GetValueString());
             }
             else if (reader->IsValue("loadout"))
             {
-                pub::GetLoadoutID(entry.loadoutID, reader->GetValueString());
+                pub::GetLoadoutID(entry.LoadoutID, reader->GetValueString());
             }
             else if (reader->IsValue("hitpoints"))
             {
                 // A missing second value copies the first.
-                entry.hitpointsMin = (float)reader->GetValueInt(0);
+                entry.HitpointsMin = (float)reader->GetValueInt(0);
                 if (reader->IsValueEmpty(1))
-                    entry.hitpointsMax = entry.hitpointsMin;
+                    entry.HitpointsMax = entry.HitpointsMin;
                 else
-                    entry.hitpointsMax = (float)reader->GetValueInt(1);
+                    entry.HitpointsMax = (float)reader->GetValueInt(1);
             }
             else if (reader->IsValue("difficulty"))
             {
-                entry.difficultyMin = reader->GetValueFloat(0);
-                entry.difficultyMax = reader->GetValueFloat(1);
+                entry.DifficultyMin = reader->GetValueFloat(0);
+                entry.DifficultyMax = reader->GetValueFloat(1);
             }
             else if (reader->IsValue("only_allowed_in_zone_type"))
             {
-                entry.zoneTypeMask = 0;
+                entry.ZoneTypeMask = 0;
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
                     char const* value = reader->GetValueString(index);
                     if (_stricmp(value, "rock") == 0)
-                        entry.zoneTypeMask |= RM_ZONE_ROCK;
+                        entry.ZoneTypeMask |= RM_ZONE_ROCK;
                     else if (_stricmp(value, "debris") == 0)
-                        entry.zoneTypeMask |= RM_ZONE_DEBRIS;
+                        entry.ZoneTypeMask |= RM_ZONE_DEBRIS;
                     else if (_stricmp(value, "ice") == 0)
-                        entry.zoneTypeMask |= RM_ZONE_ICE;
+                        entry.ZoneTypeMask |= RM_ZONE_ICE;
                     else if (_stricmp(value, "lava") == 0)
-                        entry.zoneTypeMask |= RM_ZONE_LAVA;
+                        entry.ZoneTypeMask |= RM_ZONE_LAVA;
                     else if (_stricmp(value, "crystal") == 0)
-                        entry.zoneTypeMask |= RM_ZONE_CRYSTAL;
+                        entry.ZoneTypeMask |= RM_ZONE_CRYSTAL;
                     // Retail ends with a stricmp against "all" whose result is discarded.
                 }
             }
             else if (reader->IsValue("pilot_choices"))
             {
-                entry.pilotChoices = reader->GetValueInt(0);
+                entry.PilotChoices = reader->GetValueInt(0);
             }
         }
 
         // Reject incomplete or out-of-range entries; the !(...) forms keep retail's x87
         // unordered (NaN) outcomes.
-        if (entry.nickname.IsEmpty())
+        if (entry.Nickname.IsEmpty())
             continue;
-        if (entry.solarType == -1)
+        if (entry.SolarType == -1)
             continue;
-        if (!entry.anyFaction && entry.factions.empty())
+        if (!entry.AnyFaction && entry.Factions.empty())
             continue;
-        if (entry.archetypeID == 0 || entry.loadoutID == 0)
+        if (entry.ArchetypeID == 0 || entry.LoadoutID == 0)
             continue;
-        if (!(entry.hitpointsMin > 0.0f))
+        if (!(entry.HitpointsMin > 0.0f))
             continue;
-        if (!(entry.hitpointsMax >= entry.hitpointsMin))
+        if (!(entry.HitpointsMax >= entry.HitpointsMin))
             continue;
-        if (!(entry.difficultyMin >= 0.0f))
+        if (!(entry.DifficultyMin >= 0.0f))
             continue;
-        if (!(entry.difficultyMin <= entry.difficultyMax))
+        if (!(entry.DifficultyMin <= entry.DifficultyMax))
             continue;
-        if (!(entry.difficultyMax <= 100.0f))
+        if (!(entry.DifficultyMax <= 100.0f))
             continue;
 
         // Clamp both hit point bounds to the archetype maximum when the upper bound exceeds it.
-        pub::GetMaxHitPoints(entry.archetypeID, maxHitPoints);
-        if ((double)entry.hitpointsMax > (double)maxHitPoints)
+        pub::GetMaxHitPoints(entry.ArchetypeID, maxHitPoints);
+        if ((double)entry.HitpointsMax > (double)maxHitPoints)
         {
-            entry.hitpointsMin = (float)maxHitPoints;
-            entry.hitpointsMax = (float)maxHitPoints;
+            entry.HitpointsMin = (float)maxHitPoints;
+            entry.HitpointsMax = (float)maxHitPoints;
         }
 
         // FUN_06f95ef0 insert-unique keyed by the nickname id.
-        g_RmKillableSolars.insert(std::make_pair(entry.nickname.m_ID, entry));
+        g_RmKillableSolars.insert(std::make_pair(entry.Nickname.ID, entry));
     }
 }
 
@@ -388,8 +388,8 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
     // 8-byte candidate {entry, difficulty}; the float half is written and never read.
     struct Candidate
     {
-        RmKillableSolar* entry;
-        float difficulty;
+        RmKillableSolar* Entry;
+        float Difficulty;
     };
     std::vector<Candidate> candidates;
 
@@ -397,20 +397,20 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
          it != g_RmKillableSolars.end(); ++it)
     {
         RmKillableSolar& entry = it->second;
-        if (!entry.anyFaction &&
-            std::find(entry.factions.begin(), entry.factions.end(), faction) == entry.factions.end())
+        if (!entry.AnyFaction &&
+            std::find(entry.Factions.begin(), entry.Factions.end(), faction) == entry.Factions.end())
             continue;
-        if (entry.solarType != solarType)
+        if (entry.SolarType != solarType)
             continue;
-        if (!(entry.difficultyMin <= difficulty))
+        if (!(entry.DifficultyMin <= difficulty))
             continue;
-        if (!(difficulty <= entry.difficultyMax))
+        if (!(difficulty <= entry.DifficultyMax))
             continue;
-        if ((entry.zoneTypeMask | zoneTypeMask) != zoneTypeMask)
+        if ((entry.ZoneTypeMask | zoneTypeMask) != zoneTypeMask)
             continue;
         Candidate candidate;
-        candidate.entry = &entry;
-        candidate.difficulty = difficulty;
+        candidate.Entry = &entry;
+        candidate.Difficulty = difficulty;
         candidates.insert(candidates.end(), candidate);           // FUN_06f96770
     }
 
@@ -422,7 +422,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
     int index = 0;
     if (count - 1 != 0)
         index = RandomIndex(count);
-    return candidates[index].entry;
+    return candidates[index].Entry;
 }
 
 // FUN_06f95890 -- RandomMissions\VignetteCriticalLoot.ini, called by the generator ctor.
@@ -438,11 +438,11 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         // them. The temporary dies right after the insert (FuncInfo_06fc6c20).
         {
             RmCriticalLoot fresh;
-            fresh.whyDesired[0] = 0;
-            fresh.whyDesired[1] = 0;
-            fresh.name = 0;
-            fresh.archetypeID = 0;
-            fresh.anyFaction = 0;
+            fresh.WhyDesired[0] = 0;
+            fresh.WhyDesired[1] = 0;
+            fresh.Name = 0;
+            fresh.ArchetypeID = 0;
+            fresh.AnyFaction = 0;
             g_RmCriticalLoot.insert(g_RmCriticalLoot.end(), fresh);   // FUN_06f969c0
         }
         RmCriticalLoot* record = &g_RmCriticalLoot.back();
@@ -453,31 +453,31 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             {
                 if (_stricmp(reader->GetValueString(), "all") == 0)
                 {
-                    record->anyFaction = 1;
+                    record->AnyFaction = 1;
                 }
                 else
                 {
-                    record->anyFaction = 0;
+                    record->AnyFaction = 0;
                     for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                     {
                         unsigned int groupID;
                         pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        AppendUnique(&record->factions, groupID);
+                        AppendUnique(&record->Factions, groupID);
                     }
                 }
             }
             else if (reader->IsValue("archetype"))
             {
-                pub::GetEquipmentID(record->archetypeID, reader->GetValueString(0));
+                pub::GetEquipmentID(record->ArchetypeID, reader->GetValueString(0));
             }
             else if (reader->IsValue("name"))
             {
-                record->name = reader->GetValueInt(0);
+                record->Name = reader->GetValueInt(0);
             }
             else if (reader->IsValue("why_desired"))
             {
-                record->whyDesired[0] = reader->GetValueInt(0);
-                record->whyDesired[1] = reader->GetValueInt(1);
+                record->WhyDesired[0] = reader->GetValueInt(0);
+                record->WhyDesired[1] = reader->GetValueInt(1);
             }
             else if (reader->IsValue("type"))
             {
@@ -485,11 +485,11 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
                     if (_stricmp(reader->GetValueString(index), "destroy") == 0)
-                        AppendUnique(&record->types, RM_CRITICAL_LOOT_DESTROY);
+                        AppendUnique(&record->Types, RM_CRITICAL_LOOT_DESTROY);
                     else if (_stricmp(reader->GetValueString(index), "tractor") == 0)
-                        AppendUnique(&record->types, RM_CRITICAL_LOOT_TRACTOR);
+                        AppendUnique(&record->Types, RM_CRITICAL_LOOT_TRACTOR);
                     else if (_stricmp(reader->GetValueString(index), "return") == 0)
-                        AppendUnique(&record->types, RM_CRITICAL_LOOT_RETURN);
+                        AppendUnique(&record->Types, RM_CRITICAL_LOOT_RETURN);
                 }
             }
         }
@@ -503,10 +503,10 @@ RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type
     for (std::vector<RmCriticalLoot>::iterator it = g_RmCriticalLoot.begin();
          it != g_RmCriticalLoot.end(); ++it)
     {
-        if (!it->anyFaction &&
-            std::find(it->factions.begin(), it->factions.end(), faction) == it->factions.end())
+        if (!it->AnyFaction &&
+            std::find(it->Factions.begin(), it->Factions.end(), faction) == it->Factions.end())
             continue;
-        if (std::find(it->types.begin(), it->types.end(), type) == it->types.end())
+        if (std::find(it->Types.begin(), it->Types.end(), type) == it->Types.end())
             continue;
         candidates.insert(candidates.end(), &*it);               // FUN_06f937c0
     }

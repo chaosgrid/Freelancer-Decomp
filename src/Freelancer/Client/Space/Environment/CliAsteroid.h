@@ -32,15 +32,15 @@ struct CliDynamicAsteroid; // below
 // of m_RockCount << 5) and FUN_0054e900 / FUN_0054f9f0 walk.
 struct AsteroidBillboardRock
 {
-    Vector pos;                     // +0x00 zeroed by FUN_0054de10, placed by FUN_0054e900
-    float halfSize;                   // +0x0C (rand * (m_SizeMax - m_SizeMin) / 32768 + m_SizeMin) / 2
-    float alpha;                      // +0x10 1.0 at creation, recomputed every draw
-    unsigned char visible;           // +0x14
-    unsigned char flipU;             // +0x15 corner-UV / corner-colour index, bit 0
-    unsigned char flipV;             // +0x16 corner-UV / corner-colour index, bit 1
-    unsigned char swapAxes;          // +0x17 FUN_0054f9f0: which of right/up spans the base
-    unsigned char negateApex;        // +0x18 FUN_0054f9f0: apex offset negated
-    float phase;                      // +0x1C Index / m_RockCount, the density-cull threshold
+    Vector Pos;                     // +0x00 zeroed by FUN_0054de10, placed by FUN_0054e900
+    float HalfSize;                   // +0x0C (rand * (m_SizeMax - m_SizeMin) / 32768 + m_SizeMin) / 2
+    float Alpha;                      // +0x10 1.0 at creation, recomputed every draw
+    unsigned char Visible;           // +0x14
+    unsigned char FlipU;             // +0x15 corner-UV / corner-colour index, bit 0
+    unsigned char FlipV;             // +0x16 corner-UV / corner-colour index, bit 1
+    unsigned char SwapAxes;          // +0x17 FUN_0054f9f0: which of right/up spans the base
+    unsigned char NegateApex;        // +0x18 FUN_0054f9f0: apex offset negated
+    float Phase;                      // +0x1C Index / m_RockCount, the density-cull threshold
 };
 
 // Billboard subobject at FCliAsteroid+0x19C, 0x80 bytes (the parent's m_NebulaLookupPending
@@ -133,13 +133,13 @@ public:
 // One band particle, 0x3c bytes: the ring FUN_0054c8b0 allocates at band +0x3C.
 struct AsteroidBandParticle
 {
-    Vector m_Pos;                     // +0x00 on the ring, in world space
-    float m_HalfHeight;                 // +0x0C 1000 at creation, then the band's halved height
-    Vector m_Normal;                  // +0x10 from the two neighbours
-    float m_ColorFront[3];              // +0x1C FUN_0054cfb0: drawn when m_Facing (1.0 at creation)
-    float m_ColorBack[3];               // +0x28 FUN_0054cfb0: drawn otherwise (0.2 at creation)
-    float m_Fade;                       // +0x34 FUN_0054c420 (1.0 at creation)
-    unsigned char m_Facing;            // +0x38 FUN_0054c420: the camera on the normal's side
+    Vector Pos;                     // +0x00 on the ring, in world space
+    float HalfHeight;                 // +0x0C 1000 at creation, then the band's halved height
+    Vector Normal;                  // +0x10 from the two neighbours
+    float ColorFront[3];              // +0x1C FUN_0054cfb0: drawn when facing (1.0 at creation)
+    float ColorBack[3];               // +0x28 FUN_0054cfb0: drawn otherwise (0.2 at creation)
+    float Fade;                       // +0x34 FUN_0054c420 (1.0 at creation)
+    unsigned char Facing;            // +0x38 FUN_0054c420: the camera on the normal's side
 
     // FUN_0054c420 -- the fade and facing flag from the camera position and the band's four
     // squared fade distances.
@@ -151,10 +151,10 @@ struct AsteroidBandParticle
 #pragma pack(push, 1)
 struct AsteroidBandPiece
 {
-    int firstParticle;                // +0x00
-    int endParticle;                  // +0x04 one past the last; may equal the particle count
-    Vector center;                  // +0x08 the middle particle, or the middle two averaged
-    float radius;                     // +0x14 the larger distance to the two end particles
+    int FirstParticle;                // +0x00
+    int EndParticle;                  // +0x04 one past the last; may equal the particle count
+    Vector Center;                  // +0x08 the middle particle, or the middle two averaged
+    float Radius;                     // +0x14 the larger distance to the two end particles
 };
 #pragma pack(pop)
 
@@ -171,6 +171,7 @@ enum AsteroidBandCull
 // (operator new(0x84)) per exclusion band. FUN_0054c580 initialises it, FUN_0054c630 parses it.
 struct AsteroidBand
 {
+private:
     TexShape const* m_Shape;           // +0x00 shape
     Universe::IZone* m_Zone;            // +0x04 the field's zone, or the exclusion band's "zone"
     float m_AmbientIntensity;           // +0x08 ambient_intensity
@@ -193,6 +194,13 @@ struct AsteroidBand
     float m_Offset;                     // +0x78
     unsigned char m_Lit;               // +0x7C FUN_0054cfb0 has baked the particle colours
     int m_UpdateCount;                  // +0x80 FUN_0054d410 calls while m_Lit is clear
+
+public:
+    void SetZone(Universe::IZone* value) { m_Zone = value; }
+    void SetMaxAlpha(float value) { m_MaxAlpha = value; }
+    int GetRenderParts() const { return m_RenderParts; }
+    int GetFirstPiece() const { return m_FirstPiece; }
+    void SetFirstPiece(int value) { m_FirstPiece = value; }
 
     // FUN_0054c580 -- the initial values (a subset of the fields; see the body). Called
     // where retail calls it, for the band embedded in FCliAsteroid and for the exclusion
@@ -378,7 +386,7 @@ struct CliAsteroid::LayoutCheck
     static_assert(offsetof(CliAsteroid, m_Band) == 0xFC, "Band +0xFC");
     static_assert(offsetof(CliAsteroid, m_HasExclusionBands) == 0x180, "bHasExclusionBands +0x180");
     static_assert(offsetof(CliAsteroid, m_ExclusionBands) == 0x184, "ExclusionBands +0x184");
-    static_assert(offsetof(CliAsteroid, m_ExclusionBands.begin) == 0x188, "ExclusionBands first +0x188");
+    static_assert(offsetof(CliAsteroid, m_ExclusionBands.Begin) == 0x188, "ExclusionBands first +0x188");
     static_assert(offsetof(CliAsteroid, m_HasBillboards) == 0x198, "bHasBillboards +0x198");
     static_assert(offsetof(CliAsteroid, m_Billboard) == 0x19C, "Billboard +0x19C");
     static_assert(offsetof(CliAsteroid, m_Billboard.m_StartDist) == 0x1A4, "StartDist +0x1A4");
@@ -386,7 +394,7 @@ struct CliAsteroid::LayoutCheck
     static_assert(offsetof(CliAsteroid, m_Billboard.m_ColorShift0) == 0x200, "ColorShift +0x200");
     static_assert(offsetof(CliAsteroid, m_NebulaLookupPending) == 0x21C, "bNebulaLookupPending +0x21C");
     static_assert(offsetof(CliAsteroid, m_DynamicAsteroids) == 0x220, "DynamicAsteroids +0x220");
-    static_assert(offsetof(CliAsteroid, m_DynamicAsteroids.begin) == 0x224, "DynamicAsteroids first +0x224");
+    static_assert(offsetof(CliAsteroid, m_DynamicAsteroids.Begin) == 0x224, "DynamicAsteroids first +0x224");
     static_assert(offsetof(CliAsteroid, m_FillDetailScale) == 0x230, "FillDetailScale +0x230");
     static_assert(offsetof(CliAsteroid, m_DrawFarBands) == 0x234, "bDrawFarBands +0x234");
 };
@@ -398,10 +406,10 @@ struct IMaterial;                 // Render/IMaterial.h
 // IRenderableMesh vertices (stride 0x2c, FVF 0x252) and ushort indices.
 struct CliDynamicAsteroidMesh
 {
-    unsigned char* verts;      // +0x00  operator new(VertCount * 0x2c)
-    int vertCount;             // +0x04
-    unsigned short* indices;   // +0x08  operator new(IndexCount * 2)
-    int indexCount;            // +0x0c
+    unsigned char* Verts;      // +0x00  operator new(VertCount * 0x2c)
+    int VertCount;             // +0x04
+    unsigned short* Indices;   // +0x08  operator new(IndexCount * 2)
+    int IndexCount;            // +0x0c
 };
 
 // Client DynamicAsteroids manager — operator new(0xE8), ctor FUN_005256a0.

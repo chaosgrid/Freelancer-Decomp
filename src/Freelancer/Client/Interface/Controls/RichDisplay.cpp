@@ -80,19 +80,19 @@ namespace
 // body.
 void RichTextSurface::Release()
 {
-    if (m_Dc != nullptr)
+    if (Dc != nullptr)
     {
-        if (m_PreviousObject != nullptr)
-            SelectObject(m_Dc, m_PreviousObject);
-        if (m_Bitmap != nullptr)
-            DeleteObject(m_Bitmap);
-        DeleteDC(m_Dc);
+        if (PreviousObject != nullptr)
+            SelectObject(Dc, PreviousObject);
+        if (Bitmap != nullptr)
+            DeleteObject(Bitmap);
+        DeleteDC(Dc);
     }
-    m_Height = -1;
-    m_Width = -1;
-    m_PreviousObject = nullptr;
-    m_Bitmap = nullptr;
-    m_Dc = nullptr;
+    Height = -1;
+    Width = -1;
+    PreviousObject = nullptr;
+    Bitmap = nullptr;
+    Dc = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -102,18 +102,18 @@ void RichTextSurface::Release()
 CBaseRichTextWin::CBaseRichTextWin()
 {
     // FUN_005793e0.
-    m_Surface.m_Height = -1;
-    m_Surface.m_Width = -1;
-    m_Surface.m_Dc = nullptr;
-    m_Surface.m_Bitmap = nullptr;
-    m_Surface.m_PreviousObject = nullptr;
+    m_Surface.Height = -1;
+    m_Surface.Width = -1;
+    m_Surface.Dc = nullptr;
+    m_Surface.Bitmap = nullptr;
+    m_Surface.PreviousObject = nullptr;
     m_Image = nullptr;
 
     // The hover record is set up twice, as retail.
-    m_HoverInfo.m_IDsAlt = 0;
-    m_HoverInfo.m_IDs = -1;
-    m_HoverInfo.m_AuxField = 0;
-    m_HoverInfo.m_Live = 0;
+    m_HoverInfo.IDsAlt = 0;
+    m_HoverInfo.IDs = -1;
+    m_HoverInfo.AuxField = 0;
+    m_HoverInfo.Live = 0;
 
     m_DebugWin = nullptr;
     m_DrawFrame = 0;
@@ -139,14 +139,14 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_ToolTipEnabled = 0;
 
     // The second time the key ends as this control.
-    m_HoverInfo.m_IDsAlt = 0;
-    m_HoverInfo.m_IDs = -1;
-    m_HoverInfo.m_AuxField = 0;
-    if (m_HoverInfo.m_CaptionW != nullptr && m_HoverInfo.m_CaptionW[0] != L'\0')
-        m_HoverInfo.m_CaptionW[0] = L'\0';
-    m_HoverInfo.m_Live = 0;
-    m_HoverInfo.m_IDs = (int)reinterpret_cast<intptr_t>(this);
-    m_HoverInfo.m_IDsAlt = 0;
+    m_HoverInfo.IDsAlt = 0;
+    m_HoverInfo.IDs = -1;
+    m_HoverInfo.AuxField = 0;
+    if (m_HoverInfo.CaptionW != nullptr && m_HoverInfo.CaptionW[0] != L'\0')
+        m_HoverInfo.CaptionW[0] = L'\0';
+    m_HoverInfo.Live = 0;
+    m_HoverInfo.IDs = (int)reinterpret_cast<intptr_t>(this);
+    m_HoverInfo.IDsAlt = 0;
 
     m_KeepScrolledToEnd = 0;
     m_NormHeight = 0.0f;
@@ -289,14 +289,14 @@ void CBaseRichTextWin::Draw()
 
     if ((m_SurfaceDirty != 0 || m_LayoutDirty != 0) && m_PixelWidth > 0 && m_PixelHeight > 0)
     {
-        SelectClipRgn(m_Surface.m_Dc, nullptr);
+        SelectClipRgn(m_Surface.Dc, nullptr);
         RECT fill;
         fill.left = 0;
         fill.top = 0;
-        fill.right = m_Surface.m_Width;
-        fill.bottom = m_Surface.m_Height;
+        fill.right = m_Surface.Width;
+        fill.bottom = m_Surface.Height;
         HBRUSH const brush = CreateSolidBrush(0);
-        FillRect(m_Surface.m_Dc, &fill, brush);
+        FillRect(m_Surface.Dc, &fill, brush);
         if (brush != nullptr)
             DeleteObject(brush);
 
@@ -332,35 +332,35 @@ void CBaseRichTextWin::Draw()
         m_LayoutList.Execute(m_Trc, true);
 
         // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.m_Height);
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
         unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
         struct DibInfo
         {
-            BITMAPINFOHEADER header;
-            RGBQUAD colors[1];
+            BITMAPINFOHEADER Header;
+            RGBQUAD Colors[1];
         };
         DibInfo info;
         memset(&info, 0, sizeof(info));
-        info.header.biSize = 0x28;
-        info.header.biWidth = m_Surface.m_Width;
-        info.header.biHeight = -m_Surface.m_Height;
-        info.header.biPlanes = 1;
-        info.header.biBitCount = 0x10;
-        info.header.biSizeImage = bufferBytes;
-        SelectObject(m_Surface.m_Dc, m_Surface.m_PreviousObject);
-        int const lines = GetDIBits(m_Surface.m_Dc, m_Surface.m_Bitmap, 0,
-                                    (UINT)m_Surface.m_Height, buffer,
+        info.Header.biSize = 0x28;
+        info.Header.biWidth = m_Surface.Width;
+        info.Header.biHeight = -m_Surface.Height;
+        info.Header.biPlanes = 1;
+        info.Header.biBitCount = 0x10;
+        info.Header.biSizeImage = bufferBytes;
+        SelectObject(m_Surface.Dc, m_Surface.PreviousObject);
+        int const lines = GetDIBits(m_Surface.Dc, m_Surface.Bitmap, 0,
+                                    (UINT)m_Surface.Height, buffer,
                                     reinterpret_cast<BITMAPINFO*>(&info), 0);
-        SelectObject(m_Surface.m_Dc, m_Surface.m_Bitmap);
+        SelectObject(m_Surface.Dc, m_Surface.Bitmap);
 
         // Every drawn (non-black) pixel gets the A1 bit.
         if (lines != 0)
         {
             unsigned char* row = buffer;
-            for (int y = 0; y < m_Surface.m_Height; ++y)
+            for (int y = 0; y < m_Surface.Height; ++y)
             {
                 unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
-                for (int x = 0; x < m_Surface.m_Width; ++x)
+                for (int x = 0; x < m_Surface.Width; ++x)
                 {
                     if (pixels[x] != 0)
                         pixels[x] = (unsigned short)(pixels[x] | 0x8000);
@@ -375,8 +375,8 @@ void CBaseRichTextWin::Draw()
             unsigned long format = (unsigned long)PixelFormatFromD3D(0);
             PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
             Genresult const result = m_Image->SetFromBuffer(
-                buffer, &format, (unsigned long)m_Surface.m_Width,
-                (unsigned long)m_Surface.m_Height, (unsigned long)m_Pitch);
+                buffer, &format, (unsigned long)m_Surface.Width,
+                (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
             if (result == 0)
                 m_SurfaceDirty = 0;
             else
@@ -606,14 +606,14 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     // FUN_00579aa0. The payload is the UIScroll descriptor (width, height, min, max, page, step,
     // horizontal flag).
     UIPayloadScrollCycle payload;
-    payload.right = m_ScrollBarWidth;
-    payload.bottom = m_NormHeight;
-    payload.rangeMin = 0.0f;
+    payload.Right = m_ScrollBarWidth;
+    payload.Bottom = m_NormHeight;
+    payload.RangeMin = 0.0f;
     int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
-    payload.rangeMax = (float)range;
-    payload.page = (float)m_PixelHeight;
-    payload.step = (float)(m_PixelHeight / 10);
-    payload.flag = 0;
+    payload.RangeMax = (float)range;
+    payload.Page = (float)m_PixelHeight;
+    payload.Step = (float)(m_PixelHeight / 10);
+    payload.Flag = 0;
 
     char name[0x2000];
     int const serial = g_ScrollVSerial;
@@ -794,7 +794,7 @@ void CBaseRichTextWin::EnsureSurface()
 
     int const surfaceW = RoundSurfaceSize(m_PixelWidth);
     int const surfaceH = RoundSurfaceSize(m_PixelHeight);
-    if (surfaceH > 0 && surfaceW > 0 && (m_Surface.m_Height != surfaceH || m_Surface.m_Width != surfaceW))
+    if (surfaceH > 0 && surfaceW > 0 && (m_Surface.Height != surfaceH || m_Surface.Width != surfaceW))
     {
         // The release inline, then the release again once the size differs from the -1 it just
         // wrote (always, since both sizes are positive), as retail.
@@ -802,25 +802,25 @@ void CBaseRichTextWin::EnsureSurface()
         if (surfaceW != -1 || surfaceH != -1)
         {
             m_Surface.Release();
-            m_Surface.m_Width = surfaceW;
-            m_Surface.m_Height = surfaceH;
+            m_Surface.Width = surfaceW;
+            m_Surface.Height = surfaceH;
             HDC const screenDc = GetDC(nullptr);
-            m_Surface.m_Dc = CreateCompatibleDC(screenDc);
-            if (m_Surface.m_Dc != nullptr)
+            m_Surface.Dc = CreateCompatibleDC(screenDc);
+            if (m_Surface.Dc != nullptr)
             {
-                m_Surface.m_Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.m_Width, m_Surface.m_Height);
-                if (m_Surface.m_Bitmap != nullptr)
-                    m_Surface.m_PreviousObject = SelectObject(m_Surface.m_Dc, m_Surface.m_Bitmap);
+                m_Surface.Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.Width, m_Surface.Height);
+                if (m_Surface.Bitmap != nullptr)
+                    m_Surface.PreviousObject = SelectObject(m_Surface.Dc, m_Surface.Bitmap);
             }
             ReleaseDC(nullptr, screenDc);
         }
 
-        m_Pitch = m_Surface.m_Width * 2;
+        m_Pitch = m_Surface.Width * 2;
         m_SurfaceDirty = 1;
         if ((m_Pitch & 3) != 0)
             m_Pitch = m_Pitch - (m_Pitch & 3) + 4;
 
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.m_Height);
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
         unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
         memset(buffer, 0, bufferBytes);
 
@@ -830,17 +830,17 @@ void CBaseRichTextWin::EnsureSurface()
         PixelFormatFind(&dstFormat, 0x10, 5, 5, 5, 1);
         PixelFormatFind(&srcFormat, 0x10, 5, 5, 5, 1);
         BigImageDesc desc;
-        desc.size = 0x2c;
-        desc.name = "BigImage";
-        desc.pipeline = DALib::g_Pipeline;
-        desc.imageSource = nullptr;
-        desc.srcFormat = &srcFormat;
-        desc.dstFormat = &dstFormat;
-        desc.pixels = buffer;
-        desc.width = (unsigned long)m_Surface.m_Width;
-        desc.height = (unsigned long)m_Surface.m_Height;
-        desc.pitch = (unsigned long)m_Pitch;
-        desc.drawTile = &ScreenQuadDrawBigImageTile;
+        desc.Size = 0x2c;
+        desc.Name = "BigImage";
+        desc.Pipeline = DALib::g_Pipeline;
+        desc.ImageSource = nullptr;
+        desc.SrcFormat = &srcFormat;
+        desc.DstFormat = &dstFormat;
+        desc.Pixels = buffer;
+        desc.Width = (unsigned long)m_Surface.Width;
+        desc.Height = (unsigned long)m_Surface.Height;
+        desc.Pitch = (unsigned long)m_Pitch;
+        desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
         IDAComponent* instance = nullptr;
         if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
@@ -874,7 +874,7 @@ void CBaseRichTextWin::EnsureSurface()
         m_LayoutDirty = 1;
         m_SurfaceDirty = 1;
     }
-    m_Trc.BindToDc(m_Surface.m_Dc);
+    m_Trc.BindToDc(m_Surface.Dc);
 }
 
 CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
@@ -898,7 +898,7 @@ void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
     // FUN_0057a680.
-    if (m_Surface.m_Dc == nullptr || m_LayoutDirty == 0)
+    if (m_Surface.Dc == nullptr || m_LayoutDirty == 0)
         return;
 
     m_Trc.ResetToDefault();
@@ -1019,7 +1019,7 @@ void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float 
     CTextNode empty;
     RdlAppendClone(m_Content, empty);
     // The tail cell's node (the sentinel's prev) gets the text.
-    CRDLNode* const back = m_Content.GetNodeList()->prev->node;
+    CRDLNode* const back = m_Content.GetNodeList()->Prev->Node;
     static_cast<CTextNode*>(back)->SetText(text, -1);
 }
 
@@ -1039,9 +1039,9 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
     if (source.GetCount() == 0)
         return;
     RdlListNode* const sentinel = source.GetNodeList();
-    for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
+    for (RdlListNode* cell = sentinel->Next; cell != sentinel; cell = cell->Next)
     {
-        RdlAppendNode(m_Content, cell->node->Clone());
+        RdlAppendNode(m_Content, cell->Node->Clone());
     }
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
@@ -1271,13 +1271,13 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 
     // A key-up leaves at once, without the IME forward.
     bool result = false;
-    if (record->keyDown == 0)
+    if (record->KeyDown == 0)
         return result;
 
     // Nothing is edited unless +0x4a0 == +0x4a4.
     if (m_SelectionStart == m_SelectionEnd)
     {
-        unsigned const key = record->key;
+        unsigned const key = record->Key;
         result = true;
         switch (key)
         {
@@ -1351,35 +1351,35 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             break;
         case 'B':
             // Ctrl+B: bit 0 of the attributes toggled when allowed.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->modifiers & 0xc) != 0)
-                m_CurrentAttr.packed ^= TEXT_ATTR_BOLD;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & 0xc) != 0)
+                m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
             else
                 result = false;
             break;
         case 'I':
             // Ctrl+I: bit 1.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->modifiers & 0xc) != 0)
-                m_CurrentAttr.packed ^= TEXT_ATTR_ITALIC;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & 0xc) != 0)
+                m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
             else
                 result = false;
             break;
         case 'U':
             // Ctrl+U: bit 2.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->modifiers & 0xc) != 0)
-                m_CurrentAttr.packed ^= TEXT_ATTR_UNDERLINE;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & 0xc) != 0)
+                m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
             else
                 result = false;
             break;
         case VK_ADD:
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & 0xc) != 0)
             {
-                unsigned char const low = (unsigned char)(m_CurrentAttr.packed & 0xff);
+                unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
                 {
                     unsigned char const newLow =
                         (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + 8) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
-                    m_CurrentAttr.packed = (m_CurrentAttr.packed & ~0xffu) | newLow;
+                    m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
                 }
             }
             else
@@ -1390,14 +1390,14 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         case VK_SUBTRACT:
             // Ctrl+numpad minus: the size field down, stopping at 0. Retail's arithmetic (minus
             // 1, xor with the inverted low bits) is kept as is.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & 0xc) != 0)
             {
-                unsigned char const low = (unsigned char)(m_CurrentAttr.packed & 0xff);
+                unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) != 0)
                 {
                     unsigned char const newLow = (unsigned char)(
                         (((low & TEXT_ATTR_FONT_MASK) - 1) & 0xffu) ^ ((unsigned)(~low) & TEXT_ATTR_STYLE_MASK));
-                    m_CurrentAttr.packed = (m_CurrentAttr.packed & ~0xffu) | newLow;
+                    m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
                 }
             }
             else
@@ -1413,7 +1413,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 
     // The IME box sees every key-down that reaches here.
     if (m_IMEBox != nullptr)
-        m_IMEBox->HandleKey(record->key);
+        m_IMEBox->HandleKey(record->Key);
     return result;
 }
 
@@ -1425,7 +1425,7 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 
     // The character is the record's wParam word; a control character is consumed and nothing
     // else happens.
-    unsigned ch = (unsigned short)record->wParam;
+    unsigned ch = (unsigned short)record->WParam;
     if (iswcntrl((wint_t)ch))
         return true;
 
@@ -1447,8 +1447,8 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
         !(m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength))
     {
         RichEditCell cell;
-        cell.ch = (wchar_t)(ch & 0xffff);
-        cell.attr = m_CurrentAttr;
+        cell.Ch = (wchar_t)(ch & 0xffff);
+        cell.Attr = m_CurrentAttr;
         int const at = ClampedCellIndex(m_Caret);
         m_Cells.insert(m_Cells.begin() + at, cell);
         SetCaret(m_Caret + 1);
@@ -1482,7 +1482,7 @@ bool CRichTextEditWin::OnEvent(unsigned msgID)
     {
         // With a raw window message in the record, USER_CANCEL is posted again and the event
         // consumed.
-        if (HUDCommandRecord()->windowMessage != 0)
+        if (HUDCommandRecord()->WindowMessage != 0)
         {
             HUDPostCommand(USER_CANCEL, 0);
             return true;
@@ -1596,8 +1596,8 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
         if (m_FilterIsAllowList != 0 ? !inSet : inSet)
             ch = m_ReplacementChar;
         RichEditCell cell;
-        cell.ch = ch;
-        cell.attr = runAttr;
+        cell.Ch = ch;
+        cell.Attr = runAttr;
         m_Cells.push_back(cell);
         ++p;
     }
@@ -1623,7 +1623,7 @@ int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
     int index = 0;
     while (index < limit)
     {
-        buffer[index] = m_Cells[index].ch;
+        buffer[index] = m_Cells[index].Ch;
         ++index;
     }
     buffer[index] = L'\0';
@@ -1727,7 +1727,7 @@ void CRichTextEditWin::RebuildDisplay()
 
     // The first cell's attributes open the run, as a reference to the fixed-style list or as a
     // TRANode.
-    TextRenderAttributes runAttr = m_Cells[0].attr;
+    TextRenderAttributes runAttr = m_Cells[0].Attr;
     if (m_FixedStyleFlag != 0)
     {
         CRDLRefNode const ref(m_FixedStyle);
@@ -1747,10 +1747,10 @@ void CRichTextEditWin::RebuildDisplay()
         int index = 0;
         while (!m_Cells.empty() && (unsigned)index < (unsigned)m_Cells.size())
         {
-            if (m_Cells[index].attr.packed != runAttr.packed)
+            if (m_Cells[index].Attr.Packed != runAttr.Packed)
             {
                 AppendTextRun(start, index - start);
-                runAttr = m_Cells[index].attr;
+                runAttr = m_Cells[index].Attr;
                 CTRANode const node(runAttr, 0xffffffff, 0);
                 RdlAppendClone(m_TextDisplay, node);
                 start = index;
@@ -1781,11 +1781,11 @@ void CRichTextEditWin::SetCaret(int position)
         return;
     int const count = (int)m_Cells.size();
     if (m_Caret == count)
-        m_CurrentAttr = m_Cells[count - 1].attr;
+        m_CurrentAttr = m_Cells[count - 1].Attr;
     else if (m_Caret > 0)
-        m_CurrentAttr = m_Cells[m_Caret - 1].attr;
+        m_CurrentAttr = m_Cells[m_Caret - 1].Attr;
     else
-        m_CurrentAttr = m_Cells[0].attr;
+        m_CurrentAttr = m_Cells[0].Attr;
 }
 
 void CRichTextEditWin::AppendTextRun(int start, int count)
@@ -1808,7 +1808,7 @@ void CRichTextEditWin::AppendTextRun(int start, int count)
         int index = 0;
         while (index < count)
         {
-            buffer[index] = m_Cells[start + index].ch;
+            buffer[index] = m_Cells[start + index].Ch;
             ++index;
         }
     }

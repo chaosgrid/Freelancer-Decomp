@@ -18,11 +18,11 @@
 // DamageCause values, from Server.dll, Common.dll, FLSDK and FLHook:
 //   0    = Unknown (default)
 //   1    = Collision (StarSystem::CollisionDamage 0x06d0d730 & non-bullet/non-guided fallback)
-//   2    = Gun (m_ObjectType 0x2000000 BULLET munition hit, 0x06d0d604)
-//   3    = GUIDED_HIT (m_ObjectType 0x1000000 GUIDED direct hit, 0x06d0d61d)
+//   2    = Gun (objectType 0x2000000 BULLET munition hit, 0x06d0d604)
+//   3    = GUIDED_HIT (objectType 0x1000000 GUIDED direct hit, 0x06d0d61d)
 //   4    = Explosion (countermeasure / fuse / loot blast)
-//   5    = MISSILE_TORPEDO (guided splash blast, m_CruiseDisruptor == 0)
-//   6    = CRUISE_DISRUPTER (guided splash blast, m_CruiseDisruptor != 0; drops cruise)
+//   5    = MISSILE_TORPEDO (guided splash blast, cruiseDisruptor == 0)
+//   6    = CRUISE_DISRUPTER (guided splash blast, cruiseDisruptor != 0; drops cruise)
 //   7    = Mine (mine explosion blast)
 //   8    = ZONE_DAMAGE (Ship::TickZoneDamage 0x06d01250; FLHook: Suicide)
 //   0x11 = RepairDroid (SrvRepairDroid::update's repair list)
@@ -67,7 +67,7 @@ enum class DamageCause : int
 // to -1.0f, zeroes a dword at +8) and DamageEntry::operator= (Common.dll.c 0x20f20: copies
 // exactly 3 dwords). operator== (0x5bb20) compares all 3 fields; operator</> (0x5bb90/0x5bbb0)
 // compare only SubObjId. A previous port revision fabricated extra InflictorId/Time/Cause/
-// m_InflictorOwner fields (0x18 sizeof) that don't exist on this type in retail -- those fields
+// inflictorOwner fields (0x18 sizeof) that don't exist on this type in retail -- those fields
 // actually belong to DamageList itself (see below), not to each per-subobject entry.
 struct COMMON_API DamageEntry
 {
@@ -92,9 +92,9 @@ struct COMMON_API DamageEntry
 
     static char const* FateToString(SubObjFate fate);
 
-    unsigned short m_SubObjID;   // +0x00
-    float m_HitPts;              // +0x04  default -1.0f
-    SubObjFate m_Fate;           // +0x08  default None
+    unsigned short SubObjID;   // +0x00
+    float HitPts;              // +0x04  default -1.0f
+    SubObjFate Fate;           // +0x08  default None
 };
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
@@ -150,10 +150,10 @@ struct COMMON_API DamageList
 
     static char const* DmgCauseToString(DamageCause cause);
 
-    std::list<DamageEntry> m_Entries;   // +0x00/+0x04  retail VC6 std::list head+proxy
-    int m_Count;                        // +0x08
-    bool m_Destroyed;                  // +0x0c
-    DamageCause m_Cause;                 // +0x10
-    unsigned int m_InflictorID;          // +0x14
-    unsigned int m_InflictorOwner;       // +0x18
+    std::list<DamageEntry> Entries;   // +0x00/+0x04  retail VC6 std::list head+proxy
+    int Count;                        // +0x08
+    bool Destroyed;                  // +0x0c
+    DamageCause Cause;                 // +0x10
+    unsigned int InflictorID;          // +0x14
+    unsigned int InflictorOwner;       // +0x18
 };

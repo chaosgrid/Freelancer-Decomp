@@ -25,11 +25,11 @@ namespace
     // (06f677e0): VoiceId first, then MsgId, both unsigned.
     bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
     {
-        if (left.voiceID < right.voiceID)
+        if (left.VoiceID < right.VoiceID)
             return true;
-        if (left.voiceID > right.voiceID)
+        if (left.VoiceID > right.VoiceID)
             return false;
-        return left.msgID < right.msgID;
+        return left.MsgID < right.MsgID;
     }
 } // namespace
 
@@ -65,9 +65,9 @@ int __cdecl LoadVoiceLines(INIReader* reader)
             if (!(duration == -1.0))
             {
                 VoiceLine line;
-                line.voiceID = voiceID;
-                line.msgID = msgID;
-                line.duration = (float)duration;
+                line.VoiceID = voiceID;
+                line.MsgID = msgID;
+                line.Duration = (float)duration;
                 g_VoiceLines.insert(g_VoiceLines.end(), 1, line);              // FUN_06f6f3e0
             }
         }
@@ -82,13 +82,13 @@ int __cdecl LoadVoiceLines(INIReader* reader)
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID)
 {
     VoiceLine key;
-    key.voiceID = *voiceID;
-    key.msgID = *msgID;
-    key.duration = 0.0f;
+    key.VoiceID = *voiceID;
+    key.MsgID = *msgID;
+    key.Duration = 0.0f;
     std::vector<VoiceLine>::iterator it =
         std::lower_bound(g_VoiceLines.begin(), g_VoiceLines.end(), key, VoiceLineLess);
-    if (it != g_VoiceLines.end() && key.msgID == it->msgID && key.voiceID == it->voiceID)
-        return it->duration;
+    if (it != g_VoiceLines.end() && key.MsgID == it->MsgID && key.VoiceID == it->VoiceID)
+        return it->Duration;
     return -1.0f;                                                             // DAT_06fb5e84
 }
 
@@ -124,7 +124,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 for (std::vector<VoiceProperties>::iterator it = g_VoiceProperties.begin();
                      it != g_VoiceProperties.end(); ++it)
                 {
-                    if (it->m_VoiceID == voiceID)
+                    if (it->VoiceID == voiceID)
                     {
                         found = &*it;
                         break;
@@ -138,20 +138,20 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 else
                 {
                     fresh.reset(new VoiceProperties());
-                    fresh->m_VoiceID = 0;
-                    fresh->m_Flags = 0;
+                    fresh->VoiceID = 0;
+                    fresh->Flags = 0;
                     record = fresh.get();
                 }
-                record->m_VoiceID = voiceID;
+                record->VoiceID = voiceID;
             }
             else if (reader->IsValue("gender"))
             {
                 // "male" is compared case-insensitively, "female" case-sensitively.
                 char const* value = reader->GetValueString();
                 if (_stricmp(value, "male") == 0)
-                    record->m_Flags |= VOICE_GENDER_MALE;
+                    record->Flags |= VOICE_GENDER_MALE;
                 else if (strcmp(value, "female") == 0)
-                    record->m_Flags |= VOICE_GENDER_FEMALE;
+                    record->Flags |= VOICE_GENDER_FEMALE;
             }
             else if (reader->IsValue("supports_roles"))
             {
@@ -160,33 +160,33 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 {
                     char const* role = reader->GetValueString(index);
                     if (strcmp(role, "combat_lev_1") == 0)
-                        record->m_Flags |= VOICE_ROLE_COMBAT_LEV_1;
+                        record->Flags |= VOICE_ROLE_COMBAT_LEV_1;
                     else if (strcmp(role, "combat_lev_2") == 0)
-                        record->m_Flags |= VOICE_ROLE_COMBAT_LEV_2;
+                        record->Flags |= VOICE_ROLE_COMBAT_LEV_2;
                     else if (strcmp(role, "combat_lev_3") == 0)
-                        record->m_Flags |= VOICE_ROLE_COMBAT_LEV_3;
+                        record->Flags |= VOICE_ROLE_COMBAT_LEV_3;
                     else if (strcmp(role, "scan") == 0)
-                        record->m_Flags |= VOICE_ROLE_SCAN;
+                        record->Flags |= VOICE_ROLE_SCAN;
                     else if (strcmp(role, "hail_hailee") == 0)
-                        record->m_Flags |= VOICE_ROLE_HAIL_HAILEE;
+                        record->Flags |= VOICE_ROLE_HAIL_HAILEE;
                     else if (strcmp(role, "hail_dock") == 0)
-                        record->m_Flags |= VOICE_ROLE_HAIL_DOCK;
+                        record->Flags |= VOICE_ROLE_HAIL_DOCK;
                     else if (strcmp(role, "dockrequest_dock") == 0)
-                        record->m_Flags |= VOICE_ROLE_DOCKREQUEST_DOCK;
+                        record->Flags |= VOICE_ROLE_DOCKREQUEST_DOCK;
                     else if (strcmp(role, "dockrequest_docker") == 0)
-                        record->m_Flags |= VOICE_ROLE_DOCKREQUEST_DOCKER;
+                        record->Flags |= VOICE_ROLE_DOCKREQUEST_DOCKER;
                     else if (strcmp(role, "behavior") == 0)
-                        record->m_Flags |= VOICE_ROLE_BEHAVIOR;
+                        record->Flags |= VOICE_ROLE_BEHAVIOR;
                     else if (strcmp(role, "misc_chatter") == 0)
-                        record->m_Flags |= VOICE_ROLE_MISC_CHATTER;
+                        record->Flags |= VOICE_ROLE_MISC_CHATTER;
                     else if (strcmp(role, "fidget") == 0)
-                        record->m_Flags |= VOICE_ROLE_FIDGET;
+                        record->Flags |= VOICE_ROLE_FIDGET;
                     else if (strcmp(role, "combat_dock") == 0)
-                        record->m_Flags |= VOICE_ROLE_COMBAT_DOCK;
+                        record->Flags |= VOICE_ROLE_COMBAT_DOCK;
                     else if (strcmp(role, "random_mission_ship") == 0)
-                        record->m_Flags |= VOICE_ROLE_RANDOM_MISSION_SHIP;
+                        record->Flags |= VOICE_ROLE_RANDOM_MISSION_SHIP;
                     else if (strcmp(role, "mission_commission") == 0)
-                        record->m_Flags |= VOICE_ROLE_MISSION_COMMISSION;
+                        record->Flags |= VOICE_ROLE_MISSION_COMMISSION;
                 }
             }
             else if (reader->IsValue("permutation_count"))
@@ -194,7 +194,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 // Unique insert: an existing key is kept.
                 unsigned int key = pub::GetNicknameID(reader->GetValueString(0));
                 int count = reader->GetValueInt(1);
-                record->m_PermutationCounts.insert(std::make_pair(key, count));
+                record->PermutationCounts.insert(std::make_pair(key, count));
             }
         }
 
@@ -208,8 +208,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
 // FUN_06fa6de0; callers in GCS.
 int VoiceProperties::GetPermutationCount(unsigned int const* nicknameID) const
 {
-    std::map<unsigned int, int>::const_iterator it = m_PermutationCounts.find(*nicknameID);
-    if (it == m_PermutationCounts.end())
+    std::map<unsigned int, int>::const_iterator it = PermutationCounts.find(*nicknameID);
+    if (it == PermutationCounts.end())
         return 0;
     return it->second;
 }
@@ -217,7 +217,7 @@ int VoiceProperties::GetPermutationCount(unsigned int const* nicknameID) const
 // FUN_06fa6e30; callers in GCS TU25, TU38, TU48.
 bool VoiceProperties::SupportsRoles(unsigned int mask) const
 {
-    return (m_Flags & mask) == mask;
+    return (Flags & mask) == mask;
 }
 
 // FUN_06fa6e50; callers in GCS TU25, TU38, TU48.
@@ -226,7 +226,7 @@ VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID)
     for (std::vector<VoiceProperties>::iterator it = g_VoiceProperties.begin();
          it != g_VoiceProperties.end(); ++it)
     {
-        if (it->m_VoiceID == *voiceID)
+        if (it->VoiceID == *voiceID)
             return &*it;
     }
     return nullptr;

@@ -23,9 +23,9 @@ public:
     // slot 0 (+0x00)
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
-    CWinFactory* m_Next;        // +0x04 -- list head DAT_0067dcec
-    unsigned m_NameLength;     // +0x08
-    char m_ClassName[32];      // +0x0c
+    CWinFactory* Next;        // +0x04 -- list head DAT_0067dcec
+    unsigned NameLength;     // +0x08
+    char ClassName[32];      // +0x0c
 
 private:
     CWinFactory(CWinFactory const&) = delete;
@@ -44,7 +44,7 @@ public:
     CWin3D* Create(CWin3D* parent, void* payload) override
     {
         T* widget = new T();
-        widget->SetWinClassName(m_ClassName);
+        widget->SetWinClassName(ClassName);
         if (!widget->Create(parent, payload))
         {
             delete widget;

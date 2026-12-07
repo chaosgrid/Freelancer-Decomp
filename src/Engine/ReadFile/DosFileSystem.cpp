@@ -41,20 +41,20 @@ Genresult DACOM_API CDosFileSystem::CreateInstance(Aggdesc* desc, void** instanc
     void* created = nullptr;
 
     // Retail compares 0xB bytes, which equals strcmp.
-    if ((fsDesc->m_Size != offsetof(FileSystemDesc, m_MemBuffer) && fsDesc->m_Size != offsetof(FileSystemDesc, m_FindHandle)) ||
-        std::strcmp(fsDesc->m_ComponentName, "FileSystem") != 0)
+    if ((fsDesc->Size != offsetof(FileSystemDesc, MemBuffer) && fsDesc->Size != offsetof(FileSystemDesc, FindHandle)) ||
+        std::strcmp(fsDesc->ComponentName, "FileSystem") != 0)
         result = GR_INTERFACE_UNSUPPORTED;
     // Only a null Path pointer is refused; "" resolves against the root.
-    else if (fsDesc->m_Path == nullptr)
+    else if (fsDesc->Path == nullptr)
         result = GR_GENERIC;
-    else if (fsDesc->m_Access != READFILE_GENERIC_READ || fsDesc->m_Creation != READFILE_OPEN_EXISTING)
+    else if (fsDesc->Access != READFILE_GENERIC_READ || fsDesc->Creation != READFILE_OPEN_EXISTING)
         result = GR_GENERIC;
     // An instance already bound to a file cannot create.
     else if (m_FileInstance != 0)
         result = GR_GENERIC;
     else if (this == g_DosFactory)
         result = CreateOnSingleton(fsDesc, &created);
-    else if (fsDesc->m_Parent != nullptr)
+    else if (fsDesc->Parent != nullptr)
         result = GR_GENERIC;
     else
         result = CreateRelative(desc, &created);
@@ -74,34 +74,34 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
     *created = (child != nullptr) ? static_cast<IFileSystem*>(child) : nullptr;
 
-    if (fsDesc->m_Parent != nullptr)
+    if (fsDesc->Parent != nullptr)
     {
         // Retail (06B7484C) uses the child without a null test and writes the path to
         // the singleton (06B748A8 lea [ebx+0Dh]); the port tests the child and gives it
         // the path.
         if (child == nullptr)
             return GR_GENERIC;
-        child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->m_Parent));
-        child->SetFileHandle((HANDLE)(fsDesc->m_Extra));
+        child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->Parent));
+        child->SetFileHandle((HANDLE)(fsDesc->Extra));
         child->SetFileInstance(1);
-        child->SetAccessFlags(fsDesc->m_Access);
-        child->SetRootFromPath(fsDesc->m_Path);
+        child->SetAccessFlags(fsDesc->Access);
+        child->SetRootFromPath(fsDesc->Path);
         return GR_OK;
     }
 
-    const DWORD attributes = GetFileAttributesA(fsDesc->m_Path);
+    const DWORD attributes = GetFileAttributesA(fsDesc->Path);
     if (attributes != INVALID_FILE_ATTRIBUTES)
     {
         if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
         {
-            child->SetAccessFlags(fsDesc->m_Access);
-            child->AdoptDirectoryRoot(fsDesc->m_Path);
+            child->SetAccessFlags(fsDesc->Access);
+            child->AdoptDirectoryRoot(fsDesc->Path);
             return GR_OK;
         }
-        if (child->OpenWin32File(fsDesc->m_Path, fsDesc))
+        if (child->OpenWin32File(fsDesc->Path, fsDesc))
         {
-            child->SetRootFromPath(fsDesc->m_Path);
-            child->SetAccessFlags(fsDesc->m_Access);
+            child->SetRootFromPath(fsDesc->Path);
+            child->SetAccessFlags(fsDesc->Access);
             child->SetFileInstance(1);
             return GR_OK;
         }
@@ -119,7 +119,7 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
 {
     FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, fsDesc->m_Path, resolved, 0x104) == 0)
+    if (JoinRoot(m_RootPath, fsDesc->Path, resolved, 0x104) == 0)
         return GR_GENERIC;
 
     const DWORD attributes = GetFileAttributesA(resolved);
@@ -137,7 +137,7 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
     }
 
     // DAT_06b7a1d8; retail's 4-byte compare equals a case-sensitive strcmp.
-    if (fsDesc->m_Implementation != nullptr && std::strcmp(fsDesc->m_Implementation, "DOS") == 0)
+    if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "DOS") == 0)
     {
         CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
         // Retail (06B74758) uses the new object untested; the port fails like the
@@ -151,8 +151,8 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
             return (Genresult)(0xFFFFFFFA);
         }
         // The root keeps Desc->Path as given, not the resolved path.
-        child->SetRootFromPath(fsDesc->m_Path);
-        child->SetAccessFlags(fsDesc->m_Access);
+        child->SetRootFromPath(fsDesc->Path);
+        child->SetAccessFlags(fsDesc->Access);
         child->SetFileInstance(1);
         *created = static_cast<IFileSystem*>(child);
         return GR_OK;
@@ -160,9 +160,9 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
 
     // Not a "DOS" file: DACOM picks another "FileSystem" factory with desc+0x28 = this;
     // the field is cleared again afterwards.
-    fsDesc->m_Parent = static_cast<IFileSystem*>(this);
+    fsDesc->Parent = static_cast<IFileSystem*>(this);
     const Genresult result = g_Dacom->CreateInstance(desc, created);
-    fsDesc->m_Parent = nullptr;
+    fsDesc->Parent = nullptr;
     return result;
 }
 

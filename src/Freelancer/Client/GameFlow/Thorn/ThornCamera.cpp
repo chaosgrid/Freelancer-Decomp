@@ -20,12 +20,12 @@ namespace
     // The slot defaults every writer of the pool uses (static init, Allocate, Free).
     void ResetSlot(GFCameraSlot& slot)
     {
-        slot.camera = nullptr;
-        slot.pos = {0.0f, 0.0f, 0.0f};
-        MatrixSetIdentity(slot.orient);
-        slot.halfFovXDeg = 35.0f;
-        slot.zNear = 0.25f;
-        slot.zFar = 1000000.0f;
+        slot.Camera = nullptr;
+        slot.Pos = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(slot.Orient);
+        slot.HalfFovXDeg = 35.0f;
+        slot.ZNear = 0.25f;
+        slot.ZFar = 1000000.0f;
     }
 } // namespace
 
@@ -50,12 +50,12 @@ void GFCameraPool::Reset()
     int index = 0;
     for (index = 0; index < 0x100; ++index)
     {
-        ResetSlot(m_Slots[index]);
-        m_Priority[index] = -1;
-        m_CanBeActive[index] = 0;
-        m_Occupied[index] = 0;
+        ResetSlot(Slots[index]);
+        Priority[index] = -1;
+        CanBeActive[index] = 0;
+        Occupied[index] = 0;
     }
-    m_ActiveIndex = -1;
+    ActiveIndex = -1;
 }
 
 int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive)
@@ -64,35 +64,35 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     int slot = 0;
     for (slot = 0; slot < 0x100; ++slot)
     {
-        if (m_Occupied[slot] == 0)
+        if (Occupied[slot] == 0)
             break;
     }
     if (slot == 0x100)
         return -1;
 
-    ResetSlot(m_Slots[slot]);
-    m_Slots[slot].camera = camera;
-    m_Priority[slot] = slotPriority;
-    m_CanBeActive[slot] = slotCanBeActive;
-    m_Occupied[slot] = 1;
+    ResetSlot(Slots[slot]);
+    Slots[slot].Camera = camera;
+    Priority[slot] = slotPriority;
+    CanBeActive[slot] = slotCanBeActive;
+    Occupied[slot] = 1;
 
     // An empty pool compares against -0x100 (signed).
     int activePriority = -0x100;
-    if (m_ActiveIndex != -1)
-        activePriority = m_Priority[m_ActiveIndex];
+    if (ActiveIndex != -1)
+        activePriority = Priority[ActiveIndex];
     if (slotCanBeActive != 0 && slotPriority > activePriority)
-        m_ActiveIndex = slot;
+        ActiveIndex = slot;
     return slot;
 }
 
 void GFCameraPool::Free(int slot)
 {
     // FUN_00450680. No range check, as retail.
-    const bool wasActive = slot == m_ActiveIndex;
-    ResetSlot(m_Slots[slot]);
-    m_Priority[slot] = -1;
-    m_CanBeActive[slot] = 0;
-    m_Occupied[slot] = 0;
+    const bool wasActive = slot == ActiveIndex;
+    ResetSlot(Slots[slot]);
+    Priority[slot] = -1;
+    CanBeActive[slot] = 0;
+    Occupied[slot] = 0;
     if (!wasActive)
         return;
 
@@ -101,25 +101,25 @@ void GFCameraPool::Free(int slot)
     int index = 0;
     for (index = 0; index < 0x100; ++index)
     {
-        if (m_Occupied[index] == 0 || m_CanBeActive[index] == 0)
+        if (Occupied[index] == 0 || CanBeActive[index] == 0)
             continue;
-        if (m_Priority[index] > bestPriority)
+        if (Priority[index] > bestPriority)
         {
-            bestPriority = m_Priority[index];
+            bestPriority = Priority[index];
             best = index;
         }
     }
-    m_ActiveIndex = best;
+    ActiveIndex = best;
     if (best == -1)
         return;
 
     // FUN_00556cb0 / cc0 / ce0 / e00 / f10.
-    GFCameraSlot& next = m_Slots[best];
-    RoomCameraSetPosition(next.camera, &next.pos);
-    RoomCameraSetOrientation(next.camera, &next.orient);
-    RoomCameraSetHalfFovX(next.camera, next.halfFovXDeg);
-    RoomCameraSetZNear(next.camera, next.zNear);
-    RoomCameraSetZFar(next.camera, next.zFar);
+    GFCameraSlot& next = Slots[best];
+    RoomCameraSetPosition(next.Camera, &next.Pos);
+    RoomCameraSetOrientation(next.Camera, &next.Orient);
+    RoomCameraSetHalfFovX(next.Camera, next.HalfFovXDeg);
+    RoomCameraSetZNear(next.Camera, next.ZNear);
+    RoomCameraSetZFar(next.Camera, next.ZFar);
 }
 
 // Helpers local to this file.
@@ -134,7 +134,7 @@ namespace
     // as retail does.
     GFCameraSlot& PoolSlotAt(int slot)
     {
-        return g_GFCameraPool.m_Slots[slot];
+        return g_GFCameraPool.Slots[slot];
     }
 
     // The head of LAB_00450880 / LAB_00450940: to world through the script frame, into the slot,
@@ -143,9 +143,9 @@ namespace
     {
         Vector const world = frame.TransFromFrame(*local3);
         GFCameraSlot& target = PoolSlotAt(slot);
-        target.pos = world;
-        if (slot == g_GFCameraPool.m_ActiveIndex)
-            RoomCameraSetPosition(target.camera, &target.pos);
+        target.Pos = world;
+        if (slot == g_GFCameraPool.ActiveIndex)
+            RoomCameraSetPosition(target.Camera, &target.Pos);
     }
 
     // LAB_004508e0 / the tail of LAB_00450940: the same for the orientation, FUN_00556cc0.
@@ -153,22 +153,22 @@ namespace
     {
         Matrix const world = frame.TransFromFrame(*local);
         GFCameraSlot& target = PoolSlotAt(slot);
-        target.orient = world;
-        if (slot == g_GFCameraPool.m_ActiveIndex)
-            RoomCameraSetOrientation(target.camera, &target.orient);
+        target.Orient = world;
+        if (slot == g_GFCameraPool.ActiveIndex)
+            RoomCameraSetOrientation(target.Camera, &target.Orient);
     }
 
     void LoadPoolPosition(Csys const& frame, int slot, Vector* out3)
     {
         GFCameraSlot const& source = PoolSlotAt(slot);
-        Vector const local = frame.TransToFrame(source.pos);
+        Vector const local = frame.TransToFrame(source.Pos);
         *out3 = local;
     }
 
     void LoadPoolOrientation(Csys const& frame, int slot, Matrix* out)
     {
         GFCameraSlot const& source = PoolSlotAt(slot);
-        Matrix const local = frame.TransToFrame(source.orient);
+        Matrix const local = frame.TransToFrame(source.Orient);
         *out = local;
     }
 
@@ -247,9 +247,9 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *fov;
-    slot.halfFovXDeg = value;
-    if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        slot.camera->SetHalfFovXValue(&value);
+    slot.HalfFovXDeg = value;
+    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+        slot.Camera->SetHalfFovXValue(&value);
     return GR_OK;
 }
 
@@ -259,9 +259,9 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *nearObject;
-    slot.zNear = value;
-    if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        slot.camera->SetZNearValue(&value);
+    slot.ZNear = value;
+    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+        slot.Camera->SetZNearValue(&value);
     return GR_OK;
 }
 
@@ -271,28 +271,28 @@ Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
     value = *farObject;
-    slot.zFar = value;
-    if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        slot.camera->SetZFarValue(&value);
+    slot.ZFar = value;
+    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+        slot.Camera->SetZFarValue(&value);
     return GR_OK;
 }
 
 // LAB_00450c00 / LAB_00450c20 / LAB_00450c40.
 Genresult DACOM_API CThornCamera::GetFov(float* outFov)
 {
-    *outFov = PoolSlotAt(m_PoolSlot).halfFovXDeg;
+    *outFov = PoolSlotAt(m_PoolSlot).HalfFovXDeg;
     return GR_OK;
 }
 
 Genresult DACOM_API CThornCamera::GetNear(float* outNear)
 {
-    *outNear = PoolSlotAt(m_PoolSlot).zNear;
+    *outNear = PoolSlotAt(m_PoolSlot).ZNear;
     return GR_OK;
 }
 
 Genresult DACOM_API CThornCamera::GetFar(float* outFar)
 {
-    *outFar = PoolSlotAt(m_PoolSlot).zFar;
+    *outFar = PoolSlotAt(m_PoolSlot).ZFar;
     return GR_OK;
 }
 

@@ -88,8 +88,8 @@ namespace
     // DAT_00611400 -- FUN_0045a7c0's 0x15 {type, ids_name} pairs.
     struct CollisionTypeIDs
     {
-        unsigned type;
-        unsigned ids;
+        unsigned Type;
+        unsigned IDs;
     };
 
     typedef Archetype::CollisionGroup CollisionGroup;
@@ -176,14 +176,14 @@ HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xf
     // Retail calls InverseTransform twice, once for Min and once for Max.
     Vector local;
     HUDTargetMath()->InverseTransform(local, *xform, center);
-    m_Min.x = local.x - radius;
-    m_Min.y = local.y - radius;
-    m_Min.z = local.z - radius;
+    Min.x = local.x - radius;
+    Min.y = local.y - radius;
+    Min.z = local.z - radius;
 
     HUDTargetMath()->InverseTransform(local, *xform, center);
-    m_Max.x = local.x + radius;
-    m_Max.y = local.y + radius;
-    m_Max.z = local.z + radius;
+    Max.x = local.x + radius;
+    Max.y = local.y + radius;
+    Max.z = local.z + radius;
 
     ExpandChildren(instance, xform, includeShieldParts);
 }
@@ -191,9 +191,9 @@ HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xf
 Vector* HUDInstanceBounds::GetCenter(Vector* out) const
 {
     // FUN_004e6580 (DAT_005c75e0 = 0.5f).
-    out->x = (m_Min.x + m_Max.x) * 0.5f;
-    out->y = (m_Min.y + m_Max.y) * 0.5f;
-    out->z = (m_Min.z + m_Max.z) * 0.5f;
+    out->x = (Min.x + Max.x) * 0.5f;
+    out->y = (Min.y + Max.y) * 0.5f;
+    out->z = (Min.z + Max.z) * 0.5f;
     return out;
 }
 
@@ -216,17 +216,17 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
             low.x = local.x - radius;
             low.y = local.y - radius;
             low.z = local.z - radius;
-            if (low.x < m_Min.x)
+            if (low.x < Min.x)
             {
-                m_Min.x = low.x;
+                Min.x = low.x;
             }
-            if (low.y < m_Min.y)
+            if (low.y < Min.y)
             {
-                m_Min.y = low.y;
+                Min.y = low.y;
             }
-            if (low.z < m_Min.z)
+            if (low.z < Min.z)
             {
-                m_Min.z = low.z;
+                Min.z = low.z;
             }
 
             // Max: the transform again; a component moves only when strictly above.
@@ -235,17 +235,17 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
             high.x = local.x + radius;
             high.y = local.y + radius;
             high.z = local.z + radius;
-            if (high.x > m_Max.x)
+            if (high.x > Max.x)
             {
-                m_Max.x = high.x;
+                Max.x = high.x;
             }
-            if (high.y > m_Max.y)
+            if (high.y > Max.y)
             {
-                m_Max.y = high.y;
+                Max.y = high.y;
             }
-            if (high.z > m_Max.z)
+            if (high.z > Max.z)
             {
-                m_Max.z = high.z;
+                Max.z = high.z;
             }
 
             ExpandChildren(child, xform, includeShieldParts);
@@ -281,31 +281,31 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 // =============================================================================================
 
 HUDSpherePick::HUDSpherePick(unsigned char flag)
-    : m_HitCount(0)
+    : HitCount(0)
 {
     // FUN_00422ba0.
-    m_BestKey = 0.0f;
-    m_Field50 = -1;
-    m_Field4c = flag;
+    BestKey = 0.0f;
+    Field50 = -1;
+    Field4c = flag;
 }
 
 void HUDSpherePick::Setup(Vector const* from, Vector const* to)
 {
     // FUN_00422bc0: one reciprocal of the double-precision length, then each component scaled.
-    m_Origin = *from;
-    m_Dir.x = to->x - m_Origin.x;
-    m_Dir.y = to->y - m_Origin.y;
-    m_Dir.z = to->z - m_Origin.z;
-    double const inverse = 1.0 / sqrt((double)m_Dir.x * m_Dir.x +
-                                      (double)m_Dir.y * m_Dir.y +
-                                      (double)m_Dir.z * m_Dir.z);
-    m_Dir.x = (float)(inverse * m_Dir.x);
-    m_Dir.y = (float)(inverse * m_Dir.y);
-    m_Dir.z = (float)(inverse * m_Dir.z);
-    m_Field18 = -1.0f;
-    m_HitCount = 0;
-    m_Field50 = -1;
-    m_BestKey = 0.0f;
+    Origin = *from;
+    Dir.x = to->x - Origin.x;
+    Dir.y = to->y - Origin.y;
+    Dir.z = to->z - Origin.z;
+    double const inverse = 1.0 / sqrt((double)Dir.x * Dir.x +
+                                      (double)Dir.y * Dir.y +
+                                      (double)Dir.z * Dir.z);
+    Dir.x = (float)(inverse * Dir.x);
+    Dir.y = (float)(inverse * Dir.y);
+    Dir.z = (float)(inverse * Dir.z);
+    Field18 = -1.0f;
+    HitCount = 0;
+    Field50 = -1;
+    BestKey = 0.0f;
 }
 
 float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
@@ -380,7 +380,7 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
     Transform const* const xform = InstanceTransform(instance);
     Vector rayPoint;
     Vector surfacePoint;
-    float const cosine = HUDRaySphereClosest(&m_Origin, &m_Dir, &center, radius, &rayPoint,
+    float const cosine = HUDRaySphereClosest(&Origin, &Dir, &center, radius, &rayPoint,
                                              &surfacePoint, xform);
 
     // Compared against a double 0.5; only a cosine strictly above goes on (NaN stops).
@@ -399,14 +399,14 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
         return hit;
     }
     // A later hit must be strictly better.
-    if (m_HitCount != 0 && !(key < m_BestKey))
+    if (HitCount != 0 && !(key < BestKey))
     {
         return hit;
     }
-    m_BestKey = key;
-    m_HitPoint = rayPoint;
-    m_HitSurface = surfacePoint;
-    ++m_HitCount;
+    BestKey = key;
+    HitPoint = rayPoint;
+    HitSurface = surfacePoint;
+    ++HitCount;
     return true;
 }
 
@@ -446,9 +446,9 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
     // FUN_0045a7c0.
     for (int index = 0; index < 0x15; ++index)
     {
-        if (g_CollisionTypeIDs[index].type == collisionGroupType)
+        if (g_CollisionTypeIDs[index].Type == collisionGroupType)
         {
-            return g_CollisionTypeIDs[index].ids;
+            return g_CollisionTypeIDs[index].IDs;
         }
     }
     return 0;
@@ -652,8 +652,8 @@ namespace
     void HUDWideTextAssign(HUDWideText* out, wchar_t const* source, size_t length)
     {
         out->Reserve((unsigned)(length + 1));
-        wcsncpy(out->m_Text, source, length);
-        out->m_Text[length] = 0;
+        wcsncpy(out->Text, source, length);
+        out->Text[length] = 0;
     }
 
     // FUN_004e8100's exits: the caption built in g_NNTextScratchB goes to Out, true.
@@ -747,7 +747,7 @@ unsigned GetObjectIDsName(CObject const* object)
     if (IsObjectClass(object, CObject::CLASS_SHIP))
     {
         // No null test on Archetype, as retail.
-        return (unsigned)object->GetArchetype()->m_IDsName;
+        return (unsigned)object->GetArchetype()->IDsName;
     }
     return static_cast<CSimple const*>(object)->GetName();
 }
@@ -766,21 +766,21 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
         }
         else
         {
-            if (out->m_Text == nullptr)
+            if (out->Text == nullptr)
             {
                 return 0;
             }
-            if (out->m_Text[0] != 0)
+            if (out->Text[0] != 0)
             {
-                out->m_Text[0] = 0;
+                out->Text[0] = 0;
             }
         }
     }
-    if (out->m_Text == nullptr)
+    if (out->Text == nullptr)
     {
         return 0;
     }
-    return (unsigned)wcslen(out->m_Text);
+    return (unsigned)wcslen(out->Text);
 }
 
 void NavMapSectorName(Vector const* pos, wchar_t* out)
@@ -1040,7 +1040,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         wchar_t const* displayName = nullptr; // GetName writes it on success
         if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == 0)
         {
-            bool const noName1 = name1.m_MadLibID == 0;
+            bool const noName1 = name1.GetMadLibID() == 0;
             if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
             {
                 if (!noName1)
@@ -1361,14 +1361,14 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     // Retail stores |Max - Center| (FUN_00423b60, FUN_00410190) to m_ViewRadius and then
     // overwrites it below.
     Vector reach;
-    reach.x = bounds.m_Max.x - m_ViewCenter.x;
-    reach.y = bounds.m_Max.y - m_ViewCenter.y;
-    reach.z = bounds.m_Max.z - m_ViewCenter.z;
+    reach.x = bounds.Max.x - m_ViewCenter.x;
+    reach.y = bounds.Max.y - m_ViewCenter.y;
+    reach.z = bounds.Max.z - m_ViewCenter.z;
     m_ViewRadius = (float)Vec3Length(&reach);
 
     // The X span wins only when strictly larger (NaN takes Z); * 0.5 is DAT_005c75e8, double.
-    float const spanX = bounds.m_Max.x - bounds.m_Min.x;
-    float const spanZ = bounds.m_Max.z - bounds.m_Min.z;
+    float const spanX = bounds.Max.x - bounds.Min.x;
+    float const spanZ = bounds.Max.z - bounds.Min.z;
     float const span = (spanX > spanZ) ? spanX : spanZ;
     m_ViewRadius = (float)((double)span * 0.5);
 
@@ -1708,7 +1708,7 @@ void CHUDTargetBase::ColourEquipParts()
             if (gun != nullptr)
             {
                 Archetype::CGunArchetype const* const arch = gun->GunArch();
-                if (arch != nullptr && !arch->m_AutoTurret)
+                if (arch != nullptr && !arch->AutoTurret)
                 {
                     colour = equip->IsActive() ? g_NNPaletteAmber : ChromeColourARGB();
                 }
@@ -1769,47 +1769,47 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
         // +0x48..+0x5f as stack garbage; the port zeroes them (same as WinControl::ShowToolTip).
         // The caption zeroing and FUN_004144b0 are the record's constructor.
         ToolTipHoverInfo info;
-        info.m_IDsAlt = 0;
-        info.m_IDs = -1;
-        info.m_AuxField = 0;
+        info.IDsAlt = 0;
+        info.IDs = -1;
+        info.AuxField = 0;
         // FUN_00414280 -- clear the (still null) caption.
-        if (info.m_CaptionW != nullptr && info.m_CaptionW[0] != 0)
+        if (info.CaptionW != nullptr && info.CaptionW[0] != 0)
         {
-            info.m_CaptionW[0] = 0;
+            info.CaptionW[0] = 0;
         }
-        info.m_Live = 0;
-        info.m_IDs = (int)m_SubTargetID;
+        info.Live = 0;
+        info.IDs = (int)m_SubTargetID;
 
         size_t const length = wcslen(text);
         unsigned const need = (unsigned)(length + 1);
-        if (need > info.m_CaptionCapacity)
+        if (need > info.CaptionCapacity)
         {
             // FUN_004142a0
-            if (info.m_CaptionW != nullptr)
+            if (info.CaptionW != nullptr)
             {
-                info.m_CaptionW = static_cast<wchar_t*>(realloc(info.m_CaptionW, need * sizeof(wchar_t)));
+                info.CaptionW = static_cast<wchar_t*>(realloc(info.CaptionW, need * sizeof(wchar_t)));
             }
             else
             {
-                info.m_CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-                info.m_CaptionW[0] = 0;
+                info.CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+                info.CaptionW[0] = 0;
             }
-            info.m_CaptionCapacity = need;
+            info.CaptionCapacity = need;
         }
-        wcsncpy(info.m_CaptionW, text, length);
-        info.m_CaptionW[length] = 0;
+        wcsncpy(info.CaptionW, text, length);
+        info.CaptionW[length] = 0;
         NNToolTipFeedHover(&info);
         return;
     }
 
     // One part: key = m_SubTargetID, tooltip id = the part's ids_name, no caption.
     ToolTipHoverInfo info;
-    info.m_IDsAlt = 0;
-    info.m_IDs = -1;
-    info.m_AuxField = 0;
-    info.m_Live = 0;
-    info.m_IDs = (int)m_SubTargetID;
-    info.m_IDsAlt = (int)ids;
+    info.IDsAlt = 0;
+    info.IDs = -1;
+    info.AuxField = 0;
+    info.Live = 0;
+    info.IDs = (int)m_SubTargetID;
+    info.IDsAlt = (int)ids;
     NNToolTipFeedHover(&info);
 }
 
@@ -1879,7 +1879,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
             pick.Test(attached->GetRootIndex(), SUB_TARGET_PICK_SLACK))
         {
             *outSubID = equip->GetID();
-            result = (unsigned)equip->EquipArch()->m_IDsName;
+            result = (unsigned)equip->EquipArch()->IDsName;
             CELauncher* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }

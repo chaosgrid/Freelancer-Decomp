@@ -168,12 +168,12 @@ namespace AlchemyImpl
     {
         struct InitNodeOwner
         {
-            CAlchemy* m_Owner;
+            CAlchemy* Owner;
 
             void Release()
             {
-                CAlchemy* current = m_Owner;
-                m_Owner = nullptr;
+                CAlchemy* current = Owner;
+                Owner = nullptr;
                 if (current->m_InitNode != nullptr)
                 {
                     current->m_InitNode->Release();
@@ -183,7 +183,7 @@ namespace AlchemyImpl
 
             ~InitNodeOwner() noexcept(false)
             {
-                if (m_Owner != nullptr)
+                if (Owner != nullptr)
                     Release();
             }
         } initNodeOwner{this};
@@ -586,7 +586,7 @@ namespace AlchemyImpl
         }
         // 0x06201abf: with the batcher on, zero the four batch lists (DAT_062578b4, stride
         // 0xc) before the render-state saves. EndDraw's flush does not clear them.
-        if (g_Defaults.useMaterialBatcher != 0)
+        if (g_Defaults.UseMaterialBatcher != 0)
             ClearBatchLists();
         g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
         g_RenderPipeline->GetRenderState(D3DRS_LIGHTING, &m_SavedRsLighting);
@@ -608,7 +608,7 @@ namespace AlchemyImpl
             FdumpAlchemyError(0x180, g_MsgEndWithoutBegin);
             return GR_GENERIC;
         }
-        const unsigned char useMaterialBatcher = g_Defaults.useMaterialBatcher;
+        const unsigned char useMaterialBatcher = g_Defaults.UseMaterialBatcher;
         g_InDraw = false;
         if (useMaterialBatcher != 0)
             FlushAppearanceBatches();
@@ -658,7 +658,7 @@ namespace AlchemyImpl
 
     Genresult CAlchemy::AcquirePipelineInterfaces(Aggdesc* desc)
     {
-        g_PipelineOuter = reinterpret_cast<AggDesc14*>(desc)->outer;
+        g_PipelineOuter = reinterpret_cast<AggDesc14*>(desc)->Outer;
         g_InitializedAlchemy = this;
         Genresult result = g_PipelineOuter->QueryInterface(
             Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
@@ -715,8 +715,8 @@ namespace AlchemyImpl
             m_InitNode = nullptr;
         }
         Aggdesc desc;
-        desc.size = 8;
-        desc.interfaceName = g_FXNodeFactory;
+        desc.Size = 8;
+        desc.InterfaceName = g_FXNodeFactory;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
         // 0x7F7FFFFF (FLT_MAX), pushed at 0x0620156b.
         AsFXNode(m_InitNode)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));

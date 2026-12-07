@@ -45,7 +45,7 @@ namespace
                                                      CContentNpcShip const* ship)
     {
         std::list<NpcShipEvent>::iterator it = events.begin();
-        while (it != events.end() && it->ship->GetSpaceObjID() != ship->GetSpaceObjID())
+        while (it != events.end() && it->Ship->GetSpaceObjID() != ship->GetSpaceObjID())
             ++it;
         return it;
     }
@@ -63,10 +63,10 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
             static_cast<pub::Controller::CommCompleteMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->ship->GetSpaceObjID() == done->speakerID && it->commLineID == done->lastTextID &&
-                done->result == 0)
+            if (it->Ship->GetSpaceObjID() == done->SpeakerID && it->CommLineID == done->LastTextID &&
+                done->Result == 0)
             {
-                it->ship->OnCommLineDone();
+                it->Ship->OnCommLineDone();
                 return;
             }
         }
@@ -77,7 +77,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         ObjectDestroyedMessage const* destroyed = static_cast<ObjectDestroyedMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->ship->GetSpaceObjID() == destroyed->objID)
+            if (it->Ship->GetSpaceObjID() == destroyed->ObjID)
             {
                 m_Events.erase(it);
                 return;
@@ -92,35 +92,35 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         static_cast<pub::Controller::TimerExpired const*>(parms);
     for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
     {
-        if (it->timerID != timer->param1)
+        if (it->TimerID != timer->Param1)
             continue;
-        CContentNpcShip* ship = it->ship;
-        switch (it->kind)
+        CContentNpcShip* ship = it->Ship;
+        switch (it->Kind)
         {
         case NPC_SHIP_EVENT_UNMUTE_COMM:
             ship->SetCommMuted(false);
-            it->timerID = 0;
+            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_LEAD:
             m_LastLeadProgress = 0;
-            ship->LeadObjectEvent(ship->GetSpaceObjID(), it->objectID,
-                                    (pub::AI::CContentCallback::LeadProgressType)it->leadProgress,
-                                    it->value, it->position);
-            it->timerID = 0;
+            ship->LeadObjectEvent(ship->GetSpaceObjID(), it->ObjectID,
+                                    (pub::AI::CContentCallback::LeadProgressType)it->LeadProgress,
+                                    it->Value, it->Position);
+            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_FOLLOW:
             m_LastFollowStatus = 0;
-            ship->FollowEvent(ship->GetSpaceObjID(), it->objectID,
-                               (pub::AI::CContentCallback::FollowStatusType)it->followStatus,
-                               it->value);
-            it->timerID = 0;
+            ship->FollowEvent(ship->GetSpaceObjID(), it->ObjectID,
+                               (pub::AI::CContentCallback::FollowStatusType)it->FollowStatus,
+                               it->Value);
+            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_TETHER:
             m_LastTetherStatus = 0;
-            ship->TetherObjectEvent(ship->GetSpaceObjID(), it->objectID,
-                                      (pub::AI::CContentCallback::TetherStatusType)it->tetherStatus,
-                                      it->position);
-            it->timerID = 0;
+            ship->TetherObjectEvent(ship->GetSpaceObjID(), it->ObjectID,
+                                      (pub::AI::CContentCallback::TetherStatusType)it->TetherStatus,
+                                      it->Position);
+            it->TimerID = 0;
             break;
         default:
             break;
@@ -135,13 +135,13 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineI
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
     {
-        found->commLineID = commLineID;
+        found->CommLineID = commLineID;
         return;
     }
     NpcShipEvent event = NpcShipEvent();
-    event.ship = ship;
-    event.commLineID = commLineID;
-    event.timerID = 0;
+    event.Ship = ship;
+    event.CommLineID = commLineID;
+    event.TimerID = 0;
     m_Events.push_back(event);
 }
 
@@ -150,7 +150,7 @@ void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
-        found->timerID = 0;
+        found->TimerID = 0;
 }
 
 // FUN_06f68630. The id counter is DAT_06fce76c.
@@ -163,22 +163,22 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
     {
-        found->timerID = id;
-        found->kind = NPC_SHIP_EVENT_UNMUTE_COMM;
+        found->TimerID = id;
+        found->Kind = NPC_SHIP_EVENT_UNMUTE_COMM;
     }
     else
     {
         NpcShipEvent event = NpcShipEvent();
-        event.ship = ship;
-        event.commLineID = 0;
-        event.timerID = id;
-        event.kind = NPC_SHIP_EVENT_UNMUTE_COMM;
+        event.Ship = ship;
+        event.CommLineID = 0;
+        event.TimerID = id;
+        event.Kind = NPC_SHIP_EVENT_UNMUTE_COMM;
         m_Events.push_back(event);
     }
 
     pub::Controller::TimerExpired timer;
-    timer.param1 = id;
-    timer.param2 = 0;
+    timer.Param1 = id;
+    timer.Param2 = 0;
     m_LastLeadProgress = 0;
     m_LastFollowStatus = 0;
     m_LastTetherStatus = 0;
@@ -193,30 +193,30 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
     {
-        found->objectID = objectID;
-        found->kind = NPC_SHIP_EVENT_LEAD;
-        found->timerID = id;
-        found->leadProgress = progress;
-        found->value = value;
-        found->position = *position;
+        found->ObjectID = objectID;
+        found->Kind = NPC_SHIP_EVENT_LEAD;
+        found->TimerID = id;
+        found->LeadProgress = progress;
+        found->Value = value;
+        found->Position = *position;
     }
     else
     {
         NpcShipEvent event = NpcShipEvent();
-        event.ship = ship;
-        event.commLineID = 0;
-        event.timerID = id;
-        event.objectID = objectID;
-        event.leadProgress = progress;
-        event.value = value;
-        event.position = *position;
-        event.kind = NPC_SHIP_EVENT_LEAD;
+        event.Ship = ship;
+        event.CommLineID = 0;
+        event.TimerID = id;
+        event.ObjectID = objectID;
+        event.LeadProgress = progress;
+        event.Value = value;
+        event.Position = *position;
+        event.Kind = NPC_SHIP_EVENT_LEAD;
         m_Events.push_back(event);
     }
 
     pub::Controller::TimerExpired timer;
-    timer.param1 = id;
-    timer.param2 = 0;
+    timer.Param1 = id;
+    timer.Param2 = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     m_LastLeadProgress = progress;
 }
@@ -229,28 +229,28 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
     {
-        found->kind = NPC_SHIP_EVENT_TETHER;
-        found->objectID = objectID;
-        found->timerID = id;
-        found->tetherStatus = status;
-        found->position = *position;
+        found->Kind = NPC_SHIP_EVENT_TETHER;
+        found->ObjectID = objectID;
+        found->TimerID = id;
+        found->TetherStatus = status;
+        found->Position = *position;
     }
     else
     {
         NpcShipEvent event = NpcShipEvent();
-        event.ship = ship;
-        event.commLineID = 0;
-        event.timerID = id;
-        event.objectID = objectID;
-        event.tetherStatus = status;
-        event.position = *position;
-        event.kind = NPC_SHIP_EVENT_TETHER;
+        event.Ship = ship;
+        event.CommLineID = 0;
+        event.TimerID = id;
+        event.ObjectID = objectID;
+        event.TetherStatus = status;
+        event.Position = *position;
+        event.Kind = NPC_SHIP_EVENT_TETHER;
         m_Events.push_back(event);
     }
 
     pub::Controller::TimerExpired timer;
-    timer.param1 = id;
-    timer.param2 = 0;
+    timer.Param1 = id;
+    timer.Param2 = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     m_LastTetherStatus = status;
 }

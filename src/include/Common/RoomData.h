@@ -103,11 +103,11 @@ struct COMMON_API RoomCameraInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* m_Name;           // +0x00
-    Csys m_Frame;                 // +0x04  pos+orient = 0x30
-    float m_Fov;                  // +0x34  default 35.0
-    float m_NearPlane;            // +0x38  default 0.25
-    float m_FarPlane;             // +0x3C  default 1000000.0
+    char const* Name;           // +0x00
+    Csys Frame;                 // +0x04  pos+orient = 0x30
+    float Fov;                  // +0x34  default 35.0
+    float NearPlane;            // +0x38  default 0.25
+    float FarPlane;             // +0x3C  default 1000000.0
 };
 
 // SetpointInfo — named position in a room (from Thorn type 7 or INI).
@@ -123,9 +123,9 @@ struct COMMON_API SetpointInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* m_Name;           // +0x00
-    Csys m_Frame;                 // +0x04
-    SetpointProperties m_Props;   // +0x34
+    char const* Name;           // +0x00
+    Csys Frame;                 // +0x04
+    SetpointProperties Props;   // +0x34
 };
 
 // CharPlaceInfo — character placement slot in a room.
@@ -144,7 +144,7 @@ struct COMMON_API CharPlaceInfo
     void Destroy();  // retail: destroy
     bool IsNamed(char const* name) const;  // retail: is_named
 
-    char const* m_Name;           // +0x00
+    char const* Name;           // +0x00
     // Retail also carries a Csys Frame (+0x04..+0x33, identity by default) and three
     // fields sourced from the matching Setpoint's SetpointProperties (+0x34 m_CharType,
     // +0x38 Posture, +0x3c m_ZoneScript) here, ahead of StartScript at +0x40.
@@ -152,11 +152,11 @@ struct COMMON_API CharPlaceInfo
     // Name/StartScript, leaving these three at their defaults; RoomData::read_set_script's
     // post-loop over Setpoints (0x06278e20, after the main Thorn entity loop) populates them
     // for every Setpoint whose Props.bValid is set (its name matched the zs/zg convention).
-    Csys m_Frame;                 // +0x04, identity by default
-    int m_CharType;                // +0x34, default -1 -- copy of SetpointProperties::m_CharType
-    int m_Posture;                 // +0x38, default -1 -- copy of SetpointProperties::Posture
-    unsigned char m_ZoneScript;   // +0x3c, default 0 -- copy of SetpointProperties::m_ZoneScript
-    char const* m_StartScript;    // +0x40
+    Csys Frame;                 // +0x04, identity by default
+    int CharType;                // +0x34, default -1 -- copy of SetpointProperties::m_CharType
+    int Posture;                 // +0x38, default -1 -- copy of SetpointProperties::Posture
+    unsigned char ZoneScript;   // +0x3c, default 0 -- copy of SetpointProperties::m_ZoneScript
+    char const* StartScript;    // +0x40
 };
 
 // ShipPlaceInfo — ship placement in a room (PlayerShipPlacement / ForSaleShipPlacement).
@@ -172,12 +172,12 @@ struct COMMON_API ShipPlaceInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* m_Nickname;        // +0x00  copied from the matched Setpoint's Name on "name="
-    Csys m_Frame;                  // +0x04  copied from the matched Setpoint's Frame on "name="
-    bool m_IsPlayerShip;          // +0x34  true for [PlayerShipPlacement], false for [ForSaleShipPlacement]
-    bool m_IsForSale;             // +0x35  false for [PlayerShipPlacement], true for [ForSaleShipPlacement]
-    char const* m_LandingScript;   // +0x38  [PlayerShipPlacement] "landing_script" only
-    char const* m_LaunchingScript; // +0x3c  [PlayerShipPlacement] "launching_script" only
+    char const* Nickname;        // +0x00  copied from the matched Setpoint's Name on "name="
+    Csys Frame;                  // +0x04  copied from the matched Setpoint's Frame on "name="
+    bool IsPlayerShip;          // +0x34  true for [PlayerShipPlacement], false for [ForSaleShipPlacement]
+    bool IsForSale;             // +0x35  false for [PlayerShipPlacement], true for [ForSaleShipPlacement]
+    char const* LandingScript;   // +0x38  [PlayerShipPlacement] "landing_script" only
+    char const* LaunchingScript; // +0x3c  [PlayerShipPlacement] "launching_script" only
 };
 
 // RoomButtonInfo::Behavior: the "behavior=" option table RoomData::read_Hotspot_block reads
@@ -214,14 +214,14 @@ struct COMMON_API RoomButtonInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* m_Name;               // +0x00
-    char const* m_RoomSwitch;         // +0x04  "room_switch="
-    char const* m_VirtualRoom;        // +0x08  "virtual_room="
-    char const* m_SetVirtualRoom;     // +0x0c  "set_virtual_room="
-    int m_Behavior;                   // +0x10  "behavior=", HotspotBehavior, -1 if unset
-    unsigned int m_StateSend;         // +0x14  "state_send=" bitmask
-    unsigned int m_StateRead;         // +0x18  "state_read=" bitmask
-    char const* m_StateTransition[4]; // +0x1c/0x20/0x24/0x28  "state_transition=", up to 4 entries
+    char const* Name;               // +0x00
+    char const* RoomSwitch;         // +0x04  "room_switch="
+    char const* VirtualRoom;        // +0x08  "virtual_room="
+    char const* SetVirtualRoom;     // +0x0c  "set_virtual_room="
+    int Behavior;                   // +0x10  "behavior=", HotspotBehavior, -1 if unset
+    unsigned int StateSend;         // +0x14  "state_send=" bitmask
+    unsigned int StateRead;         // +0x18  "state_read=" bitmask
+    char const* StateTransition[4]; // +0x1c/0x20/0x24/0x28  "state_transition=", up to 4 entries
 };
 
 // RoomLightInfo — light entity from Thorn type 5.
@@ -235,40 +235,40 @@ struct COMMON_API RoomLightInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    Csys m_Frame;         // +0x00, 0x30 bytes
+    Csys Frame;         // +0x00, 0x30 bytes
     // +0x30 -- RoomData::add_set_script_light (0x15960) copies this from
     // ThornLightProperties+0xC/+0x10/+0x14. A direction, not a colour: read_set_script's
     // "LtShadowSource"/"LtGlareSource" branch (06274ec9) rotates it by the entity's orientation
     // and normalizes it into RoomData's Shadow/m_GlareLightDirection; the ctor/clear default is
     // (0, 0, -1.0f).
-    Vector m_Direction;
+    Vector Direction;
     // +0x3C -- ThornLightProperties+0x28. Retail's named-light branch compares exactly this
     // dword against 3 (06274eb1 `CMP [ESP+0xd4],EBX` with EBX=3, set at 06274dd3) and takes
     // the rotate-the-direction path when it matches, versus copying the entity's own position
     // for every other value. So 3 selects directional-light semantics; the meaning of the
     // other values is not established by any call site in this module, hence the neutral name.
-    int m_Mode;
+    int Mode;
     // +0x40 -- ThornLightProperties+0x2C/+0x30/+0x34. The RGB colour: the same
     // named-light branch stores this triple verbatim into RoomData::m_ShadowLightColor /
     // m_GlareLightColor (06274f9d / 062750cb) on both the mode==3 and mode!=3 paths, i.e. it is
     // the one field that survives unchanged regardless of the geometry interpretation.
-    float m_Color[3];
+    float Color[3];
     // +0x4C, 0x58 bytes -- the undecoded tail of ThornLightProperties (+0x38..+0x90); nothing
     // in Common.dll reads past +0x34. Left uninitialized by the ctor/clear() (0x13410 /
     // 0x13490 skip from +0x38 to +0xa4). Its layout is not decoded.
-    unsigned char m_Opaque4C[0x58];
+    unsigned char Opaque4C[0x58];
     // +0xA4 -- add_set_script_light's 4th parameter; read_set_script passes the Thorn
     // entity's +0x40 byte (0627510a). The ctor/clear() zero it; no reader in common.dll.
-    unsigned char m_Type;
+    unsigned char Type;
     // +0xA5..+0xA7: trailing compiler alignment padding, not addressed by any retail code path.
 };
 
 static_assert(sizeof(RoomLightInfo) == 0xA8, "RoomLightInfo sizeof 0xA8");
-static_assert(offsetof(RoomLightInfo, m_Direction) == 0x30, "RoomLightInfo+0x30 direction");
-static_assert(offsetof(RoomLightInfo, m_Mode) == 0x3C, "RoomLightInfo+0x3C mode");
-static_assert(offsetof(RoomLightInfo, m_Color) == 0x40, "RoomLightInfo+0x40 colour");
-static_assert(offsetof(RoomLightInfo, m_Opaque4C) == 0x4C, "RoomLightInfo+0x4C opaque tail");
-static_assert(offsetof(RoomLightInfo, m_Type) == 0xA4, "RoomLightInfo+0xA4 type byte");
+static_assert(offsetof(RoomLightInfo, Direction) == 0x30, "RoomLightInfo+0x30 direction");
+static_assert(offsetof(RoomLightInfo, Mode) == 0x3C, "RoomLightInfo+0x3C mode");
+static_assert(offsetof(RoomLightInfo, Color) == 0x40, "RoomLightInfo+0x40 colour");
+static_assert(offsetof(RoomLightInfo, Opaque4C) == 0x4C, "RoomLightInfo+0x4C opaque tail");
+static_assert(offsetof(RoomLightInfo, Type) == 0xA4, "RoomLightInfo+0xA4 type byte");
 
 // RoomPropInfo — furniture/prop from Thorn type 1 (COMPOUND).
 // Retail size 0x54.
@@ -287,20 +287,20 @@ struct COMMON_API RoomPropInfo
     // Field meanings from the one producer, RoomData::read_set_script's COMPOUND branch
     // (FUN_062788b0 then .text:06274d4e..06274dcb), and the one consumer, freelancer.exe
     // FUN_0044a030, which copies each into a Gf::ObjectProp (0x0044a0b7..0x0044a27f).
-    char const* m_Template;       // +0x00 entity +0x3c (the archetype / PetalDB nickname)
-    char const* m_Name;           // +0x04 entity +0x38
-    int m_Category;               // +0x08 PetalInterfaceDatabase::get_category("category")
-    Csys m_Frame;                 // +0x0C entity +0x08 position, +0x14 orientation
-    bool m_Visible;              // +0x3C entity flags bit 1 -> RoomObject +0x10
-    bool m_Lit;                  // +0x3D entity flags bit 2 -> RoomObject +0x11
-    bool m_Fog;                  // +0x3E no "nofog" user property -> RoomObject +0x12
-    bool m_RoomMain;             // +0x3F "hardpoint" user property, or category 0 -> prop +0x49
-    unsigned char m_LightGroup;   // +0x40 entity +0x40 byte -> RoomObject +0x15
-    unsigned char m_Layer;        // +0x41 entity +0x41 byte -> RoomObject +0x16
-    unsigned m_RenderType;        // +0x44 ThornGetRenderType(entity, 0) -> RoomObject +0x18
-    char const* m_Loadout;        // +0x48 "loadout" user property, or ""
-    unsigned m_PriorityID;        // +0x4C CreateID("priority"), 0 without one; RtcSlider gate
-    bool m_RunningLights;        // +0x50 "running_lights" user property -> RoomObject +0x14
+    char const* TemplateName;       // +0x00 entity +0x3c (the archetype / PetalDB nickname)
+    char const* Name;           // +0x04 entity +0x38
+    int Category;               // +0x08 PetalInterfaceDatabase::get_category("category")
+    Csys Frame;                 // +0x0C entity +0x08 position, +0x14 orientation
+    bool Visible;              // +0x3C entity flags bit 1 -> RoomObject +0x10
+    bool Lit;                  // +0x3D entity flags bit 2 -> RoomObject +0x11
+    bool Fog;                  // +0x3E no "nofog" user property -> RoomObject +0x12
+    bool RoomMain;             // +0x3F "hardpoint" user property, or category 0 -> prop +0x49
+    unsigned char LightGroup;   // +0x40 entity +0x40 byte -> RoomObject +0x15
+    unsigned char Layer;        // +0x41 entity +0x41 byte -> RoomObject +0x16
+    unsigned RenderType;        // +0x44 ThornGetRenderType(entity, 0) -> RoomObject +0x18
+    char const* Loadout;        // +0x48 "loadout" user property, or ""
+    unsigned PriorityID;        // +0x4C CreateID("priority"), 0 without one; RtcSlider gate
+    bool RunningLights;        // +0x50 "running_lights" user property -> RoomObject +0x14
 };
 
 // operator= (0x062612b0) block-copies 0x15 dwords.
@@ -315,10 +315,10 @@ struct COMMON_API ExhaustNozzleInfo
     bool GetHardpointOffsetNS(Transform& out) const;  // retail: GetHardpointOffset_NS
 
     // Fields as CEEngine's ctor fills each appended element (.text:06295d73-06295dad).
-    unsigned short m_SubObjID;     // +0x00  SUBOBJ_ID_NONE (0, .rdata:063a4aa4) = no hardpoint bound
-    int m_Index;                   // +0x04  N of "HpEngine0<N>" (.text:06295d7a)
-    long m_ParentInstance;         // +0x08  FindHardpoint_OS out handle (.text:06295d81)
-    Transform m_Offset;            // +0x0C  hardpoint Orient then Position
+    unsigned short SubObjID;     // +0x00  SUBOBJ_ID_NONE (0, .rdata:063a4aa4) = no hardpoint bound
+    int Index;                   // +0x04  N of "HpEngine0<N>" (.text:06295d7a)
+    long ParentInstance;         // +0x08  FindHardpoint_OS out handle (.text:06295d81)
+    Transform Offset;            // +0x0C  hardpoint Orient then Position
 };
 
 class RoomData;

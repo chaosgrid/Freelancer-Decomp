@@ -27,8 +27,8 @@ namespace
     {
         for (const GunMessageName& entry : g_GunMessageNames)
         {
-            if (entry.type == type)
-                return entry.element;
+            if (entry.Type == type)
+                return entry.Element;
         }
         return "";
     }
@@ -76,8 +76,8 @@ namespace
     {
         for (const HostProperty& property : properties)
         {
-            if (NameEquals(property.name, name))
-                return &property.value;
+            if (NameEquals(property.Name, name))
+                return &property.Value;
         }
         return nullptr;
     }
@@ -87,9 +87,9 @@ namespace
     const std::string* FirstAttributeOfChild(const XMLMessage& document, int parent, const char* name)
     {
         const int child = FindChild(document, parent, name);
-        if (child < 0 || document.elements[child].attributes.empty())
+        if (child < 0 || document.Elements[child].Attributes.empty())
             return nullptr;
-        return &document.elements[child].attributes[0].value;
+        return &document.Elements[child].Attributes[0].Value;
     }
 } // namespace
 
@@ -100,77 +100,77 @@ ListServer::ListServer(const ServerSettings& settings, Transport* transport, con
 
 void ListServer::HandleEvent(const TransportEvent& event)
 {
-    if (event.kind == TRANSPORT_EVENT_CONNECTED)
+    if (event.Kind == TRANSPORT_EVENT_CONNECTED)
     {
         HandleConnected(event);
         return;
     }
-    if (event.kind == TRANSPORT_EVENT_GONE)
+    if (event.Kind == TRANSPORT_EVENT_GONE)
     {
         HandleGone(event);
         return;
     }
-    const auto found = m_Connections.find(event.player);
+    const auto found = m_Connections.find(event.Player);
     if (found == m_Connections.end())
         return;
     ClientConnection& connection = found->second;
-    if (event.kind == TRANSPORT_EVENT_RECEIVED)
-        HandleReceived(connection, event.data);
-    else if (event.kind == TRANSPORT_EVENT_OVERSIZED)
-        Close(connection, Format("limit max_message_bytes (a message of %lu bytes)", event.size).c_str());
-    else if (event.kind == TRANSPORT_EVENT_FLOODED)
+    if (event.Kind == TRANSPORT_EVENT_RECEIVED)
+        HandleReceived(connection, event.Data);
+    else if (event.Kind == TRANSPORT_EVENT_OVERSIZED)
+        Close(connection, Format("limit max_message_bytes (a message of %lu bytes)", event.Size).c_str());
+    else if (event.Kind == TRANSPORT_EVENT_FLOODED)
         Close(connection, "limit max_queued_bytes (the receive queue is full)");
 }
 
 void ListServer::HandleConnected(const TransportEvent& event)
 {
     ClientConnection connection = {};
-    connection.player = event.player;
-    connection.number = m_NextNumber++;
-    connection.address = event.address;
-    connection.state = CONNECTION_NEW;
-    connection.created = GetTickCount();
-    connection.lastActivity = connection.created;
-    connection.windowStart = connection.created;
-    m_Connections[event.player] = connection;
+    connection.Player = event.Player;
+    connection.Number = m_NextNumber++;
+    connection.Address = event.Address;
+    connection.State = CONNECTION_NEW;
+    connection.Created = GetTickCount();
+    connection.LastActivity = connection.Created;
+    connection.WindowStart = connection.Created;
+    m_Connections[event.Player] = connection;
     ++m_Accepted;
-    LogEvent("connection %lu from %s accepted", connection.number, connection.address.c_str());
+    LogEvent("connection %lu from %s accepted", connection.Number, connection.Address.c_str());
 }
 
 void ListServer::HandleGone(const TransportEvent& event)
 {
-    const auto found = m_Connections.find(event.player);
+    const auto found = m_Connections.find(event.Player);
     if (found == m_Connections.end())
         return;
     ClientConnection& connection = found->second;
-    const std::string reason = connection.closeReason.empty() ? DestroyReason(event.reason) : connection.closeReason;
-    if (connection.entry != 0)
-        RemoveEntry(connection, Format("connection %lu closed", connection.number).c_str());
+    const std::string reason = connection.CloseReason.empty() ? DestroyReason(event.Reason) : connection.CloseReason;
+    if (connection.Entry != 0)
+        RemoveEntry(connection, Format("connection %lu closed", connection.Number).c_str());
     std::string counts;
-    if (connection.unknownType != 0)
-        counts += Format(", %lu of unknown type", connection.unknownType);
-    if (connection.malformed != 0)
-        counts += Format(", %lu malformed", connection.malformed);
-    if (connection.outOfOrder != 0)
-        counts += Format(", %lu out of order", connection.outOfOrder);
-    LogEvent("connection %lu closed: %s (after %lu s%s)", connection.number, reason.c_str(),
-            (GetTickCount() - connection.created) / 1000, counts.empty() ? "" : (counts + " messages ignored").c_str());
+    if (connection.UnknownType != 0)
+        counts += Format(", %lu of unknown type", connection.UnknownType);
+    if (connection.Malformed != 0)
+        counts += Format(", %lu malformed", connection.Malformed);
+    if (connection.OutOfOrder != 0)
+        counts += Format(", %lu out of order", connection.OutOfOrder);
+    LogEvent("connection %lu closed: %s (after %lu s%s)", connection.Number, reason.c_str(),
+            (GetTickCount() - connection.Created) / 1000, counts.empty() ? "" : (counts + " messages ignored").c_str());
     m_Connections.erase(found);
 }
 
 void ListServer::HandleReceived(ClientConnection& connection, const std::string& data)
 {
-    if (connection.state == CONNECTION_CLOSING)
+    if (connection.State == CONNECTION_CLOSING)
         return;
     const DWORD now = GetTickCount();
-    if (now - connection.windowStart >= m_Settings.windowSeconds * 1000)
+    if (now - connection.WindowStart >= m_Settings.WindowSeconds * 1000)
     {
-        connection.windowStart = now;
-        connection.windowMessages = 0;
-        connection.windowPages = 0;
-        connection.noticeLogged = false;
+        connection.WindowStart = now;
+        connection.WindowMessages = 0;
+        connection.WindowPages = 0;
+        connection.NoticeLogged = false;
     }
-    if (++connection.windowMessages > m_Settings.maxMessagesPerWindow)
+    if (++connection.WindowMessages > m_Settings.MaxMessagesPerWindow)
     {
         Close(connection, "limit max_messages_per_window");
         return;
@@ -183,11 +183,11 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     if (size < 2 || data[size - 1] != 0 || memchr(data.data(), 0, size - 1) != nullptr || !IsUTF8(data.data(), size - 1) ||
         !ParseXML(data.data(), size - 1, &document, &error))
     {
-        ++connection.malformed;
+        ++connection.Malformed;
         ++m_Malformed;
         return;
     }
-    const std::string& name = document.elements[0].name;
+    const std::string& name = document.Elements[0].Name;
     void (ListServer::*handler)(ClientConnection&, const XMLMessage&) = nullptr;
     ConnectionState wanted = CONNECTION_READY;
     if (NameEquals(name, ELEMENT_CONNECT))
@@ -210,13 +210,13 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     }
     if (handler == nullptr)
     {
-        ++connection.unknownType;
+        ++connection.UnknownType;
         ++m_Unknown;
         return;
     }
-    if (connection.state != wanted)
+    if (connection.State != wanted)
     {
-        ++connection.outOfOrder;
+        ++connection.OutOfOrder;
         ++m_OutOfOrder;
         return;
     }
@@ -230,16 +230,16 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx))
     {
-        ++connection.malformed;
+        ++connection.Malformed;
         ++m_Malformed;
         return;
     }
     const std::string text = Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%ld\" ><%s %s=\"", ELEMENT_CONNECT_RES, g_GunAttr_Cx, cx,
                                     g_GunAttr_HR, g_GunAttr_Random, m_Keys->GetRandom(), g_GunAttr_RSAKey, g_GunAttr_Val) +
                              m_Keys->GetPublicKeyText() + "\"/></" + ELEMENT_CONNECT_RES + ">";
-    m_Transport->Send(connection.player, text);
-    connection.state = CONNECTION_KEY_EXCHANGE;
-    connection.lastActivity = GetTickCount();
+    m_Transport->Send(connection.Player, text);
+    connection.State = CONNECTION_KEY_EXCHANGE;
+    connection.LastActivity = GetTickCount();
 }
 
 // <ConInfo Cx Locale AppGuid><CdKey Val/><Random Val/></ConInfo>: the key exchange checked, then
@@ -255,21 +255,21 @@ void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& d
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || cdKeyText == nullptr || !Decode64(*cdKeyText, MAX_CD_KEY_BYTES, &cdKey) ||
         wrappedText == nullptr || !Decode64(*wrappedText, WRAPPED_KEY_BYTES, &wrappedKey))
     {
-        ++connection.malformed;
+        ++connection.Malformed;
         ++m_Malformed;
         return;
     }
     const char* why = nullptr;
     if (!m_Keys->CheckKeyName(wrappedKey, cdKey, &why))
     {
-        connection.state = CONNECTION_NOT_SERVED;
-        LogEvent("connection %lu: key exchange failed (%s); not served", connection.number, why);
+        connection.State = CONNECTION_NOT_SERVED;
+        LogEvent("connection %lu: key exchange failed (%s); not served", connection.Number, why);
         return;
     }
-    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"0\" />", ELEMENT_CON_INFO_RES, g_GunAttr_Cx, cx,
+    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"0\" />", ELEMENT_CON_INFO_RES, g_GunAttr_Cx, cx,
                                                 g_GunAttr_HR, g_GunAttr_Time));
-    connection.state = CONNECTION_READY;
-    connection.lastActivity = GetTickCount();
+    connection.State = CONNECTION_READY;
+    connection.LastActivity = GetTickCount();
 }
 
 // Item 0 of a New or Mod list: its properties, every attribute but itemID. Items with other ids
@@ -281,10 +281,10 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
     properties->clear();
     if (list < 0)
         return true;
-    for (size_t index = 0; index < document.elements.size(); ++index)
+    for (size_t index = 0; index < document.Elements.size(); ++index)
     {
-        const XMLElement& item = document.elements[index];
-        if (item.parent != list || !NameEquals(item.name, g_GunAttr_Item))
+        const XMLElement& item = document.Elements[index];
+        if (item.Parent != list || !NameEquals(item.Name, g_GunAttr_Item))
             continue;
         const std::string* const idText = FindAttribute(document, (int)index, g_GunAttr_ItemID);
         long id = 0;
@@ -301,21 +301,21 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
             return false;
         }
         *found = true;
-        for (const XMLAttribute& attribute : item.attributes)
+        for (const XMLAttribute& attribute : item.Attributes)
         {
-            if (NameEquals(attribute.name, g_GunAttr_ItemID))
+            if (NameEquals(attribute.Name, g_GunAttr_ItemID))
                 continue;
-            if (FindProperty(*properties, attribute.name.c_str()) != nullptr)
+            if (FindProperty(*properties, attribute.Name.c_str()) != nullptr)
             {
                 *why = "a property twice in one item";
                 return false;
             }
-            if (UTF16Length(attribute.value) > m_Settings.maxPropertyChars)
+            if (UTF16Length(attribute.Value) > m_Settings.MaxPropertyChars)
             {
                 *why = "a value longer than max_property_chars";
                 return false;
             }
-            properties->push_back({attribute.name, CleanText(attribute.value)});
+            properties->push_back({attribute.Name, CleanText(attribute.Value)});
         }
     }
     return true;
@@ -331,11 +331,11 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || data < 0)
     {
-        ++connection.malformed;
+        ++connection.Malformed;
         ++m_Malformed;
         return;
     }
-    connection.lastActivity = GetTickCount();
+    connection.LastActivity = GetTickCount();
 
     const char* why = nullptr;
     HRESULT hr = HOSTDATA_INVALID;
@@ -348,10 +348,10 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         ReadSessionItem(document, FindChild(document, data, g_GunAttr_Mod), &modFound, &modProperties, &why))
     {
         const int del = FindChild(document, data, g_GunAttr_Del);
-        for (size_t index = 0; del >= 0 && index < document.elements.size() && why == nullptr; ++index)
+        for (size_t index = 0; del >= 0 && index < document.Elements.size() && why == nullptr; ++index)
         {
-            const XMLElement& item = document.elements[index];
-            if (item.parent != del || !NameEquals(item.name, g_GunAttr_Item))
+            const XMLElement& item = document.Elements[index];
+            if (item.Parent != del || !NameEquals(item.Name, g_GunAttr_Item))
                 continue;
             const std::string* const numText = FindAttribute(document, (int)index, g_GunAttr_Num);
             long id = 0;
@@ -364,9 +364,9 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
 
     // The entry as this message leaves it: New replaces item 0, Mod changes it (an empty value
     // removes a property), Del of item 0 removes it.
-    const auto current = connection.entry != 0 ? m_Entries.find(connection.entry) : m_Entries.end();
+    const auto current = connection.Entry != 0 ? m_Entries.find(connection.Entry) : m_Entries.end();
     bool exists = current != m_Entries.end();
-    std::vector<HostProperty> result = exists ? current->second.properties : std::vector<HostProperty>();
+    std::vector<HostProperty> result = exists ? current->second.Properties : std::vector<HostProperty>();
     if (why == nullptr)
     {
         if (newFound)
@@ -379,20 +379,20 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
             for (const HostProperty& property : modProperties)
             {
                 auto at = result.begin();
-                while (at != result.end() && !NameEquals(at->name, property.name.c_str()))
+                while (at != result.end() && !NameEquals(at->Name, property.Name.c_str()))
                     ++at;
-                if (property.value.empty() && at != result.end())
+                if (property.Value.empty() && at != result.end())
                     result.erase(at);
-                else if (!property.value.empty() && at != result.end())
-                    at->value = property.value;
-                else if (!property.value.empty())
+                else if (!property.Value.empty() && at != result.end())
+                    at->Value = property.Value;
+                else if (!property.Value.empty())
                     result.push_back(property);
             }
         }
         if (deleted)
             exists = false;
         const std::string* const gameOpts = FindProperty(result, "GameOpts");
-        if (exists && result.size() > m_Settings.maxProperties)
+        if (exists && result.size() > m_Settings.MaxProperties)
             why = "more properties than max_properties";
         else if (exists && gameOpts != nullptr && !IsPrintableASCII(*gameOpts))
             why = "GameOpts is not printable ASCII";
@@ -401,7 +401,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     if (why != nullptr)
     {
         ++m_HostDataRefused;
-        Notice(connection, "connection %lu: HostData refused: %s", connection.number, why);
+        Notice(connection, "connection %lu: HostData refused: %s", connection.Number, why);
     }
     else if (!exists && current != m_Entries.end())
     {
@@ -412,46 +412,46 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     {
         // The number of properties that changed, for the log.
         unsigned long changed = 0;
-        const std::vector<HostProperty>& before = current->second.properties;
+        const std::vector<HostProperty>& before = current->second.Properties;
         for (const HostProperty& property : result)
         {
-            const std::string* const old = FindProperty(before, property.name.c_str());
-            changed += old == nullptr || *old != property.value;
+            const std::string* const old = FindProperty(before, property.Name.c_str());
+            changed += old == nullptr || *old != property.Value;
         }
         for (const HostProperty& property : before)
-            changed += FindProperty(result, property.name.c_str()) == nullptr;
+            changed += FindProperty(result, property.Name.c_str()) == nullptr;
         HostEntry& entry = current->second;
-        entry.properties = result;
+        entry.Properties = result;
         if (changed != 0)
-            LogEvent("entry %llu changed by connection %lu (%lu properties)", connection.entry, connection.number, changed);
+            LogEvent("entry %llu changed by connection %lu (%lu properties)", connection.Entry, connection.Number, changed);
         // A changed identity is given up and taken up again, as by a new registration.
         const std::string* const gameOpts = FindProperty(result, "GameOpts");
         ServerIdentity identity;
         const bool hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &identity);
-        if (hasIdentity != entry.hasIdentity || (hasIdentity && !(identity == entry.identity)))
+        if (hasIdentity != entry.HasIdentity || (hasIdentity && !(identity == entry.Identity)))
         {
             m_Identities.Detach(entry);
-            entry.hasIdentity = hasIdentity;
-            entry.identity = identity;
-            m_Identities.Attach(entry, connection.number);
+            entry.HasIdentity = hasIdentity;
+            entry.Identity = identity;
+            m_Identities.Attach(entry, connection.Number);
         }
         hr = S_OK;
     }
     else if (exists)
     {
-        unsigned long& addressEntries = m_AddressEntries[connection.address];
-        if (!IsIPv4(connection.address.c_str()))
+        unsigned long& addressEntries = m_AddressEntries[connection.Address];
+        if (!IsIPv4(connection.Address.c_str()))
         {
-            Notice(connection, "connection %lu: HostData refused: the address %s is not IPv4", connection.number, connection.address.c_str());
+            Notice(connection, "connection %lu: HostData refused: the address %s is not IPv4", connection.Number, connection.Address.c_str());
         }
-        else if (addressEntries >= m_Settings.maxEntriesPerAddress)
+        else if (addressEntries >= m_Settings.MaxEntriesPerAddress)
         {
-            Notice(connection, "connection %lu: HostData refused: limit max_entries_per_address", connection.number);
+            Notice(connection, "connection %lu: HostData refused: limit max_entries_per_address", connection.Number);
             hr = HOSTDATA_LIMIT;
         }
-        else if (m_Entries.size() >= m_Settings.maxEntries)
+        else if (m_Entries.size() >= m_Settings.MaxEntries)
         {
-            Notice(connection, "connection %lu: HostData refused: limit max_entries", connection.number);
+            Notice(connection, "connection %lu: HostData refused: limit max_entries", connection.Number);
             hr = HOSTDATA_LIMIT;
         }
         else
@@ -459,21 +459,21 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
             const std::string* const name = FindProperty(result, g_GunProp_GName);
             const std::string* const gameOpts = FindProperty(result, "GameOpts");
             HostEntry& entry = m_Entries[m_NextSerial];
-            entry.serial = m_NextSerial++;
-            entry.address = connection.address;
-            entry.properties = result;
-            entry.hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.identity);
-            connection.entry = entry.serial;
+            entry.Serial = m_NextSerial++;
+            entry.Address = connection.Address;
+            entry.Properties = result;
+            entry.HasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.Identity);
+            connection.Entry = entry.Serial;
             ++addressEntries;
             ++m_Registered;
-            LogEvent("entry %llu registered by connection %lu (%s): name %s, GameOpts %s", entry.serial, connection.number,
-                     connection.address.c_str(), QuoteForLog(name != nullptr ? *name : std::string()).c_str(),
+            LogEvent("entry %llu registered by connection %lu (%s): name %s, GameOpts %s", entry.Serial, connection.Number,
+                     connection.Address.c_str(), QuoteForLog(name != nullptr ? *name : std::string()).c_str(),
                      QuoteForLog(gameOpts != nullptr ? *gameOpts : std::string()).c_str());
-            m_Identities.Attach(entry, connection.number);
+            m_Identities.Attach(entry, connection.Number);
             hr = S_OK;
         }
         if (addressEntries == 0)
-            m_AddressEntries.erase(connection.address);
+            m_AddressEntries.erase(connection.Address);
         if (hr != S_OK)
             ++m_HostDataRefused;
     }
@@ -481,7 +481,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     {
         hr = S_OK;
     }
-    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, g_GunAttr_Cx, cx,
+    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, g_GunAttr_Cx, cx,
                                                 g_GunAttr_HR, (unsigned long)hr));
 }
 
@@ -490,10 +490,10 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
 void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 {
     static const char* const COLUMNS[] = {g_GunProp_GName, "GameDesc", g_GunProp_GameV, "GameOpts"};
-    *out += Format("<%s %s=\"%llu\" ", g_GunAttr_Row, g_GunAttr_RowColumn, entry.serial);
+    *out += Format("<%s %s=\"%llu\" ", g_GunAttr_Row, g_GunAttr_RowColumn, entry.Serial);
     for (const char* column : COLUMNS)
     {
-        const std::string* const value = FindProperty(entry.properties, column);
+        const std::string* const value = FindProperty(entry.Properties, column);
         *out += g_GunAttr_RowColumn;
         *out += "=\"";
         if (value != nullptr)
@@ -501,7 +501,7 @@ void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
         *out += "\" ";
     }
     *out += g_GunAttr_RowColumn;
-    *out += "=\"" + entry.address + "\" />";
+    *out += "=\"" + entry.Address + "\" />";
 }
 
 // <Page Cx Vid PageNo Num Str/>: page 0 starts a pass over the listed entries in registration
@@ -519,62 +519,62 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || (pageText != nullptr && !ParseInt(*pageText, &pageNo)) ||
         (vidText != nullptr && !ParseInt(*vidText, &vid)))
     {
-        ++connection.malformed;
+        ++connection.Malformed;
         ++m_Malformed;
         return;
     }
-    connection.lastActivity = GetTickCount();
+    connection.LastActivity = GetTickCount();
     ++m_Pages;
-    const bool limited = ++connection.windowPages > m_Settings.maxPagesPerWindow;
+    const bool limited = ++connection.WindowPages > m_Settings.MaxPagesPerWindow;
     if (limited)
     {
-        Notice(connection, "connection %lu: limit max_pages_per_window; empty pages until the window ends", connection.number);
-        connection.inPass = false;
+        Notice(connection, "connection %lu: limit max_pages_per_window; empty pages until the window ends", connection.Number);
+        connection.InPass = false;
     }
     else if (pageNo == 0)
     {
-        connection.inPass = true;
-        connection.nextPage = 1;
-        connection.cursor = 0;
-        connection.rowsSent = 0;
+        connection.InPass = true;
+        connection.NextPage = 1;
+        connection.Cursor = 0;
+        connection.RowsSent = 0;
     }
-    else if (connection.inPass && pageNo == connection.nextPage)
+    else if (connection.InPass && pageNo == connection.NextPage)
     {
-        ++connection.nextPage;
+        ++connection.NextPage;
     }
     else
     {
-        connection.inPass = false;
+        connection.InPass = false;
     }
 
     std::string rows;
     unsigned long count = 0;
-    const unsigned long index = connection.inPass ? connection.rowsSent : 0;
-    if (connection.inPass)
+    const unsigned long index = connection.InPass ? connection.RowsSent : 0;
+    if (connection.InPass)
     {
         std::string row;
-        for (auto at = m_Entries.upper_bound(connection.cursor); at != m_Entries.end() && count < m_Settings.maxRowsPerPage; ++at)
+        for (auto at = m_Entries.upper_bound(connection.Cursor); at != m_Entries.end() && count < m_Settings.MaxRowsPerPage; ++at)
         {
-            if (!at->second.listed)
+            if (!at->second.Listed)
                 continue;
             row.clear();
             AppendRow(&row, at->second);
-            if (count != 0 && rows.size() + row.size() + PAGE_HEAD_RESERVE > m_Settings.maxPageBytes)
+            if (count != 0 && rows.size() + row.size() + PAGE_HEAD_RESERVE > m_Settings.MaxPageBytes)
                 break;
             rows += row;
             ++count;
-            connection.cursor = at->first;
+            connection.Cursor = at->first;
         }
-        connection.rowsSent += count;
+        connection.RowsSent += count;
         if (count == 0)
-            connection.inPass = false;
+            connection.InPass = false;
     }
-    if (m_Transport->GetSendQueueBytes(connection.player) > m_Settings.maxSendQueueBytes)
+    if (m_Transport->GetSendQueueBytes(connection.Player) > m_Settings.MaxSendQueueBytes)
     {
         Close(connection, "limit max_send_queue_bytes");
         return;
     }
-    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%lu\" %s=\"%ld\" %s=\"%lu\" %s=\"%lu\" >",
+    m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%lu\" %s=\"%ld\" %s=\"%lu\" %s=\"%lu\" >",
                                                 ELEMENT_PAGE_RES, g_GunAttr_Cx, cx, g_GunAttr_HR, g_GunAttr_Cnt, count,
                                                 g_GunAttr_Vid, vid, g_GunAttr_VIdx, index, g_GunAttr_VTotal,
                                                 (unsigned long)(m_Entries.size() - m_Identities.GetWithheldCount())) +
@@ -584,9 +584,9 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
 // A refusal or limit in the log, at most once per connection and rate window.
 void ListServer::Notice(ClientConnection& connection, const char* format, ...)
 {
-    if (connection.noticeLogged)
+    if (connection.NoticeLogged)
         return;
-    connection.noticeLogged = true;
+    connection.NoticeLogged = true;
     char text[512];
     va_list arguments;
     va_start(arguments, format);
@@ -597,28 +597,28 @@ void ListServer::Notice(ClientConnection& connection, const char* format, ...)
 
 void ListServer::Close(ClientConnection& connection, const char* reason)
 {
-    if (connection.state == CONNECTION_CLOSING)
+    if (connection.State == CONNECTION_CLOSING)
         return;
-    if (connection.entry != 0)
-        RemoveEntry(connection, Format("connection %lu is closed", connection.number).c_str());
-    connection.state = CONNECTION_CLOSING;
-    connection.closeReason = reason;
-    m_Transport->RemoveClient(connection.player);
+    if (connection.Entry != 0)
+        RemoveEntry(connection, Format("connection %lu is closed", connection.Number).c_str());
+    connection.State = CONNECTION_CLOSING;
+    connection.CloseReason = reason;
+    m_Transport->RemoveClient(connection.Player);
 }
 
 void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
 {
-    const auto found = m_Entries.find(connection.entry);
+    const auto found = m_Entries.find(connection.Entry);
     if (found != m_Entries.end())
     {
-        const auto count = m_AddressEntries.find(found->second.address);
+        const auto count = m_AddressEntries.find(found->second.Address);
         if (count != m_AddressEntries.end() && --count->second == 0)
             m_AddressEntries.erase(count);
         m_Identities.Detach(found->second);
         m_Entries.erase(found);
-        LogEvent("entry %llu removed: %s", connection.entry, why);
+        LogEvent("entry %llu removed: %s", connection.Entry, why);
     }
-    connection.entry = 0;
+    connection.Entry = 0;
 }
 
 void ListServer::Tick()
@@ -628,11 +628,11 @@ void ListServer::Tick()
     for (auto& pair : m_Connections)
     {
         ClientConnection& connection = pair.second;
-        if (connection.state == CONNECTION_CLOSING)
+        if (connection.State == CONNECTION_CLOSING)
             continue;
-        if (connection.state != CONNECTION_READY && now - connection.created >= m_Settings.handshakeSeconds * 1000)
-            Close(connection, connection.state == CONNECTION_NOT_SERVED ? "not served (key exchange failed)" : "handshake deadline");
-        else if (connection.state == CONNECTION_READY && connection.entry == 0 && now - connection.lastActivity >= m_Settings.idleSeconds * 1000)
+        if (connection.State != CONNECTION_READY && now - connection.Created >= m_Settings.HandshakeSeconds * 1000)
+            Close(connection, connection.State == CONNECTION_NOT_SERVED ? "not served (key exchange failed)" : "handshake deadline");
+        else if (connection.State == CONNECTION_READY && connection.Entry == 0 && now - connection.LastActivity >= m_Settings.IdleSeconds * 1000)
             Close(connection, "idle deadline");
     }
 }

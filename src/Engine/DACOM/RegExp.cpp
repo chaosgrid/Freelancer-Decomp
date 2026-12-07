@@ -61,13 +61,13 @@ namespace
     // regstart +0x50, reganch +0x51, regmust +0x54, regmlen +0x58, program +0x5c.
     struct RegexpProgram
     {
-        const char* startP[REG_SUB_EXPRESSIONS];
-        const char* endP[REG_SUB_EXPRESSIONS];
-        char regStart;
-        char regAnch;
-        char* regMust;
-        int regMLen;
-        char program[1];
+        const char* StartP[REG_SUB_EXPRESSIONS];
+        const char* EndP[REG_SUB_EXPRESSIONS];
+        char RegStart;
+        char RegAnch;
+        char* RegMust;
+        int RegMLen;
+        char Program[1];
     };
 
     // Compiler / matcher globals (not reentrant, as retail).
@@ -522,24 +522,24 @@ namespace
 
         g_RegParse = expression;
         g_RegNpar = 1;
-        g_RegCode = program->program;
+        g_RegCode = program->Program;
         RegC((char)REG_MAGIC);
         if (Reg(0, &flags) == nullptr)
             return nullptr;
 
-        program->regStart = '\0';
-        program->regAnch = 0;
-        program->regMust = nullptr;
-        program->regMLen = 0;
-        char* scan = program->program + 1;
+        program->RegStart = '\0';
+        program->RegAnch = 0;
+        program->RegMust = nullptr;
+        program->RegMLen = 0;
+        char* scan = program->Program + 1;
         if (RegNext(scan)[0] != REG_OP_END)
             return program;
 
         scan = RegOperand(scan);
         if (scan[0] == REG_OP_EXACTLY)
-            program->regStart = *RegOperand(scan);
+            program->RegStart = *RegOperand(scan);
         else if (scan[0] == REG_OP_BOL)
-            ++program->regAnch;
+            ++program->RegAnch;
 
         if ((flags & REG_SP_START) == 0)
             return program;
@@ -554,8 +554,8 @@ namespace
                 length = (int)(std::strlen(RegOperand(scan)));
             }
         }
-        program->regMust = longest;
-        program->regMLen = length;
+        program->RegMust = longest;
+        program->RegMLen = length;
         return program;
     }
 
@@ -744,17 +744,17 @@ namespace
     int RegTry(RegexpProgram* program, const char* start)
     {
         g_RegInput = start;
-        g_RegStartP = program->startP;
-        g_RegEndP = program->endP;
+        g_RegStartP = program->StartP;
+        g_RegEndP = program->EndP;
         for (int index = 0; index < REG_SUB_EXPRESSIONS; ++index)
         {
-            program->startP[index] = nullptr;
-            program->endP[index] = nullptr;
+            program->StartP[index] = nullptr;
+            program->EndP[index] = nullptr;
         }
-        if (RegMatch(program->program + 1) != 0)
+        if (RegMatch(program->Program + 1) != 0)
         {
-            program->startP[0] = start;
-            program->endP[0] = g_RegInput;
+            program->StartP[0] = start;
+            program->EndP[0] = g_RegInput;
             return 1;
         }
         return 0;
@@ -765,37 +765,37 @@ namespace
     {
         if (program == nullptr || string == nullptr)
             return 0;
-        if ((unsigned char)(program->program[0]) != REG_MAGIC)
+        if ((unsigned char)(program->Program[0]) != REG_MAGIC)
             return 0;
 
-        if (program->regMust != nullptr)
+        if (program->RegMust != nullptr)
         {
-            const char* scan = std::strchr(string, program->regMust[0]);
+            const char* scan = std::strchr(string, program->RegMust[0]);
             while (scan != nullptr)
             {
-                if (std::strncmp(scan, program->regMust, program->regMLen) == 0)
+                if (std::strncmp(scan, program->RegMust, program->RegMLen) == 0)
                     break;
                 ++scan;
-                scan = std::strchr(scan, program->regMust[0]);
+                scan = std::strchr(scan, program->RegMust[0]);
             }
             if (scan == nullptr)
                 return 0;
         }
 
         g_RegBol = string;
-        if (program->regAnch != 0)
+        if (program->RegAnch != 0)
             return RegTry(program, string);
 
         const char* scan = string;
-        if (program->regStart != '\0')
+        if (program->RegStart != '\0')
         {
-            scan = std::strchr(scan, program->regStart);
+            scan = std::strchr(scan, program->RegStart);
             while (scan != nullptr)
             {
                 if (RegTry(program, scan) != 0)
                     return 1;
                 ++scan;
-                scan = std::strchr(scan, program->regStart);
+                scan = std::strchr(scan, program->RegStart);
             }
             return 0;
         }
@@ -882,10 +882,10 @@ namespace
         // Retail LAB_065b5b30.
         char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) override
         {
-            if (m_Program != nullptr && m_MatchResult != 0 && m_Program->startP[index] != nullptr &&
-                m_Program->endP[index] != nullptr)
+            if (m_Program != nullptr && m_MatchResult != 0 && m_Program->StartP[index] != nullptr &&
+                m_Program->EndP[index] != nullptr)
             {
-                int length = (int)(m_Program->endP[index] - m_Program->startP[index]) - skip;
+                int length = (int)(m_Program->EndP[index] - m_Program->StartP[index]) - skip;
                 char* destination = buffer;
                 if (destination != nullptr)
                 {
@@ -897,7 +897,7 @@ namespace
                     AllocateBuffer((unsigned int)(length + 1));
                     destination = m_CaptureBuffer;
                 }
-                std::memcpy(destination, m_Program->startP[index] + skip, (size_t)length);
+                std::memcpy(destination, m_Program->StartP[index] + skip, (size_t)length);
                 destination[length] = '\0';
                 return destination;
             }
@@ -915,17 +915,17 @@ namespace
         // Retail LAB_065b5be0.
         int DACOM_API GetCaptureOffsetFromMatch(int index) override
         {
-            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->startP[index] == nullptr)
+            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
                 return -1;
-            return (int)(m_Program->startP[index] - m_Program->startP[0]);
+            return (int)(m_Program->StartP[index] - m_Program->StartP[0]);
         }
 
         // Retail LAB_065b5c10.
         int DACOM_API GetCaptureOffsetFromSubject(int index) override
         {
-            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->startP[index] == nullptr)
+            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
                 return -1;
-            return (int)(m_Program->startP[index] - m_Subject);
+            return (int)(m_Program->StartP[index] - m_Subject);
         }
 
     private:
@@ -986,7 +986,7 @@ namespace
         // Retail LAB_065b5cc0: plain 8-byte AGGDESC whose name matches (strcmp).
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (desc->size != sizeof(Aggdesc) || std::strcmp(desc->interfaceName, m_Name) != 0)
+            if (desc->Size != sizeof(Aggdesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;

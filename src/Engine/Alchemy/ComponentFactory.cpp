@@ -36,7 +36,7 @@ namespace AlchemyImpl
 
     IDAComponent* CreateComponent(const ComponentSpec& spec)
     {
-        switch (spec.kind)
+        switch (spec.Kind)
         {
         case KIND_ALCHEMY:
             return new (std::nothrow) CAlchemy();
@@ -76,7 +76,7 @@ namespace AlchemyImpl
             // vtable 0x0624f9e0, outer 0x0624f980, count 1.
             return static_cast<IFxNodePropertySet*>(new (std::nothrow) CFXNodeOwnPropertySet());
         case KIND_GENERIC:
-            return CreateGenericFXLeaf(spec.primaryIID, spec.name);
+            return CreateGenericFXLeaf(spec.PrimaryIID, spec.Name);
         default:
             return nullptr;
         }
@@ -160,14 +160,14 @@ namespace AlchemyImpl
     // leaves *Instance = 0.
     Genresult DACOM_API CComponentFactory::CreateInstance(Aggdesc* desc, void** instance)
     {
-        const bool aggregation = m_Spec.kind == KIND_ALCHEMY || m_Spec.kind == KIND_FX_RUNTIME;
-        if (!aggregation && m_Spec.kind != KIND_FX_NODE_LIBRARY)
+        const bool aggregation = m_Spec.Kind == KIND_ALCHEMY || m_Spec.Kind == KIND_FX_RUNTIME;
+        if (!aggregation && m_Spec.Kind != KIND_FX_NODE_LIBRARY)
             *instance = nullptr;
 
         const char* requestedName = nullptr;
-        if (desc->size == m_Spec.requiredSize)
+        if (desc->Size == m_Spec.RequiredSize)
         {
-            requestedName = reinterpret_cast<Aggdesc*>(desc)->interfaceName;
+            requestedName = reinterpret_cast<Aggdesc*>(desc)->InterfaceName;
         }
         else
         {
@@ -175,7 +175,7 @@ namespace AlchemyImpl
             return GR_INTERFACE_UNSUPPORTED;
         }
 
-        if (!NameEqual(requestedName, m_Spec.name))
+        if (!NameEqual(requestedName, m_Spec.Name))
         {
             *instance = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
@@ -188,45 +188,45 @@ namespace AlchemyImpl
             return GR_OUT_OF_MEMORY;
         }
 
-        if (m_Spec.kind == KIND_ALCHEMY)
+        if (m_Spec.Kind == KIND_ALCHEMY)
         {
             CAlchemy* alchemy = static_cast<CAlchemy*>(object);
             AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
-            alchemy->SetController(aggregate->outer);
-            if (aggregate->outer != nullptr)
-                *aggregate->innerOut = alchemy->InnerUnknown();
+            alchemy->SetController(aggregate->Outer);
+            if (aggregate->Outer != nullptr)
+                *aggregate->InnerOut = alchemy->InnerUnknown();
             const Genresult initResult = alchemy->Initialize(desc);
             if (initResult != GR_OK)
             {
-                if (aggregate->innerOut != nullptr)
-                    *aggregate->innerOut = nullptr;
+                if (aggregate->InnerOut != nullptr)
+                    *aggregate->InnerOut = nullptr;
                 delete alchemy;
                 *instance = nullptr;
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_RUNTIME)
+        else if (m_Spec.Kind == KIND_FX_RUNTIME)
         {
             CFXRuntime* runtime = static_cast<CFXRuntime*>(object);
             AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
-            runtime->SetController(aggregate->outer);
-            if (aggregate->outer != nullptr)
-                *aggregate->innerOut = runtime->InnerUnknown();
+            runtime->SetController(aggregate->Outer);
+            if (aggregate->Outer != nullptr)
+                *aggregate->InnerOut = runtime->InnerUnknown();
             const Genresult initResult = runtime->InitializeFromFactory(desc);
             if (initResult != GR_OK)
             {
-                if (aggregate->innerOut != nullptr)
-                    *aggregate->innerOut = nullptr;
+                if (aggregate->InnerOut != nullptr)
+                    *aggregate->InnerOut = nullptr;
                 delete runtime;
                 *instance = nullptr;
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_EFFECT_ARCHETYPE || m_Spec.kind == KIND_FX_EFFECT_LIBRARY)
+        else if (m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE || m_Spec.Kind == KIND_FX_EFFECT_LIBRARY)
         {
             // 06222180 / 062224e0: the new archetype's +0x50 or library's +0x38 Initialize
             // with the descriptor; a non-zero result destroys the object.
-            const Genresult initResult = m_Spec.kind == KIND_FX_EFFECT_ARCHETYPE
+            const Genresult initResult = m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE
                 ? static_cast<IFxEffectArchetype*>(object)->Initialize(desc)
                 : static_cast<IFxEffectLibrary*>(object)->Initialize(desc);
             if (initResult != GR_OK)
@@ -235,7 +235,7 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_EFFECT)
+        else if (m_Spec.Kind == KIND_FX_EFFECT)
         {
             CFXEffectObject* effect = static_cast<CFXEffectObject*>(object);
             const Genresult initResult = effect->Initialize(desc);
@@ -245,20 +245,20 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_RAMP_SINGLE || m_Spec.kind == KIND_FX_RAMP_COLOR ||
-                 m_Spec.kind == KIND_FX_RAMP_SINGLE_RAMP || m_Spec.kind == KIND_FX_RAMP_COLOR_RAMP ||
-                 m_Spec.kind == KIND_FX_ANIMATED_SINGLE_RAMP)
+        else if (m_Spec.Kind == KIND_FX_RAMP_SINGLE || m_Spec.Kind == KIND_FX_RAMP_COLOR ||
+                 m_Spec.Kind == KIND_FX_RAMP_SINGLE_RAMP || m_Spec.Kind == KIND_FX_RAMP_COLOR_RAMP ||
+                 m_Spec.Kind == KIND_FX_ANIMATED_SINGLE_RAMP)
         {
             // The ramp factories (06242c90, 06242630, 062414e0, 062416f0, 06241900) call
             // the new object's Initialize slot (+0x40 / +0x50 / +0x40 / +0x44 / +0x40)
             // with the descriptor; a failure destroys the object, *Instance = 0 and the
             // code is returned (06242d6e -> 06242dfb).
             Genresult initResult = GR_OK;
-            if (m_Spec.kind == KIND_FX_RAMP_SINGLE)
+            if (m_Spec.Kind == KIND_FX_RAMP_SINGLE)
                 initResult = static_cast<IRampSingle*>(object)->Initialize(desc);
-            else if (m_Spec.kind == KIND_FX_RAMP_COLOR)
+            else if (m_Spec.Kind == KIND_FX_RAMP_COLOR)
                 initResult = static_cast<IRampColor*>(object)->Initialize(desc);
-            else if (m_Spec.kind == KIND_FX_RAMP_COLOR_RAMP)
+            else if (m_Spec.Kind == KIND_FX_RAMP_COLOR_RAMP)
                 initResult = static_cast<IRampColorRamp*>(object)->Initialize(desc);
             else
                 initResult = static_cast<INestedSingleRamp*>(object)->Initialize(desc);
@@ -268,7 +268,7 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_GENERIC)
+        else if (m_Spec.Kind == KIND_GENERIC)
         {
             // Every node factory (e.g. the sphere emitter's 0x0623cb8d) calls the new node's
             // slot 1, FUN_0623fde0, with the creation descriptor: the class's property set
@@ -283,7 +283,7 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_NODE_PROPERTY_SET)
+        else if (m_Spec.Kind == KIND_FX_NODE_PROPERTY_SET)
         {
             // FUN_06240ad0 0x06240b93..0x06240c37: the set's Initialize (inner +0x00,
             // FUN_0623f8d0) with the descriptor; a non-zero result destroys the set (the
@@ -298,7 +298,7 @@ namespace AlchemyImpl
                 return initResult;
             }
         }
-        else if (m_Spec.kind == KIND_FX_ANIMATED_SINGLE)
+        else if (m_Spec.Kind == KIND_FX_ANIMATED_SINGLE)
         {
             // 06243390 (0x0624341f): the new
             // FxAnimatedSingle's Initialize (+0x4C, 06242f20 -> Reset); a non-zero result
@@ -312,14 +312,14 @@ namespace AlchemyImpl
             }
         }
 
-        if (desc->size == 0x14 && !aggregation)
+        if (desc->Size == 0x14 && !aggregation)
         {
             // Non-aggregation private descriptors retain their separate
             // initialization contract; Alchemy/Runtime inner outputs are
             // handled before Initialize above.
             AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
-            if (extended->innerOut != nullptr)
-                *extended->innerOut = object;
+            if (extended->InnerOut != nullptr)
+                *extended->InnerOut = object;
         }
 
         *instance = object;

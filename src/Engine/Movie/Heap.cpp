@@ -200,9 +200,9 @@ void MovieHeapShutdown()
             while (index < g_MovieSbhCount)
             {
                 MovieSbhGroup* group = g_MovieSbhGroups + index;
-                VirtualFree(group->region, 0x100000, 0x4000);
-                VirtualFree(group->region, 0, 0x8000);
-                HeapFree(g_MovieCrtHeap, 0, group->header);
+                VirtualFree(group->Region, 0x100000, 0x4000);
+                VirtualFree(group->Region, 0, 0x8000);
+                HeapFree(g_MovieCrtHeap, 0, group->Header);
                 index = index + 1;
             }
         }
@@ -215,11 +215,11 @@ void MovieHeapShutdown()
         MovieOldSbhDesc* cursor = head;
         do
         {
-            if (cursor->region != nullptr)
+            if (cursor->Region != nullptr)
             {
-                VirtualFree(cursor->region, 0, 0x8000);
+                VirtualFree(cursor->Region, 0, 0x8000);
             }
-            cursor = cursor->next;
+            cursor = cursor->Next;
         }
         while (cursor != head);
     }

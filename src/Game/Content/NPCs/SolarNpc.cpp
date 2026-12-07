@@ -22,21 +22,21 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     bool result = true;
     if (reader->IsValue("nickname"))
     {
-        desc->m_Nickname = reader->GetValueString();
+        desc->Nickname = reader->GetValueString();
         return result;
     }
     if (reader->IsValue("base"))
     {
-        if (desc->m_Base != nullptr)
+        if (desc->Base != nullptr)
             return result;
         unsigned int baseID;
         pub::GetBaseID(baseID, reader->GetValueString());
-        desc->m_Base = FindContentBaseInfo(&baseID);
+        desc->Base = FindContentBaseInfo(&baseID);
         return result;
     }
     if (reader->IsValue("reputation"))
     {
-        pub::Reputation::GetReputationGroup(desc->m_ReputationGroup, reader->GetValueString());
+        pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString());
         return result;
     }
     if (desc->ReadCommINIData(*reader))
@@ -44,13 +44,13 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     if (reader->IsValue("pilot"))
     {
         unsigned int pilotID = CreateID(reader->GetValueString());
-        if (GetPilotPersonality(&pilotID, &desc->m_Personality))
-            desc->m_HasPersonality = true;
+        if (GetPilotPersonality(&pilotID, &desc->PilotPersonality))
+            desc->HasPersonality = true;
         return result;
     }
     if (reader->IsValue("behavior"))
     {
-        desc->m_StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(),
+        desc->StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(),
                                                             pub::StateGraph::LEADER);
         return result;
     }
@@ -69,19 +69,19 @@ CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int cons
 // without a reputation group it is cleared even when the parameters carried one.
 CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     : CContentSpaceObj(desc)
-    , m_StateGraph(desc->m_StateGraph)
-    , m_HasPersonality(desc->m_HasPersonality)
+    , m_StateGraph(desc->StateGraph)
+    , m_HasPersonality(desc->HasPersonality)
 {
     if (m_HasPersonality)
-        m_Personality = desc->m_Personality;
+        m_Personality = desc->PilotPersonality;
 
-    m_SpaceObjID = pub::GetNicknameID(GetNickname().data);
-    SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().data);
+    m_SpaceObjID = pub::GetNicknameID(GetNickname().Data);
+    SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().Data);
 
-    if ((m_SpaceObjID & ID_VALUE_MASK) != 0 && desc->m_ReputationGroup != 0xffffffff)
+    if ((m_SpaceObjID & ID_VALUE_MASK) != 0 && desc->ReputationGroup != 0xffffffff)
     {
-        unsigned int group = desc->m_ReputationGroup;
-        m_ReputationHandle = new CSolarNpcReputation(GetNickname().data, group);
+        unsigned int group = desc->ReputationGroup;
+        m_ReputationHandle = new CSolarNpcReputation(GetNickname().Data, group);
     }
     else
     {
@@ -99,10 +99,10 @@ bool CSolarNpc::IsInCombat()
 void CSolarNpc::CombatStateNotification(CSNType type, Uint param1, Uint param2)
 {
     pub::Controller::CombatStateMessage msg;
-    msg.type = (unsigned int)type;
-    msg.objectID = param1;
-    msg.targetID = param2;
-    msg.systemID = GetSystem()->GetSystemID();
+    msg.Type = (unsigned int)type;
+    msg.ObjectID = param1;
+    msg.TargetID = param2;
+    msg.SystemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE);
     unsigned int controller = 0;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
@@ -122,11 +122,11 @@ void CSolarNpc::SubmitPersonalityState(bool submit)
     if (m_ReputationHandle == nullptr || !submit || m_StateGraph == -1)
         return;
     pub::AI::CSetPersonalityParams params;
-    params.m_StateGraphID = m_StateGraph;
-    params.m_ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(this);
-    params.m_DirectiveCallbackObject = nullptr;
-    params.m_SetPersonality = m_HasPersonality ? 1 : 0;
+    params.StateGraphID = m_StateGraph;
+    params.ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(this);
+    params.DirectiveCallbackObject = nullptr;
+    params.SetPersonality = m_HasPersonality ? 1 : 0;
     if (m_HasPersonality)
-        params.m_Value = m_Personality;
+        params.Value = m_Personality;
     pub::AI::SubmitState(m_SpaceObjID, &params);
 }

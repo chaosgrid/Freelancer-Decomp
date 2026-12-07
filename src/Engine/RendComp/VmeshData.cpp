@@ -31,8 +31,8 @@ namespace
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
     NameKey key;
-    key.name = name;
-    key.crc = DACOM_CRC::GetCRC32(name);
+    key.Name = name;
+    key.CRC = DACOM_CRC::GetCRC32(name);
     VmeshData* found = VMeshDataFind(&key);
     if (found != nullptr)
     {
@@ -69,8 +69,8 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     }
 
     VmeshData* data = (new VmeshData)->Construct(name, size);
-    data->m_Header = reinterpret_cast<VmeshDataHeader*>(bytes);
-    if ((data->m_Header->flags & 1) == 0)
+    data->Header = reinterpret_cast<VmeshDataHeader*>(bytes);
+    if ((data->Header->Flags & 1) == 0)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
@@ -80,12 +80,12 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    const unsigned int faceGroups = data->m_Header->faceGroups;
+    const unsigned int faceGroups = data->Header->FaceGroups;
     IMaterial** materials =
         new IMaterial*[faceGroups];
     for (unsigned int index = 0; index < faceGroups; ++index)
         materials[index] = nullptr;
-    data->m_Materials = materials;
+    data->Materials = materials;
     return data;
 }
 
@@ -94,50 +94,50 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 void VmeshData::Destruct()
 {
     VMeshDataMapErase(this);
-    if (m_Group != nullptr)
-        m_Group->Remove(this);
-    if (m_Name != nullptr)
-        std::free(m_Name);
-    delete[] (const unsigned char*)m_Header;
-    delete[] m_Materials;
-    LogStream::LogEvent("Memory_VMeshData", -m_SizeKib, 0x610);
+    if (Group != nullptr)
+        Group->Remove(this);
+    if (Name != nullptr)
+        std::free(Name);
+    delete[] (const unsigned char*)Header;
+    delete[] Materials;
+    LogStream::LogEvent("Memory_VMeshData", -SizeKib, 0x610);
 }
 
-// FUN_06c2df60 (thiscall): m_SizeKib = (int)Size * (double)1/1024 (DAT_06c36490) stored as float.
-VmeshData* VmeshData::Construct(const char* name, unsigned long size)
+// FUN_06c2df60 (thiscall): sizeKib = (int)Size * (double)1/1024 (DAT_06c36490) stored as float.
+VmeshData* VmeshData::Construct(const char* meshName, unsigned long size)
 {
-    m_SizeKib = (float)((double)((int)size) * 0.0009765625);
-    m_CRC = 0;
-    m_Next = nullptr;
-    m_Prev = nullptr;
-    m_Group = nullptr;
-    m_VertexBuffer = nullptr;
-    m_Fvf = 0;
-    m_BaseVertex = 0;
-    m_IndexBuffer = nullptr;
-    m_StartIndex = 0;
-    m_Materials = nullptr;
-    m_Header = nullptr;
-    m_RefCount = 1;
-    this->m_Name = _strdup(name);
-    m_CRC = DACOM_CRC::GetCRC32(this->m_Name);
+    SizeKib = (float)((double)((int)size) * 0.0009765625);
+    CRC = 0;
+    Next = nullptr;
+    Prev = nullptr;
+    Group = nullptr;
+    VertexBuffer = nullptr;
+    Fvf = 0;
+    BaseVertex = 0;
+    IndexBuffer = nullptr;
+    StartIndex = 0;
+    Materials = nullptr;
+    Header = nullptr;
+    RefCount = 1;
+    this->Name = _strdup(meshName);
+    CRC = DACOM_CRC::GetCRC32(this->Name);
     VMeshDataMapInsert(this);
-    LogStream::LogEvent("Memory_VMeshData", m_SizeKib, 0x610);
+    LogStream::LogEvent("Memory_VMeshData", SizeKib, 0x610);
     return this;
 }
 
 // FUN_06c2dfe0.
 int VmeshData::AddRef()
 {
-    m_RefCount += 1;
-    return m_RefCount;
+    RefCount += 1;
+    return RefCount;
 }
 
 // FUN_06c2dff0: at <= 0 the object is destroyed; returns the decremented count.
 int VmeshData::Release()
 {
-    m_RefCount -= 1;
-    const int count = m_RefCount;
+    RefCount -= 1;
+    const int count = RefCount;
     if (count <= 0)
     {
         Destruct();
@@ -149,9 +149,9 @@ int VmeshData::Release()
 // Channel sizes and FVF masks.
 struct VmeshFvfChannel
 {
-    unsigned int channelID;
-    unsigned int fvfMask;
-    unsigned int elemBytes;
+    unsigned int ChannelID;
+    unsigned int FvfMask;
+    unsigned int ElemBytes;
 };
 
 // Constants local to this file.
@@ -176,10 +176,10 @@ bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
     for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
     {
         const VmeshFvfChannel* entry = &g_FvfChannelTable[index];
-        if (channelID != entry->channelID)
+        if (channelID != entry->ChannelID)
             continue;
-        if ((entry->fvfMask & D3DFVF_TEXCOUNT_MASK) == 0)
-            present = (fvf & entry->fvfMask) != 0;
+        if ((entry->FvfMask & D3DFVF_TEXCOUNT_MASK) == 0)
+            present = (fvf & entry->FvfMask) != 0;
         else if ((fvf & D3DFVF_TEXCOUNT_MASK) == 0)
             present = false;
         else
@@ -200,10 +200,10 @@ int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID)
     for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
     {
         const VmeshFvfChannel* entry = &g_FvfChannelTable[index];
-        if (channelID == entry->channelID)
+        if (channelID == entry->ChannelID)
             break;
-        if (VMeshChannelPresent(fvf, entry->channelID))
-            offset += (int)entry->elemBytes;
+        if (VMeshChannelPresent(fvf, entry->ChannelID))
+            offset += (int)entry->ElemBytes;
     }
     return offset;
 }
@@ -215,8 +215,8 @@ namespace
     {
         for (unsigned int index = 0; index < FVF_CHANNEL_COUNT; ++index)
         {
-            if (g_FvfChannelTable[index].channelID == channelID)
-                return (int)(g_FvfChannelTable[index].elemBytes);
+            if (g_FvfChannelTable[index].ChannelID == channelID)
+                return (int)(g_FvfChannelTable[index].ElemBytes);
         }
         return 0;
     }
@@ -229,18 +229,18 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
                             unsigned long vertexCount, unsigned int channelID,
                             VmeshChannelRecord* out)
 {
-    const unsigned long fvf = header->fvf;
+    const unsigned long fvf = header->Fvf;
     if (!VMeshChannelPresent(fvf, channelID))
         return false;
     const unsigned int stride = FvfStride(fvf);
     const unsigned char* vertices = (const unsigned char*)header + 0x10 +
-                                    (unsigned long)header->faceGroups * 0xC +
-                                    (unsigned long)header->indices * 2;
-    out->pointer = (unsigned char*)(vertices + vertexStart * stride +
+                                    (unsigned long)header->FaceGroups * 0xC +
+                                    (unsigned long)header->Indices * 2;
+    out->Pointer = (unsigned char*)(vertices + vertexStart * stride +
                                               VMeshChannelByteOffset(fvf, channelID));
-    out->elemBytes = VMeshChannelElemBytes(channelID);
-    out->stride = (int)stride;
-    out->vertexCount = (int)vertexCount;
+    out->ElemBytes = VMeshChannelElemBytes(channelID);
+    out->Stride = (int)stride;
+    out->VertexCount = (int)vertexCount;
     return true;
 }
 
@@ -257,10 +257,10 @@ namespace
         if (!VMeshFillChannelRecord(header, vertexStart, vertexCount, channelID, &record))
             return;
 
-        out->base = (const unsigned char*)record.pointer;
-        out->byteSize = record.elemBytes;
-        out->stride = record.stride;
-        out->count = record.vertexCount;
+        out->Base = (const unsigned char*)record.Pointer;
+        out->ByteSize = record.ElemBytes;
+        out->Stride = record.Stride;
+        out->Count = record.VertexCount;
     }
 } // namespace
 
@@ -268,14 +268,14 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
                           unsigned long vertexCount, RpVertexSrcDesc* out)
 {
     *out = RpVertexSrcDesc{};
-    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_POSITION, &out->position);
-    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_NORMAL, &out->normal);
-    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_TEX0, &out->tex[0]);
-    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_TEX1, &out->tex[1]);
-    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_DIFFUSE, &out->diffuse);
-    out->flags = RP_VERTEX_SRC_INTERLEAVED;
-    out->srcFvf = header->fvf;
-    out->srcCount = vertexCount;
+    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_POSITION, &out->Position);
+    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_NORMAL, &out->Normal);
+    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_TEX0, &out->Tex[0]);
+    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_TEX1, &out->Tex[1]);
+    VMeshFillVertexStream(header, vertexStart, vertexCount, MESH_CHANNEL_DIFFUSE, &out->Diffuse);
+    out->Flags = RP_VERTEX_SRC_INTERLEAVED;
+    out->SrcFvf = header->Fvf;
+    out->SrcCount = vertexCount;
 }
 
 // Variables local to this file.
@@ -287,7 +287,7 @@ namespace
 
 VmeshData* VMeshDataFind(const NameKey* key)
 {
-    std::map<unsigned long, VmeshData*>::iterator it = g_VmeshDataMap.find(key->crc);
+    std::map<unsigned long, VmeshData*>::iterator it = g_VmeshDataMap.find(key->CRC);
     if (it == g_VmeshDataMap.end())
         return nullptr;
     return it->second;
@@ -301,7 +301,7 @@ namespace
     {
         if (data == nullptr)
             return false;
-        g_VmeshDataMap[data->m_CRC] = data;
+        g_VmeshDataMap[data->CRC] = data;
         return true;
     }
 
@@ -310,6 +310,6 @@ namespace
     {
         if (data == nullptr)
             return;
-        g_VmeshDataMap.erase(data->m_CRC);
+        g_VmeshDataMap.erase(data->CRC);
     }
 } // namespace

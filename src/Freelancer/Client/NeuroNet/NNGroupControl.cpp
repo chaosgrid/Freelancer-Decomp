@@ -50,8 +50,8 @@ namespace
     // one on the stack for SubmitChat).
     struct NNGroupWireMessage
     {
-        unsigned opcode;    // +0x0
-        unsigned payload;   // +0x4 a player id (low word) or a connection id
+        unsigned Opcode;    // +0x0
+        unsigned Payload;   // +0x4 a player id (low word) or a connection id
     };
 
     // DAT_0066da5c -- m_BtnLeave's X. A .bss float nothing in the listing writes, so it is 0.0f;
@@ -96,9 +96,9 @@ namespace
                              RenderDisplayList const* name)
     {
         CRDLRefNode ref(prefix);
-        RdlAppendNode(entry->body, ref.Clone());
+        RdlAppendNode(entry->Body, ref.Clone());
         if (name != nullptr)
-            RdlAppendCopy(entry->body, *name);
+            RdlAppendCopy(entry->Body, *name);
     }
 
     // The FUN_0046cd50 lookup on DAT_0066da7c used by every "name" case: key {Id & 0xffff, 0, 0},
@@ -117,8 +117,8 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
     if (chatServer == nullptr)
         return;
     NNGroupWireMessage message;
-    message.opcode = opcode;
-    message.payload = player.m_ID & 0xffff;
+    message.Opcode = opcode;
+    message.Payload = player.ID & 0xffff;
     chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), sizeof(message), &message,
                            CHAT_ID_GROUP_INVITE, -1);
 }
@@ -233,7 +233,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_RequestDisplay->SetFrameColor(
             reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_RequestDisplay->SetAlignMode(RICH_ALIGN_MIDDLE);
-        m_RequestDisplay->GetToolTipHoverInfo()->m_IDsAlt = 0x1b83;
+        m_RequestDisplay->GetToolTipHoverInfo()->IDsAlt = 0x1b83;
         m_RequestDisplay->SetToolTipEnabled(true);
     }
 
@@ -331,10 +331,10 @@ void CNNGroupControl::UpdateInactive()
         while (it != m_Requests.end())
         {
             // An unsigned age above 20000 ms expires the request.
-            if ((unsigned)(nowMs - it->timestampMs) <= 0x4e20)
+            if ((unsigned)(nowMs - it->TimestampMs) <= 0x4e20)
                 break;
-            if (it->from.m_ID != CHAT_ID_NONE.m_ID && it->shipID != 0)
-                g_Server->StopTradeRequest(it->from.m_ID & 0xffff);    // IServer +0x158
+            if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != 0)
+                g_Server->StopTradeRequest(it->From.ID & 0xffff);    // IServer +0x158
             it = m_Requests.erase(it);
             changed = true;
         }
@@ -349,9 +349,9 @@ void CNNGroupControl::UpdateInactive()
 void CNNGroupControl::Update()
 {
     // FUN_00462ba0
-    if (m_ChannelTable != nullptr && m_ChannelTableGeneration != m_ChannelTable->m_Generation)
+    if (m_ChannelTable != nullptr && m_ChannelTableGeneration != m_ChannelTable->Generation)
     {
-        m_ChannelTableGeneration = m_ChannelTable->m_Generation;
+        m_ChannelTableGeneration = m_ChannelTable->Generation;
         RefreshRequestDisplay();
     }
     CWin3D::Update();    // tail jump FUN_005a17b0
@@ -366,7 +366,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     CWinControl* const clicked = reinterpret_cast<CWinControl*>(a);
     if (clicked == m_BtnAccept)
     {
-        if (m_ShownFrom.m_ID == CHAT_ID_NONE.m_ID)
+        if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
             return 0;
         if (m_ShownShipID == 0)
         {
@@ -375,8 +375,8 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (chatServer != nullptr)
             {
                 NNGroupWireMessage message;
-                message.opcode = BaseGroupMessage::JOIN;
-                message.payload = m_ShownFrom.m_ID & 0xffff;
+                message.Opcode = BaseGroupMessage::JOIN;
+                message.Payload = m_ShownFrom.ID & 0xffff;
                 chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff),
                                        sizeof(message), &message, CHAT_ID_GROUP_INVITE, -1);
             }
@@ -394,7 +394,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
                 CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
                 ship->SetTarget(static_cast<IObjRW*>(trader));
-                g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.m_ID & 0xffff);
+                g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.ID & 0xffff);
             }
         }
         m_Requests.erase(m_Requests.begin());
@@ -406,10 +406,10 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (clicked == m_BtnDecline)
     {
-        if (m_ShownFrom.m_ID == CHAT_ID_NONE.m_ID)
+        if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
             return CWinControl::SetProperty(msg, a, b);
         if (m_ShownShipID != 0)
-            g_Server->StopTradeRequest(m_ShownFrom.m_ID & 0xffff);
+            g_Server->StopTradeRequest(m_ShownFrom.ID & 0xffff);
         m_Requests.erase(m_Requests.begin());
         RefreshRequestDisplay();
         if (m_Requests.empty())
@@ -426,8 +426,8 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
         unsigned const connWord = GetPlayerConnectionID() & 0xffff;
         NNGroupWireMessage message;
-        message.opcode = BaseGroupMessage::LEAVE;
-        message.payload = connWord;
+        message.Opcode = BaseGroupMessage::LEAVE;
+        message.Payload = connWord;
         chatServer->SubmitChat(ChatID(connWord), sizeof(message), &message,
                                CHAT_ID_GROUP_INVITE, -1);
         return 0;
@@ -445,11 +445,11 @@ void CNNGroupControl::RefreshRequestDisplay()
     m_ShownShipID = 0;
     if (!m_Requests.empty())
     {
-        m_ShownFrom = m_Requests.front().from;
-        m_ShownShipID = m_Requests.front().shipID;
+        m_ShownFrom = m_Requests.front().From;
+        m_ShownShipID = m_Requests.front().ShipID;
     }
 
-    if (m_ShownFrom.m_ID == CHAT_ID_NONE.m_ID)
+    if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
     {
         m_BtnAccept->ClearFlags(WIN3D_ACTIVE);
         m_BtnDecline->ClearFlags(WIN3D_ACTIVE);
@@ -546,16 +546,16 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     // FUN_004632f0. A pending request from this ship already exists.
     for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
     {
-        if (it->shipID != 0 && it->shipID == shipID)
+        if (it->ShipID != 0 && it->ShipID == shipID)
             return;
     }
 
     // The sender is the ship's owning player when its object is a
     // CSimple (class bits 3), else FUN_0054bb00 (DAT_00673344); no object -> {0}.
     NNGroupRequest request;
-    request.timestampMs = 0;
-    request.from = CHAT_ID_NONE;
-    request.shipID = shipID;
+    request.TimestampMs = 0;
+    request.From = CHAT_ID_NONE;
+    request.ShipID = shipID;
     CClientGameobj* const go = ClientObjDB_FindObject(shipID, 1);
     if (go != nullptr)
     {
@@ -565,23 +565,23 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
             owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
         else
             owner = GetPlayerConnectionID();
-        request.from = ChatIDForPlayer(owner & 0xffff);
+        request.From = ChatIDForPlayer(owner & 0xffff);
     }
 
-    request.timestampMs = GroupNowMsRounded();
+    request.TimestampMs = GroupNowMsRounded();
     m_Requests.push_back(request);
     RefreshRequestDisplay();
 
     // "Trade request from" + the sender's name, or the entry discarded.
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    RenderDisplayList* const name = g_ChatChannelTable->FindName(request.from);
+    RenderDisplayList* const name = g_ChatChannelTable->FindName(request.From);
     if (name == nullptr)
     {
         DiscardEntry(entry);
         return;
     }
     CStyleNode style(TEXT_STYLE_NOTICE);
-    RdlAppendNode(entry->body, style.Clone());
+    RdlAppendNode(entry->Body, style.Clone());
     AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_TRADE_FROM], name);
     ChatCommitEntries();
 }
@@ -591,7 +591,7 @@ void CNNGroupControl::RemoveTradeRequest(unsigned shipID)
     // Nothing found: no refresh.
     for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
     {
-        if (it->shipID != 0 && it->shipID == shipID)
+        if (it->ShipID != 0 && it->ShipID == shipID)
         {
             m_Requests.erase(it);
             RefreshRequestDisplay();
@@ -617,13 +617,13 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
     NNGroupWireMessage const* const message = static_cast<NNGroupWireMessage const*>(buffer);
-    unsigned const payload = message->payload;
+    unsigned const payload = message->Payload;
     ChatID const key = ChatIDForPlayer(payload & 0xffff);
 
     // Each case either appends to Entry and commits (LAB_00464b5b: FUN_004686e0 inlined, then
     // FUN_004684e0) or discards it (caseD_11 / caseD_13).
     RenderDisplayList* name = nullptr;
-    switch (message->opcode)
+    switch (message->Opcode)
     {
     case BaseGroupMessage::INVITE:
     case BaseGroupMessage::LEAVE:
@@ -647,16 +647,16 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end();
              ++it)
         {
-            if (it->from.m_ID == key.m_ID && it->shipID == 0)
+            if (it->From.ID == key.ID && it->ShipID == 0)
             {
                 DiscardEntry(entry);
                 return;
             }
         }
         NNGroupRequest request;
-        request.timestampMs = GroupNowMsRounded();
-        request.from = key;
-        request.shipID = 0;
+        request.TimestampMs = GroupNowMsRounded();
+        request.From = key;
+        request.ShipID = 0;
         m_Requests.push_back(request);
         RefreshRequestDisplay();
 
@@ -664,7 +664,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         if (name == nullptr)
             break;
         CStyleNode style(TEXT_STYLE_NOTICE);
-        RdlAppendNode(entry->body, style.Clone());
+        RdlAppendNode(entry->Body, style.Clone());
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
         ChatCommitEntries();
         return;
@@ -677,7 +677,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         std::list<NNGroupRequest>::iterator it = m_Requests.begin();
         while (it != m_Requests.end())
         {
-            if (it->shipID == 0 && it->from.m_ID != CHAT_ID_NONE.m_ID)
+            if (it->ShipID == 0 && it->From.ID != CHAT_ID_NONE.ID)
             {
                 it = m_Requests.erase(it);
                 erased = true;
@@ -689,7 +689,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         }
         if (erased)
             RefreshRequestDisplay();
-        m_GroupMembers.insert(key.m_ID);
+        m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
 
         name = FindChatNameForWord(payload);
@@ -702,12 +702,12 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 
     case BaseGroupMessage::MEMBER_JOINED:
         // The invitation from this player, if pending, is dropped.
-        if (key.m_ID != CHAT_ID_NONE.m_ID)
+        if (key.ID != CHAT_ID_NONE.ID)
         {
             for (std::list<NNGroupRequest>::iterator it = m_Requests.begin();
                  it != m_Requests.end(); ++it)
             {
-                if (it->shipID == 0 && it->from.m_ID == key.m_ID)
+                if (it->ShipID == 0 && it->From.ID == key.ID)
                 {
                     m_Requests.erase(it);
                     RefreshRequestDisplay();
@@ -715,7 +715,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
                 }
             }
         }
-        m_GroupMembers.insert(key.m_ID);
+        m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
 
         name = FindChatNameForWord(payload);
@@ -758,7 +758,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     }
 
     case BaseGroupMessage::MEMBER_LEFT:
-        m_GroupMembers.erase(key.m_ID);
+        m_GroupMembers.erase(key.ID);
         RefreshRequestDisplay();
 
         name = FindChatNameForWord(payload);

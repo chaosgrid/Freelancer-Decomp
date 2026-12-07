@@ -68,7 +68,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
                                       (double)(1.0f / 32768.0f) * 1.5707963705062866);
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
-            FormatTString64(out, format.data, (int)pick, suffix);
+            FormatTString64(out, format.Data, (int)pick, suffix);
             return 0;
         }
         result = -3;
@@ -102,7 +102,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
     CContentBase* const base = FindContentBaseInfo(&baseID);
     if (base == nullptr)
         return -4;
-    *out = base->GetMsgIDPrefix().data;
+    *out = base->GetMsgIDPrefix().Data;
     return 0;
 }
 
@@ -112,7 +112,7 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
     CFactionProps* const props = GetFactionProps(&factionID);
     if (props == nullptr)
         return -4;
-    *out = props->GetMsgIDPrefix().data;
+    *out = props->GetMsgIDPrefix().Data;
     return 0;
 }
 
@@ -232,7 +232,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         // The FUN_06eeb110 body inlined (no base -> empty).
         CContentBase* const base = FindContentBaseInfo(&baseID);
         if (base != nullptr)
-            result = base->GetMsgIDPrefix().data;
+            result = base->GetMsgIDPrefix().Data;
     }
     result.Append("-");
     return result;
@@ -361,11 +361,11 @@ void CGcsLine::Play()
     if (m_CostumeID != 0)
     {
         Costume commCostume;
-        commCostume.m_PartIDs[0] = 0;
-        commCostume.m_PartIDs[1] = 0;
-        commCostume.m_PartIDs[2] = 0;
-        commCostume.m_PartIDs[3] = 0;
-        commCostume.m_AccessoryCount = 0;
+        commCostume.PartIDs[0] = 0;
+        commCostume.PartIDs[1] = 0;
+        commCostume.PartIDs[2] = 0;
+        commCostume.PartIDs[3] = 0;
+        commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(m_CostumeID, commCostume);
         SendSpaceComm(m_System, m_Speaker, m_Listener, texts, &textCount, m_VoiceID, m_CaptionIDs,
                       &commCostume, m_PermutationIDs, 0.5f, true);
@@ -380,20 +380,20 @@ void CGcsLine::Play()
     if (pub::SinglePlayer())
         return;
     GcsDelayedMessage entry;
-    entry.delay = (float)((double)GetDuration() + 1.25);
-    entry.systemID = m_System->GetSystemID();
-    entry.speaker = m_Speaker;
-    entry.listener = m_Listener;
-    entry.lastTextID = m_TextIDs.back();
-    entry.elapsed = 0.0f;
+    entry.Delay = (float)((double)GetDuration() + 1.25);
+    entry.SystemID = m_System->GetSystemID();
+    entry.Speaker = m_Speaker;
+    entry.Listener = m_Listener;
+    entry.LastTextID = m_TextIDs.back();
+    entry.Elapsed = 0.0f;
     g_GcsConversations.AppendDelayedMessage(entry);
 }
 
 bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
     // LAB_06ed67c0.
-    return m_System->GetSystemID() == done->systemID && m_Listener == done->listenerID &&
-           m_Speaker == done->speakerID && m_TextIDs.back() == done->lastTextID;
+    return m_System->GetSystemID() == done->SystemID && m_Listener == done->ListenerID &&
+           m_Speaker == done->SpeakerID && m_TextIDs.back() == done->LastTextID;
 }
 
 float CGcsLine::GetDuration()
@@ -418,7 +418,7 @@ float CGcsLine::GetDuration()
 void CGcsLine::AddText(FixedString<0x40> name)
 {
     // FUN_06ed6800.
-    unsigned int const textID = pub::GetNicknameID(name.data);
+    unsigned int const textID = pub::GetNicknameID(name.Data);
     m_TextIDs.insert(m_TextIDs.end(), 1, textID);
 }
 
@@ -449,7 +449,7 @@ void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", m_VoiceID).Data);
 }
 
 // =======================================================================================
@@ -490,11 +490,11 @@ void CGcsPlayerListLine::Play()
     Costume const* commCostumePtr = nullptr;
     if (m_CostumeID != 0)
     {
-        commCostume.m_PartIDs[0] = 0;
-        commCostume.m_PartIDs[1] = 0;
-        commCostume.m_PartIDs[2] = 0;
-        commCostume.m_PartIDs[3] = 0;
-        commCostume.m_AccessoryCount = 0;
+        commCostume.PartIDs[0] = 0;
+        commCostume.PartIDs[1] = 0;
+        commCostume.PartIDs[2] = 0;
+        commCostume.PartIDs[3] = 0;
+        commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(m_CostumeID, commCostume);
         commCostumePtr = &commCostume;
     }
@@ -522,12 +522,12 @@ void CGcsPlayerListLine::Play()
     if (pub::SinglePlayer() || lastState == nullptr)
         return;
     GcsDelayedMessage entry;
-    entry.delay = (float)((double)GetDuration() + 1.25);
-    entry.listener = lastState->GetShipID();
-    entry.systemID = m_System->GetSystemID();
-    entry.speaker = m_Speaker;
-    entry.lastTextID = m_TextIDs.back();
-    entry.elapsed = 0.0f;
+    entry.Delay = (float)((double)GetDuration() + 1.25);
+    entry.Listener = lastState->GetShipID();
+    entry.SystemID = m_System->GetSystemID();
+    entry.Speaker = m_Speaker;
+    entry.LastTextID = m_TextIDs.back();
+    entry.Elapsed = 0.0f;
     g_GcsConversations.AppendDelayedMessage(entry);
 }
 
@@ -536,9 +536,9 @@ bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done
     // FUN_06ed6560. The listener's ship lookup is repeated for every player id.
     for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
-        CContentPlayerState* const state = FindContentPlayerStateByShip(&done->listenerID);
-        if (state != nullptr && state->GetPlayerID() == *it && m_Speaker == done->speakerID &&
-            m_TextIDs.back() == done->lastTextID)
+        CContentPlayerState* const state = FindContentPlayerStateByShip(&done->ListenerID);
+        if (state != nullptr && state->GetPlayerID() == *it && m_Speaker == done->SpeakerID &&
+            m_TextIDs.back() == done->LastTextID)
             return true;
     }
     return false;
@@ -575,7 +575,7 @@ namespace
         FixedString<0x40> format;
         format.Clear();
         FormatTString64(&format, "%s%s%s", name, plural ? "_p" : "_s", "");
-        return MakeVoiceLineName(format.data, suffix, voiceID);
+        return MakeVoiceLineName(format.Data, suffix, voiceID);
     }
 
     // The inline system step of the jump gate lines (e.g. 06ed8a0f); the prefix status is
@@ -615,15 +615,15 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned
         return;
     BeginText(9);
 
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_thisis+");
 
     // The dock's own place (FUN_06eeb730 inlined): an empty name's id is still added.
-    PushText(MakeObjectLocationName(m_Speaker).data);
+    PushText(MakeObjectLocationName(m_Speaker).Data);
 
     // Any other terminal type leaves the clearance name empty.
     char const* clearance = "";
@@ -643,9 +643,9 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned
     default:
         break;
     }
-    PushText(MakeVoiceLineName(clearance, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(clearance, "-", m_VoiceID).Data);
 
-    AddText(MakeVoiceLineName(MakeTString64("gcs_misc_wellwish").data, "-", m_VoiceID));
+    AddText(MakeVoiceLineName(MakeTString64("gcs_misc_wellwish").Data, "-", m_VoiceID));
 }
 
 CGcsLineAck::CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -658,7 +658,7 @@ CGcsLineAck::CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker,
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -676,15 +676,15 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inS
     BeginText(10);
 
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
     // Retail repeats kind 2 here (not 3).
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_to");
-    PushText(MakeObjectLocationName(m_Listener).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", m_VoiceID).data); // DAT_06fb62ec
+    PushText(MakeObjectLocationName(m_Listener).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", m_VoiceID).Data); // DAT_06fb62ec
     AddText(MakeDockApproachName(dockType, "-"));
 }
 
@@ -698,7 +698,7 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inS
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -714,11 +714,11 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inS
     {
         // Landing.
         BeginText(6);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
         PushText("gcs_dockrequest_yourrequest+");
         PushText("gcs_dockrequest_toland");
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).Data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).Data);
         PushText("gcs_dockrequest_toland-");
         return;
     }
@@ -726,25 +726,25 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inS
     {
         // A terminal up to 20, its number (DockIndex + 1) at the end.
         BeginText(7);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
         PushText("gcs_dockrequest_yourrequest+");
-        PushText(MakeDockApproachName(dockType, "").data);          // DAT_06fb572c ""
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).data);
-        PushText(MakeDockApproachName(dockType, "_number").data);
+        PushText(MakeDockApproachName(dockType, "").Data);          // DAT_06fb572c ""
+        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).Data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).Data);
+        PushText(MakeDockApproachName(dockType, "_number").Data);
         FixedString<0x40> number;
         number.Clear();
         FormatTString64(&number, "gcs_misc_number_%d%s", dockIndex + 1, "-");
-        PushText(number.data);
+        PushText(number.Data);
         return;
     }
     // A terminal above 20, its number digit by digit (two digits).
     BeginText(8);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(dockType, "").data);
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_granted").data, "-", m_VoiceID));
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_proceed").data, "+", m_VoiceID));
+    PushText(MakeDockApproachName(dockType, "").Data);
+    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_granted").Data, "-", m_VoiceID));
+    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_proceed").Data, "+", m_VoiceID));
     AddText(MakeDockApproachName(dockType, "_number"));
     // The first two names are read without a size test (DockIndex + 1 > 21 has two digits
     // or more).
@@ -764,10 +764,10 @@ CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* inSystem, unsigned int inS
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_standby", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_delayedreason", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_willbecleared", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_standby", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_delayedreason", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_willbecleared", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -780,11 +780,11 @@ CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpe
     if (rand() / 32768 != 0)
         return;
     BeginText(5);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).Data);
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(dockType, "").data);              // DAT_06fb572c ""
-    PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", m_VoiceID).data);
+    PushText(MakeDockApproachName(dockType, "").Data);              // DAT_06fb572c ""
+    PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -798,12 +798,12 @@ CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned i
     if (rand() / 32768 != 0)
         return;
     BeginText(7);
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nowcleared", "+", m_VoiceID).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_nowcleared", "+", m_VoiceID).Data);
     AddText(MakeDockApproachName(dockType, "-"));
 }
 
@@ -817,9 +817,9 @@ CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* inSystem, unsigned int i
     if (rand() / 32768 != 0)
         return;
     BeginText(3);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgateopen", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_goingto", "+", m_VoiceID).data);
-    PushText(MakeSystemPrefixName(targetSystem).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgateopen", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_goingto", "+", m_VoiceID).Data);
+    PushText(MakeSystemPrefixName(targetSystem).Data);
 }
 
 CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -833,8 +833,8 @@ CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgatedelayed", "-", m_VoiceID).data);
-    PushText(MakeSystemPrefixName(targetSystem).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgatedelayed", "-", m_VoiceID).Data);
+    PushText(MakeSystemPrefixName(targetSystem).Data);
 }
 
 CGcsLineJumpGateOpenAfterDelay::CGcsLineJumpGateOpenAfterDelay(CSystemInfo* inSystem,
@@ -864,8 +864,8 @@ CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* inSystem, unsigned int inS
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thisourstop", "-", m_VoiceID).data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thankshelp", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_thisourstop", "-", m_VoiceID).Data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_thankshelp", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -887,7 +887,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
         AddText(shipPrefix);
         AddText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
-        AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").data, "-", m_VoiceID));
+        AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").Data, "-", m_VoiceID));
         return;
     }
 
@@ -899,26 +899,26 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         FixedString<0x40> shipPrefix;
         shipPrefix.Clear();
         pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
-        PushText(shipPrefix.data);
-        PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
+        PushText(shipPrefix.Data);
+        PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).Data);
         PushText("gcs_misc_thisis+");
-        PushText(MakeObjectLocationName(m_Speaker).data);             // FUN_06eeb730 inlined
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", m_VoiceID).data);
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).data);
+        PushText(MakeObjectLocationName(m_Speaker).Data);             // FUN_06eeb730 inlined
+        PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", m_VoiceID).Data);
+        PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).Data);
         return;
     }
     if (pick != 0)
         return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(m_Speaker).data);                 // FUN_06eeb730 inlined
+    PushText(MakeObjectLocationName(m_Speaker).Data);                 // FUN_06eeb730 inlined
     PushText("gcs_misc_to");
     FixedString<0x40> shipPrefix;
     shipPrefix.Clear();
     pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
-    PushText(shipPrefix.data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).data);
+    PushText(shipPrefix.Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).Data);
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).Data);
 }
 
 CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -930,11 +930,11 @@ CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsign
         return;
     CContentSpaceObj* const ship = m_System->FindShip(m_Listener);
     BeginText(5);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", m_VoiceID).data);
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);          // DAT_06fb6064
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", m_VoiceID).Data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);          // DAT_06fb6064
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", m_VoiceID).Data);
 }
 
 CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -950,10 +950,10 @@ CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsign
     BeginText(5);
     PushText("gcs_misc_thisis+");
     // Retail calls GetFactionProps directly here; same outcome as FUN_06eeb190.
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
-    PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", m_VoiceID).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
+    PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", m_VoiceID).Data);
 }
 
 CGcsLineHaileeAngry::CGcsLineHaileeAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -975,14 +975,14 @@ CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker,
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_misc_goingto", "+", m_VoiceID).data);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_misc_goingto", "+", m_VoiceID).Data);
     // The guide's second target (slot +0x34), its place.
     unsigned int targetID1 = 0;
     unsigned int targetID2 = 0;
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
     GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID2).data);
+    PushText(MakeObjectLocationName(targetID2).Data);
 }
 
 CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -996,14 +996,14 @@ CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int i
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_idhome", "+", m_VoiceID).data);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_idhome", "+", m_VoiceID).Data);
     // The guide's first target (slot +0x34), its place.
     unsigned int targetID1 = 0;
     unsigned int targetID2 = 0;
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
     GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).data);
+    PushText(MakeObjectLocationName(targetID1).Data);
 }
 
 CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1020,7 +1020,7 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int i
     if (pointsToGo == 0)
     {
         BeginText(1);
-        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).data);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).Data);
         return;
     }
     BeginText(3);
@@ -1033,7 +1033,7 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int i
     FixedString<0x40> number;
     number.Clear();
     FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
-    PushText(number.data);
+    PushText(number.Data);
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
@@ -1056,10 +1056,10 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inS
     FixedString<0x40> goodPrefix;
     if (tradeGood != 0)
     {
-        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_carrying", "+", m_VoiceID).data);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_carrying", "+", m_VoiceID).Data);
         goodPrefix.Clear();
         pub::TranslateGoodToMsgIDPrefix(tradeGood, goodPrefix);
-        PushText(goodPrefix.data);
+        PushText(goodPrefix.Data);
         preposition = "gcs_misc_to";
     }
     else
@@ -1070,10 +1070,10 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inS
             m_System = nullptr;
             return;
         }
-        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_wanttoget", "+", m_VoiceID).data);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_wanttoget", "+", m_VoiceID).Data);
         goodPrefix.Clear();
         pub::TranslateGoodToMsgIDPrefix(returnGood, goodPrefix);
-        PushText(goodPrefix.data);
+        PushText(goodPrefix.Data);
         preposition = "gcs_misc_from";
     }
     PushText(preposition);
@@ -1098,14 +1098,14 @@ CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inS
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_trade_idhome", "+", m_VoiceID).data);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_trade_idhome", "+", m_VoiceID).Data);
     // The guide's first target (slot +0x34), its place.
     unsigned int targetID1 = 0;
     unsigned int targetID2 = 0;
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
     GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).data);
+    PushText(MakeObjectLocationName(targetID1).Data);
 }
 
 CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem,
@@ -1119,7 +1119,7 @@ CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_blowoff").data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_blowoff").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* inSystem,
@@ -1133,7 +1133,7 @@ CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* in
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_combatblowoff").data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_combatblowoff").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
@@ -1150,9 +1150,9 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
     BeginText(4);
     PushText("gcs_misc_thisis+");
     // Retail calls GetFactionProps directly here; same outcome.
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1202,11 +1202,11 @@ CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsign
         return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").data, "-", m_VoiceID).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1219,7 +1219,7 @@ CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int i
     if (rand() / 32768 != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatBrag::CGcsLineCombatBrag(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1245,7 +1245,7 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
     char const* const name = (double)health < 0.49
                                  ? "gcs_combat_taking_damage_worst"
                                  : "gcs_combat_taking_damage";
-    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSystem,
@@ -1264,7 +1264,7 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSy
     char const* const name = (double)health < 0.33
                                  ? "gcs_combat_inflicting_damage_worst"
                                  : "gcs_combat_inflicting_damage";
-    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatInSights::CGcsLineCombatInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1304,10 +1304,10 @@ CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* inSystem
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_disengage").data, "-",
-                               m_VoiceID).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").data, "-",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_disengage").Data, "-",
+                               m_VoiceID).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
+                               m_VoiceID).Data);
 }
 
 CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1330,8 +1330,8 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_resume_trade").data, "+",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_resume_trade").Data, "+",
+                               m_VoiceID).Data);
     PushText("gcs_misc_to");
     // The guide's first target (slot +0x34), its place.
     unsigned int targetID1 = 0;
@@ -1339,7 +1339,7 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
     GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).data);
+    PushText(MakeObjectLocationName(targetID1).Data);
 }
 
 CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
@@ -1371,20 +1371,20 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned i
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_engaging").data, "+", m_VoiceID).data);
-    PushText(MakeShortFactionName(target).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_engaging").Data, "+", m_VoiceID).Data);
+    PushText(MakeShortFactionName(target).Data);
     if (m_TextIDs.back() == 0)
     {
         m_System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr).Data);
     if (m_TextIDs.back() == 0)
     {
         m_System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-").data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-").Data);
     if (m_TextIDs.back() == 0)
         m_System = nullptr;
 }
@@ -1400,7 +1400,7 @@ CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").data, "+", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").Data, "+", m_VoiceID).Data);
     PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
                          : "gcs_combat_noengagereason_toofar_01-");
 }
@@ -1433,8 +1433,8 @@ CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").data, "-",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").Data, "-",
+                               m_VoiceID).Data);
     PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
                          : "gcs_combat_noengagereason_toofar_01-");
 }
@@ -1461,10 +1461,10 @@ CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* inSystem,
         return;
     BeginText(4);
     // Retail calls GetFactionProps directly here; same outcome.
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_askforhelp").data, "-", m_VoiceID).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_askforhelp").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1478,8 +1478,8 @@ CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned i
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_ack").data, "-", m_VoiceID).data);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_combat_comingin", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_ack").Data, "-", m_VoiceID).Data);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_combat_comingin", "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1495,14 +1495,14 @@ CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned
         return;
     BeginText(9);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(speakerShip).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).data);
+    PushText(MakeShortFactionName(speakerShip).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).Data);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(listenerShip).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, "-").data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_offerhelp").data, "-", m_VoiceID).data);
+    PushText(MakeShortFactionName(listenerShip).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, "-").Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_offerhelp").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem,
@@ -1517,18 +1517,18 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").data, "+",
-                               m_VoiceID).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").data, "+",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+",
+                               m_VoiceID).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").Data, "+",
+                               m_VoiceID).Data);
     // The guide's first target (slot +0x34), its place.
     unsigned int targetID1 = 0;
     unsigned int targetID2 = 0;
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
     GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).data);
-    PushText(MakeFleeReasonName(reason, m_VoiceID).data);
+    PushText(MakeObjectLocationName(targetID1).Data);
+    PushText(MakeFleeReasonName(reason, m_VoiceID).Data);
 }
 
 CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
@@ -1542,10 +1542,10 @@ CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").data, "-",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").Data, "-",
+                               m_VoiceID).Data);
     // FUN_06eec030 inlined.
-    PushText(MakeFleeReasonName(reason, m_VoiceID).data);
+    PushText(MakeFleeReasonName(reason, m_VoiceID).Data);
 }
 
 CGcsLineCombatFriendlyFire::CGcsLineCombatFriendlyFire(CSystemInfo* inSystem,
@@ -1575,12 +1575,12 @@ CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* inSystem, unsigned
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").data, "-",
-                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
+                               m_VoiceID).Data);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(m_Speaker).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").data, "-",
-                               m_VoiceID).data);
+    PushText(MakeObjectLocationName(m_Speaker).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
+                               m_VoiceID).Data);
 }
 
 CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
@@ -1592,24 +1592,24 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int
         return;
     // An empty place ends the ctor with System kept and no text.
     FixedString<0x40> const place = MakeObjectLocationName(m_Speaker);
-    if (place.length == 0)
+    if (place.Length == 0)
         return;
     int const pick = RandomIndex(2);
     if (pick == 1)
     {
         BeginText(4);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").data, "-",
-                                   m_VoiceID).data);
+        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
+                                   m_VoiceID).Data);
         PushText("gcs_misc_thisis+");
-        PushText(place.data);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_engage").data, "-",
-                                   m_VoiceID).data);
+        PushText(place.Data);
+        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_engage").Data, "-",
+                                   m_VoiceID).Data);
         return;
     }
     if (pick != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_manturrets").data, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_manturrets").Data, "-", m_VoiceID).Data);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1629,16 +1629,16 @@ CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int i
         return;
     BeginText(11);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(speakerShip).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).data);
+    PushText(MakeShortFactionName(speakerShip).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).Data);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(listenerShip).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, nullptr).data);
+    PushText(MakeShortFactionName(listenerShip).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, listenerShip, nullptr).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").data, "-", m_VoiceID).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, listenerShip, nullptr).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineScanNothingFound::CGcsLineScanNothingFound(CSystemInfo* inSystem,
@@ -1721,13 +1721,13 @@ CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsign
     if (rand() / 32768 != 0)
         return;
     BeginText(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_trade_ihear").data, "+", m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_trade_ihear").Data, "+", m_VoiceID).Data);
     // The prefix status is ignored.
     FixedString<0x40> goodPrefix;
     goodPrefix.Clear();
     pub::TranslateGoodToMsgIDPrefix(good, goodPrefix);
-    PushText(goodPrefix.data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").data, "-", m_VoiceID).data);
+    PushText(goodPrefix.Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineFidgetTradeSimple::CGcsLineFidgetTradeSimple(CSystemInfo* inSystem,
@@ -1751,15 +1751,15 @@ CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* inSystem,
     if (rand() / 32768 != 0)
         return;
     BeginText(8);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").data, "+", m_VoiceID)
-                 .data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+", m_VoiceID)
+                 .Data);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_whatstatus").data, "-", m_VoiceID).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_whatstatus").Data, "-", m_VoiceID).Data);
 }
 
 CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
@@ -1775,10 +1775,10 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
         return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
     // The health (status not tested; GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(ship->GetSpaceObjID(), health);
@@ -1791,7 +1791,7 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
         name = "gcs_fidget_saystatus_damagemedium";
     else if ((double)health < 1.0)
         name = "gcs_fidget_saystatus_damagesmall";
-    PushText(MakeVoiceLineName(name, "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName(name, "-", m_VoiceID).Data);
 }
 
 CGcsLineFidgetPatrolRumor::CGcsLineFidgetPatrolRumor(CSystemInfo* inSystem,
@@ -1826,14 +1826,14 @@ CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
         return;
     BeginText(7);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
+    PushText(MakeShortFactionName(ship).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_patrol_wpremainquery").data, "-",
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_patrol_wpremainquery").Data, "-",
                                m_VoiceID)
-                 .data);
+                 .Data);
 }
 
 CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem,
@@ -1851,7 +1851,7 @@ CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem,
     {
         // No rand() test on this branch.
         BeginText(1);
-        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).data);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).Data);
         return;
     }
     if (rand() / 32768 != 0)
@@ -1861,6 +1861,6 @@ CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem,
     FixedString<0x40> number;
     number.Clear();
     FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
-    PushText(number.data);
+    PushText(number.Data);
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }

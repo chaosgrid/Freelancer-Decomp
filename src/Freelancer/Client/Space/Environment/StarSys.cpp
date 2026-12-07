@@ -59,8 +59,8 @@ namespace
     // {voice, msg} pair of the [Archetype] voice = list (node payload 8 bytes, FUN_00553590).
     struct StarSysVoiceLine
     {
-        unsigned voiceID;
-        unsigned msgID;
+        unsigned VoiceID;
+        unsigned MsgID;
     };
 
     // DAT_00679870 -- roots still loaded when the previous system was left (FUN_00554e20).
@@ -158,13 +158,13 @@ namespace
         if (kind == PRELOAD_ARCH_SIMPLE)
         {
             IDString nick;
-            nick.m_ID = CreateID(name);
+            nick.ID = CreateID(name);
             arch = Archetype::GetSimple(Archetype::GetSimpleID(nick));
         }
         else if (kind == PRELOAD_ARCH_SOLAR)
         {
             IDString nick;
-            nick.m_ID = CreateID(name);
+            nick.ID = CreateID(name);
             unsigned const id = Archetype::GetSolarID(nick);
             if ((id & 0x3fffffff) != 0)
                 arch = Archetype::GetSolar(id);
@@ -175,7 +175,7 @@ namespace
         else if (kind == PRELOAD_ARCH_ASTEROID)
         {
             IDString nick;
-            nick.m_ID = CreateID(name);
+            nick.ID = CreateID(name);
             unsigned const id = Archetype::GetAsteroidID(nick);
             if ((id & 0x3fffffff) != 0)
                 arch = Archetype::GetAsteroid(id);
@@ -186,7 +186,7 @@ namespace
 
         if (arch == nullptr)
             return;
-        Archetype::CliObjPreloadMaterials(arch->m_Companion, false); // FUN_00407310(0)
+        Archetype::CliObjPreloadMaterials(arch->Companion, false); // FUN_00407310(0)
         arch->AddRef();
         g_ObjectArchetypes.push_back(arch);
     }
@@ -210,8 +210,8 @@ namespace
         }
         msg->Acquire(); // slot 3 (+0x0c)
         StarSysVoiceLine line;
-        line.voiceID = voiceID;
-        line.msgID = msgID;
+        line.VoiceID = voiceID;
+        line.MsgID = msgID;
         g_PreloadVoices.push_back(line);
     }
 
@@ -321,7 +321,7 @@ namespace
                     if (reader.IsValue("snd"))
                     {
                         IDString snd;
-                        snd.m_ID = CreateID(value);
+                        snd.ID = CreateID(value);
                         PreloadClientSoundArch(&snd); // FUN_00427a10(&id, 1)
                         g_PreloadSounds.push_back(CreateID(value));
                         continue;
@@ -334,7 +334,7 @@ namespace
                     }
 
                     IDString nick;
-                    nick.m_ID = CreateID(value);
+                    nick.ID = CreateID(value);
                     Archetype::CRootArchetype* arch = nullptr;
                     if (reader.IsValue("ship"))
                         arch = Archetype::GetShipByName(nick);
@@ -355,8 +355,8 @@ namespace
                     if (arch != nullptr)
                     {
                         arch->Load(); // Root slot 3
-                        if (arch->m_Companion != nullptr)
-                            arch->m_Companion->Load(1); // ICliObj slot 8
+                        if (arch->Companion != nullptr)
+                            arch->Companion->Load(1); // ICliObj slot 8
                         g_PreloadArchetypes.push_back(arch); // FUN_005556b0
                     }
                     else
@@ -381,19 +381,19 @@ namespace
             else if (reader.IsHeader("Background"))
             {
                 StarSphereBackground& bg = g_StarSphereBackground;
-                bg.m_Layers[1].m_Name.m_Value = StringAlloc("", false); // DAT_00679924
-                bg.m_Layers[2].m_Name.m_Value = StringAlloc("", false); // DAT_00679938
-                bg.m_Layers[0].m_Name.m_Value = StringAlloc("", false); // DAT_00679910
+                bg.Layers[1].Name.Value = StringAlloc("", false); // DAT_00679924
+                bg.Layers[2].Name.Value = StringAlloc("", false); // DAT_00679938
+                bg.Layers[0].Name.Value = StringAlloc("", false); // DAT_00679910
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("basic_stars"))
-                        bg.m_Layers[1].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[1].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("complex_stars"))
-                        bg.m_Layers[2].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[2].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("nebulae"))
-                        bg.m_Layers[0].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[0].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("file"))
-                        bg.m_Layers[2].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[2].Name.Value = StringAlloc(reader.GetValueString(), false);
                 }
             }
             else if (reader.IsHeader("Dust"))
@@ -403,7 +403,7 @@ namespace
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("spacedust"))
-                        dust.m_Value = StringAlloc(reader.GetValueString(), false);
+                        dust.Value = StringAlloc(reader.GetValueString(), false);
                 }
                 SpaceDustSetSystemDust(&dust); // FUN_0054bde0
             }
@@ -494,7 +494,7 @@ namespace
              it != g_PreloadSounds.end(); ++it)
         {
             IDString snd;
-            snd.m_ID = *it;
+            snd.ID = *it;
             UnloadClientSoundArch(&snd); // FUN_00427a40
         }
         g_PreloadSounds.clear();
@@ -502,20 +502,20 @@ namespace
         for (std::list<StarSysVoiceLine>::iterator it = g_PreloadVoices.begin();
              it != g_PreloadVoices.end(); ++it)
         {
-            CVoiceProfile* const voice = LookupClientVoice(it->voiceID);
+            CVoiceProfile* const voice = LookupClientVoice(it->VoiceID);
             if (voice == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", g_StarSysFile,
-                      0x354, it->voiceID);
+                      0x354, it->VoiceID);
                 continue;
             }
-            CVoiceMsg* const msg = voice->FindMessage(it->msgID);
+            CVoiceMsg* const msg = voice->FindMessage(it->MsgID);
             if (msg != nullptr)
                 msg->Release(); // slot 4 (+0x10)
             else
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
-                      g_StarSysFile, 0x34f, it->msgID, it->voiceID);
+                      g_StarSysFile, 0x34f, it->MsgID, it->VoiceID);
         }
         g_PreloadVoices.clear();
     }
@@ -527,7 +527,7 @@ namespace
     {
         bool Enumerate(Archetype::CRootArchetype* record) override
         {
-            if (record->m_LoadCount > 0)
+            if (record->LoadCount > 0)
             {
                 record->AddRef();
                 g_KeepAliveRoots.push_back(record);
@@ -608,22 +608,22 @@ namespace
 // Load one background layer's mesh when it is not bound yet.
 void StarSphereLayer::Load()
 {
-    if (!m_Holder.HasInstance())
+    if (!Holder.HasInstance())
     {
-        if (m_Holder.Load(m_Name.m_Value, nullptr)) // FUN_00420dd0
+        if (Holder.Load(Name.Value, nullptr)) // FUN_00420dd0
         {
             float extent = 0.0f;
             Vector center = {0.0f, 0.0f, 0.0f};
-            DALib::g_Engine->GetInstanceExtent(m_Holder.GetEngineInstance(), 0, &extent,
+            DALib::g_Engine->GetInstanceExtent(Holder.GetEngineInstance(), 0, &extent,
                                              &center);
-            m_Holder.SetPosition(&center); // FUN_00420fd0
-            m_Holder.Update();              // FUN_00421070
+            Holder.SetPosition(&center); // FUN_00420fd0
+            Holder.Update();              // FUN_00421070
         }
-        if (!m_Holder.HasInstance())
+        if (!Holder.HasInstance())
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
-                  g_StarSphereFile, 0x35, m_Name.m_Value);
+                  g_StarSphereFile, 0x35, Name.Value);
     }
-    (void)m_Holder.HasInstance(); // the return value is unused
+    (void)Holder.HasInstance(); // the return value is unused
 }
 
 // ------------------------------------------------------------ FUN_00552ea0
@@ -632,32 +632,32 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0)
         return;
 
-    if (m_DesiredQuality != m_CurrentQuality)
+    if (DesiredQuality != CurrentQuality)
     {
-        switch (m_DesiredQuality)
+        switch (DesiredQuality)
         {
         case STAR_SPHERE_QUALITY_NEBULAE:
-            m_Layers[0].Load();
-            m_Layers[1].m_Holder.Release();
-            m_Layers[2].m_Holder.Release();
+            Layers[0].Load();
+            Layers[1].Holder.Release();
+            Layers[2].Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_BASIC_STARS:
-            m_Layers[0].Load();
-            m_Layers[1].Load();
-            m_Layers[2].m_Holder.Release();
+            Layers[0].Load();
+            Layers[1].Load();
+            Layers[2].Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_COMPLEX_STARS:
-            m_Layers[0].Load();
-            m_Layers[1].m_Holder.Release();
-            m_Layers[2].Load();
+            Layers[0].Load();
+            Layers[1].Holder.Release();
+            Layers[2].Load();
             break;
         default:
-            m_Layers[0].m_Holder.Release();
-            m_Layers[1].m_Holder.Release();
-            m_Layers[2].m_Holder.Release();
+            Layers[0].Holder.Release();
+            Layers[1].Holder.Release();
+            Layers[2].Holder.Release();
             break;
         }
-        m_CurrentQuality = m_DesiredQuality;
+        CurrentQuality = DesiredQuality;
     }
 
     IFLAppearance* appearance = nullptr;
@@ -665,12 +665,12 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
                                       reinterpret_cast<void**>(&appearance)) == 0)
     {
         // Draw order: basic stars, complex stars, nebulae.
-        if (m_Layers[1].m_Holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[1].m_Holder.GetEngineInstance());
-        if (m_Layers[2].m_Holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[2].m_Holder.GetEngineInstance());
-        if (m_Layers[0].m_Holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[0].m_Holder.GetEngineInstance());
+        if (Layers[1].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[1].Holder.GetEngineInstance());
+        if (Layers[2].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[2].Holder.GetEngineInstance());
+        if (Layers[0].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[0].Holder.GetEngineInstance());
     }
     if (appearance != nullptr)
         appearance->Release();
@@ -690,11 +690,11 @@ StarSphereBackground::StarSphereBackground()
     // FUN_00552b80: each layer = FUN_00420d40 + CacheString::clear.
     for (int i = 0; i < 3; ++i)
     {
-        m_Layers[i].m_Holder.Construct();
-        m_Layers[i].m_Name.Clear();
+        Layers[i].Holder.Construct();
+        Layers[i].Name.Clear();
     }
-    m_CurrentQuality = STAR_SPHERE_QUALITY_OFF;
-    m_DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
+    CurrentQuality = STAR_SPHERE_QUALITY_OFF;
+    DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
 }
 
 StarSphereBackground::~StarSphereBackground()
@@ -717,17 +717,17 @@ void StarSphereApplyDetail(float value)
     double const v = (double)value;
     if (v > 0.75)
     {
-        g_StarSphereBackground.m_DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
+        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
         return;
     }
     if (v > 0.5)
     {
-        g_StarSphereBackground.m_DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
+        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
         return;
     }
-    g_StarSphereBackground.m_DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
+    g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
     if (!(v > 0.001))
-        g_StarSphereBackground.m_DesiredQuality = STAR_SPHERE_QUALITY_OFF;
+        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
 
 // ------------------------------------------------------------------------ StarSys
@@ -918,10 +918,10 @@ void StarSysLeave(IObjRW* player)
     PhySys::Shutdown(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
 
-    g_StarSphereBackground.m_Layers[0].m_Holder.Release();
-    g_StarSphereBackground.m_Layers[1].m_Holder.Release();
-    g_StarSphereBackground.m_Layers[2].m_Holder.Release();
-    g_StarSphereBackground.m_CurrentQuality = STAR_SPHERE_QUALITY_OFF;
+    g_StarSphereBackground.Layers[0].Holder.Release();
+    g_StarSphereBackground.Layers[1].Holder.Release();
+    g_StarSphereBackground.Layers[2].Holder.Release();
+    g_StarSphereBackground.CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     RefreshLoadingProgress();
 
     SpaceDustShutdown(); // FUN_0054be20
@@ -1007,7 +1007,7 @@ void StarSysUpdate(float dt)
             {
                 IDString const zoneMusic = zone->GetMusic();
                 if (!zoneMusic.IsEmpty())
-                    spaceTrack = zoneMusic.m_ID;
+                    spaceTrack = zoneMusic.ID;
             }
         }
     }
@@ -1114,7 +1114,7 @@ bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
     for (std::list<StarSysVoiceLine>::iterator it = g_PreloadVoices.begin();
          it != g_PreloadVoices.end(); ++it)
     {
-        if (it->msgID == msgID && it->voiceID == voiceID)
+        if (it->MsgID == msgID && it->VoiceID == voiceID)
             return true;
     }
     return false;
@@ -1156,7 +1156,7 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
     if (player == nullptr)
         return;
     unsigned const playerID = player->GetID();
-    unsigned const inflictorID = damage->m_InflictorID;
+    unsigned const inflictorID = damage->InflictorID;
 
     bool flag = false;
     if (victim->GetID() == playerID)

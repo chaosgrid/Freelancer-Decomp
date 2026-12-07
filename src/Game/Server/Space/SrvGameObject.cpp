@@ -41,7 +41,7 @@ CSrvGameObject::CSrvGameObject()
     , m_InDamageCallback(0)
     , m_OwnerSystem(nullptr)
 {
-    m_PendingDamage.m_Cause = DamageCause::PENDING;
+    m_PendingDamage.Cause = DamageCause::PENDING;
 }
 
 // FUN_06cee4a0, entered with ECX on the CBase sub-object at +0x0c (the scalar
@@ -148,8 +148,8 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     // The caller's CreateParms, from the live body.
     if (outParms != nullptr)
     {
-        outParms->mass = raw->GetMass();
-        outParms->hasInertia = 1;
+        outParms->Mass = raw->GetMass();
+        outParms->HasInertia = 1;
         // m_BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
         Vector inertia;
         if (raw->GetBodyPtr() != nullptr)
@@ -158,14 +158,14 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         {
             inertia = {0.0f, 0.0f, 0.0f};
         }
-        outParms->inertia = inertia;
-        outParms->enableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
-        PhySys::GetDamping(raw, outParms->linearDamping,
-                           outParms->angularDamping);
+        outParms->Inertia = inertia;
+        outParms->EnableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
+        PhySys::GetDamping(raw, outParms->LinearDamping,
+                           outParms->AngularDamping);
         // Unbounded byte copy of the collision group name into +0x1e, terminator
         // included (retail's inlined strcpy).
         char const* src = PhySys::GetCollisionGroup(raw);
-        char* dst = outParms->name;
+        char* dst = outParms->Name;
         char ch;
         do
         {
@@ -199,12 +199,12 @@ void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
     // IBehaviorManager vt slot 0 (Common LAB_062d3f90, the notification
     // switch); event type 3 is "an object left the system".
     BehaviorLeftSystemEvent payload;
-    payload.gateID = 0;
-    payload.gateType = 0;
-    payload.shipID = objID;
+    payload.GateID = 0;
+    payload.GateType = 0;
+    payload.ShipID = objID;
     BehaviorManagerEvent event;
-    event.type = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-    event.data = &payload;
+    event.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
+    event.Data = &payload;
     behavior->OnEvent(&event);
 }
 
@@ -220,20 +220,20 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
     // Nothing for an id-less partner or a player-owned partner (its CSimple
     // read without a null test).
-    if (hit.other->GetID() == 0)
+    if (hit.Other->GetID() == 0)
         return;
-    if (hit.other->Csimple()->GetOwnerPlayer() != 0)
+    if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
     // The partner's velocity is fetched first.
-    Vector const otherVelocity = hit.other->GetVelocity();
+    Vector const otherVelocity = hit.Other->GetVelocity();
     Vector const ownVelocity = GetVelocity();
     float const rx = ownVelocity.x - otherVelocity.x;
     float const ry = ownVelocity.y - otherVelocity.y;
     float const rz = ownVelocity.z - otherVelocity.z;
 
     float const ownMass = GetMass();
-    float const otherMass = hit.other->GetMass();
+    float const otherMass = hit.Other->GetMass();
     // Squares, sum and FSQRT stay on the x87 stack; one rounding to float.
     float const speed = (float)sqrt(((double)rx * rx
                                                  + (double)rz * rz)
@@ -242,26 +242,26 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 
     // The record FUN_06d0d730 reads.
     CollisionDamageInfo record;
-    record.sourceID = GetID();
-    record.sourceSubObjID = hit.subObjID;
-    record.targetID = hit.other->GetID();
-    record.targetSubObjID = hit.otherSubObjID;
-    record.damage = amount;
-    m_OwnerSystem->CollisionDamage(record, hit.other);
+    record.SourceID = GetID();
+    record.SourceSubObjID = hit.SubObjID;
+    record.TargetID = hit.Other->GetID();
+    record.TargetSubObjID = hit.OtherSubObjID;
+    record.Damage = amount;
+    m_OwnerSystem->CollisionDamage(record, hit.Other);
 }
 
 // +0x17c -- .text:06ceeb00.
 void CSrvGameObject::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    if (hit.subObjID == SUBOBJ_ID_ROOT || hit.subObjID == SUBOBJ_ID_NONE)
-        DamageHull(hit.damage, damage);
+    if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
+        DamageHull(hit.Damage, damage);
 }
 
 // +0x180 -- .text:06ceeb40.
 void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (hit.subObjID == SUBOBJ_ID_ROOT || hit.subObjID == SUBOBJ_ID_NONE)
-        DamageHull(hit.munition->m_HullDamage, damage);     // Munition+0x80
+    if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
+        DamageHull(hit.Munition->HullDamage, damage);     // Munition+0x80
 }
 
 // +0x184 -- .text:06ceeb80.
@@ -269,7 +269,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
 {
     // Inner bands are the squares of 2/3 and 1/3 of the radius
     // (DAT_06d655d4 = 4/9, DAT_06d655d0 = 1/9).
-    float const radius = blast.explosion->m_Radius;
+    float const radius = blast.ExplosionArch->Radius;
     float const radius2 = radius * radius;
     float const band2 = radius2 * (4.0f / 9.0f);
     float const band3 = radius2 * (1.0f / 9.0f);
@@ -279,9 +279,9 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
 
     // The differences and the result never leave the x87 stack, so they are
     // doubles here; retail's summation order is kept.
-    double const dx = (double)blast.position.x - center.x;
-    double const dy = (double)blast.position.y - center.y;
-    double const dz = (double)blast.position.z - center.z;
+    double const dx = (double)blast.Position.x - center.x;
+    double const dy = (double)blast.Position.y - center.y;
+    double const dz = (double)blast.Position.z - center.z;
     double dist2 = ((dz * dz + dx * dx) + dy * dy) - (double)objRadius * objRadius;
     if (!(dist2 > 0.0))
         dist2 = 0.0;
@@ -299,9 +299,9 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
 
     // 1/3f is DAT_06d655cc; ExplosionResistance is Root+0x28. One rounding to
     // float at the end.
-    float const resistance = m_Object->GetArchetype()->m_ExplosionResistance;
+    float const resistance = m_Object->GetArchetype()->ExplosionResistance;
     float const amount = (float)(
-        (((double)factor * (1.0f / 3.0f)) * blast.explosion->m_HullDamage) * resistance);
+        (((double)factor * (1.0f / 3.0f)) * blast.ExplosionArch->HullDamage) * resistance);
     DamageHull(amount, damage);
 }
 
@@ -349,7 +349,7 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
     if (newHitPts <= 0.0f)
     {
-        damage.m_Destroyed = true;
+        damage.Destroyed = true;
         return true;
     }
     return false;
@@ -406,27 +406,27 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
               "E:\\FL\\Scratch\\Source\\Server\\space\\Gameobj.cpp", 0x1cf,
-              GetID(), m_Object->GetArchetype()->m_Nickname.GetString(),
-              DamageList::DmgCauseToString(damage.m_Cause));
+              GetID(), m_Object->GetArchetype()->Nickname.GetString(),
+              DamageList::DmgCauseToString(damage.Cause));
     }
 
     SetInDamageCallback(true);
 
     // Only a non-empty list: every ROOT entry goes through vt +0x1b4, then the
     // system broadcast (FUN_06d0b800).
-    if (damage.m_Count != 0)
+    if (damage.Count != 0)
     {
-        for (std::list<DamageEntry>::iterator it = damage.m_Entries.begin();
-             it != damage.m_Entries.end(); ++it)
+        for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
+             it != damage.Entries.end(); ++it)
         {
-            if (it->m_SubObjID == SUBOBJ_ID_ROOT)
+            if (it->SubObjID == SUBOBJ_ID_ROOT)
                 ApplyRootDamage(*it);
         }
         m_OwnerSystem->DamageObject(this, &damage);
     }
 
-    if (damage.m_Destroyed && !IsDestroyed() && !IsDamageBlocked(damage))
-        Destroy(DESTROY_FUSE, damage.m_InflictorID);
+    if (damage.Destroyed && !IsDestroyed() && !IsDamageBlocked(damage))
+        Destroy(DESTROY_FUSE, damage.InflictorID);
 
     SetInDamageCallback(false);
 }
@@ -434,7 +434,7 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
 // +0x1b4 -- .text:06ceef70: tail-jump into CSimple vt +0x98.
 void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
 {
-    Csimple()->SetHitPts(entry.m_HitPts);
+    Csimple()->SetHitPts(entry.HitPts);
 }
 
 // +0x18c -- .text:06ce6190.
@@ -450,14 +450,14 @@ bool CSrvGameObject::IsInDamageCallback() const
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
     DamageList local;
-    local.m_Entries.insert(local.m_Entries.begin(), pending.m_Entries.begin(), pending.m_Entries.end());
-    local.m_Count = pending.m_Count;
-    local.m_Destroyed = pending.m_Destroyed;
-    local.m_Cause = pending.m_Cause;
-    local.m_InflictorID = pending.m_InflictorID;
-    local.m_InflictorOwner = pending.m_InflictorOwner;
-    pending.m_Entries.clear();
-    pending.m_Count = 0;
+    local.Entries.insert(local.Entries.begin(), pending.Entries.begin(), pending.Entries.end());
+    local.Count = pending.Count;
+    local.Destroyed = pending.Destroyed;
+    local.Cause = pending.Cause;
+    local.InflictorID = pending.InflictorID;
+    local.InflictorOwner = pending.InflictorOwner;
+    pending.Entries.clear();
+    pending.Count = 0;
     ApplyDamageList(local);
 }
 
@@ -466,7 +466,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
 {
     m_InDamageCallback = in ? 1 : 0;
     // Flush only when clearing, and only with a non-empty m_PendingDamage.
-    if (in || m_PendingDamage.m_Count == 0)
+    if (in || m_PendingDamage.Count == 0)
         return;
     FlushPendingDamage(m_PendingDamage);
 }
@@ -475,9 +475,9 @@ void CSrvGameObject::SetInDamageCallback(bool in)
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
     // Signed compare of the cause (JGE).
-    if ((int)damage.m_Cause >= 0x10)
+    if ((int)damage.Cause >= 0x10)
         return false;
-    if (damage.m_InflictorOwner != 0)
+    if (damage.InflictorOwner != 0)
         return GetInvincibleFlag();
     return IsInvincible();
 }
@@ -486,16 +486,16 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
     // The command's own values start the reduction.
-    m_Invincible = cmd.protect;
-    m_InvincibleFlag = cmd.fromPlayers;
-    m_MaxHPLoss = cmd.maxHPLoss;
+    m_Invincible = cmd.Protect;
+    m_InvincibleFlag = cmd.FromPlayers;
+    m_MaxHPLoss = cmd.MaxHPLoss;
 
     // One pass over every node, no early exit.
     bool newFlag = true;
     for (std::list<Invincibility>::iterator it = m_Invincibilities.begin();
          it != m_Invincibilities.end(); ++it)
     {
-        if (it->type == cmd.type)
+        if (it->Type == cmd.Type)
         {
             // Replaced, not folded (its new values already are).
             *it = cmd;
@@ -503,12 +503,12 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
             continue;
         }
         if (m_Invincible == 0)
-            m_Invincible = it->protect;
+            m_Invincible = it->Protect;
         if (m_InvincibleFlag == 0)
-            m_InvincibleFlag = it->fromPlayers;
+            m_InvincibleFlag = it->FromPlayers;
         // Takes the node's value on <= or unordered: the minimum.
         float const current = m_MaxHPLoss;
-        float const node = it->maxHPLoss;
+        float const node = it->MaxHPLoss;
         m_MaxHPLoss = (node > current) ? current : node;
     }
 
@@ -547,7 +547,7 @@ void CSrvGameObject::SetRelativeHealth(float relative)
                                    DamageEntry::SubObjFate::NONE);
     // > and unordered skip.
     if (relative <= 0.0f)
-        m_PendingDamage.m_Destroyed = true;
+        m_PendingDamage.Destroyed = true;
     // Applied at once unless inside a callback.
     if (IsInDamageCallback())
         return;

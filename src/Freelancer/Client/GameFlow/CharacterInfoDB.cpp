@@ -34,15 +34,15 @@ namespace
     // remembered file name at +4.
     struct ScriptEnumContext
     {
-        CharacterInfoDB* db;
-        std::string const* file;
+        CharacterInfoDB* DB;
+        std::string const* File;
     };
 
     // LAB_00434f20 (cdecl): one Animation\Script directory -> AddScript(Name, Ctx->File).
     void __cdecl AddEnumeratedScript(char const* name, void* context)
     {
         ScriptEnumContext* const ctx = static_cast<ScriptEnumContext*>(context);
-        ctx->db->AddScript(name, ctx->file);
+        ctx->DB->AddScript(name, ctx->File);
     }
 
     // DAT_00668660.
@@ -77,15 +77,15 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
         return NoAnimScript();
     }
     CharacterScript& script = it->second;
-    if (script.refCount == 0)
+    if (script.RefCount == 0)
     {
-        char const* const path = script.file->c_str();
+        char const* const path = script.File->c_str();
         IFileSystem* file = nullptr;
         DAEngineCreateFilesystem(path, &file, nullptr);
         if (file != nullptr)
         {
             char const* names[1];
-            names[0] = script.name.c_str();
+            names[0] = script.Name.c_str();
             DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, 1); // slot 30
             DAEngineReleaseFilesystem(&file);
         }
@@ -95,7 +95,7 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
         }
     }
     // Counted on both paths.
-    ++script.refCount;
+    ++script.RefCount;
     return m_AnimScript;
 }
 
@@ -109,13 +109,13 @@ void CharacterInfoDB::ReleaseScript(unsigned id)
     }
     CharacterScript& script = it->second;
     // Only the reference that reaches zero unloads.
-    --script.refCount;
-    if (script.refCount != 0)
+    --script.RefCount;
+    if (script.RefCount != 0)
     {
         return;
     }
     char const* names[1];
-    names[0] = script.name.c_str();
+    names[0] = script.Name.c_str();
     DALib::g_Anim->RemoveScriptNames(m_AnimScript, names, 1); // slot 31
 }
 
@@ -136,10 +136,10 @@ void CharacterInfoDB::AddScript(char const* name, std::string const* file)
     // FUN_00434f40. The unique insert (FUN_004360e0) result is not looked at.
     unsigned const id = CreateID(name);
     CharacterScript script;
-    script.name = name;
-    script.id = id;
-    script.refCount = 0;
-    script.file = file;
+    script.Name = name;
+    script.ID = id;
+    script.RefCount = 0;
+    script.File = file;
     m_Scripts.insert(std::map<unsigned, CharacterScript>::value_type(id, script));
 }
 
@@ -149,8 +149,8 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
     m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 
     // Every "anim =" file of CostumeDescriptions +0x00.
-    for (std::list<std::string>::const_iterator fileIt = descs->m_AnimationNames.begin();
-         fileIt != descs->m_AnimationNames.end(); ++fileIt)
+    for (std::list<std::string>::const_iterator fileIt = descs->AnimationNames.begin();
+         fileIt != descs->AnimationNames.end(); ++fileIt)
     {
         char const* const fileName = fileIt->c_str();
 
@@ -180,8 +180,8 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
         {
             // IAnimation2 slot 32 with LAB_00434f20.
             ScriptEnumContext context;
-            context.db = this;
-            context.file = stored;
+            context.DB = this;
+            context.File = stored;
             DALib::g_Anim->EnumFsScripts(&AddEnumeratedScript, file,
                                        &context);
             DAEngineReleaseFilesystem(&file);
@@ -226,9 +226,9 @@ void CharacterInfoDB::FlushQueuedScripts()
             CharacterScript* const script = *it;
             if (file == nullptr)
             {
-                file = script->file;
+                file = script->File;
             }
-            if (file != script->file)
+            if (file != script->File)
             {
                 ++it;
                 continue;
@@ -237,12 +237,12 @@ void CharacterInfoDB::FlushQueuedScripts()
             {
                 break;
             }
-            if (script->refCount == 0)
+            if (script->RefCount == 0)
             {
-                names[count] = script->name.c_str();
+                names[count] = script->Name.c_str();
                 ++count;
             }
-            ++script->refCount;
+            ++script->RefCount;
             it = m_Queued.erase(it);
         }
 
@@ -297,8 +297,8 @@ void PreloadCharacterScripts()
 {
     // FUN_004355e0.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    for (std::list<std::string>::const_iterator it = descs->m_PreloadNames.begin();
-         it != descs->m_PreloadNames.end(); ++it)
+    for (std::list<std::string>::const_iterator it = descs->PreloadNames.begin();
+         it != descs->PreloadNames.end(); ++it)
     {
         g_CharacterInfoDB.AcquireScript(CreateID(it->c_str()));
     }
@@ -310,7 +310,7 @@ void CharacterInfoDB::ResetScripts()
     for (std::map<unsigned, CharacterScript>::iterator it = g_CharacterInfoDB.m_Scripts.begin();
          it != g_CharacterInfoDB.m_Scripts.end(); ++it)
     {
-        it->second.refCount = 0;
+        it->second.RefCount = 0;
     }
     if (DALib::g_Anim == nullptr)
     {

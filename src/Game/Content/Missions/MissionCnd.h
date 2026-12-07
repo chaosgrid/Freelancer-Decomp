@@ -484,8 +484,8 @@ private:
 // (Matches 06ec36a1 / 06ec3f0d, saved as "%s,%u").
 struct NpcSystemEntry
 {
-    FixedString<0x30> label;
-    unsigned int systemID;
+    FixedString<0x30> Label;
+    unsigned int SystemID;
 };
 
 // Cnd_NPCSystemEnter: new(0x48), ctor FUN_06ec32e0, vtable 06fb59e4, events 0x100f, 0x20,

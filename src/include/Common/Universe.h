@@ -62,12 +62,12 @@ namespace Universe
     // Server.dll pub::System::EnumerateConnections is the only reader.
     struct SystemConnection
     {
-        unsigned gotoSystemID;  // +0x00 CreateID(goto value 0)
-        IDString object;       // +0x04 the [Object] nickname id (ID_String::clear, then set)
-        unsigned objectID;      // +0x08 the same nickname id
-        Vector pos;             // +0x0c the [Object] pos (default -0.1f each)
-        unsigned char visit;    // +0x18 the [Object] visit byte
-        unsigned gateType;      // +0x1c SolarGateType of the goto object's solar archetype
+        unsigned GotoSystemID;  // +0x00 CreateID(goto value 0)
+        IDString Object;       // +0x04 the [Object] nickname id (ID_String::clear, then set)
+        unsigned ObjectID;      // +0x08 the same nickname id
+        Vector Pos;             // +0x0c the [Object] pos (default -0.1f each)
+        unsigned char Visit;    // +0x18 the [Object] visit byte
+        unsigned GateType;      // +0x1c SolarGateType of the goto object's solar archetype
     };
 
     // One [Object] record of a system file as FUN_06336380 reads it (memset 0x118, then the
@@ -76,18 +76,18 @@ namespace Universe
     // Retail size 0x118.
     struct SystemObject
     {
-        FixedString<64> nickname;   // +0x00 "nickname"
-        Vector pos;             // +0x44 "pos"
-        unsigned archetypeID;   // +0x50 "archetype" (CreateID -> Archetype::GetAsteroidID)
-        int idsName;            // +0x54 "ids_name"
-        int idsInfo;            // +0x58 "ids_info" / "ids_info_card" / "infocard_ids"
-        FixedString<32> reputation; // +0x5c "reputation"
-        unsigned dockWith;      // +0x80 "dock_with"
-        unsigned gotoValue;          // +0x84 "goto"
-        unsigned baseID;        // +0x88 "base" (0 when get_base fails)
-        FixedString<64> nextRing;   // +0x8c "next_ring"
-        FixedString<64> prevRing;   // +0xd0 "prev_ring"
-        unsigned char visit;    // +0x114 "visit"; forced to 1 by a "star" key
+        FixedString<64> Nickname;   // +0x00 "nickname"
+        Vector Pos;             // +0x44 "pos"
+        unsigned ArchetypeID;   // +0x50 "archetype" (CreateID -> Archetype::GetAsteroidID)
+        int IDsName;            // +0x54 "ids_name"
+        int IDsInfo;            // +0x58 "ids_info" / "ids_info_card" / "infocard_ids"
+        FixedString<32> Reputation; // +0x5c "reputation"
+        unsigned DockWith;      // +0x80 "dock_with"
+        unsigned GotoValue;          // +0x84 "goto"
+        unsigned BaseID;        // +0x88 "base" (0 when get_base fails)
+        FixedString<64> NextRing;   // +0x8c "next_ring"
+        FixedString<64> PrevRing;   // +0xd0 "prev_ring"
+        unsigned char Visit;    // +0x114 "visit"; forced to 1 by a "star" key
     };
 
     // One entry of SYSTEM+0x80's zone list: the INI_Reader state captured at the zone's
@@ -95,8 +95,8 @@ namespace Universe
     // when the zone map insert succeeded.
     struct SystemZone
     {
-        INIReader::State state;
-        IZone const* zone;
+        INIReader::State ReaderState;
+        IZone const* Zone;
     };
 
     // Universe::ISystem -- the interface of Common.dll's SYSTEM (RTTI .?AUSYSTEM@@, primary
@@ -148,17 +148,17 @@ namespace Universe
         virtual Vector const* GetPos() const = 0;            // +0x44 0633b010  +0x74 pos
         virtual unsigned char GetVisit() const = 0;          // +0x48 0633afb0  byte [+0x64] visit
         virtual void SetVisit(unsigned char newVisit) = 0;   // +0x4c 0633afe0  set [+0x64]
-        virtual float GetNavMapScale() const = 0;            // +0x50 0633afc0  [+0x90] m_NavMapScale
+        virtual float GetNavMapScale() const = 0;            // +0x50 0633afc0  [+0x90] navMapScale
         virtual unsigned GetSpaceMusic() const = 0;          // +0x54 0633afd0  [+0x94] [Music] space
 
-        unsigned m_NicknameID;
-        char const* m_Nickname;
-        char const* m_File;
-        int m_StridName;
-        int m_IDsInfo;
-        unsigned char m_Visit;
-        float m_NavMapScale;
-        Vector m_Pos;
+        unsigned NicknameID;
+        char const* Nickname;
+        char const* File;
+        int StridName;
+        int IDsInfo;
+        unsigned char Visit;
+        float NavMapScale;
+        Vector Pos;
     };
 
     // Universe::IBase -- the interface of Common.dll's BASE (vftable .rdata:063a4d5c, 27 slots,
@@ -201,27 +201,27 @@ namespace Universe
         virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0; // +0x64 0633bae0  [+0x28] = arg
         virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0; // +0x68 0633bb00  byte [+0x2c] = arg
 
-        unsigned m_NicknameID;           // +0x04 ID_String "nickname"
-        char const* m_Nickname;          // +0x08 CacheString (StringAlloc'd "nickname")
-        int m_StridName;                 // +0x0c "strid_name"
-        char const* m_File;              // +0x10 CacheString (StringAlloc'd "file")
-        unsigned m_SystemID;             // +0x14 ID_String "system"
-        std::string m_BgcsBaseRunBy;     // +0x18 "BGCS_base_run_by" (a std::string in retail too)
+        unsigned NicknameID;           // +0x04 ID_String "nickname"
+        char const* Nickname;          // +0x08 CacheString (StringAlloc'd "nickname")
+        int StridName;                 // +0x0c "strid_name"
+        char const* File;              // +0x10 CacheString (StringAlloc'd "file")
+        unsigned SystemID;             // +0x14 ID_String "system"
+        std::string BgcsBaseRunBy;     // +0x18 "BGCS_base_run_by" (a std::string in retail too)
         // +0x28 / +0x2c: the nickname and the visit byte of the system [Object] that carries
         // this base (base = this base, ids_name == strid_name), stored through slots 25/26 by
         // FUN_06337250. The [Base] reader zeroes both.
-        unsigned m_SpaceObjectID;        // +0x28
-        unsigned char m_SpaceObjectVisit;// +0x2c
-        unsigned m_ShipSml[3];           // +0x30 ship_sml_01..03
-        unsigned m_ShipMdm[3];           // +0x3c ship_mdm_01..03
-        unsigned m_ShipLrg[3];           // +0x48 ship_lrg_01..03
-        unsigned m_TerrainTiny;          // +0x54
-        unsigned m_TerrainSml;           // +0x58
-        unsigned m_TerrainMdm;           // +0x5c
-        unsigned m_TerrainLrg;           // +0x60
-        unsigned m_TerrainDyna01;        // +0x64
-        unsigned m_TerrainDyna02;        // +0x68
-        bool m_AutosaveForbidden;       // +0x6c
+        unsigned SpaceObjectID;        // +0x28
+        unsigned char SpaceObjectVisit;// +0x2c
+        unsigned ShipSml[3];           // +0x30 ship_sml_01..03
+        unsigned ShipMdm[3];           // +0x3c ship_mdm_01..03
+        unsigned ShipLrg[3];           // +0x48 ship_lrg_01..03
+        unsigned TerrainTiny;          // +0x54
+        unsigned TerrainSml;           // +0x58
+        unsigned TerrainMdm;           // +0x5c
+        unsigned TerrainLrg;           // +0x60
+        unsigned TerrainDyna01;        // +0x64
+        unsigned TerrainDyna02;        // +0x68
+        bool AutosaveForbidden;       // +0x6c
     };
 
     // Bits of the zone's property flags (ZONE::m_PropertyFlags, IZone::GetProperties). The ini
@@ -384,7 +384,7 @@ namespace Universe
         // hashes the name it is given.)
     };
 
-    // listing 06338131: Solar+0x10 m_ObjectType bits after GetSolarByName on goto
+    // listing 06338131: Solar+0x10 objectType bits after GetSolarByName on goto
     // (SystemConnection::GateType).
     enum SolarGateType
     {

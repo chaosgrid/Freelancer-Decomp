@@ -44,8 +44,8 @@ struct ButtonMontageTile; // ButtonMontage.h
 // and NavBar.cpp (the IDS_HOTSPOT table DAT_00610c80).
 struct HUDNamedValue
 {
-    char const* m_Name;   // +0x00
-    int m_Value;          // +0x04
+    char const* Name;   // +0x00
+    int Value;          // +0x04
 
     bool Lookup(char const* name, int* outValue, unsigned count) const;
 };
@@ -54,17 +54,17 @@ struct HUDNamedValue
 //   maneuver = <behaviour name>, <tooltip ids>, <ids>, <mesh>, <gray mesh>
 struct HUDManeuver
 {
-    FixedString<32> name;              // +0x000 value 0
-    FixedString<128> mesh;             // +0x024 value 3
-    FixedString<128> grayMesh;         // +0x0a8 value 4 (hovered / selected / unavailable)
-    int toolTipIDs;                // +0x12c value 1 (ftol) -- the button's tooltip
-    int ids2;                      // +0x130 value 2 (ftol) -- not read in this file
-    int commandID;                 // +0x134 key command of the button (Dock 0x79, Goto 0x7a,
+    FixedString<32> Name;              // +0x000 value 0
+    FixedString<128> Mesh;             // +0x024 value 3
+    FixedString<128> GrayMesh;         // +0x0a8 value 4 (hovered / selected / unavailable)
+    int ToolTipIDs;                // +0x12c value 1 (ftol) -- the button's tooltip
+    int IDs2;                      // +0x130 value 2 (ftol) -- not read in this file
+    int CommandID;                 // +0x134 key command of the button (Dock 0x79, Goto 0x7a,
                                    //        Formation 0x7f, FreeFlight 0xc6; else 0)
-    int behaviorID;                // +0x138 BehaviorTypes::get_behavior_id(Name)
-    unsigned char selected;       // +0x13c written by UpdateButtons, not read in this file
-    ButtonMontageTile* montageTile;     // +0x140 FUN_0055a360(Mesh)
-    ButtonMontageTile* grayMontageTile; // +0x144 FUN_0055a360(grayMesh)
+    int BehaviorID;                // +0x138 BehaviorTypes::get_behavior_id(Name)
+    unsigned char Selected;       // +0x13c written by UpdateButtons, not read in this file
+    ButtonMontageTile* MontageTile;     // +0x140 FUN_0055a360(Mesh)
+    ButtonMontageTile* GrayMontageTile; // +0x144 FUN_0055a360(grayMesh)
 };
 
 // CHUD_Maneuvers::m_FormationState: the player ship's formation request.

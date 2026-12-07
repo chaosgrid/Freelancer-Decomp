@@ -18,8 +18,8 @@
 // initializer (LAB_00564a60 on).
 struct IntroPathString
 {
-    unsigned length;  // +0x00
-    char text[0x44];  // +0x04  (FUN_00417c50 capacity 0x40)
+    unsigned Length;  // +0x00
+    char Text[0x44];  // +0x04  (FUN_00417c50 capacity 0x40)
 };
 
 // FUN_00564b30 ([Images] of intro.ini). Retail keeps these as separate .data globals; the port
@@ -28,19 +28,19 @@ struct IntroPathString
 // reader, so nothing in the port may consume them either.
 struct IntroConfigState
 {
-    IntroPathString tgaPath;     // DAT_0067c188 / DAT_0067c18c  "tgaPath"
-    IntroPathString screenType;  // DAT_0067c140 / DAT_0067c144  "screenType"
-    IntroPathString screenExit;  // DAT_0067c0f8 / DAT_0067c0fc  "screenExit"
-    IntroPathString screenReset; // DAT_0067c0b0 / DAT_0067c0b4  "screenReset"
-    IntroPathString screen[4];   // DAT_0067c068 / c020 / bfd8 / bf90  "Screen1".."Screen4"
+    IntroPathString TGAPath;     // DAT_0067c188 / DAT_0067c18c  "tgaPath"
+    IntroPathString ScreenType;  // DAT_0067c140 / DAT_0067c144  "screenType"
+    IntroPathString ScreenExit;  // DAT_0067c0f8 / DAT_0067c0fc  "screenExit"
+    IntroPathString ScreenReset; // DAT_0067c0b0 / DAT_0067c0b4  "screenReset"
+    IntroPathString Screen[4];   // DAT_0067c068 / c020 / bfd8 / bf90  "Screen1".."Screen4"
     // DAT_0067bf48 / DAT_0067bf4c -- after a successful parse "FRONT_freelancerlogo.tga"
     // (bounded at 0x3f chars) is copied here; the title screen loads it.
-    IntroPathString logo;
+    IntroPathString Logo;
     // DAT_0067bf40 -- (rand() * 3) >> 15 after a successful parse; IntroFocus::Init picks
     // Intro1_Base / Intro2_Base / Intro3_Base from it.
-    int introBasePick;
+    int IntroBasePick;
     // DAT_00614a9c -- PE init 1; only a "drawScripts" key rewrites it.
-    bool drawScripts;
+    bool DrawScripts;
 };
 
 IntroConfigState const* GetIntroConfigState();

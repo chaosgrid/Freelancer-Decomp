@@ -57,10 +57,10 @@ int FindContentStageValue(char const* name, int defaultValue)
 {
     for (int index = 0; index < 43; ++index)
     {
-        if (g_ContentStageNames[index].name != nullptr &&
-            _stricmp(name, g_ContentStageNames[index].name) == 0)
+        if (g_ContentStageNames[index].Name != nullptr &&
+            _stricmp(name, g_ContentStageNames[index].Name) == 0)
         {
-            return g_ContentStageNames[index].value;
+            return g_ContentStageNames[index].Value;
         }
     }
     return defaultValue;

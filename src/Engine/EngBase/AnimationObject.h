@@ -14,11 +14,11 @@
 // Track copies retain the channel and duplicate names; destruction releases them.
 struct AnimTrack
 {
-    struct CChannelArchetypeObject* m_Channel = nullptr; // +0x00
-    unsigned long m_ParentCRC = 0;                       // +0x04
-    unsigned long m_ChildCRC = 0;                        // +0x08
-    char* m_ParentName = nullptr;                        // +0x0C (malloc'd by FUN_06611290)
-    char* m_ChildName = nullptr;                         // +0x10
+    struct CChannelArchetypeObject* Channel = nullptr; // +0x00
+    unsigned long ParentCRC = 0;                       // +0x04
+    unsigned long ChildCRC = 0;                        // +0x08
+    char* ParentName = nullptr;                        // +0x0C (malloc'd by FUN_06611290)
+    char* ChildName = nullptr;                         // +0x10
 
     AnimTrack() = default;
     AnimTrack(const AnimTrack& other);    // FUN_06613210
@@ -34,14 +34,14 @@ struct AnimNameEntry
 {
     // Retail value +0: the channel archetype with the longest duration, AddRef'd. Read by
     // GetNamedDuration and GetScriptDuration.
-    struct CChannelArchetypeObject* m_LongestChannel = nullptr;
+    struct CChannelArchetypeObject* LongestChannel = nullptr;
     // Retail value +4: set to 1 once a "Root height" file was read.
-    unsigned long m_HasRootHeight = 0;
+    unsigned long HasRootHeight = 0;
     // Retail value +8: the "Root height" float, read back by GetNamedDurationOut and
     // GetDurationIfNamed.
-    float m_RootHeight = 0.0f;
-    char* m_Name = nullptr;                    // retail value +0xC (_strdup)
-    std::vector<AnimTrack> m_Tracks;          // retail value +0x10 vector, in file order
+    float RootHeight = 0.0f;
+    char* Name = nullptr;                    // retail value +0xC (_strdup)
+    std::vector<AnimTrack> Tracks;          // retail value +0x10 vector, in file order
 
     AnimNameEntry() = default;
     ~AnimNameEntry();                       // FUN_066113c0 (Anim.cpp)
@@ -68,8 +68,8 @@ public:
     // FUN_06612d30 (vtable +0x08); deletes the script at zero.
     virtual unsigned long DACOM_API Release();
 
-    AnimNameMap m_Names;                      // retail +0x04..+0x17
-    unsigned long m_RefCount = 1;              // retail +0x18
+    AnimNameMap Names;                      // retail +0x04..+0x17
+    unsigned long RefCount = 1;              // retail +0x18
 
 protected:
     // Only Release destroys a script (retail inlines the destructor there).
@@ -79,23 +79,23 @@ protected:
 // Bind descriptor: kind, sink, context token and target instance.
 struct AnimBindOut
 {
-    unsigned long kind;         // 0 joint, 1 object, 2 root (event channels only)
-    void* sink;                 // IChannelSink*: PlayScript's sink, typed +0x0C
-    void* sinkContext;          // PlayScript's sink context, typed +0x10
-    EngineInstance* instance;
+    unsigned long Kind;         // 0 joint, 1 object, 2 root (event channels only)
+    void* Sink;                 // IChannelSink*: PlayScript's sink, typed +0x0C
+    void* SinkContext;          // PlayScript's sink context, typed +0x10
+    EngineInstance* Instance;
 };
 
 // The seven-dword play header FUN_066126e0 / FUN_066127e0 build and the typed channel's slot 1
 // (BindHeader) takes; IChannel::Play passes the caller's own.
 struct PlayHeader
 {
-    float startTime;            // [0] FUN_0661af70 accepts -1, 0, -2 or a time in range
-    unsigned long loopFlags;    // [1] typed +0x20
-    float rate;                 // [2] signed playback rate, typed +0x28
-    float blendDuration;        // [3] the mixer blend time (MixerBlendAttach)
-    float scale;                // [4] typed +0x2C
-    float translationScale;     // [5] typed +0x30
-    const ::Transform* transform; // [6] type 6 only: 3x3 orientation + translation, or null
+    float StartTime;            // [0] FUN_0661af70 accepts -1, 0, -2 or a time in range
+    unsigned long LoopFlags;    // [1] typed +0x20
+    float Rate;                 // [2] signed playback rate, typed +0x28
+    float BlendDuration;        // [3] the mixer blend time (MixerBlendAttach)
+    float Scale;                // [4] typed +0x2C
+    float TranslationScale;     // [5] typed +0x30
+    const ::Transform* PlayTransform; // [6] type 6 only: 3x3 orientation + translation, or null
 };
 static_assert(sizeof(PlayHeader) == 7 * 4, "play header is seven dwords");
 
@@ -109,8 +109,12 @@ struct CMixerNode;
 // pointers first and the count at +0x400. No bound check in retail.
 struct MixerStack
 {
+private:
     CMixerNode* m_Nodes[0x100];
     unsigned long m_Count;
+
+public:
+    unsigned long GetCount() const { return m_Count; }
 
     // FUN_0661d0b0. Defined in Mixer.cpp.
     void Push(CMixerNode* node);

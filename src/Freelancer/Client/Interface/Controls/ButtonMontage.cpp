@@ -114,12 +114,12 @@ void LoadButtonMontage()
                     scale = reader.GetValueFloat(1);
 
                 ButtonMontageTile tile;
-                tile.name = reader.GetNamePtr();
+                tile.Name = reader.GetNamePtr();
                 tile.u = u;
                 tile.v = v;
-                tile.step = step;
-                tile.shape = shape;
-                tile.scale = scale;
+                tile.Step = step;
+                tile.Shape = shape;
+                tile.Scale = scale;
                 g_ButtonMontageTiles.push_back(tile);
 
                 // The rounded sum is stored, the unrounded one tested against 0.99f
@@ -149,7 +149,7 @@ ButtonMontageTile* FindButtonMontageTile(std::string name)
     for (int index = 0; index < count; ++index)
     {
         // DACOM stricmp(entry, Name); a null string buffer reads as "".
-        if (_stricmp(g_ButtonMontageTiles[index].name.c_str(), name.c_str()) == 0)
+        if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
             return &g_ButtonMontageTiles[index];
     }
     return nullptr;
@@ -168,20 +168,20 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     // FUN_00559900.
     if (tile == nullptr)
         return false;
-    if (tile->shape == nullptr)
+    if (tile->Shape == nullptr)
         return false;
 
     // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
     unsigned long frame[5];
-    DALib::g_TextureLib->GetTextureFrame(tile->shape->m_Texture, 0, frame);
+    DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, frame);
 
     double const inset = (double)0.00390625f;   // DAT_005d748c
     float const low0 = (float)((double)tile->u + inset);
     float const low1 = (float)((double)tile->v + inset);
     float const high0 = (float)(
-        (double)tile->step + (double)tile->u - inset);
+        (double)tile->Step + (double)tile->u - inset);
     float const high1 = (float)(
-        (double)tile->step + (double)tile->v - inset);
+        (double)tile->Step + (double)tile->v - inset);
     float rect[4];
     bool rectFlag = true;
     switch (mode)

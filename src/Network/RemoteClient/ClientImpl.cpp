@@ -97,7 +97,7 @@ void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int sh
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_STOPTRADELANE, &packet) == 0)
     {
         // Retail ignores the last two arguments; the constructor zeroes both rings.
-        packet->m_ShipID = shipID;
+        packet->ShipID = shipID;
         PushToClient(clientID, packet);
     }
 }
@@ -119,12 +119,12 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_UPDATEOBJECT, &packet) != 0)
         return;
 
-    packet->m_State = info.state;
-    packet->m_ObjectID = info.objectID;
-    packet->m_Position = info.position;
-    packet->m_Orientation = info.orientation;
-    memcpy(&packet->m_UpdateTime, &info.timestamp, sizeof(float));
-    memcpy(&packet->m_Throttle, &info.throttle, sizeof(float));
+    packet->State = info.State;
+    packet->ObjectID = info.ObjectID;
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
+    memcpy(&packet->UpdateTime, &info.Timestamp, sizeof(float));
+    memcpy(&packet->Throttle, &info.Throttle, sizeof(float));
     PushToClient(clientID, packet);
 }
 
@@ -172,13 +172,13 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_POP_UP_DIALOG, &packet) != 0)
         return;
 
-    packet->m_TitleSize = RPCGetFlattenedFmtStrSize(title);
-    packet->m_TitleData = static_cast<unsigned char*>(::operator new(packet->m_TitleSize, std::nothrow));
-    title.Flatten(packet->m_TitleData, packet->m_TitleSize);
-    packet->m_TextSize = RPCGetFlattenedFmtStrSize(text);
-    packet->m_TextData = static_cast<unsigned char*>(::operator new(packet->m_TextSize, std::nothrow));
-    text.Flatten(packet->m_TextData, packet->m_TextSize);
-    packet->m_Buttons = buttons;
+    packet->TitleSize = RPCGetFlattenedFmtStrSize(title);
+    packet->TitleData = static_cast<unsigned char*>(::operator new(packet->TitleSize, std::nothrow));
+    title.Flatten(packet->TitleData, packet->TitleSize);
+    packet->TextSize = RPCGetFlattenedFmtStrSize(text);
+    packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    text.Flatten(packet->TextData, packet->TextSize);
+    packet->Buttons = buttons;
     PushToClient(clientID, packet);
 }
 
@@ -223,8 +223,8 @@ void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsi
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_INITIATE_TRADE;
-    packet->m_TargetPlayer = shipID;
+    packet->Action = PLAYER_TRADE_INITIATE_TRADE;
+    packet->TargetPlayer = shipID;
     PushToClient(clientID, packet);
 }
 
@@ -233,8 +233,8 @@ void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_TERMINATE_TRADE;
-    packet->m_Reason = reason;
+    packet->Action = PLAYER_TRADE_TERMINATE_TRADE;
+    packet->Reason = reason;
     PushToClient(clientID, packet);
 }
 
@@ -243,9 +243,9 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsign
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_ACCEPT_TRADE;
-    packet->m_TargetPlayer = shipID;
-    packet->m_Accepted = (unsigned char)accepted;
+    packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
+    packet->TargetPlayer = shipID;
+    packet->Accepted = (unsigned char)accepted;
     PushToClient(clientID, packet);
 }
 
@@ -254,9 +254,9 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsi
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_SET_TRADE_MONEY;
-    packet->m_Money = (int)money;
-    packet->m_TargetPlayer = shipID;
+    packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
+    packet->Money = (int)money;
+    packet->TargetPlayer = shipID;
     PushToClient(clientID, packet);
 }
 
@@ -265,12 +265,12 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
-    packet->m_EquipArchID = item.m_ArchID;
-    packet->m_EquipCount = item.m_Count;
-    packet->m_EquipHealth = item.m_Health;
-    packet->m_TargetPlayer = shipID;
-    packet->m_EquipID = item.m_ID;
+    packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
+    packet->EquipArchID = item.ArchID;
+    packet->EquipCount = item.Count;
+    packet->EquipHealth = item.Health;
+    packet->TargetPlayer = shipID;
+    packet->EquipID = item.ID;
     PushToClient(clientID, packet);
 }
 
@@ -279,11 +279,11 @@ void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsi
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
-    packet->m_EquipArchID = item.m_ArchID;
-    packet->m_EquipCount = item.m_Count;
-    packet->m_TargetPlayer = shipID;
-    packet->m_EquipID = item.m_ID;
+    packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
+    packet->EquipArchID = item.ArchID;
+    packet->EquipCount = item.Count;
+    packet->TargetPlayer = shipID;
+    packet->EquipID = item.ID;
     PushToClient(clientID, packet);
 }
 
@@ -292,8 +292,8 @@ void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsig
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_REQUEST_TRADE;
-    packet->m_TargetPlayer = shipID;
+    packet->Action = PLAYER_TRADE_REQUEST_TRADE;
+    packet->TargetPlayer = shipID;
     PushToClient(clientID, packet);
 }
 
@@ -302,8 +302,8 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, u
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
 
-    packet->m_Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
-    packet->m_TargetPlayer = shipID;
+    packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    packet->TargetPlayer = shipID;
     PushToClient(clientID, packet);
 }
 
@@ -318,18 +318,18 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
 
     if (data != nullptr && size != 0)
     {
-        packet->m_DataSize = size;
-        packet->m_Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-        memcpy(packet->m_Data, data, size);
+        packet->DataSize = size;
+        packet->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+        memcpy(packet->Data, data, size);
     }
     else
     {
-        packet->m_DataSize = 0;
-        packet->m_Data = nullptr;
+        packet->DataSize = 0;
+        packet->Data = nullptr;
     }
-    packet->m_TargetID = targetID.m_ID;
-    packet->m_SenderID = senderID.m_ID;
+    packet->TargetID = targetID.ID;
+    packet->SenderID = senderID.ID;
     // The client id is the CHAT_ID's low word (.text:06d8c4ed).
-    PushToClient((unsigned short)targetID.m_ID, packet);
+    PushToClient((unsigned short)targetID.ID, packet);
 }
 

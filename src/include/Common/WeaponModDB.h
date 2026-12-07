@@ -12,12 +12,12 @@
 
 // ---------------------------------------------------------------------------
 // WeaponModDB — unnamed FUN_06341790 / FUN_06341bb0 / FUN_06341c70.
-// [m_WeaponType] nickname + shield_mod = shield_nick, float.
+// [weaponType] nickname + shield_mod = shield_nick, float.
 // ---------------------------------------------------------------------------
 struct WeaponType
 {
-    unsigned nicknameID;
-    std::map<unsigned, float> shieldMods;
+    unsigned NicknameID;
+    std::map<unsigned, float> ShieldMods;
 };
 
 // Unexported retail functions (FUN_*): Common.dll-internal, no caller outside Common.dll.

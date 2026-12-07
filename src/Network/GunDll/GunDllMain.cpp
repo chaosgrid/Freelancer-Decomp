@@ -73,7 +73,7 @@ STDAPI DllUnregisterServer()
     for (unsigned long index = 0; index < sizeof(g_GunClasses) / sizeof(g_GunClasses[0]); ++index)
     {
         char* classText = nullptr;
-        GunGUIDToAnsiAlloc(g_GunClasses[index].classID, &classText);
+        GunGUIDToAnsiAlloc(g_GunClasses[index].ClassID, &classText);
         if (classText == nullptr)
             return E_OUTOFMEMORY;
         const HRESULT result = GunUnregisterInprocServer(classText);
@@ -100,7 +100,7 @@ STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)
     if (interfaceID != IID_IClassFactory && interfaceID != IID_IUnknown)
         return E_NOINTERFACE;
     unsigned long index = 0;
-    while (classID != *g_GunClasses[index].classID)
+    while (classID != *g_GunClasses[index].ClassID)
     {
         ++index;
         if (index >= sizeof(g_GunClasses) / sizeof(g_GunClasses[0]))

@@ -35,10 +35,10 @@ namespace AlchemyImpl
 
     struct ComponentSpec
     {
-        const char* name;
-        unsigned long requiredSize;
-        ComponentKind kind;
-        const char* primaryIID;
+        const char* Name;
+        unsigned long RequiredSize;
+        ComponentKind Kind;
+        const char* PrimaryIID;
     };
 
     IDAComponent* CreateComponent(const ComponentSpec& spec);
@@ -54,7 +54,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 
-        const char* Name() const { return m_Spec.name; }
+        const char* Name() const { return m_Spec.Name; }
 
     private:
         unsigned long m_RefCount;

@@ -31,19 +31,19 @@ enum TransportEventKind
 
 struct TransportEvent
 {
-    TransportEventKind kind;
-    DPNID player;
-    std::string address;
-    std::string data;
-    unsigned long size;
-    DWORD reason;
+    TransportEventKind Kind;
+    DPNID Player;
+    std::string Address;
+    std::string Data;
+    unsigned long Size;
+    DWORD Reason;
 };
 
 struct TransportCounts
 {
-    unsigned long refused;          // connects refused by a limit
-    unsigned long oversized;        // messages above max_message_bytes
-    unsigned long dropped;          // messages dropped because the queue was full
+    unsigned long Refused;          // connects refused by a limit
+    unsigned long Oversized;        // messages above max_message_bytes
+    unsigned long Dropped;          // messages dropped because the queue was full
 };
 
 // Freelancer's application GUID {A690F026-26F0-4E57-ACA0-ECF868E48D21}.
@@ -78,7 +78,7 @@ private:
     // The player context of an accepted connect: its address, to count it down at the end.
     struct Peer
     {
-        std::string address;
+        std::string Address;
     };
 
     static HRESULT WINAPI HandleMessage(void* context, DWORD id, void* message);

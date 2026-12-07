@@ -147,8 +147,8 @@ struct CharPlaceInfo;
 struct CCharacterObject;
 struct RoomCharPlacement
 {
-    CharPlaceInfo* info;          // +0x00
-    CCharacterObject* character;  // +0x04
+    CharPlaceInfo* Info;          // +0x00
+    CCharacterObject* Character;  // +0x04
 };
 
 class CObjectProp;
@@ -201,10 +201,10 @@ struct RoomShipPad
     // package GoodId on this pad: its hull's ship archetype and the package's addon list.
     void CreateForSaleShip(unsigned goodID);
 
-    CRoomRuntime* m_Room;        // +0x00
-    ShipPlaceInfo* m_Place;      // +0x04
-    CObjectShip* m_Ship;         // +0x08
-    CDealerShipObject* m_ForSale; // +0x0c
+    CRoomRuntime* Room;        // +0x00
+    ShipPlaceInfo* Place;      // +0x04
+    CObjectShip* Ship;         // +0x08
+    CDealerShipObject* ForSale; // +0x0c
 };
 
 // The room's ship-pad table at Runtime+0x1020 (0x18 bytes: a VC6 vector of RoomShipPad, then
@@ -229,9 +229,9 @@ struct RoomShipPadTable
     // ship plays the landing script; true then.
     bool PlayLanding();
 
-    std::vector<RoomShipPad> m_Pads; // +0x00 allocator byte, begin +0x04, end +0x08, cap +0x0c
-    int m_Count;                      // +0x10 the placement count
-    int m_PlayerPad;                  // +0x14 the pad of the player's ship, -1 = none
+    std::vector<RoomShipPad> Pads; // +0x00 allocator byte, begin +0x04, end +0x08, cap +0x0c
+    int Count;                      // +0x10 the placement count
+    int PlayerPad;                  // +0x14 the pad of the player's ship, -1 = none
 
 private:
     RoomShipPadTable(RoomShipPadTable const&) = delete;

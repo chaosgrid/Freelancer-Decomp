@@ -121,11 +121,11 @@ namespace AlchemyImpl
     // table, FUN_0623f960 the base's). Min / Max are authoring bounds, not defaults.
     struct NodePropertyRow
     {
-        const char* name;
-        unsigned long hash;
-        unsigned long kind;
-        float minimum;
-        float maximum;
+        const char* Name;
+        unsigned long Hash;
+        unsigned long Kind;
+        float Minimum;
+        float Maximum;
     };
 
     // The unbounded row limit the tables hold (0x7f7fffff = FLT_MAX; its negation
@@ -139,10 +139,10 @@ namespace AlchemyImpl
     // Hash = FUN_0623ef70(buffer).
     struct FXHashedName
     {
-        unsigned long m_Hash;
-        char* m_Buffer;
-        unsigned long m_Length;
-        unsigned long m_Capacity;
+        unsigned long Hash;
+        char* Buffer;
+        unsigned long Length;
+        unsigned long Capacity;
 
         FXHashedName();
         ~FXHashedName();
@@ -265,7 +265,7 @@ namespace AlchemyImpl
                                                   INestedSingleRamp** out) override;
 
         // +0x4c..+0x54: a list nothing in alchemy.dll populates or reads.
-        std::list<std::uint32_t> m_UnusedValues;
-        INestedSingleRamp* m_EffectScaleRamp; // +0x58: Appearance_LODCurve
+        std::list<std::uint32_t> UnusedValues;
+        INestedSingleRamp* EffectScaleRamp; // +0x58: Appearance_LODCurve
     };
 }

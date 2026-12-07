@@ -109,11 +109,11 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         // The projection's result is not tested.
         m_LeadMarkers.emplace_back();
         HUDLeadMarker& marker = m_LeadMarkers.back();
-        marker.target.Set(gameobj);
-        marker.leadWorld = lead;
-        marker.leadScreen = {0.0f, 0.0f, 0.0f};
+        marker.Target.Set(gameobj);
+        marker.LeadWorld = lead;
+        marker.LeadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const leadCamera = GetClientSoundListenerObject();
-        leadCamera->ProjectVec(&marker.leadScreen, &marker.leadWorld);
+        leadCamera->ProjectVec(&marker.LeadScreen, &marker.LeadWorld);
     }
 }
 
@@ -141,7 +141,7 @@ void CHUDTargetableObjects::DrawLeadMarkers()
          ++it)
     {
         HUDLeadMarker const& marker = *it;
-        IObjRW* const object = WatchedObject(marker.target);
+        IObjRW* const object = WatchedObject(marker.Target);
         if (object == nullptr)
             continue;
         unsigned type = 0;
@@ -159,8 +159,8 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         if (size == 0.0f)
             continue;
 
-        float const x = marker.leadScreen.x;
-        float const y = marker.leadScreen.y;
+        float const x = marker.LeadScreen.x;
+        float const y = marker.LeadScreen.y;
         Vector const leftEnd = {x - size, y, 0.0f};
         Vector const rightEnd = {size + x, y, 0.0f};
         Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, 2.0f);   // FUN_005a2940
@@ -187,7 +187,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     // z) with any of the type bits 0x107ffdff counts; its client object's attitude towards the
     // player becomes the fire attitude.
     bool rayUsed = false;
-    CObject* const rayTarget = m_RayHit.object;
+    CObject* const rayTarget = m_RayHit.Object;
     if (rayTarget != nullptr && IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
     {
         Vector const velocity = rayTarget->GetVelocity();
@@ -224,7 +224,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     float const cursorFracY =
         (float)(((double)cursorY - (double)halfHeight) / height);
     if (rayUsed)
-        bestDepthSq = (float)((double)m_RayHit.distance * m_RayHit.distance);
+        bestDepthSq = (float)((double)m_RayHit.Distance * m_RayHit.Distance);
 
     // The lead marker nearest the camera among those whose screen position lies within a radius
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
@@ -235,20 +235,20 @@ void CHUDTargetableObjects::UpdateAimPoint()
          ++it)
     {
         HUDLeadMarker const& marker = *it;
-        IObjRW* const object = WatchedObject(marker.target);
+        IObjRW* const object = WatchedObject(marker.Target);
         float const radius = (object->GetID() == playerTargetID) ? 0.003f : 0.002f;
         double const dx = (double)cursorFracX -
-                          ((double)marker.leadScreen.x - (double)halfWidth) / width;
+                          ((double)marker.LeadScreen.x - (double)halfWidth) / width;
         double const dy = (double)cursorFracY -
-                          ((double)marker.leadScreen.y - (double)halfHeight) / height;
+                          ((double)marker.LeadScreen.y - (double)halfHeight) / height;
         double const screenDistSq = dy * dy + dx * dx;
         if (!(screenDistSq < (double)radius))
             continue;
         Vector const* const cameraPos = camera->GetPosition();
         Vector offset;   // rounded to float, as retail's FUN_00422b80
-        offset.x = marker.leadWorld.x - cameraPos->x;
-        offset.y = marker.leadWorld.y - cameraPos->y;
-        offset.z = marker.leadWorld.z - cameraPos->z;
+        offset.x = marker.LeadWorld.x - cameraPos->x;
+        offset.y = marker.LeadWorld.y - cameraPos->y;
+        offset.z = marker.LeadWorld.z - cameraPos->z;
         double const depthSq = (double)offset.z * offset.z +
                                (double)offset.y * offset.y +
                                (double)offset.x * offset.x;
@@ -272,7 +272,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
             GetGameOption(GAME_OPT_PLAYER_GROUP) > 0 && GetGameOption(GAME_OPT_AUTO_AIM) == 5;
         if (!autoAim5 && bestScreenDistSq < 0.001f)
         {
-            m_AimPoint = best->leadWorld;
+            m_AimPoint = best->LeadWorld;
             return;
         }
 
@@ -287,9 +287,9 @@ void CHUDTargetableObjects::UpdateAimPoint()
         direction.y = (float)(direction.y * invLength);
         direction.z = (float)(direction.z * invLength);
         Vector const* const cameraPos = camera->GetPosition();
-        double const dx = (double)best->leadWorld.x - (double)cameraPos->x;
-        double const dy = (double)best->leadWorld.y - (double)cameraPos->y;
-        double const dz = (double)best->leadWorld.z - (double)cameraPos->z;
+        double const dx = (double)best->LeadWorld.x - (double)cameraPos->x;
+        double const dy = (double)best->LeadWorld.y - (double)cameraPos->y;
+        double const dz = (double)best->LeadWorld.z - (double)cameraPos->z;
         double const distance = std::sqrt(dz * dz + dy * dy + dx * dx);
         Vector reach;
         reach.x = (float)(direction.x * distance);
@@ -320,8 +320,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
     // A counted ray hit nearer than that range (ordered <) sets the
     // reach instead.
     float reach = gunRange;
-    if (rayUsed && m_RayHit.distance < gunRange)
-        reach = m_RayHit.distance;
+    if (rayUsed && m_RayHit.Distance < gunRange)
+        reach = m_RayHit.Distance;
     Vector scaled;
     scaled.x = (float)((double)direction.x * reach);
     scaled.y = (float)((double)direction.y * reach);
@@ -364,7 +364,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
                 WatchedObject(m_ScanEntries->GetEntries()[index]);
             if (missile == nullptr)
                 continue;
-            if ((m_Contacts.data()[index].typeFlags & OBJ_GUIDED) == 0)
+            if ((m_Contacts.data()[index].TypeFlags & OBJ_GUIDED) == 0)
                 continue;
             IObjRW* missileTarget = nullptr;
             if (missile->GetTarget(missileTarget) != 0)
@@ -388,7 +388,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
             m_MissileWarned = 1;
             Archetype::CRootArchetype const* const arch = missile->Cobject()->GetArchetype();
             if (arch != nullptr &&
-                static_cast<Archetype::CMunitionArchetype const*>(arch)->m_HPType == HP_TYPE_TORPEDO)
+                static_cast<Archetype::CMunitionArchetype const*>(arch)->HPType == HP_TYPE_TORPEDO)
             {
                 QueueHazardVoiceLine(VOICE_INCOMING_TORPEDO);
             }

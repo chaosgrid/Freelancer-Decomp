@@ -240,7 +240,7 @@ enum EquipRecordFlag : unsigned char
 };
 
 // The eight messages carried by FLPACKET_COMMON_PLAYER_TRADE, one bit each in the packet's first
-// word (PayloadCommonPlayerTrade::subType / CPlayerTradePacket::m_Action; the wire sends its low
+// word (PayloadCommonPlayerTrade::SubType / CPlayerTradePacket::Action; the wire sends its low
 // byte). Each is named after the IClient::SendCommonPlayerTrade* / IServer slot that sends or
 // receives it (retail senders 0x06d8b8e0..0x06d8bb60, receiver sub-switch 0x06d8375d).
 enum PlayerTradeAction : unsigned int
@@ -276,7 +276,7 @@ enum FireWeaponFlag : unsigned char
 enum CreateShipFlag : unsigned char
 {
     CREATE_SHIP_FLAG_USING_TRADELANE = 0x01,   // packet m_UsingTradelane
-    CREATE_SHIP_FLAG_MARKED_BY = 0x02,         // packet m_MarkedBy
+    CREATE_SHIP_FLAG_MARKED_BY = 0x02,         // packet markedBy
     CREATE_SHIP_FLAG_OWNER_PLAYER = 0x04,      // packet m_OwnerPlayer != 0
 };
 
@@ -316,14 +316,14 @@ enum SetReputationMask : unsigned int
 // ===========================================================================
 class CRPCRefObject {
 public:
-    CRPCRefObject() : m_UsageCount(1) {}
+    CRPCRefObject() : UsageCount(1) {}
     virtual ~CRPCRefObject();                   // FUN_06d8f4c0 / scalar LAB_06d8f4d0
 
     // FUN_06d8f4a0: a zero count is returned untouched; otherwise decrement, and at zero
     // call the scalar deleting dtor (delete flag) and return 0, else re-read the count.
     unsigned int Release();
 
-    unsigned int m_UsageCount;                    // +0x04
+    unsigned int UsageCount;                    // +0x04
 };
 
 // ===========================================================================
@@ -333,7 +333,7 @@ public:
 // the shared no-op dump }. Its dtor FUN_06da1370 is `MOV [ECX],06db4fbc ; JMP
 // FUN_06d8f4c0`. Every retail packet constructor makes the same five base stores
 // (e.g. FUN_06d9c860, FLPACKET_SERVER_LOGINRESPONSE):
-//     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = m_PacketID
+//     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = packetID
 // and leaves +0x14 / +0x18 alone.
 //
 // The 162 concrete classes derive from this one -- see src/Network/RPCLocal/PacketRegistry.cpp. The
@@ -363,13 +363,13 @@ public:
     // IServerImpl::GetServerStats; see src/Network/RPCLocal/PacketDump.cpp.
     virtual void Dump(std::ostream& out) const;
 
-    unsigned int GetChannel() const { return m_PacketID >> 16; }
-    unsigned int GetOpcode() const { return m_PacketID & 0xfff; }
+    unsigned int GetChannel() const { return PacketID >> 16; }
+    unsigned int GetOpcode() const { return PacketID & 0xfff; }
 
-    // m_MarshalPtr holds an address (the original's +0x18 is an unsigned char*); it stays an
+    // marshalPtr holds an address (the original's +0x18 is an unsigned char*); it stays an
     // integer because a pointer-typed member changes the reloads the codecs compile to.
-    unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(m_MarshalPtr); }
-    void SetMarshalBuffer(unsigned char* buffer) { m_MarshalPtr = reinterpret_cast<unsigned int>(buffer); }
+    unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(MarshalPtr); }
+    void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = reinterpret_cast<unsigned int>(buffer); }
 
 protected:
     // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
@@ -384,23 +384,23 @@ protected:
     unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
-    // --- layout of the original's CDAPacket (m_UsageCount +0x04 is CRPCRefObject's) ---
+    // --- layout of the original's CDAPacket (usageCount +0x04 is CRPCRefObject's) ---
     // +0x08 -- every retail packet constructor zeroes it, but the connection queues (VC6
     // std::deque<CDAPacket*>, CPacketQueue in src/Network/RPCLocal/Transport.h) do not use it.
     // TODO: no reader of this field has been found anywhere in rpclocal; semantics unknown.
     CDAPacket* Field_0x08;    // +0x08  zeroed by every packet ctor; no reader in rpclocal, RemoteClient or
                                 // RemoteServer
-    unsigned int m_PacketID;      // +0x0c  channel << 16 | opcode
+    unsigned int PacketID;      // +0x0c  channel << 16 | opcode
     // The marshalling scratch the codec slots run on. Encode's entry (e.g. 0x06d97d20) sets
     // {0, capacity, *buffer pointer, 0}, then FUN_06da3720 walks the payload, per field:
-    //     m_MarshalCursor += width; if (m_MarshalCursor > m_MarshalLimit) m_MarshalError = code;
-    //     if (m_MarshalError) return code; *m_MarshalPtr = value; m_MarshalPtr += width;
+    //     marshalCursor += width; if (marshalCursor > marshalLimit) marshalError = code;
+    //     if (marshalError) return code; *marshalPtr = value; marshalPtr += width;
     // The decoder FUN_06da4020 is the same with reads and writes swapped and error 0x17
     // instead of 0x16. The constructor zeroes +0x10 and +0x1c and leaves +0x14 / +0x18 alone.
-    unsigned int m_MarshalCursor;   // +0x10  bytes emitted/consumed so far
-    unsigned int m_MarshalLimit;    // +0x14  capacity of the caller's buffer
-    unsigned int m_MarshalPtr;      // +0x18  moving read/write pointer into that buffer
-    unsigned int m_MarshalError;    // +0x1c  0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
+    unsigned int MarshalCursor;   // +0x10  bytes emitted/consumed so far
+    unsigned int MarshalLimit;    // +0x14  capacity of the caller's buffer
+    unsigned int MarshalPtr;      // +0x18  moving read/write pointer into that buffer
+    unsigned int MarshalError;    // +0x1c  0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
 };
 
 // The compiler must place the vptr first and pack the seven dwords behind it, so the
@@ -436,7 +436,7 @@ const int PACKET_REGISTER_DUPLICATE = 0x42;
 const int PACKET_ALLOCATE_NULL_OUT = 4;
 const int PACKET_ALLOCATE_UNKNOWN_TYPE = 0x19;
 
-// CDAPacket::m_MarshalError values, and what Encode / Decode return on failure (the codecs run
+// CDAPacket::MarshalError values, and what Encode / Decode return on failure (the codecs run
 // on a sticky error: the first overflowing / overrunning field decides).
 const unsigned int PACKET_ENCODE_OVERFLOW = 0x16;
 const unsigned int PACKET_DECODE_OVERRUN = 0x17;
@@ -458,8 +458,8 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // (src/Network/RPCLocal/Transport.h).
 // ===========================================================================
 struct PacketTypeInfo {
-    PacketFactoryFn factory;    // +0x00
-    std::string name;            // +0x04
+    PacketFactoryFn Factory;    // +0x00
+    std::string Name;            // +0x04
 };
 
 // A CRPCRefObject of 0x1c bytes (FUN_06d95e50): use count 1, the map at +0x08, its own

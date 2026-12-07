@@ -118,10 +118,10 @@ void PhySys::CPhantom::ConvertToPhantom(PhantomParms const& parms)
 {
     IVP_Template_Phantom phantomTemplate;
     phantomTemplate.manage_intruding_objects = 1;
-    phantomTemplate.client_data = (void*)(uintptr_t)parms.resolveCompoundMindists;
+    phantomTemplate.client_data = (void*)(uintptr_t)parms.ResolveCompoundMindists;
     m_Body->convert_to_phantom(&phantomTemplate);
 
-    CObjectCB* const listener = parms.listener;
+    CObjectCB* const listener = parms.Listener;
     if (listener != nullptr)
     {
         m_Listener = listener;
@@ -168,15 +168,15 @@ namespace CmnPhySys
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, void*& outHandle)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
+    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // The lookup is not tested: a miss builds into the map head node's unconstructed storage
     // (retail quirk, see PhySys_FindSystem).
-    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SetSystemID(parms.systemID);
+    newPhantom->SetSystemID(parms.SystemID);
 
     {
         IVP_SurfaceBuilder_Ledge_Soup soup;
@@ -211,11 +211,11 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(newPhantom->GetSurface()));
 
     IVP_U_Point position;
-    position.set(parms.position.x, parms.position.y, parms.position.z);
+    position.set(parms.Position.x, parms.Position.y, parms.Position.z);
 
     // FUN_0628b070, then the (W, X, Y, Z) -> (x, y, z, w) copy.
     IVP_U_Quat rotation;
-    PhySys_OrientationToIvpQuat(parms.orientation, rotation);
+    PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
@@ -233,16 +233,16 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
+    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
-    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SetSystemID(parms.systemID);
+    newPhantom->SetSystemID(parms.SystemID);
 
-    newPhantom->SetBody(system.CreateBallBody(parms.position, parms.orientation, radius, &vpRealObjectConstructionTemplate));
+    newPhantom->SetBody(system.CreateBallBody(parms.Position, parms.Orientation, radius, &vpRealObjectConstructionTemplate));
 
     newPhantom->ConvertToPhantom(parms);
 
@@ -256,11 +256,11 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
 {
     // The phantom comes first here.
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SetSystemID(parms.systemID);
+    newPhantom->SetSystemID(parms.SystemID);
 
     // A part without a surface is a warning and result 1 with a null handle. Retail leaks the
     // phantom on this path; so does the port.
-    if (part.m_Surface == nullptr)
+    if (part.Surface == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_PhySysSource, 0x5d0, "Failed to create Phantom surface.");
         outHandle = nullptr;
@@ -268,20 +268,20 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     }
 
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
+    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
-    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     // Over the part's own surface; phantom+0x08 stays 0, the part keeps owning it.
-    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(part.m_Surface));
+    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(part.Surface));
 
     IVP_U_Point position;
-    position.set(parms.position.x, parms.position.y, parms.position.z);
+    position.set(parms.Position.x, parms.Position.y, parms.Position.z);
 
     IVP_U_Quat rotation;
-    PhySys_OrientationToIvpQuat(parms.orientation, rotation);
+    PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
@@ -373,7 +373,7 @@ int __cdecl PhySys::DetachPhantom(void* handle)
 
 bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
 {
-    // FUN_0628b510: the collision-detection bits (Body->flags & 0x300).
+    // FUN_0628b510: the collision-detection bits (Body->Flags & 0x300).
     if (handle == nullptr)
         return false;
     IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->GetBody();

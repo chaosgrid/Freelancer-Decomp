@@ -29,134 +29,134 @@ CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // FUN_06309ae0. Field offsets are asserted below.
 EquipDesc::EquipDesc()
-    : m_Cached(0)
-    , m_ID(SUBOBJ_ID_NONE)
-    , m_ArchID(0)
-    , m_Hardpoint(CARGO_BAY_HP_NAME.m_Value)
-    , m_Equipped(false)
-    , m_Health(1.0f)
-    , m_Count(1)
-    , m_Mission(false)
-    , m_Owner(0)
+    : Cached(0)
+    , ID(SUBOBJ_ID_NONE)
+    , ArchID(0)
+    , Hardpoint(CARGO_BAY_HP_NAME.Value)
+    , Equipped(false)
+    , Health(1.0f)
+    , Count(1)
+    , Mission(false)
+    , Owner(0)
 {
 }
 
 // FUN_06263c60
 EquipDesc::EquipDesc(EquipDesc const& other)
 {
-    m_Cached = other.m_Cached;
-    m_ID = other.m_ID;
-    m_ArchID = other.m_ArchID;
-    m_Hardpoint = other.m_Hardpoint;
-    m_Equipped = other.m_Equipped;
-    m_Health = other.m_Health;
-    m_Count = other.m_Count;
-    m_Mission = other.m_Mission;
-    m_Owner = other.m_Owner;
+    Cached = other.Cached;
+    ID = other.ID;
+    ArchID = other.ArchID;
+    Hardpoint = other.Hardpoint;
+    Equipped = other.Equipped;
+    Health = other.Health;
+    Count = other.Count;
+    Mission = other.Mission;
+    Owner = other.Owner;
 }
 
 // get_id FUN_06263b70, get_hardpoint FUN_06263b80, get_status FUN_06263ba0.
 unsigned short EquipDesc::GetID() const
 {
-    return m_ID;
+    return ID;
 }
 
 CacheString const& EquipDesc::GetHardpoint() const
 {
     // Retail returns the field's address: a CacheString is exactly the one char const* there.
-    return *reinterpret_cast<CacheString const*>(&m_Hardpoint);
+    return *reinterpret_cast<CacheString const*>(&Hardpoint);
 }
 
 float EquipDesc::GetStatus() const
 {
-    return m_Health;
+    return Health;
 }
 
 void EquipDesc::SetID(unsigned short newID)
 {
-    m_ID = newID;
+    ID = newID;
 }
 
 void EquipDesc::SetArchID(unsigned arch)
 {
-    m_ArchID = arch;
+    ArchID = arch;
 }
 
 void EquipDesc::SetCount(int newCount)
 {
     // FUN_0633bad0
-    m_Count = newCount;
+    Count = newCount;
 }
 
 void EquipDesc::SetHardpoint(CacheString const& hp)
 {
-    m_Hardpoint = hp.m_Value;
+    Hardpoint = hp.Value;
 }
 
 void EquipDesc::SetEquipped(unsigned char on)
 {
-    m_Equipped = on;
+    Equipped = on;
 }
 
 void EquipDesc::SetStatus(float healthValue)
 {
-    m_Health = healthValue;
+    Health = healthValue;
 }
 
 // FUN_06309b80
 void EquipDesc::MakeInternal()
 {
-    m_Hardpoint = CARGO_BAY_HP_NAME.m_Value;
+    Hardpoint = CARGO_BAY_HP_NAME.Value;
 }
 
 bool EquipDesc::IsInternal() const
 {
-    return m_Hardpoint == CARGO_BAY_HP_NAME.m_Value;
+    return Hardpoint == CARGO_BAY_HP_NAME.Value;
 }
 
 bool EquipDesc::GetTemporary() const
 {
-    return m_Mission;
+    return Mission;
 }
 
 unsigned EquipDesc::GetArchID() const
 {
-    return m_ArchID;
+    return ArchID;
 }
 
 unsigned char EquipDesc::IsEquipped() const
 {
-    return m_Equipped;
+    return Equipped;
 }
 
 int EquipDesc::GetCount() const
 {
-    return m_Count;
+    return Count;
 }
 
 void EquipDesc::SetTemporary(bool on)
 {
-    m_Mission = on;
+    Mission = on;
 }
 
 int EquipDesc::GetOwner() const
 {
-    return (int)m_Owner;
+    return (int)Owner;
 }
 
 void EquipDesc::SetOwner(int newOwner)
 {
-    m_Owner = (unsigned)newOwner;
+    Owner = (unsigned)newOwner;
 }
 
-// FUN_06309b90. Only cargo-bay items with a nonzero m_ArchID occupy space. The product is left
+// FUN_06309b90. Only cargo-bay items with a nonzero archID occupy space. The product is left
 // in ST0 (hence double); GetEquipment's result is not tested.
 double EquipDesc::GetCargoSpaceOccupied() const
 {
-    if (m_Hardpoint != CARGO_BAY_HP_NAME.m_Value || m_ArchID == 0)
+    if (Hardpoint != CARGO_BAY_HP_NAME.Value || ArchID == 0)
         return 0.0;
-    Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(m_ArchID);
-    return (double)m_Count * arch->m_Volume;
+    Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(ArchID);
+    return (double)Count * arch->Volume;
 }
 
 // FUN_06266310, ICF-folded with weighted_vector<unsigned int>'s default ctor.
@@ -311,37 +311,37 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // none matches all three. "Not below 1.0" includes NaN.
         for (EquipDesc* it = m_Begin; it != m_End; ++it)
         {
-            if (it->m_ArchID != desc.m_ArchID)
+            if (it->ArchID != desc.ArchID)
                 continue;
             EquipDesc* const match = it;
-            if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
-                CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
+            if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
+                CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
                 continue;
 
-            if (!(match->m_Health < 1.0f))
+            if (!(match->Health < 1.0f))
             {
                 // Full-health stack takes the incoming health (overwritten, not summed).
-                match->m_Count += desc.m_Count;
-                match->m_Health = desc.m_Health;
+                match->Count += desc.Count;
+                match->Health = desc.Health;
             }
-            else if (!(desc.m_Health < 1.0f))
+            else if (!(desc.Health < 1.0f))
             {
-                match->m_Count += desc.m_Count;
+                match->Count += desc.Count;
             }
             else
             {
                 // The sum stays on the x87 stack (exact in a double).
-                double const newHealth = (double)match->m_Health + desc.m_Health;
-                const int newCount = desc.m_Count + match->m_Count;
+                double const newHealth = (double)match->Health + desc.Health;
+                const int newCount = desc.Count + match->Count;
                 if (!(newHealth < 1.0))
                 {
-                    match->m_Count = newCount;
-                    match->m_Health = (float)(newHealth - 1.0);
+                    match->Count = newCount;
+                    match->Health = (float)(newHealth - 1.0);
                 }
                 else
                 {
-                    match->m_Health = (float)newHealth;
-                    match->m_Count = newCount - 1;
+                    match->Health = (float)newHealth;
+                    match->Count = newCount - 1;
                 }
             }
             return 1;
@@ -357,7 +357,7 @@ EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const
 {
     for (EquipDesc* it = m_Begin; it != m_End; ++it)
     {
-        if (it->m_ArchID != type)
+        if (it->ArchID != type)
             continue;
 
         if (prev == nullptr)
@@ -368,14 +368,14 @@ EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const
     return nullptr;
 }
 
-static_assert(offsetof(EquipDesc, m_ID) == 2, "EquipDesc+2 id");
-static_assert(offsetof(EquipDesc, m_ArchID) == 4, "EquipDesc+4 arch");
-static_assert(offsetof(EquipDesc, m_Hardpoint) == 8, "EquipDesc+8 hp");
-static_assert(offsetof(EquipDesc, m_Equipped) == 0x0C, "EquipDesc+0xC equipped");
-static_assert(offsetof(EquipDesc, m_Health) == 0x10, "EquipDesc+0x10 health");
-static_assert(offsetof(EquipDesc, m_Count) == 0x14, "EquipDesc+0x14 count");
-static_assert(offsetof(EquipDesc, m_Mission) == 0x18, "EquipDesc+0x18 mission");
-static_assert(offsetof(EquipDesc, m_Owner) == 0x1C, "EquipDesc+0x1C owner");
+static_assert(offsetof(EquipDesc, ID) == 2, "EquipDesc+2 id");
+static_assert(offsetof(EquipDesc, ArchID) == 4, "EquipDesc+4 arch");
+static_assert(offsetof(EquipDesc, Hardpoint) == 8, "EquipDesc+8 hp");
+static_assert(offsetof(EquipDesc, Equipped) == 0x0C, "EquipDesc+0xC equipped");
+static_assert(offsetof(EquipDesc, Health) == 0x10, "EquipDesc+0x10 health");
+static_assert(offsetof(EquipDesc, Count) == 0x14, "EquipDesc+0x14 count");
+static_assert(offsetof(EquipDesc, Mission) == 0x18, "EquipDesc+0x18 mission");
+static_assert(offsetof(EquipDesc, Owner) == 0x1C, "EquipDesc+0x1C owner");
 
 // ---------------------------------------------------------------------------
 // EquipDescList. freelancer.exe holds one static instance (DAT_00672960).
@@ -401,35 +401,35 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // appends when none matches all three.
         for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
-            if (it->m_ArchID != desc.m_ArchID)
+            if (it->ArchID != desc.ArchID)
                 continue;
             EquipDesc* const match = &*it;
-            if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
-                CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
+            if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
+                CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
                 continue;
 
-            if (!(match->m_Health < 1.0f))
+            if (!(match->Health < 1.0f))
             {
-                match->m_Count += desc.m_Count;
-                match->m_Health = desc.m_Health;
+                match->Count += desc.Count;
+                match->Health = desc.Health;
             }
-            else if (!(desc.m_Health < 1.0f))
+            else if (!(desc.Health < 1.0f))
             {
-                match->m_Count += desc.m_Count;
+                match->Count += desc.Count;
             }
             else
             {
-                double const newHealth = (double)desc.m_Health + match->m_Health;
-                const int newCount = desc.m_Count + match->m_Count;
+                double const newHealth = (double)desc.Health + match->Health;
+                const int newCount = desc.Count + match->Count;
                 if (!(newHealth < 1.0))
                 {
-                    match->m_Count = newCount;
-                    match->m_Health = (float)(newHealth - 1.0);
+                    match->Count = newCount;
+                    match->Health = (float)(newHealth - 1.0);
                 }
                 else
                 {
-                    match->m_Health = (float)newHealth;
-                    match->m_Count = newCount - 1;
+                    match->Health = (float)newHealth;
+                    match->Count = newCount - 1;
                 }
             }
             return 1;
@@ -465,20 +465,20 @@ int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         EquipDesc& item = *it;
-        if (item.m_ID != id)
+        if (item.ID != id)
             continue;
 
         if (countToRemove == -1)
         {
-            item.m_Count = 0;
+            item.Count = 0;
         }
         else
         {
-            item.m_Count -= countToRemove;
-            item.m_Health = 1.0f;
+            item.Count -= countToRemove;
+            item.Health = 1.0f;
         }
 
-        if (item.m_Count == 0)
+        if (item.Count == 0)
         {
             m_Items.erase(it);
             return 0;
@@ -492,7 +492,7 @@ EquipDesc* EquipDescList::FindEquipmentItem(unsigned short id)
 {
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        if (it->m_ID == id)
+        if (it->ID == id)
             return &*it;
     }
     return nullptr;
@@ -508,7 +508,7 @@ EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        if (it->m_Hardpoint == hp.m_Value)
+        if (it->Hardpoint == hp.Value)
             return &*it;
     }
     return nullptr;
@@ -525,7 +525,7 @@ EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* 
     for (std::list<EquipDesc>::iterator node = m_Items.begin(); node != m_Items.end(); ++node)
     {
         EquipDesc* it = &*node;
-        if (it->m_ArchID != type)
+        if (it->ArchID != type)
             continue;
 
         if (prev == nullptr)
@@ -550,7 +550,7 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
         for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
             EquipDesc const& item = *it;
-            if (item.m_ArchID == type && !item.m_Mission && item.m_Count >= needCount)
+            if (item.ArchID == type && !item.Mission && item.Count >= needCount)
                 return &item;
         }
         return nullptr;
@@ -561,12 +561,12 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         EquipDesc const& item = *it;
-        if (item.m_ArchID != type || item.m_Mission || item.m_Equipped)
+        if (item.ArchID != type || item.Mission || item.Equipped)
             continue;
 
         // The difference stays unrounded on the x87 stack; unordered keeps the old best and
         // only the winner is rounded to float.
-        double const diff = (double)targetHealth - item.m_Health;
+        double const diff = (double)targetHealth - item.Health;
         if (diff < bestDiff)
         {
             bestDiff = (float)diff;

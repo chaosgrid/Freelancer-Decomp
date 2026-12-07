@@ -30,7 +30,7 @@ private:
     // block keeps the 0xCD fill written by Free).
     struct FreeBlock
     {
-        FreeBlock* next;
+        FreeBlock* Next;
     };
 
     unsigned int m_ElementSize; // +0x00  size of one pooled block, passed to malloc() on a miss

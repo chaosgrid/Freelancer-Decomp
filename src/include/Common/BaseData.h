@@ -88,16 +88,16 @@ struct COMMON_API MarketGoodInfo
 
     MarketGoodInfo();
 
-    unsigned goodID;                // +0x00
-    float price;                    // +0x04  nominal * INI index 6, ftol'd
-    int minInventory;               // +0x08  INI index 3, default 0
+    unsigned GoodID;                // +0x00
+    float Price;                    // +0x04  nominal * INI index 6, ftol'd
+    int MinInventory;               // +0x08  INI index 3, default 0
     // +0x0c: the MarketGood value after the minimum
     // stock (index 3 -> +0x08), and freelancer.exe stocks a market entry only when the
     // minimum is nonzero and this is positive (0x00437ebd..0x00437ecb).
-    int maxInventory;               // +0x0c  INI index 4, default 0
-    TransactionType type;           // +0x10  INI index 5, default 0
-    float minLevel;                 // +0x14  INI index 1, default 0.0
-    float minRep;                   // +0x18  INI index 2, default -1.0
+    int MaxInventory;               // +0x0c  INI index 4, default 0
+    TransactionType Type;           // +0x10  INI index 5, default 0
+    float MinLevel;                 // +0x14  INI index 1, default 0.0
+    float MinRep;                   // +0x18  INI index 2, default -1.0
 };
 
 // Retail sizeof 0x30: +0x00 BaseId, +0x04 start room, +0x08 price_variance, +0x0c
@@ -140,13 +140,13 @@ private:
 
 public:
 
-    unsigned m_BaseID;                // +0x00
-    unsigned m_StartRoomID;           // +0x04
-    float m_PriceVariance;            // +0x08
-    float m_ShipRepairCost;           // +0x0c default 0.33
-    std::map<unsigned, MarketGoodInfo> m_Market; // +0x10
+    unsigned BaseID;                // +0x00
+    unsigned StartRoomID;           // +0x04
+    float PriceVariance;            // +0x08
+    float ShipRepairCost;           // +0x0c default 0.33
+    std::map<unsigned, MarketGoodInfo> Market; // +0x10
     // Retail +0x24: std::list<RoomData*> (the mangled return type of get_room_data_list).
-    std::list<RoomData*> m_Rooms;
+    std::list<RoomData*> Rooms;
 };
 
 // Retail sizeof 0x34: +0x00 list<BaseData*>, +0x0c map base id -> BaseData*, +0x20 map room

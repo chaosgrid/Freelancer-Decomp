@@ -29,21 +29,21 @@
 // sizes 0x0c/4/3 are the byte counts each read_ptr requests (.text:0626c017/0626c067/0626c0b7).
 struct BINI_Header
 {
-    unsigned int magic;
-    unsigned int version;
-    unsigned int stringTableOffset;
+    unsigned int Magic;
+    unsigned int Version;
+    unsigned int StringTableOffset;
 };
 
 struct BINI_Block
 {
-    unsigned short nameOffset;
-    unsigned short valueCount;
+    unsigned short NameOffset;
+    unsigned short ValueCount;
 };
 
 struct BINI_Value
 {
-    unsigned short nameOffset;
-    unsigned char paramCount;
+    unsigned short NameOffset;
+    unsigned char ParamCount;
 };
 
 // One BINI parameter: a type byte and a 4-byte payload read according to it (the getters
@@ -58,13 +58,13 @@ enum BiniParamType : unsigned char
 
 struct BiniParam
 {
-    BiniParamType type;
+    BiniParamType Type;
     union
     {
-        unsigned char byte;
-        int intValue;
-        float floatValue;
-        unsigned int stringOffset;
+        unsigned char Byte;
+        int IntValue;
+        float FloatValue;
+        unsigned int StringOffset;
     };
 };
 #pragma pack(pop)
@@ -175,7 +175,7 @@ struct COMMON_API TextFile32 : public FileMap
     unsigned int GetLineNum() const;  // retail: get_line_num
     bool ReadLine(LineParser32& line);  // retail: read_line
 
-    unsigned int m_LineNum;
+    unsigned int LineNum;
 };
 
 // Retail exports only the public API below, member by member (no private helper and
@@ -202,25 +202,25 @@ public:
     {
         struct Text
         {
-            int lineNum;                // +0x004
-            char header[0x400];         // +0x008
-            char valueName[0x400];      // +0x408
-            char valueParams[0x400];    // +0x808
+            int LineNum;                // +0x004
+            char Header[0x400];         // +0x008
+            char ValueName[0x400];      // +0x408
+            char ValueParams[0x400];    // +0x808
         };
         // Offsets from the BINI view; a null pointer is saved as a negative offset.
         struct Bini
         {
-            int blockOffset;            // +0x004
-            short valueIndex;           // +0x008
-            int valueOffset;            // +0x00c
-            int paramsOffset;           // +0x010
+            int BlockOffset;            // +0x004
+            short ValueIndex;           // +0x008
+            int ValueOffset;            // +0x00c
+            int ParamsOffset;           // +0x010
         };
 
-        unsigned int cursor;            // +0x000, both modes
+        unsigned int Cursor;            // +0x000, both modes
         union
         {
-            Text text;
-            Bini bini;
+            Text TextReader;
+            Bini BiniReader;
         };
     };
 
@@ -309,7 +309,7 @@ private:
         BINI_Block const* m_Block;        // +0x2c
         short m_ValueIndex;               // +0x30 (MOVSX / INC word)
         BINI_Value const* m_Value;        // +0x34
-        BiniParam const* m_Params;       // +0x38, Value->paramCount entries
+        BiniParam const* m_Params;       // +0x38, Value->ParamCount entries
         char m_Joined[JOIN_CHARS];         // +0x3c (retail 0x100)
     };
 

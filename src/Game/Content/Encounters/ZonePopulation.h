@@ -21,8 +21,8 @@ struct SpawnRequest;
 // "density_restriction = count, type" list element (8 bytes; FUN_06f305b0 copies it).
 struct DensityRestriction
 {
-    int maxCount;               // +0x00 get_value_int(0)
-    IDString type;             // +0x04 CreateID(get_value_string(1))
+    int MaxCount;               // +0x00 get_value_int(0)
+    IDString Type;             // +0x04 CreateID(get_value_string(1))
 };
 
 // Ctor FUN_06ef8f90, value parser FUN_06ef9000, validation FUN_06ef9dd0.

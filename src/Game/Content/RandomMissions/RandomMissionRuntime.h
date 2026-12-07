@@ -150,9 +150,9 @@ public:
     // FUN_06f71840: StateMachineMessage::operator new(0x28); a failed new returns null.
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_Cookie;            // +0x1c the trigger's Cookie
-    bool m_Final;                    // +0x20 the trigger will not fire again
-    unsigned int m_Activator;         // +0x24 the trigger's Activator
+    unsigned int Cookie;            // +0x1c the trigger's Cookie
+    bool Final;                    // +0x20 the trigger will not fire again
+    unsigned int Activator;         // +0x24 the trigger's Activator
 };
 
 // TU57 -- trigger (retail 0x40 bytes; vtable 06fbbda4, 11 slots: [0] scalar deleting dtor
@@ -299,7 +299,7 @@ public:
     explicit CRmMachineFailedMessage(int inReason);
     CStateMachineMessage* Clone() const override;
 
-    int m_Reason;                                     // +0x1c
+    int Reason;                                     // +0x1c
 };
 
 // Vtable 06fbc824: ctor FUN_06f86e40, clone FUN_06f86e70. DestroyMission sends it to every
@@ -310,7 +310,7 @@ public:
     explicit CRmPlayerLeftMessage(unsigned int inPlayerID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int m_PlayerID;                          // +0x1c
+    unsigned int PlayerID;                          // +0x1c
 };
 
 // ---------------------------------------------------------------------------------------

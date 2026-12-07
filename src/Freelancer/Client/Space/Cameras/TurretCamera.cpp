@@ -287,7 +287,7 @@ bool CTurretCamera::OnEvent(unsigned msgID)
         return true;
 
     // The record's key-down byte decides between +/-m_KeyRotateRate and 0.
-    const bool down = HUDCommandRecord()->keyDown != 0;
+    const bool down = HUDCommandRecord()->KeyDown != 0;
     switch (msgID)
     {
     case USER_LOOK_ROTATE_CAMERA_LEFT:

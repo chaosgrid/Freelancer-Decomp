@@ -31,9 +31,9 @@ namespace
         bool found = false;
         for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
         {
-            if (_stricmp(g_GameOptionDescs[row].name, name) == 0)
+            if (_stricmp(g_GameOptionDescs[row].Name, name) == 0)
             {
-                g_Display.m_Options[g_GameOptionDescs[row].index] = value;
+                g_Display.Options[g_GameOptionDescs[row].Index] = value;
                 found = true;
             }
         }
@@ -80,7 +80,7 @@ void LoadDeveloperSwitches(const char* iniPath)
             else if (reader.IsValue("run_when_inactive"))
             {
                 // Retail's only store is LoadStartupConfig's 0 (0x00562225).
-                g_Display.m_PresentWhenInactive = (char)ReadSwitch(reader);
+                g_Display.PresentWhenInactive = (char)ReadSwitch(reader);
             }
             else if (reader.IsValue("menu_layout_frames"))
             {
@@ -119,6 +119,6 @@ void LoadDeveloperSwitches(const char* iniPath)
 
     LogSwitchOn(g_DevNavMapTeleport, "nav_map_teleport");
     LogSwitchOn(g_DevNavMapZoneOutlines, "nav_map_zone_outlines");
-    LogSwitchOn((unsigned char)g_Display.m_PresentWhenInactive, "run_when_inactive");
+    LogSwitchOn((unsigned char)g_Display.PresentWhenInactive, "run_when_inactive");
     LogSwitchOn(g_UIPageLayoutFrames, "menu_layout_frames");
 }

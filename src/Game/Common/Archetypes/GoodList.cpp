@@ -79,7 +79,7 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
     while (other.Traverse(node, true))
     {
         GoodDesc* copy = new GoodDesc;
-        *copy = *node->data;
+        *copy = *node->Data;
         Append(copy);
     }
     return *this;
@@ -95,21 +95,21 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     MetaNode<GoodDesc>* node = nullptr;
     while (list->Traverse(node, true))
     {
-        if (node->data->goodID == goodID)
-            found = node->data;
+        if (node->Data->GoodID == goodID)
+            found = node->Data;
     }
 
     if (found != nullptr && combinable == true)
     {
-        found->count += count;
+        found->Count += count;
         return 1;
     }
 
     GoodDesc* item = new GoodDesc;
-    item->goodID = goodID;
-    item->count = count;
-    item->price = price;
-    item->field0C = field0C;
+    item->GoodID = goodID;
+    item->Count = count;
+    item->Price = price;
+    item->Field0C = field0C;
     list->Append(item);
     return 0;
 }
@@ -124,9 +124,9 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
     MetaNode<GoodDesc>* node = nullptr;
     while (list->Traverse(node, true))
     {
-        if (node->data->goodID == goodID)
+        if (node->Data->GoodID == goodID)
         {
-            found = node->data;
+            found = node->Data;
             foundNode = node;
         }
     }
@@ -134,15 +134,15 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
         return -1;
 
     if (count == -1)
-        found->count = 0;
+        found->Count = 0;
     else
-        found->count -= count;
+        found->Count -= count;
 
-    if (found->count != 0)
+    if (found->Count != 0)
         return 1;
 
-    delete foundNode->data;
-    foundNode->data = nullptr;
+    delete foundNode->Data;
+    foundNode->Data = nullptr;
     list->Remove(foundNode);
     return 0;
 }
@@ -157,9 +157,9 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
     MetaNode<GoodDesc>* node = nullptr;
     while (list->Traverse(node, true))
     {
-        if (node->data->goodID == goodID)
+        if (node->Data->GoodID == goodID)
         {
-            result = node->data;
+            result = node->Data;
             found = node;
         }
     }
@@ -203,29 +203,29 @@ namespace
 
 CGoodInfo::CGoodInfo()
     : CCommReferrable()
-    , m_ID(CreateID(nullptr))
-    , m_Category(GOOD_CATEGORY_UNKNOWN)
-    , m_ArchID(0)
-    , m_ShipArchID(0)
-    , m_Price(0.0f)
-    , m_GoodBuyPrice(0.0f)
-    , m_BadBuyPrice(0.0f)
-    , m_GoodSellPrice(0.0f)
-    , m_BadSellPrice(0.0f)
-    , m_JumpDist(0x32)
-    , m_Combinable(false)
-    , m_IDsName(0)
-    , m_IDsInfo(0)
-    , m_HullGoodID(0)
-    , m_FreeAmmoArchID(0)
-    , m_FreeAmmoCount(0)
+    , ID(CreateID(nullptr))
+    , Category(GOOD_CATEGORY_UNKNOWN)
+    , ArchID(0)
+    , ShipArchID(0)
+    , Price(0.0f)
+    , GoodBuyPrice(0.0f)
+    , BadBuyPrice(0.0f)
+    , GoodSellPrice(0.0f)
+    , BadSellPrice(0.0f)
+    , JumpDist(0x32)
+    , Combinable(false)
+    , IDsName(0)
+    , IDsInfo(0)
+    , HullGoodID(0)
+    , FreeAmmoArchID(0)
+    , FreeAmmoCount(0)
 {
     // +0x74..+0x84 get the string pool's shared empty string, not a literal.
-    m_ShopArchetype.Clear();
-    m_ItemIcon.Clear();
-    m_MaterialLibrary.Clear();
-    m_HPChild.Clear();
-    m_AttachmentArchetype.Clear();
+    ShopArchetype.Clear();
+    ItemIcon.Clear();
+    MaterialLibrary.Clear();
+    HPChild.Clear();
+    AttachmentArchetype.Clear();
 }
 
 CGoodInfo::~CGoodInfo()
@@ -284,7 +284,7 @@ CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
     std::list<CGoodInfo*>::const_iterator it = m_Goods.begin();
     for (; it != m_Goods.end(); ++it)
     {
-        if ((*it)->m_ShipArchID == archID)
+        if ((*it)->ShipArchID == archID)
             return *it;
     }
     return nullptr;
@@ -304,8 +304,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     // 063ea6c0: {name, category} x4, walked with DACOM stricmp; a null name is skipped.
     struct CategoryName
     {
-        char const* name;
-        unsigned category;
+        char const* Name;
+        unsigned Category;
     };
     static CategoryName const CATEGORIES[4] = {
         {"Commodity", GOOD_CATEGORY_COMMODITY},
@@ -329,7 +329,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 g_GoodBlockDuplicate = true;
                 return;
             }
-            info->m_ID = nicknameID;
+            info->ID = nicknameID;
         }
         else if (reader->IsValue("equipment"))
         {
@@ -337,16 +337,16 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("free_ammo"))
         {
-            info->m_FreeAmmoArchID = CreateID(reader->GetValueString(0)); // +0xb8
-            info->m_FreeAmmoCount = reader->GetValueInt(1);               // +0xbc
+            info->FreeAmmoArchID = CreateID(reader->GetValueString(0)); // +0xb8
+            info->FreeAmmoCount = reader->GetValueInt(1);               // +0xbc
         }
         else if (reader->IsValue("ids_name") || reader->IsValue("name"))
         {
-            info->m_IDsName = reader->GetValueInt(0); // +0x88
+            info->IDsName = reader->GetValueInt(0); // +0x88
         }
         else if (reader->IsValue("ids_info") || reader->IsValue("info_desc"))
         {
-            info->m_IDsInfo = reader->GetValueInt(0); // +0x8c
+            info->IDsInfo = reader->GetValueInt(0); // +0x8c
         }
         else if (reader->IsValue("category"))
         {
@@ -356,10 +356,10 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             unsigned index = 0;
             for (index = 0; index < 4; ++index)
             {
-                if (CATEGORIES[index].name != nullptr &&
-                    CallDacomStricmp(text, CATEGORIES[index].name) == 0)
+                if (CATEGORIES[index].Name != nullptr &&
+                    CallDacomStricmp(text, CATEGORIES[index].Name) == 0)
                 {
-                    info->m_Category = CATEGORIES[index].category;
+                    info->Category = CATEGORIES[index].Category;
                     found = true;
                     break;
                 }
@@ -372,7 +372,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("ship"))
         {
-            info->m_ShipArchID = CreateID(reader->GetValueString()); // +0x54
+            info->ShipArchID = CreateID(reader->GetValueString()); // +0x54
         }
         else if (reader->IsValue("price"))
         {
@@ -382,56 +382,56 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             double const exact = whole;
             float const LOW = 0.949999988079071f;   // .rdata:06399e78
             float const HIGH = 1.0499999523162842f; // .rdata:06399e74
-            info->m_Price = (float)exact;
-            if (info->m_GoodBuyPrice == 0.0f)
-                info->m_GoodBuyPrice = (float)(LOW * exact);
-            if (info->m_BadBuyPrice == 0.0f)
-                info->m_BadBuyPrice = (float)(HIGH * exact);
-            if (info->m_GoodSellPrice == 0.0f)
-                info->m_GoodSellPrice = (float)(HIGH * exact);
-            if (info->m_BadSellPrice == 0.0f)
-                info->m_BadSellPrice = (float)(exact * LOW);
+            info->Price = (float)exact;
+            if (info->GoodBuyPrice == 0.0f)
+                info->GoodBuyPrice = (float)(LOW * exact);
+            if (info->BadBuyPrice == 0.0f)
+                info->BadBuyPrice = (float)(HIGH * exact);
+            if (info->GoodSellPrice == 0.0f)
+                info->GoodSellPrice = (float)(HIGH * exact);
+            if (info->BadSellPrice == 0.0f)
+                info->BadSellPrice = (float)(exact * LOW);
         }
         else if (reader->IsValue("good_buy_price"))
         {
             // The unrounded value times Price, rounded once (also the three below).
-            info->m_GoodBuyPrice = (float)(reader->ValueNum(0) * info->m_Price);
+            info->GoodBuyPrice = (float)(reader->ValueNum(0) * info->Price);
         }
         else if (reader->IsValue("bad_buy_price"))
         {
-            info->m_BadBuyPrice = (float)(reader->ValueNum(0) * info->m_Price);
+            info->BadBuyPrice = (float)(reader->ValueNum(0) * info->Price);
         }
         else if (reader->IsValue("good_sell_price"))
         {
-            info->m_GoodSellPrice = (float)(reader->ValueNum(0) * info->m_Price);
+            info->GoodSellPrice = (float)(reader->ValueNum(0) * info->Price);
         }
         else if (reader->IsValue("bad_sell_price"))
         {
-            info->m_BadSellPrice = (float)(reader->ValueNum(0) * info->m_Price);
+            info->BadSellPrice = (float)(reader->ValueNum(0) * info->Price);
         }
         else if (reader->IsValue("jump_dist"))
         {
-            info->m_JumpDist = reader->GetValueInt(0);
+            info->JumpDist = reader->GetValueInt(0);
         }
         else if (reader->IsValue("shop_archetype"))
         {
-            info->m_ShopArchetype.m_Value = StringAlloc(reader->GetValueString(), true); // +0x74
+            info->ShopArchetype.Value = StringAlloc(reader->GetValueString(), true); // +0x74
         }
         else if (reader->IsValue("material_library"))
         {
-            info->m_MaterialLibrary.m_Value = StringAlloc(reader->GetValueString(), true); // +0x7c
+            info->MaterialLibrary.Value = StringAlloc(reader->GetValueString(), true); // +0x7c
         }
         else if (reader->IsValue("item_icon"))
         {
-            info->m_ItemIcon.m_Value = StringAlloc(reader->GetValueString(), true); // +0x78
+            info->ItemIcon.Value = StringAlloc(reader->GetValueString(), true); // +0x78
         }
         else if (reader->IsValue("HP_child"))
         {
-            info->m_HPChild.m_Value = StringAlloc(reader->GetValueString(), false); // +0x80
+            info->HPChild.Value = StringAlloc(reader->GetValueString(), false); // +0x80
         }
         else if (reader->IsValue("attachment_archetype"))
         {
-            info->m_AttachmentArchetype.m_Value = StringAlloc(reader->GetValueString(), true); // +0x84
+            info->AttachmentArchetype.Value = StringAlloc(reader->GetValueString(), true); // +0x84
         }
         else if (reader->IsValue("hull"))
         {
@@ -442,7 +442,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             CGoodInfo* hull = nullptr;
             if (found != g_GoodInfoList.m_ByID.end())
                 hull = found->second;
-            info->m_HullGoodID = hull->m_ID; // +0x90
+            info->HullGoodID = hull->ID; // +0x90
         }
         else if (reader->IsValue("addon"))
         {
@@ -450,7 +450,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // "internal".
             unsigned const addonArch = CreateID(reader->GetValueString(0));
             CacheString hp;
-            hp.m_Value = StringAlloc(reader->GetValueString(1), false);
+            hp.Value = StringAlloc(reader->GetValueString(1), false);
             int count = reader->GetValueInt(2);
             if (count <= 0)
                 count = 1;
@@ -473,25 +473,25 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 
             // A default EquipDesc is appended to the chosen list (+0xa0 mid, +0xac high,
             // +0x94 otherwise) and then filled in place.
-            std::vector<EquipDesc>* target = &info->m_AddonLow;
+            std::vector<EquipDesc>* target = &info->AddonLow;
             if (CallDacomStricmp(slot, "mid") == 0)
-                target = &info->m_AddonMid;
+                target = &info->AddonMid;
             else if (CallDacomStricmp(slot, "high") == 0)
-                target = &info->m_AddonHigh;
+                target = &info->AddonHigh;
             target->push_back(EquipDesc());
             EquipDesc& addon = target->back();
             addon.SetArchID(addonArch);
             addon.SetCount(count);
             addon.SetStatus(1.0f);
             addon.SetEquipped(true);
-            if (CallDacomStricmp(hp.m_Value, "internal") == 0)
+            if (CallDacomStricmp(hp.Value, "internal") == 0)
                 addon.MakeInternal();
             else
                 addon.SetHardpoint(hp);
         }
         else if (reader->IsValue("combinable"))
         {
-            info->m_Combinable = reader->GetValueBool(0); // +0x70
+            info->Combinable = reader->GetValueBool(0); // +0x70
         }
         else
         {
@@ -502,30 +502,30 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 
     // Commodity and Equipment goods take their arch from "equipment" and inherit ids and, for
     // attached equipment, the visual strings from the archetype. GetEquipment's result is used with no null test, as in retail.
-    if (info->m_Category == GOOD_CATEGORY_COMMODITY || info->m_Category == GOOD_CATEGORY_EQUIPMENT)
+    if (info->Category == GOOD_CATEGORY_COMMODITY || info->Category == GOOD_CATEGORY_EQUIPMENT)
     {
-        info->m_ArchID = equipmentArch;
+        info->ArchID = equipmentArch;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(equipmentArch);
-        if (info->m_IDsName == 0)
-            info->m_IDsName = equip->m_IDsName;
-        if (info->m_IDsInfo == 0)
-            info->m_IDsInfo = equip->m_IDsInfo;
+        if (info->IDsName == 0)
+            info->IDsName = equip->IDsName;
+        if (info->IDsInfo == 0)
+            info->IDsInfo = equip->IDsInfo;
         if (equip->IsAttached())
         {
-            if (info->m_AttachmentArchetype.m_Value[0] == '\0' && equip->m_DAArchetype.m_Value[0] != '\0')
-                info->m_AttachmentArchetype = equip->m_DAArchetype;
+            if (info->AttachmentArchetype.Value[0] == '\0' && equip->DAArchetype.Value[0] != '\0')
+                info->AttachmentArchetype = equip->DAArchetype;
             Archetype::CAttachedEquipmentArchetype* const attached = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip);
-            if (info->m_HPChild.m_Value[0] == '\0' && attached->m_HPChild.m_Value[0] != '\0')
-                info->m_HPChild = attached->m_HPChild;
+            if (info->HPChild.Value[0] == '\0' && attached->HPChild.Value[0] != '\0')
+                info->HPChild = attached->HPChild;
         }
     }
     else
     {
-        info->m_ArchID = 0;
+        info->ArchID = 0;
     }
 
-    if (info->m_ShopArchetype.m_Value[0] == '\0' && info->m_AttachmentArchetype.m_Value[0] != '\0')
-        info->m_ShopArchetype = info->m_AttachmentArchetype;
+    if (info->ShopArchetype.Value[0] == '\0' && info->AttachmentArchetype.Value[0] != '\0')
+        info->ShopArchetype = info->AttachmentArchetype;
 }
 
 // 0x06270e50 ?load@GoodInfoList@@QAEXPBD@Z.
@@ -559,16 +559,16 @@ void GoodInfoList::Load(char const* relPath)
             }
             // Unconditional.
             m_Goods.push_back(info);
-            if (info->m_ID != 0 && info->m_ArchID != 0 && info->m_ID != info->m_ArchID)
+            if (info->ID != 0 && info->ArchID != 0 && info->ID != info->ArchID)
             {
                 IDString name;
-                name.m_ID = info->m_ID;
+                name.ID = info->ID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Good (%s) nickname different from equipment",
                       g_GoodListSource, 0x1b0, name.GetString());
             }
             // No zero-key test: a later good with the same key overwrites the earlier one.
-            m_ByID[info->m_ID] = info;
-            m_ByArch[info->m_ArchID] = info;
+            m_ByID[info->ID] = info;
+            m_ByArch[info->ArchID] = info;
         }
         else if (reader.IsHeader("GoodType"))
         {
@@ -615,7 +615,7 @@ unsigned int __cdecl Good2Arch(unsigned int goodID)
     CGoodInfo const* info = g_GoodInfoList.FindByID(goodID);
     if (info == nullptr)
         return 0;
-    return info->m_ArchID;
+    return info->ArchID;
 }
 
 unsigned int __cdecl Arch2Good(unsigned int archID)
@@ -623,7 +623,7 @@ unsigned int __cdecl Arch2Good(unsigned int archID)
     CGoodInfo const* info = g_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return 0;
-    return info->m_ID;
+    return info->ID;
 }
 
 bool __cdecl ArchIsCombinable(unsigned int archID)
@@ -631,7 +631,7 @@ bool __cdecl ArchIsCombinable(unsigned int archID)
     CGoodInfo const* info = g_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return false;
-    return info->m_Combinable;
+    return info->Combinable;
 }
 
 // ===========================================================================

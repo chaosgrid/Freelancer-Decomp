@@ -15,8 +15,8 @@ namespace
     // Every binary RDL record starts with this 8-byte header; Length payload bytes follow.
     struct RdlRecordHeader
     {
-        int type;               // +0x00  RdlRecordType
-        unsigned int length;    // +0x04  payload bytes after the header
+        int Type;               // +0x00  RdlRecordType
+        unsigned int Length;    // +0x04  payload bytes after the header
     };
     static_assert(sizeof(RdlRecordHeader) == 8, "FRdlRecordHeader must be 8 bytes");
 
@@ -26,21 +26,21 @@ namespace
 #pragma pack(push, 1)
     struct RdlTraRecord        // type 1, Length 8
     {
-        RdlRecordHeader header;
-        unsigned long attrs;    // +0x08  TRANode +0x04
-        unsigned int mask;      // +0x0c  TRANode +0x0c
+        RdlRecordHeader Header;
+        unsigned long Attrs;    // +0x08  TRANode +0x04
+        unsigned int Mask;      // +0x0c  TRANode +0x0c
     };
     struct RdlPositionRecord   // type 4, Length 9
     {
-        RdlRecordHeader header;
-        unsigned char flags;    // +0x08  bit 0 relH (+0x04), bit 1 relV (+0x05)
-        float posV;             // +0x09  PositionNode +0x08
-        float posH;             // +0x0d  PositionNode +0x0c
+        RdlRecordHeader Header;
+        unsigned char Flags;    // +0x08  bit 0 relH (+0x04), bit 1 relV (+0x05)
+        float PosV;             // +0x09  PositionNode +0x08
+        float PosH;             // +0x0d  PositionNode +0x0c
     };
     struct RdlStyleRecord      // type 6, Length 2
     {
-        RdlRecordHeader header;
-        unsigned short styleID; // +0x08  StyleNode +0x04
+        RdlRecordHeader Header;
+        unsigned short StyleID; // +0x08  StyleNode +0x04
     };
 #pragma pack(pop)
     static_assert(sizeof(RdlTraRecord) == 0x10, "TRA record is 0x10 bytes");
@@ -73,13 +73,13 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
         if (size < sizeof(RdlRecordHeader))
             return false;
         const RdlRecordHeader* const header = reinterpret_cast<const RdlRecordHeader*>(cur);
-        const unsigned int length = header->length;
+        const unsigned int length = header->Length;
         if (length > size - sizeof(RdlRecordHeader))
             return false;
         if (length != 0)
         {
             const unsigned char* payload = cur + 8;
-            switch (header->type)
+            switch (header->Type)
             {
             case RDL_RECORD_TRA:
             {
@@ -87,9 +87,9 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
                     return false;
                 const RdlTraRecord* const tra = reinterpret_cast<const RdlTraRecord*>(cur);
                 TextRenderAttributes attrs;
-                attrs.packed = tra->attrs;
+                attrs.Packed = tra->Attrs;
                 CTRANode node;
-                node.SetAttributes(attrs, tra->mask);
+                node.SetAttributes(attrs, tra->Mask);
                 RdlxAppendNode(rdl, node);
                 break;
             }
@@ -108,10 +108,10 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
                     return false;
                 const RdlPositionRecord* const pos = reinterpret_cast<const RdlPositionRecord*>(cur);
                 CPositionNode node;
-                node.m_RelH = (pos->flags & 1) != 0;
-                node.m_RelV = ((pos->flags >> 1) & 1) != 0;
-                node.m_PosV = pos->posV; // a float load / store, not a raw copy
-                node.m_PosH = pos->posH;
+                node.m_RelH = (pos->Flags & 1) != 0;
+                node.m_RelV = ((pos->Flags >> 1) & 1) != 0;
+                node.m_PosV = pos->PosV; // a float load / store, not a raw copy
+                node.m_PosH = pos->PosH;
                 RdlxAppendNode(rdl, node);
                 break;
             }
@@ -125,7 +125,7 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
             {
                 if (length < sizeof(RdlStyleRecord) - sizeof(RdlRecordHeader))
                     return false;
-                CStyleNode node(reinterpret_cast<const RdlStyleRecord*>(cur)->styleID);
+                CStyleNode node(reinterpret_cast<const RdlStyleRecord*>(cur)->StyleID);
                 RdlxAppendNode(rdl, node);
                 break;
             }
@@ -181,8 +181,8 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
             break;
         }
         const RdlRecordHeader* const header = reinterpret_cast<const RdlRecordHeader*>(cur);
-        int type = header->type;
-        unsigned int length = header->length;
+        int type = header->Type;
+        unsigned int length = header->Length;
         if (length > size - sizeof(RdlRecordHeader))
         {
             ok = false;
@@ -232,7 +232,7 @@ CBinaryRDLWriter::CBinaryRDLWriter(const CBinaryRDLWriter&) {}
 bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                                    unsigned int& outSize)
 {
-    RdlListNode* cur = rdl.GetNodeList()->next;
+    RdlListNode* cur = rdl.GetNodeList()->Next;
     unsigned int written = 0;
     if (cur == rdl.GetNodeList())
     {
@@ -242,7 +242,7 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
 
     do
     {
-        CRDLNode* node = cur->node;
+        CRDLNode* node = cur->Node;
         char* rec = dest + written;
         RdlRecordHeader* const header = reinterpret_cast<RdlRecordHeader*>(rec);
 
@@ -262,10 +262,10 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 return false;
             }
             RdlTraRecord* const tra = reinterpret_cast<RdlTraRecord*>(rec);
-            tra->header.type = RDL_RECORD_TRA;
-            tra->header.length = 8;
-            tra->attrs = asTra->m_Attrs.packed;
-            tra->mask = asTra->m_Mask;
+            tra->Header.Type = RDL_RECORD_TRA;
+            tra->Header.Length = 8;
+            tra->Attrs = asTra->m_Attrs.Packed;
+            tra->Mask = asTra->m_Mask;
             written += sizeof(RdlTraRecord);
         }
         else if (asPos != nullptr)
@@ -276,11 +276,11 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 return false;
             }
             RdlPositionRecord* const pos = reinterpret_cast<RdlPositionRecord*>(rec);
-            pos->header.type = RDL_RECORD_POSITION;
-            pos->header.length = 9;
-            pos->flags = (asPos->m_RelV ? 2 : 0) | (asPos->m_RelH ? 1 : 0);
-            pos->posV = asPos->m_PosV;
-            pos->posH = asPos->m_PosH;
+            pos->Header.Type = RDL_RECORD_POSITION;
+            pos->Header.Length = 9;
+            pos->Flags = (asPos->m_RelV ? 2 : 0) | (asPos->m_RelH ? 1 : 0);
+            pos->PosV = asPos->m_PosV;
+            pos->PosH = asPos->m_PosH;
             written += sizeof(RdlPositionRecord);
         }
         else if (asTextPtr != nullptr)
@@ -291,8 +291,8 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 outSize = written;
                 return false;
             }
-            header->length = recLen;
-            header->type = RDL_RECORD_TEXT;
+            header->Length = recLen;
+            header->Type = RDL_RECORD_TEXT;
             memcpy(rec + 8, asTextPtr->m_TextPtr, recLen - 2);
             *(wchar_t*)(rec + 8 + recLen - 2) = 0;
             written += recLen + 8;
@@ -305,8 +305,8 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 outSize = written;
                 return false;
             }
-            header->type = RDL_RECORD_TEXT;
-            header->length = recLen;
+            header->Type = RDL_RECORD_TEXT;
+            header->Length = recLen;
             // The string's terminator is copied too (RecLen includes it).
             const wchar_t* src = asText->m_Text.c_str();
             memcpy(rec + 8, src, recLen);
@@ -319,8 +319,8 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 outSize = written;
                 return false;
             }
-            header->type = RDL_RECORD_PARAGRAPH;
-            header->length = 0;
+            header->Type = RDL_RECORD_PARAGRAPH;
+            header->Length = 0;
             written += 8;
         }
         else if (asStyle != nullptr)
@@ -331,9 +331,9 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
                 return false;
             }
             RdlStyleRecord* const styleRec = reinterpret_cast<RdlStyleRecord*>(rec);
-            styleRec->header.length = 2;
-            styleRec->header.type = RDL_RECORD_STYLE;
-            styleRec->styleID = asStyle->GetStyleID();
+            styleRec->Header.Length = 2;
+            styleRec->Header.Type = RDL_RECORD_STYLE;
+            styleRec->StyleID = asStyle->GetStyleID();
             written += sizeof(RdlStyleRecord);
         }
         else if (asRef != nullptr)
@@ -347,7 +347,7 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
             written += subSize;
         }
 
-        cur = cur->next;
+        cur = cur->Next;
     } while (cur != rdl.GetNodeList());
 
     outSize = written;

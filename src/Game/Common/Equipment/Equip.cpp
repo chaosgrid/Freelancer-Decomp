@@ -62,7 +62,7 @@ namespace
     // DAT_063fc198: CEquip::IdentifyEquipment's 0x40-byte result buffer.
     char g_IdentifyEquipmentBuf[0x40];
 
-    // Deviation: retail keeps the list node in CEquipTraverser+0xc and steps node->next; the
+    // Deviation: retail keeps the list node in CEquipTraverser+0xc and steps node->Next; the
     // port keeps the CEquip* and rescans from begin() past it -- the same element while the
     // list is unchanged between calls. If `After` was erased, retail steps through the freed
     // node; the port ends that list instead. The filters are retail's.
@@ -245,7 +245,7 @@ void CEquip::Destroy()
 float CEquip::GetMaxHitPoints() const
 {
     // FUN_0629af70; no Arch null test.
-    return m_Arch->m_HitPts;
+    return m_Arch->HitPts;
 }
 
 void CEquip::SetHitPoints(float hit)
@@ -313,7 +313,7 @@ bool CEquip::CanDelete() const
 bool CEquip::IsLootable() const
 {
     // FUN_0629ade0: the archetype allows it (no Arch test) and it maps to a Good.
-    if (m_Arch->m_Lootable)
+    if (m_Arch->Lootable)
         return Arch2Good(m_Arch->GetID()) != 0;
     return false;
 }
@@ -322,19 +322,19 @@ void CEquip::GetStatus(EquipStatus& outStatus) const
 {
     // FUN_0629ae80, in retail order.
     if (IsDestroyed())
-        outStatus.flags |= EQUIP_STATUS_FLAG_DESTROYED;
+        outStatus.Flags |= EQUIP_STATUS_FLAG_DESTROYED;
     else
-        outStatus.flags &= ~EQUIP_STATUS_FLAG_DESTROYED;
+        outStatus.Flags &= ~EQUIP_STATUS_FLAG_DESTROYED;
 
     if (IsActive())
-        outStatus.flags |= EQUIP_STATUS_FLAG_ACTIVE;
+        outStatus.Flags |= EQUIP_STATUS_FLAG_ACTIVE;
     else
-        outStatus.flags &= ~EQUIP_STATUS_FLAG_ACTIVE;
+        outStatus.Flags &= ~EQUIP_STATUS_FLAG_ACTIVE;
 
     if (IsDisabled())
-        outStatus.flags |= EQUIP_STATUS_FLAG_DISABLED;
+        outStatus.Flags |= EQUIP_STATUS_FLAG_DISABLED;
     else
-        outStatus.flags &= ~EQUIP_STATUS_FLAG_DISABLED;
+        outStatus.Flags &= ~EQUIP_STATUS_FLAG_DISABLED;
 }
 
 bool CEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const
@@ -360,9 +360,9 @@ bool CEquip::GetEquipDesc(EquipDesc& desc) const
     desc.SetID(m_ID);
     desc.SetStatus(GetRelativeHealth());
     desc.SetArchID(m_Arch->GetID());
-    desc.m_Count = 1;
+    desc.Count = 1;
     desc.SetEquipped(true);
-    desc.m_Mission = m_Mission;
+    desc.Mission = m_Mission;
     return true;
 }
 
@@ -394,7 +394,7 @@ char const* CEquip::IdentifyEquipment() const
     // buffer for a long nickname; the port truncates.
     g_IdentifyEquipmentBuf[0] = '\0';
     _snprintf(g_IdentifyEquipmentBuf, sizeof(g_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              m_Owner->GetID(), (unsigned)(m_ID), m_Arch->m_Nickname.GetString());
+              m_Owner->GetID(), (unsigned)(m_ID), m_Arch->Nickname.GetString());
     g_IdentifyEquipmentBuf[sizeof(g_IdentifyEquipmentBuf) - 1] = '\0';
     return g_IdentifyEquipmentBuf;
 }
@@ -484,13 +484,13 @@ long CExternalEquip::GetParentConnector(bool search) const
     if (!search)
         return m_ConnectionIndex;
     long hitInst = -1;
-    if (FindHardpoint(m_Owner->GetIndex(), m_HardpointName.m_Value, hitInst))
+    if (FindHardpoint(m_Owner->GetIndex(), m_HardpointName.Value, hitInst))
         return hitInst;
 
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
-          g_CExternalEquipSource, 0x8e, m_Owner->GetArchetype()->m_Nickname.GetString(),
-          m_HardpointName.m_Value, m_Arch->m_Nickname.GetString());
+          g_CExternalEquipSource, 0x8e, m_Owner->GetArchetype()->Nickname.GetString(),
+          m_HardpointName.Value, m_Arch->Nickname.GetString());
     return hitInst;
 }
 
@@ -504,8 +504,8 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
     ArchetypeIndex handle = DALib::g_Engine->GetInstanceArchetype(GetParentConnector(false));
 
     NameKey key;
-    key.name = m_HardpointName.m_Value;
-    key.crc = DACOM_CRC::GetCRC32(m_HardpointName.m_Value);
+    key.Name = m_HardpointName.Value;
+    key.CRC = DACOM_CRC::GetCRC32(m_HardpointName.Value);
     unsigned long hit = DALib::g_Hardpoint->GetHardpoint(handle, &key, &info);
 
     DALib::g_Engine->ReleaseHandle(handle);
@@ -531,14 +531,14 @@ bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) co
     if (outPos != nullptr)
     {
         Vector pos;
-        Acquire3DMathEngine()->TransformXform(pos, *xformPtr, buf.position);
+        Acquire3DMathEngine()->TransformXform(pos, *xformPtr, buf.Position);
         *outPos = pos;
     }
 
     if (outMatrix != nullptr)
     {
         Matrix rot;
-        Acquire3DMathEngine()->MulMatrix(rot, xformPtr->rotation, buf.orient);
+        Acquire3DMathEngine()->MulMatrix(rot, xformPtr->rotation, buf.Orient);
         *outMatrix = rot;
     }
 
@@ -576,7 +576,7 @@ bool CExternalEquip::GetCenterOfMass(Vector& out) const
 bool CExternalEquip::Connect(char const* hpName)
 {
     // RVA 0x3eda0
-    m_HardpointName.m_Value = StringAlloc(hpName, false);
+    m_HardpointName.Value = StringAlloc(hpName, false);
     m_ConnectionIndex = (int)(GetParentConnector(true));
     if (m_ConnectionIndex == INVALID_ENGINE_INSTANCE)
     {
@@ -627,31 +627,31 @@ CExternalEquip const* __cdecl CExternalEquip::Cast(CEquip const* equip)
 // Traverse has set it).
 EquipTraverser::EquipTraverser()
 {
-    m_TypeMask = 0xFFFFFFFF;
-    m_IncludeDestroyed = 0;
-    m_State = STATE_START;
-    m_Current = nullptr;
+    TypeMask = 0xFFFFFFFF;
+    IncludeDestroyed = 0;
+    State = STATE_START;
+    Current = nullptr;
 }
 
 EquipTraverser::EquipTraverser(int typeMaskValue)
 {
-    m_TypeMask = (unsigned)typeMaskValue;
-    m_IncludeDestroyed = 0;
-    m_State = STATE_START;
-    m_Current = nullptr;
+    TypeMask = (unsigned)typeMaskValue;
+    IncludeDestroyed = 0;
+    State = STATE_START;
+    Current = nullptr;
 }
 
 EquipTraverser::EquipTraverser(int typeMaskValue, bool includeDestroyedValue)
 {
-    m_TypeMask = (unsigned)typeMaskValue;
-    m_IncludeDestroyed = includeDestroyedValue ? 1 : 0;
-    m_State = STATE_START;
-    m_Current = nullptr;
+    TypeMask = (unsigned)typeMaskValue;
+    IncludeDestroyed = includeDestroyedValue ? 1 : 0;
+    State = STATE_START;
+    Current = nullptr;
 }
 
 void EquipTraverser::Restart()
 {
-    m_State = STATE_START;
+    State = STATE_START;
 }
 
 
@@ -837,29 +837,29 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
 
     for (;;)
     {
-        switch (walk.m_State)
+        switch (walk.State)
         {
         case EquipTraverser::STATE_START:
-            if (m_ExternalCount == 0 || (walk.m_TypeMask & EXTERNAL_LIST_MASK) == 0)
+            if (m_ExternalCount == 0 || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
             {
-                walk.m_State = EquipTraverser::STATE_SECOND_LIST;
-                walk.m_Current = nullptr;
+                walk.State = EquipTraverser::STATE_SECOND_LIST;
+                walk.Current = nullptr;
                 continue;
             }
-            walk.m_State = EquipTraverser::STATE_EXTERNAL;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_EXTERNAL;
+            walk.Current = nullptr;
             break;
         case EquipTraverser::STATE_EXTERNAL:
             break;
         case EquipTraverser::STATE_SECOND_LIST:
-            if (m_InternalCount == 0 || (walk.m_TypeMask & INTERNAL_LIST_MASK) == 0)
+            if (m_InternalCount == 0 || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
             {
-                walk.m_State = EquipTraverser::STATE_START;
-                walk.m_Current = nullptr;
+                walk.State = EquipTraverser::STATE_START;
+                walk.Current = nullptr;
                 return nullptr;
             }
-            walk.m_State = EquipTraverser::STATE_INTERNAL;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_INTERNAL;
+            walk.Current = nullptr;
             break;
         case EquipTraverser::STATE_INTERNAL:
             break;
@@ -868,23 +868,23 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
             return nullptr;
         }
 
-        std::list<CEquip*>* list = (walk.m_State == EquipTraverser::STATE_EXTERNAL) ? m_External : m_Internal;
-        CEquip* found = NextMatching(list, walk.m_Current, walk.m_TypeMask,
-                                     walk.m_IncludeDestroyed != 0);
+        std::list<CEquip*>* list = (walk.State == EquipTraverser::STATE_EXTERNAL) ? m_External : m_Internal;
+        CEquip* found = NextMatching(list, walk.Current, walk.TypeMask,
+                                     walk.IncludeDestroyed != 0);
         if (found != nullptr)
         {
-            walk.m_Current = found;
+            walk.Current = found;
             return found;
         }
 
-        if (walk.m_State == EquipTraverser::STATE_EXTERNAL)
+        if (walk.State == EquipTraverser::STATE_EXTERNAL)
         {
-            walk.m_State = EquipTraverser::STATE_SECOND_LIST;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_SECOND_LIST;
+            walk.Current = nullptr;
             continue;
         }
-        walk.m_State = EquipTraverser::STATE_START;
-        walk.m_Current = nullptr;
+        walk.State = EquipTraverser::STATE_START;
+        walk.Current = nullptr;
         return nullptr;
     }
 }
@@ -898,29 +898,29 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 
     for (;;)
     {
-        switch (walk.m_State)
+        switch (walk.State)
         {
         case EquipTraverser::STATE_START:
-            if (m_InternalCount == 0 || (walk.m_TypeMask & INTERNAL_LIST_MASK) == 0)
+            if (m_InternalCount == 0 || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
             {
-                walk.m_State = EquipTraverser::STATE_SECOND_LIST;
-                walk.m_Current = nullptr;
+                walk.State = EquipTraverser::STATE_SECOND_LIST;
+                walk.Current = nullptr;
                 continue;
             }
-            walk.m_State = EquipTraverser::STATE_INTERNAL;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_INTERNAL;
+            walk.Current = nullptr;
             break;
         case EquipTraverser::STATE_INTERNAL:
             break;
         case EquipTraverser::STATE_SECOND_LIST:
-            if (m_ExternalCount == 0 || (walk.m_TypeMask & EXTERNAL_LIST_MASK) == 0)
+            if (m_ExternalCount == 0 || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
             {
-                walk.m_State = EquipTraverser::STATE_START;
-                walk.m_Current = nullptr;
+                walk.State = EquipTraverser::STATE_START;
+                walk.Current = nullptr;
                 return nullptr;
             }
-            walk.m_State = EquipTraverser::STATE_EXTERNAL;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_EXTERNAL;
+            walk.Current = nullptr;
             break;
         case EquipTraverser::STATE_EXTERNAL:
             break;
@@ -929,23 +929,23 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
             return nullptr;
         }
 
-        std::list<CEquip*>* list = (walk.m_State == EquipTraverser::STATE_INTERNAL) ? m_Internal : m_External;
-        CEquip* found = PrevMatching(list, walk.m_Current, walk.m_TypeMask,
-                                     walk.m_IncludeDestroyed != 0);
+        std::list<CEquip*>* list = (walk.State == EquipTraverser::STATE_INTERNAL) ? m_Internal : m_External;
+        CEquip* found = PrevMatching(list, walk.Current, walk.TypeMask,
+                                     walk.IncludeDestroyed != 0);
         if (found != nullptr)
         {
-            walk.m_Current = found;
+            walk.Current = found;
             return found;
         }
 
-        if (walk.m_State == EquipTraverser::STATE_INTERNAL)
+        if (walk.State == EquipTraverser::STATE_INTERNAL)
         {
-            walk.m_State = EquipTraverser::STATE_SECOND_LIST;
-            walk.m_Current = nullptr;
+            walk.State = EquipTraverser::STATE_SECOND_LIST;
+            walk.Current = nullptr;
             continue;
         }
-        walk.m_State = EquipTraverser::STATE_START;
-        walk.m_Current = nullptr;
+        walk.State = EquipTraverser::STATE_START;
+        walk.Current = nullptr;
         return nullptr;
     }
 }
@@ -960,7 +960,7 @@ CExternalEquip* EquipManager::FindByHardpoint(CacheString const& hardpoint)
         if (equip == nullptr)
             return nullptr;
         CExternalEquip* ext = static_cast<CExternalEquip*>(equip);
-        if (CallDacomStricmp(ext->GetParentHPName().m_Value, hardpoint.m_Value) == 0)
+        if (CallDacomStricmp(ext->GetParentHPName().Value, hardpoint.Value) == 0)
             return ext;
     }
 }
@@ -1016,21 +1016,21 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
     // RVA 0x3b750, phase 1: every desc in Other must have a live matching equip.
     for (EquipDesc const& desc : other.GetItems())
     {
-        CEquip const* equip = FindByID(desc.m_ID);
+        CEquip const* equip = FindByID(desc.ID);
         if (equip == nullptr)
             return false;
         // No Arch null test.
-        if (desc.m_ArchID != equip->EquipArch()->m_Nickname.m_ID)
+        if (desc.ArchID != equip->EquipArch()->Nickname.ID)
             return false;
         // Unrounded against 0.001 (DAT_0639c9f0); NaN fails.
         double const healthDiff =
-            fabs((double)desc.m_Health - equip->GetRelativeHealth());
+            fabs((double)desc.Health - equip->GetRelativeHealth());
         if (!(healthDiff < 0.001))
             return false;
         // Retail computes this stricmp but never checks its result -- reproduced verbatim.
         CExternalEquip const* ext = CExternalEquip::Cast(const_cast<CEquip*>(equip));
         if (ext != nullptr)
-            CallDacomStricmp(desc.m_Hardpoint, ext->GetParentHPName().m_Value);
+            CallDacomStricmp(desc.Hardpoint, ext->GetParentHPName().Value);
     }
 
     // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in Other.

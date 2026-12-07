@@ -61,8 +61,8 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
       m_ConeOutsideAttenuation(0.0f),
       m_ReverbMix(0.0f)
 {
-    m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(m_Local.m_Orient);
+    m_Local.Pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(m_Local.Orient);
 }
 
 // FUN_00456ee0. A background sound only releases the source it borrowed.
@@ -108,7 +108,7 @@ void CThornSound::BindTemplate(char const* inTemplate, unsigned char inVoice)
     if (m_Voice == 0 && m_Template != nullptr && m_Template[0] != '\0')
     {
         IDString templateID;
-        templateID.m_ID = CreateID(m_Template);
+        templateID.ID = CreateID(m_Template);
         m_Arch = LookupClientSoundArch(&templateID);
     }
 }
@@ -199,8 +199,8 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
 // LAB_00457400.
 Genresult DACOM_API CThornSound::SetTransform(const Transform* transform12)
 {
-    m_Local.m_Pos = transform12->translation;
-    m_Local.m_Orient = transform12->rotation;
+    m_Local.Pos = transform12->translation;
+    m_Local.Orient = transform12->rotation;
     RefreshSound();
     return GR_OK;
 }
@@ -208,8 +208,8 @@ Genresult DACOM_API CThornSound::SetTransform(const Transform* transform12)
 // LAB_00457490.
 Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
 {
-    outTransform12->translation = m_Local.m_Pos;
-    outTransform12->rotation = m_Local.m_Orient;
+    outTransform12->translation = m_Local.Pos;
+    outTransform12->rotation = m_Local.Orient;
     return GR_OK;
 }
 
@@ -223,15 +223,15 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
         return GR_OK;
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
-    int const offset = event->soundStartTime - event->common.startMs + timeMs;
-    unsigned char const loop = (event->common.flags & 8) != 0 ? 1 : 0;
+    int const offset = event->SoundStartTime - event->Common.StartMs + timeMs;
+    unsigned char const loop = (event->Common.Flags & 8) != 0 ? 1 : 0;
 
     if (m_Arch != nullptr)
     {
         Archetype::ISound* const soundArch = m_Arch;
         if (soundArch->IsStreamer() != 0)
         {
-            m_Handle = GetOwner()->PlayStreamedSoundEvent(event->common.uniqueID, offset);
+            m_Handle = GetOwner()->PlayStreamedSoundEvent(event->Common.UniqueID, offset);
         }
         else
         {
@@ -241,8 +241,8 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
             // the key is zeroed and bit 3 is 0. Position and attenuation stay 0.
             SoundPlayKey key = {};
             unsigned char const streamer = soundArch->IsStreamer();
-            key.flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
-            key.offset = (unsigned)offset;
+            key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
+            key.Offset = (unsigned)offset;
             PlayClientSoundArch(m_Arch, &key, &m_Handle, 0);
         }
     }
@@ -351,7 +351,7 @@ Genresult DACOM_API CThornSound::GetAudioProps(float* props8, int mask)
 // LAB_004573b0.
 Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
 {
-    m_Local.m_Pos = *position;
+    m_Local.Pos = *position;
     RefreshSound();
     return GR_OK;
 }
@@ -359,21 +359,21 @@ Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
 // LAB_004573e0. No RefreshSound here.
 Genresult DACOM_API CThornSound::SetOrientation(const Matrix* orient9)
 {
-    m_Local.m_Orient = *orient9;
+    m_Local.Orient = *orient9;
     return GR_OK;
 }
 
 // LAB_00457440.
 Genresult DACOM_API CThornSound::GetPosition(Vector* outPosition)
 {
-    *outPosition = m_Local.m_Pos;
+    *outPosition = m_Local.Pos;
     return GR_OK;
 }
 
 // LAB_00457470.
 Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient9)
 {
-    *outOrient9 = m_Local.m_Orient;
+    *outOrient9 = m_Local.Orient;
     return GR_OK;
 }
 
@@ -422,7 +422,7 @@ void CThornSound::RefreshSound()
         return;
     m_Handle->SetAttenuation(fade + m_Attenuation);
     m_Handle->SetPan((float)((double)m_Pan * 100.0));
-    m_Handle->SetPosition(&m_Local.m_Pos);
+    m_Handle->SetPosition(&m_Local.Pos);
 }
 
 // LAB_00456ea0.
@@ -521,11 +521,11 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
 {
-    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->name));
+    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->Name));
     if (GetTarget() == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid sound reference to name %s",
-              g_ScriptSoundFile, 0x2f2, desc->name);
+              g_ScriptSoundFile, 0x2f2, desc->Name);
     }
 }
 

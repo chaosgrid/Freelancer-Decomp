@@ -69,7 +69,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     float const dy = pos.y - refPoint.y;
     float const dz = pos.z - refPoint.z;
 
-    AITarget* const steerElem = &sysMgr->m_SelfTarget;
+    AITarget* const steerElem = &sysMgr->SelfTarget;
     // Unrounded ST0 return.
     double const radialClearance = GetSignedRadialClearanceToPoint(steerElem, refPoint); // FUN_062e4ea0
 
@@ -155,7 +155,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         // RecomputeZoneFlags, which cruise-scales them). Only Blend is rounded.
         float const nearThreshold = m_NearDistance;
         float const farThreshold = m_FarDistance;
-        AITarget* const steerElem = &sysMgr->m_SelfTarget;
+        AITarget* const steerElem = &sysMgr->SelfTarget;
         double const clearance = GetInterceptClearanceOfIface(steerElem, obj); // FUN_062e4bb0
         float const blend = (float)(
             1.0 - ((clearance - nearThreshold) / ((double)farThreshold - nearThreshold))); // DAT_0639a1d0 = 1.0f
@@ -198,7 +198,7 @@ void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager*
     else
         return;
 
-    unsigned const ownerID = sysMgr->m_SelfTarget.m_Iface->GetID();
+    unsigned const ownerID = sysMgr->SelfTarget.Iface->GetID();
 
     unsigned const watchedID = obj->GetID();
 

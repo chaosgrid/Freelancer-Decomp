@@ -139,9 +139,9 @@ enum RmOfferTextForm
 // TU63 -- one "offer_text" line entry (retail 0x18 bytes).
 struct RmOfferTextEntry
 {
-    int strID;                                  // +0x00
-    int form;                                   // +0x04 singular 1, plural 2, default 3
-    std::vector<int> params;                    // +0x08 (alloc byte) / +0x0c..+0x14
+    int StrID;                                  // +0x00
+    int Form;                                   // +0x04 singular 1, plural 2, default 3
+    std::vector<int> Params;                    // +0x08 (alloc byte) / +0x0c..+0x14
                                                 //       g_RmTextParamNames values
 
     RmOfferTextEntry();
@@ -175,7 +175,7 @@ public:
 // signed key compare).
 struct CRmObjectiveText
 {
-    std::map<int, CRmParamText> m_Texts;          // +0x04
+    std::map<int, CRmParamText> Texts;          // +0x04
 
     virtual char Parse(INIReader* reader, unsigned int index);        // FUN_06f99560
 };
@@ -183,9 +183,9 @@ struct CRmObjectiveText
 // TU63 -- one line of a comm sequence (retail 0x48 bytes; vector insert FUN_06ed5080).
 struct RmCommLine
 {
-    int speaker;                                // +0x00 g_RmCommTargetNames value, default 1
-    unsigned int length;                        // +0x04
-    char text[0x40];                            // +0x08 at most 0x3f characters
+    int Speaker;                                // +0x00 g_RmCommTargetNames value, default 1
+    unsigned int Length;                        // +0x04
+    char Text[0x40];                            // +0x08 at most 0x3f characters
 
     RmCommLine();
 };
@@ -194,17 +194,17 @@ struct RmCommLine
 // FUN_06f956a0).
 struct RmCommSequence
 {
-    int m_Trigger;                                // +0x00 g_RmCommTriggerNames value
-    int m_Target;                                 // +0x04 g_RmCommTargetNames value, default 1
+    int Trigger;                                // +0x00 g_RmCommTriggerNames value
+    int Target;                                 // +0x04 g_RmCommTargetNames value, default 1
     // +0x08: value 2 as read (FUN_06f98df0). FUN_06f9e770, which builds the conversation from
     // the sequence, reads +0x00, +0x04, +0x0c, +0x10 and the lines, not +0x08.
     float Field_0x08; // +0x08: comm_sequence value 2 (1.0 on every VignetteParams.ini line); FUN_06f9e770 does not read
                       // it
-    // +0x0c / +0x10 values 3 / 4: the conversation's delay is m_MinDelay + (m_MaxDelay - m_MinDelay)
+    // +0x0c / +0x10 values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
     // * rand() / 32768 (FUN_06f9e770).
-    float m_MinDelay;                             // +0x0c
-    float m_MaxDelay;                             // +0x10
-    std::vector<RmCommLine> m_Lines;             // +0x14 (alloc byte) / +0x18..+0x20
+    float MinDelay;                             // +0x0c
+    float MaxDelay;                             // +0x10
+    std::vector<RmCommLine> Lines;             // +0x14 (alloc byte) / +0x18..+0x20
 
     RmCommSequence();
     void Parse(INIReader* reader);             // FUN_06f98df0
@@ -252,15 +252,15 @@ public:
 // Default ctor inline at FUN_06f9ecb0 / FUN_06f9fc20; copy ctor FUN_06f9fec0.
 struct CRmVignetteNode
 {
-    IDString m_Nickname;                         // +0x04 CreateID("nickname"/"documentation")
-    unsigned int m_NodeID;                        // +0x08 -1
-    std::vector<unsigned int> m_Parents;          // +0x0c (alloc byte) / +0x10..+0x18
+    IDString Nickname;                         // +0x04 CreateID("nickname"/"documentation")
+    unsigned int NodeID;                        // +0x08 -1
+    std::vector<unsigned int> Parents;          // +0x0c (alloc byte) / +0x10..+0x18
                                                 //       filled by FUN_06f9dd50
-    std::vector<unsigned int> m_Children;         // +0x1c (alloc byte) / +0x20..+0x28
-    bool m_Implemented;                          // +0x2c 1
-    CRmDifficultyWindowList m_Windows;            // +0x30 filled by FUN_06f9dad0
-    CRmVignetteParams m_Params;                   // +0x40
-    float m_FirstChildChance;                     // +0x110 -1.0: chance of the first child
+    std::vector<unsigned int> Children;         // +0x1c (alloc byte) / +0x20..+0x28
+    bool Implemented;                          // +0x2c 1
+    CRmDifficultyWindowList Windows;            // +0x30 filled by FUN_06f9dad0
+    CRmVignetteParams Params;                   // +0x40
+    float FirstChildChance;                     // +0x110 -1.0: chance of the first child
                                                 //       on a path (FUN_06f9d070); -1 means
                                                 //       1 / child count. No loader writes it.
 
@@ -275,17 +275,17 @@ struct CRmVignetteNode
 // ---------------------------------------------------------------------------------------
 struct RmOfferQuery
 {
-    int offerGroup;                             // +0x00 -1
-    unsigned int enemyGroup;                    // +0x04 -1
-    int reward;                                 // +0x08 0 (compared signed by BuildOffer)
-    float repReward;                            // +0x0c 0
-    float repHit;                               // +0x10 0
-    unsigned int offerBase;                     // +0x14 0
-    float difficulty;                           // +0x18 DAT_06fbcbc0 (0.0)
-    unsigned int objectiveZone;                 // +0x1c 0
-    Vector objectivePos;                        // +0x20 0
-    unsigned int playerID;                      // +0x2c 0
-    unsigned int destSys;                       // +0x30 0
+    int OfferGroup;                             // +0x00 -1
+    unsigned int EnemyGroup;                    // +0x04 -1
+    int Reward;                                 // +0x08 0 (compared signed by BuildOffer)
+    float RepReward;                            // +0x0c 0
+    float RepHit;                               // +0x10 0
+    unsigned int OfferBase;                     // +0x14 0
+    float Difficulty;                           // +0x18 DAT_06fbcbc0 (0.0)
+    unsigned int ObjectiveZone;                 // +0x1c 0
+    Vector ObjectivePos;                        // +0x20 0
+    unsigned int PlayerID;                      // +0x2c 0
+    unsigned int DestSys;                       // +0x30 0
 
     RmOfferQuery();                            // FUN_06f9cac0
 };
@@ -307,28 +307,28 @@ struct RmSolarSpawn;
 // block's +0x08).
 struct RmShipSize
 {
-    float difficulty;                           // +0x00 the NpcRankToDiff entry of Count
-    int level;                                  // +0x04 the NPC level
-    int count;                                  // +0x08 the number of ships; 0 when none
+    float Difficulty;                           // +0x00 the NpcRankToDiff entry of Count
+    int Level;                                  // +0x04 the NPC level
+    int Count;                                  // +0x08 the number of ships; 0 when none
 };
 
 // TU63 -- a ship block (0x20-byte stack record of FUN_06f9a700 / FUN_06f9b790), read by
 // FUN_06f979b0. Field meanings are open: the names say what writes and reads them.
 struct RmShipBlock
 {
-    unsigned char required;                   // -> ship group +0x00 (pk flag)
+    unsigned char Required;                   // -> ship group +0x00 (pk flag)
     // FUN_06f979b0: non-zero -> the first ship's +0xd8 = 2, the others' 0, and the first
     // ship's +0xdc = 2 (its random name off, +0xd4 = the caller's last argument).
-    unsigned char hasTargetShip;
-    unsigned char killAllShips;                // FUN_06f979b0: +0xd8 = 2 for every ship; pk flag
-    unsigned char clearPriorTargets;           // -> ship group +0x02
+    unsigned char HasTargetShip;
+    unsigned char KillAllShips;                // FUN_06f979b0: +0xd8 = 2 for every ship; pk flag
+    unsigned char ClearPriorTargets;           // -> ship group +0x02
     // FUN_06f979b0: non-zero -> the first ship carries a critical loot (FUN_06f95cd0 of
     // Field_0x14); 0 -> a bonus loot when the drop chance roll succeeds.
-    unsigned char dropsCriticalLoot;
-    RmShipSize size;                           // +0x08 FUN_06f98780
-    int criticalLootMode;                       // FUN_06f979b0 critical loot (FUN_06f95cd0)
-    int spawnTriggerMode;                       // -> ship group +0x04
-    int spawnTriggerParam;                      // -> ship group +0x08
+    unsigned char DropsCriticalLoot;
+    RmShipSize Size;                           // +0x08 FUN_06f98780
+    int CriticalLootMode;                       // FUN_06f979b0 critical loot (FUN_06f95cd0)
+    int SpawnTriggerMode;                       // -> ship group +0x04
+    int SpawnTriggerParam;                      // -> ship group +0x08
 };
 
 // TU63 FUN_06f98780 (cdecl): the formation size for Difficulty among the class_fighter
@@ -344,7 +344,7 @@ struct NpcNameParams;
 // TU63 FUN_06f97580 (cdecl): Size.Count ships of GroupId into Group->Ships, at most one per
 // slot of the faction's "fighters" formation -- a class_fighter / "D<level>" npc_ship arch,
 // named "Vignette_ship_%X". The first ship gets Loot (when given) and the First* values, the
-// others the Other* values (CRmShipSpawn::m_TargetFlags +0xd8 / m_ShipKind +0xdc). bMatchLevel
+// others the Other* values (CRmShipSpawn::TargetFlags +0xd8 / shipKind +0xdc). bMatchLevel
 // rejects a level 0 or an arch more than one level off.
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, int firstShipKind,

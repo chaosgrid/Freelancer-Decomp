@@ -55,7 +55,7 @@ void NegateVector3(Vector* result, const Vector* source);
 // FUN_06f3b670: every word is read before the first store; word [1][0] is a raw copy.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.orient, csys.pos).
+// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
 // Retail consumes the result without testing the Genresult and has no
 // manual-math fallback.
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys);
@@ -100,7 +100,7 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
 // Retail size 0x68.
 struct ThornRetailLightTarget
 {
-    unsigned char bytes[0x68];
+    unsigned char Bytes[0x68];
 };
 
 float ReadRetailFloat(const unsigned char* blob, unsigned int offset);
@@ -121,11 +121,11 @@ void ConvertCompactLight(ThornLightProps* blob);
 
 struct ThornSceneFogSnapshot
 {
-    unsigned int prefix[7];
-    ThornFog8 fog;
+    unsigned int Prefix[7];
+    ThornFog8 Fog;
 };
 static_assert(sizeof(ThornSceneFogSnapshot) == 15 * sizeof(unsigned int), "packed scene snapshot");
-static_assert(offsetof(ThornSceneFogSnapshot, fog) == 7 * sizeof(unsigned int), "packed fog offset");
+static_assert(offsetof(ThornSceneFogSnapshot, Fog) == 7 * sizeof(unsigned int), "packed fog offset");
 
 int LightColorToInteger(const float* value);
 

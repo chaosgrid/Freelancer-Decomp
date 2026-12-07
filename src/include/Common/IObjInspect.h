@@ -40,21 +40,21 @@ struct IStateGraph;
 enum DirectiveInfoKind
 {
     DIRECTIVE_INFO_CANCEL = 0,    // no directive: set_current_directive cancels the current one
-    DIRECTIVE_INFO_BEHAVIOR = 1,  // selects m_BehaviorID
+    DIRECTIVE_INFO_BEHAVIOR = 1,  // selects behaviorID
     DIRECTIVE_INFO_MANEUVER = 2,  // a player maneuver, completed by EVENT_SET_MANEUVER
 };
 
 struct IDirectiveInfo
 {
-    DirectiveInfoKind m_Kind;
+    DirectiveInfoKind Kind;
     // +0x04: BaseOp::Priority (Server's SubmitDirective, CLaunchAction); rewritten by
     // set_directive_priority.
-    pub::AI::DirectivePriority m_Priority;
+    pub::AI::DirectivePriority Priority;
     // +0x08: the behavior id the directive selects (Server's SubmitDirective
     // OpType -> id table; FleeBehavior tests it for 2 = Goto / 7 = Dock).
-    unsigned m_BehaviorID;
+    unsigned BehaviorID;
 
-    unsigned GetBehaviorID() const { return m_BehaviorID; }
+    unsigned GetBehaviorID() const { return BehaviorID; }
 };
 
 // ============================================================================
@@ -76,8 +76,8 @@ struct IDirectiveInfo
 // slot, never a direct call), so 8 is what the evidence supports and no more.
 struct EquipStatus
 {
-    unsigned char flags;        // +0x00  bit0/bit1/bit2, see above
-    unsigned equipFlags;        // +0x04  0x2 / 0x4 / 0x8 from CELauncher::GetStatus
+    unsigned char Flags;        // +0x00  bit0/bit1/bit2, see above
+    unsigned EquipFlags;        // +0x04  0x2 / 0x4 / 0x8 from CELauncher::GetStatus
 
     // FUN_062e8270, retail's out-of-line default constructor: clears the low 3 bits of flags
     // and the low 29 bits of equipFlags (IObjInspectImpl.cpp). Not called in the port.
@@ -98,9 +98,9 @@ unsigned const LAUNCHER_STATUS_POWER_NEEDS_MET = 0x08;     // vtable +0xb0 Power
 // switch (.text:062c0460-062c0837); the value it writes depends on the equipment type.
 enum EquipmentValType
 {
-    EQUIP_VAL_POWER_DRAW = 0,          // gun / engine / thruster power draw, power m_ChargeRate
-    EQUIP_VAL_HULL_DAMAGE_PER_FIRE = 1,  // projectiles per fire * munition m_HullDamage
-    EQUIP_VAL_REFIRE_DELAY = 2,        // gun archetype m_RefireDelay
+    EQUIP_VAL_POWER_DRAW = 0,          // gun / engine / thruster power draw, power chargeRate
+    EQUIP_VAL_HULL_DAMAGE_PER_FIRE = 1,  // projectiles per fire * munition hullDamage
+    EQUIP_VAL_REFIRE_DELAY = 2,        // gun archetype refireDelay
     EQUIP_VAL_AMMO_COUNT = 3,
     EQUIP_VAL_CAPACITY = 4,           // power plant Capacity
     EQUIP_VAL_RANGE = 5,              // munition / radar / tractor range
@@ -123,8 +123,8 @@ enum EquipMunitionKind
 
 struct EquipmentVal
 {
-    float value;
-    unsigned short equipID;
+    float Value;
+    unsigned short EquipID;
 };
 
 // The docking terminal types (the enum name is retail's, from get_dock_hardpoints' mangling;

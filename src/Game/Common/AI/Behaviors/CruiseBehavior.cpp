@@ -32,13 +32,13 @@ bool CCruiseBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, Syste
 void CCruiseBehavior::Engage()
 {
     CBehavior::OnEngage();                                               // FUN_062d20d0
-    m_SysMgr->m_Thrust.EngageCruise(true);
+    m_SysMgr->Thrust.EngageCruise(true);
 }
 
 // Slot 4, FUN_062ce3a0.
 void CCruiseBehavior::Disengage()
 {
-    m_SysMgr->m_Thrust.EngageCruise(false);
+    m_SysMgr->Thrust.EngageCruise(false);
     CBehavior::OnDisengage();                                               // FUN_062d20f0
 }
 

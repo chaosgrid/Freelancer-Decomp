@@ -47,10 +47,10 @@ namespace AlchemyImpl
         struct ALELibEntry
         {
             explicit ALELibEntry(const ComReference<IFxEffectArchetype>& value)
-                : next(nullptr), prev(nullptr), reference(value) {}
-            ALELibEntry* next;
-            ALELibEntry* prev;
-            ComReference<IFxEffectArchetype> reference;
+                : Next(nullptr), Prev(nullptr), Reference(value) {}
+            ALELibEntry* Next;
+            ALELibEntry* Prev;
+            ComReference<IFxEffectArchetype> Reference;
         };
 
         using ArchetypeMap = std::map<unsigned long, ALELibEntry>;

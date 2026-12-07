@@ -80,9 +80,9 @@ namespace
     public:
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override
         {
-            const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->body);
-            if (item->kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->kind == GUN_TRANSPORT_SINK_RELEASED)
-                delete event->sink;
+            const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->Body);
+            if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
+                delete event->Sink;
             return S_OK;
         }
     };
@@ -402,10 +402,10 @@ long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
 // 0x10006e90
 HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
-    switch (item->kind)
+    switch (item->Kind)
     {
     case GUN_QUEUE_ITEM_TRANSPORT_EVENT:
-        return OnTransportEvent(reinterpret_cast<const GunTransportEvent*>(item->body));
+        return OnTransportEvent(reinterpret_cast<const GunTransportEvent*>(item->Body));
     case GUN_QUEUE_ITEM_MESSAGE:
         return OnMessage(item);
     case GUN_QUEUE_ITEM_HOST_DATA_FLUSH:
@@ -420,7 +420,7 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 // a ConnectRes gives status 2). HostDataRes is dropped whatever its HR.
 HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 {
-    CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->body);
+    CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->Body);
     HRESULT result = S_OK;
     switch (message->GetType())
     {
@@ -516,8 +516,8 @@ HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* t
 HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* event)
 {
     CGunConnectMsg request;
-    CNetSinkBase* const eventSink = event->sink;
-    switch (event->kind)
+    CNetSinkBase* const eventSink = event->Sink;
+    switch (event->Kind)
     {
     case GUN_TRANSPORT_CONNECTED:
     {
@@ -540,7 +540,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
         }
         const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, failed);
         m_EventQueue->Post(&item);
-        m_LastError = event->result;
+        m_LastError = event->Result;
         m_Status = IGunConnection::STATUS_FAILED;
         break;
     }

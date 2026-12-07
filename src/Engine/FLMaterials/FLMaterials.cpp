@@ -61,13 +61,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // Validate size and name, construct the object and its controller, then Slot22.
-            if (desc->size != sizeof(AggDesc14))
+            if (desc->Size != sizeof(AggDesc14))
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AggDesc14* agg = reinterpret_cast<AggDesc14*>(desc);
-            if (std::strcmp(agg->interfaceName, m_Name) != 0)
+            if (std::strcmp(agg->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -83,8 +83,8 @@ namespace
             const Genresult result = object->InitializeFromDescriptor(agg);
             if (result != GR_OK)
             {
-                if (agg->innerOut != nullptr)
-                    *agg->innerOut = nullptr;
+                if (agg->InnerOut != nullptr)
+                    *agg->InnerOut = nullptr;
                 object->ScalarDeletingDestructor(1);
                 *instance = nullptr;
                 return result;
@@ -103,13 +103,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_066fd830: descriptor and result pointer are mandatory.
-            if (desc->size != sizeof(AggDesc18))
+            if (desc->Size != sizeof(AggDesc18))
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
-            if (std::strcmp(agg->interfaceName, m_Name) != 0)
+            if (std::strcmp(agg->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -128,7 +128,7 @@ namespace
             return false;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
         factory->Release();
         return true;
     }

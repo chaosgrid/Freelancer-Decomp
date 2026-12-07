@@ -45,17 +45,17 @@ struct IFileSystem;
 // One part path (0x94 bytes, at desc +0x128 + i * 0x94).
 struct EngineCharacterPartPath
 {
-    FixedString<0x80> path;          // +0x00 length, +0x04 chars (<= 0x7f)
-    DeformLODDesc source;       // +0x84 {*DALib::g_Data, Path's chars, Fraction}
-    int typeID;                  // +0x90 the bodypart kind (0..3)
+    FixedString<0x80> Path;          // +0x00 length, +0x04 chars (<= 0x7f)
+    DeformLODDesc Source;       // +0x84 {*DALib::g_Data, Path's chars, Fraction}
+    int TypeID;                  // +0x90 the bodypart kind (0..3)
 };
 
 struct EngineCharacterBodyDesc
 {
     // FUN_004c9f00 (thiscall, RET 4) -- the eight entries {0,0,0,0,0,-1} and eight empty paths,
     // Count = 0, Entries = &Entry[0]; then the Costume's four bodyparts in the order
-    // m_PartIDs[1] (type 0, inserted at the front), m_PartIDs[0] (type 1), m_PartIDs[2] (type 2, through
-    // FUN_004ca070) and m_PartIDs[3] (type 3). A zero id is skipped; an id the costume table does
+    // partIDs[1] (type 0, inserted at the front), partIDs[0] (type 1), partIDs[2] (type 2, through
+    // FUN_004ca070) and partIDs[3] (type 3). A zero id is skipped; an id the costume table does
     // not know still takes a slot, with an empty path.
     explicit EngineCharacterBodyDesc(Costume const& source);
 
@@ -92,7 +92,7 @@ private:
 struct EngineCharacterBodyDesc::LayoutCheck
 {
     static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
-                      offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, entries),
+                      offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, Entries),
                   "FEngineCharacterBodyDesc starts with an FDeformPartTable");
     static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entries at +0x68");
     static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
@@ -110,15 +110,15 @@ struct EngineCharacterAccessoryLink
     ~EngineCharacterAccessoryLink();
 
     // FUN_004c9e20 (thiscall, RET 4) -- MiscUtilLoadEngineInstance(Mesh, *DALib::g_Data, 0, 0,
-    // &m_MaterialPaths, 0, 0), FindHardpoint(Bone, m_CharacterHardpoint), then IHardpoint slot 6
-    // ConnectHardpoints(hardpoint, {m_CharacterHardpoint, crc}, instance, {m_AccessoryHardpoint,
+    // &materialPaths, 0, 0), FindHardpoint(Bone, characterHardpoint), then IHardpoint slot 6
+    // ConnectHardpoints(hardpoint, {characterHardpoint, crc}, instance, {accessoryHardpoint,
     // crc}); either failure FDUMPs (line 0x4e). Returns the instance whatever happened.
     InstanceIndex Connect(long bone);
 
-    FixedString<0x80> m_Mesh;                                                     // +0x000
-    FixedString<0x40> m_AccessoryHardpoint;                                       // +0x084
-    FixedString<0x40> m_CharacterHardpoint;                                       // +0x0c8
-    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> m_MaterialPaths; // +0x10c
+    FixedString<0x80> Mesh;                                                     // +0x000
+    FixedString<0x40> AccessoryHardpoint;                                       // +0x084
+    FixedString<0x40> CharacterHardpoint;                                       // +0x0c8
+    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> MaterialPaths; // +0x10c
 
 private:
     EngineCharacterAccessoryLink(EngineCharacterAccessoryLink const&) = delete;
@@ -199,9 +199,9 @@ private:
 // ------------------------------------------------------------------------------------------
 struct EngineCharacterCacheNode
 {
-    Costume costumeKey;            // node +0x08
-    EngineCharacterBody* body;    // node +0x3c
-    unsigned refCount;             // node +0x40
+    Costume CostumeKey;            // node +0x08
+    EngineCharacterBody* Body;    // node +0x3c
+    unsigned RefCount;             // node +0x40
 };
 
 class EngineCharacterCache

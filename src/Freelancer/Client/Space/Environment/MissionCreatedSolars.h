@@ -20,9 +20,9 @@
 // One record, 0x14 bytes.
 struct MissionCreatedSolar
 {
-    unsigned baseID; // +0x00 CreateID(base)
-    Vector pos;    // +0x04 pos
-    int idsInfo;     // +0x10 ftol(ids_info)
+    unsigned BaseID; // +0x00 CreateID(base)
+    Vector Pos;    // +0x04 pos
+    int IDsInfo;     // +0x10 ftol(ids_info)
 };
 
 // DAT_0066dc08 (allocator byte) / DAT_0066dc0c.. (first, last, end).

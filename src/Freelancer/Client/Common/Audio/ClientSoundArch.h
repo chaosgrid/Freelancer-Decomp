@@ -82,11 +82,11 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter);
 // The play key PlayClientSoundArch (FUN_00428680) reads. Callers build it on the stack.
 struct SoundPlayKey
 {
-    unsigned offset;      // +0x00 the start offset handed to the source's Start
-    unsigned flags;       // +0x04 low byte: bit 0 loop, bit 1 spatial, bit 2 streamer; bit 3 is
+    unsigned Offset;      // +0x00 the start offset handed to the source's Start
+    unsigned Flags;       // +0x04 low byte: bit 0 loop, bit 1 spatial, bit 2 streamer; bit 3 is
                           //       copied into the source's flag bit 1
-    Vector position;      // +0x08 handed to the source's SetPosition (slot 35, +0x8c)
-    float attenuationDB;  // +0x14 copied as bits into the source (+0x1c)
+    Vector Position;      // +0x08 handed to the source's SetPosition (slot 35, +0x8c)
+    float AttenuationDB;  // +0x14 copied as bits into the source (+0x1c)
 };
 
 // The flag byte of a SoundPlayKey from three values of which only bit 0 counts: retail's three

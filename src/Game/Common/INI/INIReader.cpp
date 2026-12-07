@@ -27,7 +27,7 @@
 #include <map>
 #include <utility>
 
-static_assert(offsetof(BiniParam, intValue) == 1, "BINI param payload follows the type byte");
+static_assert(offsetof(BiniParam, IntValue) == 1, "BINI param payload follows the type byte");
 static_assert(sizeof(Vector) == 12, "Vector is 3 floats");
 static_assert(sizeof(BINI_Header) == 0xC, "BINI_Header is 0xC");
 static_assert(sizeof(BINI_Block) == 4, "BINI_Block is 4");
@@ -362,7 +362,7 @@ bool INIReader::BiniFile::Init()
                 take = BINI_HEADER_BYTES;
             BINI_Header const* const read = reinterpret_cast<BINI_Header const*>((m_View + start));
             m_Cursor = start + take;
-            if (take == BINI_HEADER_BYTES && read->magic == BINI_MAGIC && read->stringTableOffset < m_Size)
+            if (take == BINI_HEADER_BYTES && read->Magic == BINI_MAGIC && read->StringTableOffset < m_Size)
                 candidate = read;
         }
         if (candidate == nullptr)
@@ -372,7 +372,7 @@ bool INIReader::BiniFile::Init()
     m_FileHeader = candidate;
     if (candidate == nullptr)
         return false;
-    m_StringBase = reinterpret_cast<char const*>(candidate) + candidate->stringTableOffset;
+    m_StringBase = reinterpret_cast<char const*>(candidate) + candidate->StringTableOffset;
     m_Block = nullptr;
     m_Value = nullptr;
     return true;
@@ -398,7 +398,7 @@ void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
     // behaviour for long names); the port truncates instead.
     char buffer[0x100];
     _snprintf(buffer, sizeof(buffer), "header [%s] value %s missing parameter %u",
-              String(m_Block->nameOffset), String(m_Value->nameOffset), index);
+              String(m_Block->NameOffset), String(m_Value->NameOffset), index);
     buffer[sizeof(buffer) - 1] = '\0';
     MessageBoxA(nullptr, buffer, "ERROR", 0);
 }
@@ -409,26 +409,26 @@ char const* INIReader::BiniFile::FormatParam(unsigned int index)
     // returns "" without a report. An unknown type returns DAT_0658e900 as it stands.
     if (m_Value == nullptr)
         return g_EmptyC;
-    if (index >= m_Value->paramCount)
+    if (index >= m_Value->ParamCount)
     {
         ReportMissingParam(index);
         return g_EmptyC;
     }
 
     BiniParam const* const param = ParamAt(index);
-    switch (param->type)
+    switch (param->Type)
     {
     case BINI_PARAM_BYTE:
-        sprintf(g_BiniNumScratch, "%d", param->byte);
+        sprintf(g_BiniNumScratch, "%d", param->Byte);
         return g_BiniNumScratch;
     case BINI_PARAM_INT:
-        sprintf(g_BiniNumScratch, "%d", param->intValue);
+        sprintf(g_BiniNumScratch, "%d", param->IntValue);
         return g_BiniNumScratch;
     case BINI_PARAM_FLOAT:
-        sprintf(g_BiniNumScratch, "%g", (double)param->floatValue);
+        sprintf(g_BiniNumScratch, "%g", (double)param->FloatValue);
         return g_BiniNumScratch;
     case BINI_PARAM_STRING:
-        return String(param->stringOffset);
+        return String(param->StringOffset);
     default:
         return g_BiniNumScratch;
     }
@@ -442,7 +442,7 @@ char const* INIReader::BiniFile::JoinParams()
     m_Joined[0] = '\0';
     if (m_Value == nullptr)
         return m_Joined;
-    for (int index = 0; index < m_Value->paramCount; index += 1)
+    for (int index = 0; index < m_Value->ParamCount; index += 1)
     {
         char const* const piece = FormatParam(index);
         if (index > 0)
@@ -460,7 +460,7 @@ INIReader::INIReader()
 {
     // .text:0630f660. LineNum +0x24, Header +0x28, m_BiniFlag +0x1564. ValueName, ValueParams and
     // m_ValueWide are left uninitialised.
-    m_Text.m_LineNum = 0;
+    m_Text.LineNum = 0;
     m_Header[0] = '\0';
     m_BiniFlag = false;
 }
@@ -490,8 +490,8 @@ bool INIReader::Open(char const* path, bool fatal)
 
     temp.Seek(0);
     BINI_Header* fileHeader = nullptr;
-    if (temp.ReadPtr(fileHeader) && fileHeader->magic == BINI_MAGIC &&
-        fileHeader->stringTableOffset < temp.GetFileLength())
+    if (temp.ReadPtr(fileHeader) && fileHeader->Magic == BINI_MAGIC &&
+        fileHeader->StringTableOffset < temp.GetFileLength())
     {
         // A failed Init falls through to the text path with the local's handles already
         // given away (so the text map gets no view).
@@ -510,7 +510,7 @@ bool INIReader::Open(char const* path, bool fatal)
 
     m_BiniFlag = false;
     temp.HandoffTo(m_Text);
-    m_Text.m_LineNum = 0;
+    m_Text.LineNum = 0;
     m_Header[0] = '\0';
     m_Text.Seek(0);
     return true;
@@ -526,7 +526,7 @@ bool INIReader::OpenMemory(char const* buffer, unsigned int bytes)
 
     m_BiniFlag = false;
     temp.HandoffTo(m_Text);
-    m_Text.m_LineNum = 0;
+    m_Text.LineNum = 0;
     m_Header[0] = '\0';
     m_Text.Seek(0);
     return true;
@@ -553,7 +553,7 @@ void INIReader::Reset()
         return;
     }
 
-    m_Text.m_LineNum = 0;
+    m_Text.LineNum = 0;
     m_Header[0] = '\0';
     m_Text.Seek(0);
 }
@@ -584,7 +584,7 @@ int INIReader::GetLineNum() const
               "INI_Reader behavior here differs from traditional behavior.");
         return 0;
     }
-    return m_Text.m_LineNum;
+    return m_Text.LineNum;
 }
 
 bool INIReader::IsEnd() const
@@ -593,7 +593,7 @@ bool INIReader::IsEnd() const
     // a check.
     if (m_BiniFlag)
     {
-        unsigned int const table = m_Bini.m_FileHeader->stringTableOffset;
+        unsigned int const table = m_Bini.m_FileHeader->StringTableOffset;
         if (m_Bini.GetView() != nullptr)
             return !(m_Bini.GetCursor() < table);
         return !(0 < table);
@@ -639,21 +639,21 @@ bool INIReader::ReadBiniHeader()
     // pointer is read without a check.
     if (m_Bini.m_Block != nullptr)
     {
-        while (m_Bini.m_ValueIndex < m_Bini.m_Block->valueCount)
+        while (m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount)
         {
             unsigned int got = 3;
             m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
             if (got != 3)
                 m_Bini.m_Value = nullptr;
             else
-                m_Bini.Seek(m_Bini.Tell() + m_Bini.m_Value->paramCount * BINI_PARAM_BYTES);
+                m_Bini.Seek(m_Bini.Tell() + m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES);
             ++m_Bini.m_ValueIndex;
         }
     }
 
     m_Bini.m_Block = nullptr;
     m_Bini.m_Value = nullptr;
-    if (!(m_Bini.Tell() < m_Bini.m_FileHeader->stringTableOffset))
+    if (!(m_Bini.Tell() < m_Bini.m_FileHeader->StringTableOffset))
         return false;
 
     unsigned int got = 4;
@@ -682,7 +682,7 @@ bool INIReader::ReadTextValue()
     LineParser32 line;
     for (;;)
     {
-        unsigned int const savedLine = m_Text.m_LineNum;
+        unsigned int const savedLine = m_Text.LineNum;
         unsigned int const savedCursor = m_Text.Tell();
         line.Clear();
         if (!m_Text.ReadLine(line))
@@ -699,7 +699,7 @@ bool INIReader::ReadTextValue()
             continue;
         if (ch == '[')
         {
-            m_Text.m_LineNum = savedLine;
+            m_Text.LineNum = savedLine;
             m_Text.Seek(savedCursor);
             return false;
         }
@@ -725,7 +725,7 @@ bool INIReader::ReadValue()
     if (!m_BiniFlag)
         return ReadTextValue();
 
-    if (!(m_Bini.m_ValueIndex < m_Bini.m_Block->valueCount))
+    if (!(m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount))
         return false;
 
     unsigned int got = 3;
@@ -736,7 +736,7 @@ bool INIReader::ReadValue()
         return false;
     }
 
-    unsigned int paramBytes = m_Bini.m_Value->paramCount * BINI_PARAM_BYTES;
+    unsigned int paramBytes = m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES;
     m_Bini.m_Params = static_cast<BiniParam const*>(m_Bini.RequestPointer(paramBytes));
     ++m_Bini.m_ValueIndex;
     return true;
@@ -758,7 +758,7 @@ bool INIReader::IsHeader(char const* name)
 {
     // .text:063103c0. BINI reads the block pointer without a check.
     if (m_BiniFlag)
-        return CallDacomStricmp(m_Bini.String(m_Bini.m_Block->nameOffset), name) == 0;
+        return CallDacomStricmp(m_Bini.String(m_Bini.m_Block->NameOffset), name) == 0;
     return CallDacomStricmp(m_Header, name) == 0;
 }
 
@@ -766,7 +766,7 @@ bool INIReader::IsValue(char const* name)
 {
     // .text:06310410. BINI reads the value pointer without a check.
     if (m_BiniFlag)
-        return CallDacomStricmp(m_Bini.String(m_Bini.m_Value->nameOffset), name) == 0;
+        return CallDacomStricmp(m_Bini.String(m_Bini.m_Value->NameOffset), name) == 0;
     return CallDacomStricmp(m_ValueName, name) == 0;
 }
 
@@ -774,7 +774,7 @@ char const* INIReader::GetHeaderPtr()
 {
     // .text:063104c0. BINI reads the block pointer without a check.
     if (m_BiniFlag)
-        return m_Bini.String(m_Bini.m_Block->nameOffset);
+        return m_Bini.String(m_Bini.m_Block->NameOffset);
     return m_Header;
 }
 
@@ -782,7 +782,7 @@ char const* INIReader::GetNamePtr()
 {
     // .text:063104e0. BINI reads the value pointer without a check.
     if (m_BiniFlag)
-        return m_Bini.String(m_Bini.m_Value->nameOffset);
+        return m_Bini.String(m_Bini.m_Value->NameOffset);
     return m_ValueName;
 }
 
@@ -808,7 +808,7 @@ char const* INIReader::GetLinePtr()
         if (m_Bini.m_Value == nullptr)
             return g_EmptyC;
         _snprintf(g_BiniLineScratch, sizeof(g_BiniLineScratch), "%s = ",
-                  m_Bini.String(m_Bini.m_Value->nameOffset));
+                  m_Bini.String(m_Bini.m_Value->NameOffset));
         g_BiniLineScratch[sizeof(g_BiniLineScratch) - 1] = '\0';
         AppendBounded(g_BiniLineScratch, sizeof(g_BiniLineScratch), m_Bini.JoinParams());
         return g_BiniLineScratch;
@@ -823,7 +823,7 @@ unsigned int INIReader::GetNumParameters() const
 {
     // .text:06310510. BINI reads the value pointer without a check.
     if (m_BiniFlag)
-        return m_Bini.m_Value->paramCount;
+        return m_Bini.m_Value->ParamCount;
 
     char const* cursor = m_ValueParams;
     unsigned int count = 0;
@@ -846,7 +846,7 @@ bool INIReader::IsValueEmpty(unsigned int index)
     // .text:06310560.
     if (m_BiniFlag)
     {
-        if (m_Bini.m_Value != nullptr && index < m_Bini.m_Value->paramCount)
+        if (m_Bini.m_Value != nullptr && index < m_Bini.m_Value->ParamCount)
             return false;
         return true;
     }
@@ -861,23 +861,23 @@ bool INIReader::GetValueBool(unsigned int index)
     {
         if (m_Bini.m_Value == nullptr)
             return false;
-        if (index >= m_Bini.m_Value->paramCount)
+        if (index >= m_Bini.m_Value->ParamCount)
         {
             m_Bini.ReportMissingParam(index);
             return false;
         }
         BiniParam const* const param = m_Bini.ParamAt(index);
-        switch (param->type)
+        switch (param->Type)
         {
         case BINI_PARAM_BYTE:
-            return param->byte != 0;
+            return param->Byte != 0;
         case BINI_PARAM_INT:
-            return param->intValue != 0;
+            return param->IntValue != 0;
         case BINI_PARAM_FLOAT:
-            return !(param->floatValue == 0.0);
+            return !(param->FloatValue == 0.0);
         case BINI_PARAM_STRING:
         {
-            char const* const field = m_Bini.String(param->stringOffset);
+            char const* const field = m_Bini.String(param->StringOffset);
             if (CallDacomStricmp(field, "true") == 0)
                 return true;
             if (CallDacomStricmp(field, "false") == 0)
@@ -911,23 +911,23 @@ int INIReader::GetValueInt(unsigned int index)
     {
         if (m_Bini.m_Value == nullptr)
             return 0;
-        if (index >= m_Bini.m_Value->paramCount)
+        if (index >= m_Bini.m_Value->ParamCount)
         {
             m_Bini.ReportMissingParam(index);
             return 0;
         }
         BiniParam const* const param = m_Bini.ParamAt(index);
-        switch (param->type)
+        switch (param->Type)
         {
         case BINI_PARAM_BYTE:
-            return param->byte;
+            return param->Byte;
         case BINI_PARAM_INT:
-            return param->intValue;
+            return param->IntValue;
         case BINI_PARAM_FLOAT:
             // _ftol truncates to 64 bits; EAX keeps the low half (2^32 -> 0).
-            return (int)(long long)param->floatValue;
+            return (int)(long long)param->FloatValue;
         case BINI_PARAM_STRING:
-            return MsvcrtAtoi(m_Bini.String(param->stringOffset));
+            return MsvcrtAtoi(m_Bini.String(param->StringOffset));
         default:
             return 0;
         }
@@ -943,22 +943,22 @@ double INIReader::ValueAsNumber(unsigned int index)
     {
         if (m_Bini.m_Value == nullptr)
             return 0.0;
-        if (index >= m_Bini.m_Value->paramCount)
+        if (index >= m_Bini.m_Value->ParamCount)
         {
             m_Bini.ReportMissingParam(index);
             return 0.0;
         }
         BiniParam const* const param = m_Bini.ParamAt(index);
-        switch (param->type)
+        switch (param->Type)
         {
         case BINI_PARAM_BYTE:
-            return param->byte;
+            return param->Byte;
         case BINI_PARAM_INT:
-            return param->intValue;
+            return param->IntValue;
         case BINI_PARAM_FLOAT:
-            return param->floatValue;
+            return param->FloatValue;
         case BINI_PARAM_STRING:
-            return MsvcrtAtof(m_Bini.String(param->stringOffset));
+            return MsvcrtAtof(m_Bini.String(param->StringOffset));
         default:
             return 0.0;
         }
@@ -1042,19 +1042,19 @@ void INIReader::GetState(State& out) const
     if (m_BiniFlag)
     {
         std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
-        out.cursor = m_Bini.Tell();
-        out.bini.blockOffset = (int)((std::uintptr_t)m_Bini.m_Block - base);
-        out.bini.valueIndex = m_Bini.m_ValueIndex;
-        out.bini.valueOffset = (int)((std::uintptr_t)m_Bini.m_Value - base);
-        out.bini.paramsOffset = (int)((std::uintptr_t)m_Bini.m_Params - base);
+        out.Cursor = m_Bini.Tell();
+        out.BiniReader.BlockOffset = (int)((std::uintptr_t)m_Bini.m_Block - base);
+        out.BiniReader.ValueIndex = m_Bini.m_ValueIndex;
+        out.BiniReader.ValueOffset = (int)((std::uintptr_t)m_Bini.m_Value - base);
+        out.BiniReader.ParamsOffset = (int)((std::uintptr_t)m_Bini.m_Params - base);
         return;
     }
 
-    out.cursor = m_Text.Tell();
-    out.text.lineNum = m_Text.m_LineNum;
-    memcpy(out.text.header, m_Header, NAME_CHARS);
-    memcpy(out.text.valueName, m_ValueName, NAME_CHARS);
-    memcpy(out.text.valueParams, m_ValueParams, NAME_CHARS);
+    out.Cursor = m_Text.Tell();
+    out.TextReader.LineNum = m_Text.LineNum;
+    memcpy(out.TextReader.Header, m_Header, NAME_CHARS);
+    memcpy(out.TextReader.ValueName, m_ValueName, NAME_CHARS);
+    memcpy(out.TextReader.ValueParams, m_ValueParams, NAME_CHARS);
 }
 
 void INIReader::SetState(State const& in)
@@ -1063,19 +1063,19 @@ void INIReader::SetState(State const& in)
     if (m_BiniFlag)
     {
         std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
-        m_Bini.Seek(in.cursor);
-        m_Bini.m_Block = reinterpret_cast<BINI_Block const*>((base + in.bini.blockOffset));
-        m_Bini.m_ValueIndex = in.bini.valueIndex;
-        m_Bini.m_Value = reinterpret_cast<BINI_Value const*>((base + in.bini.valueOffset));
-        m_Bini.m_Params = reinterpret_cast<BiniParam const*>((base + in.bini.paramsOffset));
+        m_Bini.Seek(in.Cursor);
+        m_Bini.m_Block = reinterpret_cast<BINI_Block const*>((base + in.BiniReader.BlockOffset));
+        m_Bini.m_ValueIndex = in.BiniReader.ValueIndex;
+        m_Bini.m_Value = reinterpret_cast<BINI_Value const*>((base + in.BiniReader.ValueOffset));
+        m_Bini.m_Params = reinterpret_cast<BiniParam const*>((base + in.BiniReader.ParamsOffset));
         return;
     }
 
-    m_Text.Seek(in.cursor);
-    m_Text.m_LineNum = in.text.lineNum;
-    memcpy(m_Header, in.text.header, NAME_CHARS);
-    memcpy(m_ValueName, in.text.valueName, NAME_CHARS);
-    memcpy(m_ValueParams, in.text.valueParams, NAME_CHARS);
+    m_Text.Seek(in.Cursor);
+    m_Text.LineNum = in.TextReader.LineNum;
+    memcpy(m_Header, in.TextReader.Header, NAME_CHARS);
+    memcpy(m_ValueName, in.TextReader.ValueName, NAME_CHARS);
+    memcpy(m_ValueParams, in.TextReader.ValueParams, NAME_CHARS);
 }
 
 void INIReader::LogLink(char const* link) const

@@ -61,15 +61,15 @@ static const int DXT_FORMAT_INDEX_MAX = TEXTURE_FORMAT_DXT5;
 inline unsigned long PixelFormatAlphaBits(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return PixelFormatGetDesc(0)->alpha.bits;
-    return PixelFormatGetDesc(formatIndex)->alpha.bits;
+        return PixelFormatGetDesc(0)->Alpha.Bits;
+    return PixelFormatGetDesc(formatIndex)->Alpha.Bits;
 }
 
 inline unsigned char PixelFormatHasAlpha(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return (unsigned char)PixelFormatGetDesc(0)->hasAlpha;
-    return (unsigned char)PixelFormatGetDesc(formatIndex)->hasAlpha;
+        return (unsigned char)PixelFormatGetDesc(0)->HasAlpha;
+    return (unsigned char)PixelFormatGetDesc(formatIndex)->HasAlpha;
 }
 
 inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned long type,
@@ -140,9 +140,9 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
         return false;
     FileSystemDesc desc;
     desc.Init(name, "FileSystem");
-    desc.m_Implementation = "UTF";
-    desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-    desc.m_Creation = CREATE_ALWAYS;
+    desc.Implementation = "UTF";
+    desc.Access = GENERIC_READ | GENERIC_WRITE;
+    desc.Creation = CREATE_ALWAYS;
     const int handle = fileSystem->OpenByDesc(&desc);
     if (handle == -1)
         return false;
@@ -154,23 +154,23 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
 
 struct TexBlock
 {
-    const char* name;           // +0
-    int textureID;              // +4
-    unsigned long handle;       // +8  m_TexLib +0x70 writes 5 dwords from here
-    float uv0;                  // +C
-    float uv1;                  // +10
-    float uv2;                  // +14
-    float uv3;                  // +18
-    unsigned long flags;        // +1C
-    unsigned long addressU;     // +20
-    unsigned long addressV;     // +24
-    unsigned char skipResolve; // +28
+    const char* Name;           // +0
+    int TextureID;              // +4
+    unsigned long Handle;       // +8  m_TexLib +0x70 writes 5 dwords from here
+    float UV0;                  // +C
+    float UV1;                  // +10
+    float UV2;                  // +14
+    float UV3;                  // +18
+    unsigned long Flags;        // +1C
+    unsigned long AddressU;     // +20
+    unsigned long AddressV;     // +24
+    unsigned char SkipResolve; // +28
 
     // Run for every element by the vector delete of a material's block array.
     ~TexBlock()
     {
-        delete[] name;
-        name = nullptr;
+        delete[] Name;
+        Name = nullptr;
     }
 };
 
@@ -179,8 +179,8 @@ static_assert(sizeof(TexBlock) == 0x2C, "FTexBlock stride 0x2C");
 // Serialized frame first word selects a canonical child, never a GPU handle.
 struct TextureFrame
 {
-    unsigned long childIndex;
-    float uv[4];
+    unsigned long ChildIndex;
+    float UV[4];
 };
 static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
 
@@ -188,118 +188,118 @@ static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
 // Playback state is independently owned by TexturePlayback in TextureLibrary.h.
 struct TextureEntry
 {
-    int m_RefCount;
-    unsigned long m_GPUHandle; // retail canonical record+8
-    unsigned long m_CRC;
-    bool m_HasName; // Distinguish retail null name from an allocated empty string.
-    std::string m_FullName;
-    char m_Name[128]; // Compatibility name mirror, identity uses m_FullName.
-    std::vector<TextureFrame> m_Frames;
-    std::vector<TextureEntry*> m_Children;
-    float m_TileRate;
+    int RefCount;
+    unsigned long GPUHandle; // retail canonical record+8
+    unsigned long CRC;
+    bool HasName; // Distinguish retail null name from an allocated empty string.
+    std::string FullName;
+    char Name[128]; // Compatibility name mirror, identity uses fullName.
+    std::vector<TextureFrame> Frames;
+    std::vector<TextureEntry*> Children;
+    float TileRate;
 
-    TextureEntry() : m_RefCount(0), m_GPUHandle(0), m_CRC(0), m_HasName(false), m_TileRate(0.0f)
+    TextureEntry() : RefCount(0), GPUHandle(0), CRC(0), HasName(false), TileRate(0.0f)
     {
-        m_Name[0] = '\0';
+        Name[0] = '\0';
     }
 
     // 06ec0ca4: release the owned name, then child storage, then frames.
     ~TextureEntry()
     {
-        std::string().swap(m_FullName);
-        std::vector<TextureEntry*>().swap(m_Children);
-        std::vector<TextureFrame>().swap(m_Frames);
+        std::string().swap(FullName);
+        std::vector<TextureEntry*>().swap(Children);
+        std::vector<TextureFrame>().swap(Frames);
     }
 
     const char* GetName() const
     {
-        return m_HasName ? m_FullName.c_str() : nullptr;
+        return HasName ? FullName.c_str() : nullptr;
     }
 
     void SetName(const char* newName)
     {
-        m_HasName = newName != nullptr;
+        HasName = newName != nullptr;
         if (newName == nullptr)
         {
-            m_FullName.clear();
-            m_Name[0] = '\0';
+            FullName.clear();
+            Name[0] = '\0';
             return;
         }
-        m_FullName.assign(newName);
-        std::strncpy(m_Name, newName, sizeof(m_Name) - 1);
-        m_Name[sizeof(m_Name) - 1] = '\0';
+        FullName.assign(newName);
+        std::strncpy(Name, newName, sizeof(Name) - 1);
+        Name[sizeof(Name) - 1] = '\0';
     }
 };
 
 struct MaterialMapRule
 {
-    int key = MAP_RULE_TYPE;
-    bool namePattern = false;
-    std::unique_ptr<MaterialRegex> expression;
-    std::string pattern;
-    std::string type;
+    int Key = MAP_RULE_TYPE;
+    bool NamePattern = false;
+    std::unique_ptr<MaterialRegex> Expression;
+    std::string Pattern;
+    std::string Type;
 
     MaterialMapRule() = default;
     // 06ecde20 / 06ece1c0: release program, pattern, then replacement type.
     ~MaterialMapRule()
     {
-        expression.reset();
-        std::string().swap(pattern);
-        std::string().swap(type);
+        Expression.reset();
+        std::string().swap(Pattern);
+        std::string().swap(Type);
     }
     // 06ecd320: move owning fields, retain the source key.
     MaterialMapRule(MaterialMapRule&& other) noexcept
-        : key(other.key), namePattern(other.namePattern),
-          expression(std::move(other.expression)), pattern(std::move(other.pattern)),
-          type(std::move(other.type))
+        : Key(other.Key), NamePattern(other.NamePattern),
+          Expression(std::move(other.Expression)), Pattern(std::move(other.Pattern)),
+          Type(std::move(other.Type))
     {
-        other.pattern.clear();
-        other.type.clear();
+        other.Pattern.clear();
+        other.Type.clear();
     }
 
     MaterialMapRule& operator=(MaterialMapRule&& other) noexcept
     {
-        key = other.key;
-        namePattern = other.namePattern;
-        expression = std::move(other.expression);
-        pattern = std::move(other.pattern);
-        type = std::move(other.type);
-        other.pattern.clear();
-        other.type.clear();
+        Key = other.Key;
+        NamePattern = other.NamePattern;
+        Expression = std::move(other.Expression);
+        Pattern = std::move(other.Pattern);
+        Type = std::move(other.Type);
+        other.Pattern.clear();
+        other.Type.clear();
         return *this;
     }
 };
 
 struct MaterialGroup
 {
-    unsigned long id;
+    unsigned long ID;
     // Retail duplicates group names into heap storage; keep native ownership
     // dynamic so SetGroupName does not truncate valid long names.
-    std::string name;
-    bool hasName = false;
-    std::vector<unsigned long> members;
+    std::string Name;
+    bool HasName = false;
+    std::vector<unsigned long> Members;
 };
 
 struct CRCSlot : MaterialLibraryRecord
 {
-    unsigned long crc;
+    unsigned long CRC;
 };
 
 struct BatchRule
 {
-    unsigned long kind = 0;
-    std::string pattern;
+    unsigned long Kind = 0;
+    std::string Pattern;
     // Destruction is compiled program before original pattern, as in 8f20/9080.
-    std::unique_ptr<MaterialRegex> expression;
+    std::unique_ptr<MaterialRegex> Expression;
 
     BatchRule() = default;
     BatchRule(BatchRule&& other) noexcept = default;
     BatchRule& operator=(BatchRule&& other) noexcept
     {
         // vector erase moves over the removed element: discard its program first.
-        expression = std::move(other.expression);
-        pattern = std::move(other.pattern);
-        kind = other.kind;
+        Expression = std::move(other.Expression);
+        Pattern = std::move(other.Pattern);
+        Kind = other.Kind;
         return *this;
     }
 };

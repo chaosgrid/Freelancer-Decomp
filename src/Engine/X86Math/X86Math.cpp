@@ -191,11 +191,11 @@ namespace
     // Kernels are thiscall, one argument, result in ST0; slots 16/17 are DACOM stdcall.
     struct FastDot
     {
-        float m_A;
-        float m_B;
-        float m_C;
-        float (FastDot::*m_Kernel)(const Vector* vec);
-        int m_SavedOps;
+        float a;
+        float b;
+        float c;
+        float (FastDot::*kernel)(const Vector* vec);
+        int savedOps;
 
         float FastDotZZZ(const Vector* vec);
         float FastDotZZO(const Vector* vec);
@@ -261,7 +261,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             ret 4
         }
     }
@@ -290,7 +290,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fadd dword ptr [eax]Vector.y
             ret 4
         }
@@ -301,7 +301,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             ret 4
         }
     }
@@ -311,7 +311,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             fadd dword ptr [eax]Vector.z
             ret 4
         }
@@ -322,9 +322,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             faddp st(1), st
             ret 4
         }
@@ -354,7 +354,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fadd dword ptr [eax]Vector.x
             ret 4
         }
@@ -386,7 +386,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fadd dword ptr [eax]Vector.y
             fadd dword ptr [eax]Vector.x
             ret 4
@@ -398,7 +398,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             fadd dword ptr [eax]Vector.x
             ret 4
         }
@@ -409,7 +409,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             fadd dword ptr [eax]Vector.z
             fadd dword ptr [eax]Vector.x
             ret 4
@@ -421,9 +421,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             faddp st(1), st
             fadd dword ptr [eax]Vector.x
             ret 4
@@ -435,7 +435,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             ret 4
         }
     }
@@ -445,7 +445,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             fadd dword ptr [eax]Vector.z
             ret 4
         }
@@ -456,9 +456,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             faddp st(1), st
             ret 4
         }
@@ -469,7 +469,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             fadd dword ptr [eax]Vector.y
             ret 4
         }
@@ -480,7 +480,7 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             fadd dword ptr [eax]Vector.z
             fadd dword ptr [eax]Vector.y
             ret 4
@@ -492,9 +492,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             faddp st(1), st
             fadd dword ptr [eax]Vector.y
             ret 4
@@ -506,9 +506,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             faddp st(1), st
             ret 4
         }
@@ -519,9 +519,9 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             faddp st(1), st
             fadd dword ptr [eax]Vector.z
             ret 4
@@ -533,12 +533,12 @@ namespace
         {
             mov eax, dword ptr [esp + 4]
             fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.m_C
+            fmul dword ptr [ecx]FastDot.c
             fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.m_B
+            fmul dword ptr [ecx]FastDot.b
             faddp st(1), st
             fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.m_A
+            fmul dword ptr [ecx]FastDot.a
             faddp st(1), st
             ret 4
         }
@@ -560,22 +560,22 @@ namespace
     // Plain member dispatch; the ST0 result is stored straight to Dst.
     void StoreKernelPlain(FastDot& dot, const Vector* src, float* dst)
     {
-        *dst = (dot.*dot.m_Kernel)(src);
+        *dst = (dot.*dot.kernel)(src);
     }
 
     void StoreKernelAdd(FastDot& dot, const Vector* src, float* dst, const float* addend)
     {
-        *dst = (dot.*dot.m_Kernel)(src) + *addend;
+        *dst = (dot.*dot.kernel)(src) + *addend;
     }
 
     void BindFastDot(FastDot& dot, float a, float b, float c)
     {
-        dot.m_A = a;
-        dot.m_B = b;
-        dot.m_C = c;
+        dot.a = a;
+        dot.b = b;
+        dot.c = c;
         const int kernelID = ClassifyLane(a) * 9 + ClassifyLane(b) * 3 + ClassifyLane(c);
-        dot.m_SavedOps = g_FastDotSavedOps[kernelID];
-        dot.m_Kernel = g_FastDotKernels[kernelID];
+        dot.savedOps = g_FastDotSavedOps[kernelID];
+        dot.kernel = g_FastDotKernels[kernelID];
     }
 
     void TransformListFast(Vector* dst, const Matrix& mat, const Vector* source, int count,
@@ -592,7 +592,7 @@ namespace
         const Vector* src = source;
         Vector* out = dst;
 
-        if (row0.m_SavedOps + row1.m_SavedOps + row2.m_SavedOps < 4)
+        if (row0.savedOps + row1.savedOps + row2.savedOps < 4)
         {
             while (src < end)
             {
@@ -664,11 +664,11 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         *instance = nullptr;
 
         MathDesc* info = static_cast<MathDesc*>(desc);
-        if (info == nullptr || info->interfaceName == nullptr)
+        if (info == nullptr || info->InterfaceName == nullptr)
             return GR_INVALID_PARMS;
 
-        if (info->size != sizeof(MathDesc) ||
-            std::memcmp(info->interfaceName, g_ComponentName, COMPONENT_NAME_BYTES) != 0)
+        if (info->Size != sizeof(MathDesc) ||
+            std::memcmp(info->InterfaceName, g_ComponentName, COMPONENT_NAME_BYTES) != 0)
             return GR_INTERFACE_UNSUPPORTED;
 
         if (info->implementation != nullptr && CallDacomStricmp(info->implementation, g_ImplementationID) != 0)

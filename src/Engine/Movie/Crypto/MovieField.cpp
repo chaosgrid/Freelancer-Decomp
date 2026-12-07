@@ -97,9 +97,9 @@ void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, uns
         }
     }
     block = (MovieModScratch*)work;
-    leftMark = block->leftMark;
-    product = block->product;
-    aligned = AlignOddSlot(block->rightWindow, (unsigned char*)block);   // 06ac419d
+    leftMark = block->LeftMark;
+    product = block->Product;
+    aligned = AlignOddSlot(block->RightWindow, (unsigned char*)block);   // 06ac419d
     Movie_EvaluateWindow(left, limbCount, work, (unsigned char*)leftMark, dispatch);
     if (left == right)
     {
@@ -107,7 +107,7 @@ void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, uns
     }
     else
     {
-        unsigned int* rightMark = block->rightMark;
+        unsigned int* rightMark = block->RightMark;
         Movie_EvaluateWindow(right, limbCount, aligned, (unsigned char*)rightMark, dispatch);
         Movie_MultiplyWindows(work, leftMark, aligned, rightMark, product, dispatch);
     }
@@ -122,9 +122,9 @@ void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, uns
 void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* factor, unsigned int* factorTail, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
     MovieModScratch* block = (MovieModScratch*)scratch;
-    unsigned int* rightWindow = block->rightWindow;
-    unsigned int* rightMark = block->rightMark;
-    unsigned int* product = block->product;
+    unsigned int* rightWindow = block->RightWindow;
+    unsigned int* rightMark = block->RightMark;
+    unsigned int* product = block->Product;
     unsigned int* aligned = AlignOddSlot(rightWindow, (unsigned char*)factor);   // 06ac4272
     unsigned int* dispatch = (unsigned int*)modulus[0x42];
     unsigned int limbCount = modulus[0x40];
@@ -136,7 +136,7 @@ void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* fa
 // Multiplies the four terms the caller already laid out, then reduces.
 void __stdcall Movie_MultiplyTermsModulo(unsigned int* termA, unsigned int* termB, unsigned int* termC, unsigned int* termD, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
-    unsigned int* product = ((MovieModScratch*)scratch)->product;
+    unsigned int* product = ((MovieModScratch*)scratch)->Product;
     unsigned int limbCount = modulus[0x40];
     Movie_MultiplyWindows(termA, termB, termC, termD, product, (unsigned int*)modulus[0x42]);
     ReduceLimbsModulo(product, limbCount << 1, modulus[0x44], dest, modulus, scratch);

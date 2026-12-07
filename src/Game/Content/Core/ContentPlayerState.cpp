@@ -95,14 +95,14 @@ CContentPlayerState::CContentPlayerState(unsigned int inPlayerID)
 CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
     : CContentShipBase(params)
 {
-    m_SpaceObjID = params->m_ShipID;
+    m_SpaceObjID = params->ShipID;
 
     // SetPersonalityParams with only the state graph set.
     pub::AI::CSetPersonalityParams op;
-    op.m_SetPersonality = 0;
-    op.m_StateGraphID = pub::StateGraph::GetStateGraph("PLAYER", pub::StateGraph::LEADER);
-    op.m_ContentCallbackObject = nullptr;
-    op.m_DirectiveCallbackObject = nullptr;
+    op.SetPersonality = 0;
+    op.StateGraphID = pub::StateGraph::GetStateGraph("PLAYER", pub::StateGraph::LEADER);
+    op.ContentCallbackObject = nullptr;
+    op.DirectiveCallbackObject = nullptr;
     pub::AI::SubmitState(m_SpaceObjID, &op);
 }
 
@@ -123,7 +123,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
         return;
 
     // The hole and its jump target, each once, into holes_visited.
-    std::vector<unsigned int>& holes = owner->GetMutableStats().m_HolesVisited;
+    std::vector<unsigned int>& holes = owner->GetMutableStats().HolesVisited;
     unsigned int hole = *newTargetID;
     AppendUnique(&holes, hole);
     unsigned int jumpSystem = 0;
@@ -209,7 +209,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
     if (systemID == g_Fp7SystemID)
         return;
 
-    AppendUnique(&m_Stats.m_SystemsVisited, systemID);
+    AppendUnique(&m_Stats.SystemsVisited, systemID);
 }
 
 // FUN_06f479b0 (06f479b0-06f47a2d).
@@ -219,7 +219,7 @@ void CContentPlayerState::OnBaseChange(unsigned int baseID)
     if ((baseID & ID_VALUE_MASK) == 0)
         return;
 
-    AppendUnique(&m_Stats.m_BasesVisited, baseID);
+    AppendUnique(&m_Stats.BasesVisited, baseID);
 }
 
 // FUN_06f47b90.
@@ -231,7 +231,7 @@ void CContentPlayerState::SetLocation(unsigned int inLocationID)
 // FUN_06f49030 (06f49030-06f49082).
 void CContentPlayerState::UpdateTime(float deltaTime)
 {
-    m_Stats.m_TotalTimePlayed = deltaTime + m_Stats.m_TotalTimePlayed;
+    m_Stats.TotalTimePlayed = deltaTime + m_Stats.TotalTimePlayed;
 
     // -1.0f means idle; NaN goes on.
     if (m_MissionAreaTimeout == -1.0f)
@@ -261,16 +261,16 @@ void CContentPlayerState::Save(FILE* file)
         VnpcRecord const& record = m_Vnpcs[index];
         // Retail passes the uninitialized 0x40 stack buffer on a lookup miss too.
         char baseNickname[0x40];
-        pub::GetBaseNickname(baseNickname, 0x40, record.baseID);
+        pub::GetBaseNickname(baseNickname, 0x40, record.BaseID);
         IDString vnpcID;
-        vnpcID.m_ID = record.npcID;
-        fprintf(file, "%s = %u, %u, %u, %u ; %s, %s\n", "vnpc", record.baseID,
-                record.npcID, record.talkCount, record.missionState, baseNickname,
+        vnpcID.ID = record.NpcID;
+        fprintf(file, "%s = %u, %u, %u, %u ; %s, %s\n", "vnpc", record.BaseID,
+                record.NpcID, record.TalkCount, record.MissionState, baseNickname,
                 vnpcID.GetString());
     }
 
     for (int index = 0; index < (int)m_Rumors.size(); ++index)
-        fprintf(file, "%s = %u, %u\n", "rumor", m_Rumors[index].rumorID, m_Rumors[index].count);
+        fprintf(file, "%s = %u, %u\n", "rumor", m_Rumors[index].RumorID, m_Rumors[index].Count);
 
     fprintf(file, "%s = %d\n", "can_dock", m_CanDock != 0 ? 1 : 0);
     for (int index = 0; index < (int)m_DockExceptions.size(); ++index)
@@ -279,8 +279,8 @@ void CContentPlayerState::Save(FILE* file)
     fprintf(file, "%s = %d\n", "can_tl", m_CanTradelane != 0 ? 1 : 0);
     for (int index = 0; index < (int)m_TradelaneExceptions.size(); ++index)
     {
-        fprintf(file, "%s = %u, %u\n", "tlr_exception", m_TradelaneExceptions[index].firstRingID,
-                m_TradelaneExceptions[index].secondRingID);
+        fprintf(file, "%s = %u, %u\n", "tlr_exception", m_TradelaneExceptions[index].FirstRingID,
+                m_TradelaneExceptions[index].SecondRingID);
     }
 
     m_Stats.Save(file);
@@ -302,62 +302,62 @@ namespace
 // FUN_06f49210 (06f49210-06f49261): player +0x5c map.
 int CContentPlayerState::GetRandomMissionsCompleted(unsigned char missionType) const
 {
-    return FindMissionCount(m_Stats.m_RandomMissionsCompleted, missionType);
+    return FindMissionCount(m_Stats.RandomMissionsCompleted, missionType);
 }
 
 // FUN_06f49270 (06f49270-06f492c1): player +0x70 map.
 int CContentPlayerState::GetRandomMissionsAborted(unsigned char missionType) const
 {
-    return FindMissionCount(m_Stats.m_RandomMissionsAborted, missionType);
+    return FindMissionCount(m_Stats.RandomMissionsAborted, missionType);
 }
 
 // FUN_06f492d0 (06f492d0-06f49327): player +0x84 map.
 int CContentPlayerState::GetRandomMissionsFailed(unsigned char missionType) const
 {
-    return FindMissionCount(m_Stats.m_RandomMissionsFailed, missionType);
+    return FindMissionCount(m_Stats.RandomMissionsFailed, missionType);
 }
 
 // FUN_06f49330: vector at +0xb0.
 int CContentPlayerState::GetBasesVisitedCount() const
 {
-    return (int)m_Stats.m_BasesVisited.size();
+    return (int)m_Stats.BasesVisited.size();
 }
 
 // FUN_06f49350: vector at +0xc0.
 int CContentPlayerState::GetHolesVisitedCount() const
 {
-    return (int)m_Stats.m_HolesVisited.size();
+    return (int)m_Stats.HolesVisited.size();
 }
 
 // FUN_06f49370: vector at +0xa0.
 int CContentPlayerState::GetSystemsVisitedCount() const
 {
-    return (int)m_Stats.m_SystemsVisited.size();
+    return (int)m_Stats.SystemsVisited.size();
 }
 
 // FUN_06f49390: +0x98.
 int CContentPlayerState::GetTotalCashEarned() const
 {
-    return (int)m_Stats.m_TotalCashEarned;
+    return (int)m_Stats.TotalCashEarned;
 }
 
 // FUN_06f493a0: +0x9c.
 int CContentPlayerState::GetTotalTimePlayed() const
 {
-    return (int)m_Stats.m_TotalTimePlayed;
+    return (int)m_Stats.TotalTimePlayed;
 }
 
 // FUN_06f493b0: map at +0x48.
 unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 {
-    return (unsigned int)m_Stats.m_ShipTypesKilled.size();
+    return (unsigned int)m_Stats.ShipTypesKilled.size();
 }
 
 // FUN_06f493c0 (06f493c0-06f49434).
 void CContentPlayerState::CopyShipTypesKilled(unsigned int* out) const
 {
-    for (std::map<unsigned int, int>::const_iterator it = m_Stats.m_ShipTypesKilled.begin();
-         it != m_Stats.m_ShipTypesKilled.end(); ++it)
+    for (std::map<unsigned int, int>::const_iterator it = m_Stats.ShipTypesKilled.begin();
+         it != m_Stats.ShipTypesKilled.end(); ++it)
     {
         out[0] = it->first;
         out[1] = (unsigned int)it->second;
@@ -370,8 +370,8 @@ unsigned int CContentPlayerState::FindRumor(unsigned int id) const
 {
     for (std::vector<RumorRecord>::const_iterator it = m_Rumors.begin(); it != m_Rumors.end(); ++it)
     {
-        if (it->rumorID == id)
-            return it->count;
+        if (it->RumorID == id)
+            return it->Count;
     }
     return 0;
 }
@@ -381,15 +381,15 @@ void CContentPlayerState::AddRumor(unsigned int id)
 {
     for (std::vector<RumorRecord>::iterator it = m_Rumors.begin(); it != m_Rumors.end(); ++it)
     {
-        if (it->rumorID == id)
+        if (it->RumorID == id)
         {
-            ++it->count;
+            ++it->Count;
             return;
         }
     }
     RumorRecord record;
-    record.rumorID = id;
-    record.count = 1;
+    record.RumorID = id;
+    record.Count = 1;
     m_Rumors.push_back(record);
 }
 
@@ -402,22 +402,22 @@ void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID
     std::vector<VnpcRecord>::iterator it = m_Vnpcs.begin();
     for (; it != m_Vnpcs.end(); ++it)
     {
-        if (it->baseID == baseID && it->npcID == npcID)
+        if (it->BaseID == baseID && it->NpcID == npcID)
             break;
     }
-    if (it == m_Vnpcs.end() || it->talkCount == 0)
+    if (it == m_Vnpcs.end() || it->TalkCount == 0)
     {
         VnpcRecord record;
-        record.baseID = baseID;
-        record.npcID = npcID;
-        record.talkCount = 1;
-        record.missionState = VNPC_MISSION_NONE;
+        record.BaseID = baseID;
+        record.NpcID = npcID;
+        record.TalkCount = 1;
+        record.MissionState = VNPC_MISSION_NONE;
         m_Vnpcs.push_back(record);
         return;
     }
-    if (it->missionState != VNPC_MISSION_ACTIVE)
-        it->missionState = VNPC_MISSION_NONE;
-    ++it->talkCount;
+    if (it->MissionState != VNPC_MISSION_ACTIVE)
+        it->MissionState = VNPC_MISSION_NONE;
+    ++it->TalkCount;
 }
 
 // FUN_06f48c50 (06f48c50-06f48c5f).
@@ -459,31 +459,31 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
 // FUN_06f495f0 (06f495f0-06f49777).
 void ContentPlayerStats::Save(FILE* file) const
 {
-    for (std::map<unsigned int, int>::const_iterator it = m_ShipTypesKilled.begin();
-         it != m_ShipTypesKilled.end(); ++it)
+    for (std::map<unsigned int, int>::const_iterator it = ShipTypesKilled.begin();
+         it != ShipTypesKilled.end(); ++it)
         fprintf(file, "ship_type_killed = %u, %d\n", it->first, it->second);
 
-    for (std::map<unsigned char, int>::const_iterator it = m_RandomMissionsCompleted.begin();
-         it != m_RandomMissionsCompleted.end(); ++it)
+    for (std::map<unsigned char, int>::const_iterator it = RandomMissionsCompleted.begin();
+         it != RandomMissionsCompleted.end(); ++it)
         fprintf(file, "rm_completed = %u, %d\n", (unsigned int)it->first, it->second);
 
-    for (std::map<unsigned char, int>::const_iterator it = m_RandomMissionsAborted.begin();
-         it != m_RandomMissionsAborted.end(); ++it)
+    for (std::map<unsigned char, int>::const_iterator it = RandomMissionsAborted.begin();
+         it != RandomMissionsAborted.end(); ++it)
         fprintf(file, "rm_aborted = %u, %d\n", (unsigned int)it->first, it->second);
 
-    for (std::map<unsigned char, int>::const_iterator it = m_RandomMissionsFailed.begin();
-         it != m_RandomMissionsFailed.end(); ++it)
+    for (std::map<unsigned char, int>::const_iterator it = RandomMissionsFailed.begin();
+         it != RandomMissionsFailed.end(); ++it)
         fprintf(file, "rm_failed = %u, %d\n", (unsigned int)it->first, it->second);
 
-    fprintf(file, "total_cash_earned = %f\n", (double)m_TotalCashEarned);
-    fprintf(file, "total_time_played = %f\n", (double)m_TotalTimePlayed);
+    fprintf(file, "total_cash_earned = %f\n", (double)TotalCashEarned);
+    fprintf(file, "total_time_played = %f\n", (double)TotalTimePlayed);
 
-    for (int index = 0; index < (int)m_SystemsVisited.size(); ++index)
-        fprintf(file, "sys_visited = %u\n", m_SystemsVisited[index]);
-    for (int index = 0; index < (int)m_BasesVisited.size(); ++index)
-        fprintf(file, "base_visited = %u\n", m_BasesVisited[index]);
-    for (int index = 0; index < (int)m_HolesVisited.size(); ++index)
-        fprintf(file, "holes_visited = %u\n", m_HolesVisited[index]);
+    for (int index = 0; index < (int)SystemsVisited.size(); ++index)
+        fprintf(file, "sys_visited = %u\n", SystemsVisited[index]);
+    for (int index = 0; index < (int)BasesVisited.size(); ++index)
+        fprintf(file, "base_visited = %u\n", BasesVisited[index]);
+    for (int index = 0; index < (int)HolesVisited.size(); ++index)
+        fprintf(file, "holes_visited = %u\n", HolesVisited[index]);
 }
 
 // FUN_06f49b00 (06f49b00-06f49b43).
@@ -536,9 +536,9 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
         for (std::vector<TlrException>::const_iterator pair = m_TradelaneExceptions.begin();
              pair != m_TradelaneExceptions.end(); ++pair)
         {
-            if (lane->m_ObjectID != pair->firstRingID || ringA != pair->firstRingID)
+            if (lane->ObjectID != pair->FirstRingID || ringA != pair->FirstRingID)
                 continue;
-            if (ringB == pair->firstRingID || ringB == pair->secondRingID)
+            if (ringB == pair->FirstRingID || ringB == pair->SecondRingID)
             {
                 result = m_CanTradelane != 0 ? 1 : 0;
                 continue;
@@ -547,9 +547,9 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
             bool hit = false;
             for (std::vector<TradeLaneRing>::const_iterator ring = rings.begin(); ring != rings.end(); ++ring)
             {
-                if (ring->m_ObjectID == pair->firstRingID || ring->m_ObjectID == pair->secondRingID)
+                if (ring->ObjectID == pair->FirstRingID || ring->ObjectID == pair->SecondRingID)
                     inside = !inside;
-                if (ring->m_ObjectID == ringB && inside)
+                if (ring->ObjectID == ringB && inside)
                 {
                     hit = true;
                     break;
@@ -692,8 +692,8 @@ void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, boo
     (void)unused;
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
     {
-        if (m_Vnpcs[index].missionState == VNPC_MISSION_ACTIVE)
-            m_Vnpcs[index].missionState = (unsigned int)vnpcState;
+        if (m_Vnpcs[index].MissionState == VNPC_MISSION_ACTIVE)
+            m_Vnpcs[index].MissionState = (unsigned int)vnpcState;
     }
     if (!group)
     {
@@ -785,9 +785,9 @@ void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned
 // FUN_06f49090 (06f49090-06f49100, RET 4).
 void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
 {
-    std::map<unsigned char, int>::iterator entry = m_Stats.m_RandomMissionsCompleted.find(missionType);
-    if (entry == m_Stats.m_RandomMissionsCompleted.end())
-        m_Stats.m_RandomMissionsCompleted.insert(std::pair<unsigned char const, int>(missionType, 1));
+    std::map<unsigned char, int>::iterator entry = m_Stats.RandomMissionsCompleted.find(missionType);
+    if (entry == m_Stats.RandomMissionsCompleted.end())
+        m_Stats.RandomMissionsCompleted.insert(std::pair<unsigned char const, int>(missionType, 1));
     else
         ++entry->second;
 }
@@ -795,9 +795,9 @@ void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
 // FUN_06f49110 (06f49110-06f49180, RET 4): the same on +0x70.
 void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
 {
-    std::map<unsigned char, int>::iterator entry = m_Stats.m_RandomMissionsAborted.find(missionType);
-    if (entry == m_Stats.m_RandomMissionsAborted.end())
-        m_Stats.m_RandomMissionsAborted.insert(std::pair<unsigned char const, int>(missionType, 1));
+    std::map<unsigned char, int>::iterator entry = m_Stats.RandomMissionsAborted.find(missionType);
+    if (entry == m_Stats.RandomMissionsAborted.end())
+        m_Stats.RandomMissionsAborted.insert(std::pair<unsigned char const, int>(missionType, 1));
     else
         ++entry->second;
 }
@@ -805,9 +805,9 @@ void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
 // FUN_06f49190 (06f49190-06f49206, RET 4): the same on +0x84.
 void CContentPlayerState::CountRandomMissionFailed(unsigned char missionType)
 {
-    std::map<unsigned char, int>::iterator entry = m_Stats.m_RandomMissionsFailed.find(missionType);
-    if (entry == m_Stats.m_RandomMissionsFailed.end())
-        m_Stats.m_RandomMissionsFailed.insert(std::pair<unsigned char const, int>(missionType, 1));
+    std::map<unsigned char, int>::iterator entry = m_Stats.RandomMissionsFailed.find(missionType);
+    if (entry == m_Stats.RandomMissionsFailed.end())
+        m_Stats.RandomMissionsFailed.insert(std::pair<unsigned char const, int>(missionType, 1));
     else
         ++entry->second;
 }
@@ -823,9 +823,9 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
     {
         for (std::vector<VnpcRecord>::iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
         {
-            if (it->baseID == vnpcOwner && it->npcID == vnpc->m_ID)
+            if (it->BaseID == vnpcOwner && it->NpcID == vnpc->ID)
             {
-                it->missionState = VNPC_MISSION_ACTIVE;
+                it->MissionState = VNPC_MISSION_ACTIVE;
                 break;
             }
         }
@@ -857,9 +857,9 @@ bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
     {
-        if (it->baseID == baseID && it->npcID == *npcID)
+        if (it->BaseID == baseID && it->NpcID == *npcID)
         {
-            *outValue = it->missionState;
+            *outValue = it->MissionState;
             return true;
         }
     }
@@ -871,8 +871,8 @@ unsigned int CContentPlayerState::GetVnpcTalkCount(unsigned int baseID, unsigned
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
     {
-        if (it->baseID == baseID && it->npcID == npcID)
-            return it->talkCount;
+        if (it->BaseID == baseID && it->NpcID == npcID)
+            return it->TalkCount;
     }
     return 0;
 }
@@ -904,9 +904,9 @@ unsigned int CContentPlayerState::GetManeuverTargetID() const
 // FUN_06f48fb0 (06f48fb0-06f49020, RET 4).
 void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 {
-    std::map<unsigned int, int>::iterator entry = m_Stats.m_ShipTypesKilled.find(shipArchID);
-    if (entry == m_Stats.m_ShipTypesKilled.end())
-        m_Stats.m_ShipTypesKilled.insert(std::pair<unsigned int const, int>(shipArchID, 1));
+    std::map<unsigned int, int>::iterator entry = m_Stats.ShipTypesKilled.find(shipArchID);
+    if (entry == m_Stats.ShipTypesKilled.end())
+        m_Stats.ShipTypesKilled.insert(std::pair<unsigned int const, int>(shipArchID, 1));
     else
         ++entry->second;
 }
@@ -950,7 +950,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
     for (std::list<HostileContact>::iterator it = m_HostileContacts.begin();
          it != m_HostileContacts.end(); ++it)
     {
-        it->timeSinceSeen = it->timeSinceSeen + deltaTime;
+        it->TimeSinceSeen = it->TimeSinceSeen + deltaTime;
     }
 
     CSystemInfo* shipSystem = GetSystem();                                    // FUN_06eea860
@@ -972,7 +972,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         std::list<HostileContact>::iterator contact = m_HostileContacts.begin();
         for (; contact != m_HostileContacts.end(); ++contact)
         {
-            if (contact->object == object)
+            if (contact->Object == object)
                 break;
         }
 
@@ -987,8 +987,8 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
                 if (attitude > -0.6f)
                     continue;
             }
-            contact->timeNear = deltaTime + contact->timeNear;
-            contact->timeSinceSeen = 0.0f;
+            contact->TimeNear = deltaTime + contact->TimeNear;
+            contact->TimeSinceSeen = 0.0f;
             continue;
         }
 
@@ -999,9 +999,9 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         if (!(attitude <= -0.6f))
             continue;
         HostileContact newContact;
-        newContact.object = object;
-        newContact.timeNear = deltaTime;
-        newContact.timeSinceSeen = 0.0f;
+        newContact.Object = object;
+        newContact.TimeNear = deltaTime;
+        newContact.TimeSinceSeen = 0.0f;
         m_HostileContacts.push_back(newContact);                                // FUN_06eaed40
         ++m_HostileContactCount;
     }
@@ -1009,7 +1009,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
     std::list<HostileContact>::iterator it = m_HostileContacts.begin();
     while (it != m_HostileContacts.end())
     {
-        if (it->timeSinceSeen == 0.0f)
+        if (it->TimeSinceSeen == 0.0f)
             ++it;
         else
             it = m_HostileContacts.erase(it);

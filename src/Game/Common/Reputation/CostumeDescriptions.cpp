@@ -93,14 +93,14 @@ namespace
         unsigned index = 0;
         for (; index < 4; ++index)
         {
-            Bodypart const* const part = desc != nullptr ? desc->parts[typeIDs[index]] : nullptr;
-            out.m_PartIDs[index] = part != nullptr ? part->m_ID : 0;
+            Bodypart const* const part = desc != nullptr ? desc->Parts[typeIDs[index]] : nullptr;
+            out.PartIDs[index] = part != nullptr ? part->ID : 0;
         }
 
-        out.m_AccessoryCount = desc != nullptr ? desc->accessoryCount : 0;
+        out.AccessoryCount = desc != nullptr ? desc->AccessoryCount : 0;
         // Retail leaves the unused accessory slots untouched, including on a missing costume.
-        for (index = 0; index < out.m_AccessoryCount; ++index)
-            out.m_AccessoryIDs[index] = desc->accessories[index]->m_ID;
+        for (index = 0; index < out.AccessoryCount; ++index)
+            out.AccessoryIDs[index] = desc->Accessories[index]->ID;
     }
 
     // .data:063fcb48: the one scratch buffer bodypart::get_name and accessory::get_name (a single
@@ -109,10 +109,10 @@ namespace
 } // namespace
 
 Bodypart::Bodypart()
-    : m_ID(0)
-    , m_Sex(0)
-    , m_Switch(nullptr)
-    , m_PetalAnimations(nullptr)
+    : ID(0)
+    , Sex(0)
+    , SwitchTable(nullptr)
+    , PetalAnimations(nullptr)
 {
     // FUN_062ff030
 }
@@ -121,54 +121,54 @@ void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
                     std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch)
 {
     // FUN_062ff060. No null checks.
-    m_ID = (unsigned long)MsvcrtAtoi(nickname);
-    if (m_ID == 0)
-        m_ID = CreateID(nickname);
-    m_Mesh = inMesh;
-    m_Sex = inSex;
-    m_PetalAnimations = inPetalAnimations;
-    m_Switch = inSwitch;
+    ID = (unsigned long)MsvcrtAtoi(nickname);
+    if (ID == 0)
+        ID = CreateID(nickname);
+    Mesh = inMesh;
+    Sex = inSex;
+    PetalAnimations = inPetalAnimations;
+    SwitchTable = inSwitch;
 }
 
 unsigned long Bodypart::GetNameCRC() const
 {
     // FUN_06261d90
-    return m_ID;
+    return ID;
 }
 
 char const* Bodypart::GetName() const
 {
     // FUN_062ff140
-    _ultoa(m_ID, g_CostumeNameBuffer, 10);
+    _ultoa(ID, g_CostumeNameBuffer, 10);
     return g_CostumeNameBuffer;
 }
 
 char const* Bodypart::GetMesh() const
 {
     // FUN_062b68f0
-    return m_Mesh.c_str();
+    return Mesh.c_str();
 }
 
 int Bodypart::GetGender() const
 {
     // FUN_06263bb0 (+0x14)
-    return m_Sex;
+    return Sex;
 }
 
 DetailSwitchTable* Bodypart::GetSwitchTable() const
 {
     // FUN_062a0160 (+0x18)
-    return m_Switch;
+    return SwitchTable;
 }
 
 std::list<std::string>* Bodypart::GetPetalAnims() const
 {
     // FUN_062629e0 (+0x1c)
-    return m_PetalAnimations;
+    return PetalAnimations;
 }
 
 Accessory::Accessory()
-    : m_ID(0)
+    : ID(0)
 {
     // FUN_062ff160
 }
@@ -177,51 +177,51 @@ void Accessory::Init(char const* nickname, char const* inMesh, char const* inAcc
                      char const* inCharacterHardpoint, std::list<std::string> const& inMaterials)
 {
     // FUN_062ff2f0
-    m_ID = (unsigned long)MsvcrtAtoi(nickname);
-    if (m_ID == 0)
-        m_ID = CreateID(nickname);
-    m_Mesh = inMesh;
-    m_AccessoryHardpoint = inAccessoryHardpoint;
-    m_CharacterHardpoint = inCharacterHardpoint;
-    if (&m_Materials != &inMaterials)
-        m_Materials = inMaterials;
+    ID = (unsigned long)MsvcrtAtoi(nickname);
+    if (ID == 0)
+        ID = CreateID(nickname);
+    Mesh = inMesh;
+    AccessoryHardpoint = inAccessoryHardpoint;
+    CharacterHardpoint = inCharacterHardpoint;
+    if (&Materials != &inMaterials)
+        Materials = inMaterials;
 }
 
 unsigned long Accessory::GetNameCRC() const
 {
     // FUN_06261d90
-    return m_ID;
+    return ID;
 }
 
 char const* Accessory::GetName() const
 {
     // FUN_062ff140 (shared with bodypart::get_name)
-    _ultoa(m_ID, g_CostumeNameBuffer, 10);
+    _ultoa(ID, g_CostumeNameBuffer, 10);
     return g_CostumeNameBuffer;
 }
 
 char const* Accessory::GetMesh() const
 {
     // FUN_062b68f0 (+0x08)
-    return m_Mesh.c_str();
+    return Mesh.c_str();
 }
 
 char const* Accessory::GetAccessoryHardpoint() const
 {
     // FUN_062b6900 (+0x18)
-    return m_AccessoryHardpoint.c_str();
+    return AccessoryHardpoint.c_str();
 }
 
 char const* Accessory::GetCharacterHardpoint() const
 {
     // FUN_062b6910 (+0x28)
-    return m_CharacterHardpoint.c_str();
+    return CharacterHardpoint.c_str();
 }
 
 std::list<std::string> const& Accessory::GetMaterials() const
 {
     // FUN_06295a30 (+0x34)
-    return m_Materials;
+    return Materials;
 }
 
 CostumeDescriptions::CostumeDescriptions()
@@ -385,11 +385,11 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
     // Retail fills a local field by field rather than through init; map::insert (+0x80) keeps
     // an existing entry with that id.
     Accessory acc;
-    acc.m_ID = id;
-    acc.m_Mesh = mesh;
-    acc.m_AccessoryHardpoint = hardpoint;
-    acc.m_CharacterHardpoint = bodyHardpoint;
-    acc.m_Materials = std::move(materialLibrary);
+    acc.ID = id;
+    acc.Mesh = mesh;
+    acc.AccessoryHardpoint = hardpoint;
+    acc.CharacterHardpoint = bodyHardpoint;
+    acc.Materials = std::move(materialLibrary);
     m_Accessories.insert(std::map<unsigned, Accessory>::value_type(id, acc));
 }
 
@@ -441,14 +441,14 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
                 if (reader.IsValue("anim"))
                 {
                     char const* name = reader.GetValueString();
-                    if (!ListContainsI(m_AnimationNames, name))
-                        m_AnimationNames.push_back(std::string(name));
+                    if (!ListContainsI(AnimationNames, name))
+                        AnimationNames.push_back(std::string(name));
                 }
                 else if (reader.IsValue("preload"))
                 {
                     char const* name = reader.GetValueString();
-                    if (!ListContainsI(m_PreloadNames, name))
-                        m_PreloadNames.push_back(std::string(name));
+                    if (!ListContainsI(PreloadNames, name))
+                        PreloadNames.push_back(std::string(name));
                 }
             }
         }
@@ -542,7 +542,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     nicknameText[index] = value[index];
                 } while (value[index++] != '\0');
-                scratch.id = NicknameToCreateID(value);
+                scratch.ID = NicknameToCreateID(value);
             }
             else if (reader.IsValue("accessory"))
             {
@@ -552,10 +552,10 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 {
                     // Deviation: retail stores with no bound, so a 9th line overwrites Count
                     // (+0x38); the port drops accessories past 8.
-                    if (scratch.accessoryCount < MAX_ACCESSORIES)
+                    if (scratch.AccessoryCount < MAX_ACCESSORIES)
                     {
-                        scratch.accessories[scratch.accessoryCount] = acc;
-                        scratch.accessoryCount += 1;
+                        scratch.Accessories[scratch.AccessoryCount] = acc;
+                        scratch.AccessoryCount += 1;
                     }
                 }
                 else
@@ -583,9 +583,9 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                     FindBodypart(typeID, (unsigned long)NicknameToCreateID(partName));
                 if (part != nullptr)
                 {
-                    scratch.parts[typeID] = part;
-                    if (part->m_Sex != 0 && scratch.gender == 0)
-                        scratch.gender = part->m_Sex;
+                    scratch.Parts[typeID] = part;
+                    if (part->Sex != 0 && scratch.Gender == 0)
+                        scratch.Gender = part->Sex;
                 }
                 else
                 {
@@ -598,7 +598,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
 
         // Inserted (+0x94, FUN_06301980) whether or not a nickname line was seen; an existing
         // id keeps its record.
-        m_Costumes.insert(std::map<unsigned, CostumeEntry>::value_type(scratch.id, scratch));
+        m_Costumes.insert(std::map<unsigned, CostumeEntry>::value_type(scratch.ID, scratch));
     }
 
     reader.Close();
@@ -654,7 +654,7 @@ unsigned long CostumeDescriptions::FindCostumeID(char const* name) const
     CostumeEntry const* desc = FindCostume(name);
     if (desc == nullptr)
         return 0;
-    return desc->id;
+    return desc->ID;
 }
 
 unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) const
@@ -662,7 +662,7 @@ unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) cons
     Bodypart const* part = FindBodypart(typeID, name);
     if (part == nullptr)
         return 0;
-    return part->m_ID;
+    return part->ID;
 }
 
 char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameID) const
@@ -688,7 +688,7 @@ unsigned long CostumeDescriptions::FindAccessoryID(char const* name) const
     Accessory const* acc = FindAccessory(name);
     if (acc == nullptr)
         return 0;
-    return acc->m_ID;
+    return acc->ID;
 }
 
 void CostumeDescriptions::GetCostume(char const* name, Costume& out) const
@@ -713,7 +713,7 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
 {
     // Costume is head/body/left/right; the maps are body/head/left/right.
     const unsigned partIDs[4] = {
-        cost.m_PartIDs[1], cost.m_PartIDs[0], cost.m_PartIDs[2], cost.m_PartIDs[3],
+        cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2], cost.PartIDs[3],
     };
     int gender = 0;
     int slot = 0;
@@ -725,22 +725,22 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
 
         // Retail dereferences the found part without a null test.
         Bodypart const* const part = FindBodypart(slot, partID);
-        if (part->m_Sex == 0)
+        if (part->Sex == 0)
             continue;
 
         if (gender == 0)
         {
-            gender = part->m_Sex;
+            gender = part->Sex;
             continue;
         }
-        if (gender == part->m_Sex)
+        if (gender == part->Sex)
             continue;
 
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Costume body/head/lhand/rhand values %u/%u/%u/%u have "
               "inconsistent gender\n",
-              g_CharDescripSource, 0x2a1, cost.m_PartIDs[1], cost.m_PartIDs[0], cost.m_PartIDs[2],
-              cost.m_PartIDs[3]);
+              g_CharDescripSource, 0x2a1, cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2],
+              cost.PartIDs[3]);
     }
     return gender;
 }
@@ -750,7 +750,7 @@ int CostumeDescriptions::GetCostumeGender(unsigned long nicknameID) const
     CostumeEntry const* desc = FindCostume(nicknameID);
     if (desc == nullptr)
         return 0;
-    return desc->gender;
+    return desc->Gender;
 }
 
 void __cdecl LoadBodypartDescriptions(char const* path)
@@ -767,22 +767,22 @@ bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
     unsigned part = 0;
     for (; part < 4; ++part)
     {
-        if (a.m_PartIDs[part] != b.m_PartIDs[part])
+        if (a.PartIDs[part] != b.PartIDs[part])
         {
             equal = false;
             break;
         }
     }
 
-    if (a.m_AccessoryCount != b.m_AccessoryCount)
+    if (a.AccessoryCount != b.AccessoryCount)
         return false;
 
     // A signed count with no upper bound; the costume loader keeps it in range.
-    int const used = (int)a.m_AccessoryCount;
+    int const used = (int)a.AccessoryCount;
     int slot = 0;
     for (; slot < used; ++slot)
     {
-        if (a.m_AccessoryIDs[slot] != b.m_AccessoryIDs[slot])
+        if (a.AccessoryIDs[slot] != b.AccessoryIDs[slot])
             equal = false;
     }
     return equal;

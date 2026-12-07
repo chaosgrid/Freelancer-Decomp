@@ -377,8 +377,8 @@ namespace
         }
 
         NameKey crcStruct;
-        crcStruct.name = name;
-        crcStruct.crc = DACOM_CRC::GetCRC32(name);
+        crcStruct.Name = name;
+        crcStruct.CRC = DACOM_CRC::GetCRC32(name);
         materials->RemoveMaterial(0, &crcStruct);
     }
 
@@ -592,10 +592,10 @@ namespace
 
     Genresult CFLAppearanceBase::FinishCreate(AggDesc18* desc, void** instance)
     {
-        if (desc->outer != nullptr)
+        if (desc->Outer != nullptr)
         {
-            m_Outer = desc->outer;
-            *desc->innerOut = static_cast<IDAComponent*>(&m_Inner);
+            m_Outer = desc->Outer;
+            *desc->InnerOut = static_cast<IDAComponent*>(&m_Inner);
         }
         else
         {
@@ -612,7 +612,7 @@ namespace
         }
         m_Engine->Release();
 
-        m_System = desc->systemContainer;
+        m_System = desc->SystemContainer;
         if (m_System == nullptr)
         {
             FlmFdump(FDUMP_ERROR, g_FlmFile, 0xD1, "ERROR",
@@ -632,18 +632,18 @@ namespace
         // Unwind@06700da0: retain the local library across every QI and allocation.
         struct MaterialLibraryReference
         {
-            IDAComponent* library = nullptr;
+            IDAComponent* Library = nullptr;
             ~MaterialLibraryReference() noexcept(false)
             {
-                if (library != nullptr)
+                if (Library != nullptr)
                 {
-                    library->Release();
-                    library = nullptr;
+                    Library->Release();
+                    Library = nullptr;
                 }
             }
         } reference;
         Genresult result =
-            m_System->QueryInterface(Iids::g_MaterialLibrary, (void**)(&reference.library));
+            m_System->QueryInterface(Iids::g_MaterialLibrary, (void**)(&reference.Library));
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, g_FlmFile, 0x118, "ERROR",
@@ -692,7 +692,7 @@ namespace
 
         // FUN_066FCA80's first statement (DAT_06704630 = arg). See FLMaterialsInternal.h.
         g_FlmEngineOuter = m_Engine;
-        CreateOverrides(reference.library);
+        CreateOverrides(reference.Library);
 
         CCameraBlob* camera = new (std::nothrow) CCameraBlob();
         m_Camera = camera;
@@ -806,37 +806,37 @@ namespace
 
     struct ShadowTextureScope // FUN_066ff260
     {
-        explicit ShadowTextureScope(ITextureLibrary2* library) : library(library), record(nullptr) {}
+        explicit ShadowTextureScope(ITextureLibrary2* library) : Library(library), Record(nullptr) {}
         ~ShadowTextureScope() noexcept(false)
         {
-            if (record != nullptr)
+            if (Record != nullptr)
             {
-                library->ReleaseTextureRecord(record);
-                record = nullptr;
+                Library->ReleaseTextureRecord(Record);
+                Record = nullptr;
             }
         }
-        ITextureLibrary2* library;
-        void* record;
+        ITextureLibrary2* Library;
+        void* Record;
     };
 
     struct ShadowRenderStateScope // FUN_066f3080
     {
         ShadowRenderStateScope(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
-            : pipeline(pipeline), state(state)
+            : Pipeline(pipeline), State(state)
         {
-            PipelineGetRenderState(pipeline, state, &saved);
+            PipelineGetRenderState(pipeline, state, &Saved);
             PipelineSetRenderState(pipeline, state, value);
         }
-        ~ShadowRenderStateScope() noexcept(false) { PipelineSetRenderState(pipeline, state, saved); }
-        IRenderPipeline* pipeline;
-        D3DRENDERSTATETYPE state;
-        unsigned long saved;
+        ~ShadowRenderStateScope() noexcept(false) { PipelineSetRenderState(Pipeline, State, Saved); }
+        IRenderPipeline* Pipeline;
+        D3DRENDERSTATETYPE State;
+        unsigned long Saved;
     };
 
     struct ShadowInterfacesScope
     {
         ShadowInterfacesScope(IRenderPipeline* pipeline, IVertexBufferManager* manager)
-            : pipeline(pipeline), manager(manager)
+            : Pipeline(pipeline), Manager(manager)
         {
             if (pipeline != nullptr)
                 pipeline->AddRef();
@@ -845,25 +845,25 @@ namespace
         }
         ~ShadowInterfacesScope() noexcept(false)
         {
-            if (pipeline != nullptr)
+            if (Pipeline != nullptr)
             {
-                pipeline->Release();
-                pipeline = nullptr;
+                Pipeline->Release();
+                Pipeline = nullptr;
             }
-            if (manager != nullptr)
+            if (Manager != nullptr)
             {
-                manager->Release();
-                manager = nullptr;
+                Manager->Release();
+                Manager = nullptr;
             }
         }
-        IRenderPipeline* pipeline;
-        IVertexBufferManager* manager;
+        IRenderPipeline* Pipeline;
+        IVertexBufferManager* Manager;
     };
 
     struct ShadowInstance
     {
-        InstanceIndex id;
-        float radius;
+        InstanceIndex ID;
+        float Radius;
     };
 
     struct ShadowCorner
@@ -871,24 +871,24 @@ namespace
         float x;
         float y;
         float z;
-        unsigned long color;
+        unsigned long Color;
         float u;
         float v;
     };
 
     struct ShadowVertWriter
     {
-        char* m_Xyz;
-        char* m_Color;
-        char* m_UV;
-        int m_Stride;
-        int m_Written;
-        int m_MaxVerts;
-        unsigned long m_ColorValue;
-        float m_U;
-        float m_V;
-        unsigned long m_ExpanderCount;
-        ShadowCorner m_Saved[2];
+        char* Xyz;
+        char* Color;
+        char* UV;
+        int Stride;
+        int Written;
+        int MaxVerts;
+        unsigned long ColorValue;
+        float u;
+        float v;
+        unsigned long ExpanderCount;
+        ShadowCorner Saved[2];
 
         void Reset(char* dest, int vertexLimit, unsigned long fvf);
         void WriteRaw(const ShadowCorner* corner);
@@ -898,7 +898,7 @@ namespace
 
     void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
     {
-        m_Xyz = dest;
+        Xyz = dest;
         const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 28 :
             ((fvf & D3DFVF_XYZRHW) != 0 ? 16 : ((fvf & D3DFVF_XYZ) != 0 ? 12 : 0));
         const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 12 : 0;
@@ -909,31 +909,31 @@ namespace
             const unsigned long lane = (fvf >> ((16 + index * 2) & 31)) & 3;
             textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 8 : (lane == D3DFVF_TEXTUREFORMAT3 ? 12 : (lane == D3DFVF_TEXTUREFORMAT4 ? 16 : 4));
         }
-        m_Color = dest + positionBytes + normalBytes;
-        m_UV = dest + positionBytes + normalBytes + colorBytes;
-        m_Stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
-        m_Written = 0;
-        m_MaxVerts = vertexLimit;
-        m_ColorValue = 0xFFFFFFFF;
-        m_U = 0.0f;
-        m_V = 0.0f;
-        m_ExpanderCount = 0;
+        Color = dest + positionBytes + normalBytes;
+        UV = dest + positionBytes + normalBytes + colorBytes;
+        Stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
+        Written = 0;
+        MaxVerts = vertexLimit;
+        ColorValue = 0xFFFFFFFF;
+        u = 0.0f;
+        v = 0.0f;
+        ExpanderCount = 0;
     }
 
     void ShadowVertWriter::WriteRaw(const ShadowCorner* corner)
     {
-        float* position = (float*)m_Xyz;
+        float* position = (float*)Xyz;
         position[0] = corner->x;
         position[1] = corner->y;
         position[2] = corner->z;
-        m_Xyz += m_Stride;
-        *(unsigned long*)m_Color = corner->color;
-        m_Color += m_Stride;
-        float* texture = (float*)m_UV;
+        Xyz += Stride;
+        *(unsigned long*)Color = corner->Color;
+        Color += Stride;
+        float* texture = (float*)UV;
         texture[0] = corner->u;
         texture[1] = corner->v;
-        m_UV += m_Stride;
-        m_Written += 1;
+        UV += Stride;
+        Written += 1;
     }
 
     // FUN_066FF460 + bit4 expander: 4 corners → 6-vert triangle list (0,1,2)+(3,0,2).
@@ -943,19 +943,19 @@ namespace
         corner.x = x;
         corner.y = y;
         corner.z = z;
-        corner.color = m_ColorValue;
-        corner.u = m_U;
-        corner.v = m_V;
+        corner.Color = ColorValue;
+        corner.u = u;
+        corner.v = v;
         WriteRaw(&corner);
-        const unsigned long index = m_ExpanderCount;
+        const unsigned long index = ExpanderCount;
         if ((index & 1) == 0)
-            m_Saved[index >> 1] = corner;
-        m_ExpanderCount = index + 1;
-        if (m_ExpanderCount > 3)
+            Saved[index >> 1] = corner;
+        ExpanderCount = index + 1;
+        if (ExpanderCount > 3)
         {
-            m_ExpanderCount = 0;
-            WriteRaw(&m_Saved[0]);
-            WriteRaw(&m_Saved[1]);
+            ExpanderCount = 0;
+            WriteRaw(&Saved[0]);
+            WriteRaw(&Saved[1]);
         }
     }
 
@@ -975,7 +975,7 @@ namespace
         ShadowTextureScope texture(m_TextureLibrary);
         unsigned long handle = 0;
         unsigned long crc[2] = {(unsigned long)("efxshadow"), DACOM_CRC::GetCRC32("efxshadow")};
-        const Genresult found = texture.library->FindTextureByCRC(crc, &texture.record);
+        const Genresult found = texture.Library->FindTextureByCRC(crc, &texture.Record);
         if (found < 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
@@ -985,7 +985,7 @@ namespace
         else
         {
             unsigned long frame[5];
-            if (texture.library->GetTextureFrame(texture.record, 0, frame) >= 0)
+            if (texture.Library->GetTextureFrame(texture.Record, 0, frame) >= 0)
                 handle = frame[0];
         }
         if (handle == 0)
@@ -1010,19 +1010,19 @@ namespace
             return GR_OK;
 
         VertexMemoryLock lockOut = {{nullptr, SHADOW_FVF, 0}, nullptr};
-        if (interfaces.manager->LockVertexMemory(SHADOW_FVF, lockCount, &lockOut) == GR_OK)
+        if (interfaces.Manager->LockVertexMemory(SHADOW_FVF, lockCount, &lockOut) == GR_OK)
         {
             ShadowVertWriter writer;
-            writer.Reset((char*)lockOut.vertices, (int)lockCount, lockOut.listing.fvf);
+            writer.Reset((char*)lockOut.Vertices, (int)lockCount, lockOut.Listing.Fvf);
             const ShadowInstance* instances = static_cast<const ShadowInstance*>(b);
             for (int index = 0; index < instanceCount; ++index)
             {
                 IEngine* engine = m_Engine;
-                const Transform* transform = engine->GetInstanceTransform(instances[index].id);
+                const Transform* transform = engine->GetInstanceTransform(instances[index].ID);
                 float posX = transform->translation.x;
                 float posY = transform->translation.y;
                 float posZ = transform->translation.z;
-                ArchetypeIndex archetype = engine->GetInstanceArchetype(instances[index].id);
+                ArchetypeIndex archetype = engine->GetInstanceArchetype(instances[index].ID);
                 engine->ReleaseHandle(archetype);
                 float extents[6];
                 bool usedFallback = true;
@@ -1043,7 +1043,7 @@ namespace
                     posY = (float)((double)offsetY + posY);
                     posZ = (float)((double)offsetZ + posZ);
                 }
-                float radius = instances[index].radius;
+                float radius = instances[index].Radius;
                 if (addExtent != 0)
                     radius = (float)((double)radius + extents[3]);
                 double fade = (double)posY - radius;
@@ -1072,7 +1072,7 @@ namespace
                 if (!(alpha > 0.0))
                     continue;
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
-                writer.m_ColorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
+                writer.ColorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
                 const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
                 const double sinA = std::sin(angle) * g_ShadowQuadScale;
                 const double cosA = std::cos(angle) * g_ShadowQuadScale;
@@ -1085,29 +1085,29 @@ namespace
                 const float zx = (float)((double)widthZ * cosA);
                 const float zy = (float)((double)widthZ * sinA);
                 const float left = (float)((double)centerX - hx);
-                writer.m_U = 0.0f;
-                writer.m_V = 0.0f;
+                writer.u = 0.0f;
+                writer.v = 0.0f;
                 writer.Emit((float)((double)left + zy), radius,
                     (float)(((double)zx + hy) + centerZ));
-                writer.m_U = 0.0f;
-                writer.m_V = 1.0f;
+                writer.u = 0.0f;
+                writer.v = 1.0f;
                 writer.Emit((float)((double)left - zy), radius,
                     (float)(((double)hy + centerZ) - zx));
                 const double back = (double)centerZ - hy;
                 const float backStored = (float)back;
-                writer.m_U = 1.0f;
-                writer.m_V = 1.0f;
+                writer.u = 1.0f;
+                writer.v = 1.0f;
                 writer.Emit((float)(((double)hx + centerX) - zy), radius,
                     (float)(back - zx));
-                writer.m_U = 1.0f;
-                writer.m_V = 0.0f;
+                writer.u = 1.0f;
+                writer.v = 0.0f;
                 writer.Emit((float)(((double)zy + hx) + centerX), radius,
                     (float)((double)backStored + zx));
             }
-            interfaces.manager->UnlockVertexMemory(&lockOut);
-            if (writer.m_Written != 0)
-                PipelineDrawPrimitiveVB(interfaces.pipeline, D3DPT_TRIANGLELIST, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
-                    (unsigned long)writer.m_Written, nullptr);
+            interfaces.Manager->UnlockVertexMemory(&lockOut);
+            if (writer.Written != 0)
+                PipelineDrawPrimitiveVB(interfaces.Pipeline, D3DPT_TRIANGLELIST, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
+                    (unsigned long)writer.Written, nullptr);
         }
         return GR_OK;
     }
@@ -1230,8 +1230,8 @@ Genresult FlmCreateAppearanceInstance(AggDesc18* desc, void** instance)
         return result;
 
     // LAB_066fd92a: clear published inner before base destruction callbacks.
-    if (desc->innerOut != nullptr)
-        *desc->innerOut = nullptr;
+    if (desc->InnerOut != nullptr)
+        *desc->InnerOut = nullptr;
     delete appearance;
     *instance = nullptr;
     return result;

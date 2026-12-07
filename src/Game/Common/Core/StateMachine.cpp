@@ -45,8 +45,8 @@ bool CSMEventData::IsUserEvent() const
 
 CSMControllerEvent::CSMControllerEvent(int id, const void* data)
     : CSMEventData(SMET_CONTROLLER)
-    , m_ControllerID(id)
-    , m_DataPtr(data)
+    , ControllerID(id)
+    , DataPtr(data)
 {
 }
 
@@ -56,7 +56,7 @@ CSMControllerEvent::CSMControllerEvent(int id, const void* data)
 
 CSMMessage::CSMMessage(CStateMachineMessage* msg)
     : CSMEventData(SMET_MESSAGE)
-    , m_Message(msg)
+    , Message(msg)
 {
 }
 
@@ -67,44 +67,44 @@ CSMMessage::CSMMessage(CStateMachineMessage* msg)
 unsigned int CStateMachineMessage::s_UniqueMessageTypeGenerator = 0;
 
 CStateMachineMessage::CStateMachineMessage()
-    : m_MessageType(0)
-    , m_Sender(0)
-    , m_Receiver(0)
-    , m_DeliveryState(-1)
-    , m_DeliveryTime(0.0f)
-    , m_Delivered(0)
+    : MessageType(0)
+    , Sender(0)
+    , Receiver(0)
+    , DeliveryState(-1)
+    , DeliveryTime(0.0f)
+    , Delivered(0)
 {
 }
 
 CStateMachineMessage::CStateMachineMessage(unsigned int type)
-    : m_MessageType(type)
-    , m_Sender(0)
-    , m_Receiver(0)
-    , m_DeliveryState(-1)
-    , m_DeliveryTime(0.0f)
-    , m_Delivered(0)
+    : MessageType(type)
+    , Sender(0)
+    , Receiver(0)
+    , DeliveryState(-1)
+    , DeliveryTime(0.0f)
+    , Delivered(0)
 {
 }
 
 CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsigned int inSender,
                                          unsigned int inReceiver, int state)
-    : m_MessageType(type)
-    , m_Sender(inSender)
-    , m_Receiver(inReceiver)
-    , m_DeliveryState(state)
-    , m_DeliveryTime(time)
-    , m_Delivered(0)
+    : MessageType(type)
+    , Sender(inSender)
+    , Receiver(inReceiver)
+    , DeliveryState(state)
+    , DeliveryTime(time)
+    , Delivered(0)
 {
-    // RVA 0xd32f0. Retail hardcodes m_Delivered = 0 (there is no Delivered parameter).
+    // RVA 0xd32f0. Retail hardcodes delivered = 0 (there is no Delivered parameter).
 }
 
 CStateMachineMessage::CStateMachineMessage(const CStateMachineMessage& other)
-    : m_MessageType(other.m_MessageType)
-    , m_Sender(other.m_Sender)
-    , m_Receiver(other.m_Receiver)
-    , m_DeliveryState(other.m_DeliveryState)
-    , m_DeliveryTime(other.m_DeliveryTime)
-    , m_Delivered(other.m_Delivered)
+    : MessageType(other.MessageType)
+    , Sender(other.Sender)
+    , Receiver(other.Receiver)
+    , DeliveryState(other.DeliveryState)
+    , DeliveryTime(other.DeliveryTime)
+    , Delivered(other.Delivered)
 {
 }
 
@@ -121,11 +121,11 @@ CStateMachineMessage* CStateMachineMessage::Clone() const
 void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int inSender,
                                               unsigned int inReceiver, int state)
 {
-    m_DeliveryTime  = time;
-    m_Sender        = inSender;
-    m_Receiver      = inReceiver;
-    m_DeliveryState = state;
-    m_Delivered    = 0;
+    DeliveryTime  = time;
+    Sender        = inSender;
+    Receiver      = inReceiver;
+    DeliveryState = state;
+    Delivered    = 0;
 }
 
 void* CStateMachineMessage::operator new(size_t size) noexcept
@@ -144,73 +144,73 @@ void CStateMachineMessage::operator delete(void* ptr)
 unsigned int CStateMachineMessage::GetMessageType() const
 {
     // 0x062d1ad0
-    return m_MessageType;
+    return MessageType;
 }
 
 void CStateMachineMessage::SetMessageType(unsigned int type)
 {
     // 0x06309b30
-    m_MessageType = type;
+    MessageType = type;
 }
 
 unsigned int CStateMachineMessage::GetSender() const
 {
     // 0x062a66a0
-    return m_Sender;
+    return Sender;
 }
 
 void CStateMachineMessage::SetSender(unsigned int inSender)
 {
     // 0x0631d940
-    m_Sender = inSender;
+    Sender = inSender;
 }
 
 unsigned int CStateMachineMessage::GetReceiver() const
 {
     // 0x0629fb90
-    return m_Receiver;
+    return Receiver;
 }
 
 void CStateMachineMessage::SetReceiver(unsigned int inReceiver)
 {
     // 0x06332f40
-    m_Receiver = inReceiver;
+    Receiver = inReceiver;
 }
 
 int CStateMachineMessage::GetDeliveryState() const
 {
     // 0x06263a70
-    return m_DeliveryState;
+    return DeliveryState;
 }
 
 void CStateMachineMessage::SetDeliveryState(int state)
 {
     // 0x06332f50
-    m_DeliveryState = state;
+    DeliveryState = state;
 }
 
 float CStateMachineMessage::GetDeliveryTime() const
 {
     // 0x06332f60
-    return m_DeliveryTime;
+    return DeliveryTime;
 }
 
 void CStateMachineMessage::SetDeliveryTime(float time)
 {
     // 0x0633bad0 (raw dword copy)
-    m_DeliveryTime = time;
+    DeliveryTime = time;
 }
 
 bool CStateMachineMessage::IsDelivered() const
 {
     // 0x06263bc0
-    return m_Delivered != 0;
+    return Delivered != 0;
 }
 
 void CStateMachineMessage::SetDelivered(bool inDelivered)
 {
     // 0x06263bd0
-    m_Delivered = inDelivered ? 1 : 0;
+    Delivered = inDelivered ? 1 : 0;
 }
 
 unsigned int CStateMachineMessage::GenerateUniqueMessageType()
@@ -225,11 +225,11 @@ unsigned int CStateMachineMessage::GenerateUniqueMessageType()
 
 CSMMChangeState::CSMMChangeState(int newStateVal)
     : CStateMachineMessage()
-    , m_NewState(newStateVal)
+    , NewState(newStateVal)
 {
     // Retail loads the global SMM_CHANGE_STATE (a runtime-assigned id, see CmnMisc.cpp),
     // not a literal.
-    m_MessageType = SMM_CHANGE_STATE;
+    MessageType = SMM_CHANGE_STATE;
 }
 
 CStateMachineMessage* CSMMChangeState::Clone() const

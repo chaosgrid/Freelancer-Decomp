@@ -171,11 +171,11 @@ namespace
                            unsigned long stage)
     {
         pipeline->SetTextureStageTexture((int)stage,
-                                        (void*)(block.handle));
+                                        (void*)(block.Handle));
         pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX,
-                                      block.flags >= 4 ? block.flags - 4 : 0);
-        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSU, block.addressU + 1);
-        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSV, block.addressV + 1);
+                                      block.Flags >= 4 ? block.Flags - 4 : 0);
+        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSU, block.AddressU + 1);
+        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSV, block.AddressV + 1);
     }
 
     void ApplyDetailTable(IRenderPipeline* pipeline, const unsigned long* table,
@@ -196,8 +196,8 @@ namespace
         SetMaterialBlock(pipeline, material);
         if (context != nullptr)
         {
-            const RpVertexSrcDesc* source = (context)->sourceVertices;
-            if (source != nullptr && source->diffuse.base != nullptr)
+            const RpVertexSrcDesc* source = (context)->SourceVertices;
+            if (source != nullptr && source->Diffuse.Base != nullptr)
                 pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
         }
     }
@@ -347,16 +347,16 @@ namespace
 // FUN_06eb2a60 clears only metadata, tags and first payload words.
 ShadingPropertyRecord* ShadingPropertyRecord::Construct()
 {
-    current.m_Type = MATERIAL_PARAM_NONE;
-    current.m_Payload0 = 0;
-    minimum.m_Type = MATERIAL_PARAM_NONE;
-    minimum.m_Payload0 = 0;
-    maximum.m_Type = MATERIAL_PARAM_NONE;
-    maximum.m_Payload0 = 0;
-    flags = 0;
-    name = nullptr;
-    description = nullptr;
-    callback = nullptr;
+    Current.Type = MATERIAL_PARAM_NONE;
+    Current.Payload0 = 0;
+    Minimum.Type = MATERIAL_PARAM_NONE;
+    Minimum.Payload0 = 0;
+    Maximum.Type = MATERIAL_PARAM_NONE;
+    Maximum.Payload0 = 0;
+    Flags = 0;
+    Name = nullptr;
+    Description = nullptr;
+    Callback = nullptr;
     return this;
 }
 
@@ -399,13 +399,13 @@ void ConstructPropertyRecords(ShadingPropertyRecord* records, unsigned long coun
 // All schema on-exit bodies clear the COM pointer before calling Release.
 void ReleaseSchemaPayload(ShadingPropertyValue& value)
 {
-    if (value.m_Type == MATERIAL_PARAM_COMPONENT)
+    if (value.Type == MATERIAL_PARAM_COMPONENT)
     {
-        IDAComponent* component = reinterpret_cast<IDAComponent*>(value.m_Payload0);
-        value.m_Payload0 = 0;
+        IDAComponent* component = reinterpret_cast<IDAComponent*>(value.Payload0);
+        value.Payload0 = 0;
         if (component != nullptr)
             component->Release();
-        value.m_Payload0 = 0;
+        value.Payload0 = 0;
     }
     else
         value.ReleaseOwnedPayload();
@@ -416,13 +416,13 @@ void DestroyPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
     for (unsigned long remaining = count; remaining != 0; --remaining)
     {
         ShadingPropertyRecord& record = records[remaining - 1];
-        record.flags = 0;
-        record.name = nullptr;
-        record.description = nullptr;
-        record.callback = nullptr;
-        ReleaseSchemaPayload(record.maximum);
-        ReleaseSchemaPayload(record.minimum);
-        ReleaseSchemaPayload(record.current);
+        record.Flags = 0;
+        record.Name = nullptr;
+        record.Description = nullptr;
+        record.Callback = nullptr;
+        ReleaseSchemaPayload(record.Maximum);
+        ReleaseSchemaPayload(record.Minimum);
+        ReleaseSchemaPayload(record.Current);
     }
 }
 
@@ -457,13 +457,13 @@ void SetAtmospherePropertyRecord(ShadingPropertyRecord& record, unsigned long fl
                                  unsigned long minimumType, const void* minimum,
                                  unsigned long maximumType, const void* maximum)
 {
-    record.flags = flags;
-    record.name = name;
-    record.description = description;
-    record.callback = g_PropertyMetadata_06ed56c4;
-    record.current.Assign(currentType, current);
-    record.minimum.Assign(minimumType, minimum);
-    record.maximum.Assign(maximumType, maximum);
+    record.Flags = flags;
+    record.Name = name;
+    record.Description = description;
+    record.Callback = g_PropertyMetadata_06ed56c4;
+    record.Current.Assign(currentType, current);
+    record.Minimum.Assign(minimumType, minimum);
+    record.Maximum.Assign(maximumType, maximum);
 }
 
 void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long flags,
@@ -472,14 +472,14 @@ void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long fl
                                  unsigned long minimumType, const void* minimum,
                                  unsigned long maximumType, const void* maximum)
 {
-    record.flags = flags;
-    record.name = name;
-    record.description = description;
+    record.Flags = flags;
+    record.Name = name;
+    record.Description = description;
     // Retail stores the address 06ed56c4 itself, not its contents.
-    record.callback = g_PropertyMetadata_06ed56c4;
-    record.current.Assign(currentType, current);
-    record.minimum.Assign(minimumType, minimum);
-    record.maximum.Assign(maximumType, maximum);
+    record.Callback = g_PropertyMetadata_06ed56c4;
+    record.Current.Assign(currentType, current);
+    record.Minimum.Assign(minimumType, minimum);
+    record.Maximum.Assign(maximumType, maximum);
 }
 
 void InitializeAtmospherePropertySchema()
@@ -490,7 +490,7 @@ void InitializeAtmospherePropertySchema()
         ConstructPropertyRecords(g_AtmospherePropertySchema, 9);
         std::atexit(DestroyAtmospherePropertySchema);
     }
-    if (g_AtmospherePropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_AtmospherePropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -554,7 +554,7 @@ void InitializeSinglePassPropertySchema()
         ConstructPropertyRecords(g_SinglePassPropertySchema, 10);
         std::atexit(DestroySinglePassPropertySchema);
     }
-    if (g_SinglePassPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_SinglePassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -685,7 +685,7 @@ void InitializeIllumDetailPropertySchema()
         std::atexit(DestroyIllumDetailPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_IllumDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_IllumDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_IllumDetailPropertySchema);
 }
@@ -704,7 +704,7 @@ void InitializeMaskedDetailPropertySchema()
         std::atexit(DestroyMaskedDetailPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_MaskedDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_MaskedDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_MaskedDetailPropertySchema);
 }
@@ -768,7 +768,7 @@ void InitializeDetail2PassPropertySchema()
         std::atexit(DestroyDetail2PassPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_Detail2PassPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_Detail2PassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
 }
@@ -787,7 +787,7 @@ void InitializeDetailMapPropertySchema()
         ConstructPropertyRecords(g_DetailMapPropertySchema, 13);
         std::atexit(DestroyDetailMapPropertySchema);
     }
-    if (g_DetailMapPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_DetailMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -866,7 +866,7 @@ void InitializeBtDetailPropertySchema()
         ConstructPropertyRecords(g_BtDetailPropertySchema, 13);
         std::atexit(DestroyBtDetailPropertySchema);
     }
-    if (g_BtDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_BtDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -981,7 +981,7 @@ void InitializeNebulaPropertySchema()
         ConstructPropertyRecords(g_NebulaPropertySchema, 4);
         std::atexit(DestroyNebulaPropertySchema);
     }
-    if (g_NebulaPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_NebulaPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeTexturePropertyRecords(g_NebulaPropertySchema);
 }
@@ -1000,7 +1000,7 @@ void InitializeLightMapPropertySchema()
         ConstructPropertyRecords(g_LightMapPropertySchema, 4);
         std::atexit(DestroyLightMapPropertySchema);
     }
-    if (g_LightMapPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_LightMapPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeTexturePropertyRecords(g_LightMapPropertySchema);
 }
@@ -1013,7 +1013,7 @@ void InitializeEcEtPropertySchema()
         ConstructPropertyRecords(g_EcEtPropertySchema, 5);
         std::atexit(DestroyEcEtPropertySchema);
     }
-    if (g_EcEtPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_EcEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -1049,7 +1049,7 @@ void InitializeDcDtEtPropertySchema()
         ConstructPropertyRecords(g_DcDtEtPropertySchema, 9);
         std::atexit(DestroyDcDtEtPropertySchema);
     }
-    if (g_DcDtEtPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
+    if (g_DcDtEtPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -1241,10 +1241,10 @@ CMaterial::~CMaterial() noexcept(false)
     // FUN_06ebc150: forward group release uses the live count.
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
-        if (m_TexBlocks[index].textureID != -1)
+        if (m_TexBlocks[index].TextureID != -1)
         {
-            m_TexLib->DecRefByID(m_TexBlocks[index].textureID);
-            m_TexBlocks[index].textureID = -1;
+            m_TexLib->DecRefByID(m_TexBlocks[index].TextureID);
+            m_TexBlocks[index].TextureID = -1;
         }
     }
     // The vector delete destroys the names in reverse over the allocation's count, not m_TexCount.
@@ -1313,7 +1313,7 @@ Genresult CMaterial::InitializeOwnedSchema()
     m_TexCount = 0;
     for (unsigned long index = 0; index < count; ++index)
     {
-        if (records[index].current.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+        if (records[index].Current.Type == MATERIAL_PARAM_TEXTURE_NAME)
             ++m_TexCount;
     }
     if (m_TexCount != 0)
@@ -1323,18 +1323,18 @@ Genresult CMaterial::InitializeOwnedSchema()
         {
             for (unsigned long index = 0; index < m_TexCount; ++index)
             {
-                m_TexBlocks[index].name = nullptr;
-                m_TexBlocks[index].textureID = -1;
-                m_TexBlocks[index].handle = 0;
-                m_TexBlocks[index].flags = 4;
-                m_TexBlocks[index].addressU = 0;
-                m_TexBlocks[index].addressV = 0;
-                m_TexBlocks[index].skipResolve = 0;
+                m_TexBlocks[index].Name = nullptr;
+                m_TexBlocks[index].TextureID = -1;
+                m_TexBlocks[index].Handle = 0;
+                m_TexBlocks[index].Flags = 4;
+                m_TexBlocks[index].AddressU = 0;
+                m_TexBlocks[index].AddressV = 0;
+                m_TexBlocks[index].SkipResolve = 0;
             }
         }
     }
     for (unsigned long index = 0; index < count; ++index)
-        StoreParameterValue(index, &records[index], &records[index].current);
+        StoreParameterValue(index, &records[index], &records[index].Current);
     return GR_OK;
 }
 
@@ -1433,32 +1433,32 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         ShadingPropertyRecord& record = records[index];
-        if ((record.flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
+        if ((record.Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         ShadingPropertyValue value = {};
-        value.m_Type = record.current.m_Type;
+        value.Type = record.Current.Type;
         Genresult result = GR_OK;
-        switch (value.m_Type)
+        switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-            result = ReadSinglePassWord(fileSystem, record.name, &value.m_Payload0);
+            result = ReadSinglePassWord(fileSystem, record.Name, &value.Payload0);
             break;
         case MATERIAL_PARAM_FLOAT:
-            result = ReadSinglePassWord(fileSystem, record.name, &value.m_Payload0, true);
+            result = ReadSinglePassWord(fileSystem, record.Name, &value.Payload0, true);
             break;
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            result = ReadSinglePassVector(fileSystem, record.name, value.m_Type == MATERIAL_PARAM_VECTOR3 ? 3 : 4,
-                                          &value.m_Payload0, nullptr);
+            result = ReadSinglePassVector(fileSystem, record.Name, value.Type == MATERIAL_PARAM_VECTOR3 ? 3 : 4,
+                                          &value.Payload0, nullptr);
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
             char* rawString;
-            result = ReadSinglePassString(fileSystem, record.name, 0, &rawString);
+            result = ReadSinglePassString(fileSystem, record.Name, 0, &rawString);
             if (result >= 0)
             {
-                value.Assign(value.m_Type, rawString);
+                value.Assign(value.Type, rawString);
                 delete[] rawString;
             }
             // Retail's failed read does not transfer RawString into Value.
@@ -1468,17 +1468,17 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             unsigned long packed;
-            result = ReadSinglePassWord(fileSystem, record.name, &packed);
+            result = ReadSinglePassWord(fileSystem, record.Name, &packed);
             if (result < 0)
                 break;
 
-            if (value.m_Type == MATERIAL_PARAM_WRAP_MODE)
-                value.m_Payload0 = (packed >> 4) & 0xF;
+            if (value.Type == MATERIAL_PARAM_WRAP_MODE)
+                value.Payload0 = (packed >> 4) & 0xF;
             else
             {
-                const bool v = (record.flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
-                                (record.flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
-                value.m_Payload0 = (packed >> (v ? 2 : 0)) & 3;
+                const bool v = (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
+                                (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
+                value.Payload0 = (packed >> (v ? 2 : 0)) & 3;
             }
             break;
         }
@@ -1508,9 +1508,9 @@ namespace
     {
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
-        desc.m_Implementation = "UTF";
-        desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-        desc.m_Creation = CREATE_ALWAYS;
+        desc.Implementation = "UTF";
+        desc.Access = GENERIC_READ | GENERIC_WRITE;
+        desc.Creation = CREATE_ALWAYS;
         const int handle = fileSystem->OpenByDesc(&desc);
         if (handle == -1)
             return (Genresult)0x80004005;
@@ -1534,10 +1534,10 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         ShadingPropertyRecord& record = records[index];
-        if ((record.flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
+        if ((record.Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         ShadingPropertyValue value = {};
-        value.m_Type = record.current.m_Type;
+        value.Type = record.Current.Type;
         const unsigned long* target = (const unsigned long*)(GetParameterAddress(index));
         if (target == nullptr)
         {
@@ -1545,41 +1545,41 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
             result = GR_GENERIC;
             continue;
         }
-        switch (value.m_Type)
+        switch (value.Type)
         {
         case MATERIAL_PARAM_VECTOR4:
-            value.m_Payload3 = target[3];
+            value.Payload3 = target[3];
             [[fallthrough]];
         case MATERIAL_PARAM_VECTOR3:
-            value.m_Payload2 = target[2];
-            value.m_Payload1 = target[1];
+            value.Payload2 = target[2];
+            value.Payload1 = target[1];
             [[fallthrough]];
         default:
-            value.m_Payload0 = target[0];
+            value.Payload0 = target[0];
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         case MATERIAL_PARAM_COMPONENT:
-            value.Assign(value.m_Type, (const void*)(target[0]));
+            value.Assign(value.Type, (const void*)(target[0]));
             break;
         }
         Genresult writeResult = GR_OK;
-        switch (value.m_Type)
+        switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_FLOAT:
-            writeResult = WriteMaterialPropertyBytes(files, record.name, &value.m_Payload0, 4);
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Payload0, 4);
             break;
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            writeResult = WriteMaterialPropertyBytes(files, record.name, &value.m_Payload0,
-                                                     value.m_Type == MATERIAL_PARAM_VECTOR3 ? 12 : 16);
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Payload0,
+                                                     value.Type == MATERIAL_PARAM_VECTOR3 ? 12 : 16);
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
-            const char* text = (const char*)(value.m_Payload0);
-            writeResult = WriteMaterialPropertyBytes(files, record.name, text,
+            const char* text = (const char*)(value.Payload0);
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, text,
                 (unsigned long)(std::strlen(text) + 1));
             break;
         }
@@ -1587,19 +1587,19 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             unsigned long packed = 0;
-            ReadSinglePassWord(files, record.name, &packed); // Read failure is ignored.
-            if (value.m_Type == MATERIAL_PARAM_WRAP_MODE)
-                packed = (packed & ~0xF0UL) | ((value.m_Payload0 << 4) & 0xF0UL);
+            ReadSinglePassWord(files, record.Name, &packed); // Read failure is ignored.
+            if (value.Type == MATERIAL_PARAM_WRAP_MODE)
+                packed = (packed & ~0xF0UL) | ((value.Payload0 << 4) & 0xF0UL);
             else
             {
-                const bool v = (record.flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
-                                (record.flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
+                const bool v = (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
+                                (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
                 if (!v)
-                    packed = (packed & ~3UL) | (value.m_Payload0 & 3UL);
+                    packed = (packed & ~3UL) | (value.Payload0 & 3UL);
                 // Retail quirk (06eb196c): U also writes the V bits.
-                packed = (packed & ~0xCUL) | ((value.m_Payload0 << 2) & 0xCUL);
+                packed = (packed & ~0xCUL) | ((value.Payload0 << 2) & 0xCUL);
             }
-            writeResult = WriteMaterialPropertyBytes(files, record.name, &packed, 4);
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, &packed, 4);
             break;
         }
         default:
@@ -1621,8 +1621,8 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*
     if (queryResult >= 0)
     {
         NameKey query;
-        query.name = m_InstanceName;
-        query.crc = DACOM_CRC::GetCRC32(m_InstanceName);
+        query.Name = m_InstanceName;
+        query.CRC = DACOM_CRC::GetCRC32(m_InstanceName);
         if (m_MatAnim != nullptr)
         {
             m_MatAnim->Release();
@@ -1655,10 +1655,10 @@ Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*Context*/, void
     m_DetailSecondStageVerified = firstVerified && secondVerified;
     if (!firstVerified || !secondVerified || !m_DetailMultiPassEnabled)
     {
-        if (m_TexBlocks[1].textureID != -1)
+        if (m_TexBlocks[1].TextureID != -1)
         {
-            m_TexLib->DecRefByID(m_TexBlocks[1].textureID);
-            m_TexBlocks[1].textureID = -1;
+            m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
+            m_TexBlocks[1].TextureID = -1;
         }
         m_DetailSecondStageVerified = false;
         m_DetailMultiPassEnabled = false;
@@ -1685,10 +1685,10 @@ Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*Context*/, vo
     m_DetailSecondStageVerified = firstVerified && secondVerified;
     if (!firstVerified || !secondVerified || !m_DetailMultiPassEnabled)
     {
-        if (m_TexBlocks[1].textureID != -1)
+        if (m_TexBlocks[1].TextureID != -1)
         {
-            m_TexLib->DecRefByID(m_TexBlocks[1].textureID);
-            m_TexBlocks[1].textureID = -1;
+            m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
+            m_TexBlocks[1].TextureID = -1;
         }
         m_DetailSecondStageVerified = false;
         m_DetailMultiPassEnabled = false;
@@ -1724,10 +1724,10 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*Context*/, void
         m_DetailSecondStageVerified = firstVerified;
         if (!firstVerified || !m_DetailMultiPassEnabled)
         {
-            if (m_TexBlocks[1].textureID != -1)
+            if (m_TexBlocks[1].TextureID != -1)
             {
-                m_TexLib->DecRefByID(m_TexBlocks[1].textureID);
-                m_TexBlocks[1].textureID = -1;
+                m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
+                m_TexBlocks[1].TextureID = -1;
             }
             m_DetailPassCount = 1;
             m_DetailSecondStageVerified = false;
@@ -1757,10 +1757,10 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /
     if (!m_SecondaryTextureVerified || !m_SecondaryTextureEnabled)
     {
         TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.textureID != -1)
+        if (secondary.TextureID != -1)
         {
-            m_TexLib->DecRefByID(secondary.textureID);
-            secondary.textureID = -1;
+            m_TexLib->DecRefByID(secondary.TextureID);
+            secondary.TextureID = -1;
         }
         // Retail rebinds before clearing both readiness flags.
         Bind(nullptr);
@@ -1782,10 +1782,10 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*Context*/, void* /*Extr
     if (result < 0 || !m_SecondaryTextureEnabled)
     {
         TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.textureID != -1)
+        if (secondary.TextureID != -1)
         {
-            m_TexLib->DecRefByID(secondary.textureID);
-            secondary.textureID = -1;
+            m_TexLib->DecRefByID(secondary.TextureID);
+            secondary.TextureID = -1;
         }
         if (m_SecondaryTextureEnabled)
         {
@@ -1809,10 +1809,10 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*E
     if (!m_DetailSecondStageVerified || !m_DetailMultiPassEnabled)
     {
         TexBlock& detail = m_TexBlocks[1];
-        if (detail.textureID != -1)
+        if (detail.TextureID != -1)
         {
-            m_TexLib->DecRefByID(detail.textureID);
-            detail.textureID = -1;
+            m_TexLib->DecRefByID(detail.TextureID);
+            detail.TextureID = -1;
         }
         Bind(nullptr);
         m_DetailSecondStageVerified = false;
@@ -1860,10 +1860,10 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock& entry = m_TexBlocks[index];
-        if (entry.textureID == -1)
-            entry.handle = 0;
-        else if (entry.skipResolve == 0)
-            m_TexLib->GetFrame(entry.textureID, -1, &entry.handle);
+        if (entry.TextureID == -1)
+            entry.Handle = 0;
+        else if (entry.SkipResolve == 0)
+            m_TexLib->GetFrame(entry.TextureID, -1, &entry.Handle);
     }
     // +0xC from the record base is record 1.Value, not Active.
     m_AtmosphereReady = GetMaterialGlobalRecordValue(1) >= 1 ? 1 : 0;
@@ -1876,14 +1876,14 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock* entry = &m_TexBlocks[index];
-        if (entry->textureID == -1)
+        if (entry->TextureID == -1)
         {
-            entry->handle = 0;
+            entry->Handle = 0;
             continue;
         }
-        if (entry->skipResolve != 0)
+        if (entry->SkipResolve != 0)
             continue;
-        m_TexLib->GetFrame(entry->textureID, -1, &entry->handle);
+        m_TexLib->GetFrame(entry->TextureID, -1, &entry->Handle);
     }
     return GR_OK;
 }
@@ -1936,15 +1936,15 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
     SetMaterialBlock(m_Pipeline, &m_DiffuseR);
     if (context != nullptr)
     {
-        const RpVertexSrcDesc* source = (context)->sourceVertices;
-        if (source != nullptr && source->diffuse.base != nullptr)
+        const RpVertexSrcDesc* source = (context)->SourceVertices;
+        if (source != nullptr && source->Diffuse.Base != nullptr)
             PipeSetRs(m_Pipeline, RS_COLOR_VERTEX, TRUE);
     }
     TexBlock* block = &m_TexBlocks[0];
-    PipeSetTexture(m_Pipeline, 0, block->handle);
-    PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->flags < 4 ? 0 : block->flags - 4);
-    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->addressU + 1);
-    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->addressV + 1);
+    PipeSetTexture(m_Pipeline, 0, block->Handle);
+    PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
+    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
+    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
     ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss0, true, 0);
     ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss1, true, 1);
     ApplyStateTable(m_Pipeline, g_NebulaRs, false, 0);
@@ -1958,10 +1958,10 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/
         return GR_OK;
     SetMaterialBlock(m_Pipeline, &m_DiffuseR);
     TexBlock* block = &m_TexBlocks[0];
-    PipeSetTexture(m_Pipeline, 0, block->handle);
-    PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->flags < 4 ? 0 : block->flags - 4);
-    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->addressU + 1);
-    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->addressV + 1);
+    PipeSetTexture(m_Pipeline, 0, block->Handle);
+    PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
+    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
+    PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
     ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss0, true, 0);
     ApplyStateTable(m_Pipeline, g_AtmosphereNebulaTss1, true, 1);
     ApplyStateTable(m_Pipeline, g_AtmosphereRs, false, 0);
@@ -1976,7 +1976,7 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed16ec, true, 0);
     unsigned long disabledStage = 1;
-    if (m_SecondaryTextureEnabled && m_TexBlocks[1].textureID != -1)
+    if (m_SecondaryTextureEnabled && m_TexBlocks[1].TextureID != -1)
     {
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
@@ -2004,8 +2004,8 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
     SetMaterialBlock(m_Pipeline, &m_DiffuseR);
     if (context != nullptr)
     {
-        const RpVertexSrcDesc* source = (context)->sourceVertices;
-        if (source != nullptr && source->diffuse.base != nullptr)
+        const RpVertexSrcDesc* source = (context)->SourceVertices;
+        if (source != nullptr && source->Diffuse.Base != nullptr)
             m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
     }
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -2057,8 +2057,8 @@ Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext* context)
     // LAB_06eb1a10: only the conditional COLORVERTEX reset.
     if (context != nullptr)
     {
-        const RpVertexSrcDesc* source = (context)->sourceVertices;
-        if (source != nullptr && source->diffuse.base != nullptr)
+        const RpVertexSrcDesc* source = (context)->SourceVertices;
+        if (source != nullptr && source->Diffuse.Base != nullptr)
             m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, FALSE);
     }
     return GR_OK;
@@ -2138,13 +2138,13 @@ namespace
     {
         // LAB_06ebe1ff: read original source normals, not the copied destination.
         uintptr_t destination = (uintptr_t)vertices + destPosSize;
-        if ((source->flags & RP_VERTEX_SRC_INDEXED) != 0)
+        if ((source->Flags & RP_VERTEX_SRC_INDEXED) != 0)
         {
-            const unsigned long* indices = source->normal.indexArray + start;
+            const unsigned long* indices = source->Normal.IndexArray + start;
             for (unsigned long index = 0; index < count; ++index)
             {
                 const float* normal = (const float*)(
-                    (uintptr_t)(source->normal.base) + indices[index] * source->normal.stride);
+                    (uintptr_t)(source->Normal.Base) + indices[index] * source->Normal.Stride);
                 float* out = (float*)destination;
                 out[0] = -normal[0];
                 out[1] = -normal[1];
@@ -2153,9 +2153,9 @@ namespace
             }
             return;
         }
-        const unsigned long sourceStride = FvfPositionSize(source->srcFvf) + FvfNormalSize(source->srcFvf) +
-                                           FvfColorSize(source->srcFvf) + FvfTexSize(source->srcFvf);
-        uintptr_t normalAddress = (uintptr_t)(source->normal.base) + sourceStride * start;
+        const unsigned long sourceStride = FvfPositionSize(source->SrcFvf) + FvfNormalSize(source->SrcFvf) +
+                                           FvfColorSize(source->SrcFvf) + FvfTexSize(source->SrcFvf);
+        uintptr_t normalAddress = (uintptr_t)(source->Normal.Base) + sourceStride * start;
         for (unsigned long index = 0; index < count; ++index)
         {
             const float* normal = (const float*)normalAddress;
@@ -2173,29 +2173,29 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {
     // LAB_06ebe0d2..06ebe38d: the caller has already tested first result and source presence.
-    const RpVertexSrcDesc* source = submitContext->sourceVertices;
+    const RpVertexSrcDesc* source = submitContext->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
-    const Genresult locked = manager->LockVertexMemory(source->srcFvf, count, &lock);
+    const Genresult locked = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    const unsigned long destPosSize = FvfPositionSize(lock.listing.fvf);
-    const unsigned long destStride = destPosSize + FvfNormalSize(lock.listing.fvf) +
-                                     FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
-    void* destination = (void*)((uintptr_t)(lock.vertices) - destStride * start);
-    manager->CopyVertexData(destination, lock.listing.fvf,
-                           submitContext->sourceVertices, start,
+    const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
+    const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
+                                     FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    void* destination = (void*)((uintptr_t)(lock.Vertices) - destStride * start);
+    manager->CopyVertexData(destination, lock.Listing.Fvf,
+                           submitContext->SourceVertices, start,
                            count);
-    if ((source->srcFvf & D3DFVF_NORMAL) != 0)
-        NegateTwoPassNormals(source, start, count, lock.vertices, destStride, destPosSize);
+    if ((source->SrcFvf & D3DFVF_NORMAL) != 0)
+        NegateTwoPassNormals(source, start, count, lock.Vertices, destStride, destPosSize);
     manager->UnlockVertexMemory(&lock);
     int savedCull;
     m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
     // g_CullFlip is DAT_06ed4848 {0,1,3,2}.
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, g_CullFlip[savedCull]);
-    const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.listing.vertexBuffer,
-        lock.listing.baseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->indices) + ibStart * 2),
+    const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
+        lock.Listing.BaseVertex, count,
+        (unsigned short*)((uintptr_t)(submitContext->Indices) + ibStart * 2),
         indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, savedCull);
     return result;
@@ -2218,36 +2218,36 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
 {
     // LAB_06eb5655..593a (BtDetailMapTwo), and the same code in g_EcEtTwo 06eb8d90 and
     // g_NebulaTwo 06ebc970: no alpha-state scope surrounds this second pass.
-    const RpVertexSrcDesc* source = submitContext->sourceVertices;
+    const RpVertexSrcDesc* source = submitContext->SourceVertices;
     VertexMemoryLock lock;
     const Genresult locked = m_VBMgr->LockVertexMemory(
-        source->srcFvf, count, &lock);
+        source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    source = submitContext->sourceVertices;
-    const bool hasNormals = (source->srcFvf & D3DFVF_NORMAL) != 0;
-    const unsigned long destPosSize = FvfPositionSize(lock.listing.fvf);
-    const unsigned long destStride = destPosSize + FvfNormalSize(lock.listing.fvf) +
-                                     FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
-    void* destination = (void*)((uintptr_t)(lock.vertices) -
+    source = submitContext->SourceVertices;
+    const bool hasNormals = (source->SrcFvf & D3DFVF_NORMAL) != 0;
+    const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
+    const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
+                                     FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    void* destination = (void*)((uintptr_t)(lock.Vertices) -
                                                 destStride * start);
     m_VBMgr->CopyVertexData(
-        destination, lock.listing.fvf,
-        submitContext->sourceVertices, start,
+        destination, lock.Listing.Fvf,
+        submitContext->SourceVertices, start,
         count);
     if (hasNormals)
     {
         // Retail re-reads the descriptor after CopyVertexData.
-        source = submitContext->sourceVertices;
-        NegateTwoPassNormals(source, start, count, lock.vertices, destStride, destPosSize);
+        source = submitContext->SourceVertices;
+        NegateTwoPassNormals(source, start, count, lock.Vertices, destStride, destPosSize);
     }
     m_VBMgr->UnlockVertexMemory(&lock);
     int savedCull;
     m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, cullFlip[savedCull]);
-    const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.listing.vertexBuffer,
-        lock.listing.baseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->indices) +
+    const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
+        lock.Listing.BaseVertex, count,
+        (unsigned short*)((uintptr_t)(submitContext->Indices) +
                                            ibStart * 2), indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, savedCull);
     return result;
@@ -2260,22 +2260,22 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     if (m_AtmosphereReady == 0)
         return GR_OK;
     MaterialSubmitContext* submitContext = context;
-    const RpVertexSrcDesc* source = submitContext->sourceVertices;
+    const RpVertexSrcDesc* source = submitContext->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
-    const Genresult locked = manager->LockVertexMemory(source->srcFvf, count, &lock);
+    const Genresult locked = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    const unsigned long destStride = FvfTexSize(lock.listing.fvf) + FvfColorSize(lock.listing.fvf) +
-                                     FvfNormalSize(lock.listing.fvf) + FvfPositionSize(lock.listing.fvf);
-    void* destination = (void*)((uintptr_t)(lock.vertices) -
+    const unsigned long destStride = FvfTexSize(lock.Listing.Fvf) + FvfColorSize(lock.Listing.Fvf) +
+                                     FvfNormalSize(lock.Listing.Fvf) + FvfPositionSize(lock.Listing.Fvf);
+    void* destination = (void*)((uintptr_t)(lock.Vertices) -
                                                  destStride * start);
-    manager->CopyVertexData(destination, lock.listing.fvf,
-                           submitContext->sourceVertices, start,
+    manager->CopyVertexData(destination, lock.Listing.Fvf,
+                           submitContext->SourceVertices, start,
                            count);
-    const unsigned long texOffset = FvfColorSize(lock.listing.fvf) + FvfNormalSize(lock.listing.fvf) +
-                                    FvfPositionSize(lock.listing.fvf);
-    uintptr_t destUV = (uintptr_t)(lock.vertices) + texOffset;
+    const unsigned long texOffset = FvfColorSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
+                                    FvfPositionSize(lock.Listing.Fvf);
+    uintptr_t destUV = (uintptr_t)(lock.Vertices) + texOffset;
 
     Transform scaleTransform;
     std::memset(&scaleTransform, 0, sizeof(scaleTransform));
@@ -2283,8 +2283,8 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     scaleTransform.rotation.e[1][1] = m_Scale;
     scaleTransform.rotation.e[2][2] = m_Scale;
     Transform temporary;
-    const Transform& world = *submitContext->world;
-    const Transform& view = *submitContext->view;
+    const Transform& world = *submitContext->World;
+    const Transform& view = *submitContext->View;
     if (g_MathEngine == nullptr)
         g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
     g_MathEngine->MulTransform(temporary, world, scaleTransform);
@@ -2304,9 +2304,9 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
 
     Vector center = {};
     float radius = 1.0f;
-    if (submitContext->materialContext != nullptr)
-        (static_cast<IEngine*>(submitContext->materialContext))->GetInstanceExtent(
-            submitContext->inst, 0, &radius, &center);
+    if (submitContext->MaterialContext != nullptr)
+        (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
+            submitContext->Inst, 0, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
     if (g_MathEngine == nullptr)
         g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
@@ -2346,10 +2346,10 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         fade *= factorCubed;
         fade += fade;
     }
-    uintptr_t normalAddress = (uintptr_t)(source->normal.base) + start * 12UL;
-    uintptr_t uvCursor = (uintptr_t)(source->tex[0].base) + start * 8UL;
+    uintptr_t normalAddress = (uintptr_t)(source->Normal.Base) + start * 12UL;
+    uintptr_t uvCursor = (uintptr_t)(source->Tex[0].Base) + start * 8UL;
     const uintptr_t uvEnd = uvCursor + count * 8UL;
-    if ((source->flags & RP_VERTEX_SRC_INDEXED) == 0)
+    if ((source->Flags & RP_VERTEX_SRC_INDEXED) == 0)
     {
         while (uvCursor != uvEnd)
         {
@@ -2378,8 +2378,8 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     int savedZWrite;
     m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-    m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.listing.vertexBuffer, lock.listing.baseVertex, count,
-        (unsigned short*)((uintptr_t)(submitContext->indices) + ibStart * 2),
+    m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex, count,
+        (unsigned short*)((uintptr_t)(submitContext->Indices) + ibStart * 2),
         indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
@@ -2394,11 +2394,11 @@ Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext* context,
                                          unsigned long indexSpan)
 {
     // FUN_06eb59a0: only the listing pointer is optional.
-    if (context->vbListing == nullptr)
+    if (context->VertexListing == nullptr)
         return -1;
-    return m_Pipeline->DrawIndexedPrimitiveVB(primType, context->vbListing->vertexBuffer,
-        context->vbListing->baseVertex + start, count,
-        (unsigned short*)((uintptr_t)(context->indices) + ibStart * 2),
+    return m_Pipeline->DrawIndexedPrimitiveVB(primType, context->VertexListing->VertexBuffer,
+        context->VertexListing->BaseVertex + start, count,
+        (unsigned short*)((uintptr_t)(context->Indices) + ibStart * 2),
         indexSpan, 0);
 }
 
@@ -2408,22 +2408,22 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
                                          unsigned long indexSpan)
 {
     // FUN_06eb59f0: all dependencies are mandatory; only lock failure exits early.
-    const RpVertexSrcDesc* source = context->sourceVertices;
+    const RpVertexSrcDesc* source = context->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
-    const Genresult result = manager->LockVertexMemory(source->srcFvf, count, &lock);
+    const Genresult result = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (result < 0)
         return result;
-    const unsigned long stride = FvfPositionSize(lock.listing.fvf) + FvfNormalSize(lock.listing.fvf) +
-                                 FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
-    void* destination = (void*)((uintptr_t)(lock.vertices) -
+    const unsigned long stride = FvfPositionSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
+                                 FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    void* destination = (void*)((uintptr_t)(lock.Vertices) -
                                                stride * start);
-    manager->CopyVertexData(destination, lock.listing.fvf,
-                           context->sourceVertices, start,
+    manager->CopyVertexData(destination, lock.Listing.Fvf,
+                           context->SourceVertices, start,
                            count);
     manager->UnlockVertexMemory(&lock);
-    return m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.listing.vertexBuffer, lock.listing.baseVertex, count,
-        (unsigned short*)((uintptr_t)(context->indices) + ibStart * 2),
+    return m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex, count,
+        (unsigned short*)((uintptr_t)(context->Indices) + ibStart * 2),
         indexSpan, 0);
 }
 
@@ -2437,12 +2437,12 @@ Genresult CMaterial::SubmitKernel(MaterialSubmitContext* context, unsigned long 
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
         result = m_RPDraw->DrawIndexedPrimitive(primType, start, count,
-            submitContext->ibScratch->bias + ibStart, indexSpan);
+            submitContext->IndexScratch->Bias + ibStart, indexSpan);
         if (result >= 0)
             return result;
     }
     result = SubmitIndexedListing(submitContext, primType, start, count, ibStart, indexSpan);
-    if (result < 0 && submitContext->sourceVertices != nullptr && count > 0 && indexSpan > 0)
+    if (result < 0 && submitContext->SourceVertices != nullptr && count > 0 && indexSpan > 0)
         result = SubmitCopiedVertices(submitContext, primType, start, count, ibStart, indexSpan);
     return result;
 }
@@ -2635,7 +2635,7 @@ Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* conte
     // LAB_06eb55b0: a successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
-    if (result < 0 || submitContext->sourceVertices == nullptr)
+    if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_BtDetailTwoCullFlip);
 }
@@ -2647,7 +2647,7 @@ Genresult DACOM_API CEcEtTwoMaterial::Submit(MaterialSubmitContext* context, uns
     // 06eb8d90: a successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
-    if (result < 0 || submitContext->sourceVertices == nullptr)
+    if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_EcEtTwoCullFlip);
 }
@@ -2659,7 +2659,7 @@ Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, u
     // 06ebc970: a successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
-    if (result < 0 || submitContext->sourceVertices == nullptr)
+    if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_NebulaTwoCullFlip);
 }
@@ -2672,7 +2672,7 @@ Genresult DACOM_API CSinglePassTwoMaterial::Submit(MaterialSubmitContext* contex
     const Genresult result =
         CSinglePassMaterial::Submit(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
-    if (result < 0 || submitContext->sourceVertices == nullptr)
+    if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
     return SubmitSecondPass(submitContext, primType, start, count, ibStart, indexSpan);
 }
@@ -2822,40 +2822,40 @@ Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
 void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
 {
     // FUN_06eb1d40: capture the tag, then release before reading the live source payload.
-    const unsigned long type = source->m_Type;
-    SetType(type);
-    switch (type)
+    const unsigned long sourceType = source->Type;
+    SetType(sourceType);
+    switch (sourceType)
     {
     case MATERIAL_PARAM_VECTOR4:
-        m_Payload3 = source->m_Payload3;
+        Payload3 = source->Payload3;
         [[fallthrough]];
     case MATERIAL_PARAM_VECTOR3:
-        m_Payload2 = source->m_Payload2;
-        m_Payload1 = source->m_Payload1;
+        Payload2 = source->Payload2;
+        Payload1 = source->Payload1;
         [[fallthrough]];
     default:
-        m_Payload0 = source->m_Payload0;
+        Payload0 = source->Payload0;
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
     {
-        const char* text = (const char*)(source->m_Payload0);
-        if (m_Payload0 != 0)
-            HeapFree(GetProcessHeap(), 0, (void*)(m_Payload0));
-        m_Payload0 = 0;
+        const char* text = (const char*)(source->Payload0);
+        if (Payload0 != 0)
+            HeapFree(GetProcessHeap(), 0, (void*)(Payload0));
+        Payload0 = 0;
         if (text != nullptr)
         {
             char* copy = (char*)(HeapAlloc(GetProcessHeap(), 0, std::strlen(text) + 1));
-            m_Payload0 = (unsigned long)copy;
+            Payload0 = (unsigned long)copy;
             std::strcpy(copy, text);
         }
         break;
     }
     case MATERIAL_PARAM_COMPONENT:
     {
-        IDAComponent* component = reinterpret_cast<IDAComponent*>(source->m_Payload0);
-        IDAComponent* previous = reinterpret_cast<IDAComponent*>(m_Payload0);
-        m_Payload0 = (unsigned long)component;
+        IDAComponent* component = reinterpret_cast<IDAComponent*>(source->Payload0);
+        IDAComponent* previous = reinterpret_cast<IDAComponent*>(Payload0);
+        Payload0 = (unsigned long)component;
         if (component != nullptr)
             component->AddRef();
         if (previous != nullptr)
@@ -2875,13 +2875,13 @@ Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void*
         return GR_GENERIC;
 
     const ShadingPropertyRecord* source = static_cast<const ShadingPropertyRecord*>(base) + index;
-    destination->flags = source->flags;
-    destination->name = source->name;
-    destination->description = source->description;
-    destination->callback = source->callback;
-    destination->current.CopyFrom(&source->current);
-    destination->minimum.CopyFrom(&source->minimum);
-    destination->maximum.CopyFrom(&source->maximum);
+    destination->Flags = source->Flags;
+    destination->Name = source->Name;
+    destination->Description = source->Description;
+    destination->Callback = source->Callback;
+    destination->Current.CopyFrom(&source->Current);
+    destination->Minimum.CopyFrom(&source->Minimum);
+    destination->Maximum.CopyFrom(&source->Maximum);
     return GR_OK;
 }
 
@@ -2894,53 +2894,53 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* inOu
         return GR_GENERIC;
 
     ShadingPropertyRecord* entryRecord = static_cast<ShadingPropertyRecord*>(base) + index;
-    const unsigned long type = entryRecord->current.m_Type;
-    if (result->m_Type != type)
+    const unsigned long type = entryRecord->Current.Type;
+    if (result->Type != type)
         result->ReleaseOwnedPayload();
-    result->m_Type = type;
+    result->Type = type;
 
     void* target = GetParameterAddress(index);
     if (target == nullptr)
         return GR_GENERIC;
 
-    switch (result->m_Type)
+    switch (result->Type)
     {
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        result->m_Payload0 = *(unsigned long*)target;
+        result->Payload0 = *(unsigned long*)target;
         break;
     case MATERIAL_PARAM_VECTOR4:
-        result->m_Payload3 = ((unsigned long*)target)[3];
+        result->Payload3 = ((unsigned long*)target)[3];
         [[fallthrough]];
     case MATERIAL_PARAM_VECTOR3:
-        result->m_Payload2 = ((unsigned long*)target)[2];
-        result->m_Payload1 = ((unsigned long*)target)[1];
-        result->m_Payload0 = ((unsigned long*)target)[0];
+        result->Payload2 = ((unsigned long*)target)[2];
+        result->Payload1 = ((unsigned long*)target)[1];
+        result->Payload0 = ((unsigned long*)target)[0];
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
     {
         const char* source = *(const char* const*)target;
-        if (result->m_Payload0 != 0)
-            HeapFree(GetProcessHeap(), 0, (void*)(result->m_Payload0));
-        result->m_Payload0 = 0;
+        if (result->Payload0 != 0)
+            HeapFree(GetProcessHeap(), 0, (void*)(result->Payload0));
+        result->Payload0 = 0;
         if (source == nullptr)
             break;
 
         const size_t size = std::strlen(source) + 1;
         char* copy = (char*)(HeapAlloc(GetProcessHeap(), 0, size));
-        result->m_Payload0 = (unsigned long)copy;
+        result->Payload0 = (unsigned long)copy;
         std::strcpy(copy, source);
         break;
     }
     case MATERIAL_PARAM_COMPONENT:
     {
         IDAComponent* component = *static_cast<IDAComponent**>(target);
-        IDAComponent* previous = reinterpret_cast<IDAComponent*>(result->m_Payload0);
-        result->m_Payload0 = (unsigned long)component;
+        IDAComponent* previous = reinterpret_cast<IDAComponent*>(result->Payload0);
+        result->Payload0 = (unsigned long)component;
         if (component != nullptr)
             component->AddRef();
         if (previous != nullptr)
@@ -2949,7 +2949,7 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* inOu
     }
     default:
         // Retail copies the first dword for unknown types too.
-        result->m_Payload0 = *(unsigned long*)target;
+        result->Payload0 = *(unsigned long*)target;
         break;
     }
     return GR_OK;
@@ -3014,39 +3014,39 @@ Genresult __thiscall CMaterial::Setup()
     {
         TexBlock* block = &m_TexBlocks[index];
         ITextureLibrary2* library = m_TexLib;
-        const int previousID = block->textureID;
-        block->handle = 0;
-        block->textureID = -1;
-        block->skipResolve = 1;
+        const int previousID = block->TextureID;
+        block->Handle = 0;
+        block->TextureID = -1;
+        block->SkipResolve = 1;
         bool suppressNotice = true;
-        if (block->name != nullptr)
+        if (block->Name != nullptr)
         {
             NameKey query;
-            query.name = block->name;
-            query.crc = DACOM_CRC::GetCRC32(block->name);
+            query.Name = block->Name;
+            query.CRC = DACOM_CRC::GetCRC32(block->Name);
             if (library->FindTextureByCRC(&query, &record) >= 0)
             {
                 int frameCount;
                 library->GetFrameCount(record, &frameCount);
-                block->skipResolve = frameCount == 1 ? 1 : 0;
-                if (library->CreatePlaybackGroup(record, &block->textureID) >= 0 &&
-                    block->skipResolve != 0)
+                block->SkipResolve = frameCount == 1 ? 1 : 0;
+                if (library->CreatePlaybackGroup(record, &block->TextureID) >= 0 &&
+                    block->SkipResolve != 0)
                 {
-                    library->GetFrame(block->textureID, 0, &block->handle);
+                    library->GetFrame(block->TextureID, 0, &block->Handle);
                 }
                 library->ReleaseTextureRecord(record);
             }
             else
             {
                 // Retail compares exactly seven bytes, including the terminating NUL.
-                suppressNotice = std::strncmp(block->name, "(None)", 7) == 0;
+                suppressNotice = std::strncmp(block->Name, "(None)", 7) == 0;
             }
         }
         if (previousID != -1)
             library->DecRefByID(previousID);
         if (!suppressNotice)
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:texture verify failed: %s: %s",
-                  __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].name);
+                  __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
     }
     // Only an ordered Opacity < 1 blends; NaN does not.
     m_Alphablend = m_Opacity < 1.0f ? 1 : 0;
@@ -3054,7 +3054,7 @@ Genresult __thiscall CMaterial::Setup()
     if (m_Alphablend != 0)
         return GR_OK;
     int formatIndex = 0; // FUN_06ed0b60(0), fixed DAT_06ed51d8 first entry.
-    const unsigned long handle = m_TexBlocks[0].handle;
+    const unsigned long handle = m_TexBlocks[0].Handle;
     if (handle == 0)
         return GR_OK;
     if (m_Pipeline->GetTextureFormat((void*)handle, &formatIndex) < 0)
@@ -3089,21 +3089,21 @@ bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* e
     // Require matching value types before checking the declared range.
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    if (typed->m_Type != record->current.m_Type)
+    if (typed->Type != record->Current.Type)
         return false;
 
-    if (typed->m_Type == MATERIAL_PARAM_FLOAT)
+    if (typed->Type == MATERIAL_PARAM_FLOAT)
     {
-        return IsShadingPropertyValueWithinRange(typed->m_Payload0, record->minimum.m_Payload0,
-                                                 record->maximum.m_Payload0);
+        return IsShadingPropertyValueWithinRange(typed->Payload0, record->Minimum.Payload0,
+                                                 record->Maximum.Payload0);
     }
-    if (typed->m_Type != MATERIAL_PARAM_VECTOR3 && typed->m_Type != MATERIAL_PARAM_VECTOR4)
+    if (typed->Type != MATERIAL_PARAM_VECTOR3 && typed->Type != MATERIAL_PARAM_VECTOR4)
         return true;
 
-    const unsigned long componentCount = typed->m_Type == MATERIAL_PARAM_VECTOR3 ? 3UL : 4UL;
-    const unsigned long* valuePayload = &typed->m_Payload0;
-    const unsigned long* minimumPayload = &record->minimum.m_Payload0;
-    const unsigned long* maximumPayload = &record->maximum.m_Payload0;
+    const unsigned long componentCount = typed->Type == MATERIAL_PARAM_VECTOR3 ? 3UL : 4UL;
+    const unsigned long* valuePayload = &typed->Payload0;
+    const unsigned long* minimumPayload = &record->Minimum.Payload0;
+    const unsigned long* maximumPayload = &record->Maximum.Payload0;
     for (unsigned long componentIndex = 0; componentIndex < componentCount; ++componentIndex)
     {
         if (!IsShadingPropertyValueWithinRange(valuePayload[componentIndex],
@@ -3125,21 +3125,21 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
     if (target != nullptr)
     {
         unsigned long* words = (unsigned long*)target;
-        switch (typed->m_Type)
+        switch (typed->Type)
         {
         case MATERIAL_PARAM_VECTOR4:
-            words[3] = typed->m_Payload3;
+            words[3] = typed->Payload3;
             [[fallthrough]];
         case MATERIAL_PARAM_VECTOR3:
-            words[2] = typed->m_Payload2;
-            words[1] = typed->m_Payload1;
+            words[2] = typed->Payload2;
+            words[1] = typed->Payload1;
             [[fallthrough]];
         case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            words[0] = typed->m_Payload0;
+            words[0] = typed->Payload0;
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
@@ -3147,7 +3147,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
             char** textTarget = (char**)target;
             delete[] *textTarget;
             *textTarget = nullptr;
-            const char* source = (const char*)(typed->m_Payload0);
+            const char* source = (const char*)(typed->Payload0);
             if (source == nullptr)
                 break;
 
@@ -3155,14 +3155,14 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
             char* copy = new char[size];
             *textTarget = copy;
             // Retail re-reads the source after storing the allocation.
-            std::strcpy(copy, (const char*)(typed->m_Payload0));
+            std::strcpy(copy, (const char*)(typed->Payload0));
             break;
         }
         case MATERIAL_PARAM_COMPONENT:
         {
             IDAComponent** componentTarget = static_cast<IDAComponent**>(target);
             IDAComponent* previous = *componentTarget;
-            IDAComponent* component = reinterpret_cast<IDAComponent*>(typed->m_Payload0);
+            IDAComponent* component = reinterpret_cast<IDAComponent*>(typed->Payload0);
             *componentTarget = component;
             if (component != nullptr)
                 component->AddRef();
@@ -3174,7 +3174,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
             break;
         }
     }
-    if (std::strcmp(record->name, "Dc") == 0)
+    if (std::strcmp(record->Name, "Dc") == 0)
     {
         // Copied as stored: the colour may come straight from a material file.
         BitCopy(m_Ambient[0], m_DiffuseR);
@@ -3182,7 +3182,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
         BitCopy(m_Ambient[2], m_DiffuseB);
         BitCopy(m_Ambient[3], m_Opacity);
     }
-    else if (std::strcmp(record->name, "Oc") == 0)
+    else if (std::strcmp(record->Name, "Oc") == 0)
         ApplyOcFlag();
     return GR_OK;
 }
@@ -3328,10 +3328,10 @@ void* __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
     // LAB_06ebc5a0: actual texture block, not fields of the material itself.
     switch (index)
     {
-    case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].name;
-    case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].flags;
-    case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].addressU;
-    case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].addressV;
+    case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].Name;
+    case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
+    case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
+    case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
     default: return nullptr;
     }
 }
@@ -3341,10 +3341,10 @@ void* __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
     // LAB_06ebc5a0: actual texture block, not fields of the material itself.
     switch (index)
     {
-    case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].name;
-    case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].flags;
-    case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].addressU;
-    case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].addressV;
+    case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].Name;
+    case NEBULA_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
+    case NEBULA_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
+    case NEBULA_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
     default: return nullptr;
     }
 }
@@ -3358,13 +3358,13 @@ void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
     case ATMOSPHERE_DIFFUSE:
         return &m_DiffuseR;
     case ATMOSPHERE_FADE_TEXTURE_NAME:
-        return &m_TexBlocks[0].name;
+        return &m_TexBlocks[0].Name;
     case ATMOSPHERE_FADE_TEXTURE_WRAP:
-        return &m_TexBlocks[0].flags;
+        return &m_TexBlocks[0].Flags;
     case ATMOSPHERE_FADE_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[0].addressU;
+        return &m_TexBlocks[0].AddressU;
     case ATMOSPHERE_FADE_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[0].addressV;
+        return &m_TexBlocks[0].AddressV;
     case ATMOSPHERE_FADE_OFF:
         return &m_FadeOff;
     case ATMOSPHERE_ALPHA:
@@ -3385,13 +3385,13 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     case EC_ET_EMISSIVE:
         return m_Emissive;
     case EC_ET_EMISSIVE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].name);
+        return (char**)(&m_TexBlocks[0].Name);
     case EC_ET_EMISSIVE_TEXTURE_WRAP:
-        return &m_TexBlocks[0].flags;
+        return &m_TexBlocks[0].Flags;
     case EC_ET_EMISSIVE_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[0].addressU;
+        return &m_TexBlocks[0].AddressU;
     case EC_ET_EMISSIVE_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[0].addressV;
+        return &m_TexBlocks[0].AddressV;
     default:
         return nullptr;
     }
@@ -3405,21 +3405,21 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     case DC_DT_ET_DIFFUSE:
         return &m_DiffuseR;
     case DC_DT_ET_DIFFUSE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].name);
+        return (char**)(&m_TexBlocks[0].Name);
     case DC_DT_ET_DIFFUSE_TEXTURE_WRAP:
-        return &m_TexBlocks[0].flags;
+        return &m_TexBlocks[0].Flags;
     case DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[0].addressU;
+        return &m_TexBlocks[0].AddressU;
     case DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[0].addressV;
+        return &m_TexBlocks[0].AddressV;
     case DC_DT_ET_EMISSIVE_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[1].name);
+        return (char**)(&m_TexBlocks[1].Name);
     case DC_DT_ET_EMISSIVE_TEXTURE_WRAP:
-        return &m_TexBlocks[1].flags;
+        return &m_TexBlocks[1].Flags;
     case DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[1].addressU;
+        return &m_TexBlocks[1].AddressU;
     case DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[1].addressV;
+        return &m_TexBlocks[1].AddressV;
     default:
         return nullptr;
     }
@@ -3435,14 +3435,14 @@ void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
     case BT_DETAIL_SPECULAR: return m_Specular;
     case BT_DETAIL_SPECULAR_POWER: return &m_SpecularPower;
     case BT_DETAIL_OPACITY: return &m_Opacity;
-    case BT_DETAIL_TEXTURE_NAME: return &m_TexBlocks[0].name;
-    case BT_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[0].flags;
-    case BT_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].addressU;
-    case BT_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].addressV;
-    case BT_DETAIL_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].name;
-    case BT_DETAIL_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].flags;
-    case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].addressU;
-    case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].addressV;
+    case BT_DETAIL_TEXTURE_NAME: return &m_TexBlocks[0].Name;
+    case BT_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
+    case BT_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
+    case BT_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
+    case BT_DETAIL_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].Name;
+    case BT_DETAIL_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].Flags;
+    case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
+    case BT_DETAIL_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
     default: return nullptr;
     }
 }
@@ -3454,16 +3454,16 @@ void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long inde
     {
     case DETAIL_MAP_AMBIENT: return m_Ambient;
     case DETAIL_MAP_DIFFUSE: return &m_DiffuseR;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].name;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].flags;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].addressU;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].addressV;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].Name;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
     case DETAIL_MAP_FLIP_U: return &m_DetailFlipU;
     case DETAIL_MAP_FLIP_V: return &m_DetailFlipV;
-    case DETAIL_MAP_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].name;
-    case DETAIL_MAP_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].flags;
-    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].addressU;
-    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].addressV;
+    case DETAIL_MAP_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].Name;
+    case DETAIL_MAP_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].Flags;
+    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
+    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
     case DETAIL_MAP_TILE_RATE: return &m_DetailTileRate0;
     default: return nullptr;
     }
@@ -3476,16 +3476,16 @@ void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
     {
     case DETAIL_MAP_AMBIENT: return m_Ambient;
     case DETAIL_MAP_DIFFUSE: return &m_DiffuseR;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].name;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].flags;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].addressU;
-    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].addressV;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].Name;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
+    case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V: return &m_TexBlocks[0].AddressV;
     case DETAIL_MAP_FLIP_U: return &m_DetailFlipU;
     case DETAIL_MAP_FLIP_V: return &m_DetailFlipV;
-    case DETAIL_MAP_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].name;
-    case DETAIL_MAP_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].flags;
-    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].addressU;
-    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].addressV;
+    case DETAIL_MAP_DETAIL_TEXTURE_NAME: return &m_TexBlocks[1].Name;
+    case DETAIL_MAP_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[1].Flags;
+    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[1].AddressU;
+    case DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V: return &m_TexBlocks[1].AddressV;
     case DETAIL_MAP_TILE_RATE: return &m_DetailTileRate0;
     default: return nullptr;
     }
@@ -3501,35 +3501,35 @@ void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
     case TWO_DETAIL_MAP_DIFFUSE:
         return &m_DiffuseR;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_NAME:
-        return &m_TexBlocks[0].name;
+        return &m_TexBlocks[0].Name;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_WRAP:
-        return &m_TexBlocks[0].flags;
+        return &m_TexBlocks[0].Flags;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[0].addressU;
+        return &m_TexBlocks[0].AddressU;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[0].addressV;
+        return &m_TexBlocks[0].AddressV;
     case TWO_DETAIL_MAP_FLIP_U:
         return &m_DetailFlipU;
     case TWO_DETAIL_MAP_FLIP_V:
         return &m_DetailFlipV;
     case TWO_DETAIL_MAP_ALPHA0_TEXTURE_NAME:
-        return &m_TexBlocks[1].name;
+        return &m_TexBlocks[1].Name;
     case TWO_DETAIL_MAP_ALPHA0_TEXTURE_WRAP:
-        return &m_TexBlocks[1].flags;
+        return &m_TexBlocks[1].Flags;
     case TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[1].addressU;
+        return &m_TexBlocks[1].AddressU;
     case TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[1].addressV;
+        return &m_TexBlocks[1].AddressV;
     case TWO_DETAIL_MAP_TILE_RATE0:
         return &m_DetailTileRate0;
     case TWO_DETAIL_MAP_ALPHA1_TEXTURE_NAME:
-        return &m_TexBlocks[2].name;
+        return &m_TexBlocks[2].Name;
     case TWO_DETAIL_MAP_ALPHA1_TEXTURE_WRAP:
-        return &m_TexBlocks[2].flags;
+        return &m_TexBlocks[2].Flags;
     case TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[2].addressU;
+        return &m_TexBlocks[2].AddressU;
     case TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[2].addressV;
+        return &m_TexBlocks[2].AddressV;
     case TWO_DETAIL_MAP_TILE_RATE1:
         return &m_DetailTileRate1;
     default:
@@ -3555,13 +3555,13 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
     case SINGLE_PASS_OPACITY:
         return &m_Opacity;
     case SINGLE_PASS_TEXTURE_NAME:
-        return (char**)(&m_TexBlocks[0].name);
+        return (char**)(&m_TexBlocks[0].Name);
     case SINGLE_PASS_TEXTURE_WRAP:
-        return &m_TexBlocks[0].flags;
+        return &m_TexBlocks[0].Flags;
     case SINGLE_PASS_TEXTURE_ADDRESS_U:
-        return &m_TexBlocks[0].addressU;
+        return &m_TexBlocks[0].AddressU;
     case SINGLE_PASS_TEXTURE_ADDRESS_V:
-        return &m_TexBlocks[0].addressV;
+        return &m_TexBlocks[0].AddressV;
     default:
         return nullptr;
     }
@@ -3575,7 +3575,7 @@ void CMaterial::ApplyOcFlag()
     m_Alphatest = 0;
     if (opacityBlend)
         return;
-    const unsigned long handle = m_TexBlocks[0].handle;
+    const unsigned long handle = m_TexBlocks[0].Handle;
     if (handle == 0)
         return;
     // FUN_06ed0b60(0) = 0; GetTextureFormat (pipeline +0xC8) overwrites it.

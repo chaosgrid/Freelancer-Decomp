@@ -38,15 +38,15 @@ struct BillboardVertexCursor
     // FUN_00552b10: Ptr += Stride. The argument is never read.
     void Advance(int unused);
 
-    unsigned char* m_Ptr; // +0x00
-    int m_Stride;         // +0x04
+    unsigned char* Ptr; // +0x00
+    int Stride;         // +0x04
 };
 
 // One saved vertex, 0x18 bytes (batch +0x28 and +0x40).
 struct BillboardSavedVertex
 {
-    Vector pos;         // +0x00
-    unsigned color;     // +0x0c
+    Vector Pos;         // +0x00
+    unsigned Color;     // +0x0c
     float u;            // +0x10
     float v;            // +0x14
 };
@@ -80,22 +80,22 @@ public:
     // FUN_0054fd30: one vertex at the current colour and UV.
     void Vertex(float x, float y, float z);
 
-    unsigned m_Prim;                  // +0x00 0x7fffffff when idle, 4 (triangle list) in use
-    int m_Count;                      // +0x04 vertices written
-    unsigned m_Fvf;                   // +0x08 ctor argument, 0x142
-    IRenderPipeline* m_Pipeline;      // +0x0c AddRef'd
-    IVertexBufferManager* m_VBMgr;    // +0x10 AddRef'd
-    VertexMemoryLock m_Lock;         // +0x14 borrowed listing and locked vertices
-    int m_LockedCount;                // +0x24
-    BillboardSavedVertex m_Saved[2]; // +0x28
-    unsigned char m_Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
-    unsigned m_QuadCounter;           // +0x5c
-    float m_U;                        // +0x60
-    float m_V;                        // +0x64
-    unsigned m_Color;                 // +0x68 D3DCOLOR
-    BillboardVertexCursor m_PosCursor;   // +0x6c
-    BillboardVertexCursor m_ColorCursor; // +0x74
-    BillboardVertexCursor m_UVCursor;    // +0x7c
+    unsigned Prim;                  // +0x00 0x7fffffff when idle, 4 (triangle list) in use
+    int Count;                      // +0x04 vertices written
+    unsigned Fvf;                   // +0x08 ctor argument, 0x142
+    IRenderPipeline* Pipeline;      // +0x0c AddRef'd
+    IVertexBufferManager* VBMgr;    // +0x10 AddRef'd
+    VertexMemoryLock Lock;         // +0x14 borrowed listing and locked vertices
+    int LockedCount;                // +0x24
+    BillboardSavedVertex Saved[2]; // +0x28
+    unsigned char Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
+    unsigned QuadCounter;           // +0x5c
+    float u;                        // +0x60
+    float v;                        // +0x64
+    unsigned Color;                 // +0x68 D3DCOLOR
+    BillboardVertexCursor PosCursor;   // +0x6c
+    BillboardVertexCursor ColorCursor; // +0x74
+    BillboardVertexCursor UVCursor;    // +0x7c
 
 private:
     AsteroidBillboardBatch(AsteroidBillboardBatch const&) = delete;

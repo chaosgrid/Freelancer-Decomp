@@ -840,7 +840,7 @@ void CHUDTarget::UpdateLabels()
     HUDWideText caption = {nullptr, 0};
     if (HUDBuildObjectCaption(simple, &caption, CAPTION_NAME, true))
     {
-        m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.m_Text), 0);
+        m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.Text), 0);
         m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
         // The flashing sub-target's name, when it has one.
         bool subDone = false;
@@ -860,7 +860,7 @@ void CHUDTarget::UpdateLabels()
             // fails, and is shown either way.
             if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, true))
             {
-                m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.m_Text), 0);
+                m_SubtargetName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(caption.Text), 0);
             }
             m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
         }
@@ -887,9 +887,9 @@ void CHUDTarget::UpdateLabels()
             bool havePilot = false;
             HUDWideText pilot = {nullptr, 0};
             GetShipPilotName(object, &pilot);
-            if (pilot.m_Text != nullptr && pilot.m_Text[0] != 0)
+            if (pilot.Text != nullptr && pilot.Text[0] != 0)
             {
-                wcscpy(nameText, pilot.m_Text);
+                wcscpy(nameText, pilot.Text);
                 havePilot = true;
             }
             if (m_SubTargetFlash.GetSubID() != SUBOBJ_ID_NONE)
@@ -921,9 +921,9 @@ void CHUDTarget::UpdateLabels()
                 }
                 wcscpy(nameText, archName);
             }
-            if (pilot.m_Text != nullptr)
+            if (pilot.Text != nullptr)
             {
-                free(pilot.m_Text);
+                free(pilot.Text);
             }
         }
         m_ShipName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(nameText), 0);
@@ -932,9 +932,9 @@ void CHUDTarget::UpdateLabels()
         m_SubtargetName->SetProperty(WIN_PROP_HIDE, hide, 0);
     }
 
-    if (caption.m_Text != nullptr)
+    if (caption.Text != nullptr)
     {
-        free(caption.m_Text);
+        free(caption.Text);
     }
 }
 
@@ -1336,12 +1336,12 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_004e4af0: a release (-1) hides the tool tip; with a picked sub-target and button 2 it
     // plays UI sound 0x18 and routes command 0x1c {view id, m_SubTargetID} to the camera.
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return true;
 
     NNToolTipHideGlobal();
     IObjRW* const view = WatchedObject(m_ViewObject);
-    if (m_SubTargetID == SUBOBJ_ID_NONE || event->action != WIN3D_MOUSE_PRESS || view == nullptr)
+    if (m_SubTargetID == SUBOBJ_ID_NONE || event->Action != WIN3D_MOUSE_PRESS || view == nullptr)
         return true;
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_SUBTARGET);
@@ -1660,8 +1660,8 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         // A chat entry (FUN_00468a80: the store's next free one, or the scratch DAT_0066d440)
         // gets m_StyleList then the name, and is committed (FUN_00468c00).
         ChatMessageEntry* const entry = ChatAcquireEntry();
-        RdlAppendCopy(entry->body, m_StyleList);
-        RdlAppendCopy(entry->body, *ownerName);
+        RdlAppendCopy(entry->Body, m_StyleList);
+        RdlAppendCopy(entry->Body, *ownerName);
         ChatCommitEntries();
         return true;
     }
@@ -1737,7 +1737,7 @@ void CHUDTarget::OpenScanner()
     CObject const* const targetObject = scanTarget->Cobject();
     if (targetObject != nullptr && ((unsigned)targetObject->GetObjectClass() & CObject::CLASS_OBJECT) != 0)
     {
-        archID = targetObject->GetArchetype()->m_Nickname.m_ID;
+        archID = targetObject->GetArchetype()->Nickname.ID;
     }
     // The list dies right after the call.
     EquipDescList const cargoList(cargo);
@@ -1856,7 +1856,7 @@ RankDone:
                         CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
                     // A NaN distance keeps it hidden.
                     if (scanner != nullptr &&
-                        distance <= scanner->ScannerArch()->m_CargoScanRange)
+                        distance <= scanner->ScannerArch()->CargoScanRange)
                     {
                         hideScan = 0;
                     }
@@ -2060,7 +2060,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
         while (equip != nullptr)
         {
             CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
-            if (attached->IsConnected() && equip->EquipArch()->m_IDsName != 0)
+            if (attached->IsConnected() && equip->EquipArch()->IDsName != 0)
             {
                 (*map)[equip->GetID()] = attached->GetRootIndex();
             }
@@ -2101,7 +2101,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
             return;
         }
         length = GetIDsStringWWithRawFallback(
-            (unsigned)attached->EquipArch()->m_IDsName, name, 0x80);
+            (unsigned)attached->EquipArch()->IDsName, name, 0x80);
     }
     if (length == 0)
     {
@@ -2142,7 +2142,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
         g_HUDTargetHardpointMath = Acquire3DMathEngine();
     }
     Vector local;
-    local = info.position;
+    local = info.Position;
     Vector world;
     g_HUDTargetHardpointMath->TransformXform(world, *xform, local);
 

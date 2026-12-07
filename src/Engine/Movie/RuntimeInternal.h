@@ -10,23 +10,23 @@
 
 struct MovieSbhGroup
 {
-    uint32_t bitmapLo;
-    uint32_t bitmapHi;
-    uint32_t commitMap;
-    uint8_t* region;
-    uint8_t* header;
+    uint32_t BitmapLo;
+    uint32_t BitmapHi;
+    uint32_t CommitMap;
+    uint8_t* Region;
+    uint8_t* Header;
 };
 
 struct MovieOldSbhDesc
 {
-    MovieOldSbhDesc* next;
-    MovieOldSbhDesc* prev;
-    uint32_t* rover;
-    uint32_t* commitCursor;
-    uint8_t* region;
-    uint8_t* regionLimit;
-    uint32_t pageInfo[0x800];
-    uint32_t pastEnd[2];
+    MovieOldSbhDesc* Next;
+    MovieOldSbhDesc* Prev;
+    uint32_t* Rover;
+    uint32_t* CommitCursor;
+    uint8_t* Region;
+    uint8_t* RegionLimit;
+    uint32_t PageInfo[0x800];
+    uint32_t PastEnd[2];
 };
 
 // RuntimeLocks.cpp

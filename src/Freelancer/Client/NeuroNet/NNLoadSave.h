@@ -74,9 +74,9 @@ class CUIScroll;
 // strings -- the same body folded for every {dword, wstring, wstring} record).
 struct NNLoadSaveEntry
 {
-    CharacterSet::CharacterInfo* info; // +0x00 -- the g_LoginMgr record (FUN_005aaca0)
-    std::wstring time;                  // +0x04 -- filetime_to_wstring(Info +0x228)
-    std::wstring name;                  // +0x14 -- NNLoadSaveEntryText(Info) (FUN_00488b70)
+    CharacterSet::CharacterInfo* Info; // +0x00 -- the g_LoginMgr record (FUN_005aaca0)
+    std::wstring Time;                  // +0x04 -- filetime_to_wstring(Info +0x228)
+    std::wstring Name;                  // +0x14 -- NNLoadSaveEntryText(Info) (FUN_00488b70)
 };
 
 enum

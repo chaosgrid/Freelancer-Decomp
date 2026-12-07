@@ -59,9 +59,9 @@ FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsig
 {
     // Retail FUN_004ba830 (NN_StoryStar.cpp, cdecl): the first Val of Fmt's list whose TypeTag
     // (+0x08) equals Tag and whose Flags byte (+0x0a) equals Index; null when none does.
-    for (FmtStr::Val const* node = fmt->m_Head; node != nullptr; node = node->m_Next)
+    for (FmtStr::Val const* node = fmt->GetHead(); node != nullptr; node = node->Next)
     {
-        if (node->m_TypeTag == tag && node->m_Flags == index)
+        if (node->TypeTag == tag && node->Flags == index)
             return node;
     }
     return nullptr;
@@ -85,7 +85,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
     // "Failed to load ids" at line 0x2b3 on a zero result, and the end-of-buffer rewrite --
     // FUN_004bb140's body (AppendIDsStringOrWarn), written out inline at most sites.
     wchar_t* const end = dest + destChars;
-    if (fmt->m_MadLibID == 0)
+    if (fmt->GetMadLibID() == 0)
     {
         *dest = L'\0';
         return 0;
@@ -93,7 +93,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 
     // The result is not tested.
     wchar_t templateObject[0x1000];
-    GetIDsStringWWithRawFallback(fmt->m_MadLibID, templateObject, 0x1000);
+    GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateObject, 0x1000);
 
     wchar_t* cursor = dest;
     wchar_t const* src = templateObject;
@@ -156,7 +156,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             found = FmtStrFindValue(fmt, index, L'!');
             if (found != nullptr)
             {
-                cursor += FormatFmtStrMadLib(found->subtree, cursor,
+                cursor += FormatFmtStrMadLib(found->Subtree, cursor,
                                              (int)(end - cursor), includeMission);
             }
             break;
@@ -173,8 +173,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         case L's':
             // The value's ids, skipped when it is 2.
             found = FmtStrFindValue(fmt, index, (unsigned short)ch);
-            if (found != nullptr && found->value != 2)
-                AppendIDsStringOrWarn(&cursor, end, found->value);
+            if (found != nullptr && found->Value != 2)
+                AppendIDsStringOrWarn(&cursor, end, found->Value);
             break;
 
         case L'F':
@@ -183,10 +183,10 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 if (override < 0)
-                    AppendIDsStringOrWarn(&cursor, end, found->value);
+                    AppendIDsStringOrWarn(&cursor, end, found->Value);
                 else
                     AppendIDsStringOrWarn(&cursor, end,
-                                          found->value + override * 0x64 + 0x202fa);
+                                          found->Value + override * 0x64 + 0x202fa);
             }
             break;
 
@@ -196,7 +196,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 wchar_t number[0x20];
-                FormatGroupedNumber(number, (int)found->value, 0x1f);
+                FormatGroupedNumber(number, (int)found->Value, 0x1f);
                 size_t const length = wcslen(number);
                 if (cursor + length < end)
                 {
@@ -212,7 +212,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             found = FmtStrFindValue(fmt, index, L'Z');
             if (found != nullptr)
             {
-                unsigned int const zone = found->value;
+                unsigned int const zone = found->Value;
                 if (override < 0)
                 {
                     if (zone >= 0x40)
@@ -249,7 +249,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
-                                      found->value + PositiveOverride(override) * 0x64 +
+                                      found->Value + PositiveOverride(override) * 0x64 +
                                           0x507d0);
             }
             break;
@@ -259,7 +259,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
-                                      found->value + PositiveOverride(override) * 0x64 +
+                                      found->Value + PositiveOverride(override) * 0x64 +
                                           0x50bb8);
             }
             break;
@@ -436,11 +436,11 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         {
         case MISSION_MSG_FAILURE:
             // The message's own template, ids 0x412 when it is 1.
-            heading.BeginMadLib(text->m_MadLibID == 1 ? 0x412 : text->m_MadLibID);
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x412 : text->GetMadLibID());
             break;
         case MISSION_MSG_SUCCESS:
             // Ids 0x4cf when it is 1.
-            heading.BeginMadLib(text->m_MadLibID == 1 ? 0x4cf : text->m_MadLibID);
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x4cf : text->GetMadLibID());
             break;
         case MISSION_MSG_RANDOM_FAILURE:
         case MISSION_MSG_RANDOM_SUCCESS:
@@ -464,7 +464,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         // With a heading, it is queued and recorded (the message itself is recorded first for
         // a random mission's result); without one the message is queued and recorded.
         heading.EndMadLib();
-        if (heading.m_MadLibID != 0)
+        if (heading.GetMadLibID() != 0)
         {
             StoryStarPushPending(&heading);
             if (type == MISSION_MSG_RANDOM_FAILURE || type == MISSION_MSG_RANDOM_SUCCESS)
@@ -508,7 +508,7 @@ void StoryStarPushPending(FmtStr const* text)
 {
     // FUN_004b9f90 (cdecl).
     // The 0x549c objective is only remembered.
-    if (text->m_MadLibID == IDS_DEFERRED_OBJECTIVE)
+    if (text->GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
     {
         g_StoryStarLastObjective = *text;
         g_StoryStarHasLastObjective = 1;
@@ -575,7 +575,7 @@ void StoryStarPruneHistory()
 
     // The banner goes unless it shows the rank-up (retail's null test at 0x004ba229 is dead).
     if (g_MissionObjectiveWindow != nullptr && g_StoryStarPending.size() != 0 &&
-        g_StoryStarPending.front().m_MadLibID != IDS_RANK_UP)
+        g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
     {
         CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
         CWin3D::DeleteTree(g_MissionObjectiveWindow);
@@ -593,7 +593,7 @@ void StoryStarAddHistory(FmtStr const* text)
         return;
 
     // A deferred 0x549c entry at the front is replaced.
-    if (g_StoryStarHistory.size() != 0 && g_StoryStarHistory.front().m_MadLibID == IDS_DEFERRED_OBJECTIVE)
+    if (g_StoryStarHistory.size() != 0 && g_StoryStarHistory.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
         g_StoryStarHistory.erase(g_StoryStarHistory.begin()); // FUN_004bd4b0
 
     // The newest entry that is not a log line ('*').
@@ -657,7 +657,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
 
     // The count at +4 (signed), the records from +8.
     int remaining = size - 8;
-    int count = reinterpret_cast<MissionLogDataHeader const*>(data)->count;
+    int count = reinterpret_cast<MissionLogDataHeader const*>(data)->Count;
     unsigned char* cursor = data + 8;
     if (count <= 0)
         return;
@@ -685,44 +685,44 @@ void StoryStarLoadHistory(unsigned char* data, int size)
 void StoryStarResolveIDs(FmtStr* text)
 {
     // FUN_004ba5a0 (cdecl): by each value's TypeTag; everything else is left alone.
-    for (FmtStr::Val* node = text->m_Head; node != nullptr; node = node->m_Next)
+    for (FmtStr::Val* node = text->GetHead(); node != nullptr; node = node->Next)
     {
-        unsigned const id = node->value;
-        switch (node->m_TypeTag)
+        unsigned const id = node->Value;
+        switch (node->TypeTag)
         {
         case L'!':
             // A nested FmtStr, recursively.
-            StoryStarResolveIDs(node->subtree);
+            StoryStarResolveIDs(node->Subtree);
             break;
         case L'S':
         {
             // The system's strid_name (ISystem slot 3), 0 without a system.
             Universe::ISystem const* const system = Universe::GetSystem(id);
-            node->value = system == nullptr ? 0 : (unsigned)system->GetStridName();
+            node->Value = system == nullptr ? 0 : (unsigned)system->GetStridName();
             break;
         }
         case L'B':
         {
             // The base's strid_name (IBase slot 2), 0 without a base.
             Universe::IBase* const base = Universe::GetBase(id);
-            node->value = base == nullptr ? 0 : (unsigned)base->m_StridName;
+            node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }
         case L'G':
         {
             // The good's ids_name (+0x88), 0 without a good.
             CGoodInfo const* const good = GoodList::FindByID(id);
-            node->value = good == nullptr ? 0 : (unsigned)good->m_IDsName;
+            node->Value = good == nullptr ? 0 : (unsigned)good->IDsName;
             break;
         }
         case L'N':
             // A data block is freed and the node becomes an 'M' carrying its second dword.
-            if (node->marker != nullptr)
+            if (node->Marker != nullptr)
             {
-                unsigned const second = node->marker->field04;
-                operator delete(node->marker);
-                node->value = second;
-                node->m_TypeTag = 0x4d;
+                unsigned const second = node->Marker->Field04;
+                operator delete(node->Marker);
+                node->Value = second;
+                node->TypeTag = 0x4d;
             }
             break;
         case L'R':
@@ -733,14 +733,14 @@ void StoryStarResolveIDs(FmtStr* text)
             FmtStr name2;
             wchar_t const* displayName; // not read
             int const found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
-            node->value = found != 0 ? name1.m_MadLibID : 0;
+            node->Value = found != 0 ? name1.GetMadLibID() : 0;
             break;
         }
         case L'F':
         {
             // The faction's name ids; -1 becomes 0.
             unsigned const name = Reputation::GetName(id);
-            node->value = name == 0xffffffff ? 0 : name;
+            node->Value = name == 0xffffffff ? 0 : name;
             break;
         }
         case L'Z':
@@ -748,7 +748,7 @@ void StoryStarResolveIDs(FmtStr* text)
             // The zone's name ids (IZone +0x84); an unknown zone keeps its id.
             Universe::IZone const* const zone = Universe::GetZone(id);
             if (zone != nullptr)
-                node->value = (unsigned)zone->GetName();
+                node->Value = (unsigned)zone->GetName();
             break;
         }
         default:
@@ -861,7 +861,7 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 
     // The banner sound, unless it announces a rank-up. The only maker (FUN_004bc990) creates
     // it with the pending list non-empty; retail's null test at 0x004bb2e3 is dead.
-    if (g_StoryStarPending.front().m_MadLibID != IDS_RANK_UP)
+    if (g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
         PlayOrRewindUISoundSlot(UI_SOUND_NEW_STORY_STAR);
 
     // After more than half a second idle the log icon flies back out of the button (unless it
@@ -986,7 +986,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
 
     // The front objective is remembered unless it is ids 0x762.
     FmtStr const* const front = &g_StoryStarPending.front();
-    if (front->m_MadLibID != IDS_NO_LAST_OBJECTIVE)
+    if (front->GetMadLibID() != IDS_NO_LAST_OBJECTIVE)
     {
         g_StoryStarLastObjective = *front;
         g_StoryStarHasLastObjective = 1;
@@ -1382,7 +1382,7 @@ void CNNStoryStar::RebuildHistoryText()
                             continue;
                         // Both formatted without 'M' values into the two halves of
                         // DAT_0066dc60.
-                        FmtStr marker(waypoint->m_Marker);
+                        FmtStr marker(waypoint->Marker);
                         StoryStarResolveIDs(&marker);
                         int const half = g_NNTextScratchCapacity / 2;
                         FormatFmtStrMadLib(&marker, g_NNTextScratchA, half, false);
@@ -1424,7 +1424,7 @@ void CNNStoryStar::RebuildHistoryText()
 
             // Ids 0x723 entries are highlighted and not prefixed.
             bool heading = false;
-            if (entry->m_MadLibID == IDS_LOG_HEADING)
+            if (entry->GetMadLibID() == IDS_LOG_HEADING)
             {
                 heading = true;
                 CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
@@ -1482,9 +1482,9 @@ void CNNStoryStar::LoadAutosave()
         for (int index = 0; index < count; ++index)
         {
             CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index); // FUN_005aaca0
-            if (info->isAutoSave != 0)
+            if (info->IsAutoSave != 0)
             {
-                charID = info->id;
+                charID = info->ID;
                 break;
             }
         }
@@ -1496,7 +1496,7 @@ void CNNStoryStar::LoadAutosave()
     }
 
     // Found: reload it.
-    if (charID.m_Buffer[0] != 0)
+    if (charID.Buffer[0] != 0)
     {
         QueueLoadGameCharacter(&charID, true);
         return;

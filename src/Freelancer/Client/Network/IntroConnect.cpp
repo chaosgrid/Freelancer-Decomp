@@ -26,9 +26,9 @@ namespace
     bool MenuMPSessionIsReady(ServerInfo const* server)
     {
         // FUN_005accb0. No null test on the argument.
-        if (server->addressValid == 0)
+        if (server->AddressValid == 0)
             return false;
-        if (server->sessionValid == 0)
+        if (server->SessionValid == 0)
             return false;
         return true;
     }
@@ -49,7 +49,7 @@ int ComputeInitialEnvironment()
     if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServerRef()))
     {
         result = CLIENT_STATE_QUIT;
-        if (ConnectAndLogin(g_Display.m_INIPath.m_Text) &&        // FUN_005a8960
+        if (ConnectAndLogin(g_Display.INIPath.Text) &&        // FUN_005a8960
             g_LoginMgr.RequestCharacterInfo() != 0 &&          // FUN_005aa680
             g_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
         {

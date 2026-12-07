@@ -113,9 +113,9 @@ extern int RegisterClientPackets(CPacketFactory* packetFactory);
 bool CRemoteServerImpl::Startup(const StartupInfo& info)
 {
     bool result = false;
-    g_StartupClient = LoadClientModule(info.modulePath);
+    g_StartupClient = LoadClientModule(info.ModulePath);
     if (g_StartupClient != nullptr) {
-        result = g_StartupClient->Startup(info.maxPlayers, info.port);
+        result = g_StartupClient->Startup(info.MaxPlayers, info.Port);
         m_Connection = new (std::nothrow) CRemoteServerConnection;
         if (result) {
             // Each registration returns 0 on success, and the first failure skips the rest.

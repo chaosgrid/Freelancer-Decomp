@@ -74,13 +74,13 @@ namespace
     {
         ScopedWideText()
         {
-            m_Text = nullptr;
-            m_Capacity = 0;
+            Text = nullptr;
+            Capacity = 0;
         }
         ~ScopedWideText()
         {
-            if (m_Text != nullptr)
-                free(m_Text);
+            if (Text != nullptr)
+                free(Text);
         }
         ScopedWideText(ScopedWideText const&) = delete;
         ScopedWideText& operator=(ScopedWideText const&) = delete;
@@ -161,11 +161,11 @@ void CPageCharacterSelectSingle::Destroy()
     {
         CWin3D* const next = child->GetNextSibling();
         FixedString<32> classCopy;
-        classCopy.length = 0;
-        classCopy.data[0] = '\0';
+        classCopy.Length = 0;
+        classCopy.Data[0] = '\0';
         classCopy = child->GetWinClassName();
         child->Destroy();
-        if (memcmp(classCopy.data, "StaticControl", sizeof("StaticControl")) == 0)
+        if (memcmp(classCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
             delete child;
         child = next;
     }
@@ -250,19 +250,19 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         {
             CharacterSet::CharacterInfo* const info =
                 g_LoginMgr.CharacterAt((int)index);
-            if (info == nullptr || info->isRestart != 0)
+            if (info == nullptr || info->IsRestart != 0)
                 continue;
             CharSelectSingleEntry entry;
-            entry.info = info;
+            entry.Info = info;
             wchar_t const* const entryText = NNLoadSaveEntryText(info);
-            entry.name.assign(entryText, wcslen(entryText));
-            _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+            entry.Name.assign(entryText, wcslen(entryText));
+            _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
             wchar_t const* const timeText = FiletimeToWstring(stamp);
-            entry.time.assign(timeText, wcslen(timeText));
+            entry.Time.assign(timeText, wcslen(timeText));
             m_Entries.push_back(entry);
             CharSelectSingleEntry const& last = m_Entries.back();
-            m_CharSelDesc->AddItem(last.name.c_str(), InfoToItemData(last.info));
-            m_CharSelTime->AddItem(last.time.c_str(), InfoToItemData(last.info));
+            m_CharSelDesc->AddItem(last.Name.c_str(), InfoToItemData(last.Info));
+            m_CharSelTime->AddItem(last.Time.c_str(), InfoToItemData(last.Info));
             ++added;
         }
 
@@ -386,14 +386,14 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     }
 
     wchar_t number[0x80];
-    swprintf(number, 0x80, L"%d", info->money);
+    swprintf(number, 0x80, L"%d", info->Money);
     m_CharacterMoney->ClearContent();
     AppendStyle(m_CharacterMoney, 0x5724);
     RenderDisplayList moneyText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), moneyText, false);
     m_CharacterMoney->AppendContent(moneyText);
 
-    swprintf(number, 0x80, L"%d", info->rank);
+    swprintf(number, 0x80, L"%d", info->Rank);
     m_CharacterRank->ClearContent();
     AppendStyle(m_CharacterRank, 0x5724);
     RenderDisplayList rankText;
@@ -403,13 +403,13 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     // The ship's name only with a ship archetype that resolves; a missed lookup leaves the
     // window with just the style.
     m_CharacterShip->ClearContent();
-    if (info->shipArchetype != 0)
+    if (info->ShipArchetype != 0)
     {
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->shipArchetype);
+        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->ShipArchetype);
         if (ship != nullptr)
         {
             wchar_t shipName[0x80];
-            if (GetIDsStringWWithRawFallback((unsigned)ship->m_IDsName, shipName,
+            if (GetIDsStringWWithRawFallback((unsigned)ship->IDsName, shipName,
                                              0x80) == 0)
                 shipName[0] = L'\0';
             AppendStyle(m_CharacterShip, 0x5724);
@@ -420,7 +420,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     }
 
     // The system's name, "IDS?" on a missed lookup.
-    Universe::ISystem const* const system = Universe::GetSystem(info->systemID);
+    Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     m_CharacterLocation->ClearContent();
     if (system != nullptr)
     {
@@ -434,7 +434,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
             systemName.Assign(buffer, length);
         AppendStyle(m_CharacterLocation, 0x5724);
         RenderDisplayList locationText;
-        AppendTextAsRdl(systemName.m_Text, (unsigned)wcslen(systemName.m_Text),
+        AppendTextAsRdl(systemName.Text, (unsigned)wcslen(systemName.Text),
                         locationText, false);
         m_CharacterLocation->AppendContent(locationText);
     }
@@ -518,7 +518,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                 CharacterSet::CharacterInfo const* const victim =
                     ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->GetSelectedIndex()));
                 CharacterID victimID;
-                memcpy(victimID.m_Buffer, victim->id.m_Buffer, sizeof(victimID.m_Buffer));
+                memcpy(victimID.Buffer, victim->ID.Buffer, sizeof(victimID.Buffer));
                 m_Entries.clear();
                 m_CharSelDesc->SetItemCount(0);
                 m_CharSelTime->SetItemCount(0);
@@ -666,19 +666,19 @@ void CPageCharacterSelectSingle::RefillLists()
     for (unsigned index = 0; index < count; ++index)
     {
         CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt((int)index);
-        if (info == nullptr || info->isRestart != 0)
+        if (info == nullptr || info->IsRestart != 0)
             continue;
         CharSelectSingleEntry entry;
-        entry.info = info;
+        entry.Info = info;
         wchar_t const* const entryText = NNLoadSaveEntryText(info);
-        entry.name.assign(entryText, wcslen(entryText));
-        _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+        entry.Name.assign(entryText, wcslen(entryText));
+        _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
         wchar_t const* const timeText = FiletimeToWstring(stamp);
-        entry.time.assign(timeText, wcslen(timeText));
+        entry.Time.assign(timeText, wcslen(timeText));
         m_Entries.push_back(entry);
         CharSelectSingleEntry const& last = m_Entries.back();
-        m_CharSelDesc->AddItem(last.name.c_str(), InfoToItemData(last.info));
-        m_CharSelTime->AddItem(last.time.c_str(), InfoToItemData(last.info));
+        m_CharSelDesc->AddItem(last.Name.c_str(), InfoToItemData(last.Info));
+        m_CharSelTime->AddItem(last.Time.c_str(), InfoToItemData(last.Info));
         ++added;
     }
 
@@ -808,7 +808,7 @@ void CPageCharacterSelectSingle::Update()
         return;
     m_CharacterChosen = 1;
     CharacterID local; // raw copy, then CHARACTER_ID::operator=, as retail
-    memcpy(local.m_Buffer, chosen->id.m_Buffer, sizeof(local.m_Buffer));
+    memcpy(local.Buffer, chosen->ID.Buffer, sizeof(local.Buffer));
     m_SelectedCharacter = local;
     m_Result = MENU_STATE_ENTER_GAME;
 }

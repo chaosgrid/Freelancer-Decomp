@@ -26,7 +26,7 @@ void* Heap::Malloc()
     if (m_FreeList != nullptr)
     {
         FreeBlock* block = m_FreeList;
-        m_FreeList = block->next;
+        m_FreeList = block->Next;
         --m_CurrentFreeCount;
         return block;
     }
@@ -47,7 +47,7 @@ void Heap::Free(void* ptr)
 
     ++m_CurrentFreeCount;
     FreeBlock* const block = static_cast<FreeBlock*>(ptr);
-    block->next = m_FreeList;
+    block->Next = m_FreeList;
     m_FreeList = block;
 }
 
@@ -57,7 +57,7 @@ void Heap::Shrink()
     FreeBlock* node = m_FreeList;
     while (node != nullptr)
     {
-        FreeBlock* const next = node->next;
+        FreeBlock* const next = node->Next;
         free(node);
         node = next;
     }

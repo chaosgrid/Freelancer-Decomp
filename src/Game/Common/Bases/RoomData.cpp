@@ -154,13 +154,13 @@ namespace
     // +0x1d8.
     void ResetRoomCamera(RoomCameraInfo& camera)
     {
-        camera.m_Frame.m_Pos.x = 0.0f;
-        camera.m_Frame.m_Pos.y = 0.0f;
-        camera.m_Frame.m_Pos.z = 0.0f;
-        MatrixSetIdentity(camera.m_Frame.m_Orient);
-        camera.m_Fov = 35.0f;
-        camera.m_NearPlane = 0.25f;
-        camera.m_FarPlane = 1000000.0f;
+        camera.Frame.Pos.x = 0.0f;
+        camera.Frame.Pos.y = 0.0f;
+        camera.Frame.Pos.z = 0.0f;
+        MatrixSetIdentity(camera.Frame.Orient);
+        camera.Fov = 35.0f;
+        camera.NearPlane = 0.25f;
+        camera.FarPlane = 1000000.0f;
     }
 } // namespace
 
@@ -209,7 +209,7 @@ namespace
     {
         Vector turned;
         CI3DMathEngine* const math = Acquire3DMathEngine();
-        math->TransformMatrix(turned, frame.m_Orient, blobDirection);
+        math->TransformMatrix(turned, frame.Orient, blobDirection);
         double const lengthSq = (double)turned.x * turned.x +
                                 (double)turned.y * turned.y +
                                 (double)turned.z * turned.z;
@@ -236,13 +236,13 @@ void RoomData::ReadSetScript(char const* relPath)
     {
         ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
         Csys frame;
-        CsysFromPosOrient(frame, entity->pos, entity->orient);
-        char const* const templateObject = entity->templateName;
-        char const* const name = entity->name;
-        unsigned char const lightGroup = entity->ltGrp;
-        signed char const layer = (signed char)entity->srtGrp;
-        int const type = entity->type;
-        unsigned const flags = (unsigned)entity->flags;
+        CsysFromPosOrient(frame, entity->Pos, entity->Orient);
+        char const* const templateObject = entity->TemplateName;
+        char const* const name = entity->Name;
+        unsigned char const lightGroup = entity->LtGrp;
+        signed char const layer = (signed char)entity->SrtGrp;
+        int const type = entity->Type;
+        unsigned const flags = (unsigned)entity->Flags;
         unsigned long const renderType = ThornGetRenderType(entity, relPath);
         // Read for every entity before the type test.
         bool const lit = ((flags >> 2) & 1) != 0;
@@ -294,23 +294,23 @@ void RoomData::ReadSetScript(char const* relPath)
             // The camera (props at +0x44: fov, near, far) and a setpoint of the same name and
             // frame.
             AddSetScriptCamera(0, frame, name,
-                                  static_cast<ThornCameraProperties const*>(&entity->camera));
+                                  static_cast<ThornCameraProperties const*>(&entity->Camera));
             AddSetScriptSetpoint(0, frame, name, entity);
         }
         else if (type == THORN_ENTITY_LIGHT)
         {
             // The 0x90-byte light blob at +0x44. +0x0c direction, +0x20 the light's on flag,
             // +0x28 a D3DLIGHT8 (its type at +0x28, the diffuse colour at +0x2c).
-            ThornLightProps const& blob = entity->light;
+            ThornLightProps const& blob = entity->Light;
             Vector blobDirection;
-            blobDirection.x = blob.direction.x;
-            blobDirection.y = blob.direction.y;
-            blobDirection.z = blob.direction.z;
-            int const lightType = blob.type;
+            blobDirection.x = blob.Direction.x;
+            blobDirection.y = blob.Direction.y;
+            blobDirection.z = blob.Direction.z;
+            int const lightType = blob.Type;
             Vector blobColor;
-            blobColor.x = blob.diffuse[0];
-            blobColor.y = blob.diffuse[1];
-            blobColor.z = blob.diffuse[2];
+            blobColor.x = blob.Diffuse[0];
+            blobColor.y = blob.Diffuse[1];
+            blobColor.z = blob.Diffuse[2];
             if (CallDacomStricmp(name, "LtShadowSource") == 0)
             {
                 m_ShadowLight = true;
@@ -321,7 +321,7 @@ void RoomData::ReadSetScript(char const* relPath)
                 }
                 else
                 {
-                    m_ShadowLightPosition = frame.m_Pos;
+                    m_ShadowLightPosition = frame.Pos;
                     m_ShadowLightWorldSpaceDir = false;
                 }
                 m_ShadowLightColor = blobColor;
@@ -336,12 +336,12 @@ void RoomData::ReadSetScript(char const* relPath)
                 }
                 else
                 {
-                    m_GlareLightPosition = frame.m_Pos;
+                    m_GlareLightPosition = frame.Pos;
                     m_GlareLightWorldSpaceDir = false;
                 }
                 m_GlareLightColor = blobColor;
             }
-            else if (blob.on != 0)
+            else if (blob.On != 0)
             {
                 AddSetScriptLight(0, frame, static_cast<ThornLightProperties const*>(&blob),
                                      lightGroup);
@@ -354,9 +354,9 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_SCENE)
         {
             // Three ints at the head of the scene blob (+0x44) into +0xd8..+0xe0.
-            m_AmbientColor.x = AmbientChannel(entity->sceneBlob[0]);
-            m_AmbientColor.y = AmbientChannel(entity->sceneBlob[1]);
-            m_AmbientColor.z = AmbientChannel(entity->sceneBlob[2]);
+            m_AmbientColor.x = AmbientChannel(entity->SceneBlob[0]);
+            m_AmbientColor.y = AmbientChannel(entity->SceneBlob[1]);
+            m_AmbientColor.z = AmbientChannel(entity->SceneBlob[2]);
         }
     }
 
@@ -368,14 +368,14 @@ void RoomData::ReadSetScript(char const* relPath)
     for (setpointIndex = 0; setpointIndex < m_Setpoints.size(); ++setpointIndex)
     {
         SetpointInfo const* const setpoint = m_Setpoints[setpointIndex];
-        if (!setpoint->m_Props.GetValid())
+        if (!setpoint->Props.GetValid())
             continue;
         CharPlaceInfo* const place = AppendRoomRecord(m_CharacterPlacements);
-        MallocStrcpy(const_cast<char**>(&place->m_Name), setpoint->m_Name);
-        place->m_Frame = setpoint->m_Frame;
-        place->m_CharType = setpoint->m_Props.GetCharType();
-        place->m_Posture = setpoint->m_Props.GetPosture();
-        place->m_ZoneScript = setpoint->m_Props.GetZoneScript();
+        MallocStrcpy(const_cast<char**>(&place->Name), setpoint->Name);
+        place->Frame = setpoint->Frame;
+        place->CharType = setpoint->Props.GetCharType();
+        place->Posture = setpoint->Props.GetPosture();
+        place->ZoneScript = setpoint->Props.GetZoneScript();
     }
 }
 
@@ -508,7 +508,7 @@ void RoomData::Load()
 // with that name.
 void RoomData::SetupCamera()
 {
-    m_Camera.m_Name = nullptr;
+    m_Camera.Name = nullptr;
     ResetRoomCamera(m_Camera);
 
     if (m_CameraName == nullptr)
@@ -520,62 +520,62 @@ void RoomData::SetupCamera()
 
     if (CallDacomStricmp(m_CameraName, "debug_detailtest") == 0)
     {
-        m_Camera.m_Frame.m_Pos.x = BitCast<float>(0xbf804189);
-        m_Camera.m_Frame.m_Pos.y = BitCast<float>(0x3fb58106u);
-        m_Camera.m_Frame.m_Pos.z = BitCast<float>(0x4033a5e3u);
-        m_Camera.m_Frame.m_Orient.e[0][0] = BitCast<float>(0x3f7c28f6u);
-        m_Camera.m_Frame.m_Orient.e[0][1] = BitCast<float>(0xbcfc5048);
-        m_Camera.m_Frame.m_Orient.e[0][2] = BitCast<float>(0x3e2dab9fu);
-        m_Camera.m_Frame.m_Orient.e[1][0] = BitCast<float>(0xbaaa64c3);
-        m_Camera.m_Frame.m_Orient.e[1][1] = BitCast<float>(0x3f7b8bacu);
-        m_Camera.m_Frame.m_Orient.e[1][2] = BitCast<float>(0x3e3dbf48u);
-        m_Camera.m_Frame.m_Orient.e[2][0] = BitCast<float>(0xbe3089a0);
-        m_Camera.m_Frame.m_Orient.e[2][1] = BitCast<float>(0xbe3b2fec);
-        m_Camera.m_Frame.m_Orient.e[2][2] = BitCast<float>(0x3f77c84bu);
-        m_Camera.m_Fov = 35.0f;
-        m_Camera.m_NearPlane = 0.25f;
-        m_Camera.m_FarPlane = 1000000.0f;
+        m_Camera.Frame.Pos.x = BitCast<float>(0xbf804189);
+        m_Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
+        m_Camera.Frame.Pos.z = BitCast<float>(0x4033a5e3u);
+        m_Camera.Frame.Orient.e[0][0] = BitCast<float>(0x3f7c28f6u);
+        m_Camera.Frame.Orient.e[0][1] = BitCast<float>(0xbcfc5048);
+        m_Camera.Frame.Orient.e[0][2] = BitCast<float>(0x3e2dab9fu);
+        m_Camera.Frame.Orient.e[1][0] = BitCast<float>(0xbaaa64c3);
+        m_Camera.Frame.Orient.e[1][1] = BitCast<float>(0x3f7b8bacu);
+        m_Camera.Frame.Orient.e[1][2] = BitCast<float>(0x3e3dbf48u);
+        m_Camera.Frame.Orient.e[2][0] = BitCast<float>(0xbe3089a0);
+        m_Camera.Frame.Orient.e[2][1] = BitCast<float>(0xbe3b2fec);
+        m_Camera.Frame.Orient.e[2][2] = BitCast<float>(0x3f77c84bu);
+        m_Camera.Fov = 35.0f;
+        m_Camera.NearPlane = 0.25f;
+        m_Camera.FarPlane = 1000000.0f;
         return;
     }
 
     if (CallDacomStricmp(m_CameraName, "debug_straight_up") == 0)
     {
-        m_Camera.m_Frame.m_Pos.x = 0.0f;
-        m_Camera.m_Frame.m_Pos.y = 0.0f;
-        m_Camera.m_Frame.m_Pos.z = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[0][0] = 1.0f;
-        m_Camera.m_Frame.m_Orient.e[0][1] = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[0][2] = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[1][0] = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[1][1] = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[1][2] = -1.0f;
-        m_Camera.m_Frame.m_Orient.e[2][0] = 0.0f;
-        m_Camera.m_Frame.m_Orient.e[2][1] = 1.0f;
-        m_Camera.m_Frame.m_Orient.e[2][2] = 0.0f;
-        m_Camera.m_Fov = 35.0f;
-        m_Camera.m_NearPlane = 0.25f;
-        m_Camera.m_FarPlane = 1000000.0f;
+        m_Camera.Frame.Pos.x = 0.0f;
+        m_Camera.Frame.Pos.y = 0.0f;
+        m_Camera.Frame.Pos.z = 0.0f;
+        m_Camera.Frame.Orient.e[0][0] = 1.0f;
+        m_Camera.Frame.Orient.e[0][1] = 0.0f;
+        m_Camera.Frame.Orient.e[0][2] = 0.0f;
+        m_Camera.Frame.Orient.e[1][0] = 0.0f;
+        m_Camera.Frame.Orient.e[1][1] = 0.0f;
+        m_Camera.Frame.Orient.e[1][2] = -1.0f;
+        m_Camera.Frame.Orient.e[2][0] = 0.0f;
+        m_Camera.Frame.Orient.e[2][1] = 1.0f;
+        m_Camera.Frame.Orient.e[2][2] = 0.0f;
+        m_Camera.Fov = 35.0f;
+        m_Camera.NearPlane = 0.25f;
+        m_Camera.FarPlane = 1000000.0f;
         return;
     }
 
     if (CallDacomStricmp(m_CameraName, "debug_anim") == 0)
     {
         // FUN_06275ee0 builds the 3x3 from three COLUMN vectors.
-        m_Camera.m_Frame.m_Pos.x = BitCast<float>(0xc0343958);
-        m_Camera.m_Frame.m_Pos.y = BitCast<float>(0x3f9851ecu);
-        m_Camera.m_Frame.m_Pos.z = BitCast<float>(0x409ff7cfu);
-        m_Camera.m_Frame.m_Orient.e[0][0] = BitCast<float>(0x3d252157u);
-        m_Camera.m_Frame.m_Orient.e[1][0] = BitCast<float>(0xbdd2dcb1);
-        m_Camera.m_Frame.m_Orient.e[2][0] = BitCast<float>(0xbf7e6e44);
-        m_Camera.m_Frame.m_Orient.e[0][1] = BitCast<float>(0xbe333db0);
-        m_Camera.m_Frame.m_Orient.e[1][1] = BitCast<float>(0x3f7a8390u);
-        m_Camera.m_Frame.m_Orient.e[2][1] = BitCast<float>(0xbdde2ac3);
-        m_Camera.m_Frame.m_Orient.e[0][2] = BitCast<float>(0x3f7bd662u);
-        m_Camera.m_Frame.m_Orient.e[1][2] = BitCast<float>(0x3e369ec3u);
-        m_Camera.m_Frame.m_Orient.e[2][2] = BitCast<float>(0x3caf8bdfu);
-        m_Camera.m_Fov = 35.0f;
-        m_Camera.m_NearPlane = 0.25f;
-        m_Camera.m_FarPlane = 1000000.0f;
+        m_Camera.Frame.Pos.x = BitCast<float>(0xc0343958);
+        m_Camera.Frame.Pos.y = BitCast<float>(0x3f9851ecu);
+        m_Camera.Frame.Pos.z = BitCast<float>(0x409ff7cfu);
+        m_Camera.Frame.Orient.e[0][0] = BitCast<float>(0x3d252157u);
+        m_Camera.Frame.Orient.e[1][0] = BitCast<float>(0xbdd2dcb1);
+        m_Camera.Frame.Orient.e[2][0] = BitCast<float>(0xbf7e6e44);
+        m_Camera.Frame.Orient.e[0][1] = BitCast<float>(0xbe333db0);
+        m_Camera.Frame.Orient.e[1][1] = BitCast<float>(0x3f7a8390u);
+        m_Camera.Frame.Orient.e[2][1] = BitCast<float>(0xbdde2ac3);
+        m_Camera.Frame.Orient.e[0][2] = BitCast<float>(0x3f7bd662u);
+        m_Camera.Frame.Orient.e[1][2] = BitCast<float>(0x3e369ec3u);
+        m_Camera.Frame.Orient.e[2][2] = BitCast<float>(0x3caf8bdfu);
+        m_Camera.Fov = 35.0f;
+        m_Camera.NearPlane = 0.25f;
+        m_Camera.FarPlane = 1000000.0f;
         return;
     }
 
@@ -584,7 +584,7 @@ void RoomData::SetupCamera()
     for (index = 0; index < m_Cameras.size(); ++index)
     {
         RoomCameraInfo const* const candidate = m_Cameras[index];
-        if (CallDacomStricmp(m_CameraName, candidate->m_Name) == 0)
+        if (CallDacomStricmp(m_CameraName, candidate->Name) == 0)
         {
             m_Camera = *candidate;
             return;
@@ -667,7 +667,7 @@ void RoomData::Clear()
     m_GlareLightColor.y = 0.0f;
     m_GlareLightColor.z = 0.0f;
     m_CameraName = nullptr;
-    m_Camera.m_Name = nullptr;
+    m_Camera.Name = nullptr;
     ResetRoomCamera(m_Camera);
     // The records are kept (leaked unless destroy() purged them first).
     m_Cameras.clear();
@@ -946,9 +946,9 @@ void RoomData::ReadAmbientScript(INIReader* reader)
     }
 
     AmbientScriptInfo* const script = AppendRoomRecord(m_AmbientScripts);
-    script->m_Type = type;
-    MallocStrcpy(&script->m_Path, scriptPath);
-    script->m_Priority = priority;
+    script->Type = type;
+    MallocStrcpy(&script->Path, scriptPath);
+    script->Priority = priority;
 }
 
 // 06275aa0 -- [Camera]. The name goes into +0x1c4 without freeing the previous one.
@@ -981,7 +981,7 @@ void RoomData::ReadSoundBlock(INIReader* reader)
     {
         if (reader->IsValue("music"))
         {
-            m_Music.m_ID = CreateID(reader->GetValueString(0));
+            m_Music.ID = CreateID(reader->GetValueString(0));
             m_MusicLoop = true;
             if (!reader->IsValueEmpty(1) &&
                 CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
@@ -989,7 +989,7 @@ void RoomData::ReadSoundBlock(INIReader* reader)
         }
         else if (reader->IsValue("ambient"))
         {
-            m_Ambient.m_ID = CreateID(reader->GetValueString(0));
+            m_Ambient.ID = CreateID(reader->GetValueString(0));
             m_AmbientLoop = true;
             if (!reader->IsValueEmpty(1) &&
                 CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
@@ -1035,13 +1035,13 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
     size_t index = 0;
     for (index = 0; index < m_CharacterPlacements.size(); ++index)
     {
-        if (CallDacomStricmp(name, m_CharacterPlacements[index]->m_Name) == 0)
+        if (CallDacomStricmp(name, m_CharacterPlacements[index]->Name) == 0)
             found = m_CharacterPlacements[index];
     }
 
     // +0x40; the previous start script is not freed.
     if (found != nullptr)
-        MallocStrcpy(const_cast<char**>(&found->m_StartScript), startScript);
+        MallocStrcpy(const_cast<char**>(&found->StartScript), startScript);
     else
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [CharacterPlacement] in file %s refers to setpoint %s which does "
@@ -1058,8 +1058,8 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
 {
     ShipPlaceInfo* const place = AppendRoomRecord(m_ShipPlacements);
-    place->m_IsPlayerShip = true;
-    place->m_IsForSale = false;
+    place->IsPlayerShip = true;
+    place->IsForSale = false;
 
     while (reader->ReadValue())
     {
@@ -1070,18 +1070,18 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
             SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
             if (setpoint != nullptr)
             {
-                if (place->m_Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->m_Nickname), setpoint->m_Name);
-                place->m_Frame = setpoint->m_Frame;
+                if (place->Nickname == nullptr)
+                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
+                place->Frame = setpoint->Frame;
             }
         }
         else if (reader->IsValue("landing_script"))
         {
-            MallocStrcpy(const_cast<char**>(&place->m_LandingScript), reader->GetValueString());
+            MallocStrcpy(const_cast<char**>(&place->LandingScript), reader->GetValueString());
         }
         else if (reader->IsValue("launching_script"))
         {
-            MallocStrcpy(const_cast<char**>(&place->m_LaunchingScript),
+            MallocStrcpy(const_cast<char**>(&place->LaunchingScript),
                           reader->GetValueString());
         }
         else
@@ -1095,8 +1095,8 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
 void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
 {
     ShipPlaceInfo* const place = AppendRoomRecord(m_ShipPlacements);
-    place->m_IsPlayerShip = false;
-    place->m_IsForSale = true;
+    place->IsPlayerShip = false;
+    place->IsForSale = true;
 
     while (reader->ReadValue())
     {
@@ -1107,9 +1107,9 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
             SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
             if (setpoint != nullptr)
             {
-                if (place->m_Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->m_Nickname), setpoint->m_Name);
-                place->m_Frame = setpoint->m_Frame;
+                if (place->Nickname == nullptr)
+                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
+                place->Frame = setpoint->Frame;
             }
         }
         else
@@ -1139,11 +1139,11 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-            button.m_Name = MallocCopy(reader->GetValueString());
+            button.Name = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("behavior"))
         {
             char const* text = MallocCopy(reader->GetValueString());
-            button.m_Behavior = (int)SelectOptionFromString(
+            button.Behavior = (int)SelectOptionFromString(
                 const_cast<char*>(text), EXIT_DOOR_BEHAVIORS,
                 (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])),
                 reader->GetFileName());
@@ -1157,25 +1157,25 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
                   g_RoomDataSource, 0x6eb, INIReaderGetNameCode());
         else if (reader->IsValue("room_switch"))
-            button.m_RoomSwitch = MallocCopy(reader->GetValueString());
+            button.RoomSwitch = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("virtual_room"))
-            button.m_VirtualRoom = MallocCopy(reader->GetValueString());
+            button.VirtualRoom = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("set_virtual_room"))
-            button.m_SetVirtualRoom = MallocCopy(reader->GetValueString());
+            button.SetVirtualRoom = MallocCopy(reader->GetValueString());
         // _ftol (64-bit truncation, low dword kept) on the unrounded x87 value, OR'ed in.
         else if (reader->IsValue("state_send"))
-            button.m_StateSend |= (unsigned int)(__int64)reader->ValueNum(0);
+            button.StateSend |= (unsigned int)(__int64)reader->ValueNum(0);
         else if (reader->IsValue("state_read"))
-            button.m_StateRead |= (unsigned int)(__int64)reader->ValueNum(0);
+            button.StateRead |= (unsigned int)(__int64)reader->ValueNum(0);
         else if (reader->IsValue("state_transition"))
         {
             // All four slots in use -> the value is dropped.
             int slot = 0;
             for (slot = 0; slot < 4; ++slot)
             {
-                if (button.m_StateTransition[slot] == nullptr)
+                if (button.StateTransition[slot] == nullptr)
                 {
-                    button.m_StateTransition[slot] = MallocCopy(reader->GetValueString());
+                    button.StateTransition[slot] = MallocCopy(reader->GetValueString());
                     break;
                 }
             }
@@ -1207,13 +1207,13 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
 {
     (void)id;
     RoomLightInfo* const light = AppendRoomRecord(m_Lights);
-    light->m_Frame = frame;
-    light->m_Direction = props->direction;
+    light->Frame = frame;
+    light->Direction = props->Direction;
     // The blob from its +0x28 (Type) to its end: the 0x1a dwords of the D3DLIGHT8.
-    static_assert(sizeof(ThornLightProps) - offsetof(ThornLightProps, type) == 0x1a * sizeof(unsigned),
+    static_assert(sizeof(ThornLightProps) - offsetof(ThornLightProps, Type) == 0x1a * sizeof(unsigned),
                   "the light blob's D3DLIGHT8 tail is 0x1a dwords");
-    memcpy(&light->m_Mode, &props->type, 0x1a * sizeof(unsigned));
-    light->m_Type = type;
+    memcpy(&light->Mode, &props->Type, 0x1a * sizeof(unsigned));
+    light->Type = type;
 }
 
 // 062759b0
@@ -1224,20 +1224,20 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, in
                                    unsigned long priorityID, bool runningLights)
 {
     RoomPropInfo* const prop = AppendRoomRecord(m_Props);
-    MallocStrcpy(const_cast<char**>(&prop->m_Template), templateObject);
-    MallocStrcpy(const_cast<char**>(&prop->m_Name), name);
-    prop->m_Category = category;
-    prop->m_Frame = frame;
-    prop->m_Visible = visible;
-    prop->m_Lit = lit;
-    prop->m_Fog = fog;
-    prop->m_RoomMain = roomMain;
-    prop->m_LightGroup = lightGroup;
-    prop->m_Layer = (unsigned char)layer;
-    prop->m_RenderType = renderType;
-    MallocStrcpy(const_cast<char**>(&prop->m_Loadout), loadout);
-    prop->m_PriorityID = priorityID;
-    prop->m_RunningLights = runningLights;
+    MallocStrcpy(const_cast<char**>(&prop->TemplateName), templateObject);
+    MallocStrcpy(const_cast<char**>(&prop->Name), name);
+    prop->Category = category;
+    prop->Frame = frame;
+    prop->Visible = visible;
+    prop->Lit = lit;
+    prop->Fog = fog;
+    prop->RoomMain = roomMain;
+    prop->LightGroup = lightGroup;
+    prop->Layer = (unsigned char)layer;
+    prop->RenderType = renderType;
+    MallocStrcpy(const_cast<char**>(&prop->Loadout), loadout);
+    prop->PriorityID = priorityID;
+    prop->RunningLights = runningLights;
 }
 
 // 06275a50. No null test on the properties.
@@ -1246,11 +1246,11 @@ void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char cons
 {
     (void)id;
     RoomCameraInfo* const info = AppendRoomRecord(m_Cameras);
-    MallocStrcpy(const_cast<char**>(&info->m_Name), name);
-    info->m_Frame = frame;
-    info->m_Fov = camProps->fovh;
-    info->m_NearPlane = camProps->nearPlane;
-    info->m_FarPlane = camProps->farPlane;
+    MallocStrcpy(const_cast<char**>(&info->Name), name);
+    info->Frame = frame;
+    info->Fov = camProps->Fovh;
+    info->NearPlane = camProps->NearPlane;
+    info->FarPlane = camProps->FarPlane;
 }
 
 // 06276180. The id and the entity are not read.
@@ -1260,9 +1260,9 @@ void RoomData::AddSetScriptSetpoint(unsigned long id, Csys const& frame, char co
     (void)id;
     (void)entity;
     SetpointInfo* const setpoint = AppendRoomRecord(m_Setpoints);
-    MallocStrcpy(const_cast<char**>(&setpoint->m_Name), name);
-    setpoint->m_Frame = frame;
-    setpoint->m_Props.ExtractFromName(name);
+    MallocStrcpy(const_cast<char**>(&setpoint->Name), name);
+    setpoint->Frame = frame;
+    setpoint->Props.ExtractFromName(name);
 }
 
 // 06275f30
@@ -1278,7 +1278,7 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
     size_t index = 0;
     for (index = 0; index < m_Cameras.size(); ++index)
     {
-        if (CallDacomStricmp(name, m_Cameras[index]->m_Name) == 0)
+        if (CallDacomStricmp(name, m_Cameras[index]->Name) == 0)
             found = m_Cameras[index];
     }
     if (found == nullptr)
@@ -1301,7 +1301,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     for (index = 0; index < m_Cameras.size(); ++index)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(m_Cameras[index]->m_Name, candidate);
+        MakeSetpointNameGeneric(m_Cameras[index]->Name, candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = m_Cameras[index];
     }
@@ -1320,7 +1320,7 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
     size_t index = 0;
     for (index = 0; index < m_Setpoints.size(); ++index)
     {
-        if (CallDacomStricmp(name, m_Setpoints[index]->m_Name) == 0)
+        if (CallDacomStricmp(name, m_Setpoints[index]->Name) == 0)
             found = m_Setpoints[index];
     }
     if (found == nullptr)
@@ -1343,7 +1343,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     for (index = 0; index < m_Setpoints.size(); ++index)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(m_Setpoints[index]->m_Name, candidate);
+        MakeSetpointNameGeneric(m_Setpoints[index]->Name, candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = m_Setpoints[index];
     }
@@ -1362,7 +1362,7 @@ CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
     size_t index = 0;
     for (index = 0; index < m_CharacterPlacements.size(); ++index)
     {
-        if (CallDacomStricmp(name, m_CharacterPlacements[index]->m_Name) == 0)
+        if (CallDacomStricmp(name, m_CharacterPlacements[index]->Name) == 0)
             found = m_CharacterPlacements[index];
     }
     return found;
@@ -1376,8 +1376,8 @@ SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
     if (setpoint == nullptr)
         return nullptr;
     if (outName != nullptr && *outName == nullptr)
-        MallocStrcpy(outName, setpoint->m_Name);
-    *outFrame = setpoint->m_Frame;
+        MallocStrcpy(outName, setpoint->Name);
+    *outFrame = setpoint->Frame;
     return setpoint;
 }
 

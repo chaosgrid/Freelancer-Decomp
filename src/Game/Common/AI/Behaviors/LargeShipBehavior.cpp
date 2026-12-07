@@ -66,7 +66,7 @@ void CLargeShipBehavior::OnEngage()
     // FUN_062eb5a0 (ComputeGunRangeStats): the average, not the max.
     float outAverage = 0.0f;
     float outMax = 0.0f;
-    if (m_SysMgr->m_GunGroups.ComputeGunRangeStats(&outAverage, &outMax))
+    if (m_SysMgr->GunGroups.ComputeGunRangeStats(&outAverage, &outMax))
         m_AverageGunRange = outAverage;
 }
 
@@ -90,7 +90,7 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     m_OwnerContext->GetType(objectType);
     if ((objectType & OBJ_CRUISER) != 0)
     {
-        if (m_SysMgr->m_Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
+        if (m_SysMgr->Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
             mode = BEHAVIOR_READINESS_WEIGHTED;
     }
 
@@ -120,14 +120,14 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
 // ----------------------------------------------------------------------------
 int CLargeShipBehavior::Update()
 {
-    IObjRW* const handle = m_SysMgr->m_Targeting.GetTarget();
+    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
     if (handle == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // m_AttitudeRefIface is the behaviour's own threat source, Iface the current target.
+    // attitudeRefIface is the behaviour's own threat source, Iface the current target.
     // Deviation: zero-initialised where retail leaves the unused slices indeterminate; every
     // field read below is set by Init or one of the lazy refreshes.
     AITarget scratch = {};
@@ -146,7 +146,7 @@ int CLargeShipBehavior::Update()
     {
         // Steer straight at the threat and hold that decision for 30 seconds.
         scratch.RefreshPos();
-        Vector const threatPos = scratch.m_CachedPos;
+        Vector const threatPos = scratch.CachedPos;
 
         m_Move.SetRange3c(500.0f);  // DAT_0639f55c
         m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -177,7 +177,7 @@ int CLargeShipBehavior::Update()
 
         // ---- Pass 1: sum the positions of every candidate whose cached attitude is
         // ---- hostile enough.
-        for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
+        for (AITarget* elem = list->Begin; elem != list->End; ++elem)
         {
             float attitude = 0.0f;
             float attitudeHigh = 0.0f;
@@ -190,7 +190,7 @@ int CLargeShipBehavior::Update()
 
             // Retail dispatches slot +0x10 (folded with get_transform) and reads
             // Transform+0x24.
-            Vector const& pos = elem->m_Iface->GetTransform().translation;
+            Vector const& pos = elem->Iface->GetTransform().translation;
             hostileCentre.x += pos.x;
             hostileCentre.y += pos.y;
             hostileCentre.z += pos.z;
@@ -212,12 +212,12 @@ int CLargeShipBehavior::Update()
                 // ---- three exact types.
                 Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
                 int nearbyCount = 0;
-                for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
+                for (AITarget* elem = list->Begin; elem != list->End; ++elem)
                 {
                     // Neither pointer is tested.
                     IObjInspect const* const owner = sys->OwnerObject();
                     // Candidate id first.
-                    unsigned const candID = elem->m_Iface->GetID();
+                    unsigned const candID = elem->Iface->GetID();
                     unsigned const selfID = owner->GetID();
                     if (candID == selfID)
                     {
@@ -237,7 +237,7 @@ int CLargeShipBehavior::Update()
                         }
                     }
 
-                    Vector const& pos = elem->m_Iface->GetTransform().translation;
+                    Vector const& pos = elem->Iface->GetTransform().translation;
                     Vector delta = {};
                     Vec3Assign(&delta, pos.x - selfPos.x, pos.y - selfPos.y, pos.z - selfPos.z);
 
@@ -252,9 +252,9 @@ int CLargeShipBehavior::Update()
 
                     ++nearbyCount;  // retail increments before the refresh
                     elem->RefreshPos();
-                    nearbyCentre.x += elem->m_CachedPos.x;
-                    nearbyCentre.y += elem->m_CachedPos.y;
-                    nearbyCentre.z += elem->m_CachedPos.z;
+                    nearbyCentre.x += elem->CachedPos.x;
+                    nearbyCentre.y += elem->CachedPos.y;
+                    nearbyCentre.z += elem->CachedPos.z;
                 }
 
                 if (nearbyCount > 1)
@@ -329,13 +329,13 @@ int CLargeShipBehavior::Update()
 
                 // ---- Pass 3: sweep the ray to the goal against every candidate and keep
                 // ---- the nearest hit.
-                for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
+                for (AITarget* elem = list->Begin; elem != list->End; ++elem)
                 {
                     // Neither pointer is tested.
                     IObjInspect const* const owner = sys->OwnerObject();
                     // Own id first here, the reverse of pass 2's order.
                     unsigned const selfID = owner->GetID();
-                    unsigned const candID = elem->m_Iface->GetID();
+                    unsigned const candID = elem->Iface->GetID();
                     if (candID == selfID)
                     {
                         continue;
@@ -360,15 +360,15 @@ int CLargeShipBehavior::Update()
                     rayDir.z = (float)(rayDir.z * rayInv);
 
                     elem->RefreshPos();
-                    float const limit = elem->m_CachedRadius + 500.0f;  // DAT_0639ff90
+                    float const limit = elem->CachedRadius + 500.0f;  // DAT_0639ff90
                     float hit = 0.0f;
                     elem->RefreshPos();  // retail's own second, redundant refresh
 
                     // Already inside the candidate's clearance envelope: latch "blocked" and
                     // stop steering this tick. The differences stay unrounded, summed (z, y, x).
-                    double const DX = (double)selfPos.x - elem->m_CachedPos.x;
-                    double const DY = (double)selfPos.y - elem->m_CachedPos.y;
-                    double const DZ = (double)selfPos.z - elem->m_CachedPos.z;
+                    double const DX = (double)selfPos.x - elem->CachedPos.x;
+                    double const DY = (double)selfPos.y - elem->CachedPos.y;
+                    double const DZ = (double)selfPos.z - elem->CachedPos.z;
                     if (CmnAiSteer::InlineFastLength((DZ * DZ + DY * DY) + DX * DX) < limit)
                     {
                         blocked = true;
@@ -378,7 +378,7 @@ int CLargeShipBehavior::Update()
                     // FUN_062df830. Retail passes the radius by address (`float const&`); the
                     // port's plain `float` parameter computes the same thing.
                     elem->RefreshPos();  // retail's own third refresh
-                    if (!RaySphereIntersect(selfPos, rayDir, elem->m_CachedPos, limit, &hit))
+                    if (!RaySphereIntersect(selfPos, rayDir, elem->CachedPos, limit, &hit))
                     {
                         continue;
                     }

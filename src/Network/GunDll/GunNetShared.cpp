@@ -63,7 +63,7 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
     {
         const GunClockRecord* const clock = reinterpret_cast<const GunClockRecord*>(record);
         GunOnClockRecord(clock, client, context, time);
-        return (unsigned short)(clock->length + clock->offset) + 8;
+        return (unsigned short)(clock->Length + clock->Offset) + 8;
     }
     default:
         return 0;
@@ -73,11 +73,11 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
 // 0x10033290 / 0x100332a0
 void GunClockInit()
 {
-    g_GunTransportClock.offset = 0.0;
-    g_GunTransportClock.lastTick = timeGetTime();
-    g_GunTransportClock.last = 0.0;
-    QueryPerformanceFrequency(&g_GunTransportClock.frequency);
-    QueryPerformanceCounter(&g_GunTransportClock.base);
+    g_GunTransportClock.Offset = 0.0;
+    g_GunTransportClock.LastTick = timeGetTime();
+    g_GunTransportClock.Last = 0.0;
+    QueryPerformanceFrequency(&g_GunTransportClock.Frequency);
+    QueryPerformanceCounter(&g_GunTransportClock.Base);
 }
 
 // Inline in 0x100309b0 (0x100309e8..0x10030ad9, 0x10030af4..0x10030be5).
@@ -85,24 +85,24 @@ double GunClockNow()
 {
     LARGE_INTEGER counter;
     QueryPerformanceCounter(&counter);
-    double now = (double)(counter.QuadPart - g_GunTransportClock.base.QuadPart) /
-                     (double)g_GunTransportClock.frequency.QuadPart +
-                 g_GunTransportClock.offset;
-    if (!(now - g_GunTransportClock.last > 1.0))
+    double now = (double)(counter.QuadPart - g_GunTransportClock.Base.QuadPart) /
+                     (double)g_GunTransportClock.Frequency.QuadPart +
+                 g_GunTransportClock.Offset;
+    if (!(now - g_GunTransportClock.Last > 1.0))
         return now;
 
     const DWORD tick = timeGetTime();
-    const double drift = (now - g_GunTransportClock.last) -
-                         (double)(unsigned long long)(tick - g_GunTransportClock.lastTick) * 0.001;
+    const double drift = (now - g_GunTransportClock.Last) -
+                         (double)(unsigned long long)(tick - g_GunTransportClock.LastTick) * 0.001;
     if (drift > 0.5 || drift < -0.5)
     {
-        g_GunTransportClock.offset = g_GunTransportClock.offset - drift;
+        g_GunTransportClock.Offset = g_GunTransportClock.Offset - drift;
         now = now - drift;
-        QueryPerformanceFrequency(&g_GunTransportClock.frequency);
-        QueryPerformanceCounter(&g_GunTransportClock.base);
+        QueryPerformanceFrequency(&g_GunTransportClock.Frequency);
+        QueryPerformanceCounter(&g_GunTransportClock.Base);
     }
-    g_GunTransportClock.lastTick = tick;
-    g_GunTransportClock.last = now;
+    g_GunTransportClock.LastTick = tick;
+    g_GunTransportClock.Last = now;
     return now;
 }
 
@@ -129,10 +129,10 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort
     HRESULT result = address->GetComponentByName(L"hostname", hostName, &size, &type);
     if (result < 0)
         return result;
-    GunParseIPv4W(hostName, out->address);
+    GunParseIPv4W(hostName, out->Address);
     result = address->GetComponentByName(L"port", &port, &portSize, &type);
     if (result >= 0)
-        out->port = (unsigned short)port;
+        out->Port = (unsigned short)port;
     return result;
 }
 
@@ -144,9 +144,9 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
     void** const sources = static_cast<void**>(_alloca((count * 4 + 3) & ~3));
     unsigned long total = size;
     for (int index = 0; index < count; ++index)
-        total += pieces[index].size;
+        total += pieces[index].Size;
     for (int index = 0; index < count; ++index)
-        sources[index] = *pieces[index].field;
+        sources[index] = *pieces[index].Field;
     unsigned char* const block = static_cast<unsigned char*>(allocator->Alloc(total));
     if (block == nullptr)
         return nullptr;
@@ -155,16 +155,16 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
     {
         if (sources[index] != nullptr)
         {
-            *pieces[index].field = block + place;
-            place += pieces[index].size;
+            *pieces[index].Field = block + place;
+            place += pieces[index].Size;
         }
     }
     std::memcpy(block, message, size);
     unsigned long at = size;
     for (int index = 0; index < count; ++index)
     {
-        std::memcpy(block + at, sources[index], pieces[index].size);
-        at += pieces[index].size;
+        std::memcpy(block + at, sources[index], pieces[index].Size);
+        at += pieces[index].Size;
     }
     return block;
 }
@@ -186,8 +186,8 @@ void GunEndpointList::Init(unsigned char allocator)
 {
     m_Allocator = allocator;
     GunEndpointNode* const sentinel = static_cast<GunEndpointNode*>(GunAlloc(sizeof(GunEndpointNode)));
-    sentinel->next = sentinel;
-    sentinel->prev = sentinel;
+    sentinel->Next = sentinel;
+    sentinel->Prev = sentinel;
     m_Head = sentinel;
     m_Size = 0;
 }
@@ -196,18 +196,18 @@ void GunEndpointList::DeleteAll()
 {
     while (m_Size > 0)
     {
-        GunEndpointNode* const node = m_Head->next;
-        if (node->endpoint != nullptr)
-            delete node->endpoint;
+        GunEndpointNode* const node = m_Head->Next;
+        if (node->Endpoint != nullptr)
+            delete node->Endpoint;
         Unlink(node);
     }
 }
 
 void GunEndpointList::Destroy()
 {
-    for (GunEndpointNode* node = m_Head->next; node != m_Head;)
+    for (GunEndpointNode* node = m_Head->Next; node != m_Head;)
     {
-        GunEndpointNode* const next = node->next;
+        GunEndpointNode* const next = node->Next;
         Unlink(node);
         node = next;
     }
@@ -218,20 +218,20 @@ void GunEndpointList::Destroy()
 
 void GunEndpointList::PushBack(CGunClientEndpoint* endpoint)
 {
-    GunEndpointNode* const last = m_Head->prev;
+    GunEndpointNode* const last = m_Head->Prev;
     GunEndpointNode* const node = static_cast<GunEndpointNode*>(GunAlloc(sizeof(GunEndpointNode)));
-    node->next = m_Head;
-    node->prev = last != nullptr ? last : node;
-    m_Head->prev = node;
-    node->prev->next = node;
-    node->endpoint = endpoint;
+    node->Next = m_Head;
+    node->Prev = last != nullptr ? last : node;
+    m_Head->Prev = node;
+    node->Prev->Next = node;
+    node->Endpoint = endpoint;
     ++m_Size;
 }
 
 void GunEndpointList::Unlink(GunEndpointNode* node)
 {
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
+    node->Prev->Next = node->Next;
+    node->Next->Prev = node->Prev;
     GunFree(node);
     --m_Size;
 }
@@ -253,13 +253,13 @@ HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGun
 void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 {
     GunEndpointNode* const head = list->GetHead();
-    GunEndpointNode* node = head->next;
+    GunEndpointNode* node = head->Next;
     while (node != head)
     {
-        CGunEndpoint* const interfaceObject = node->endpoint != nullptr ? static_cast<CGunEndpoint*>(node->endpoint) : nullptr;
+        CGunEndpoint* const interfaceObject = node->Endpoint != nullptr ? static_cast<CGunEndpoint*>(node->Endpoint) : nullptr;
         if (interfaceObject == endpoint)
             break;
-        node = node->next;
+        node = node->Next;
     }
     list->Unlink(node);
     if (endpoint != nullptr)
@@ -311,8 +311,8 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
     (void)client;
     const DWORD now = timeGetTime();
     const unsigned long value = *reinterpret_cast<const unsigned long*>(record + 4) - time + now;
-    if (context->kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->client->OnLatencyProbe(value);
+    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
+        context->Client->OnLatencyProbe(value);
     // GUN_RECORD_CONTEXT_PEER (0x100362d0) is not rebuilt (R1).
 }
 
@@ -322,8 +322,8 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
 {
     (void)client;
     (void)time;
-    if (context->kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->client->OnClockRecord(record);
+    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
+        context->Client->OnClockRecord(record);
     // GUN_RECORD_CONTEXT_PEER (0x10036900) is not rebuilt (R1).
 }
 

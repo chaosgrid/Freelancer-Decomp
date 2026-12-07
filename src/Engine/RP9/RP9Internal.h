@@ -36,17 +36,17 @@ static const char* const g_Rp9DefaultSection = g_Rp8DefaultSection;
 // The 10-dword mode descriptor callers pass to select_mode / create_buffers (external shape).
 struct Rp9Mode
 {
-    int modeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
-    int refreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
-    int width;
-    int height;
-    int format;
-    int wantedZ;
-    int wantedStencil;
-    int interval;
-    int bufferCount;
-    unsigned char swapExtra;
-    unsigned char fullscreen;
+    int ModeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
+    int RefreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
+    int Width;
+    int Height;
+    int Format;
+    int WantedZ;
+    int WantedStencil;
+    int Interval;
+    int BufferCount;
+    unsigned char SwapExtra;
+    unsigned char Fullscreen;
 };
 
 static_assert(sizeof(Rp9Mode) == 0x28, "mode 10 dword");
@@ -54,11 +54,11 @@ static_assert(sizeof(Rp9Mode) == 0x28, "mode 10 dword");
 // Profile property metadata and the value read at startup.
 struct Rp9Property
 {
-    const char* name;
-    int id;
-    unsigned long defaultValue;
-    unsigned long value;
-    unsigned char enabled;
+    const char* Name;
+    int ID;
+    unsigned long DefaultValue;
+    unsigned long Value;
+    unsigned char Enabled;
 };
 
 typedef std::map<int, Rp9Property> Rp9PropertyMap;
@@ -66,56 +66,56 @@ typedef std::map<int, Rp9Property> Rp9PropertyMap;
 // One pipeline-state slot {value, has-default, set-by-ini} (RP8: [this + 0x354 + Id*0xC]).
 struct Rp9PipelineStateSlot
 {
-    unsigned long value;
-    unsigned long hasDefault;
-    unsigned long overridden;
+    unsigned long Value;
+    unsigned long HasDefault;
+    unsigned long Overridden;
 };
 
 // RP8 FRp8AdapterMode: one display-mode record of an adapter. Only the two pf indices are set.
 struct Rp9AdapterMode
 {
-    unsigned long field00;
-    unsigned long field04;
-    unsigned long field08;
-    unsigned long field0C;
-    unsigned long pfIndex10;
-    unsigned long pfIndex14;
-    unsigned long field18;
+    unsigned long Field00;
+    unsigned long Field04;
+    unsigned long Field08;
+    unsigned long Field0C;
+    unsigned long PfIndex10;
+    unsigned long PfIndex14;
+    unsigned long Field18;
 };
 
 // RP8 FRp8Adapter: one 0x520-byte adapter record, copied out whole by get_device_info. The
 // record keeps RP8's D3D8 shape; Identifier and Caps are filled from the D3D9 structures.
 struct Rp9Adapter
 {
-    Rp9Identifier8 identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
-    D3DDISPLAYMODE displayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
-    Rp9Caps8 caps;                    // +0x43C D3DCAPS8 shape
-    unsigned long field510;            // +0x510 right after the D3DCAPS8 (0xd4 bytes from +0x43c); never written, only
+    Rp9Identifier8 Identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
+    D3DDISPLAYMODE DisplayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
+    Rp9Caps8 Caps;                    // +0x43C D3DCAPS8 shape
+    unsigned long Field510;            // +0x510 right after the D3DCAPS8 (0xd4 bytes from +0x43c); never written, only
                                        // copied out by get_device_info
-    unsigned long canRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
-    Rp9AdapterMode* modes;            // +0x518 operator new(ModeCount * 0x1C)
-    unsigned long modeCount;           // +0x51C display-mode count (RP9 mode list)
+    unsigned long CanRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
+    Rp9AdapterMode* Modes;            // +0x518 operator new(ModeCount * 0x1C)
+    unsigned long ModeCount;           // +0x51C display-mode count (RP9 mode list)
 };
 
 static_assert(sizeof(Rp9Adapter) == 0x520, "get_device_info copies a 0x520-byte record");
-static_assert(offsetof(Rp9Adapter, displayMode) == 0x42C, "adapter record display mode");
-static_assert(offsetof(Rp9Adapter, caps) == 0x43C, "adapter record caps");
-static_assert(offsetof(Rp9Adapter, canRenderWindowed) == 0x514, "adapter record windowed flag");
+static_assert(offsetof(Rp9Adapter, DisplayMode) == 0x42C, "adapter record display mode");
+static_assert(offsetof(Rp9Adapter, Caps) == 0x43C, "adapter record caps");
+static_assert(offsetof(Rp9Adapter, CanRenderWindowed) == 0x514, "adapter record windowed flag");
 
 // A vertex-buffer node: create_vb's list buffers and the values of the VB pool map.
 struct Rp9VB
 {
     void ReleaseGPU();
 
-    unsigned long m_Flags;
-    unsigned long m_Fvf;
-    unsigned long m_Count;
-    unsigned long m_Used;
-    unsigned long m_Locked;
-    Rp9VB* m_Next;
-    Rp9VB* m_Prev;
-    unsigned long m_LockStartVertex; // +0x1C the last lock's start, in vertices
-    IDirect3DVertexBuffer9* m_GPU;
+    unsigned long Flags;
+    unsigned long Fvf;
+    unsigned long Count;
+    unsigned long Used;
+    unsigned long Locked;
+    Rp9VB* Next;
+    Rp9VB* Prev;
+    unsigned long LockStartVertex; // +0x1C the last lock's start, in vertices
+    IDirect3DVertexBuffer9* GPU;
 };
 
 struct Rp9IB
@@ -123,28 +123,28 @@ struct Rp9IB
     HRESULT LockRange(unsigned int start, unsigned int count, void** outBits,
                       unsigned int* outStart, unsigned char sysLock);
 
-    unsigned long m_Flags;
-    IDirect3DIndexBuffer9* m_GPU;
-    void* m_LockedBits;
-    Rp9IB* m_Next;
-    Rp9IB* m_Prev;
-    unsigned long m_Cursor;
-    unsigned long m_Capacity;
+    unsigned long Flags;
+    IDirect3DIndexBuffer9* GPU;
+    void* LockedBits;
+    Rp9IB* Next;
+    Rp9IB* Prev;
+    unsigned long Cursor;
+    unsigned long Capacity;
 };
 
 // The intrusive lists of create_vb / create_ib nodes (RP8 object +0x22E4 / +0x22F0).
 struct Rp9VBList
 {
-    Rp9VB* first;
-    Rp9VB* last;
-    unsigned long count;
+    Rp9VB* First;
+    Rp9VB* Last;
+    unsigned long Count;
 };
 
 struct Rp9IBList
 {
-    Rp9IB* first;
-    Rp9IB* last;
-    unsigned long count;
+    Rp9IB* First;
+    Rp9IB* Last;
+    unsigned long Count;
 };
 
 // CDirectX9::m_SwapFlags: the [RenderPipeline] INI switches read by Startup.
@@ -170,7 +170,7 @@ enum Rp9StreamDirtyFlag : unsigned char
 
 struct Rp9StreamDirtyFlags
 {
-    unsigned char dirty;
+    unsigned char Dirty;
     unsigned char Reserved[3];
 };
 
@@ -180,24 +180,24 @@ struct Rp9StreamCache
     void SelectVertexStream(Rp9VB* buffer, unsigned long fvf);
     void SelectIndices(Rp9IB* buffer, unsigned int baseVertex);
 
-    unsigned long m_Fvf;
-    Rp9VB* m_VertexBuffer;
-    Rp9IB* m_IndexBuffer;
-    unsigned int m_BaseVertex;
-    Rp9StreamDirtyFlags m_Flags; // selection touches Dirty; reset clears all four bytes
+    unsigned long Fvf;
+    Rp9VB* VertexBuffer;
+    Rp9IB* IndexBuffer;
+    unsigned int BaseVertex;
+    Rp9StreamDirtyFlags Flags; // selection touches Dirty; reset clears all four bytes
 };
 
 struct Rp9TextureStageState
 {
-    unsigned long value;
-    unsigned char valid;
+    unsigned long Value;
+    unsigned char Valid;
     unsigned char Reserved[3];
 };
 
 struct Rp9TextureBinding
 {
-    void* handle;
-    unsigned char valid;
+    void* Handle;
+    unsigned char Valid;
     unsigned char Reserved[3];
 };
 
@@ -231,24 +231,24 @@ struct Rp9DeviceStateCaches
     unsigned long ReadTextureStageState(IDirect3DDevice9* device, unsigned long stage,
                                         unsigned long type);
 
-    Rp9TextureStageState m_TextureStates[STAGE_COUNT][STATE_COUNT];
-    Rp9TextureBinding m_TextureBindings[STAGE_COUNT];
-    Rp9TransformCache m_TextureTransforms[STAGE_COUNT];
+    Rp9TextureStageState TextureStates[STAGE_COUNT][STATE_COUNT];
+    Rp9TextureBinding TextureBindings[STAGE_COUNT];
+    Rp9TransformCache TextureTransforms[STAGE_COUNT];
 };
 
 struct Rp9PipelineTransforms
 {
-    Rp9TransformCache view;
-    Rp9TransformCache world;
-    Rp9TransformCache projection;
+    Rp9TransformCache View;
+    Rp9TransformCache World;
+    Rp9TransformCache Projection;
 };
 
 // A format class owns an ordered array of candidate format IDs.
 struct FormatClassNode
 {
-    unsigned int key;
-    unsigned int count;
-    unsigned int* values;
+    unsigned int Key;
+    unsigned int Count;
+    unsigned int* Values;
 };
 
 // The StateCache.cpp light manager (RP8 object +0x21F4). The light records themselves live in
@@ -276,10 +276,10 @@ class MgsdbDatabase;
 
 struct Rp9RenderStateEntry
 {
-    unsigned long cached;
-    unsigned long pending;
-    unsigned long generation;
-    unsigned long enabled;
+    unsigned long Cached;
+    unsigned long Pending;
+    unsigned long Generation;
+    unsigned long Enabled;
 };
 
 // Indexed by D3D8 D3DRENDERSTATETYPE; Apply translates a state to its D3D9 call.
@@ -294,6 +294,12 @@ struct Rp9RenderStateCache
     bool MarkDirty(unsigned int stateID, unsigned long value);
     void Flush(IDirect3DDevice9* device);
 
+    Rp9RenderStateEntry const* GetEntries() const { return m_Entries; }
+    // Clears the entry's enabled word.
+    void DisableEntry(unsigned int stateID) { m_Entries[stateID].Enabled = 0; }
+    void SetDepthBiasZBits(int value) { m_DepthBiasZBits = value; }
+
+private:
     Rp9RenderStateEntry m_Entries[STATE_COUNT];
     unsigned long m_DirtyStates[STATE_COUNT];
     unsigned long m_DirtyCount;

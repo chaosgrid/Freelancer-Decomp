@@ -6,67 +6,67 @@
 
 Rect::Rect()
 {
-    m_Left = 0;
-    m_Top = 0;
-    m_Width = 0;
-    m_Height = 0;
+    Left = 0;
+    Top = 0;
+    RectWidth = 0;
+    RectHeight = 0;
 }
 
 Rect::Rect(int inLeft, int inTop, int inWidth, int inHeight)
 {
-    m_Left = inLeft;
-    m_Top = inTop;
-    m_Width = inWidth;
-    m_Height = inHeight;
+    Left = inLeft;
+    Top = inTop;
+    RectWidth = inWidth;
+    RectHeight = inHeight;
 }
 
 void Rect::Clear()
 {
-    m_Left = 0;
-    m_Top = 0;
-    m_Width = 0;
-    m_Height = 0;
+    Left = 0;
+    Top = 0;
+    RectWidth = 0;
+    RectHeight = 0;
 }
 
 void Rect::Init(int inLeft, int inTop, int inWidth, int inHeight)
 {
-    m_Left = inLeft;
-    m_Top = inTop;
-    m_Width = inWidth;
-    m_Height = inHeight;
+    Left = inLeft;
+    Top = inTop;
+    RectWidth = inWidth;
+    RectHeight = inHeight;
 }
 
 void Rect::InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom)
 {
     // RVA 0x81590
-    m_Left = inLeft;
-    m_Top = inTop;
-    m_Width = (inRight - inLeft) + 1;
-    m_Height = (inBottom - inTop) + 1;
+    Left = inLeft;
+    Top = inTop;
+    RectWidth = (inRight - inLeft) + 1;
+    RectHeight = (inBottom - inTop) + 1;
 }
 
 int Rect::Rightmost() const
 {
     // RVA 0x815C0
-    return m_Left + m_Width - 1;
+    return Left + RectWidth - 1;
 }
 
 int Rect::Bottommost() const
 {
     // RVA 0x815D0
-    return m_Top + m_Height - 1;
+    return Top + RectHeight - 1;
 }
 
 int Rect::Area() const
 {
     // RVA 0x815E0
-    return m_Width * m_Height;
+    return RectWidth * RectHeight;
 }
 
 bool Rect::Null() const
 {
     // RVA 0x815F0
-    if (m_Width != 0 && m_Height != 0)
+    if (RectWidth != 0 && RectHeight != 0)
     {
         return false;
     }
@@ -76,7 +76,7 @@ bool Rect::Null() const
 bool Rect::Nonnull() const
 {
     // RVA 0x81610
-    if (m_Width > 0 && m_Height > 0)
+    if (RectWidth > 0 && RectHeight > 0)
     {
         return true;
     }
@@ -86,25 +86,25 @@ bool Rect::Nonnull() const
 int Rect::Leftmost() const
 {
     // RVA 0x01D90
-    return m_Left;
+    return Left;
 }
 
 int Rect::Topmost() const
 {
     // RVA 0x71AD0
-    return m_Top;
+    return Top;
 }
 
 int Rect::Width() const
 {
     // RVA 0x466A0
-    return m_Width;
+    return RectWidth;
 }
 
 int Rect::Height() const
 {
     // RVA 0x3FB90
-    return m_Height;
+    return RectHeight;
 }
 
 void Rect::GetCenter(int* outX, int* outY) const
@@ -113,18 +113,18 @@ void Rect::GetCenter(int* outX, int* outY) const
     // they differ by 1 for even sizes.
     if (outX)
     {
-        *outX = (2 * m_Left + m_Width - 1) / 2;
+        *outX = (2 * Left + RectWidth - 1) / 2;
     }
     if (outY)
     {
-        *outY = (2 * m_Top + m_Height - 1) / 2;
+        *outY = (2 * Top + RectHeight - 1) / 2;
     }
 }
 
 bool Rect::PointIsInside(int x, int y) const
 {
     // RVA 0xBE2E0
-    if (x >= m_Left && x < m_Left + m_Width && y >= m_Top && y < m_Top + m_Height)
+    if (x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight)
     {
         return true;
     }
@@ -134,8 +134,8 @@ bool Rect::PointIsInside(int x, int y) const
 bool operator==(Rect const& a, Rect const& b)
 {
     // RVA 0xBE320. Two null rects compare equal regardless of their other fields.
-    bool const fieldsEqual = (a.m_Left == b.m_Left) && (a.m_Top == b.m_Top) &&
-                              (a.m_Width == b.m_Width) && (a.m_Height == b.m_Height);
+    bool const fieldsEqual = (a.Left == b.Left) && (a.Top == b.Top) &&
+                              (a.RectWidth == b.RectWidth) && (a.RectHeight == b.RectHeight);
     bool const bothNull = a.Null() && b.Null();
     return fieldsEqual || bothNull;
 }
@@ -144,10 +144,10 @@ bool operator!=(Rect const& a, Rect const& b)
 {
     // RVA 0xBE390. Not !(A==B): the "non-empty" test here is > 0 where operator== uses != 0,
     // which differs for a negative Width or Height.
-    bool const fieldsDiffer = (a.m_Left != b.m_Left) || (a.m_Top != b.m_Top) ||
-                               (a.m_Width != b.m_Width) || (a.m_Height != b.m_Height);
-    bool const aNonEmpty = (a.m_Width > 0) && (a.m_Height > 0);
-    bool const bNonEmpty = (b.m_Width > 0) && (b.m_Height > 0);
+    bool const fieldsDiffer = (a.Left != b.Left) || (a.Top != b.Top) ||
+                               (a.RectWidth != b.RectWidth) || (a.RectHeight != b.RectHeight);
+    bool const aNonEmpty = (a.RectWidth > 0) && (a.RectHeight > 0);
+    bool const bNonEmpty = (b.RectWidth > 0) && (b.RectHeight > 0);
     return fieldsDiffer && (aNonEmpty || bNonEmpty);
 }
 
@@ -155,10 +155,10 @@ ViewRect __cdecl RectToViewRect(Rect const& in)
 {
     // 0631e5f0. Right/Bottom are inclusive.
     ViewRect out;
-    out.left = in.m_Left;
-    out.top = in.m_Top;
-    out.right = in.m_Width + in.m_Left - 1;
-    out.bottom = in.m_Height + in.m_Top - 1;
+    out.Left = in.Left;
+    out.Top = in.Top;
+    out.Right = in.RectWidth + in.Left - 1;
+    out.Bottom = in.RectHeight + in.Top - 1;
     return out;
 }
 
@@ -166,10 +166,10 @@ Rect __cdecl ViewRectToRect(ViewRect const& in)
 {
     // 0631e620, the exact inverse.
     Rect out;
-    out.m_Left = in.left;
-    out.m_Top = in.top;
-    out.m_Width = in.right - in.left + 1;
-    out.m_Height = in.bottom - in.top + 1;
+    out.Left = in.Left;
+    out.Top = in.Top;
+    out.RectWidth = in.Right - in.Left + 1;
+    out.RectHeight = in.Bottom - in.Top + 1;
     return out;
 }
 
@@ -177,10 +177,10 @@ tagRECT __cdecl RectToRECT(Rect const& in)
 {
     // 0631e580. Retail: -2, not the -1 of Rect_to_ViewRect.
     tagRECT out;
-    out.left = in.m_Left;
-    out.top = in.m_Top;
-    out.right = in.m_Left + in.m_Width - 2;
-    out.bottom = in.m_Top + in.m_Height - 2;
+    out.left = in.Left;
+    out.top = in.Top;
+    out.right = in.Left + in.RectWidth - 2;
+    out.bottom = in.Top + in.RectHeight - 2;
     return out;
 }
 
@@ -188,29 +188,29 @@ Rect __cdecl RECTToRect(tagRECT const& in)
 {
     // 0631e5b0. Retail: +2, the inverse of Rect_to_RECT.
     Rect out;
-    out.m_Left = in.left;
-    out.m_Top = in.top;
-    out.m_Width = in.right - in.left + 2;
-    out.m_Height = in.bottom - in.top + 2;
+    out.Left = in.left;
+    out.Top = in.top;
+    out.RectWidth = in.right - in.left + 2;
+    out.RectHeight = in.bottom - in.top + 2;
     return out;
 }
 
 COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
 {
-    int aLeft = a.m_Left;
-    int bLeft = b.m_Left;
-    int aRight = aLeft - 1 + a.m_Width;
-    int bRight = bLeft - 1 + b.m_Width;
+    int aLeft = a.Left;
+    int bLeft = b.Left;
+    int aRight = aLeft - 1 + a.RectWidth;
+    int bRight = bLeft - 1 + b.RectWidth;
 
     int outLeft = (aLeft >= bLeft) ? aLeft : bLeft;
     int outRight = (aRight <= bRight) ? aRight : bRight;
 
     if (outLeft <= outRight)
     {
-        int aTop = a.m_Top;
-        int bTop = b.m_Top;
-        int aBottom = aTop - 1 + a.m_Height;
-        int bBottom = bTop - 1 + b.m_Height;
+        int aTop = a.Top;
+        int bTop = b.Top;
+        int aBottom = aTop - 1 + a.RectHeight;
+        int bBottom = bTop - 1 + b.RectHeight;
 
         int outTop = (aTop >= bTop) ? aTop : bTop;
         int outBottom = (aBottom <= bBottom) ? aBottom : bBottom;
@@ -218,40 +218,40 @@ COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
         if (outTop <= outBottom)
         {
             Rect out;
-            out.m_Left = outLeft;
-            out.m_Top = outTop;
-            out.m_Width = outRight - outLeft + 1;
-            out.m_Height = outBottom - outTop + 1;
+            out.Left = outLeft;
+            out.Top = outTop;
+            out.RectWidth = outRight - outLeft + 1;
+            out.RectHeight = outBottom - outTop + 1;
             return out;
         }
     }
 
     Rect out;
-    out.m_Left = 0;
-    out.m_Top = 0;
-    out.m_Width = 0;
-    out.m_Height = 0;
+    out.Left = 0;
+    out.Top = 0;
+    out.RectWidth = 0;
+    out.RectHeight = 0;
     return out;
 }
 
 COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b)
 {
-    if (a.m_Width == 0 || a.m_Height == 0)
+    if (a.RectWidth == 0 || a.RectHeight == 0)
     {
         return b;
     }
 
-    if (b.m_Width != 0 && b.m_Height != 0)
+    if (b.RectWidth != 0 && b.RectHeight != 0)
     {
-        int aLeft = a.m_Left;
-        int aRight = aLeft - 1 + a.m_Width;
-        int aTop = a.m_Top;
-        int aBottom = aTop - 1 + a.m_Height;
+        int aLeft = a.Left;
+        int aRight = aLeft - 1 + a.RectWidth;
+        int aTop = a.Top;
+        int aBottom = aTop - 1 + a.RectHeight;
 
-        int bLeft = b.m_Left;
-        int bRight = bLeft - 1 + b.m_Width;
-        int bTop = b.m_Top;
-        int bBottom = bTop - 1 + b.m_Height;
+        int bLeft = b.Left;
+        int bRight = bLeft - 1 + b.RectWidth;
+        int bTop = b.Top;
+        int bBottom = bTop - 1 + b.RectHeight;
 
         int outLeft = (aLeft < bLeft) ? aLeft : bLeft;
         int outRight = (aRight > bRight) ? aRight : bRight;
@@ -259,10 +259,10 @@ COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b)
         int outBottom = (aBottom > bBottom) ? aBottom : bBottom;
 
         Rect out;
-        out.m_Left = outLeft;
-        out.m_Top = outTop;
-        out.m_Width = outRight - outLeft + 1;
-        out.m_Height = outBottom - outTop + 1;
+        out.Left = outLeft;
+        out.Top = outTop;
+        out.RectWidth = outRight - outLeft + 1;
+        out.RectHeight = outBottom - outTop + 1;
         return out;
     }
 

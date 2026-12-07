@@ -53,19 +53,19 @@ struct CEqObjCreateInfo;
 // (RS 06bf0d27..06bf0d31).
 struct RPCServerCreateObjectCostume {
     RPCServerCreateObjectCostume()
-        : head(0), body(0), leftHand(0), rightHand(0), count(0), ids(nullptr) {}
+        : Head(0), Body(0), LeftHand(0), RightHand(0), Count(0), IDs(nullptr) {}
     ~RPCServerCreateObjectCostume() {
-        if (ids != nullptr) ::operator delete(ids);
+        if (IDs != nullptr) ::operator delete(IDs);
     }
     RPCServerCreateObjectCostume(const RPCServerCreateObjectCostume&) = delete;
     RPCServerCreateObjectCostume& operator=(const RPCServerCreateObjectCostume&) = delete;
 
-    unsigned int head;      // +0x30 <- CEqObjCreateInfo::CostumeHead (+0x14)
-    unsigned int body;      // +0x34 <- CostumeBody (+0x18)
-    unsigned int leftHand;  // +0x38 <- CostumeLeftHand (+0x1c); never on the wire
-    unsigned int rightHand; // +0x3c <- CostumeRightHand (+0x20); never on the wire
-    int count;              // +0x40 <- CostumeAccessoryCount (+0x44)
-    unsigned int* ids;      // +0x44 operator new(m_Count * 4), CostumeAccessory copies
+    unsigned int Head;      // +0x30 <- CEqObjCreateInfo::CostumeHead (+0x14)
+    unsigned int Body;      // +0x34 <- CostumeBody (+0x18)
+    unsigned int LeftHand;  // +0x38 <- CostumeLeftHand (+0x1c); never on the wire
+    unsigned int RightHand; // +0x3c <- CostumeRightHand (+0x20); never on the wire
+    int Count;              // +0x40 <- CostumeAccessoryCount (+0x44)
+    unsigned int* IDs;      // +0x44 operator new(m_Count * 4), CostumeAccessory copies
 };
 
 // packet+0x20..+0x9b. Member order is retail's; the containers are this toolchain's
@@ -75,19 +75,19 @@ struct RPCServerCreateObjectFields {
     RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
     RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
 
-    unsigned int objID;                 // +0x20 <- CEqObjCreateInfo::ObjId (+0x04)
-    unsigned int archetypeID;           // +0x24 <- ArchetypeNickname (+0x08)
-    unsigned int dockingBaseID;         // +0x28 <- DockingBaseId (+0x0c)
-    int vibeGroupID;                    // +0x2c <- VibeGroupId (+0x10)
-    RPCServerCreateObjectCostume costume; // +0x30
-    unsigned int voiceID;               // +0x48 <- VoiceId (+0x48)
-    Vector position;                    // +0x4c <- Position (+0x4c)
-    Quaternion orientation;             // +0x58 <- Orientation (+0x58), w first
-    int hitPts;                         // +0x68 <- HitPts (+0x68), FILD on encode
-    unsigned int loadoutID;            // +0x6c <- LoadoutId; travels only in SP
-    RPCServerEquipHandle equipment;    // +0x70 <- Equipment (+0x70) as wire records
-    std::list<CollisionGroupDesc> collisionGroups; // +0x74 <- CollisionGroups (+0x80)
-    DamageList damage;                  // +0x80 <- Damage (+0x8c); list travels only in SP
+    unsigned int ObjID;                 // +0x20 <- CEqObjCreateInfo::ObjId (+0x04)
+    unsigned int ArchetypeID;           // +0x24 <- ArchetypeNickname (+0x08)
+    unsigned int DockingBaseID;         // +0x28 <- DockingBaseId (+0x0c)
+    int VibeGroupID;                    // +0x2c <- VibeGroupId (+0x10)
+    RPCServerCreateObjectCostume Costume; // +0x30
+    unsigned int VoiceID;               // +0x48 <- VoiceId (+0x48)
+    Vector Position;                    // +0x4c <- Position (+0x4c)
+    Quaternion Orientation;             // +0x58 <- Orientation (+0x58), w first
+    int HitPts;                         // +0x68 <- HitPts (+0x68), FILD on encode
+    unsigned int LoadoutID;            // +0x6c <- LoadoutId; travels only in SP
+    RPCServerEquipHandle Equipment;    // +0x70 <- Equipment (+0x70) as wire records
+    std::list<CollisionGroupDesc> CollisionGroups; // +0x74 <- CollisionGroups (+0x80)
+    DamageList Damage;                  // +0x80 <- Damage (+0x8c); list travels only in SP
 };
 
 // RC 06b382f0 (__cdecl, info then packet): the senders' copy of the create info into
@@ -108,7 +108,7 @@ void RPCServerBuildHardpointDictionary();
 struct EquipDescVector;
 
 // RC 06b38210 (__cdecl, the senders' builder): one record per EquipDesc of source;
-// all false keeps only the items whose m_Equipped byte is 0.
+// all false keeps only the items whose equipped byte is 0.
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool all);
 // RS 06bd5130 (__cdecl, the receivers' converter): records -> EquipDesc elements.
@@ -117,7 +117,7 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
 
 // The accessory slots of a Costume; every receiver copies a costume into one of these.
 constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
-    sizeof(Costume::m_AccessoryIDs) / sizeof(Costume::m_AccessoryIDs[0]);
+    sizeof(Costume::AccessoryIDs) / sizeof(Costume::AccessoryIDs[0]);
 
 // Owned byte block {size, data} (1a/1d/1e: size +0x20, data +0x24; 1f: data +0x20,
 // size +0x24, as its native ctor 06b4c350, set helper 06b3d490 and codecs 06b3d4d0 /
@@ -128,32 +128,32 @@ constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
 // Member order of the block; laid out at +0x20 right after CDAPacket.
 template<bool dataFirst>
 struct RPCServerBlobFields {
-    unsigned int size;
-    unsigned char* data;
+    unsigned int Size;
+    unsigned char* Data;
 };
 template<>
 struct RPCServerBlobFields<true> {
-    unsigned char* data;
-    unsigned int size;
+    unsigned char* Data;
+    unsigned int Size;
 };
 
 template<unsigned int packetTypeID, bool dataFirst = false>
 class CServerBlobPacket : public CDAPacket, public RPCServerBlobFields<dataFirst> {
 public:
     CServerBlobPacket() : CDAPacket(packetTypeID) {
-        this->size = 0;
-        this->data = nullptr;
+        this->Size = 0;
+        this->Data = nullptr;
     }
     ~CServerBlobPacket() override {
-        if (this->data != nullptr) ::operator delete(this->data);
+        if (this->Data != nullptr) ::operator delete(this->Data);
     }
     // RC 06b3d130 / 06b3d490 / 06b3d9b0 / 06b3e200 (sender helpers): data =
     // operator new(inSize) without a null test, copy, then size = inSize. A previous
     // block is not released.
     void SetData(const void* inData, unsigned int inSize) {
-        this->data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
-        std::memcpy(this->data, inData, inSize);
-        this->size = inSize;
+        this->Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+        std::memcpy(this->Data, inData, inSize);
+        this->Size = inSize;
     }
     // 1a/1d/1e/1f encode, RC 06b3d170/06b3d9f0/06b3e240/06b3d4d0 and RS
     // 06bf68a0/06bf6bc0/06bf7390/06bf76b0. size 0 still runs every check.
@@ -161,8 +161,8 @@ public:
         unsigned int* outLength) override {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.Put(&this->size, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(this->data, this->size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&this->Size, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutBlock(this->Data, this->Size)) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     // Decode, RC 06b3d2b0/06b3db30/06b3e380/06b3d610: read size; check cursor+size against
@@ -173,12 +173,12 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
         unsigned int* outLength) override {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
-        if (!stream.Get(&this->size, 4)) return m_MarshalError;
-        if (!RPCWireFits(*this, this->size)) m_MarshalError = PACKET_DECODE_OVERRUN;
-        if (m_MarshalError != 0) return m_MarshalError;
-        this->data = static_cast<unsigned char*>(::operator new(this->size, std::nothrow));
-        if (this->data == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(this->data, this->size)) return m_MarshalError;
+        if (!stream.Get(&this->Size, 4)) return MarshalError;
+        if (!RPCWireFits(*this, this->Size)) MarshalError = PACKET_DECODE_OVERRUN;
+        if (MarshalError != 0) return MarshalError;
+        this->Data = static_cast<unsigned char*>(::operator new(this->Size, std::nothrow));
+        if (this->Data == nullptr) return PACKET_NO_MEMORY;
+        if (!stream.Get(this->Data, this->Size)) return MarshalError;
         return stream.Finish(outLength, false);
     }
     static int Factory(CDAPacket** outPacket) {

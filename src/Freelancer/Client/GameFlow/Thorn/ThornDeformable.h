@@ -70,10 +70,10 @@ struct CThornDeformable : CThornComponent
     {
         MotionSlot(); // LAB_00451f50: {-1, 0, -1, 0}
 
-        int handle;           // +0x00 -1; IDeformable slot 7's out handle
-        unsigned scriptID;     // +0x04 0; CreateID of the animation name
-        int eventID;           // +0x08 -1
-        unsigned char active; // +0x0c 0
+        int Handle;           // +0x00 -1; IDeformable slot 7's out handle
+        unsigned ScriptID;     // +0x04 0; CreateID of the animation name
+        int EventID;           // +0x08 -1
+        unsigned char Active; // +0x0c 0
     };
 
     // One IK aim (retail slot ctor LAB_00451f70).
@@ -82,11 +82,11 @@ struct CThornDeformable : CThornComponent
     {
         AimSlot(); // LAB_00451f70: zeros, Target identity
 
-        void* handle;          // +0x00 0; IDeformable slot 11's out handle
-        void const* key;        // +0x04 0; ThornStartIkDesc::Key
-        Csys target;            // +0x08 identity; the script-frame target the aim follows
-        unsigned char active;  // +0x38 0
-        unsigned char started; // +0x39 0; start_aim succeeded
+        void* Handle;          // +0x00 0; IDeformable slot 11's out handle
+        void const* Key;        // +0x04 0; ThornStartIkDesc::Key
+        Csys Target;            // +0x08 identity; the script-frame target the aim follows
+        unsigned char Active;  // +0x38 0
+        unsigned char Started; // +0x39 0; start_aim succeeded
     };
 
     static const int MOTION_SLOTS = 32;

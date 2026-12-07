@@ -95,8 +95,8 @@ private:
 
 struct CRCAnimSlot
 {
-    unsigned long crc;
-    CImaData* data;
+    unsigned long CRC;
+    CImaData* Data;
 };
 
 class CMaterialAnimation final : public IMatAnimLibrary

@@ -32,8 +32,8 @@ bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
     const unsigned int id = (unsigned int)MsvcrtAtoi(gameOpts.c_str() + sixth + 1);
     if (id == 0xffffffff)
         return false;
-    identity->signature = gameOpts.substr(fifth + 1, sixth - fifth - 1);
-    identity->id = id;
+    identity->Signature = gameOpts.substr(fifth + 1, sixth - fifth - 1);
+    identity->ID = id;
     return true;
 }
 
@@ -44,9 +44,9 @@ IdentityTable::IdentityTable(const ServerSettings& settings, std::map<unsigned l
 
 void IdentityTable::SetListed(HostEntry& entry, bool listed)
 {
-    if (entry.listed == listed)
+    if (entry.Listed == listed)
         return;
-    entry.listed = listed;
+    entry.Listed = listed;
     if (listed)
         --m_Withheld;
     else
@@ -55,7 +55,7 @@ void IdentityTable::SetListed(HostEntry& entry, bool listed)
 
 bool IdentityTable::HoldRanOut(const Record& record, DWORD now) const
 {
-    return now - record.releasedAt >= m_Settings.identityHoldSeconds * 1000;
+    return now - record.ReleasedAt >= m_Settings.IdentityHoldSeconds * 1000;
 }
 
 // The holder's last entry with the identity went: the hold starts. A hold without an entry is kept
@@ -64,25 +64,25 @@ bool IdentityTable::HoldRanOut(const Record& record, DWORD now) const
 void IdentityTable::StartHold(RecordIterator record)
 {
     Record& data = record->second;
-    const auto found = m_AddressHolds.find(data.holder);
+    const auto found = m_AddressHolds.find(data.Holder);
     const unsigned long addressHolds = found != m_AddressHolds.end() ? found->second : 0;
-    if (m_Holds >= m_Settings.maxEntries || addressHolds >= m_Settings.maxEntriesPerAddress)
+    if (m_Holds >= m_Settings.MaxEntries || addressHolds >= m_Settings.MaxEntriesPerAddress)
     {
         Pass(record);
         return;
     }
-    ++m_AddressHolds[data.holder];
+    ++m_AddressHolds[data.Holder];
     ++m_Holds;
-    data.held = true;
-    data.releasedAt = GetTickCount();
+    data.Held = true;
+    data.ReleasedAt = GetTickCount();
 }
 
 void IdentityTable::EndHold(Record& data)
 {
-    if (!data.held)
+    if (!data.Held)
         return;
-    data.held = false;
-    const auto found = m_AddressHolds.find(data.holder);
+    data.Held = false;
+    const auto found = m_AddressHolds.find(data.Holder);
     if (found != m_AddressHolds.end() && --found->second == 0)
         m_AddressHolds.erase(found);
     --m_Holds;
@@ -94,71 +94,71 @@ void IdentityTable::Pass(RecordIterator record)
 {
     Record& data = record->second;
     EndHold(data);
-    if (data.entries.empty())
+    if (data.Entries.empty())
     {
         m_Records.erase(record);
         return;
     }
-    const std::string previous = data.holder;
-    const HostEntry& oldest = m_Entries->find(*data.entries.begin())->second;
-    data.holder = oldest.address;
-    data.holderEntries = 0;
-    for (unsigned long long serial : data.entries)
+    const std::string previous = data.Holder;
+    const HostEntry& oldest = m_Entries->find(*data.Entries.begin())->second;
+    data.Holder = oldest.Address;
+    data.HolderEntries = 0;
+    for (unsigned long long serial : data.Entries)
     {
         HostEntry& entry = m_Entries->find(serial)->second;
-        if (entry.address == data.holder)
+        if (entry.Address == data.Holder)
         {
-            ++data.holderEntries;
+            ++data.HolderEntries;
             SetListed(entry, true);
         }
     }
-    LogEvent("server identity %s:%lu passed from %s to %s; entry %llu listed", QuoteForLog(record->first.signature).c_str(), record->first.id,
-             previous.c_str(), data.holder.c_str(), oldest.serial);
+    LogEvent("server identity %s:%lu passed from %s to %s; entry %llu listed", QuoteForLog(record->first.Signature).c_str(), record->first.ID,
+             previous.c_str(), data.Holder.c_str(), oldest.Serial);
 }
 
 void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
 {
-    entry.listed = true;
-    if (m_Settings.identityHoldSeconds == 0 || !entry.hasIdentity)
+    entry.Listed = true;
+    if (m_Settings.IdentityHoldSeconds == 0 || !entry.HasIdentity)
         return;
-    RecordIterator record = m_Records.find(entry.identity);
-    if (record != m_Records.end() && record->second.held && HoldRanOut(record->second, GetTickCount()))
+    RecordIterator record = m_Records.find(entry.Identity);
+    if (record != m_Records.end() && record->second.Held && HoldRanOut(record->second, GetTickCount()))
     {
         Pass(record);
-        record = m_Records.find(entry.identity);
+        record = m_Records.find(entry.Identity);
     }
     if (record == m_Records.end())
     {
         Record fresh;
-        fresh.holder = entry.address;
-        fresh.holderEntries = 0;
-        fresh.held = false;
-        fresh.releasedAt = 0;
-        record = m_Records.emplace(entry.identity, fresh).first;
+        fresh.Holder = entry.Address;
+        fresh.HolderEntries = 0;
+        fresh.Held = false;
+        fresh.ReleasedAt = 0;
+        record = m_Records.emplace(entry.Identity, fresh).first;
     }
     Record& data = record->second;
-    data.entries.insert(entry.serial);
-    if (data.holder == entry.address)
+    data.Entries.insert(entry.Serial);
+    if (data.Holder == entry.Address)
     {
-        ++data.holderEntries;
+        ++data.HolderEntries;
         EndHold(data);
         return;
     }
     SetListed(entry, false);
-    LogEvent("entry %llu of connection %lu not listed: its server identity is held by %s", entry.serial, connectionNumber, data.holder.c_str());
+    LogEvent("entry %llu of connection %lu not listed: its server identity is held by %s", entry.Serial, connectionNumber, data.Holder.c_str());
 }
 
 void IdentityTable::Detach(const HostEntry& entry)
 {
-    if (!entry.listed)
+    if (!entry.Listed)
         --m_Withheld;
-    if (m_Settings.identityHoldSeconds == 0 || !entry.hasIdentity)
+    if (m_Settings.IdentityHoldSeconds == 0 || !entry.HasIdentity)
         return;
-    const RecordIterator record = m_Records.find(entry.identity);
-    if (record == m_Records.end() || record->second.entries.erase(entry.serial) == 0)
+    const RecordIterator record = m_Records.find(entry.Identity);
+    if (record == m_Records.end() || record->second.Entries.erase(entry.Serial) == 0)
         return;
     // The holder's entries are the listed ones.
-    if (entry.address == record->second.holder && --record->second.holderEntries == 0)
+    if (entry.Address == record->second.Holder && --record->second.HolderEntries == 0)
         StartHold(record);
 }
 
@@ -171,7 +171,7 @@ void IdentityTable::Tick()
     {
         // Pass erases at most this record.
         const RecordIterator next = std::next(record);
-        if (record->second.held && HoldRanOut(record->second, now))
+        if (record->second.Held && HoldRanOut(record->second, now))
             Pass(record);
         record = next;
     }

@@ -69,13 +69,13 @@ namespace
     // LAB_00565e50 -- column 0.
     bool CompareNameAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        return _wcsicoll(a->name.c_str(), b->name.c_str()) < 0;
+        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
     }
 
     // FUN_00565db0 -- column 1, the address (+0x10).
     bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        return (unsigned)a->ipAddress < (unsigned)b->ipAddress;
+        return (unsigned)a->IpAddress < (unsigned)b->IpAddress;
     }
 
     // FUN_00565dd0 -- column 2: known logins first; two known -> the later login time first;
@@ -94,38 +94,38 @@ namespace
         }
         if (knownB)
             return false;
-        return a->name < b->name;
+        return a->Name < b->Name;
     }
 
     // FUN_00565e90 -- column 3 (unsigned, so pings -1 / -2 sort last).
     bool ComparePingAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        return (unsigned)a->ping < (unsigned)b->ping;
+        return (unsigned)a->Ping < (unsigned)b->Ping;
     }
 
     // FUN_00565eb0 -- column 4: players, then the maximum.
     bool ComparePlayersAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->playerCount != b->playerCount)
-            return (unsigned)a->playerCount < (unsigned)b->playerCount;
-        return (unsigned)a->maxPlayers < (unsigned)b->maxPlayers;
+        if (a->PlayerCount != b->PlayerCount)
+            return (unsigned)a->PlayerCount < (unsigned)b->PlayerCount;
+        return (unsigned)a->MaxPlayers < (unsigned)b->MaxPlayers;
     }
 
     // FUN_00565ee0 -- column 5.
     bool CompareVersionAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        return a->version < b->version;
+        return a->Version < b->Version;
     }
 
     // FUN_00565f00 -- column 6: LAN (+0x3e) first; ties fall back to the pointers.
     bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->lan != 0)
+        if (a->Lan != 0)
         {
-            if (b->lan == 0)
+            if (b->Lan == 0)
                 return true;
         }
-        else if (b->lan != 0)
+        else if (b->Lan != 0)
         {
             return false;
         }
@@ -135,21 +135,21 @@ namespace
     // FUN_00565f30 -- column 7: password first, then PvP, then the pointers.
     bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->password != 0)
+        if (a->Password != 0)
         {
-            if (b->password == 0)
+            if (b->Password == 0)
                 return true;
         }
-        else if (b->password != 0)
+        else if (b->Password != 0)
         {
             return false;
         }
-        if (a->allowPvp != 0)
+        if (a->AllowPvp != 0)
         {
-            if (b->allowPvp == 0)
+            if (b->AllowPvp == 0)
                 return true;
         }
-        else if (b->allowPvp != 0)
+        else if (b->AllowPvp != 0)
         {
             return false;
         }
@@ -159,13 +159,13 @@ namespace
     // LAB_00566030 -- the descending comparators mirror the ascending ones.
     bool CompareNameDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        return _wcsicoll(a->name.c_str(), b->name.c_str()) > 0;
+        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) > 0;
     }
 
     // FUN_00565fa0.
     bool CompareAddressDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        return (unsigned)b->ipAddress < (unsigned)a->ipAddress;
+        return (unsigned)b->IpAddress < (unsigned)a->IpAddress;
     }
 
     // FUN_00565fc0.
@@ -183,38 +183,38 @@ namespace
         }
         if (knownB)
             return true;
-        return a->name > b->name;
+        return a->Name > b->Name;
     }
 
     // FUN_00566070.
     bool ComparePingDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        return (unsigned)b->ping < (unsigned)a->ping;
+        return (unsigned)b->Ping < (unsigned)a->Ping;
     }
 
     // FUN_00566090.
     bool ComparePlayersDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (b->playerCount != a->playerCount)
-            return (unsigned)b->playerCount < (unsigned)a->playerCount;
-        return (unsigned)b->maxPlayers < (unsigned)a->maxPlayers;
+        if (b->PlayerCount != a->PlayerCount)
+            return (unsigned)b->PlayerCount < (unsigned)a->PlayerCount;
+        return (unsigned)b->MaxPlayers < (unsigned)a->MaxPlayers;
     }
 
     // FUN_005660c0.
     bool CompareVersionDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        return b->version < a->version;
+        return b->Version < a->Version;
     }
 
     // FUN_005660e0.
     bool CompareLanDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->lan != 0)
+        if (a->Lan != 0)
         {
-            if (b->lan == 0)
+            if (b->Lan == 0)
                 return false;
         }
-        else if (b->lan != 0)
+        else if (b->Lan != 0)
         {
             return true;
         }
@@ -224,21 +224,21 @@ namespace
     // FUN_00566110.
     bool CompareLockDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->password != 0)
+        if (a->Password != 0)
         {
-            if (b->password == 0)
+            if (b->Password == 0)
                 return false;
         }
-        else if (b->password != 0)
+        else if (b->Password != 0)
         {
             return true;
         }
-        if (a->allowPvp != 0)
+        if (a->AllowPvp != 0)
         {
-            if (b->allowPvp == 0)
+            if (b->AllowPvp == 0)
                 return false;
         }
-        else if (b->allowPvp != 0)
+        else if (b->AllowPvp != 0)
         {
             return true;
         }
@@ -261,7 +261,7 @@ namespace
 CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
 {
     // Retail default-constructs Info inline, then assigns it memberwise.
-    m_Info = source;
+    Info = source;
 }
 
 CPageServerSelect::CServerRowData::~CServerRowData()
@@ -385,8 +385,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ListRequested = 0;
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
-    m_Filter.SetVersionMin((unsigned)g_Client.packedVersion);
-    m_Filter.SetVersionMax((unsigned)g_Client.packedVersion);
+    m_Filter.SetVersionMin((unsigned)g_Client.PackedVersion);
+    m_Filter.SetVersionMax((unsigned)g_Client.PackedVersion);
     m_SelectedServerID = 0xffffffff;
     m_Result = MENU_STATE_NONE;
 
@@ -418,7 +418,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
         unsigned const versionWord =
-            ((unsigned)g_Client.packedVersion >> 16) & 0xffff;
+            ((unsigned)g_Client.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
@@ -445,12 +445,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerNoConnectImage = m_Refresh->GetDeviceTRC()->CreateImage(
         "interface\\intro\\images\\MULTI_ServerNoConnect.bmp");
 
-    m_Connect->GetToolTipHoverInfo()->m_IDsAlt = 0xac7;
-    m_MainMenu->GetToolTipHoverInfo()->m_IDsAlt = 0xac6;
-    m_SetFilter->GetToolTipHoverInfo()->m_IDsAlt = 0xaf0;
-    m_ServerDetails->GetToolTipHoverInfo()->m_IDsAlt = 0xac8;
-    m_ListServerStatus->GetToolTipHoverInfo()->m_IDsAlt = 0xade;
-    m_Refresh->GetToolTipHoverInfo()->m_IDsAlt = 0xac9;
+    m_Connect->GetToolTipHoverInfo()->IDsAlt = 0xac7;
+    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = 0xac6;
+    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = 0xaf0;
+    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = 0xac8;
+    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = 0xade;
+    m_Refresh->GetToolTipHoverInfo()->IDsAlt = 0xac9;
 
     m_ServerTable->SetTipMode(TABLE_TIP_CELL);
 
@@ -489,7 +489,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         LoadIDs(m_ColumnHeaders[column], g_ColumnHeaderIDs[column]);
         ToolTipHoverInfo* const tip = m_ServerTable->GetCellTip(0, column);
         if (tip != nullptr)
-            tip->m_IDsAlt = g_ColumnHeaderTipIDs[column];
+            tip->IDsAlt = g_ColumnHeaderTipIDs[column];
     }
 
     unsigned long const* const chromeColor =
@@ -533,7 +533,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     if (!loaded)
     {
         m_ServerTable->GetEdges(&m_Edges);
-        float* const cols = m_Edges.m_Cols.data();
+        float* const cols = m_Edges.Cols.data();
         for (int index = 0; index < 8; ++index)
             cols[index] = g_DefaultColumnEdges[index];
     }
@@ -544,7 +544,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         for (unsigned column = 0; column < 8; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
-        m_ServerTable->GetRow(0)->hoverable = 0;
+        m_ServerTable->GetRow(0)->Hoverable = 0;
     }
 
     m_Title->ClearContent();
@@ -579,9 +579,9 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
             m_ServerTable->ClearCell((unsigned)row, column);
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
         if (rowRecord != nullptr)
-            rowRecord->payload.Assign(nullptr);
-        m_ServerTable->GetRow((unsigned)row)->selectable = 0;
-        m_ServerTable->GetRow((unsigned)row)->hoverable = 0;
+            rowRecord->Payload.Assign(nullptr);
+        m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
+        m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
     }
 
     RefreshDetailsText();
@@ -648,7 +648,7 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
     UIFastTableCell* cell = nullptr;
     if (!m_ServerTable->GetCell(row, column, &cell))
         return;
-    RdlClear(cell->source);
+    RdlClear(cell->Source);
 
     bool sortArrow = false;
     if (row == 0)
@@ -656,16 +656,16 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
         if (column == m_SortColumn)
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            RdlAppendClone(cell->source, style);
+            RdlAppendClone(cell->Source, style);
             sortArrow = true;
         }
         else
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            RdlAppendClone(cell->source, style);
+            RdlAppendClone(cell->Source, style);
         }
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->source, justify);
+        RdlAppendClone(cell->Source, justify);
     }
     else
     {
@@ -675,19 +675,19 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
                                         : TEXT_STYLE_ROW);
         {
             CStyleNode const style(styleID);
-            RdlAppendClone(cell->source, style);
+            RdlAppendClone(cell->Source, style);
         }
         CJustifyNode const justify(column == 0 ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->source, justify);
+        RdlAppendClone(cell->Source, justify);
     }
 
-    RdlAppendCopy(cell->source, *content);
+    RdlAppendCopy(cell->Source, *content);
 
     // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
         CImageNode const arrow(m_Ascending[column] != 0 ? m_DownPip : m_UpPip);
-        RdlAppendClone(cell->source, arrow);
+        RdlAppendClone(cell->Source, arrow);
     }
     m_ServerTable->InvalidateCell(row, column);
 }
@@ -765,7 +765,7 @@ void CPageServerSelect::RebuildTable()
         if (row >= rowCount)
             return;
         FillRow((unsigned)row, servers[(size_t)index]);
-        if (servers[(size_t)index]->id == m_SelectedServerID)
+        if (servers[(size_t)index]->ID == m_SelectedServerID)
             m_ServerTable->SelectRow((unsigned)row);
     }
 
@@ -775,10 +775,10 @@ void CPageServerSelect::RebuildTable()
         for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
             m_ServerTable->ClearCell((unsigned)row, column);
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
-        if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
-            rowRecord->payload.Reset();
-        m_ServerTable->GetRow((unsigned)row)->selectable = 0;
-        m_ServerTable->GetRow((unsigned)row)->hoverable = 0;
+        if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
+            rowRecord->Payload.Reset();
+        m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
+        m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
     }
 }
 
@@ -787,19 +787,19 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     // FUN_00570040. A server of another version is greyed and inert. Retail fills the columns
     // in the order 1, 3, 2, 0, 4, 5, 6, 7.
     bool const versionMatch =
-        server->version == (unsigned)g_Client.packedVersion;
-    bool const selected = server->id == m_SelectedServerID;
+        server->Version == (unsigned)g_Client.PackedVersion;
+    bool const selected = server->ID == m_SelectedServerID;
 
     {
         RenderDisplayList text;
-        CTextNode const node(server->address.c_str(), -1);
+        CTextNode const node(server->Address.c_str(), -1);
         RdlAppendClone(text, node);
         SetCell(row, 1, &text, versionMatch, selected);
     }
 
     // The ping: "????" while pending, "-" without an answer (retail inlines SetCell for both).
     {
-        int const ping = server->ping;
+        int const ping = server->Ping;
         if (ping == SERVER_PING_PENDING || ping == SERVER_PING_NO_ANSWER)
         {
             RenderDisplayList text;
@@ -824,15 +824,15 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 
     {
         RenderDisplayList text;
-        CTextNode const node(server->name.c_str(), -1);
+        CTextNode const node(server->Name.c_str(), -1);
         RdlAppendClone(text, node);
         SetCell(row, 0, &text, versionMatch, selected);
     }
 
     {
         std::wstringstream stream;
-        stream << (unsigned)server->playerCount << L"/"
-               << (unsigned)server->maxPlayers << std::ends;
+        stream << (unsigned)server->PlayerCount << L"/"
+               << (unsigned)server->MaxPlayers << std::ends;
         std::wstring const playersText = stream.str();
         RenderDisplayList text;
         CTextNode const node(playersText.c_str(), -1);
@@ -843,10 +843,10 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     // "major.minor", recoloured when it is not the client's version.
     {
         std::wstringstream stream;
-        stream << (unsigned long)((server->version >> 24) & 0xff) << L"."
-               << (unsigned long)((server->version >> 16) & 0xff) << std::ends;
+        stream << (unsigned long)((server->Version >> 24) & 0xff) << L"."
+               << (unsigned long)((server->Version >> 16) & 0xff) << std::ends;
         RenderDisplayList text;
-        if (server->version != (unsigned)g_Client.packedVersion)
+        if (server->Version != (unsigned)g_Client.PackedVersion)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, 0x1d1dbf);
             CTRANode const tra(attrs, 0xffffff00, 0);
@@ -858,17 +858,17 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, 5, &text, versionMatch, selected);
     }
 
-    SetCell(row, 6, server->lan != 0 ? &m_TextYes : &m_TextNo, versionMatch, selected);
+    SetCell(row, 6, server->Lan != 0 ? &m_TextYes : &m_TextNo, versionMatch, selected);
 
     // The lock and the skull: plain when selected, blue for this version, grey otherwise.
     {
         RenderDisplayList icons;
-        if (server->password != 0)
+        if (server->Password != 0)
         {
             CImageNode const image(selected ? m_Locked : (versionMatch ? m_BlueLock : m_GrayLock));
             RdlAppendClone(icons, image);
         }
-        if (server->allowPvp != 0)
+        if (server->AllowPvp != 0)
         {
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
             RdlAppendClone(icons, image);
@@ -879,10 +879,10 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     // Assign takes a reference; the creation reference is dropped. No null test on the row, as
     // retail.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    rowRecord->selectable = versionMatch ? 1 : 0;
-    rowRecord->hoverable = versionMatch ? 1 : 0;
+    rowRecord->Selectable = versionMatch ? 1 : 0;
+    rowRecord->Hoverable = versionMatch ? 1 : 0;
     CServerRowData* const data = new CServerRowData(*server);
-    rowRecord->payload.Assign(data);
+    rowRecord->Payload.Assign(data);
     data->Release();
 }
 
@@ -919,8 +919,8 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             for (int row = 1; row < rowCount; ++row)
             {
                 ClearRow((unsigned)row);
-                m_ServerTable->GetRow((unsigned)row)->selectable = 0;
-                m_ServerTable->GetRow((unsigned)row)->hoverable = 0;
+                m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
+                m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
             }
             RefreshDetailsText();
             m_ServerDetails->SetScrollOrigin(0, 0);
@@ -956,7 +956,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             m_SortColumn = column;
         for (unsigned index = 0; index < 8; ++index)
             SetCell(0, index, &m_ColumnHeaders[index], false, false);
-        m_ServerTable->GetRow(0)->hoverable = 0;
+        m_ServerTable->GetRow(0)->Hoverable = 0;
         RebuildTable();
         return true;
     }
@@ -974,19 +974,19 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if (!m_ServerTable->GetSelectedRow(&selectedRow))
             return true;
         CServerRowData* const data =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->payload.m_Object);
+            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
         if (data == nullptr)
             return true;
-        ShowServerDetails(&data->m_Info, data->m_Info.id != previousID);
-        m_SelectedServerID = data->m_Info.id;
-        FillRow(selectedRow, &data->m_Info);
+        ShowServerDetails(&data->Info, data->Info.ID != previousID);
+        m_SelectedServerID = data->Info.ID;
+        FillRow(selectedRow, &data->Info);
         for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
         {
             CServerRowData* const other =
-                static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->payload.m_Object);
-            if (other != nullptr && other->m_Info.id == previousID)
+                static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->Payload.Object);
+            if (other != nullptr && other->Info.ID == previousID)
             {
-                FillRow(row, &other->m_Info);
+                FillRow(row, &other->Info);
                 return true;
             }
         }
@@ -1032,10 +1032,10 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     if (m_ServerTable->GetSelectedRow(&selectedRow))
     {
         CServerRowData* const data =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->payload.m_Object);
+            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
         if (data == nullptr)
             return nullptr;
-        return &data->m_Info;
+        return &data->Info;
     }
     if (m_SelectedServerID == 0xffffffff)
         return nullptr;
@@ -1048,8 +1048,8 @@ void CPageServerSelect::ClearRow(unsigned row)
     for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
         m_ServerTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
-        rowRecord->payload.Reset();
+    if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
+        rowRecord->Payload.Reset();
 }
 
 void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServer)
@@ -1082,7 +1082,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         m_ServerDetails->AppendNode(style);
     }
     RenderDisplayList description;
-    AppendTextAsRdl(server->description.c_str(), (unsigned)server->description.size(),
+    AppendTextAsRdl(server->Description.c_str(), (unsigned)server->Description.size(),
                     description, false);
     m_ServerDetails->AppendContent(description);
     {
@@ -1091,7 +1091,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
     }
 
     // The restrictions.
-    if (server->allowNewPlayers != 0 && server->password == 0)
+    if (server->AllowNewPlayers != 0 && server->Password == 0)
         return;
     {
         CStyleNode const style(TEXT_STYLE_LIST);
@@ -1109,7 +1109,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         CStyleNode const style(0x76ec);
         m_ServerDetails->AppendNode(style);
     }
-    if (server->allowNewPlayers == 0)
+    if (server->AllowNewPlayers == 0)
     {
         {
             CRDLRefNode const ref(m_DetailsNoNewPlayers);
@@ -1118,7 +1118,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         CParagraphNode const paragraph;
         m_ServerDetails->AppendNode(paragraph);
     }
-    if (server->password == 0)
+    if (server->Password == 0)
         return;
 
     {
@@ -1179,7 +1179,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 
     // A locked server asks for a password (OK tool tip 0xd48); cancelling ends the connect.
     std::wstring password(L"");
-    if (server->password != 0 && !NNPromptRunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
+    if (server->Password != 0 && !NNPromptRunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_IntroCpp, 0x14b4,
               "Password cancelled.\n");
@@ -1188,7 +1188,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 
     // A failed connect recreates the Gun.
     g_LoginMgr.SetServerPassword(password);
-    if (::ConnectToServer(g_Display.m_INIPath.CStr()))
+    if (::ConnectToServer(g_Display.INIPath.CStr()))
         return true;
     g_LoginMgr.CreateGun();
     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_IntroCpp, 0x14c5,

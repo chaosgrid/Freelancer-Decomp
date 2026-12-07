@@ -34,17 +34,17 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // zero test on the mass.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.enableCollisions = 1;
-    _itoa((int)GetOwner(), phy.name, 0x18);
+    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.EnableCollisions = 1;
+    _itoa((int)GetOwner(), phy.Name, 0x18);
 
     Archetype::CMineArchetype const* const arch = Minearch();
-    phy.mass = arch->m_Mass;
-    phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
+    phy.Mass = arch->Mass;
+    phy.LinearDamping = arch->LinearDrag / arch->Mass;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     // World-space AngularVelocity rotated into object space.
@@ -87,17 +87,17 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     // FUN_062a85a0. The same body as CMine::init_physics.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.enableCollisions = 1;
-    _itoa((int)GetOwner(), phy.name, 0x18);
+    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.EnableCollisions = 1;
+    _itoa((int)GetOwner(), phy.Name, 0x18);
 
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
-    phy.mass = arch->m_Mass;
-    phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
+    phy.Mass = arch->Mass;
+    phy.LinearDamping = arch->LinearDrag / arch->Mass;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));

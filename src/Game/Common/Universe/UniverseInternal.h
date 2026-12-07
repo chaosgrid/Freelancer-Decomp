@@ -19,7 +19,7 @@ namespace CmnUniverse
     // Retail layout, for reference (the port keeps the scalars on ISystem, see its comment):
     //   +0x4c id  +0x50 nickname  +0x54..+0x60 connection vector  +0x64 visit
     //   +0x68 strid_name  +0x6c ids_info  +0x70 file  +0x74 pos
-    //   +0x80 zone list  +0x8c ISpatialPartition* (lazy)  +0x90 m_NavMapScale  +0x94 [Music] space
+    //   +0x80 zone list  +0x8c ISpatialPartition* (lazy)  +0x90 navMapScale  +0x94 [Music] space
     // Retail builds one on the stack per [System] block of universe.ini (FUN_06337250) and
     // copies it into the system map by value (FUN_0633e020 / FUN_0633dea0); so does the port.
     struct CSystem : public Universe::ISystem, public CCommReferrable

@@ -64,9 +64,9 @@ void LoadMissionCreatedSolars()
                 continue;
 
             MissionCreatedSolar record;
-            record.baseID = baseID;
-            record.pos = pos;
-            record.idsInfo = idsInfo;
+            record.BaseID = baseID;
+            record.Pos = pos;
+            record.IDsInfo = idsInfo;
             g_MissionCreatedSolars.push_back(record);
             hasBase = false;
             hasInfo = false;
@@ -84,10 +84,10 @@ bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
     for (int index = 0; index < count; ++index)
     {
         MissionCreatedSolar const& record = g_MissionCreatedSolars[index];
-        if (record.baseID != baseID)
+        if (record.BaseID != baseID)
             continue;
-        *outPos = record.pos;
-        *outIDsInfo = record.idsInfo;
+        *outPos = record.Pos;
+        *outIDsInfo = record.IDsInfo;
         return true;
     }
     return false;

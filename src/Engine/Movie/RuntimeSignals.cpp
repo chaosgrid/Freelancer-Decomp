@@ -20,9 +20,9 @@ namespace
 // Retail size 0xc.
 struct MovieXcptAct
 {
-    uint32_t code;
-    uint32_t signal;
-    uint32_t handler;
+    uint32_t Code;
+    uint32_t Signal;
+    uint32_t Handler;
 };
 
 // Variables local to this file.
@@ -54,17 +54,17 @@ namespace
 // members this module touches are named.
 struct MovieThreadData
 {
-    uint32_t threadID;              // +0x00 _tid: GetCurrentThreadId
-    uint32_t threadHandle;          // +0x04 _thandle: ORed with 0xFFFFFFFF on creation
-    int errnoValue;                      // +0x08 _terrno (FUN_06ad24de)
+    uint32_t ThreadID;              // +0x00 _tid: GetCurrentThreadId
+    uint32_t ThreadHandle;          // +0x04 _thandle: ORed with 0xFFFFFFFF on creation
+    int ErrnoValue;                      // +0x08 _terrno (FUN_06ad24de)
     uint8_t Pad_0x0C[0x8];
-    uint32_t holdRand;              // +0x14 _holdrand: 1 on creation (FUN_06ad136e)
+    uint32_t HoldRand;              // +0x14 _holdrand: 1 on creation (FUN_06ad136e)
     uint8_t Pad_0x18[0x38];
-    MovieXcptAct* xcptActTab;      // +0x50 _pxcptacttab: g_MovieXcptAct (FUN_06ad136e), searched by _raise
-    int xcptInfoPtrs;               // +0x54 _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
-    int fpeCode;                    // +0x58 _tfpecode: _raise(SIGFPE) sets 0x8C and passes it to the handler
+    MovieXcptAct* XcptActTab;      // +0x50 _pxcptacttab: g_MovieXcptAct (FUN_06ad136e), searched by _raise
+    int XcptInfoPtrs;               // +0x54 _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
+    int FpeCode;                    // +0x58 _tfpecode: _raise(SIGFPE) sets 0x8C and passes it to the handler
     uint8_t Pad_0x5C[0x4];
-    void (__cdecl* terminate)();    // +0x60 _terminate: called by FUN_06ad089c when set
+    void (__cdecl* Terminate)();    // +0x60 _terminate: called by FUN_06ad089c when set
     uint8_t Pad_0x64[0x10];
 };
 
@@ -74,8 +74,8 @@ namespace
     // FUN_06ad136e. The new per-thread block points at the exception-action table.
     void MovieInitPtd(MovieThreadData* ptd)
     {
-        ptd->xcptActTab = g_MovieXcptAct;
-        ptd->holdRand = 1;
+        ptd->XcptActTab = g_MovieXcptAct;
+        ptd->HoldRand = 1;
     }
 
     // FUN_06ad1381. TlsGetValue of DAT_06add570. A miss allocates 0x74 bytes and stores the thread id.
@@ -93,8 +93,8 @@ namespace
             else
             {
                 MovieInitPtd(ptd);
-                ptd->threadHandle = ptd->threadHandle | 0xFFFFFFFF;
-                ptd->threadID = GetCurrentThreadId();
+                ptd->ThreadHandle = ptd->ThreadHandle | 0xFFFFFFFF;
+                ptd->ThreadID = GetCurrentThreadId();
             }
         }
         SetLastError(saved);
@@ -122,15 +122,15 @@ int MovieInitThreadData()
         return 0;
     }
     MovieInitPtd(ptd);
-    ptd->threadHandle = ptd->threadHandle | 0xFFFFFFFF;
-    ptd->threadID = GetCurrentThreadId();
+    ptd->ThreadHandle = ptd->ThreadHandle | 0xFFFFFFFF;
+    ptd->ThreadID = GetCurrentThreadId();
     return 1;
 }
 
 // FUN_06ad24de. errno lives at ptd + 8.
 int* MovieErrnoSlot()
 {
-    return &MovieGetPtd()->errnoValue;
+    return &MovieGetPtd()->ErrnoValue;
 }
 
 // Helpers local to this file.
@@ -142,7 +142,7 @@ namespace
         int count = g_MovieXcptCount;
         MovieXcptAct* end = table + count;
         MovieXcptAct* at = table;
-        if (table->signal != (uint32_t)signal)
+        if (table->Signal != (uint32_t)signal)
         {
             for (;;)
             {
@@ -151,13 +151,13 @@ namespace
                 {
                     break;
                 }
-                if (at->signal == (uint32_t)signal)
+                if (at->Signal == (uint32_t)signal)
                 {
                     break;
                 }
             }
         }
-        if (at < end && at->signal == (uint32_t)signal)
+        if (at < end && at->Signal == (uint32_t)signal)
         {
             return at;
         }
@@ -183,8 +183,8 @@ namespace
             if (sel == 0 || signal == SIGFPE || signal == SIGSEGV)
             {
                 ptd = MovieGetPtd();
-                MovieXcptAct* found = MovieFindXcpt(signal, ptd->xcptActTab);
-                slot = (void (__cdecl**)(int))&found->handler;
+                MovieXcptAct* found = MovieFindXcpt(signal, ptd->XcptActTab);
+                slot = (void (__cdecl**)(int))&found->Handler;
                 handler = *slot;
             }
             else if (signal == SIGTERM)
@@ -234,18 +234,18 @@ namespace
         int clearSlot = 1;
         if (signal == SIGILL || signal == SIGFPE || signal == SIGSEGV)
         {
-            savedXcptInfoPtrs = ptd->xcptInfoPtrs;
-            ptd->xcptInfoPtrs = 0;
+            savedXcptInfoPtrs = ptd->XcptInfoPtrs;
+            ptd->XcptInfoPtrs = 0;
             if (signal == SIGFPE)
             {
-                savedFpeCode = ptd->fpeCode;
-                ptd->fpeCode = _FPE_EXPLICITGEN;
+                savedFpeCode = ptd->FpeCode;
+                ptd->FpeCode = _FPE_EXPLICITGEN;
                 int offset = g_MovieFpeFirst * 12;
                 int index = g_MovieFpeFirst;
                 int limit = g_MovieFpeFirst + g_MovieFpeSpan;
                 if (index < limit)
                 {
-                    uint8_t* table = (uint8_t*)ptd->xcptActTab;
+                    uint8_t* table = (uint8_t*)ptd->XcptActTab;
                     do
                     {
                         offset = offset + 0xC;
@@ -269,7 +269,7 @@ namespace
         {
             typedef void (__cdecl* MovieFpeHandler)(int, int);
             MovieFpeHandler fpe = (MovieFpeHandler)handler;
-            fpe(SIGFPE, ptd->fpeCode);
+            fpe(SIGFPE, ptd->FpeCode);
         }
         else
         {
@@ -277,10 +277,10 @@ namespace
         }
         if (signal == SIGFPE || signal == SIGSEGV || signal == SIGILL)
         {
-            ptd->xcptInfoPtrs = savedXcptInfoPtrs;
+            ptd->XcptInfoPtrs = savedXcptInfoPtrs;
             if (signal == SIGFPE)
             {
-                ptd->fpeCode = savedFpeCode;
+                ptd->FpeCode = savedFpeCode;
             }
         }
         return 0;
@@ -293,12 +293,12 @@ namespace
         __try
         {
             MovieThreadData* ptd = MovieGetPtd();
-            if (ptd->terminate != nullptr)
+            if (ptd->Terminate != nullptr)
             {
                 __try
                 {
                     ptd = MovieGetPtd();
-                    void (__cdecl* hook)() = ptd->terminate;
+                    void (__cdecl* hook)() = ptd->Terminate;
                     hook();
                 }
                 __except (1)

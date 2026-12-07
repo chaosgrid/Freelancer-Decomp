@@ -39,7 +39,7 @@ namespace
     // JLE).
     unsigned long FormatBytes(const unsigned long* format)
     {
-        return (PixelFormatGetDesc((int)*format)->bpp + 7) >> 3;
+        return (PixelFormatGetDesc((int)*format)->Bpp + 7) >> 3;
     }
 
     // FUN_06f81a70 thiscall RET 4: *this = *param (one dword). Used to pass a PixelFormat by value.
@@ -488,11 +488,11 @@ namespace
         // function's fail local: -1 unless the tile upload returned non-zero.
         Genresult Initialize(BigImageDesc* desc)
         {
-            if (desc->size <= BIG_IMAGE_DESC_SIZE)
-                m_DrawTile = desc->drawTile;
+            if (desc->Size <= BIG_IMAGE_DESC_SIZE)
+                m_DrawTile = desc->DrawTile;
 
             Genresult result = GR_GENERIC;
-            IRenderPipeline* pipeline = desc->pipeline;
+            IRenderPipeline* pipeline = desc->Pipeline;
             if (pipeline == nullptr)
                 return result;
             if (m_Pipeline != pipeline)
@@ -513,11 +513,11 @@ namespace
                 return result;
 
             int uploaded = 0;
-            if (desc->imageSource != nullptr)
-                uploaded = LoadFromImageSource(desc->imageSource, desc->srcFormat);
+            if (desc->ImageSource != nullptr)
+                uploaded = LoadFromImageSource(desc->ImageSource, desc->SrcFormat);
             else
-                uploaded = CreateTiles(desc->srcFormat, desc->dstFormat, desc->pixels, desc->width,
-                                        desc->height, desc->pitch);
+                uploaded = CreateTiles(desc->SrcFormat, desc->DstFormat, desc->Pixels, desc->Width,
+                                        desc->Height, desc->Pitch);
             if (uploaded != 0)
                 result = GR_OK;
             return result;
@@ -845,7 +845,7 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override
         {
             BigImageDesc* big = reinterpret_cast<BigImageDesc*>(desc);
-            if (big->size != BIG_IMAGE_DESC_SIZE || std::strcmp(big->name, m_Name) != 0)
+            if (big->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(big->Name, Name) != 0)
             {
                 *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;

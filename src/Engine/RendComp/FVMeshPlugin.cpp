@@ -138,8 +138,8 @@ public:
         if (!(radius <= 0.0f))
             return 1;
 
-        center = part->GetRef()->center;
-        radius = part->GetRef()->radius;
+        center = part->GetRef()->Center;
+        radius = part->GetRef()->Radius;
         g_Engine->SetInstanceExtent(instID, 1, radius, &center);
         return 1;
     }
@@ -150,10 +150,10 @@ public:
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->DecrementUseCount();
-        if (part->GetUseCount() <= 0 && part->GetData() != nullptr && part->GetData()->m_Group != nullptr)
+        if (part->GetUseCount() <= 0 && part->GetData() != nullptr && part->GetData()->Group != nullptr)
         {
-            part->GetData()->m_Group->DestroyVB();
-            part->GetData()->m_Group->DestroyIB();
+            part->GetData()->Group->DestroyVB();
+            part->GetData()->Group->DestroyIB();
         }
         return (int)(part->Release());
     }
@@ -192,7 +192,7 @@ public:
         if ((flags & 0xFFF) != 3 || (flags & 0x4000) == 0 || out == nullptr)
             return 0;
         if (mode == 3)
-            *out = part->GetRef()->vertexCount;
+            *out = part->GetRef()->VertexCount;
         else
             *out = part->TriangleCount();
         return 1;
@@ -203,7 +203,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->bounds, 6 * sizeof(unsigned long));
+        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->Bounds, 6 * sizeof(unsigned long));
         return 1;
     }
 
@@ -212,7 +212,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->center, 3 * sizeof(float));
+        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, 3 * sizeof(float));
         return 1;
     }
 
@@ -254,7 +254,7 @@ public:
 Genresult DACOM_API CVMeshPluginFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     RenderPluginDesc* extended = reinterpret_cast<RenderPluginDesc*>(desc);
-    if (extended->size != 0x10 || std::strcmp(extended->name, m_Name) != 0)
+    if (extended->Size != 0x10 || std::strcmp(extended->Name, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -268,7 +268,7 @@ Genresult DACOM_API CVMeshPluginFactory::CreateInstance(Aggdesc* desc, void** ou
     CFVMeshPlugin* plugin = new (memory) CFVMeshPlugin();
     plugin->Init();
     Genresult result = GR_OK;
-    if (extended->parent == nullptr || extended->engine == nullptr)
+    if (extended->Parent == nullptr || extended->Engine == nullptr)
         result = GR_INVALID_PARMS;
     if (result != GR_OK)
     {

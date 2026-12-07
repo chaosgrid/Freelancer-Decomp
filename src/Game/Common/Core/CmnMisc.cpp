@@ -50,9 +50,9 @@ COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec
     {
         for (int i = 0; i < count; ++i)
         {
-            if (CallDacomStricmp(string, options[i].name) == 0)
+            if (CallDacomStricmp(string, options[i].Name) == 0)
             {
-                return options[i].value;
+                return options[i].Value;
             }
         }
     }
@@ -937,7 +937,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
     IFileSystem* filesys = DALib::g_Data;
     FileSystemDesc desc;
     desc.Init(path, "FileSystem");
-    desc.m_Implementation = implementation;
+    desc.Implementation = implementation;
 
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
     filesys->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(out));
@@ -1083,10 +1083,10 @@ long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, floa
         return 0;
     }
     // ftol of the unrounded sums.
-    rect->left   = (long)((double)screenX - (double)halfExtent);
-    rect->top    = (long)((double)screenY - (double)halfExtent);
-    rect->right  = (long)((double)screenX + (double)halfExtent);
-    rect->bottom = (long)((double)screenY + (double)halfExtent);
+    rect->Left   = (long)((double)screenX - (double)halfExtent);
+    rect->Top    = (long)((double)screenY - (double)halfExtent);
+    rect->Right  = (long)((double)screenX + (double)halfExtent);
+    rect->Bottom = (long)((double)screenY + (double)halfExtent);
     return 1;
 }
 
@@ -1119,9 +1119,9 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     const InstanceIndex instance = engineHandle;
     const InstanceIndex parent = DALib::g_Engine->GetInstanceParent(instance);
     EngineJointBlock const* const relative = DALib::g_Engine->GetInstanceRelative(instance);
-    int const type = (int)relative->type;
+    int const type = (int)relative->Type;
     // The parent and the child position, the two vectors that follow the type.
-    Vector const* const items = &relative->parentPos;
+    Vector const* const items = &relative->ParentPos;
 
     // Signed; 1..4 takes the first branch.
     if (type > 0 && type <= 4)

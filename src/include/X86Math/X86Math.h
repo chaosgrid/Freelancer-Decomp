@@ -94,8 +94,8 @@ inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst
 inline CI3DMathEngine* Create3DMathEngine()
 {
     MathDesc desc;
-    desc.size = sizeof(MathDesc);
-    desc.interfaceName = "3DMathEngine";
+    desc.Size = sizeof(MathDesc);
+    desc.InterfaceName = "3DMathEngine";
     desc.implementation = nullptr;
     void* instance = nullptr;
     DACOM_Acquire()->CreateInstance(&desc, &instance);

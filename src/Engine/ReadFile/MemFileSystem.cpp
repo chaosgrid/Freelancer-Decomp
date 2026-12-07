@@ -66,18 +66,18 @@ Genresult DACOM_API CMemFileSystem::CreateInstance(Aggdesc*, void** instance)
 
 Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
 {
-    if (desc->m_Parent != nullptr)
+    if (desc->Parent != nullptr)
         return (Genresult)(0xFFFFFFFE);
     // FUN_06b777f0; "MEM" is DAT_06b7a1f0, compared case-sensitively.
-    if (desc->m_Implementation == nullptr || std::strcmp(desc->m_Implementation, "MEM") != 0)
+    if (desc->Implementation == nullptr || std::strcmp(desc->Implementation, "MEM") != 0)
         return GR_GENERIC;
 
-    m_Access = desc->m_Access;
-    void* source = desc->m_MemBuffer;
-    if ((desc->m_MemFlags & MEM_DESC_USE_BUFFER) == 0)
+    m_Access = desc->Access;
+    void* source = desc->MemBuffer;
+    if ((desc->MemFlags & MEM_DESC_USE_BUFFER) == 0)
     {
         if (source != nullptr)
-            m_AllocSize = desc->m_MemSize;
+            m_AllocSize = desc->MemSize;
         if (m_AllocSize != 0)
         {
             m_MappedView = VirtualAlloc(nullptr, m_AllocSize, MEM_COMMIT, PAGE_READWRITE);
@@ -92,8 +92,8 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
         if (source == nullptr)
             m_AllocSize = 0;
         else
-            m_AllocSize = desc->m_MemSize;
-        if ((desc->m_MemFlags & MEM_DESC_OWN_BUFFER) != 0)
+            m_AllocSize = desc->MemSize;
+        if ((desc->MemFlags & MEM_DESC_OWN_BUFFER) != 0)
             m_MemFlags = m_MemFlags | MEM_FILE_OWNS_VIEW;
         m_MemFlags = m_MemFlags | MEM_FILE_FIXED_SIZE;
     }
@@ -101,13 +101,13 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
     m_MappedSize = m_AllocSize;
     if (m_MappedView != nullptr)
     {
-        if (desc->m_Creation > 2 && desc->m_Creation < 5)
+        if (desc->Creation > 2 && desc->Creation < 5)
             m_LogicalSize = m_AllocSize;
         if (source != nullptr && source != m_MappedView && m_AllocSize != 0)
             std::memcpy(m_MappedView, source, m_AllocSize);
     }
-    if (desc->m_Path != nullptr)
-        CopyPath(m_RootPath, 264, desc->m_Path);
+    if (desc->Path != nullptr)
+        CopyPath(m_RootPath, 264, desc->Path);
     m_MappedPos = 0;
     return GR_OK;
 }

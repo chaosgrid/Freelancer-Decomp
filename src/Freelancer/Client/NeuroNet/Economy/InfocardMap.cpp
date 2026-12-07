@@ -33,24 +33,24 @@ void InfocardMap::Load()
             }
             unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
             InfocardMapEntry entry;
-            entry.extraIDs = (int)reader.GetValueFloat(1);
-            entry.showEquipment = 1;
-            entry.showCommodities = 1;
-            entry.showShips = 1;
+            entry.ExtraIDs = (int)reader.GetValueFloat(1);
+            entry.ShowEquipment = 1;
+            entry.ShowCommodities = 1;
+            entry.ShowShips = 1;
             if (!reader.IsValueEmpty(2))
             {
-                entry.showEquipment = (int)reader.GetValueFloat(2);
+                entry.ShowEquipment = (int)reader.GetValueFloat(2);
             }
             if (!reader.IsValueEmpty(3))
             {
-                entry.showCommodities = (int)reader.GetValueFloat(3);
+                entry.ShowCommodities = (int)reader.GetValueFloat(3);
             }
             if (!reader.IsValueEmpty(4))
             {
-                entry.showShips = (int)reader.GetValueFloat(4);
+                entry.ShowShips = (int)reader.GetValueFloat(4);
             }
             // FUN_00458d00: a key already in the tree keeps its first line.
-            m_Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
+            Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
 }
@@ -87,8 +87,8 @@ bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
     {
         return false;
     }
-    std::map<unsigned, InfocardMapEntry>::const_iterator const it = map->m_Entries.find(key);
-    if (it == map->m_Entries.end())
+    std::map<unsigned, InfocardMapEntry>::const_iterator const it = map->Entries.find(key);
+    if (it == map->Entries.end())
     {
         return false;
     }

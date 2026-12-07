@@ -51,8 +51,8 @@ namespace AlchemyImpl
     // and the set field it hands out, AddRef'd.
     struct BillboardRampSlot
     {
-        unsigned long hash;
-        INestedSingleRamp* CAppearanceRampDescriptor::*field;
+        unsigned long Hash;
+        INestedSingleRamp* CAppearanceRampDescriptor::*Field;
     };
 
     // What one billboard set class (basic, rect, perp, oriented, dust, beam) knows about
@@ -61,19 +61,19 @@ namespace AlchemyImpl
     struct BillboardPropertyClass
     {
         // +0x04 / +0x08: the Flags (+0x60) bit table (CFXBillboardPropertySet::GetPropBool).
-        const DescriptorFlagBit* flags;
-        unsigned long flagCount;
+        const DescriptorFlagBit* Flags;
+        unsigned long FlagCount;
         // +0x3c: first match wins; no match -> FUN_06244330 (Appearance_LODCurve).
-        const BillboardRampSlot* singleRamps;
-        unsigned long singleRampCount;
+        const BillboardRampSlot* SingleRamps;
+        unsigned long SingleRampCount;
         // +0x40: first match wins; no match -> -8.
-        const BillboardRampSlot* animatedRamps;
-        unsigned long animatedRampCount;
+        const BillboardRampSlot* AnimatedRamps;
+        unsigned long AnimatedRampCount;
         // +0x50: this hash -> m_LocalTransform (+0x8c) AddRef'd, any other -> FUN_0623fb50;
         // 0 = the class's +0x50 is FUN_0623fb50 itself.
-        unsigned long localTransformHash;
+        unsigned long LocalTransformHash;
         // +0x54: the class table walked after the base one (FUN_06244320).
-        const NodePropertyRow* rows;
+        const NodePropertyRow* Rows;
     };
 
     // The six billboard set classes (CAppearanceRampDescriptor's layout): each retail set

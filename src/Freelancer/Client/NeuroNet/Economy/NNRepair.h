@@ -48,14 +48,14 @@ enum RepairItemKind
 // One row of the list, 0x20 bytes (the vector's stride; PopulateList builds it on the stack).
 struct RepairItem
 {
-    int kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
-    unsigned short id;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
-    int nameIDs;                // +0x08
-    int cost;                   // +0x0c credits
-    int healthPercent;          // +0x10 ftol(health * 100)
-    char const* iconMesh;       // +0x14 equipment only
-    char const* iconMaterial;   // +0x18 equipment only
-    unsigned char selected;    // +0x1c
+    int Kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
+    unsigned short ID;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
+    int NameIDs;                // +0x08
+    int Cost;                   // +0x0c credits
+    int HealthPercent;          // +0x10 ftol(health * 100)
+    char const* IconMesh;       // +0x14 equipment only
+    char const* IconMaterial;   // +0x18 equipment only
+    unsigned char Selected;    // +0x1c
 };
 
 class CNNRepair : public CWinControl, public CEventHandler

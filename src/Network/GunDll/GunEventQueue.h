@@ -41,11 +41,11 @@ inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kin
                                           unsigned long size, void* body)
 {
     Gun2::GUNQueueMessage item;
-    item.flags = flags;
-    item.kind = kind;
-    item.messageID = messageID;
-    item.size = size;
-    item.body = static_cast<Gun2::GUNMessage*>(body);
+    item.Flags = flags;
+    item.Kind = kind;
+    item.MessageID = messageID;
+    item.Size = size;
+    item.Body = static_cast<Gun2::GUNMessage*>(body);
     return item;
 }
 
@@ -88,9 +88,9 @@ public:
     // Retail size 0xc.
     struct FLink
     {
-        FLink* next;
-        FLink* prev;
-        Gun2::GUNQueueMessage* item;
+        FLink* Next;
+        FLink* Prev;
+        Gun2::GUNQueueMessage* Item;
     };
 
     // 0x1002ef30: a new queue that allocates its item copies with Allocator. E_OUTOFMEMORY, or the

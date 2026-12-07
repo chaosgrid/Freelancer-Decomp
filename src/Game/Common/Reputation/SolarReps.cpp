@@ -32,7 +32,7 @@ namespace
     int AllocObjectVibe(IDString const* nick, unsigned idsName, FixedString<16> const* group,
                         unsigned infocard, Archetype::CSolarArchetype const* arch)
     {
-        int handle = (int)nick->m_ID;
+        int handle = (int)nick->ID;
         Reputation::Vibe::Alloc(handle);
 
         // The false is an EBX push left on the stack after get_id's call.
@@ -48,7 +48,7 @@ namespace
         Reputation::Vibe::SetInfocard(handle, infocard);
 
         if (arch != nullptr)
-            Reputation::Vibe::SetRank(handle, (unsigned)arch->m_Toughness);
+            Reputation::Vibe::SetRank(handle, (unsigned)arch->Toughness);
 
         return handle;
     }
@@ -59,8 +59,8 @@ namespace
         IDString nick;
         nick.Clear();
         FixedString<16> group;
-        group.length = 0;
-        group.data[0] = '\0';
+        group.Length = 0;
+        group.Data[0] = '\0';
         unsigned idsName = 0;
         unsigned infocard = 0;
         Archetype::CSolarArchetype const* arch = nullptr;
@@ -74,7 +74,7 @@ namespace
                 // reads the whole section.
                 if (reader.IsValue("nickname"))
                 {
-                    nick.m_ID = CreateID(reader.GetValueString());
+                    nick.ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("ids_name"))
                 {
@@ -89,23 +89,23 @@ namespace
                     char const* text = reader.GetValueString();
                     if (text == nullptr)
                     {
-                        group.length = 0;
-                        group.data[0] = '\0';
+                        group.Length = 0;
+                        group.Data[0] = '\0';
                     }
                     else
                     {
                         unsigned len = (unsigned)std::strlen(text);
                         if (len >= 16)
                             len = 15;
-                        std::memcpy(group.data, text, len);
-                        group.data[len] = '\0';
-                        group.length = len;
+                        std::memcpy(group.Data, text, len);
+                        group.Data[len] = '\0';
+                        group.Length = len;
                     }
                 }
                 else if (reader.IsValue("archetype"))
                 {
                     IDString archName;
-                    archName.m_ID = CreateID(reader.GetValueString());
+                    archName.ID = CreateID(reader.GetValueString());
                     arch = Archetype::GetSolar(Archetype::GetAsteroidID(archName));
                 }
             } while (reader.ReadValue());
@@ -120,8 +120,8 @@ namespace
 int __cdecl SolarReps::FindSolarRep(IDString const& id)
 {
     // FUN_062b8a80
-    if (Reputation::Vibe::Verify((int)id.m_ID))
-        return (int)id.m_ID;
+    if (Reputation::Vibe::Verify((int)id.ID))
+        return (int)id.ID;
     return -1;
 }
 

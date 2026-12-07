@@ -23,14 +23,14 @@ struct CSystemInfo;               // SystemInfo.h (TU58)
 // Retail size 0x44.
 struct CContentSpaceObjParams
 {
-    CContentPlayerStateBase* m_ReputationHandle = nullptr;   // +0x00
-    CContentBase* m_Base = nullptr;                          // +0x04
+    CContentPlayerStateBase* ReputationHandle = nullptr;   // +0x00
+    CContentBase* Base = nullptr;                          // +0x04
     // +0x08: the ctor zeroes Length and Name[0] only.
-    FixedString<0x30> m_Nickname;                                // +0x08
-    CSystemInfo* m_System = nullptr;                         // +0x3c
+    FixedString<0x30> Nickname;                                // +0x08
+    CSystemInfo* System = nullptr;                         // +0x3c
     // +0x40: -1 = default hit points. Written by the mission ship spawn from the slot's
     // hit_points, read by the TU43 ship create as ShipInfo::HitPts.
-    int m_HitPoints = -1;
+    int HitPoints = -1;
 
     // FUN_06eb7260.
     CContentSpaceObjParams();
@@ -46,24 +46,24 @@ struct CContentSpaceObjParams
 // on the ATTACKING player's ship, keyed by the damaged object.
 struct SpaceObjAttacker
 {
-    unsigned int victimID;     // +0x00 the damaged object's id; 0 = free slot
+    unsigned int VictimID;     // +0x00 the damaged object's id; 0 = free slot
     // +0x04: +relativeDamage * 50 per hit, +10 when more than a second passed since
     // hostilityTime.
-    float hostility;
-    float firstTime;           // +0x08 time the attacker was first recorded
-    float lastTime;            // +0x0c time of the latest hit; the lowest is recycled
-    float hostilityTime;       // +0x10 time of the last +10 step
-    unsigned char warned;     // +0x14 Hostility > 25 reported (message 0x1005, word 0 = 0)
-    unsigned char provoked;   // +0x15 Hostility >= 50 reported (word 0 = 1)
+    float Hostility;
+    float FirstTime;           // +0x08 time the attacker was first recorded
+    float LastTime;            // +0x0c time of the latest hit; the lowest is recycled
+    float HostilityTime;       // +0x10 time of the last +10 step
+    unsigned char Warned;     // +0x14 Hostility > 25 reported (message 0x1005, word 0 = 0)
+    unsigned char Provoked;   // +0x15 Hostility >= 50 reported (word 0 = 1)
 };
 
 // +0x108 vector element (0x10 bytes): one line of a mission dialog (TU28, the +0x6c part of
 // a dialog line). The whole vector is assigned by StartMissionDialog and TU58.
 struct SpaceObjPendingComm
 {
-    unsigned int key;          // +0x00 the dialog line after which this one is spoken
-    unsigned int textID;       // +0x04 the line's id, SendComm's TextId
-    unsigned int targetID;     // +0x08 the addressee's SpaceObj id, SendComm's TargetId
+    unsigned int Key;          // +0x00 the dialog line after which this one is spoken
+    unsigned int TextID;       // +0x04 the line's id, SendComm's TextId
+    unsigned int TargetID;     // +0x08 the addressee's SpaceObj id, SendComm's TargetId
     unsigned int Field_0x0c;   // +0x0c 0 from the TU28 dialog loader; SendPendingComm (FUN_06eb6e00) only moves it when
                                // erasing
 };
@@ -71,8 +71,8 @@ struct SpaceObjPendingComm
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
 struct SpaceObjPlacement
 {
-    Matrix m_Orientation;        // +0x00
-    Vector m_Position;           // +0x24
+    Matrix Orientation;        // +0x00
+    Vector Position;           // +0x24
 
     // FUN_06f5be70 (RET 4): identity orientation, the position.
     void SetAt(Vector const* atPosition);

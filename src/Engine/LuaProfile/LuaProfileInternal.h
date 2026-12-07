@@ -26,6 +26,6 @@ static_assert(sizeof(g_ComponentName) == 5, "ILua + NUL");
 // Retail size 0x8.
 struct SectionHandle
 {
-    SectionHandle* next;
-    int luaRef;
+    SectionHandle* Next;
+    int LuaRef;
 };

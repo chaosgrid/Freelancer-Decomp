@@ -36,10 +36,10 @@ namespace
     // the threshold, mode 1 when it is below; NaN and any other mode are false.
     bool SettingIsEnabled(RTCSliderSetting const& setting)
     {
-        if (setting.compareMode == 0)
-            return setting.threshold <= g_RTCSliderValue;
-        if (setting.compareMode == 1)
-            return g_RTCSliderValue < setting.threshold;
+        if (setting.CompareMode == 0)
+            return setting.Threshold <= g_RTCSliderValue;
+        if (setting.CompareMode == 1)
+            return g_RTCSliderValue < setting.Threshold;
         return false;
     }
 
@@ -59,9 +59,9 @@ namespace
             return;
 
         RTCSliderSetting setting;
-        setting.nameID = nameID;
-        setting.threshold = threshold;
-        setting.compareMode = compareMode;
+        setting.NameID = nameID;
+        setting.Threshold = threshold;
+        setting.CompareMode = compareMode;
         g_RTCSliderSettings[nameID] = setting;
     }
 } // namespace

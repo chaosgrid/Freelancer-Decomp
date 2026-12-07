@@ -61,11 +61,11 @@ namespace AlchemyImpl
         // node+0x4c) and the previous ring's centre.
         struct BeamRingState
         {
-            unsigned short idx[4];  // +0x00
-            long counter;           // +0x08
-            CFLBeamAppearance* node; // +0x0c
-            Transform xform;        // +0x10
-            float prevPos[3];       // +0x40
+            unsigned short Idx[4];  // +0x00
+            long Counter;           // +0x08
+            CFLBeamAppearance* Node; // +0x0c
+            Transform Xform;        // +0x10
+            float PrevPos[3];       // +0x40
         };
 
         // FUN_06206850: blend, texture, fill mode (scoped) and the node's view transform.

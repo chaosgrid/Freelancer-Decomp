@@ -135,8 +135,8 @@ namespace AlchemyImpl
         // LAB_0621fb50 enumeration record built per node for EnumerateNodes' callback.
         struct NodeIDPair
         {
-            unsigned long id;
-            IDAComponent* node;
+            unsigned long ID;
+            IDAComponent* Node;
         };
 
         void InsertNodeRecords(unsigned long insertIndex, unsigned long insertCount,

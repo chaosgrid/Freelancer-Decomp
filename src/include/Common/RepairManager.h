@@ -33,7 +33,7 @@ struct IObjRW;
 // id. Each tick the two helpers then run PotionHelper::Update (FUN_062eceb0): when the health
 // ratio GetRatio() returns falls to m_UseAtRatio or below, wait m_PreUseDelay, use the item
 // through IObjAffect slot 0x58 (EquipId, 1, -1), then wait m_PostUseDelay before re-arming.
-// The three thresholds of each helper are refreshed from Personality::m_RepairParams by
+// The three thresholds of each helper are refreshed from Personality::repairParams by
 // RepairManager::RefreshFromPersonality (FUN_062ecfb0).
 //
 // Layout from SystemManager's ctor and SystemManager::Init (FUN_062e6490): Owner and
@@ -142,11 +142,11 @@ private:
 
 public:
     // FUN_062ecfb0, thiscall on the RepairManager. Re-seeds both helpers'
-    // m_PreUseDelay / m_PostUseDelay / m_UseAtRatio from a pub::AI::Personality's m_RepairParams --
+    // m_PreUseDelay / m_PostUseDelay / m_UseAtRatio from a pub::AI::Personality's repairParams --
     // normally the owning SystemManager's own, but, when the owner is not player-controlled, its
-    // m_FormationParams.leaderMakesMeTougher byte is set, m_FormationLeaders.m_LeaderSuppressed is clear and the
+    // formationParams.leaderMakesMeTougher byte is set, formationLeaders.m_LeaderSuppressed is clear and the
     // m_FormationLeaderWatcher's object resolves to a CEqObj with a behavior
-    // manager, that object's SystemManager instead (and the owner's m_LeaderParamsBorrowed latch is set).
+    // manager, that object's SystemManager instead (and the owner's leaderParamsBorrowed latch is set).
     // Always returns true.
     bool RefreshFromPersonality();
 };

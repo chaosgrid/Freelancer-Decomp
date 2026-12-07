@@ -52,7 +52,7 @@ namespace
         {
             CStoryOnLoadCreateParms const* const loadParms =
                 static_cast<CStoryOnLoadCreateParms const*>(static_cast<void const*>(parms));
-            LoadMissionINI(loadParms->m_GenericMissionPath);
+            LoadMissionINI(loadParms->GenericMissionPath);
         }
     };
 
@@ -107,9 +107,9 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (baseEnter->playerID != m_PlayerState->GetPlayerID())
+            if (baseEnter->PlayerID != m_PlayerState->GetPlayerID())
                 return;
-            if (baseEnter->baseID != g_Li0101BaseID)
+            if (baseEnter->BaseID != g_Li0101BaseID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -122,25 +122,25 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->playerID != m_PlayerState->GetPlayerID())
+            if (save->PlayerID != m_PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_SAVE, messageParms);
             if (m_BaseEnterHandled == 0)
                 return;
-            fprintf(save->file, "\n[Mission01aSave]\n");
-            fprintf(save->file, "MissionStateNum = %d\n\n", m_PreviousMissionState);
+            fprintf(save->File, "\n[Mission01aSave]\n");
+            fprintf(save->File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
             return;
         }
         if (messageID == Message::PLAYER_LOAD)
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->playerID != m_PlayerState->GetPlayerID())
+            if (load->PlayerID != m_PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
-            INIReader* reader = load->reader;
+            INIReader* reader = load->Reader;
             INIReader::State savedState;
             reader->GetState(savedState);
             reader->Reset();
@@ -205,7 +205,7 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (m_PlayerState->GetPlayerID() != baseEnter->playerID)
+            if (m_PlayerState->GetPlayerID() != baseEnter->PlayerID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -220,7 +220,7 @@ namespace
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             m_BaseEnterHandled = 1;
             MissionRTC node;
-            node.path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
+            node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
             AddRTCScript(node);
             return;
@@ -229,27 +229,27 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->playerID != m_PlayerState->GetPlayerID())
+            if (save->PlayerID != m_PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_SAVE, messageParms);
-            fprintf(save->file, "\n[Mission01bSave]\n");
-            fprintf(save->file, "MissionStateNum = %d\n\n", m_PreviousMissionState);
+            fprintf(save->File, "\n[Mission01bSave]\n");
+            fprintf(save->File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
             return;
         }
         if (messageID == Message::PLAYER_LOAD)
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->playerID != m_PlayerState->GetPlayerID())
+            if (load->PlayerID != m_PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader::State savedState;
-            load->reader->GetState(savedState);
-            load->reader->Reset();
-            LoadSuccessState(load->reader);
-            load->reader->SetState(savedState);
+            load->Reader->GetState(savedState);
+            load->Reader->Reset();
+            LoadSuccessState(load->Reader);
+            load->Reader->SetState(savedState);
             m_BaseEnterHandled = 1;
             return;
         }
@@ -284,11 +284,11 @@ namespace
     // One of the chapters Mission_02 .. Mission_12: the four SetChapter values and the mission ini.
     struct StoryChapterRow
     {
-        int startChapter;
-        int joinedChapter;
-        unsigned int titleStringID;
-        unsigned int joinSaveStringID;
-        char const* iniPath;
+        int StartChapter;
+        int JoinedChapter;
+        unsigned int TitleStringID;
+        unsigned int JoinSaveStringID;
+        char const* INIPath;
     };
 
     // Mission_02 .. Mission_12 in this order. Retail has one class per chapter (vtable = the TU21
@@ -317,8 +317,8 @@ namespace
                         StoryChapterRow const& row)
             : CMissionScript(id, parms)
         {
-            SetChapter(row.startChapter, row.joinedChapter, row.titleStringID, row.joinSaveStringID);
-            LoadMissionINI(row.iniPath);
+            SetChapter(row.StartChapter, row.JoinedChapter, row.TitleStringID, row.JoinSaveStringID);
+            LoadMissionINI(row.INIPath);
         }
     };
 

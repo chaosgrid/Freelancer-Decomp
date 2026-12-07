@@ -39,18 +39,18 @@ namespace
     // arrives, without assembling it, and never hands it to the handler; the connection stays.
     struct CapsEx
     {
-        DWORD size;
-        DWORD flags;
-        DWORD connectTimeout;
-        DWORD connectRetries;
-        DWORD timeoutUntilKeepAlive;
-        DWORD maxRecvMsgSize;
-        DWORD numSendRetries;
-        DWORD maxSendRetryInterval;
-        DWORD dropThresholdRate;
-        DWORD throttleRate;
-        DWORD numHardDisconnectSends;
-        DWORD maxHardDisconnectPeriod;
+        DWORD Size;
+        DWORD Flags;
+        DWORD ConnectTimeout;
+        DWORD ConnectRetries;
+        DWORD TimeoutUntilKeepAlive;
+        DWORD MaxRecvMsgSize;
+        DWORD NumSendRetries;
+        DWORD MaxSendRetryInterval;
+        DWORD DropThresholdRate;
+        DWORD ThrottleRate;
+        DWORD NumHardDisconnectSends;
+        DWORD MaxHardDisconnectPeriod;
     };
 
     // The IPv4 adapter GUIDs of DirectPlay's TCP/IP provider carry the adapter's address in bytes
@@ -133,7 +133,7 @@ void Transport::Push(TransportEvent&& event, size_t bytes)
 
 void Transport::Forget(const Peer* peer)
 {
-    const auto found = m_AddressConnections.find(peer->address);
+    const auto found = m_AddressConnections.find(peer->Address);
     if (found != m_AddressConnections.end() && --found->second == 0)
         m_AddressConnections.erase(found);
     --m_Connections;
@@ -146,7 +146,7 @@ void Transport::NoteRefusal(const std::string& address, const char* limit)
     bool log = false;
     unsigned long notLogged = 0;
     EnterCriticalSection(&m_Lock);
-    ++m_Counts.refused;
+    ++m_Counts.Refused;
     if (now - m_LastRefusalLog >= 1000)
     {
         log = true;
@@ -176,15 +176,15 @@ HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
     Peer* const peer = new (std::nothrow) Peer;
     if (peer == nullptr)
         return E_OUTOFMEMORY;
-    peer->address = address;
+    peer->Address = address;
     const char* limit = nullptr;
     EnterCriticalSection(&m_Lock);
     const auto found = m_AddressConnections.find(address);
     if (!m_Accepting)
         limit = "(shutting down)";
-    else if (m_Connections >= m_Settings->maxConnections)
+    else if (m_Connections >= m_Settings->MaxConnections)
         limit = "max_connections";
-    else if (found != m_AddressConnections.end() && found->second >= m_Settings->maxConnectionsPerAddress)
+    else if (found != m_AddressConnections.end() && found->second >= m_Settings->MaxConnectionsPerAddress)
         limit = "max_connections_per_address";
     if (limit == nullptr)
     {
@@ -210,11 +210,11 @@ void Transport::HandleReceive(const DPNMSG_RECEIVE* receive)
     if (receive->pvPlayerContext == nullptr)
         return;
     const unsigned long size = receive->dwReceiveDataSize;
-    if (size > m_Settings->maxMessageBytes)
+    if (size > m_Settings->MaxMessageBytes)
     {
         TransportEvent event = {TRANSPORT_EVENT_OVERSIZED, receive->dpnidSender, std::string(), std::string(), size, 0};
         EnterCriticalSection(&m_Lock);
-        ++m_Counts.oversized;
+        ++m_Counts.Oversized;
         if (m_Flooded.insert(receive->dpnidSender).second)
             Push(std::move(event), 0);
         LeaveCriticalSection(&m_Lock);
@@ -227,12 +227,12 @@ void Transport::HandleReceive(const DPNMSG_RECEIVE* receive)
     {
         // Already reported for closing: nothing more from it is read.
     }
-    else if (m_QueuedBytes + size + EVENT_OVERHEAD > m_Settings->maxQueuedBytes)
+    else if (m_QueuedBytes + size + EVENT_OVERHEAD > m_Settings->MaxQueuedBytes)
     {
-        ++m_Counts.dropped;
+        ++m_Counts.Dropped;
         m_Flooded.insert(receive->dpnidSender);
-        event.kind = TRANSPORT_EVENT_FLOODED;
-        event.data.clear();
+        event.Kind = TRANSPORT_EVENT_FLOODED;
+        event.Data.clear();
         Push(std::move(event), 0);
     }
     else
@@ -268,7 +268,7 @@ HRESULT WINAPI Transport::HandleMessage(void* context, DWORD id, void* message)
         const Peer* const peer = static_cast<const Peer*>(create->pvPlayerContext);
         if (peer == nullptr)
             return S_OK;
-        TransportEvent event = {TRANSPORT_EVENT_CONNECTED, create->dpnidPlayer, peer->address, std::string(), 0, 0};
+        TransportEvent event = {TRANSPORT_EVENT_CONNECTED, create->dpnidPlayer, peer->Address, std::string(), 0, 0};
         EnterCriticalSection(&self->m_Lock);
         self->Push(std::move(event), 0);
         LeaveCriticalSection(&self->m_Lock);
@@ -369,13 +369,13 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     // The receive limit; without signing also fewer repeats of the answer to a connect, which an
     // unsigned session sends to any source address, forged or not.
     CapsEx caps = {};
-    caps.size = sizeof(caps);
+    caps.Size = sizeof(caps);
     bool limited = false;
     if (m_Server->GetCaps(reinterpret_cast<DPN_CAPS*>(&caps), 0) >= 0)
     {
-        caps.maxRecvMsgSize = settings.maxMessageBytes;
-        if (settings.signedSession == 0)
-            caps.connectRetries = UNSIGNED_CONNECT_RETRIES;
+        caps.MaxRecvMsgSize = settings.MaxMessageBytes;
+        if (settings.SignedSession == 0)
+            caps.ConnectRetries = UNSIGNED_CONNECT_RETRIES;
         limited = m_Server->SetCaps(reinterpret_cast<DPN_CAPS*>(&caps), 0) >= 0;
     }
     if (!limited)
@@ -386,12 +386,12 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     GUID base;
     ListIPv4Adapters(&adapters, &base);
     std::vector<GUID> devices;
-    if (settings.bindAddress[0] != 0)
+    if (settings.BindAddress[0] != 0)
     {
         unsigned char address[4];
-        if (!ParseAddress(settings.bindAddress, address))
+        if (!ParseAddress(settings.BindAddress, address))
         {
-            *error = std::string("bind address is not a dotted IPv4 address: ") + settings.bindAddress;
+            *error = std::string("bind address is not a dotted IPv4 address: ") + settings.BindAddress;
             return false;
         }
         devices.push_back(AdapterGUID(base, address));
@@ -409,7 +409,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
         if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
                              reinterpret_cast<void**>(&deviceAddress)) < 0)
             break;
-        const DWORD port = settings.port;
+        const DWORD port = settings.Port;
         deviceAddress->SetSP(&CLSID_DP8SP_TCPIP);
         deviceAddress->AddComponent(L"device", &device, sizeof(GUID), DPNA_DATATYPE_GUID);
         deviceAddress->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD);
@@ -422,7 +422,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     // No enumeration answers (the library never enumerates); signing makes DirectPlay answer a
     // connect once and keep no state until the client proves it got the answer, and signs every
     // frame of a link.
-    desc.dwFlags = DPNSESSION_CLIENT_SERVER | SESSION_NO_DPNSVR | SESSION_NO_ENUMS | (settings.signedSession != 0 ? SESSION_FAST_SIGNED : 0);
+    desc.dwFlags = DPNSESSION_CLIENT_SERVER | SESSION_NO_DPNSVR | SESSION_NO_ENUMS | (settings.SignedSession != 0 ? SESSION_FAST_SIGNED : 0);
     desc.guidApplication = FREELANCER_APP_GUID;
     wchar_t sessionName[] = L"Freelancer list server";
     desc.pwszSessionName = sessionName;

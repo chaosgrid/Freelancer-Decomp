@@ -70,7 +70,7 @@ namespace
 // ---------------------------------------------------------------------------
 void CServerConnectResponsePacket::Dump(std::ostream& out) const {
     out << "   Client ID: ";
-    out << m_Wire.clientID;                                     // packet+0x20
+    out << Wire.ClientID;                                     // packet+0x20
     out << g_RPCDumpEol;
 }
 
@@ -80,7 +80,7 @@ void CServerConnectResponsePacket::Dump(std::ostream& out) const {
 // prints as a character, not as a number. Reproduced.
 // ---------------------------------------------------------------------------
 void CServerLoginResponsePacket::Dump(std::ostream& out) const {
-    const unsigned char result = m_Wire.Field_0x00;      // packet+0x20
+    const unsigned char result = Wire.Field_0x00;      // packet+0x20
     out << "   Result   : ";
     out << result;
     out << g_RPCDumpEol;
@@ -91,7 +91,7 @@ void CServerLoginResponsePacket::Dump(std::ostream& out) const {
 // nothing at all when the count is zero.
 // ---------------------------------------------------------------------------
 void CDAPCharacterInfo::Dump(std::ostream& out) const {
-    const unsigned int count = m_Wire.records.m_Size;      // packet+0x2c
+    const unsigned int count = Wire.Records.Size;      // packet+0x2c
     if (count == 0) {
         return;
     }
@@ -102,17 +102,17 @@ void CDAPCharacterInfo::Dump(std::ostream& out) const {
 
 // ---------------------------------------------------------------------------
 // ch2 0x07 FLPACKET_SERVER_LAUNCH -- FUN_06daaee0. Three floats, each on its own line;
-// packet+0x2c..+0x37 is PayloadServerLaunch::position.
+// packet+0x2c..+0x37 is PayloadServerLaunch::Position.
 // ---------------------------------------------------------------------------
 void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   X: ";
-    out << m_Wire.position.x;
+    out << Wire.Position.x;
     out << g_RPCDumpEol;
     out << "   Y: ";
-    out << m_Wire.position.y;
+    out << Wire.Position.y;
     out << g_RPCDumpEol;
     out << "   Z: ";
-    out << m_Wire.position.z;
+    out << Wire.Position.z;
     out << g_RPCDumpEol;
 }
 
@@ -126,9 +126,9 @@ void CServerLaunchPacket::Dump(std::ostream& out) const {
 // ---------------------------------------------------------------------------
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
     double time = 0.0;
-    ::memcpy(&time, &m_Wire.serverTimeLo, sizeof(time));
+    ::memcpy(&time, &Wire.ServerTimeLo, sizeof(time));
     out << "   RepInstance: ";
-    out << m_Wire.vibeHandle;                                   // packet+0x20
+    out << Wire.VibeHandle;                                   // packet+0x20
     out << " time: ";
     out << time;
     out << g_RPCDumpEol;
@@ -140,10 +140,10 @@ void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
 // ---------------------------------------------------------------------------
 void CServerSetReputationPacket::Dump(std::ostream& out) const {
     out << "   Target     : ";
-    out << m_Wire.vibeHandle;                                   // packet+0x58
+    out << Wire.VibeHandle;                                   // packet+0x58
     out << g_RPCDumpEol;
     out << "   Affiliation: ";
-    out << m_Wire.affiliation;                                   // packet+0x5c
+    out << Wire.Affiliation;                                   // packet+0x5c
     out << g_RPCDumpEol;
 }
 
@@ -153,13 +153,13 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const {
 // ---------------------------------------------------------------------------
 void CServerRepairObjectPacket::Dump(std::ostream& out) const {
     out << "   Object ID  : ";
-    out << m_Wire.objectID;                                     // packet+0x20
+    out << Wire.ObjectID;                                     // packet+0x20
     out << g_RPCDumpEol;
     out << "   Equip ID   : ";
-    out << m_Wire.equipID;                                      // packet+0x24
+    out << Wire.EquipID;                                      // packet+0x24
     out << g_RPCDumpEol;
     out << "   Points     : ";
-    out << (int)m_Wire.points;                                  // packet+0x28, signed
+    out << (int)Wire.Points;                                  // packet+0x28, signed
     out << g_RPCDumpEol;
 }
 
@@ -168,7 +168,7 @@ void CServerRepairObjectPacket::Dump(std::ostream& out) const {
 // account name at payload+0x000.
 // ---------------------------------------------------------------------------
 void CClientLoginPacket::Dump(std::ostream& out) const {
-    const void* account = static_cast<const void*>(m_Wire.accountName);
+    const void* account = static_cast<const void*>(Wire.AccountName);
     out << "   Account: ";
     out << account;
     out << g_RPCDumpEol;
@@ -179,7 +179,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const {
 // ---------------------------------------------------------------------------
 void CClientRequestLaunchPacket::Dump(std::ostream& out) const {
     out << "   Object ID: ";
-    out << m_Wire.Field_0x00;                                   // packet+0x20
+    out << Wire.Field_0x00;                                   // packet+0x20
     out << g_RPCDumpEol;
 }
 
@@ -188,7 +188,7 @@ void CClientRequestLaunchPacket::Dump(std::ostream& out) const {
 // vtables (.rdata:06db5c98 and .rdata:06db5c88).
 // ---------------------------------------------------------------------------
 void CRPCCharacterIDPacket::Dump(std::ostream& out) const {
-    const void* character = static_cast<const void*>(m_CharacterID);
+    const void* character = static_cast<const void*>(CharacterID);
     out << "   Character: ";
     out << character;                                         // the ADDRESS
     out << g_RPCDumpEol;
@@ -201,14 +201,14 @@ void CRPCCharacterIDPacket::Dump(std::ostream& out) const {
 // ---------------------------------------------------------------------------
 void CClientCreateNewCharacterPacket::Dump(std::ostream& out) const {
     out << "   Name: ";
-    out << static_cast<const void*>(m_Wire.name);               // the ADDRESS
+    out << static_cast<const void*>(Wire.Name);               // the ADDRESS
     out << "   Fac: ";
-    out << m_Wire.factionID;                                   // packet+0xa0
+    out << Wire.FactionID;                                   // packet+0xa0
     out << "   Base: ";
-    out << m_Wire.baseID;                                   // packet+0xa4
+    out << Wire.BaseID;                                   // packet+0xa4
     out << "   Pkg: ";
-    out << m_Wire.packageID;                                   // packet+0xa8
+    out << Wire.PackageID;                                   // packet+0xa8
     out << "   Pilot: ";
-    out << m_Wire.pilotID;                                   // packet+0xac
+    out << Wire.PilotID;                                   // packet+0xac
     out << g_RPCDumpEol;
 }

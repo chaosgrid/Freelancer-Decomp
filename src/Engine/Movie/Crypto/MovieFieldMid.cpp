@@ -107,7 +107,7 @@ long __stdcall Movie_LoadFieldOne(unsigned int* work, int* fieldHolder, unsigned
 {
     int* field = (int*)fieldHolder[0];
     int limbCount = field[0];
-    unsigned int* constant = ((MovieField*)field)->one;
+    unsigned int* constant = ((MovieField*)field)->One;
     (void)scratch;
     if (Movie_CopyFieldGroups(constant, work, 1, field) == 0)
     {
@@ -280,7 +280,7 @@ namespace
         }
         if (count != 0)
         {
-            unsigned int* holderWords = ((MovieFieldRecord*)fieldHolder)->left;
+            unsigned int* holderWords = ((MovieFieldRecord*)fieldHolder)->Left;
             int index = 0;
             do
             {
@@ -428,7 +428,7 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
         }
         if (kind23 == 0)
         {
-            unsigned int* factor = ((MovieFieldRecord*)fieldHolder)->left;
+            unsigned int* factor = ((MovieFieldRecord*)fieldHolder)->Left;
             if (Movie_AddFieldLimbs(leftHigh, leftHigh, tempA, field) == 0)
             {
                 return 0;
@@ -607,8 +607,8 @@ long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, un
 {
     int* field = (int*)fieldWords;
     int kind = field[2];
-    unsigned int* low = ((MovieFieldRecord*)record)->left;
-    unsigned int* high = ((MovieFieldRecord*)record)->right;
+    unsigned int* low = ((MovieFieldRecord*)record)->Left;
+    unsigned int* high = ((MovieFieldRecord*)record)->Right;
     if (kind == 1)
     {
         if (Movie_SetFieldFromSigned(0x1b, high, field) == 0)

@@ -63,14 +63,14 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         }
     }
 
-    input = work->product;
-    tempA = work->tempA;
-    tempB = work->tempB;
-    shifted = work->shifted;
-    product = work->reduceProduct;
-    productHigh = work->reduceProductHigh;
-    pairBase = work->pairBase;
-    pairTail = work->pairTail;
+    input = work->Product;
+    tempA = work->TempA;
+    tempB = work->TempB;
+    shifted = work->Shifted;
+    product = work->ReduceProduct;
+    productHigh = work->ReduceProductHigh;
+    pairBase = work->PairBase;
+    pairTail = work->PairTail;
     CopyLimbs(input, source, count);
     ZeroLimbs(input + count, limit - count);
 
@@ -209,8 +209,8 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
 
 struct WindowPair
 {
-    int first;
-    int second;
+    int First;
+    int Second;
 };
 
 // Helpers local to this file.
@@ -307,8 +307,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 pairCount = pairCount + (int)spanCount;
                 while (k <= spanCount)
                 {
-                    pairs[pairIndex].first = (int)triple;
-                    pairs[pairIndex].second = (int)k;
+                    pairs[pairIndex].First = (int)triple;
+                    pairs[pairIndex].Second = (int)k;
                     *WindowFlag(frame, (int)triple) = *WindowFlag(frame, (int)triple) + 1;
                     *WindowFlag(frame, (int)k) = *WindowFlag(frame, (int)k) + 1;
                     pairIndex = pairIndex + 1;
@@ -434,8 +434,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 int left = pairCount;
                 while (left != 0)
                 {
-                    int first = pairs[read].first;
-                    int second = pairs[read].second;
+                    int first = pairs[read].First;
+                    int second = pairs[read].Second;
                     int sum = first + second;
                     int diff = first - second;
                     if (*WindowFlag(frame, sum) == 0 && *WindowFlag(frame, diff) == 0)
@@ -452,8 +452,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                     }
                     else
                     {
-                        pairs[write].first = first;
-                        pairs[write].second = second;
+                        pairs[write].First = first;
+                        pairs[write].Second = second;
                         written = written + 1;
                         write = write + 1;
                     }

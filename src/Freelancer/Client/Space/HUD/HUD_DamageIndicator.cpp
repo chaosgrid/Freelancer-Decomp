@@ -129,8 +129,8 @@ namespace
     // IRenderer2 slot 7 (&DAT_0067dbf8, instance, 1.0f, 0, 0, 0).
     void DrawPart(HUDDamageIndicatorPart& part, unsigned char const* colour)
     {
-        part.holder.SetColor(colour);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.holder.GetEngineInstance(), 1.0f, 0, nullptr,
+        part.Holder.SetColor(colour);
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.Holder.GetEngineInstance(), 1.0f, 0, nullptr,
                                nullptr);
     }
 
@@ -198,18 +198,18 @@ CHUD_DamageIndicator* GetHUDDamageIndicator()
 // ============================================================================================
 
 HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
-    : flash(0.0f)
+    : Flash(0.0f)
 {
     // FUN_004d72a0.
-    holder.Construct();
-    holder.SetUserFloat(3, 1.0f);          // +0x20
-    holder.SetUserFloat(2, 1.0f);          // +0x1c
-    holder.SetUserFloat(1, 1.0f);          // +0x18
-    holder.SetUserFloat(0, 1.0f);          // +0x14
-    holder.SetUserFloat(4, 1.0f);          // +0x24
-    holder.SetAnimOrArchIndex(-1);          // +0x10
-    holder.LoadFromPath(path, 0, true); // FUN_0059ec80
-    if (!holder.HasInstance())
+    Holder.Construct();
+    Holder.SetUserFloat(3, 1.0f);          // +0x20
+    Holder.SetUserFloat(2, 1.0f);          // +0x1c
+    Holder.SetUserFloat(1, 1.0f);          // +0x18
+    Holder.SetUserFloat(0, 1.0f);          // +0x14
+    Holder.SetUserFloat(4, 1.0f);          // +0x24
+    Holder.SetAnimOrArchIndex(-1);          // +0x10
+    Holder.LoadFromPath(path, 0, true); // FUN_0059ec80
+    if (!Holder.HasInstance())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: HUD_DamageIndicator is missing: %s.",
               g_DamageIndicatorCpp, 0xf7, path);
@@ -232,17 +232,17 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.rotation.e[2][2] = 1.0f;
     xform.translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included, as in retail.
-    DALib::g_Engine->SetInstanceMatrix(holder.GetEngineInstance(), &xform);   // +0x9c
-    DALib::g_Engine->UpdateInstance(holder.GetEngineInstance(), 0, nullptr);  // +0x6c
+    DALib::g_Engine->SetInstanceMatrix(Holder.GetEngineInstance(), &xform);   // +0x9c
+    DALib::g_Engine->UpdateInstance(Holder.GetEngineInstance(), 0, nullptr);  // +0x6c
 }
 
 HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 {
     // FUN_004d7400: release with an instance bound; the holder's own destructor FUN_0059ef20
     // then runs the same release again and finds nothing.
-    if (holder.HasInstance())
+    if (Holder.HasInstance())
     {
-        holder.ReleaseWithAnim();
+        Holder.ReleaseWithAnim();
     }
 }
 
@@ -294,10 +294,10 @@ void CHUD_DamageIndicator::Update()
         SetHiddenWithChildren(true);
     }
     double const frameTime = GetClientFrameTimeCapped();
-    FadeFlash(m_PartDeg0.flash, frameTime);
-    FadeFlash(m_PartDeg180.flash, frameTime);
-    FadeFlash(m_PartDegMinus90.flash, frameTime);
-    FadeFlash(m_PartDeg90.flash, frameTime);
+    FadeFlash(m_PartDeg0.Flash, frameTime);
+    FadeFlash(m_PartDeg180.Flash, frameTime);
+    FadeFlash(m_PartDegMinus90.Flash, frameTime);
+    FadeFlash(m_PartDeg90.Flash, frameTime);
     CWin3D::Update();
 }
 
@@ -309,10 +309,10 @@ void CHUD_DamageIndicator::UpdateInactive()
         SetHiddenWithChildren(false);
     }
     double const frameTime = GetClientFrameTimeCapped();
-    FadeFlash(m_PartDeg0.flash, frameTime);
-    FadeFlash(m_PartDeg180.flash, frameTime);
-    FadeFlash(m_PartDegMinus90.flash, frameTime);
-    FadeFlash(m_PartDeg90.flash, frameTime);
+    FadeFlash(m_PartDeg0.Flash, frameTime);
+    FadeFlash(m_PartDeg180.Flash, frameTime);
+    FadeFlash(m_PartDegMinus90.Flash, frameTime);
+    FadeFlash(m_PartDeg90.Flash, frameTime);
     CWin3D::UpdateInactive();
 }
 
@@ -334,22 +334,22 @@ void CHUD_DamageIndicator::Draw()
 
     unsigned char colour[4];
     float alpha = 0.0f;
-    if (FlashAlpha(m_PartDeg0.flash, &alpha))
+    if (FlashAlpha(m_PartDeg0.Flash, &alpha))
     {
         InlineColour(alpha, colour);
         DrawPart(m_PartDeg0, colour);
     }
-    if (FlashAlpha(m_PartDeg180.flash, &alpha))
+    if (FlashAlpha(m_PartDeg180.Flash, &alpha))
     {
         InlineColour(alpha, colour);
         DrawPart(m_PartDeg180, colour);
     }
-    if (FlashAlpha(m_PartDegMinus90.flash, &alpha))
+    if (FlashAlpha(m_PartDegMinus90.Flash, &alpha))
     {
         CalledColour(alpha, colour);
         DrawPart(m_PartDegMinus90, colour);
     }
-    if (!FlashAlpha(m_PartDeg90.flash, &alpha))
+    if (!FlashAlpha(m_PartDeg90.Flash, &alpha))
         return;
 
     // FUN_004b5140 zeroes the quad before FUN_004d6a40 fills it.
@@ -382,22 +382,22 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg180.flash, FLASH_SECONDS);     // +0x38c
+            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);     // +0x38c
         }
         else
         {
-            AddFlash(m_PartDegMinus90.flash, FLASH_SECONDS); // +0x3e4
+            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS); // +0x3e4
         }
     }
     else
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg90.flash, FLASH_SECONDS);      // +0x410
+            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);      // +0x410
         }
         else
         {
-            AddFlash(m_PartDeg0.flash, FLASH_SECONDS);       // +0x3b8
+            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);       // +0x3b8
         }
     }
 }
@@ -463,10 +463,10 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
         {
             return;
         }
-        AddFlash(m_PartDeg180.flash, FLASH_AHEAD);
-        AddFlash(m_PartDeg0.flash, FLASH_AHEAD);
-        AddFlash(m_PartDegMinus90.flash, FLASH_AHEAD);
-        AddFlash(m_PartDeg90.flash, FLASH_AHEAD);
+        AddFlash(m_PartDeg180.Flash, FLASH_AHEAD);
+        AddFlash(m_PartDeg0.Flash, FLASH_AHEAD);
+        AddFlash(m_PartDegMinus90.Flash, FLASH_AHEAD);
+        AddFlash(m_PartDeg90.Flash, FLASH_AHEAD);
     }
 
     // The same quadrant pick as FlashFromPosition.
@@ -477,22 +477,22 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg180.flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);
         }
         else
         {
-            AddFlash(m_PartDegMinus90.flash, FLASH_SECONDS);
+            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS);
         }
     }
     else
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg90.flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);
         }
         else
         {
-            AddFlash(m_PartDeg0.flash, FLASH_SECONDS);
+            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);
         }
     }
 }

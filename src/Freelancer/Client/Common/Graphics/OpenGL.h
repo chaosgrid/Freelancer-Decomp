@@ -245,18 +245,18 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 // builder is the tractor beam draw (LAB_00512da0).
 struct Win3DFuzzyLine
 {
-    unsigned char curved;   // +0x00 0 = a straight line, else the arc
-    void* texture;           // +0x04 ITextureLibrary2 record (a shape's TextureRef::Texture); null
+    unsigned char Curved;   // +0x00 0 = a straight line, else the arc
+    void* Texture;           // +0x04 ITextureLibrary2 record (a shape's TextureRef::Texture); null
                              //       = an untextured line strip
-    Vector start;          // +0x08
-    Vector end;            // +0x14 the straight line's end; the arc ends at Control + (End -
+    Vector Start;          // +0x08
+    Vector End;            // +0x14 the straight line's end; the arc ends at Control + (End -
                              //       Control) rescaled to |Start - Control|
-    Vector control;        // +0x20 the arc's centre (read only when curved)
-    Vector eyePos;         // +0x2c the camera position the textured quads turn towards
-    ColorRGB color;          // +0x38 Win3DColor3f
-    float width;             // +0x44 segment length, and the arc's chord for the step angle
-    float jitterScale;       // +0x48 RandomVector radius = jitterScale * Width
-    float sideScale;         // +0x4c straight line only: the quad's side-vector scale
+    Vector Control;        // +0x20 the arc's centre (read only when curved)
+    Vector EyePos;         // +0x2c the camera position the textured quads turn towards
+    ColorRGB Color;          // +0x38 Win3DColor3f
+    float Width;             // +0x44 segment length, and the arc's chord for the step angle
+    float JitterScale;       // +0x48 RandomVector radius = jitterScale * Width
+    float SideScale;         // +0x4c straight line only: the quad's side-vector scale
 };
 
 // FUN_00423be0 (cdecl Line). A jittered line from Start to End in segments of about Width: a

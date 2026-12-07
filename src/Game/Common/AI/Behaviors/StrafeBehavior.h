@@ -61,7 +61,7 @@ public:
 
     // Slot 3, LAB_062ca1e0: FUN_062d20d0, SetAvoidanceAllowed(1, 3), the angular trigger range
     // (+0x2c), the ship's forward extent (+0x44), the strafe direction (-column 2), and the
-    // personality's m_StrafeParams into +0x34/+0x58/+0x5c; +0x48 = 2.
+    // personality's strafeParams into +0x34/+0x58/+0x5c; +0x48 = 2.
     void OnEngage() override;
 
     // Slot 4, FUN_062ca310: MoveIdea.PublishTargetID(0), the three ideas' Commit
@@ -91,14 +91,14 @@ private:
                                  // loop counter); OnUpdate mode 0 re-picks the strafe point
                                  // once the obstacle/target distance drops below it.
     unsigned char m_Opaque30[0x34 - 0x30];
-    float m_StrafeDistance;      // +0x34. OnEngage: Personality.m_StrafeParams.strafeRunAwayDistance.
+    float m_StrafeDistance;      // +0x34. OnEngage: Personality.strafeParams.strafeRunAwayDistance.
     Vector m_StrafeDir;          // +0x38. OnEngage: -column 2 of the ship's rotation.
     float m_ForwardExtent;       // +0x44. OnEngage: the watched object's archetype Min.z.
     StrafeMode m_StrafeMode;     // +0x48. Ctor, SetContext and OnEngage set START.
     Vector m_StrafePoint;        // +0x4c
-    float m_AttackThrottle;           // +0x58. OnEngage: m_StrafeParams.strafeAttackThrottle (MoveIdea
+    float m_AttackThrottle;           // +0x58. OnEngage: strafeParams.strafeAttackThrottle (MoveIdea
                                  // scale when the bearing to the target is below pi/8).
-    float m_TurnThrottle;            // +0x5c. OnEngage: m_StrafeParams.strafeTurnThrottle.
+    float m_TurnThrottle;            // +0x5c. OnEngage: strafeParams.strafeTurnThrottle.
     int m_Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1; no reader
     unsigned char m_Field64;       // +0x64. SetContext/OnEngage clear it; no reader
     int m_Field68;                 // +0x68. SetContext: 999; no reader

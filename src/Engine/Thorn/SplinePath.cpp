@@ -295,7 +295,7 @@ namespace
     // quaternion tree orientation LoadPersist builds; the port's RAII containers replace them.
     struct PersistPointTree
     {
-        std::map<unsigned int, Vector> m_Entries;
+        std::map<unsigned int, Vector> Entries;
 
         // FUN_06f36460 (thiscall): the two retail sentinel nodes and size = 0; the map's own
         // constructor.
@@ -314,14 +314,14 @@ namespace
     // the newly inserted value; insertion is ordered by the uint key.
     bool PersistPointTree::Insert(unsigned int key, const Vector& point, Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = m_Entries.lower_bound(key);
-        if (found != m_Entries.end() && found->first == key)
+        std::map<unsigned int, Vector>::iterator found = Entries.lower_bound(key);
+        if (found != Entries.end() && found->first == key)
         {
             outPoint = &found->second;
             return false;
         }
         std::pair<std::map<unsigned int, Vector>::iterator, bool> result =
-            m_Entries.insert(std::make_pair(key, point));
+            Entries.insert(std::make_pair(key, point));
         if (!result.second)
         {
             outPoint = &result.first->second;
@@ -331,11 +331,11 @@ namespace
         return true;
     }
 
-    // FUN_06f35cc0: return the first in-order node (retail head->next).
+    // FUN_06f35cc0: return the first in-order node (retail head->Next).
     bool PersistPointTree::Begin(Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = m_Entries.begin();
-        if (found == m_Entries.end())
+        std::map<unsigned int, Vector>::iterator found = Entries.begin();
+        if (found == Entries.end())
         {
             outPoint = nullptr;
             return false;
@@ -406,10 +406,10 @@ namespace
     struct SplineCoreStorage
     {
         // Construction/unwind order: Points, Quats, Times, sample rows.
-        std::vector<Vector> points;
-        std::vector<Quaternion> quats;
-        std::vector<float> times;
-        std::vector<std::vector<float>> sampleRows;
+        std::vector<Vector> Points;
+        std::vector<Quaternion> Quats;
+        std::vector<float> Times;
+        std::vector<std::vector<float>> SampleRows;
     };
 
     // Three real bases, as retail: +0 ICRSpline, +4 IMotionPath, +8 IPersistString (the
@@ -425,7 +425,7 @@ namespace
               m_SampleTableRows(0), m_TotalLength(0.0f), m_Orientation(orientation),
               m_OrientationReady(false), m_Closed(false), m_InnerAllocated(false)
         {
-            // LAB_06f37400: [obj+0x70] = &obj->inner until the factory
+            // LAB_06f37400: [obj+0x70] = &obj->Inner until the factory
             // installs Desc->Outer (see Aggregate()).
             m_Outer = &m_Inner;
         }
@@ -757,12 +757,12 @@ namespace
             m_CoreStorage = std::make_unique<SplineCoreStorage>();
             struct ConstructionCleanup
             {
-                CSplinePath* owner;
-                bool complete;
+                CSplinePath* Owner;
+                bool Complete;
                 ~ConstructionCleanup()
                 {
-                    if (!complete)
-                        owner->FreePath();
+                    if (!Complete)
+                        Owner->FreePath();
                 }
             } cleanup = {this, false};
             m_Closed = false;
@@ -781,7 +781,7 @@ namespace
             }
             // The outer +0xc pointer is published only after construction.
             m_InnerAllocated = true;
-            cleanup.complete = true;
+            cleanup.Complete = true;
             if (m_Orientation)
                 FillIdentityQuats();
             return GR_OK;
@@ -940,8 +940,8 @@ namespace
             Vector* firstPoint = nullptr;
             tree.Begin(firstPoint);
             unsigned int written = 0;
-            for (std::map<unsigned int, Vector>::const_iterator it = tree.m_Entries.begin();
-                 it != tree.m_Entries.end(); ++it)
+            for (std::map<unsigned int, Vector>::const_iterator it = tree.Entries.begin();
+                 it != tree.Entries.end(); ++it)
             {
                 std::memcpy(packed + written * 3, &it->second, sizeof(Vector));
                 if (m_Orientation)
@@ -1087,12 +1087,12 @@ namespace
             {
                 SplineCoreStorage& storage = *m_CoreStorage;
                 // Each row is destroyed in forward order before its container.
-                for (std::size_t index = 0; index < storage.sampleRows.size(); ++index)
-                    std::vector<float>().swap(storage.sampleRows[index]);
-                std::vector<std::vector<float>>().swap(storage.sampleRows);
-                std::vector<float>().swap(storage.times);
-                std::vector<Quaternion>().swap(storage.quats);
-                std::vector<Vector>().swap(storage.points);
+                for (std::size_t index = 0; index < storage.SampleRows.size(); ++index)
+                    std::vector<float>().swap(storage.SampleRows[index]);
+                std::vector<std::vector<float>>().swap(storage.SampleRows);
+                std::vector<float>().swap(storage.Times);
+                std::vector<Quaternion>().swap(storage.Quats);
+                std::vector<Vector>().swap(storage.Points);
                 m_CoreStorage.reset();
             }
             m_Points = nullptr;
@@ -1111,14 +1111,14 @@ namespace
         {
             SplineCoreStorage& storage = *m_CoreStorage;
             const unsigned int size = (unsigned int)m_PointCount;
-            storage.points.resize(size);
-            m_Points = storage.points.data();
-            storage.times.resize(size);
-            m_Times = storage.times.data();
-            storage.sampleRows.resize(size);
+            storage.Points.resize(size);
+            m_Points = storage.Points.data();
+            storage.Times.resize(size);
+            m_Times = storage.Times.data();
+            storage.SampleRows.resize(size);
             m_SampleTableRows = m_LastLive;
-            storage.quats.resize(size);
-            m_Quats = storage.quats.data();
+            storage.Quats.resize(size);
+            m_Quats = storage.Quats.data();
         }
 
         void FillIdentityQuats()
@@ -1227,7 +1227,7 @@ namespace
 
         float* SegmentTable(int seg)
         {
-            return m_CoreStorage->sampleRows[seg].data();
+            return m_CoreStorage->SampleRows[seg].data();
         }
 
         // FUN_06f22630 + FUN_06f22030 + FUN_06f222d0 + FUN_06f22600.
@@ -1263,7 +1263,7 @@ namespace
                         CatmullRomVec3(p0, p1, p2, p3, (float)sample * CR_STEP, cur);
                         AccumulateSegmentSampleRetail(prev, cur, incomingTotal, segmentLength, table[sample]);
                     }
-                    m_CoreStorage->sampleRows[rowIndex] = segmentSamples;
+                    m_CoreStorage->SampleRows[rowIndex] = segmentSamples;
                 }
                 // FUN_06f22630 publishes Total before the waiting Time store.
                 m_TotalLength += segmentLength;
@@ -1485,7 +1485,7 @@ namespace
     {
         if (m_CoreStorage == nullptr || seg < 0 || seg >= m_SampleTableRows)
             return false;
-        std::vector<float> sampleCopy(m_CoreStorage->sampleRows[seg]);
+        std::vector<float> sampleCopy(m_CoreStorage->SampleRows[seg]);
         const float* table = sampleCopy.data();
         // An exact table hit selects the preceding interval.
         int index = (int)sampleCopy.size() / 2;

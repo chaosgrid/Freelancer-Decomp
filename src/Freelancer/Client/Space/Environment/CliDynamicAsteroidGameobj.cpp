@@ -88,36 +88,36 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
 {
     SetOwner(owner);
-    m_Companion.m_EffectArch = nullptr;
-    m_Companion.m_Sound = nullptr;
-    m_Companion.m_Effect = nullptr;
-    m_Companion.m_Light = nullptr;
+    m_Companion.EffectArchetype = nullptr;
+    m_Companion.Sound = nullptr;
+    m_Companion.Effect = nullptr;
+    m_Companion.Light = nullptr;
     m_Active = 0;
     m_Placed = 0;
     m_Object = nullptr;
-    m_Nickname.m_ID = 0;
+    m_Nickname.ID = 0;
 }
 
 CCliDynamicAsteroidGameobj::~CCliDynamicAsteroidGameobj()
 {
     // Retail's this is the CBase sub-object, so +0xb4 / +0xb0 / +0xb8 / +0xac there are the
     // gameobj's +0xc0 / +0xbc / +0xc4 / +0xb8.
-    if (m_Companion.m_Effect != nullptr)
+    if (m_Companion.Effect != nullptr)
     {
-        static_cast<CParticleEffect*>(m_Companion.m_Effect)->Release();
-        m_Companion.m_Effect = nullptr;
+        static_cast<CParticleEffect*>(m_Companion.Effect)->Release();
+        m_Companion.Effect = nullptr;
     }
-    if (m_Companion.m_Sound != nullptr)
+    if (m_Companion.Sound != nullptr)
     {
-        m_Companion.m_Sound->Release();
-        m_Companion.m_Sound = nullptr;
+        m_Companion.Sound->Release();
+        m_Companion.Sound = nullptr;
     }
-    if (m_Companion.m_Light != nullptr)
+    if (m_Companion.Light != nullptr)
     {
-        m_Companion.m_Light->Release();
-        m_Companion.m_Light = nullptr;
+        m_Companion.Light->Release();
+        m_Companion.Light = nullptr;
     }
-    m_Companion.m_EffectArch = nullptr;
+    m_Companion.EffectArchetype = nullptr;
 }
 
 int CCliDynamicAsteroidGameobj::GetType(Uint& outType) const
@@ -130,7 +130,7 @@ void CCliDynamicAsteroidGameobj::Create(Archetype::CRootArchetype* arch)
 {
     CreateOfClass(CObject::CLASS_DYNAMIC_ASTEROID, arch);
     m_Object->Open(arch);
-    m_Nickname = arch->m_Nickname;
+    m_Nickname = arch->Nickname;
 }
 
 bool CCliDynamicAsteroidGameobj::Find(unsigned const& id)
@@ -155,7 +155,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
         return;
 
-    Explode(&a->point);
+    Explode(&a->Point);
 
     // The shot's owner (+0xe4) must be the player's character (DAT_00673378).
     if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
@@ -176,14 +176,14 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
 
     // On only while 1 / dynamic_loot_difficulty is strictly greater than the roll (NaN not).
     double const roll = (double)rand() * RAND_SCALE;
-    double const chance = 1.0 / (double)loot->dynamicLootDifficulty;
+    double const chance = 1.0 / (double)loot->DynamicLootDifficulty;
     if (!(chance > roll))
         return;
 
     // min and max - min are rounded to float first.
-    float const minimum = (float)loot->dynamicLootCountMin;
+    float const minimum = (float)loot->DynamicLootCountMin;
     float const invDetail = owner->GetInvDetailScale();
-    float const range = (float)((double)loot->dynamicLootCountMax - minimum);
+    float const range = (float)((double)loot->DynamicLootCountMax - minimum);
     double const scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
     unsigned const quantity = (unsigned)(int)scaled;
@@ -191,8 +191,8 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     // get_position runs before StarSysGetActiveSystemID, as retail.
     Vector const& pos = GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
-    GetLocalServerInterface()->MineAsteroid(systemID, pos, loot->dynamicLootContainerID.m_ID,
-                                loot->dynamicLootCommodityID.m_ID, quantity,
+    GetLocalServerInterface()->MineAsteroid(systemID, pos, loot->DynamicLootContainerID.ID,
+                                loot->DynamicLootCommodityID.ID, quantity,
                                 GetPlayerConnectionID());
 }
 
@@ -207,7 +207,7 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 
     if (m_ExplosionArch == nullptr)
         return;
-    if (m_ExplosionArch->m_Process != Archetype::Explosion::PROCESS_NONE)
+    if (m_ExplosionArch->Process != Archetype::Explosion::PROCESS_NONE)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x84c,
               "Explosion process for dynamic asteroid should be set to NONE");
@@ -278,8 +278,8 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     // Retail calls GetAngularVelocityOS once more and drops the result.
     (void)PhySys::GetAngularVelocityOS(m_Object);
 
-    if (m_Companion.m_Effect != nullptr)
-        static_cast<CParticleEffect*>(m_Companion.m_Effect)->SetIntensity(0.0f);
+    if (m_Companion.Effect != nullptr)
+        static_cast<CParticleEffect*>(m_Companion.Effect)->SetIntensity(0.0f);
 }
 
 CliDynamicAsteroid* CCliDynamicAsteroidGameobj::GetOwner() const
@@ -365,12 +365,12 @@ void CliDynamicAsteroid::Destroy()
     if (mesh == nullptr)
         return;
 
-    ::operator delete(mesh->verts);
-    mesh->verts = nullptr;
-    mesh->vertCount = 0;
-    ::operator delete(mesh->indices);
-    mesh->indices = nullptr;
-    mesh->indexCount = 0;
+    ::operator delete(mesh->Verts);
+    mesh->Verts = nullptr;
+    mesh->VertCount = 0;
+    ::operator delete(mesh->Indices);
+    mesh->Indices = nullptr;
+    mesh->IndexCount = 0;
     ::operator delete(mesh);
 }
 
@@ -384,7 +384,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
             {
                 char const* const name = reader.GetValueString(0);
                 IDString id;
-                id.m_ID = CreateID(name);
+                id.ID = CreateID(name);
                 m_Arch = Archetype::GetDynamicAsteroid(Archetype::GetDynamicAsteroidID(id));
                 if (m_Arch == nullptr)
                 {
@@ -395,8 +395,8 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
                 if (m_Arch != nullptr)
                 {
                     m_Arch->Load();
-                    if (m_Arch->m_Companion != nullptr)
-                        m_Arch->m_Companion->Load(0);
+                    if (m_Arch->Companion != nullptr)
+                        m_Arch->Companion->Load(0);
                 }
             }
             else if (reader.IsValue("count"))
@@ -453,7 +453,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
     {
         IMesh* mesh = nullptr;
         IRenderableMesh* rMesh = nullptr;
-        int const engineIndex = (int)m_Arch->m_EngineIndex;
+        int const engineIndex = (int)m_Arch->EngineIndex;
         if (DALib::g_Engine->QueryEngineComponent(engineIndex, Iids::g_Mesh,
                                                 reinterpret_cast<void**>(&mesh)) < 0)
         {
@@ -477,23 +477,23 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
                                             reinterpret_cast<void**>(&rMesh));
         CliDynamicAsteroidMesh* const block =
             static_cast<CliDynamicAsteroidMesh*>(::operator new(sizeof(CliDynamicAsteroidMesh)));
-        block->verts = nullptr;
-        block->indices = nullptr;
-        block->indexCount = 0;
-        block->vertCount = 0;
+        block->Verts = nullptr;
+        block->Indices = nullptr;
+        block->IndexCount = 0;
+        block->VertCount = 0;
         this->m_Mesh = block;
         // Retail's per-vertex texcoord constructors (FUN_0043d950) write nothing.
-        rMesh->GetVertexCount(&block->vertCount);
-        block->verts = static_cast<unsigned char*>(
-            ::operator new((unsigned)block->vertCount * 0x2c));
-        m_MeshVertTotal += (unsigned)block->vertCount;
-        rMesh->CopyVertexData(block->verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
-                     0, block->vertCount);
-        rMesh->GetIndexCount(&block->indexCount);
-        block->indices = static_cast<unsigned short*>(
-            ::operator new((unsigned)block->indexCount * 2));
-        rMesh->CopyIndices(&block->indices, block->indexCount);
-        m_MeshIndexTotal += (unsigned)block->indexCount;
+        rMesh->GetVertexCount(&block->VertCount);
+        block->Verts = static_cast<unsigned char*>(
+            ::operator new((unsigned)block->VertCount * 0x2c));
+        m_MeshVertTotal += (unsigned)block->VertCount;
+        rMesh->CopyVertexData(block->Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
+                     0, block->VertCount);
+        rMesh->GetIndexCount(&block->IndexCount);
+        block->Indices = static_cast<unsigned short*>(
+            ::operator new((unsigned)block->IndexCount * 2));
+        rMesh->CopyIndices(&block->Indices, block->IndexCount);
+        m_MeshIndexTotal += (unsigned)block->IndexCount;
         if (rMesh != nullptr)
             rMesh->Release();
         if (mesh != nullptr)
@@ -501,7 +501,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
     }
 
     // With no archetype too, through whatever +0xb0 holds (no null test, as retail).
-    CliAsteroidFillVertexSource(&m_MeshDesc, this->m_Mesh->verts,
+    CliAsteroidFillVertexSource(&m_MeshDesc, this->m_Mesh->Verts,
                                 (unsigned short)m_MeshVertTotal);
 }
 
@@ -514,10 +514,10 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     CDynamicAsteroid* const dynamic =
         ObjectCast<CDynamicAsteroid>(obj, CObject::CLASS_DYNAMIC_ASTEROID);
     CDynamicAsteroid::CreateParms parms;
-    parms.systemID = 0;
-    parms.velocity = {0.0f, 0.0f, 0.0f};
-    parms.angularVelocity = {0.0f, 0.0f, 0.0f};
-    parms.systemID = StarSysGetActiveSystemID();
+    parms.SystemID = 0;
+    parms.Velocity = {0.0f, 0.0f, 0.0f};
+    parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
+    parms.SystemID = StarSysGetActiveSystemID();
     dynamic->Init(parms);
     // Collisions off while it waits to be placed.
     if (go->GetObject() != nullptr)
@@ -685,15 +685,15 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         // and is dropped.
         go = m_SlotPtrs[index];
         Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
-        CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion.m_Effect);
-        ISoundSource* const sound = go->m_Companion.m_Sound;
-        CGameLight* const light = go->m_Companion.m_Light;
+        CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion.Effect);
+        ISoundSource* const sound = go->m_Companion.Sound;
+        CGameLight* const light = go->m_Companion.Light;
         bool live = false;
         if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
             live = true;
         else if (sound != nullptr && sound->IsActive() != 0)
             live = true;
-        else if (light != nullptr && light->GetAnim().m_Keys == nullptr)
+        else if (light != nullptr && light->GetAnim().Keys == nullptr)
             live = true;
         if (live)
         {
@@ -704,7 +704,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
 
         // The archetype companion's particle_effect as a one-shot on the gameobj (DAT_00674c60)
         // with an identity frame.
-        Archetype::ICliObj* const cliComp = arch->m_Companion;
+        Archetype::ICliObj* const cliComp = arch->Companion;
         if (cliComp != nullptr && Archetype::CliDynamicAsteroidHasParticleEffect(cliComp))
         {
             Transform frame;
@@ -713,7 +713,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             IDString const* const effectID = Archetype::CliDynamicAsteroidParticleEffect(cliComp);
             if (!effectID->IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&effectID->m_ID), go, engineIndex, &frame,
+                CliCreateEffectOneShot(FindEffectArch(&effectID->ID), go, engineIndex, &frame,
                                        &go->m_Companion);
             }
         }
@@ -742,14 +742,14 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
 
     IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
     VertexMemoryLock lock;
-    if (vbMgr->LockVertexMemory((unsigned int)m_MeshDesc.srcFvf,
-                                (unsigned int)m_MeshDesc.srcCount, &lock) < 0)
+    if (vbMgr->LockVertexMemory((unsigned int)m_MeshDesc.SrcFvf,
+                                (unsigned int)m_MeshDesc.SrcCount, &lock) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x9bd,
               "could not lock the vertex buffer for dynamic asteroids");
         return;
     }
-    vbMgr->CopyVertexData(lock.vertices, lock.listing.fvf, &m_MeshDesc, 0, m_MeshDesc.srcCount);
+    vbMgr->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_MeshDesc, 0, m_MeshDesc.SrcCount);
     vbMgr->UnlockVertexMemory(&lock);
 
     if (m_Material != nullptr)
@@ -835,16 +835,16 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         }
 
         pipe->SetMaterial(&material);
-        pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, lock.listing.vertexBuffer,
-                                     (unsigned int)lock.listing.baseVertex,
-                                     (unsigned int)m_MeshDesc.srcCount,
-                                     m_Mesh->indices,
-                                     (unsigned int)m_Mesh->indexCount, 0);
+        pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, lock.Listing.VertexBuffer,
+                                     (unsigned int)lock.Listing.BaseVertex,
+                                     (unsigned int)m_MeshDesc.SrcCount,
+                                     m_Mesh->Indices,
+                                     (unsigned int)m_Mesh->IndexCount, 0);
 
         // The particle's intensity follows the alpha.
-        if (m_SlotPtrs[index]->m_Companion.m_Effect != nullptr)
+        if (m_SlotPtrs[index]->m_Companion.Effect != nullptr)
         {
-            static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.m_Effect)
+            static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.Effect)
                 ->SetIntensity(material.Diffuse.a);
         }
         m_SlotPtrs[index]->SweepEffects();

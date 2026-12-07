@@ -25,18 +25,18 @@ struct CSystemInfo;
 // element of a speaker's vector (appended by FUN_06ef3190 in the loader FUN_06ef2380).
 struct MissionDialogLine
 {
-    FixedString<0x30> speaker;                        // +0x00 value 0 (the speaker's map key)
-    FixedString<0x30> target;                         // +0x34 value 1 (empty when absent)
+    FixedString<0x30> Speaker;                        // +0x00 value 0 (the speaker's map key)
+    FixedString<0x30> Target;                         // +0x34 value 1 (empty when absent)
     // +0x68: the first line of the section (the id before it, masked with 0x3fffffff, is 0);
     // StartMissionDialog sends this line at once.
-    unsigned char first;
+    unsigned char First;
     // +0x69: 0 from the loader (FUN_06ef2380); otherwise only copied with the element
     // (06ef35df); no other access in TU28.
     unsigned char Field_0x69;
     // +0x6c: the pending comm the speaker gets: Key = the id of the line before this one in the
     // section (0 for the first), TextId = pub::GetNicknameId of value 2, TargetId = the target's
     // SpaceObj id (written by StartMissionDialog), Field_0x0c = 0.
-    SpaceObjPendingComm comm;
+    SpaceObjPendingComm Comm;
 };
 
 // The speaker map's order: the key chars compared byte by byte, unsigned (FUN_06ef2db0 /
@@ -45,7 +45,7 @@ struct MissionDialogSpeakerLess
 {
     bool operator()(FixedString<0x30> const& a, FixedString<0x30> const& b) const
     {
-        return strcmp(a.data, b.data) < 0;
+        return strcmp(a.Data, b.Data) < 0;
     }
 };
 
@@ -63,10 +63,10 @@ struct MissionDialog
     // ship, else 0.5f). False when any speaker or target was not found.
     bool Start(unsigned int const* playerID);
 
-    unsigned int m_ControllerID;                    // +0x00 the mission's controller (FindObjectIDByName)
+    unsigned int ControllerID;                    // +0x00 the mission's controller (FindObjectIDByName)
     // +0x04: speaker name -> its lines in section order (ctor FUN_06f20af0 / copy FUN_06f209f0).
-    std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> m_Speakers;
-    CSystemInfo* m_System;                          // +0x18 "system" (null when absent)
+    std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
+    CSystemInfo* System;                          // +0x18 "system" (null when absent)
 };
 
 // DAT_06fcf260: dialog nickname id -> dialog (ctor FUN_06ef2a70 from the TU28 initializer

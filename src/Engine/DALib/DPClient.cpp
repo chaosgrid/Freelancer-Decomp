@@ -407,9 +407,9 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         s_LastMsgReceivedTime = timeGetTime();
         const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
         CDPMessage* const message = new CDPMessage();
-        message->m_Owner = self;
-        message->m_Type = MSG_CONNECT_COMPLETE;
-        message->m_ConnectResult = msg->hResultCode;
+        message->Owner = self;
+        message->Type = MSG_CONNECT_COMPLETE;
+        message->ConnectResult = msg->hResultCode;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -447,8 +447,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         }
 
         CDPMessage* const message = new CDPMessage();
-        message->m_Owner = self;
-        message->m_Type = MSG_ENUM_HOSTS_RESPONSE;
+        message->Owner = self;
+        message->Type = MSG_ENUM_HOSTS_RESPONSE;
 
         const DPNMSG_ENUM_HOSTS_RESPONSE* const msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
         msg->pAddressSender->AddRef();
@@ -494,8 +494,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         desc->dwApplicationReservedDataSize = 0;
         copy->pApplicationDescription = desc;
 
-        message->m_Data = (unsigned char*)copy;
-        message->m_Size = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
+        message->Data = (unsigned char*)copy;
+        message->Size = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -512,11 +512,11 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         if (msg->dwReceiveDataSize > 1)
         {
             CDPMessage* const message = new CDPMessage();
-            message->m_SenderID = msg->dpnidSender;
-            message->m_Size = msg->dwReceiveDataSize;
-            message->m_Data = msg->pReceiveData;
-            message->m_ReceiveBufferHandle = msg->hBufferHandle;
-            message->m_Owner = self;
+            message->SenderID = msg->dpnidSender;
+            message->Size = msg->dwReceiveDataSize;
+            message->Data = msg->pReceiveData;
+            message->ReceiveBufferHandle = msg->hBufferHandle;
+            message->Owner = self;
             self->m_IncomingMsgs.Add(message);
             result = DPNSUCCESS_PENDING;
             s_RoundTripTime = connInfo.dwRoundTripLatencyMS;
@@ -540,8 +540,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
             break;
         s_LastMsgReceivedTime = timeGetTime();
         CDPMessage* const message = new CDPMessage();
-        message->m_Owner = self;
-        message->m_Type = MSG_DISCONNECTED;
+        message->Owner = self;
+        message->Type = MSG_DISCONNECTED;
         self->m_IncomingMsgs.Add(message);
         break;
     }    default:
@@ -580,25 +580,25 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     m_WorkingMsgs.CopyList(m_IncomingMsgs);
     for (CDPMessage* msg = m_WorkingMsgs.GetNextMsg(); msg != nullptr; msg = m_WorkingMsgs.GetNextMsg())
     {
-        switch (msg->m_Type)
+        switch (msg->Type)
         {
         case MSG_RECEIVE:
         {
             // .text:065c1e5a: retail decompresses into a 0x8000 stack buffer (the 0x8010 frame).
             unsigned char decompressBuffer[0x8000];
-            if (codec.Decompress(msg->m_Data, msg->m_Size, decompressBuffer, 0x7fff))
+            if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, 0x7fff))
                 OnReceive(decompressBuffer, codec.GetLastDecompressedSize());
             else
-                OnReceive(msg->m_Data, msg->m_Size);
+                OnReceive(msg->Data, msg->Size);
             // .text:065c1ebf: IDirectPlay8Client::ReturnBuffer (+0x3c), no null check on m_Client.
-            if (msg->m_ReceiveBufferHandle != 0)
-                m_Client->ReturnBuffer(msg->m_ReceiveBufferHandle, 0);
+            if (msg->ReceiveBufferHandle != 0)
+                m_Client->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
         }
         case MSG_CONNECT_COMPLETE:
         {
             // .text:065c1eda
-            if (msg->m_ConnectResult == 0)
+            if (msg->ConnectResult == 0)
             {
                 m_Connected = true;
                 m_PendingConnectAttempts.clear();
@@ -614,8 +614,8 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
                 if (started)
                     break;
             }
-            m_ConnectResult = msg->m_ConnectResult;
-            OnConnect(msg->m_ConnectResult);
+            m_ConnectResult = msg->ConnectResult;
+            OnConnect(msg->ConnectResult);
             break;
         }
         case MSG_DISCONNECTED:
@@ -631,7 +631,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         case MSG_ENUM_HOSTS_RESPONSE:
         {
             // .text:065c1ff8
-            DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msg->m_Data);
+            DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msg->Data);
             OnAddHost(response);
             response->pAddressSender->Release();
             // SDK exposes a const descriptor; this queue owns its malloc allocation.

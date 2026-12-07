@@ -59,85 +59,85 @@ ObstacleAvoidance::ObstacleAvoidance()
     // vector constructor iterator, whose element ctor (0x062db770) only zeroes Timer.
     for (int index = 0; index < 25; ++index)
     {
-        m_Slots[index].timer = 0.0f;
+        Slots[index].Timer = 0.0f;
     }
-    m_CursorIndex = 0;
+    CursorIndex = 0;
     ResetContact();
 }
 
 void ObstacleAvoidance::ResetContact()
 {
     // FUN_062db780, ECX = this+0x2d4.
-    m_Active = 0;
-    m_HasContact = 0;
-    m_ContactObjectID = 0;
-    m_ContactCloseRate = 0.0f;
-    m_ContactTimer = 0.0f;
+    Active = 0;
+    HasContact = 0;
+    ContactObjectID = 0;
+    ContactCloseRate = 0.0f;
+    ContactTimer = 0.0f;
 }
 
 void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 {
     // FUN_062de220. Breadth takes SpanY on equal or unordered spans.
-    m_Owner = newOwner;
-    m_ElapsedTime = 0.0f;
+    Owner = newOwner;
+    ElapsedTime = 0.0f;
 
     Vector minimum;
     Vector maximum;
     newOwner->OwnerObject()->GetArchetypeExtents(minimum, maximum);
 
-    m_NoseDistance = -minimum.z;
+    NoseDistance = -minimum.z;
 
     float const spanX = std::fabs(maximum.x - minimum.x);
     float const spanY = std::fabs(maximum.y - minimum.y);
-    m_Breadth = (spanX > spanY) ? spanX : spanY;
+    Breadth = (spanX > spanY) ? spanX : spanY;
 }
 
 float ObstacleAvoidance::GetCloseRateScale() const
 {
     // FUN_062df2d0
-    if (m_Active == 0)
+    if (Active == 0)
     {
         return 1.0f;
     }
     // Retail tests both `W == 0` and `W - 8 == 0`.
-    if (m_Owner->GetWatchablePtr() == nullptr || m_Owner->OwnerObject() == nullptr)
+    if (Owner->GetWatchablePtr() == nullptr || Owner->OwnerObject() == nullptr)
     {
         return 1.0f;
     }
-    if (m_ContactCloseRate > 5.0) // double DAT_0639fa58
+    if (ContactCloseRate > 5.0) // double DAT_0639fa58
     {
         return 0.8f;
     }
-    if (m_ContactCloseRate < 1.0)
+    if (ContactCloseRate < 1.0)
     {
         return 0.4f;
     }
     // _CIpow with the double 2.0.
-    double const excess = ((double)(m_ContactCloseRate) - 1.0) * 0.25;
+    double const excess = ((double)(ContactCloseRate) - 1.0) * 0.25;
     return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
 }
 
 bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const
 {
     // FUN_062df360
-    if (m_Active == 0)
+    if (Active == 0)
     {
         return false;
     }
-    *outDirection = m_AvoidDirection;
-    *outObjectID = m_ContactObjectID;
+    *outDirection = AvoidDirection;
+    *outObjectID = ContactObjectID;
     return true;
 }
 
 bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const
 {
     // FUN_062df3a0
-    if (m_Active == 0)
+    if (Active == 0)
     {
         return false;
     }
-    *outPoint = m_AvoidPoint;
-    *outObjectID = m_ContactObjectID;
+    *outPoint = AvoidPoint;
+    *outObjectID = ContactObjectID;
     return true;
 }
 
@@ -147,40 +147,40 @@ void ObstacleAvoidance::Update(float dt)
     // a retail `FSTP dword`.
 
     // The watched object (0 when nothing is watched); retail dereferences it without a test.
-    IObjRW* const ship = m_Owner->OwnerObject();
+    IObjRW* const ship = Owner->OwnerObject();
 
     // Age the slot timers; the unrounded difference is compared with 0 for the clamp.
     for (int index = 0; index < 25; ++index)
     {
-        Slot& entry = m_Slots[index];
-        if (!(entry.timer > 0.0f))
+        Slot& entry = Slots[index];
+        if (!(entry.Timer > 0.0f))
             continue;
 
-        double const left = (double)(entry.timer) - dt;
-        entry.timer = (float)(left);
+        double const left = (double)(entry.Timer) - dt;
+        entry.Timer = (float)(left);
         if (left < 0.0)
         {
-            entry.timer = 0.0f;
+            entry.Timer = 0.0f;
         }
     }
 
-    m_ElapsedTime = dt + m_ElapsedTime;
+    ElapsedTime = dt + ElapsedTime;
     {
-        double const left = (double)(m_ContactTimer) - dt;
-        m_ContactTimer = (float)(left);
+        double const left = (double)(ContactTimer) - dt;
+        ContactTimer = (float)(left);
         if (left < 0.0)                              // double 0.0 (DAT_0639c430)
         {
-            m_ContactTimer = 0.0f;
+            ContactTimer = 0.0f;
         }
     }
 
-    if (m_PhysSystemID == 0)
+    if (PhysSystemID == 0)
     {
-        m_ContactObjectID = 0;
-        m_ContactCloseRate = 0.0f;
-        m_ContactTimer = 0.0f;
-        m_Active = 0;
-        m_HasContact = 0;
+        ContactObjectID = 0;
+        ContactCloseRate = 0.0f;
+        ContactTimer = 0.0f;
+        Active = 0;
+        HasContact = 0;
         return;
     }
 
@@ -193,17 +193,17 @@ void ObstacleAvoidance::Update(float dt)
     float const speed = (float)(speedExt);
     if (speedExt < 1.0)
     {
-        m_ContactObjectID = 0;
-        m_ContactCloseRate = 0.0f;
-        m_ContactTimer = 0.0f;
-        m_Active = 0;
-        m_HasContact = 0;
+        ContactObjectID = 0;
+        ContactCloseRate = 0.0f;
+        ContactTimer = 0.0f;
+        Active = 0;
+        HasContact = 0;
         return;
     }
 
     // 2*pi is double DAT_0639c9e0.
     float const spiralAngle = (float)(
-        std::fmod((double)(6.89f) * m_ElapsedTime, 6.2831854820251465));
+        std::fmod((double)(6.89f) * ElapsedTime, 6.2831854820251465));
 
     // Retail calls slot 4 (get_orientation), which shares its body with get_transform
     // (0x062bf1f0), and reads the whole Transform off the result.
@@ -214,22 +214,22 @@ void ObstacleAvoidance::Update(float dt)
                           -shipXform.rotation.e[2][2] };
 
     // FUN_06288830 then FUN_062887d0, each component a float.
-    Vector const noseOffset{ forward.x * m_NoseDistance, forward.y * m_NoseDistance, forward.z * m_NoseDistance };
+    Vector const noseOffset{ forward.x * NoseDistance, forward.y * NoseDistance, forward.z * NoseDistance };
     Vector const nose{ shipXform.translation.x + noseOffset.x, shipXform.translation.y + noseOffset.y,
                        shipXform.translation.z + noseOffset.z };
 
     Matrix const rotation = shipXform.rotation;
 
     // The unrounded product is compared with 0; only "equal" bails.
-    double const lookAheadExt = 50.0f * (double)(m_NoseDistance);
+    double const lookAheadExt = 50.0f * (double)(NoseDistance);
     float lookAhead = (float)(lookAheadExt);
     if (lookAheadExt == 0.0)
     {
-        m_Active = 0;
-        m_HasContact = 0;
-        m_ContactObjectID = 0;
-        m_ContactCloseRate = 0.0f;
-        m_ContactTimer = 0.0f;
+        Active = 0;
+        HasContact = 0;
+        ContactObjectID = 0;
+        ContactCloseRate = 0.0f;
+        ContactTimer = 0.0f;
         return;
     }
 
@@ -239,7 +239,7 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     // Probe spiral in ship space; the radius stays unrounded.
-    double const spiralRadius = 900.0f / (double)(lookAhead) * m_Breadth;
+    double const spiralRadius = 900.0f / (double)(lookAhead) * Breadth;
     Vector const probeLocal{ (float)(X87Cos((double)(spiralAngle)) * spiralRadius),
                              (float)(X87Sin((double)(spiralAngle)) * spiralRadius),
                              -900.0f };
@@ -251,7 +251,7 @@ void ObstacleAvoidance::Update(float dt)
     Vector const probeEnd{ nose.x + probeOffset.x, nose.y + probeOffset.y, nose.z + probeOffset.z };
 
     PhySys::RayHit hits[8];
-    int const hitCount = PhySys::FindRayCollisions(m_PhysSystemID, nose, probeEnd, hits, 8);
+    int const hitCount = PhySys::FindRayCollisions(PhysSystemID, nose, probeEnd, hits, 8);
 
     // Hits of the ship's own type are ignored below. Retail leaves OwnType uninitialised;
     // get_type stores 0 into it first on every path, so the zero here changes nothing.
@@ -273,16 +273,16 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     // The steering target cached at PathfindManager+0x200.
-    Vector const target = m_Owner->GetPathfind()->GetCachedTargetPosition();
+    Vector const target = Owner->GetPathfind()->GetCachedTargetPosition();
     bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
                               + (double)(target.x) * target.x) > 1.0;
 
     bool blocked = false;
-    m_HasContact = 0;
+    HasContact = 0;
     for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
     {
         PhySys::RayHit const& hit = hits[hitIndex];
-        CObject* const hitObject = hit.object;
+        CObject* const hitObject = hit.Object;
         if (hitObject == nullptr)
         {
             continue;
@@ -298,7 +298,7 @@ void ObstacleAvoidance::Update(float dt)
             continue;
         }
 
-        Vector const toHit{ hit.point.x - nose.x, hit.point.y - nose.y, hit.point.z - nose.z };
+        Vector const toHit{ hit.Point.x - nose.x, hit.Point.y - nose.y, hit.Point.z - nose.z };
         float const hitDistance = (float)(InlineFastLength(
             (double)(toHit.z) * toHit.z + (double)(toHit.y) * toHit.y
             + (double)(toHit.x) * toHit.x));
@@ -312,41 +312,41 @@ void ObstacleAvoidance::Update(float dt)
                 + (double)(toTarget.x) * toTarget.x);
             if (targetDistance < hitDistance)
             {
-                m_Active = 0;
-                m_HasContact = 0;
-                m_ContactObjectID = 0;
-                m_ContactCloseRate = 0.0f;
-                m_ContactTimer = 0.0f;
+                Active = 0;
+                HasContact = 0;
+                ContactObjectID = 0;
+                ContactCloseRate = 0.0f;
+                ContactTimer = 0.0f;
                 return;
             }
         }
 
         // Every surviving hit marks the contact; one nearer than LookAhead also records its
         // point and normal.
-        m_HasContact = 1;
-        m_ContactObjectID = hitSimple->GetID();
+        HasContact = 1;
+        ContactObjectID = hitSimple->GetID();
         if (hitDistance < lookAhead)
         {
-            m_ContactPoint = hit.point;
-            m_ContactNormal = hit.normal;
+            ContactPoint = hit.Point;
+            ContactNormal = hit.Normal;
             blocked = true;
         }
     }
 
     if (!blocked)
     {
-        // Entered only when m_ContactTimer < 0, which the clamp above never leaves, so retail
+        // Entered only when contactTimer < 0, which the clamp above never leaves, so retail
         // never takes this branch either; it is kept as written.
-        if (!(m_ContactTimer < 0.0f) || !haveTarget)
+        if (!(ContactTimer < 0.0f) || !haveTarget)
         {
-            m_Active = 0;
+            Active = 0;
             return;
         }
 
         PhySys::RayHit targetHit[1];
-        if (PhySys::FindRayCollisions(m_PhysSystemID, nose, target, targetHit, 1) <= 0)
+        if (PhySys::FindRayCollisions(PhysSystemID, nose, target, targetHit, 1) <= 0)
         {
-            m_Active = 0;
+            Active = 0;
             return;
         }
 
@@ -390,15 +390,15 @@ void ObstacleAvoidance::Update(float dt)
         }
 
         // 1000.0f is DAT_063a0608. Active is left as it is.
-        m_AvoidDirection = heading;
+        AvoidDirection = heading;
         Vector const reach{ heading.x * 1000.0f, heading.y * 1000.0f, heading.z * 1000.0f };
-        m_AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
+        AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
         return;
     }
 
     // Blocked: three random rays into a cone of radius LookAhead * 0.5 (double DAT_0639df88)
     // at depth -LookAhead.
-    m_Active = 1;
+    Active = 1;
     float const coneRadius = (float)(lookAhead * 0.5);
     float const coneDepth = -lookAhead;
     for (int attempt = 3; attempt != 0; --attempt)
@@ -423,13 +423,13 @@ void ObstacleAvoidance::Update(float dt)
         coneDirection.z = (float)(coneDirection.z * invConeLength);
 
         PhySys::RayHit coneHit[1];
-        if (PhySys::FindRayCollisions(m_PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
+        if (PhySys::FindRayCollisions(PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
         {
             continue;
         }
 
-        // Pick a slot, walking (m_CursorIndex + K) % 25. An expired one is taken at once and
-        // m_CursorIndex becomes K -- the step count, not the slot index. Otherwise the lowest
+        // Pick a slot, walking (cursorIndex + K) % 25. An expired one is taken at once and
+        // cursorIndex becomes K -- the step count, not the slot index. Otherwise the lowest
         // timer below 1e8f (DAT_063a0604) is tracked by K, and retail then takes Slots[K], not
         // the slot it compared. Retail quirks kept, including index -1 when no timer is below
         // 1e8f (unreachable with the 1.0f timers written here).
@@ -437,80 +437,80 @@ void ObstacleAvoidance::Update(float dt)
         {
             float lowest = 100000000.0f;
             int lowestStep = -1;
-            int cursor = m_CursorIndex;
+            int cursor = CursorIndex;
             int step = 0;
             for (; step < 25; ++step, ++cursor)
             {
-                ObstacleAvoidance::Slot& candidate = m_Slots[cursor % 25];
-                if (candidate.timer <= 0.0f)
+                ObstacleAvoidance::Slot& candidate = Slots[cursor % 25];
+                if (candidate.Timer <= 0.0f)
                 {
-                    m_CursorIndex = step;
+                    CursorIndex = step;
                     chosen = &candidate;
                     break;
                 }
-                if (lowest > candidate.timer)
+                if (lowest > candidate.Timer)
                 {
-                    lowest = candidate.timer;
+                    lowest = candidate.Timer;
                     lowestStep = step;
                 }
             }
             if (step == 25)
             {
                 // Retail indexes by the loop step, not by the cursor-relative slot it compared.
-                chosen = m_Slots + lowestStep;
+                chosen = Slots + lowestStep;
             }
         }
 
         // Retail's null test; never null here.
         if (chosen != nullptr)
         {
-            chosen->point = coneHit[0].point;
-            chosen->direction = coneHit[0].normal;
-            chosen->timer = 1.0f;
+            chosen->Point = coneHit[0].Point;
+            chosen->Direction = coneHit[0].Normal;
+            chosen->Timer = 1.0f;
         }
     }
 
     Vector escape;
-    if (!ObstacleAvoidanceAverageActiveDirection(m_Slots, shipXform, escape))
+    if (!ObstacleAvoidanceAverageActiveDirection(Slots, shipXform, escape))
     {
-        m_Active = 0;
-        m_HasContact = 0;
-        m_ContactObjectID = 0;
-        m_ContactCloseRate = 0.0f;
-        m_ContactTimer = 0.0f;
+        Active = 0;
+        HasContact = 0;
+        ContactObjectID = 0;
+        ContactCloseRate = 0.0f;
+        ContactTimer = 0.0f;
         return;
     }
 
-    m_AvoidDirection = escape;
-    m_ContactTimer = 1.0f;                             // DAT_063a05fc
+    AvoidDirection = escape;
+    ContactTimer = 1.0f;                             // DAT_063a05fc
 
     // Uses the float-rounded Speed.
-    Vector const toContact{ m_ContactPoint.x - nose.x, m_ContactPoint.y - nose.y, m_ContactPoint.z - nose.z };
+    Vector const toContact{ ContactPoint.x - nose.x, ContactPoint.y - nose.y, ContactPoint.z - nose.z };
     double const contactLengthSq = (double)(toContact.z) * toContact.z
                                    + (double)(toContact.y) * toContact.y
                                    + (double)(toContact.x) * toContact.x;
     if (speed > 1.0f)
     {
-        m_ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
+        ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
     }
     else
     {
-        m_ContactCloseRate = 0.0f;
+        ContactCloseRate = 0.0f;
     }
 
     // The unrounded |Dot| is tested against 0.999 (double DAT_0639fd40); the float image feeds
     // the turn angle.
-    double const escapeDotExt = (double)(forward.z) * m_AvoidDirection.z
-                                + (double)(forward.y) * m_AvoidDirection.y
-                                + (double)(forward.x) * m_AvoidDirection.x;
+    double const escapeDotExt = (double)(forward.z) * AvoidDirection.z
+                                + (double)(forward.y) * AvoidDirection.y
+                                + (double)(forward.x) * AvoidDirection.x;
     float const escapeDot = (float)(escapeDotExt);
     Vector heading;
     if (std::fabs(escapeDotExt) <= 0.999)
     {
         Vector const axis{
-            (float)((double)(forward.y) * m_AvoidDirection.z - (double)(forward.z) * m_AvoidDirection.y),
-            (float)((double)(forward.z) * m_AvoidDirection.x - (double)(forward.x) * m_AvoidDirection.z),
-            (float)((double)(forward.x) * m_AvoidDirection.y - (double)(forward.y) * m_AvoidDirection.x) };
+            (float)((double)(forward.y) * AvoidDirection.z - (double)(forward.z) * AvoidDirection.y),
+            (float)((double)(forward.z) * AvoidDirection.x - (double)(forward.x) * AvoidDirection.z),
+            (float)((double)(forward.x) * AvoidDirection.y - (double)(forward.y) * AvoidDirection.x) };
 
         // 0.2f is DAT_063a0600.
         double turnAngle = (1.0 - escapeDot) * 0.2f;
@@ -539,11 +539,11 @@ void ObstacleAvoidance::Update(float dt)
 
     // 10.0f is DAT_0639e884. Retail rounds x * LookAhead * 10 once, z * LookAhead before the
     // * 10, and keeps y unrounded until the sum.
-    m_AvoidDirection = heading;
+    AvoidDirection = heading;
     float const reachX = (float)((double)(heading.x) * lookAhead * 10.0f);
     double const reachY = (double)(heading.y) * lookAhead * 10.0f;
     float const reachZScaled = (float)((double)(heading.z) * lookAhead);
-    m_AvoidPoint = Vector{ reachX + nose.x,
+    AvoidPoint = Vector{ reachX + nose.x,
                          (float)(reachY + nose.y),
                          (float)((double)(reachZScaled) * 10.0f + nose.z) };
 }
@@ -559,13 +559,13 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
     {
         ObstacleAvoidance::Slot const& entry = slots[index];
 
-        if (!(entry.timer > 0.0f))
+        if (!(entry.Timer > 0.0f))
         {
             continue;
         }
 
-        Vector away{ ship.translation.x - entry.point.x, ship.translation.y - entry.point.y,
-                     ship.translation.z - entry.point.z };
+        Vector away{ ship.translation.x - entry.Point.x, ship.translation.y - entry.Point.y,
+                     ship.translation.z - entry.Point.z };
 
         double const invLength = 1.0f / std::sqrt((double)(away.z) * away.z
                                                   + (double)(away.y) * away.y
@@ -574,8 +574,8 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
         away.y = (float)(away.y * invLength);
         away.z = (float)(away.z * invLength);
 
-        Vector const term{ (away.x + away.x) + entry.direction.x, (away.y + away.y) + entry.direction.y,
-                           (away.z + away.z) + entry.direction.z };
+        Vector const term{ (away.x + away.x) + entry.Direction.x, (away.y + away.y) + entry.Direction.y,
+                           (away.z + away.z) + entry.Direction.z };
         ++count;
         sum.x = term.x + sum.x;
         sum.y = term.y + sum.y;
@@ -685,7 +685,7 @@ namespace
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& obstacle, Vector* outPoint, bool extraCheck)
 {
-    Vector const midpoint = Add(candidate.point, Scale(candidate.direction, 0.5f));
+    Vector const midpoint = Add(candidate.Point, Scale(candidate.Direction, 0.5f));
     Vector const& obstaclePos = obstacle.translation; // Obstacle + 0x24
 
     // Scaled by the unrounded reciprocal of the FUN_06347e60 length.
@@ -699,7 +699,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
 
     // FUN_062e1330 with the candidate's capsule record.
     Vector hitPoint0;
-    if (!RaySegmentCapsuleFirstHit(midpoint, dirToObstacle, candidate.timer, candidate.point, candidate.direction, &hitPoint0))
+    if (!RaySegmentCapsuleFirstHit(midpoint, dirToObstacle, candidate.Timer, candidate.Point, candidate.Direction, &hitPoint0))
         return 3;
 
     // The unrounded length is compared with 1.0f; FUN_062dc410 normalises by the float image.
@@ -760,7 +760,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
 
     // Swing ObstacleDir 0.3 rad toward PointDir and cast again, straight into OutPoint.
     Vector const rotatedDir = RotateTowardBySlerp(obstacleDir, pointDir, 0.3f);
-    if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.timer, candidate.point, candidate.direction, outPoint))
+    if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.Timer, candidate.Point, candidate.Direction, outPoint))
         return 3;
     return 0;
 }
@@ -782,15 +782,15 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
         float radius = 0.0f;
         Vector centre;
         obj->GetPhysicalRadius(radius, centre);
-        outSlot.direction.x = 0.0f;
-        outSlot.direction.y = 1.0f;
-        outSlot.direction.z = 0.0f;
-        outSlot.point = centre;
-        outSlot.timer = radius;
+        outSlot.Direction.x = 0.0f;
+        outSlot.Direction.y = 1.0f;
+        outSlot.Direction.z = 0.0f;
+        outSlot.Point = centre;
+        outSlot.Timer = radius;
         float range = 0.0f;
         obj->GetAtmosphereRange(range);
         if (range > radius)
-            outSlot.timer = range;
+            outSlot.Timer = range;
         return true;
     }
 
@@ -818,43 +818,43 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     double across;
     if (extentX > extentY && extentX > extentZ)
     {
-        outSlot.point.x = minimum.x;
-        outSlot.point.y = localCentre.y;
-        outSlot.point.z = localCentre.z;
-        outSlot.direction.x = maximum.x - outSlot.point.x;
-        outSlot.direction.y = localCentre.y - outSlot.point.y;
-        outSlot.direction.z = localCentre.z - outSlot.point.z;
+        outSlot.Point.x = minimum.x;
+        outSlot.Point.y = localCentre.y;
+        outSlot.Point.z = localCentre.z;
+        outSlot.Direction.x = maximum.x - outSlot.Point.x;
+        outSlot.Direction.y = localCentre.y - outSlot.Point.y;
+        outSlot.Direction.z = localCentre.z - outSlot.Point.z;
         across = (extentY > extentZ) ? extentY : extentZ;
     }
     else if (extentY > extentX && extentY > extentZ)
     {
-        outSlot.point.x = localCentre.x;
-        outSlot.point.y = minimum.y;
-        outSlot.point.z = localCentre.z;
-        outSlot.direction.x = localCentre.x - outSlot.point.x;
-        outSlot.direction.y = maximum.y - outSlot.point.y;
-        outSlot.direction.z = localCentre.z - outSlot.point.z;
+        outSlot.Point.x = localCentre.x;
+        outSlot.Point.y = minimum.y;
+        outSlot.Point.z = localCentre.z;
+        outSlot.Direction.x = localCentre.x - outSlot.Point.x;
+        outSlot.Direction.y = maximum.y - outSlot.Point.y;
+        outSlot.Direction.z = localCentre.z - outSlot.Point.z;
         across = (extentX > extentZ) ? extentX : (double)(extentZ);
     }
     else
     {
-        outSlot.point.x = localCentre.x;
-        outSlot.point.y = localCentre.y;
-        outSlot.point.z = minimum.z;
-        outSlot.direction.x = localCentre.x - outSlot.point.x;
-        outSlot.direction.y = localCentre.y - outSlot.point.y;
-        outSlot.direction.z = maximum.z - outSlot.point.z;
+        outSlot.Point.x = localCentre.x;
+        outSlot.Point.y = localCentre.y;
+        outSlot.Point.z = minimum.z;
+        outSlot.Direction.x = localCentre.x - outSlot.Point.x;
+        outSlot.Direction.y = localCentre.y - outSlot.Point.y;
+        outSlot.Direction.z = maximum.z - outSlot.Point.z;
         across = (extentX > extentY) ? extentX : (double)(extentY);
     }
 
-    outSlot.timer = (float)(across * 0.5); // double DAT_0639df88
+    outSlot.Timer = (float)(across * 0.5); // double DAT_0639df88
 
     Vector worldPoint;
-    Acquire3DMathEngine()->TransformXform(worldPoint, candXform, outSlot.point);
-    outSlot.point = worldPoint;
+    Acquire3DMathEngine()->TransformXform(worldPoint, candXform, outSlot.Point);
+    outSlot.Point = worldPoint;
     Vector worldDir;
-    Acquire3DMathEngine()->Rotate(worldDir, candXform, outSlot.direction);
-    outSlot.direction = worldDir;
+    Acquire3DMathEngine()->Rotate(worldDir, candXform, outSlot.Direction);
+    outSlot.Direction = worldDir;
     return true;
 }
 
@@ -862,13 +862,13 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 // or NudgeObstaclePathPoint's own non-zero result.
 int PathfindManager::ClassifyObstaclePhase()
 {
-    m_Reaction.m_State = 3;
-    m_Reaction.m_LastObstacleTag = 0;
-    m_Reaction.m_Heading.z = 0.0f;
-    m_Reaction.m_Heading.y = 0.0f;
-    m_Reaction.m_Heading.x = 0.0f;
-    m_Reaction.m_InReaction = false;
-    m_Reaction.m_CloseEncounter = false;
+    m_Reaction.State = 3;
+    m_Reaction.LastObstacleTag = 0;
+    m_Reaction.Heading.z = 0.0f;
+    m_Reaction.Heading.y = 0.0f;
+    m_Reaction.Heading.x = 0.0f;
+    m_Reaction.InReaction = false;
+    m_Reaction.CloseEncounter = false;
     m_CachedObstacleID = 0;
     m_HasCachedObstacle = false;
 
@@ -924,13 +924,13 @@ int PathfindManager::ClassifyObstaclePhase()
 
     // The return value is ignored; only a null list returns 4.
     ScanList const* candidateList = nullptr;
-    owner->GetSys()->m_Timers.GetOwnScanList(candidateList, OBSTACLE_SOLAR_TYPE_MASK);
+    owner->GetSys()->Timers.GetOwnScanList(candidateList, OBSTACLE_SOLAR_TYPE_MASK);
     if (candidateList == nullptr)
         return 4;
 
     SpatialQueryResult nearby;
-    nearby.count = 0;
-    nearby.capacity = 0x800;
+    nearby.Count = 0;
+    nearby.Capacity = 0x800;
     ISpatialPartition* const bucket = owner->GetObjectDB()->GetBucket(7);
     if (bucket != nullptr)
     {
@@ -948,7 +948,7 @@ int PathfindManager::ClassifyObstaclePhase()
     ObstacleAvoidance::Slot bestSlot{};   // read only after a candidate set it
     for (int pass = 0; pass < 2; ++pass)
     {
-        unsigned const count = (pass == 0) ? (unsigned)candidateList->GetCount() : nearby.count;
+        unsigned const count = (pass == 0) ? (unsigned)candidateList->GetCount() : nearby.Count;
         for (unsigned index = 0; index < count; ++index)
         {
             IObjRW* candidate;
@@ -960,7 +960,7 @@ int PathfindManager::ClassifyObstaclePhase()
             }
             else
             {
-                candidate = static_cast<IObjRW*>(nearby.items[index]);
+                candidate = static_cast<IObjRW*>(nearby.Items[index]);
                 typeMask = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
             }
 
@@ -989,24 +989,24 @@ int PathfindManager::ClassifyObstaclePhase()
             }
 
             // NaN passes both tests.
-            if (slotPtr->timer < 100.0f || slotPtr->timer > 20000.0f)
+            if (slotPtr->Timer < 100.0f || slotPtr->Timer > 20000.0f)
                 continue;
 
-            double const scaled = (double)(slotPtr->timer) * 0.15f;
+            double const scaled = (double)(slotPtr->Timer) * 0.15f;
             float const floor = (candidateClose && flagA) ? 750.0f : 250.0f;
             float const margin = ((double)(floor) > scaled) ? floor : (float)(scaled);
 
             // The running sum is not rounded in between.
-            slotPtr->timer = (float)(((double)(margin) + slotPtr->timer) +
+            slotPtr->Timer = (float)(((double)(margin) + slotPtr->Timer) +
                                                 (double)(m_CoastDistanceFrom300) * 0.5);
 
             // FUN_062e1410; the nearest slot midpoint to WorkingTarget wins.
-            if (PointInCapsule(shipXform->translation, slotPtr->timer, slotPtr->point, slotPtr->direction))
+            if (PointInCapsule(shipXform->translation, slotPtr->Timer, slotPtr->Point, slotPtr->Direction))
             {
                 Vector mid;
-                mid.x = slotPtr->direction.x * 0.5f + slotPtr->point.x;
-                mid.y = slotPtr->direction.y * 0.5f + slotPtr->point.y;
-                mid.z = slotPtr->direction.z * 0.5f + slotPtr->point.z;
+                mid.x = slotPtr->Direction.x * 0.5f + slotPtr->Point.x;
+                mid.y = slotPtr->Direction.y * 0.5f + slotPtr->Point.y;
+                mid.z = slotPtr->Direction.z * 0.5f + slotPtr->Point.z;
                 double const DX = (double)(mid.x) - workingTarget.x;
                 double const DY = (double)(mid.y) - workingTarget.y;
                 double const DZ = (double)(mid.z) - workingTarget.z;
@@ -1019,7 +1019,7 @@ int PathfindManager::ClassifyObstaclePhase()
                 }
             }
 
-            slotPtr->timer = (float)((double)(slotPtr->timer) - margin);
+            slotPtr->Timer = (float)((double)(slotPtr->Timer) - margin);
         }
     }
 
@@ -1056,7 +1056,7 @@ int PathfindManager::ClassifyObstaclePhase()
         float range = 0.0f;
         bestCandidate->GetAtmosphereRange(range);
         if (InlineFastLength(lenSqF) <= (double)(range))
-            m_Reaction.m_CloseEncounter = true;
+            m_Reaction.CloseEncounter = true;
 
         // With FlagA, a ship target farther than 500 replaces WorkingTarget.
         if (flagA)
@@ -1077,37 +1077,37 @@ int PathfindManager::ClassifyObstaclePhase()
                 {
                     // Within 500 (or unordered): head away from the slot midpoint. z is
                     // rounded and squared as z * float(z).
-                    m_Reaction.m_ActiveSlot = bestSlot;
-                    m_Reaction.m_State = 1;
-                    m_Reaction.m_LastObstacleTag = bestCandidate->GetID();
-                    m_Reaction.m_InReaction = true;
+                    m_Reaction.ActiveSlot = bestSlot;
+                    m_Reaction.State = 1;
+                    m_Reaction.LastObstacleTag = bestCandidate->GetID();
+                    m_Reaction.InReaction = true;
                     Vector mid;
-                    mid.x = bestSlot.direction.x * 0.5f + bestSlot.point.x;
-                    mid.y = bestSlot.direction.y * 0.5f + bestSlot.point.y;
-                    mid.z = bestSlot.direction.z * 0.5f + bestSlot.point.z;
+                    mid.x = bestSlot.Direction.x * 0.5f + bestSlot.Point.x;
+                    mid.y = bestSlot.Direction.y * 0.5f + bestSlot.Point.y;
+                    mid.z = bestSlot.Direction.z * 0.5f + bestSlot.Point.z;
                     double const MX = (double)(mid.x) - shipXform->translation.x;
                     double const MY = (double)(mid.y) - shipXform->translation.y;
                     double const MZ = (double)(mid.z) - shipXform->translation.z;
                     float const mZf = (float)(MZ);
                     float const inv = (float)(1.0 / std::sqrt((MZ * mZf + MY * MY) + MX * MX));
-                    m_Reaction.m_Heading.x = -(float)(MX * inv);
-                    m_Reaction.m_Heading.y = -(float)(MY * inv);
-                    m_Reaction.m_Heading.z = -(float)((double)(mZf) * inv);
+                    m_Reaction.Heading.x = -(float)(MX * inv);
+                    m_Reaction.Heading.y = -(float)(MY * inv);
+                    m_Reaction.Heading.z = -(float)((double)(mZf) * inv);
                     return 0;
                 }
             }
         }
     }
 
-    // The shared commit (LAB_062dd273). The normalisation has no zero test; m_InReaction is
+    // The shared commit (LAB_062dd273). The normalisation has no zero test; inReaction is
     // set when the heading is more than ~60 degrees off the ship's forward.
     auto commitReaction = [&](Vector const& outPoint) -> int
     {
-        m_Reaction.m_ActiveSlot = bestSlot;
-        m_Reaction.m_State = 0;
-        m_Reaction.m_LastObstacleTag = bestCandidate->GetID();
-        m_Reaction.m_InReaction = false;
-        Vector& heading = m_Reaction.m_Heading;
+        m_Reaction.ActiveSlot = bestSlot;
+        m_Reaction.State = 0;
+        m_Reaction.LastObstacleTag = bestCandidate->GetID();
+        m_Reaction.InReaction = false;
+        Vector& heading = m_Reaction.Heading;
         heading.x = outPoint.x - shipXform->translation.x;
         heading.y = outPoint.y - shipXform->translation.y;
         heading.z = outPoint.z - shipXform->translation.z;
@@ -1122,15 +1122,15 @@ int PathfindManager::ClassifyObstaclePhase()
                                -(double)(rotation.e[1][2]) * heading.y) +
                               -(double)(rotation.e[0][2]) * heading.x;
         if (facing < 0.5)
-            m_Reaction.m_InReaction = true;
+            m_Reaction.InReaction = true;
         return 0;
     };
 
     Vector outPoint;
-    if (PointInCapsule(workingTarget, bestSlot.timer, bestSlot.point, bestSlot.direction))
+    if (PointInCapsule(workingTarget, bestSlot.Timer, bestSlot.Point, bestSlot.Direction))
     {
         int const nudge = NudgeObstaclePathPoint(bestSlot, workingTarget, *shipXform, &outPoint,
-                                                 m_Reaction.m_CloseEncounter);
+                                                 m_Reaction.CloseEncounter);
         return nudge == 0 ? commitReaction(outPoint) : nudge;
     }
 
@@ -1178,7 +1178,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
     int const phase = ClassifyObstaclePhase();
     Transform const* const shipXform = ResolveShipTransform(m_Owner);
 
-    Vector& heading = m_Reaction.m_Heading;
+    Vector& heading = m_Reaction.Heading;
     float& timer = m_BlendTimer;
 
     if (phase == 0)
@@ -1244,9 +1244,9 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 Acquire3DMathEngine()->TransformMatrix(newHeading, rotMatrix, m_BlendStart);
             }
 
-            m_Reaction.m_LastObstacleTag = 0;
-            m_Reaction.m_InReaction = false;
-            m_Reaction.m_State = 2;
+            m_Reaction.LastObstacleTag = 0;
+            m_Reaction.InReaction = false;
+            m_Reaction.State = 2;
             heading = newHeading;
             return;
         }
@@ -1254,9 +1254,9 @@ void PathfindManager::UpdateHeadingBlend(float dt)
 
     // Full reset: phase 1, timer expired, or blending disabled.
     timer = 0.0f;
-    m_Reaction.m_LastObstacleTag = 0;
-    m_Reaction.m_State = 3;
+    m_Reaction.LastObstacleTag = 0;
+    m_Reaction.State = 3;
     heading = Vector{ 0.0f, 0.0f, 0.0f };
-    m_Reaction.m_InReaction = false;
-    m_Reaction.m_CloseEncounter = false;
+    m_Reaction.InReaction = false;
+    m_Reaction.CloseEncounter = false;
 }

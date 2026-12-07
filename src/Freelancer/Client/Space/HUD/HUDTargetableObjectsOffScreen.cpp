@@ -71,15 +71,15 @@ namespace
     {
         float right;
         if (fill)
-            right = (float)((double)fraction * (double)rect.width +
-                                       (double)rect.left);
+            right = (float)((double)fraction * (double)rect.Width +
+                                       (double)rect.Left);
         else
-            right = (float)((double)rect.left +
-                                       (double)rect.width);
-        Win3DVertex3f(rect.left, 0.0f, rect.bottom);   // FUN_00421cc0
-        Win3DVertex3f(right, 0.0f, rect.bottom);
-        Win3DVertex3f(right, 0.0f, rect.top);
-        Win3DVertex3f(rect.left, 0.0f, rect.top);
+            right = (float)((double)rect.Left +
+                                       (double)rect.Width);
+        Win3DVertex3f(rect.Left, 0.0f, rect.Bottom);   // FUN_00421cc0
+        Win3DVertex3f(right, 0.0f, rect.Bottom);
+        Win3DVertex3f(right, 0.0f, rect.Top);
+        Win3DVertex3f(rect.Left, 0.0f, rect.Top);
     }
 
     // A palette colour at three quarters (each byte * 3 / 4 as a signed division), through
@@ -137,7 +137,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     // FUN_004f0900. A ship-typed record (0x7f0000) needs a ship CObject whose vibe has an
     // affiliation.
     unsigned affiliation = 0;
-    if ((record->typeFlags & OBJ_SHIP_MASK) != 0)
+    if ((record->TypeFlags & OBJ_SHIP_MASK) != 0)
     {
         CObject const* const shipObject = object->Cobject();
         if (shipObject == nullptr)
@@ -150,14 +150,14 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     }
 
     // The type bits the arrow depends on.
-    unsigned const typeFlags = record->typeFlags;
+    unsigned const typeFlags = record->TypeFlags;
     bool const loot = ((typeFlags >> 28) & 1) != 0;       // 0x10000000
     bool const dockingRing = ((typeFlags >> 5) & 1) != 0; // 0x20
     bool const jumpGate = ((typeFlags >> 6) & 1) != 0;   // 0x40
-    bool const playerShip = record->playerShip != 0;
+    bool const playerShip = record->PlayerShip != 0;
     bool const planet = ((typeFlags >> 1) & 1) != 0;      // 0x2
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());   // FUN_004cc880
-    bool const hat = record->watchListed != 0 || record->isBestPath != 0;
+    bool const hat = record->WatchListed != 0 || record->IsBestPath != 0;
     bool waypoint = ((typeFlags >> 9) & 1) != 0;          // 0x200
 
     // The contact's attitude towards the player, 0 without one.
@@ -172,8 +172,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         if (!hat && !playerShip && !(attitude <= -0.6f))
             return;
         // Planets, docking rings, jump gates and waypoint records never.
-        if (planet || dockingRing || jumpGate || record->isBestPath != 0 ||
-            record->isWaypoint != 0)
+        if (planet || dockingRing || jumpGate || record->IsBestPath != 0 ||
+            record->IsWaypoint != 0)
         {
             return;
         }
@@ -193,8 +193,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     if (!isTarget)
     {
         float const start = loot ? 500.0f : 1500.0f;
-        if (record->distance > start)
-            fade = 1.0 - ((double)record->distance - (double)start) * 0.001;
+        if (record->Distance > start)
+            fade = 1.0 - ((double)record->Distance - (double)start) * 0.001;
     }
     if (fade < 0.0)
         fade = 0.0;
@@ -367,7 +367,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     // hover record.
     if (IsCursorOverEdgeArrow(arrowPos, 0.03f))
     {
-        g_HUDPickOverrideID = record->objectID;
+        g_HUDPickOverrideID = record->ObjectID;
         g_HUDHoverRecord = nullptr;
     }
 }
@@ -382,7 +382,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
         unsigned const classValue = (unsigned)barObject->GetObjectClass();
         bool indestructible = false;
         if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
-            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->m_Destructible)
+            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
         {
             indestructible = true;
         }

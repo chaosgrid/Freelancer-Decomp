@@ -24,8 +24,8 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name)
 {
     for (const GunMessageName& entry : g_GunMessageNames)
     {
-        if (GunStrICmp(name, entry.element) == 0)
-            return entry.type;
+        if (GunStrICmp(name, entry.Element) == 0)
+            return entry.Type;
     }
     return 0;
 }
@@ -56,9 +56,9 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
     }
     // The other 166 cases of the original: classes not rebuilt (GunMessages.h).
     const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
-    if (gunMessageClass == nullptr || gunMessageClass->size == 0)
+    if (gunMessageClass == nullptr || gunMessageClass->Size == 0)
         return nullptr;
-    switch (gunMessageClass->base)
+    switch (gunMessageClass->Base)
     {
     case GUN_BASE_NONE:
         return new (std::nothrow) CGunGenericEventMsg(type, document);

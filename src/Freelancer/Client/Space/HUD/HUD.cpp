@@ -151,8 +151,8 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
 CHUDItem::CHUDItem()
 {
     // Always inlined in retail; the second set(nullptr) is the inlined SetTarget(0).
-    m_Name.length = 0;
-    m_Name.data[0] = '\0';
+    m_Name.Length = 0;
+    m_Name.Data[0] = '\0';
     m_Target.Set(nullptr);
     m_Next = nullptr;
     m_Target.Set(nullptr);
@@ -237,12 +237,12 @@ void CHUDItem::ShowToolTip()
     // The record's fields are reset, then filled: +0x04 = the id and +0x00 = this + id (the
     // ToolTip's "same source" key).
     ToolTipHoverInfo info;
-    info.m_IDsAlt = 0;
-    info.m_IDs = -1;
-    info.m_AuxField = 0;
-    info.m_Live = 0;
-    info.m_IDsAlt = m_ToolTipIDs;
-    info.m_IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
+    info.IDsAlt = 0;
+    info.IDs = -1;
+    info.AuxField = 0;
+    info.Live = 0;
+    info.IDsAlt = m_ToolTipIDs;
+    info.IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
     NNToolTipFeedHover(&info); // FUN_004be370
 }
 
@@ -253,8 +253,8 @@ void CHUDItem::ShowToolTip()
 CHUDItemFactory::CHUDItemFactory(char const* name)
 {
     // Always inlined in retail. A null name leaves it empty.
-    m_SectionName.length = 0;
-    m_SectionName.data[0] = '\0';
+    m_SectionName.Length = 0;
+    m_SectionName.Data[0] = '\0';
     m_Next = nullptr;
     m_SectionName = name;
     AddToFactoryList();
@@ -382,10 +382,10 @@ bool HUDElementListAnySlot8(SpaceCommand* command)
 void HUDElementListShutdown()
 {
     // FUN_004c77a0.
-    if (g_HUDStaticTexture.m_Texture != nullptr)
+    if (g_HUDStaticTexture.Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.m_Texture);
-        g_HUDStaticTexture.m_Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.Texture);
+        g_HUDStaticTexture.Texture = nullptr;
     }
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
         item->Shutdown();
@@ -468,7 +468,7 @@ void LoadHUDElementsFromINI()
             for (CHUDItemFactory* factory = g_HUDFactoryHead; factory != nullptr;
                  factory = factory->GetNext())
             {
-                if (!reader.IsHeader(factory->GetSectionName().data))
+                if (!reader.IsHeader(factory->GetSectionName().Data))
                     continue;
                 item = factory->Create(reader);
                 if (item != nullptr)

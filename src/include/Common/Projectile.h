@@ -18,7 +18,7 @@ public:
     // Retail size 0x60.
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned ownerID = 0; // +0x5c → this+0xe4
+        unsigned OwnerID = 0; // +0x5c → this+0xe4
     };
 
     explicit CProjectile(Class objectClass);
@@ -99,8 +99,8 @@ public:
         // VC6 had none, and retail exports exactly the default ctor and copy assignment.
         CreateParms& operator=(CreateParms const&) = default;
 
-        IObjRW* target = nullptr;           // +0x60
-        unsigned short subTarget = 0;       // +0x64 (+0x66: padding; the ctor 062865e0 leaves it)
+        IObjRW* Target = nullptr;           // +0x60
+        unsigned short SubTarget = 0;       // +0x64 (+0x66: padding; the ctor 062865e0 leaves it)
     };
 
     // Default argument: CGuided::`default constructor closure' (.text:06286820) pushes 0xa7.
@@ -128,8 +128,8 @@ public:
     Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
     bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see
     // .text:062acd60. The same range+cone test for an arbitrary seeker position/forward and
-    // munition archetype: true when |Target-From| < m_SeekerRange and the unit direction's dot
-    // with Forward is >= m_SeekerFovCos.
+    // munition archetype: true when |Target-From| < seekerRange and the unit direction's dot
+    // with Forward is >= seekerFovCos.
     // retail: seeker_can_see
     static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                        Archetype::CMunitionArchetype const* arch);

@@ -882,7 +882,7 @@ bool CFLServerApp::UpdateGunReport()
 			cursor += 1;
 		}
 		const wchar_t* password = m_ServerControl.GetServerPassword().c_str();
-		_swprintf(cursor, L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().maxPlayers,
+		_swprintf(cursor, L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().MaxPlayers,
 			wcslen(password) > 0 ? 1 : 0, (int)m_ServerControl.GetAllowPvp(),
 			(int)m_ServerControl.GetAllowNewPlayers(), g_Server.GetServerSig(), g_Server.GetServerID());
 		host->SetProperty(0, "GameOpts", text);

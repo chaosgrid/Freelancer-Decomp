@@ -65,11 +65,11 @@ CGunQueue::CGunQueue()
     m_SpinLock = 0;
     GunQueueLinkPool::Acquire(0xfe);
     m_Allocator = nullptr;
-    m_Head.item = nullptr;
+    m_Head.Item = nullptr;
     Field_0x2c = 0;
     m_Count = 0;
-    m_Head.next = &m_Head;
-    m_Head.prev = &m_Head;
+    m_Head.Next = &m_Head;
+    m_Head.Prev = &m_Head;
     Field_0x24 = &m_Head;
     Field_0x28 = &m_Head;
     m_Signal = false;
@@ -89,14 +89,14 @@ CGunQueue::~CGunQueue()
         CloseHandle(m_Event);
         m_Event = nullptr;
     }
-    while (m_Head.next != &m_Head)
+    while (m_Head.Next != &m_Head)
     {
-        FLink* const link = m_Head.next;
-        m_Head.next = link->next;
-        link->next->prev = &m_Head;
-        Gun2::GUNQueueMessage* const item = link->item;
-        link->prev = nullptr;
-        link->next = nullptr;
+        FLink* const link = m_Head.Next;
+        m_Head.Next = link->Next;
+        link->Next->Prev = &m_Head;
+        Gun2::GUNQueueMessage* const item = link->Item;
+        link->Prev = nullptr;
+        link->Next = nullptr;
         GunQueueLinkPool::s_Pool->Free(link);
         --m_Count;
         if (item == nullptr)
@@ -105,9 +105,9 @@ CGunQueue::~CGunQueue()
     }
     if (m_Allocator != nullptr)
         m_Allocator->Release();
-    for (FLink* link = m_Head.next; link != &m_Head;)
+    for (FLink* link = m_Head.Next; link != &m_Head;)
     {
-        FLink* const next = link->next;
+        FLink* const next = link->Next;
         GunQueueLinkPool::s_Pool->Free(link);
         link = next;
     }
@@ -184,26 +184,26 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
         }
         else
         {
-            link->item = copy;
-            if ((copy->flags & GUN_QUEUE_FLAG_FRONT) != 0)
+            link->Item = copy;
+            if ((copy->Flags & GUN_QUEUE_FLAG_FRONT) != 0)
             {
-                link->prev = &m_Head;
-                link->next = m_Head.next;
-                m_Head.next = link;
-                link->next->prev = link;
+                link->Prev = &m_Head;
+                link->Next = m_Head.Next;
+                m_Head.Next = link;
+                link->Next->Prev = link;
             }
             else
             {
-                link->next = &m_Head;
-                link->prev = m_Head.prev;
-                m_Head.prev = link;
-                link->prev->next = link;
+                link->Next = &m_Head;
+                link->Prev = m_Head.Prev;
+                m_Head.Prev = link;
+                link->Prev->Next = link;
             }
             ++m_Count;
             if (m_Signal && m_Count == 1)
                 SetEvent(m_Event);
             InterlockedIncrement(&m_Items);
-            InterlockedExchangeAdd(&m_Bytes, (long)item->size);
+            InterlockedExchangeAdd(&m_Bytes, (long)item->Size);
         }
     }
     ReleaseSpinLock(&m_SpinLock);
@@ -219,14 +219,14 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
         return E_INVALIDARG;
     AcquireSpinLock(&m_SpinLock);
     Gun2::GUNQueueMessage* item = nullptr;
-    if (m_Head.next != &m_Head)
+    if (m_Head.Next != &m_Head)
     {
-        FLink* const link = m_Head.next;
-        m_Head.next = link->next;
-        link->next->prev = &m_Head;
-        item = link->item;
-        link->prev = nullptr;
-        link->next = nullptr;
+        FLink* const link = m_Head.Next;
+        m_Head.Next = link->Next;
+        link->Next->Prev = &m_Head;
+        item = link->Item;
+        link->Prev = nullptr;
+        link->Next = nullptr;
         GunQueueLinkPool::s_Pool->Free(link);
         --m_Count;
         if (item != nullptr && m_Signal && m_Count == 0)
@@ -238,7 +238,7 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
     if (handler->OnQueueItem(item) < 0)
         result = S_FALSE;
     InterlockedDecrement(&m_Items);
-    InterlockedExchangeAdd(&m_Bytes, -(long)item->size);
+    InterlockedExchangeAdd(&m_Bytes, -(long)item->Size);
     FreeItem(item);
     return result;
 }
@@ -297,51 +297,51 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
     if (copy == nullptr)
         return nullptr;
     Gun2::GUNMessage* body;
-    if ((item->flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
+    if ((item->Flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
     {
-        IUnknown* const object = reinterpret_cast<IUnknown*>(item->body);
+        IUnknown* const object = reinterpret_cast<IUnknown*>(item->Body);
         object->AddRef();
-        body = item->body;
+        body = item->Body;
     }
-    else if ((item->flags & GUN_QUEUE_FLAG_KEEP_BODY) != 0)
+    else if ((item->Flags & GUN_QUEUE_FLAG_KEEP_BODY) != 0)
     {
-        body = item->body;
+        body = item->Body;
     }
-    else if (item->size == 0)
+    else if (item->Size == 0)
     {
         body = nullptr;
     }
     else
     {
-        body = static_cast<Gun2::GUNMessage*>(m_Allocator->Alloc(item->size));
+        body = static_cast<Gun2::GUNMessage*>(m_Allocator->Alloc(item->Size));
         if (body == nullptr)
         {
             m_Allocator->Free(copy);
             return nullptr;
         }
-        std::memcpy(body, item->body, item->size);
+        std::memcpy(body, item->Body, item->Size);
     }
-    copy->kind = item->kind;
-    copy->flags = item->flags;
-    copy->messageID = item->messageID;
-    copy->body = body;
-    copy->size = item->size;
+    copy->Kind = item->Kind;
+    copy->Flags = item->Flags;
+    copy->MessageID = item->MessageID;
+    copy->Body = body;
+    copy->Size = item->Size;
     return copy;
 }
 
 // 0x1002f5d0
 void CGunQueue::FreeItem(Gun2::GUNQueueMessage* item)
 {
-    if (item->body != nullptr)
+    if (item->Body != nullptr)
     {
-        if ((item->flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
+        if ((item->Flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
         {
-            reinterpret_cast<IUnknown*>(item->body)->Release();
+            reinterpret_cast<IUnknown*>(item->Body)->Release();
             m_Allocator->Free(item);
             return;
         }
-        if ((item->flags & GUN_QUEUE_FLAG_KEEP_BODY) == 0 && item->size != 0)
-            m_Allocator->Free(item->body);
+        if ((item->Flags & GUN_QUEUE_FLAG_KEEP_BODY) == 0 && item->Size != 0)
+            m_Allocator->Free(item->Body);
     }
     m_Allocator->Free(item);
 }

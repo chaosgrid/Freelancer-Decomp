@@ -94,22 +94,22 @@ enum ThornLightType
 // The LIGHT entity's descriptor tail (+0x44) and the light event's target.
 struct ThornLightProps
 {
-    int color[3];
-    Vector direction;
-    float rangeTemp;
-    float cutoffTemp;
-    int on;
-    int infinite;
-    int type;
-    float diffuse[4];
-    float specular[4];
-    float ambient[4];
-    int unused17[6];
-    float range;
-    int unused1e;
-    float atten[3];
-    float theta;
-    float cutoff;
+    int Color[3];
+    Vector Direction;
+    float RangeTemp;
+    float CutoffTemp;
+    int On;
+    int Infinite;
+    int Type;
+    float Diffuse[4];
+    float Specular[4];
+    float Ambient[4];
+    int Unused17[6];
+    float Range;
+    int Unused1e;
+    float Atten[3];
+    float Theta;
+    float Cutoff;
 };
 
 static_assert(sizeof(ThornLightProps) == 0x90, "FUN_06f27fe0 lightprops is 0x24 dwords");
@@ -126,8 +126,8 @@ struct IPersistString : IDAComponent
 // path-control interface there; the port keeps the observed semantic payload.
 struct ThornMotionPathDesc
 {
-    const char* pathType;
-    IPersistString* motionPath;
+    const char* PathType;
+    IPersistString* MotionPath;
 };
 
 // ThornEntitySnap::Flags bits, the script keywords of an entity's `flags` key. Bits 2, 4 and 8
@@ -170,36 +170,36 @@ enum ThornAxis
 //   SCENE             +0x44 the 15-dword fog/reverb blob (thorn FUN_06f43110)
 //   MOTION_PATH       +0x44 ThornMotionPathDesc
 
-// The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::camera, +0x44).
+// The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera, +0x44).
 struct ThornCameraProps
 {
-    float fovh;      // +0x00 (entity +0x44)
-    float nearPlane; // +0x04
-    float farPlane;  // +0x08
-    float aspect;    // +0x0c
+    float Fovh;      // +0x00 (entity +0x44)
+    float NearPlane; // +0x04
+    float FarPlane;  // +0x08
+    float Aspect;    // +0x0c
 };
 
 struct ThornEntitySnap
 {
-    int type;             // +0x00 kThornEntity*
-    int flags;            // +0x04 bit 0: a reference entity (resolved, not created)
-    Vector pos;           // +0x08
-    Matrix orient;        // +0x14
-    char* name;           // +0x38 the entity's name in the script
-    char* templateName;   // +0x3c the template (archetype nickname, "PlayerShip", ...)
-    unsigned char ltGrp;  // +0x40
-    unsigned char srtGrp; // +0x41
-    unsigned char usrFlg; // +0x42
+    int Type;             // +0x00 kThornEntity*
+    int Flags;            // +0x04 bit 0: a reference entity (resolved, not created)
+    Vector Pos;           // +0x08
+    Matrix Orient;        // +0x14
+    char* Name;           // +0x38 the entity's name in the script
+    char* TemplateName;   // +0x3c the template (archetype nickname, "PlayerShip", ...)
+    unsigned char LtGrp;  // +0x40
+    unsigned char SrtGrp; // +0x41
+    unsigned char UsrFlg; // +0x42
     union
     {
-        ThornCameraProps camera;
-        float floorHeight;
-        ThornLightProps light;
-        float audio[8];
-        float psysSparam;
-        unsigned int sceneBlob[15];
-        ThornMotionPathDesc motionPath;
-        float extra[36]; // the raw tail
+        ThornCameraProps Camera;
+        float FloorHeight;
+        ThornLightProps Light;
+        float Audio[8];
+        float PsysSparam;
+        unsigned int SceneBlob[15];
+        ThornMotionPathDesc MotionPath;
+        float Extra[36]; // the raw tail
     };
 };
 
@@ -210,7 +210,7 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornEntitySnap) == 0xd4,
 // Retail size 0xa.
 struct ThornExtendedProgress
 {
-    unsigned char bytes[10];
+    unsigned char Bytes[10];
 };
 
 // Canonical modern DACOM interface: 17 original indices plus 2 output methods.
@@ -244,18 +244,18 @@ struct IParamCurve : IDAComponent
 // FUN_06f438c0). IScriptEngine slots 15 / 16 hand out the event's, slot 38 takes one in.
 struct ThornEventDesc
 {
-    int type;           // +0x00 kThornType*
-    int startMs;        // +0x04
-    int flags;          // +0x08 bit 1 "loop" for START_MOTION
-    int eventFlags;     // +0x0c
-    int field10;        // +0x10 0 from the Lua event loader (FUN_06f25340), copied by FUN_06f438c0; no consumer reads
+    int Type;           // +0x00 kThornType*
+    int StartMs;        // +0x04
+    int Flags;          // +0x08 bit 1 "loop" for START_MOTION
+    int EventFlags;     // +0x0c
+    int Field10;        // +0x10 0 from the Lua event loader (FUN_06f25340), copied by FUN_06f438c0; no consumer reads
                         // it
-    int uniqueID;       // +0x14
-    int durationMs;     // +0x18
-    int primaryIndex;   // +0x1c the entity the event drives
-    int secondaryIndex; // +0x20
-    IParamCurve* paramCurve; // +0x24 curve, or null
-    int paramCurvePeriod;        // +0x28 the pcurve_period key (thorn.dll loader, string 06f5eadc), ftol'd
+    int UniqueID;       // +0x14
+    int DurationMs;     // +0x18
+    int PrimaryIndex;   // +0x1c the entity the event drives
+    int SecondaryIndex; // +0x20
+    IParamCurve* ParamCurve; // +0x24 curve, or null
+    int ParamCurvePeriod;        // +0x28 the pcurve_period key (thorn.dll loader, string 06f5eadc), ftol'd
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
@@ -265,22 +265,22 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
 // Retail size 0x4c.
 struct ThornPathEventDesc
 {
-    ThornEventDesc common;
-    float startPercent;
-    float stopPercent;
-    float percentDelta;
-    Vector offset;
-    int lookAtUpAxis;
-    int lookAtFrontAxis;
+    ThornEventDesc Common;
+    float StartPercent;
+    float StopPercent;
+    float PercentDelta;
+    Vector Offset;
+    int LookAtUpAxis;
+    int LookAtFrontAxis;
 };
 
 // CAMERA_PROP: 46060 copies mask+0x2c and fovh/aspect/near/far at +0x30.
 // 4a510 returns this same live sixteen-word descriptor.
 struct ThornCameraEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    float target[4];
+    ThornEventDesc Common;
+    int Mask;
+    float Target[4];
 };
 static_assert(sizeof(void*) != 4 || sizeof(ThornCameraEventDesc) == 0x40,
               "CAMERA_PROP common, mask and four target words");
@@ -290,10 +290,10 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornCameraEventDesc) == 0x40,
 // it does not populate this word (06f25f49 initializes it to zero).
 struct ThornUserEventDesc
 {
-    ThornEventDesc common;
+    ThornEventDesc Common;
     // Opaque external representation: Thorn copies these bits without interpreting them.
     // Thorn does not own any pointer represented by this word.
-    unsigned int externalPayloadWord;
+    unsigned int ExternalPayloadWord;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornUserEventDesc) == 0x30,
@@ -302,12 +302,12 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornUserEventDesc) == 0x30,
 // ATTACH: FUN_06f477e0; writer2b6f1..2b74b and tick47e13 prove the tail.
 struct ThornAttachEventDesc
 {
-    ThornEventDesc common;
-    Vector offset;
-    int targetType;
-    int upAxis;
-    int frontAxis;
-    const char* targetPart;
+    ThornEventDesc Common;
+    Vector Offset;
+    int TargetType;
+    int UpAxis;
+    int FrontAxis;
+    const char* TargetPart;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornAttachEventDesc) == 0x48,
@@ -315,11 +315,11 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornAttachEventDesc) == 0x48,
 
 // START_SOUND: FUN_06f449b0 copies input+0x2c to event+0x54.
 // LAB_06f44a20/GetDesc hand this to the client; LAB_004574d0 computes
-// playback offset = SoundStartTime - Common.startMs + TimeMs.
+// playback offset = SoundStartTime - Common.StartMs + TimeMs.
 struct ThornSoundEventDesc
 {
-    ThornEventDesc common;
-    int soundStartTime;
+    ThornEventDesc Common;
+    int SoundStartTime;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornSoundEventDesc) == 0x30,
@@ -328,8 +328,8 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornSoundEventDesc) == 0x30,
 // START_SUB_SCENE: input+0x2c -> event+0x54; getter exposes twelve words.
 struct ThornSubSceneEventDesc
 {
-    ThornEventDesc common;
-    float startTime;
+    ThornEventDesc Common;
+    float StartTime;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornSubSceneEventDesc) == 0x30,
@@ -339,8 +339,8 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornSubSceneEventDesc) == 0x30,
 // LAB_06f4a730 exposes the complete twelve-word descriptor.
 struct ThornSubtitleEventDesc
 {
-    ThornEventDesc common;
-    unsigned int strid;
+    ThornEventDesc Common;
+    unsigned int Strid;
 };
 
 static_assert(sizeof(ThornSubtitleEventDesc) == 0x30,
@@ -351,18 +351,18 @@ static_assert(sizeof(ThornSubtitleEventDesc) == 0x30,
 // ICompoundControl slots 3 / 4 receive for a motion event and what slots 15 / 16 hand out.
 struct ThornMotionEventDesc
 {
-    ThornEventDesc common;       // +0x00 Type == THORN_TYPE_START_MOTION
-    float startTime;              // +0x2c "start_time"
-    float transTime;              // +0x30 "trans_time"
-    float timeScale;              // +0x34 "time_scale"
-    float weight;                 // +0x38 "weight"
-    char const* animation;        // +0x3c "animation" (the script name CharacterInfo knows)
-    unsigned char field40;        // +0x40 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
+    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_START_MOTION
+    float StartTime;              // +0x2c "start_time"
+    float TransTime;              // +0x30 "trans_time"
+    float TimeScale;              // +0x34 "time_scale"
+    float Weight;                 // +0x38 "weight"
+    char const* Animation;        // +0x3c "animation" (the script name CharacterInfo knows)
+    unsigned char Field40;        // +0x40 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
                                   // LAB_00452240) ignores it
-    float heading;                // +0x44 "heading"
-    char const* lockedBone;       // +0x48 "locked_bone"
-    float transScale;             // +0x4c "trans_scale"
-    int field50;                  // +0x50 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
+    float Heading;                // +0x44 "heading"
+    char const* LockedBone;       // +0x48 "locked_bone"
+    float TransScale;             // +0x4c "trans_scale"
+    int Field50;                  // +0x50 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
                                   // LAB_00452240) ignores it
 };
 
@@ -380,18 +380,18 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornMotionEventDesc) == 0x54,
 // damping 1.0, both bytes 0, transition 1.0, target type 0, both names null.
 struct ThornStartIkDesc
 {
-    ThornEventDesc common;       // +0x00 Type == THORN_TYPE_START_IK
-    void const* key;              // +0x2c the event object itself
-    int countToRoot;              // +0x30 "count_to_root"
-    int lookAtUpAxis;             // +0x34 "up"
-    int lookAtFrontAxis;          // +0x38 "front"
-    float damping;                // +0x3c "damping"
-    unsigned char pointAt;       // +0x40 "point_at"
-    unsigned char moveTo;        // +0x41 "move_to"
-    float transitionDuration;     // +0x44 "transition_duration"
-    char const* endEffector;      // +0x48 "end_effector" (c_str of the event's copy)
-    char const* targetPart;       // +0x4c "target_part"
-    int targetType;               // +0x50 "target_type"
+    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_START_IK
+    void const* Key;              // +0x2c the event object itself
+    int CountToRoot;              // +0x30 "count_to_root"
+    int LookAtUpAxis;             // +0x34 "up"
+    int LookAtFrontAxis;          // +0x38 "front"
+    float Damping;                // +0x3c "damping"
+    unsigned char PointAt;       // +0x40 "point_at"
+    unsigned char MoveTo;        // +0x41 "move_to"
+    float TransitionDuration;     // +0x44 "transition_duration"
+    char const* EndEffector;      // +0x48 "end_effector" (c_str of the event's copy)
+    char const* TargetPart;       // +0x4c "target_part"
+    int TargetType;               // +0x50 "target_type"
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornStartIkDesc) == 0x54,
@@ -403,9 +403,9 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornStartIkDesc) == 0x54,
 // FUN_0044fdd0 / FUN_0044ff30; Thorn_Deformable LAB_00452d70 / LAB_00452db0 swap the pairs.
 struct ThornConnectEventDesc
 {
-    ThornEventDesc common;       // +0x00 Type == THORN_TYPE_CONNECT_HARDPOINTS
-    char const* hardpoint;        // +0x2c on the primary entity
-    char const* parentHardpoint;  // +0x30 on the secondary entity
+    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_CONNECT_HARDPOINTS
+    char const* Hardpoint;        // +0x2c on the primary entity
+    char const* ParentHardpoint;  // +0x30 on the secondary entity
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornConnectEventDesc) == 0x34,
@@ -435,35 +435,35 @@ enum ThornFogBit
 // Event+0x58 / capture+0x78 / entity+0x138: 8 dword fog record (FUN_06f27c50 / FUN_06f48de0).
 struct ThornFog8
 {
-    unsigned char on;
-    unsigned char table;
-    unsigned char pad[2];
-    int color[3];
-    unsigned int mode;
-    float start;
-    float end;
-    float density;
+    unsigned char On;
+    unsigned char Table;
+    unsigned char Pad[2];
+    int Color[3];
+    unsigned int Mode;
+    float Start;
+    float End;
+    float Density;
 };
 
 static_assert(sizeof(ThornFog8) == 32, "fog 8-dword record");
-static_assert(offsetof(ThornFog8, color) == 0x04, "FThornFog8 colour +0x04");
-static_assert(offsetof(ThornFog8, mode) == 0x10, "FThornFog8 mode +0x10");
-static_assert(offsetof(ThornFog8, start) == 0x14, "FThornFog8 start +0x14");
-static_assert(offsetof(ThornFog8, density) == 0x1c, "FThornFog8 density +0x1c");
+static_assert(offsetof(ThornFog8, Color) == 0x04, "FThornFog8 colour +0x04");
+static_assert(offsetof(ThornFog8, Mode) == 0x10, "FThornFog8 mode +0x10");
+static_assert(offsetof(ThornFog8, Start) == 0x14, "FThornFog8 start +0x14");
+static_assert(offsetof(ThornFog8, Density) == 0x1c, "FThornFog8 density +0x1c");
 
 // SPATIAL_PROP_ANIM: 465f0 stores orientation/position, quaternion and
 // axis/target data; table 5b2cc getter 4a570 exposes all thirty-two words.
 struct ThornSpatialEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    Matrix orient;
-    Vector position;
-    ::Quaternion quaternion;
-    float axisRotAngle;
-    int axisRotAxis;
-    const char* targetPart;
-    int targetType;
+    ThornEventDesc Common;
+    int Mask;
+    Matrix Orient;
+    Vector Position;
+    ::Quaternion Rotation;
+    float AxisRotAngle;
+    int AxisRotAxis;
+    const char* TargetPart;
+    int TargetType;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornSpatialEventDesc) == 0x80,
@@ -473,9 +473,9 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornSpatialEventDesc) == 0x80,
 // 4a4e0 returns the live 48-word descriptor at event +0x28.
 struct ThornLightEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    ThornLightProps target;
+    ThornEventDesc Common;
+    int Mask;
+    ThornLightProps Target;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornLightEventDesc) == 0xc0,
@@ -494,17 +494,17 @@ enum ThornReverbBit
 // in table 5b3cc exposes environment integer bits and three floats.
 struct ThornReverb4
 {
-    unsigned int environment;
-    float volume;
-    float decay;
-    float damping;
+    unsigned int Environment;
+    float Volume;
+    float Decay;
+    float Damping;
 };
 
 struct ThornReverbEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    ThornReverb4 target;
+    ThornEventDesc Common;
+    int Mask;
+    ThornReverb4 Target;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornReverbEventDesc) == 0x40,
@@ -528,21 +528,21 @@ enum ThornAudioBit
 // Retail size 0x20.
 struct ThornAudio8
 {
-    float attenuation;
-    float pan;
-    float dmin;
-    float dmax;
-    int ain;
-    int aout;
-    float atout;
-    float rmix;
+    float Attenuation;
+    float Pan;
+    float Dmin;
+    float Dmax;
+    int Ain;
+    int Aout;
+    float Atout;
+    float Rmix;
 };
 
 struct ThornAudioPropEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    ThornAudio8 target;
+    ThornEventDesc Common;
+    int Mask;
+    ThornAudio8 Target;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornAudioPropEventDesc) == 0x50,
@@ -558,9 +558,9 @@ enum ThornPsysBit
 // in table 5b38c exposes both after the common eleven words.
 struct ThornPsysPropEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    float sparam;
+    ThornEventDesc Common;
+    int Mask;
+    float Sparam;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornPsysPropEventDesc) == 0x34,
@@ -570,9 +570,9 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornPsysPropEventDesc) == 0x34,
 // slot 2 (4a6a0) exposes the contiguous twenty-word descriptor.
 struct ThornFogEventDesc
 {
-    ThornEventDesc common;
-    int mask;
-    ThornFog8 target;
+    ThornEventDesc Common;
+    int Mask;
+    ThornFog8 Target;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornFogEventDesc) == 0x50,
@@ -582,10 +582,10 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornFogEventDesc) == 0x50,
 // table 5b3ec slot 2 (4a700) exposes all fourteen words.
 struct ThornFloorEventDesc
 {
-    ThornEventDesc common;
-    float floorHeight;
-    const char* targetPart;
-    int targetType;
+    ThornEventDesc Common;
+    float FloorHeight;
+    const char* TargetPart;
+    int TargetType;
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornFloorEventDesc) == 0x38,

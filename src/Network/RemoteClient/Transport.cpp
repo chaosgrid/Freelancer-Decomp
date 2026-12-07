@@ -369,7 +369,7 @@ void CRemoteClientProxy::OnConnect(long result)
     CConnectResponsePacket* packet = nullptr;
     if (g_Client.GetPacketFactory()->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
     {
-        packet->m_Value = m_ClientID;
+        packet->Value = m_ClientID;
         g_Client.PushToClient(m_ClientID, packet);
     }
     RemoteClientGetServer()->OnConnect(m_ClientID);
@@ -454,11 +454,11 @@ int GetClientStats(ClientStats* stats, int* count)
         if (!proxy->GetConnectionStats(&info))
             continue;
 
-        stats[written].bytesSentGuaranteed = info.dwBytesSentGuaranteed;
-        stats[written].bytesReceivedGuaranteed = info.dwBytesReceivedGuaranteed;
-        stats[written].packetsSentGuaranteed = info.dwPacketsSentGuaranteed;
-        stats[written].packetsReceivedGuaranteed = info.dwPacketsReceivedGuaranteed;
-        stats[written].throughputBPS = info.dwThroughputBPS;
+        stats[written].BytesSentGuaranteed = info.dwBytesSentGuaranteed;
+        stats[written].BytesReceivedGuaranteed = info.dwBytesReceivedGuaranteed;
+        stats[written].PacketsSentGuaranteed = info.dwPacketsSentGuaranteed;
+        stats[written].PacketsReceivedGuaranteed = info.dwPacketsReceivedGuaranteed;
+        stats[written].ThroughputBPS = info.dwThroughputBPS;
         ++written;
     }
     *count = written;

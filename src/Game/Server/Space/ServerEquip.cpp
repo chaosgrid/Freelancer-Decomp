@@ -164,9 +164,9 @@ bool CSrvRepairDroid::Update(float dt)
 
     // A cause-0x11 list from this droid's owner.
     DamageList repair;
-    repair.m_Cause = DamageCause::REPAIR_DROID;
-    repair.m_InflictorID = GetOwner()->GetID();
-    repair.m_InflictorOwner = GetOwner()->Csimple()->GetOwnerPlayer();
+    repair.Cause = DamageCause::REPAIR_DROID;
+    repair.InflictorID = GetOwner()->GetID();
+    repair.InflictorOwner = GetOwner()->Csimple()->GetOwnerPlayer();
 
     // Failing the hit-point lookup, the target is dropped.
     float current = 0.0f;
@@ -175,7 +175,7 @@ bool CSrvRepairDroid::Update(float dt)
         // The droid pays for the repair out of its own hit points: Amount =
         // repair_rate (RepairDroid+0x70) * timer, floored at 0 (GetHitPoints
         // re-read for the store).
-        float const amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->m_RepairRate * m_RepairTimer;
+        float const amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->RepairRate * m_RepairTimer;
         float droidHitPts = 0.0f;
         if (droid->GetHitPoints() - amount > 0.0f)
             droidHitPts = droid->GetHitPoints() - amount;
@@ -315,8 +315,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     if (player.GetShipObjectID() == ownerID)
     {
         Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
-        if (projectile->m_RequiresAmmo)
-            player.RemoveCargo(projectile->m_Nickname.m_ID, 1, 1.0f, false);
+        if (projectile->RequiresAmmo)
+            player.RemoveCargo(projectile->Nickname.ID, 1, 1.0f, false);
     }
     return true;
 }
@@ -359,9 +359,9 @@ namespace
     // Fills the per-shot part of a launch record from one ProjLaunchInfo.
     void SrvLauncherCopyLaunchInfo(ServerLaunchRecord& record, ProjLaunchInfo const& info)
     {
-        record.position = info.pos;
-        record.orientation = info.orient;
-        record.velocity = info.velocity;
+        record.Position = info.Pos;
+        record.Orientation = info.Orient;
+        record.Velocity = info.Velocity;
     }
 } // namespace
 
@@ -376,11 +376,11 @@ void CSrvMineDropper::Launch(Vector const& target)
     // Deviation: retail leaves +0x4c/+0x50 (guided-only) as stack garbage; the
     // port value-initialises.
     ServerLaunchRecord record = {};
-    record.equipID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.ownerID = GetOwner()->GetID();
-    record.arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
-    record.equipID = m_Equip->GetID();
+    record.EquipID = SUBOBJ_ID_NONE;
+    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.OwnerID = GetOwner()->GetID();
+    record.Arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
+    record.EquipID = m_Equip->GetID();
 
     // StarSystem FUN_06d08ef0 per shot, the system re-read each time.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
@@ -454,11 +454,11 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
         return;
 
     ServerLaunchRecord record = {};
-    record.equipID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.ownerID = GetOwner()->GetID();
-    record.arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
-    record.equipID = m_Equip->GetID();
+    record.EquipID = SUBOBJ_ID_NONE;
+    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.OwnerID = GetOwner()->GetID();
+    record.Arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
+    record.EquipID = m_Equip->GetID();
 
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
@@ -488,7 +488,7 @@ bool CSrvGun::Fire(Vector const& target)
 
     // A seeking munition (Munition+0x90) goes out as guided missiles; anything
     // else as bullets, and only outside single player.
-    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         LaunchGuided(target);                                      // vt +0x1c
         return true;
@@ -551,7 +551,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
 {
     if (!UseAmmo(target))
         return false;
-    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
         LaunchGuided(target);                                      // vt +0x1c
     return true;
 }
@@ -565,16 +565,16 @@ void CSrvGun::LaunchBullets(Vector const& target)
     // The system is read once here.
     CStarSystem* const system = GetOwner()->GetOwnerSystem();
     ServerBulletRecord record = {};
-    record.ownerID = GetOwner()->GetID();
-    record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.equipID = m_Equip->GetID();
+    record.OwnerID = GetOwner()->GetID();
+    record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
+    record.EquipID = m_Equip->GetID();
 
     // StarSystem FUN_06d099e0 per shot.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
-        record.position = it->pos;
-        record.orientation = it->orient;
-        record.velocity = it->velocity;
+        record.Position = it->Pos;
+        record.Orientation = it->Orient;
+        record.Velocity = it->Velocity;
         system->CreateBullet(record);
     }
 }
@@ -588,21 +588,21 @@ void CSrvGun::LaunchGuided(Vector const& target)
         return;
 
     ServerLaunchRecord record = {};
-    record.equipID = SUBOBJ_ID_NONE;
-    record.targetID = 0;
-    record.targetSubID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.ownerID = GetOwner()->GetID();
-    record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.equipID = m_Equip->GetID();
+    record.EquipID = SUBOBJ_ID_NONE;
+    record.TargetID = 0;
+    record.TargetSubID = SUBOBJ_ID_NONE;
+    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.OwnerID = GetOwner()->GetID();
+    record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
+    record.EquipID = m_Equip->GetID();
 
     // Per shot: the lock target's id (CSimple+0xb0) or 0, its sub-object, and
     // StarSystem FUN_06d09640 (system re-read each time).
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         SrvLauncherCopyLaunchInfo(record, *it);
-        record.targetID = (it->lockTarget != nullptr) ? it->lockTarget->GetID() : 0;
-        record.targetSubID = it->lockSubID;
+        record.TargetID = (it->LockTarget != nullptr) ? it->LockTarget->GetID() : 0;
+        record.TargetSubID = it->LockSubID;
         GetOwner()->GetOwnerSystem()->CreateGuided(record);
     }
 }

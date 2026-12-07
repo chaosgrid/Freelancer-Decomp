@@ -26,10 +26,10 @@ class CostumeDescriptions;
 // The map value (node +0x10), built by FUN_00434f40.
 struct CharacterScript
 {
-    std::string name;         // +0x00 the script (a directory under Animation\Script)
-    unsigned id;              // +0x10 CreateID(Name), the map key again
-    int refCount;             // +0x14 users; the script is loaded while this is non-zero
-    std::string const* file;  // +0x18 the .utf the script lives in (an element of m_ScriptFiles)
+    std::string Name;         // +0x00 the script (a directory under Animation\Script)
+    unsigned ID;              // +0x10 CreateID(Name), the map key again
+    int RefCount;             // +0x14 users; the script is loaded while this is non-zero
+    std::string const* File;  // +0x18 the .utf the script lives in (an element of m_ScriptFiles)
 };
 
 class CharacterInfoDB

@@ -28,9 +28,9 @@ namespace
     // The writer state the host data visitors share (0x1002c860 keeps it on its stack).
     struct WriteContext
     {
-        int maxChars;       // +0x00 characters left
-        int written;        // +0x04 characters written
-        wchar_t* buffer;    // +0x08 null after a failure
+        int MaxChars;       // +0x00 characters left
+        int Written;        // +0x04 characters written
+        wchar_t* Buffer;    // +0x08 null after a failure
     };
 
     // 0x1002d890: Name="value" for one property.
@@ -39,22 +39,22 @@ namespace
         (void)node;
         WriteContext* const context = static_cast<WriteContext*>(contextIn);
         wchar_t* escaped = nullptr;
-        if (GunXMLEscape(attribute->m_Value, &escaped) < 0)
+        if (GunXMLEscape(attribute->Value, &escaped) < 0)
         {
-            context->buffer = nullptr;
+            context->Buffer = nullptr;
             return false;
         }
-        const int written = _snwprintf(context->buffer, context->maxChars, g_XMLFormatStringAttr, attribute->m_Name, escaped);
-        if (attribute->m_Value != escaped)
+        const int written = _snwprintf(context->Buffer, context->MaxChars, g_XMLFormatStringAttr, attribute->Name, escaped);
+        if (attribute->Value != escaped)
             GunFree(escaped);
         if (written < 0)
         {
-            context->buffer = nullptr;
+            context->Buffer = nullptr;
             return false;
         }
-        context->written += written;
-        context->maxChars -= written;
-        context->buffer += written;
+        context->Written += written;
+        context->MaxChars -= written;
+        context->Buffer += written;
         return true;
     }
 
@@ -63,31 +63,31 @@ namespace
     {
         (void)node;
         WriteContext* const context = static_cast<WriteContext*>(contextIn);
-        int written = _snwprintf(context->buffer, context->maxChars, g_FormatItemOpen, g_GunAttr_Item, g_GunAttr_ItemID,
-                                 item->id);
+        int written = _snwprintf(context->Buffer, context->MaxChars, g_FormatItemOpen, g_GunAttr_Item, g_GunAttr_ItemID,
+                                 item->ID);
         if (written < 0)
         {
-            context->buffer = nullptr;
+            context->Buffer = nullptr;
             return false;
         }
-        context->written += written;
-        context->maxChars -= written;
-        context->buffer += written;
+        context->Written += written;
+        context->MaxChars -= written;
+        context->Buffer += written;
         item->ForEach(WriteHostProperty, context);
-        if (context->buffer == nullptr)
+        if (context->Buffer == nullptr)
         {
-            context->buffer = nullptr;
+            context->Buffer = nullptr;
             return false;
         }
-        written = _snwprintf(context->buffer, context->maxChars, g_XMLFormatEmptyEnd);
+        written = _snwprintf(context->Buffer, context->MaxChars, g_XMLFormatEmptyEnd);
         if (written < 0)
         {
-            context->buffer = nullptr;
+            context->Buffer = nullptr;
             return false;
         }
-        context->written += written;
-        context->maxChars -= written;
-        context->buffer += written;
+        context->Written += written;
+        context->MaxChars -= written;
+        context->Buffer += written;
         return true;
     }
 } // namespace
@@ -104,10 +104,10 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     const char* coded = g_EmptyCoded;
     if (blob != nullptr)
     {
-        const unsigned long byteCount = blob->length;
+        const unsigned long byteCount = blob->Length;
         const int size = (int)(byteCount * 2 + 4);
         char* const text = static_cast<char*>(_alloca((size + 3) & ~3));
-        result = GunEncodeText(text, size, blob->bytes, byteCount);
+        result = GunEncodeText(text, size, blob->Bytes, byteCount);
         if (result < 0)
             return result;
         coded = text;
@@ -165,7 +165,7 @@ HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
     HRESULT result = S_OK;
     if (blob != nullptr)
     {
-        result = GunCreateBlob(&created, blob->length, blob->bytes);
+        result = GunCreateBlob(&created, blob->Length, blob->Bytes);
         if (result < 0)
         {
             GunFree(created);
@@ -227,7 +227,7 @@ bool __stdcall GunIsRow(const GunRow* row)
 {
     if (row == nullptr)
         return false;
-    return reinterpret_cast<const unsigned long*>(row)[row->columnCount + 1] == GUN_ROW_MAGIC;
+    return reinterpret_cast<const unsigned long*>(row)[row->ColumnCount + 1] == GUN_ROW_MAGIC;
 }
 
 // 0x1001c2a0
@@ -247,7 +247,7 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
         return E_INVALIDARG;
     if (copy == nullptr)
         return E_INVALIDARG;
-    const HRESULT result = GunCreateRow(row->columnCount, row->columns, &created);
+    const HRESULT result = GunCreateRow(row->ColumnCount, row->Columns, &created);
     if (result >= 0)
     {
         *copy = created;
@@ -414,14 +414,14 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
     maxChars -= written;
     int total = written;
     buffer += written;
-    for (unsigned long index = 0; index < row->columnCount; ++index)
+    for (unsigned long index = 0; index < row->ColumnCount; ++index)
     {
         wchar_t* escaped = nullptr;
-        result = GunXMLEscape(row->columns[index], &escaped);
+        result = GunXMLEscape(row->Columns[index], &escaped);
         if (result < 0)
             return result;
         written = _snwprintf(buffer, maxChars, g_XMLFormatStringAttr, g_GunAttr_RowColumn, escaped);
-        if (row->columns[index] != escaped)
+        if (row->Columns[index] != escaped)
             GunFree(escaped);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
@@ -567,29 +567,29 @@ HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long 
 // 0x1001b790
 void GunHostData::Clear()
 {
-    m_New = nullptr;
-    m_Mod = nullptr;
-    m_Del = nullptr;
-    m_DelCount = 0;
+    NewItems = nullptr;
+    Mod = nullptr;
+    Del = nullptr;
+    DelCount = 0;
 }
 
 // 0x1001b7a0
 void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn)
 {
-    m_New = newIn;
-    m_Mod = modIn;
-    m_Del = delIn;
-    m_DelCount = delCountIn;
+    NewItems = newIn;
+    Mod = modIn;
+    Del = delIn;
+    DelCount = delCountIn;
 }
 
 // 0x1001b7c0
 void GunHostData::Free()
 {
-    if (m_New != nullptr)
-        delete m_New;
-    if (m_Mod != nullptr)
-        delete m_Mod;
-    GunFree(m_Del);
+    if (NewItems != nullptr)
+        delete NewItems;
+    if (Mod != nullptr)
+        delete Mod;
+    GunFree(Del);
 }
 
 // 0x1002c860. The walk over the items is ForEach inlined (0x1002c8af..0x1002c90d).
@@ -603,13 +603,13 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
     if (items != nullptr)
     {
         items->ForEach(WriteHostItem, &context);
-        if (context.buffer == nullptr)
+        if (context.Buffer == nullptr)
             return GUN_E_BUFFERTOOSMALL;
     }
-    const int closing = _snwprintf(context.buffer, context.maxChars, g_XMLFormatClose, childName);
+    const int closing = _snwprintf(context.Buffer, context.MaxChars, g_XMLFormatClose, childName);
     if (closing < 0)
         return GUN_E_BUFFERTOOSMALL;
-    *length = context.written + closing;
+    *length = context.Written + closing;
     return S_OK;
 }
 
@@ -623,13 +623,13 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     wchar_t* out = buffer + written;
     maxChars -= written;
     int total = written;
-    HRESULT result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_New, hostData->m_New);
+    HRESULT result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_New, hostData->NewItems);
     if (result < 0)
         return result;
     maxChars -= written;
     out += written;
     total += written;
-    result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_Mod, hostData->m_Mod);
+    result = GunWriteHostItemTable(out, maxChars, &written, g_GunAttr_Mod, hostData->Mod);
     if (result < 0)
         return result;
     maxChars -= written;
@@ -641,7 +641,7 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     maxChars -= written;
     out += written;
     total += written;
-    result = GunWriteNumList(out, maxChars, &written, g_GunAttr_Item, hostData->m_Del, hostData->m_DelCount);
+    result = GunWriteNumList(out, maxChars, &written, g_GunAttr_Item, hostData->Del, hostData->DelCount);
     if (result < 0)
         return result;
     maxChars -= written;
@@ -810,13 +810,13 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
     GunItemList* newObject = nullptr;
     GunItemList* mod = nullptr;
     int* del = nullptr;
-    HRESULT result = GunCopyHostItemTable(&newObject, hostData->m_New);
+    HRESULT result = GunCopyHostItemTable(&newObject, hostData->NewItems);
     if (result < 0)
         goto Failed;
-    result = GunCopyHostItemTable(&mod, hostData->m_Mod);
+    result = GunCopyHostItemTable(&mod, hostData->Mod);
     if (result < 0)
         goto Failed;
-    result = GunCopyNumList(&del, hostData->m_Del, hostData->m_DelCount);
+    result = GunCopyNumList(&del, hostData->Del, hostData->DelCount);
     if (result < 0)
         goto Failed;
     {
@@ -826,7 +826,7 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
             result = E_OUTOFMEMORY;
             goto Failed;
         }
-        created->Init(newObject, mod, del, hostData->m_DelCount);
+        created->Init(newObject, mod, del, hostData->DelCount);
         *copy = created;
         return result;
     }

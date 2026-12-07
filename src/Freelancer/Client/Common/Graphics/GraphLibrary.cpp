@@ -78,35 +78,35 @@ namespace
 // FUN_00419460.
 double GraphRange::Wrap(float t) const
 {
-    if (m_Clamp != 0)
+    if (Clamp != 0)
     {
-        if (!(m_Min < t))
-            t = m_Min;
+        if (!(Min < t))
+            t = Min;
         // Max - 0.001 stays on the FPU stack; unordered returns the limit.
-        double const limit = (double)m_Max - GRAPH_CLAMP_MARGIN;
+        double const limit = (double)Max - GRAPH_CLAMP_MARGIN;
         if ((double)t < limit)
             return t;
         return limit;
     }
 
-    float const span = m_Max - m_Min;
-    double const frac = ((double)t - m_Min) / span;
+    float const span = Max - Min;
+    double const frac = ((double)t - Min) / span;
     return fabs(frac - floor(frac)) * span;
 }
 
 // FUN_004194e0.
 double GraphRange::Normalize(float t) const
 {
-    return ((double)t - m_Min) /
-           ((double)m_Max - m_Min);
+    return ((double)t - Min) /
+           ((double)Max - Min);
 }
 
 CGraphData::CGraphData()
     : m_Count(0), m_Data(nullptr), m_RefCount(0)
 {
-    m_Range.m_Clamp = 0;
-    m_Range.m_Min = 0.0f;
-    m_Range.m_Max = 0.0f;
+    m_Range.Clamp = 0;
+    m_Range.Min = 0.0f;
+    m_Range.Max = 0.0f;
 }
 
 CGraphData::CGraphData(CGraphData const& other)
@@ -151,19 +151,19 @@ GraphRange* CGraphData::GetRange()
 // LAB_004191f0, RET 4.
 GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
-    out->elemType = m_ElemType;
-    out->count = m_Count;
-    out->data = m_Data;
+    out->ElemType = m_ElemType;
+    out->Count = m_Count;
+    out->Data = m_Data;
     return out;
 }
 
 // FUN_00419210, RET 4.
 void CGraphData::SetData(GraphDesc const* desc)
 {
-    m_ElemType = desc->elemType;
-    bool const sameBuffer = desc->data == m_Data && desc->count <= m_Count;
+    m_ElemType = desc->ElemType;
+    bool const sameBuffer = desc->Data == m_Data && desc->Count <= m_Count;
 
-    unsigned const newCount = desc->count;
+    unsigned const newCount = desc->Count;
     if (newCount != m_Count)
     {
         if (newCount != 0)
@@ -182,16 +182,16 @@ void CGraphData::SetData(GraphDesc const* desc)
     }
 
     if (!sameBuffer)
-        memcpy(m_Data, desc->data, desc->count * sizeof(GraphPoint));
+        memcpy(m_Data, desc->Data, desc->Count * sizeof(GraphPoint));
 
     // X extent of the keys, reading Count (not Desc->Count) keys; unordered takes X.
-    m_Range.m_Max = m_Data[0].x;
-    m_Range.m_Min = m_Data[0].x;
+    m_Range.Max = m_Data[0].x;
+    m_Range.Min = m_Data[0].x;
     for (unsigned index = 1; index < m_Count; ++index)
     {
         float const x = m_Data[index].x;
-        m_Range.m_Min = (m_Range.m_Min < x) ? m_Range.m_Min : x;
-        m_Range.m_Max = (m_Range.m_Max > x) ? m_Range.m_Max : x;
+        m_Range.Min = (m_Range.Min < x) ? m_Range.Min : x;
+        m_Range.Max = (m_Range.Max > x) ? m_Range.Max : x;
     }
 }
 
@@ -205,8 +205,8 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
         // range onto this curve's X extent.
         float const wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) *
-                ((double)m_Range.m_Max - m_Range.m_Min) +
-            m_Range.m_Min;
+                ((double)m_Range.Max - m_Range.Min) +
+            m_Range.Min;
     }
     else
     {
@@ -226,7 +226,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
         weight = (hiKey.x - x) / span;
     else
         weight = 1.0;
-    return (1.0 - weight) * hiKey.value + loKey.value * weight;
+    return (1.0 - weight) * hiKey.Value + loKey.Value * weight;
 }
 
 // LAB_00419500, RET 8.
@@ -237,8 +237,8 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     {
         float const wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) *
-                ((double)m_Range.m_Max - m_Range.m_Min) +
-            m_Range.m_Min;
+                ((double)m_Range.Max - m_Range.Min) +
+            m_Range.Min;
     }
     else
     {
@@ -266,8 +266,8 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     }
     double const hiWeight = 1.0 - weight;
 
-    unsigned const hiBits = hiKey.bits;
-    unsigned const loBits = loKey.bits;
+    unsigned const hiBits = hiKey.Bits;
+    unsigned const loBits = loKey.Bits;
     // Each channel is read unsigned, weighted, summed, then _ftol.
     int const red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
                                      ((loBits >> 0x10) & 0xff) * weight);
@@ -419,11 +419,11 @@ int GraphLibraryLoad(char const* path)
                             points[pointCount].x = reader.GetValueFloat(0);
                             if (type == GRAPH_ELEM_FLOAT)
                             {
-                                points[pointCount].value = reader.GetValueFloat(1);
+                                points[pointCount].Value = reader.GetValueFloat(1);
                             }
                             else if (type == GRAPH_ELEM_INTEGER || type == GRAPH_ELEM_COLOR)
                             {
-                                points[pointCount].bits = (unsigned)(
+                                points[pointCount].Bits = (unsigned)(
                                     (int)reader.GetValueFloat(1));
                             }
                             ++pointCount;
@@ -457,9 +457,9 @@ int GraphLibraryLoad(char const* path)
                     if (graph->SetName(name))
                     {
                         GraphDesc desc;
-                        desc.elemType = type;
-                        desc.count = pointCount;
-                        desc.data = points;
+                        desc.ElemType = type;
+                        desc.Count = pointCount;
+                        desc.Data = points;
                         static_cast<IGraph*>(graph)->SetData(&desc);
                         ++created;
                         pointCount = 0;

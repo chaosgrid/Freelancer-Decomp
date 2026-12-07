@@ -56,13 +56,13 @@ CEThruster::~CEThruster()
 float CEThruster::GetThrust() const
 {
     // FUN_0629d2a0; no Arch test.
-    return ThrusterArch()->m_MaxThrust;
+    return ThrusterArch()->MaxThrust;
 }
 
 float CEThruster::GetPowerDraw() const
 {
     // FUN_0629d2b0; no Arch test.
-    return ThrusterArch()->m_PowerUsage;
+    return ThrusterArch()->PowerUsage;
 }
 
 bool CEThruster::CouldThrust() const
@@ -85,7 +85,7 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     CShip* const ship = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
     Archetype::CThrusterArchetype const* thrustArch = ThrusterArch();
-    double const cost = (double)thrustArch->m_PowerUsage * (double)eventSim->delta_time;
+    double const cost = (double)thrustArch->PowerUsage * (double)eventSim->delta_time;
     double const pool = ship->GetThrustPower();
     if (!(cost <= pool))
     {
@@ -98,7 +98,7 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     dir.x = -m_Owner->GetOrientation().e[0][2];
     dir.y = -m_Owner->GetOrientation().e[1][2];
     dir.z = -m_Owner->GetOrientation().e[2][2];
-    Push(dir, thrustArch->m_MaxThrust * eventSim->delta_time);
+    Push(dir, thrustArch->MaxThrust * eventSim->delta_time);
     m_CouldThrust = true;
 }
 

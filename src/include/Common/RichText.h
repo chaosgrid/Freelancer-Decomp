@@ -39,10 +39,10 @@ struct COMMON_API Rect
     // VC6 had none, and retail exports exactly the copy assignment.
     Rect& operator=(Rect const&) = default;
 
-    int m_Left;       // +0x00
-    int m_Top;        // +0x04
-    int m_Width;      // +0x08
-    int m_Height;     // +0x0C
+    int Left;       // +0x00
+    int Top;        // +0x04
+    int RectWidth;      // +0x08
+    int RectHeight;     // +0x0C
 
     Rect();
     Rect(int inLeft, int inTop, int inWidth, int inHeight);
@@ -79,10 +79,10 @@ COMMON_API bool operator!=(Rect const& a, Rect const& b);
 // ============================================================================
 struct ViewRect
 {
-    int left;       // +0x00
-    int top;        // +0x04
-    int right;      // +0x08  inclusive: Left + Width - 1
-    int bottom;     // +0x0C  inclusive: Top + Height - 1
+    int Left;       // +0x00
+    int Top;        // +0x04
+    int Right;      // +0x08  inclusive: Left + Width - 1
+    int Bottom;     // +0x0C  inclusive: Top + Height - 1
 };
 
 // 0631e5f0 / 0631e620. Extents <-> inclusive edges; both are pure arithmetic.
@@ -98,10 +98,10 @@ COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rec
 // FUN_004ba430, reads Count and walks the records from +8). Retail struct name not recovered.
 struct MissionLogDataHeader
 {
-    int type;   // +0x00 -- PackMissionLogData's Type (0 no record, 1 one FmtStr)
-    int count;  // +0x04 -- the number of FmtStrs that follow
+    int Type;   // +0x00 -- PackMissionLogData's Type (0 no record, 1 one FmtStr)
+    int Count;  // +0x04 -- the number of FmtStrs that follow
 };
-static_assert(offsetof(MissionLogDataHeader, count) == 0x04, "FMissionLogDataHeader::Count offset");
+static_assert(offsetof(MissionLogDataHeader, Count) == 0x04, "FMissionLogDataHeader::Count offset");
 static_assert(sizeof(MissionLogDataHeader) == 0x08, "FMissionLogDataHeader size");
 
 struct FmtStr;

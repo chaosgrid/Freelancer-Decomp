@@ -33,17 +33,17 @@ struct FmtStr
     // (only the (tag, data, flags), (void const*), (void const*, int&) and copy constructors).
     struct COMMON_API Val
     {
-        Val* m_Next;          // +0x00  next node (or 0)
+        Val* Next;          // +0x00  next node (or 0)
         // +0x04  the payload; which member is live depends on TypeTag.
         union
         {
-            FmtStr* subtree;    // 0x21: owned nested FmtStr (new / delete)
-            NavMarker* marker;  // 0x4E: owned 0x14-byte block (operator new / operator delete)
-            unsigned int value; // every other tag: the id or number itself; also the raw slot
+            FmtStr* Subtree;    // 0x21: owned nested FmtStr (new / delete)
+            NavMarker* Marker;  // 0x4E: owned 0x14-byte block (operator new / operator delete)
+            unsigned int Value; // every other tag: the id or number itself; also the raw slot
                                 // dword the tag-blind copies move
         };
-        unsigned short m_TypeTag; // +0x08  0x21=nested FmtStr, 0x4e=data block, etc.
-        unsigned char m_Flags;    // +0x0A
+        unsigned short TypeTag; // +0x08  0x21=nested FmtStr, 0x4e=data block, etc.
+        unsigned char Flags;    // +0x0A
 
         Val(unsigned short inType, void* inData, unsigned char inFlags);
         // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
@@ -81,12 +81,12 @@ struct FmtStr
     {
         union
         {
-            unsigned int data[5];
+            unsigned int Data[5];
             struct
             {
-                unsigned int systemID;  // +0x00
-                int field04;            // +0x04
-                Vector position;        // +0x08
+                unsigned int SystemID;  // +0x00
+                int Field04;            // +0x04
+                Vector Position;        // +0x08
             };
         };
     };
@@ -132,9 +132,14 @@ struct FmtStr
         KIND_COUNT = 14
     };
 
+private:
     Val* m_Head;                          // +0x00  head of linked list (or nullptr)
     unsigned int m_MadLibID;              // +0x04  set by begin_mad_lib / the (id, list) ctor
     unsigned char m_ValueIndex[KIND_COUNT];// +0x08  per-kind running index, stamped into Val::Flags
+
+public:
+    Val* GetHead() const { return m_Head; }
+    unsigned int GetMadLibID() const { return m_MadLibID; }
 
     // Inline and unexported (see the struct note); zeroes what retail's inlined default
     // construction zeroes.
@@ -198,8 +203,8 @@ struct FmtStr
     // PlayerData::SendMissionLog sends (CharacterFile.cpp).
     int MissionLogEntrySize() const;
 
-    // freelancer.exe FUN_0041c940 (RET 8): the first Val whose m_TypeTag equals code and whose
-    // m_Flags (the per-kind running index) equals index, or null (freelancer's MiscUtil.cpp).
+    // freelancer.exe FUN_0041c940 (RET 8): the first Val whose typeTag equals code and whose
+    // flags (the per-kind running index) equals index, or null (freelancer's MiscUtil.cpp).
     Val const* FindVal(unsigned char index, unsigned short code) const;
     // freelancer.exe FUN_0041c970 (RET 8; retail's FmtStr::sprintf): writes at most destChars
     // wide characters (terminator included) into dest and returns the number written,
@@ -210,18 +215,24 @@ private:
     // FUN_0630de20, the body operator= and the (id, list) constructor share: frees this chain,
     // then deep-copies src node by node (FmtStr.cpp).
     void CopyChain(Val const* src);
+
+    // The tail link every append_* inlines: the last node's next, or m_Head (FmtStr.cpp).
+    void LinkTail(Val* node);
+    // The simple append_* bodies: a malloc'd node stamped with the kind's counter, linked at
+    // the tail (FmtStr.cpp).
+    void AppendValueNode(unsigned short tag, unsigned int value, ValueKind kind);
 };
 static_assert(sizeof(FmtStr::NavMarker) == 0x14, "FmtStr::NavMarker must be 0x14");
-static_assert(offsetof(FmtStr::NavMarker, field04) == 0x04, "FmtStr::NavMarker::Field04 offset");
-static_assert(offsetof(FmtStr::NavMarker, position) == 0x08, "FmtStr::NavMarker::Position offset");
+static_assert(offsetof(FmtStr::NavMarker, Field04) == 0x04, "FmtStr::NavMarker::Field04 offset");
+static_assert(offsetof(FmtStr::NavMarker, Position) == 0x08, "FmtStr::NavMarker::Position offset");
 
 // The wire form FmtStr::flatten (FUN_0630df60) writes and FmtStr::unflatten (FUN_0630e010)
 // reads: this 6-byte header, then NodeCount packed FmtValFlat records.
 #pragma pack(push, 1)
 struct FmtStrFlat
 {
-    unsigned int madLibID;     // +0x00
-    unsigned short nodeCount;  // +0x04; the records follow at +0x06
+    unsigned int MadLibID;     // +0x00
+    unsigned short NodeCount;  // +0x04; the records follow at +0x06
 };
 
 // One node of the wire form (Val::flatten FUN_0630d460, Val::InitFromVoid FUN_0630d5a0): a
@@ -230,20 +241,20 @@ struct FmtStrFlat
 // block (0x17 bytes in all); every other tag: the dword value (7 bytes in all).
 struct FmtValFlat
 {
-    unsigned short typeTag;  // +0x00
-    unsigned char flags;     // +0x02
+    unsigned short TypeTag;  // +0x00
+    unsigned char Flags;     // +0x02
     union
     {
-        FmtStrFlat subtree;       // +0x03 TAG_FMT_STR
-        FmtStr::NavMarker marker;  // +0x03 TAG_NAV_MARKER
-        unsigned int value;        // +0x03 every other tag
+        FmtStrFlat Subtree;       // +0x03 TAG_FMT_STR
+        FmtStr::NavMarker Marker;  // +0x03 TAG_NAV_MARKER
+        unsigned int Value;        // +0x03 every other tag
     };
 };
 #pragma pack(pop)
-static_assert(offsetof(FmtStrFlat, nodeCount) == 0x04, "FFmtStrFlat::NodeCount offset");
+static_assert(offsetof(FmtStrFlat, NodeCount) == 0x04, "FFmtStrFlat::NodeCount offset");
 static_assert(sizeof(FmtStrFlat) == 0x06, "FFmtStrFlat size");
-static_assert(offsetof(FmtValFlat, flags) == 0x02, "FFmtValFlat::Flags offset");
-static_assert(offsetof(FmtValFlat, value) == 0x03, "FFmtValFlat::Value offset");
+static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset");
+static_assert(offsetof(FmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
 static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
 
 // Port-only: the bytes FmtStr::unflatten (FUN_0630e010) takes from the wire form at Data, or 0
@@ -260,13 +271,13 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int siz
 {
     if (size < sizeof(FmtStrFlat))
         return 0;
-    unsigned short const nodeCount = reinterpret_cast<FmtStrFlat const*>(data)->nodeCount;
+    unsigned short const nodeCount = reinterpret_cast<FmtStrFlat const*>(data)->NodeCount;
     unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
         if (size - used < 3)
             return 0;
-        unsigned short const tag = reinterpret_cast<FmtValFlat const*>(data + used)->typeTag;
+        unsigned short const tag = reinterpret_cast<FmtValFlat const*>(data + used)->TypeTag;
         unsigned int nodeSize = 7;
         if (tag == FmtStr::TAG_NAV_MARKER)
         {

@@ -57,8 +57,8 @@ int main(int argCount, char** args)
     if (!LoadSettings(argCount, args, &settings))
         return 2;
     SetConsoleQuickEditOff();
-    if (!OpenLog(settings.logFile, (unsigned long long)settings.maxLogMegabytes * 1024 * 1024))
-        LogLine("the log file %s cannot be opened; logging to the console only", settings.logFile);
+    if (!OpenLog(settings.LogFile, (unsigned long long)settings.MaxLogMegabytes * 1024 * 1024))
+        LogLine("the log file %s cannot be opened; logging to the console only", settings.LogFile);
     LogLine("list server starting");
     LogSettings(settings);
 
@@ -101,8 +101,8 @@ int main(int argCount, char** args)
             server.LogTotals();
             transport.Stop();
             const TransportCounts counts = transport.GetCounts();
-            LogLine("totals: %lu connects refused, %lu messages above max_message_bytes, %lu messages dropped (queue full)", counts.refused,
-                    counts.oversized, counts.dropped);
+            LogLine("totals: %lu connects refused, %lu messages above max_message_bytes, %lu messages dropped (queue full)", counts.Refused,
+                    counts.Oversized, counts.Dropped);
         }
         transport.Stop();
         keys.Stop();

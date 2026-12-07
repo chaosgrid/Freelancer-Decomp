@@ -164,34 +164,34 @@ void CFLSummaryForm::Refresh()
 	document->GetStats(&stats);
 	// Row order of the list (OnInitialUpdate): players, logins, logouts, failed logins,
 	// aborted missions, player deaths.
-	if (stats.playerCount != m_ShownStats.playerCount)
+	if (stats.PlayerCount != m_ShownStats.PlayerCount)
 	{
-		sprintf(text, "%d", stats.playerCount);
+		sprintf(text, "%d", stats.PlayerCount);
 		m_StatsList.SetItem(0, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
-	if (stats.loginSuccessCount != m_ShownStats.loginSuccessCount)
+	if (stats.LoginSuccessCount != m_ShownStats.LoginSuccessCount)
 	{
-		sprintf(text, "%d", stats.loginSuccessCount);
+		sprintf(text, "%d", stats.LoginSuccessCount);
 		m_StatsList.SetItem(1, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
-	if (stats.logoutCount != m_ShownStats.logoutCount)
+	if (stats.LogoutCount != m_ShownStats.LogoutCount)
 	{
-		sprintf(text, "%d", stats.logoutCount);
+		sprintf(text, "%d", stats.LogoutCount);
 		m_StatsList.SetItem(2, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
-	if (stats.loginFailCount != m_ShownStats.loginFailCount)
+	if (stats.LoginFailCount != m_ShownStats.LoginFailCount)
 	{
-		sprintf(text, "%d", stats.loginFailCount);
+		sprintf(text, "%d", stats.LoginFailCount);
 		m_StatsList.SetItem(3, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
-	if (stats.abortMissionCount != m_ShownStats.abortMissionCount)
+	if (stats.AbortMissionCount != m_ShownStats.AbortMissionCount)
 	{
-		sprintf(text, "%d", stats.abortMissionCount);
+		sprintf(text, "%d", stats.AbortMissionCount);
 		m_StatsList.SetItem(4, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
-	if (stats.playerDeathCount != m_ShownStats.playerDeathCount)
+	if (stats.PlayerDeathCount != m_ShownStats.PlayerDeathCount)
 	{
-		sprintf(text, "%d", stats.playerDeathCount);
+		sprintf(text, "%d", stats.PlayerDeathCount);
 		m_StatsList.SetItem(5, 1, LVIF_TEXT, text, 0, 0, 0, 0);
 	}
 	m_ShownStats = stats;

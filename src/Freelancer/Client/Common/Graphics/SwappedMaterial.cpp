@@ -27,7 +27,7 @@ namespace
     void FindTextureRecord(char const* name, void** out)
     {
         NameKey query = {};
-        query.crc = DACOM_CRC::GetCRC32(name);
+        query.CRC = DACOM_CRC::GetCRC32(name);
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
     }
 
@@ -35,9 +35,9 @@ namespace
     // Default and Current (FUN_0042d030 / FUN_0042d090).
     void ReleasePropertyRecord(ShadingPropertyRecord& record)
     {
-        record.maximum.ReleaseOwnedPayload();
-        record.minimum.ReleaseOwnedPayload();
-        record.current.ReleaseOwnedPayload();
+        record.Maximum.ReleaseOwnedPayload();
+        record.Minimum.ReleaseOwnedPayload();
+        record.Current.ReleaseOwnedPayload();
     }
 
     // The material search FUN_0042cd00 / FUN_0042d1d0 inline: a prefix match (_strnicmp over
@@ -69,65 +69,65 @@ namespace
 SwappedMaterial::SwappedMaterial()
 {
     // FUN_0042cc10
-    m_MaterialName = nullptr;
-    m_OriginalTexture = nullptr;
-    m_OriginalTexRecord = nullptr;
-    m_SwapTexRecord = nullptr;
-    m_Swapped = 0;
+    MaterialName = nullptr;
+    OriginalTexture = nullptr;
+    OriginalTexRecord = nullptr;
+    SwapTexRecord = nullptr;
+    Swapped = 0;
 }
 
 void SwappedMaterial::Reset()
 {
     // FUN_0042cc30
-    m_MaterialName = nullptr;
-    m_OriginalTexture = nullptr;
-    m_OriginalTexRecord = nullptr;
-    m_SwapTexRecord = nullptr;
-    m_Swapped = 0;
+    MaterialName = nullptr;
+    OriginalTexture = nullptr;
+    OriginalTexRecord = nullptr;
+    SwapTexRecord = nullptr;
+    Swapped = 0;
 }
 
 void SwappedMaterial::Release()
 {
     // FUN_0042cc50. A swap is undone first.
-    if (m_Swapped != 0)
+    if (Swapped != 0)
     {
-        SetDtName(m_OriginalTexture);
-        if (m_OriginalTexRecord != nullptr)
+        SetDtName(OriginalTexture);
+        if (OriginalTexRecord != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(m_OriginalTexRecord);
-            m_OriginalTexRecord = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+            OriginalTexRecord = nullptr;
         }
-        if (m_SwapTexRecord != nullptr)
+        if (SwapTexRecord != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(m_SwapTexRecord);
-            m_SwapTexRecord = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
+            SwapTexRecord = nullptr;
         }
-        m_Swapped = 0;
+        Swapped = 0;
     }
 
-    MallocStrfree(&m_MaterialName);
-    MallocStrfree(&m_OriginalTexture);
-    if (m_OriginalTexRecord != nullptr)
+    MallocStrfree(&MaterialName);
+    MallocStrfree(&OriginalTexture);
+    if (OriginalTexRecord != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(m_OriginalTexRecord);
-        m_OriginalTexRecord = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+        OriginalTexRecord = nullptr;
     }
-    if (m_SwapTexRecord != nullptr)
+    if (SwapTexRecord != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(m_SwapTexRecord);
-        m_SwapTexRecord = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
+        SwapTexRecord = nullptr;
     }
-    m_MaterialName = nullptr;
-    m_OriginalTexRecord = nullptr;
-    m_SwapTexRecord = nullptr;
-    m_Swapped = 0;
-    m_OriginalTexture = nullptr;
+    MaterialName = nullptr;
+    OriginalTexRecord = nullptr;
+    SwapTexRecord = nullptr;
+    Swapped = 0;
+    OriginalTexture = nullptr;
 }
 
 bool SwappedMaterial::CaptureOriginal()
 {
     // FUN_0042cd00.
-    IMaterial* const material = FindMaterial(m_MaterialName);
+    IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
         return false;
 
@@ -139,14 +139,14 @@ bool SwappedMaterial::CaptureOriginal()
     {
         ShadingPropertyRecord descriptor = {};
         material->GetParameterDescriptor(parameter, &descriptor);
-        if (IsDtName(descriptor.name))
+        if (IsDtName(descriptor.Name))
         {
             ShadingPropertyValue value = {};
             material->GetParameterValue(parameter, &value);
-            if (value.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+            if (value.Type == MATERIAL_PARAM_TEXTURE_NAME)
             {
-                MallocStrcpy(&m_OriginalTexture, reinterpret_cast<char const*>(value.m_Payload0));
-                FindTextureRecord(m_OriginalTexture, &m_OriginalTexRecord);
+                MallocStrcpy(&OriginalTexture, reinterpret_cast<char const*>(value.Payload0));
+                FindTextureRecord(OriginalTexture, &OriginalTexRecord);
                 found = true;
             }
             value.ReleaseOwnedPayload();
@@ -155,7 +155,7 @@ bool SwappedMaterial::CaptureOriginal()
     }
 
     if (!found)
-        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0x9c, m_MaterialName);
+        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0x9c, MaterialName);
     material->Release();
     return true;
 }
@@ -163,10 +163,10 @@ bool SwappedMaterial::CaptureOriginal()
 void SwappedMaterial::SetDtName(char const* textureName)
 {
     // FUN_0042d1d0.
-    IMaterial* const material = FindMaterial(m_MaterialName);
+    IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, g_NoMaterial, g_SwappedMaterialCpp, 0xdf, m_MaterialName);
+        g_Fdump(FDUMP_ERROR, g_NoMaterial, g_SwappedMaterialCpp, 0xdf, MaterialName);
         return;
     }
 
@@ -179,16 +179,16 @@ void SwappedMaterial::SetDtName(char const* textureName)
     {
         ShadingPropertyRecord descriptor = {};
         material->GetParameterDescriptor(parameter, &descriptor);
-        if (IsDtName(descriptor.name))
+        if (IsDtName(descriptor.Name))
         {
             ShadingPropertyValue value = {};
             material->GetParameterValue(parameter, &value);
-            if (value.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+            if (value.Type == MATERIAL_PARAM_TEXTURE_NAME)
             {
-                if (value.m_Payload0 != 0)
+                if (value.Payload0 != 0)
                 {
-                    HeapFree(GetProcessHeap(), 0, reinterpret_cast<void*>(value.m_Payload0));
-                    value.m_Payload0 = 0;
+                    HeapFree(GetProcessHeap(), 0, reinterpret_cast<void*>(value.Payload0));
+                    value.Payload0 = 0;
                 }
                 if (textureName != nullptr)
                 {
@@ -196,7 +196,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
                     size_t const size = strlen(textureName) + 1;
                     char* const copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
                     memcpy(copy, textureName, size);
-                    value.m_Payload0 = reinterpret_cast<unsigned long>(copy);
+                    value.Payload0 = reinterpret_cast<unsigned long>(copy);
                 }
                 material->SetParameterValue(parameter, &value);
                 found = true;
@@ -207,7 +207,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
     }
 
     if (!found)
-        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0xd4, m_MaterialName);
+        g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0xd4, MaterialName);
 
     // Slot 6 with (0, 1.0f).
     material->ApplyVerify(nullptr, reinterpret_cast<void*>(0x3f800000));
@@ -217,29 +217,29 @@ void SwappedMaterial::SetDtName(char const* textureName)
 bool SwappedMaterial::Init(char const* newMaterialName)
 {
     // FUN_0042d4c0.
-    MallocStrcpy(&m_MaterialName, newMaterialName);
+    MallocStrcpy(&MaterialName, newMaterialName);
     bool const result = CaptureOriginal();
-    m_Swapped = 0;
+    Swapped = 0;
     return result;
 }
 
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {
     // FUN_0042d4f0. Undo an earlier swap first.
-    if (m_Swapped != 0)
+    if (Swapped != 0)
     {
-        SetDtName(m_OriginalTexture);
-        if (m_OriginalTexRecord != nullptr)
+        SetDtName(OriginalTexture);
+        if (OriginalTexRecord != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(m_OriginalTexRecord);
-            m_OriginalTexRecord = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+            OriginalTexRecord = nullptr;
         }
-        if (m_SwapTexRecord != nullptr)
+        if (SwapTexRecord != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(m_SwapTexRecord);
-            m_SwapTexRecord = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
+            SwapTexRecord = nullptr;
         }
-        m_Swapped = 0;
+        Swapped = 0;
     }
 
     // When the named child does not load, the whole "Texture library" is loaded as a group,
@@ -250,15 +250,15 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
     {
         int group;
         DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);
-        FindTextureRecord(textureName, &m_SwapTexRecord);
+        FindTextureRecord(textureName, &SwapTexRecord);
         DALib::g_TextureLib->GarbageCollect(group);
     }
     else
     {
-        FindTextureRecord(textureName, &m_SwapTexRecord);
+        FindTextureRecord(textureName, &SwapTexRecord);
     }
     DAEngineReleaseFilesystem(&fileSystem);
 
     SetDtName(textureName);
-    m_Swapped = 1;
+    Swapped = 1;
 }

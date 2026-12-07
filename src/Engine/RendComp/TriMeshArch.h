@@ -121,13 +121,13 @@ public:
 // Retail size 0x1c.
 struct TriMeshUVAnim
 {
-    unsigned long lookupCount;  // +0x00 (+0x8C) "UV0_anim_lookup" entries
-    long* lookup;               // +0x04 (+0x90) vertex slot per entry, -1 = skip
-    unsigned long frameCount;   // +0x08 (+0x94) "UV0_frame_count"
-    float* frames;              // +0x0C (+0x98) "UV0_anim": LookupCount (u, v) pairs per frame
-    float fps;                  // +0x10 (+0x9C) "UV0_fps"
-    unsigned long interpolate;  // +0x14 (+0xA0) "UV0_interpolate"
-    float period;               // +0x18 (+0xA4) (FrameCount - 1) / Fps
+    unsigned long LookupCount;  // +0x00 (+0x8C) "UV0_anim_lookup" entries
+    long* Lookup;               // +0x04 (+0x90) vertex slot per entry, -1 = skip
+    unsigned long FrameCount;   // +0x08 (+0x94) "UV0_frame_count"
+    float* Frames;              // +0x0C (+0x98) "UV0_anim": LookupCount (u, v) pairs per frame
+    float Fps;                  // +0x10 (+0x9C) "UV0_fps"
+    unsigned long Interpolate;  // +0x14 (+0xA0) "UV0_interpolate"
+    float Period;               // +0x18 (+0xA4) (FrameCount - 1) / Fps
 };
 
 // Group-level helpers (cdecl / thiscall in retail).

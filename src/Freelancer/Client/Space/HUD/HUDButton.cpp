@@ -73,10 +73,10 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
     if (GetProjectedBoundingBox(AsCamera(Win3DGetCamera()), world, radius, &rect, depth) == 0)
         return false;
 
-    outRect4[0] = (float)rect.left;
-    outRect4[1] = (float)rect.top;
-    outRect4[2] = (float)rect.right;
-    outRect4[3] = (float)rect.bottom;
+    outRect4[0] = (float)rect.Left;
+    outRect4[1] = (float)rect.Top;
+    outRect4[2] = (float)rect.Right;
+    outRect4[3] = (float)rect.Bottom;
     return true;
 }
 
@@ -248,8 +248,8 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     // FUN_004c8d40 after the WinButton part: the HUDItem part at +0xf4 (inlined), the action
     // string at +0x12c emptied, both vptrs, HUDItem's name "Button" (FUN_00420750), the position
     // (0, 0, -5) straight into +0x60, +0x150 = 0, then the ini keys.
-    m_Action.length = 0;
-    m_Action.data[0] = '\0';
+    m_Action.Length = 0;
+    m_Action.Data[0] = '\0';
     CHUDItem::m_Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
     m_Position = {0.0f, 0.0f, -5.0f};
     m_CommandID = 0;
@@ -325,14 +325,14 @@ void CHUD_Button::Draw()
 bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_004c9430: a click (-1, 2) posts the command record through FUN_0054bcb0.
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
     SpaceCommand command;
     memset(&command, 0, sizeof(command));
-    command.postedFlag = 1;
-    command.id = m_CommandID;
+    command.PostedFlag = 1;
+    command.ID = m_CommandID;
     if (m_CommandID == 0)
         return false;
     return SpaceSendCommand(&command);

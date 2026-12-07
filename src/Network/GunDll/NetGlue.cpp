@@ -21,9 +21,9 @@ GUID g_GunInstanceGUID = {};
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result)
 {
     GunTransportEvent event;
-    event.kind = kind;
-    event.sink = sink;
-    event.result = result;
+    event.Kind = kind;
+    event.Sink = sink;
+    event.Result = result;
     const Gun2::GUNQueueMessage item = GunQueueItem(0, GUN_QUEUE_ITEM_TRANSPORT_EVENT, 0, sizeof(GunTransportEvent), &event);
     return queue->Post(&item);
 }
@@ -170,12 +170,12 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
         if (result >= 0)
         {
             GunHostPort hostPort;
-            hostPort.address[0] = 0;
-            hostPort.address[1] = 0;
-            hostPort.address[2] = 0;
-            hostPort.address[3] = 0;
-            hostPort.port = (unsigned short)port;
-            hostPort.pad = 0;
+            hostPort.Address[0] = 0;
+            hostPort.Address[1] = 0;
+            hostPort.Address[2] = 0;
+            hostPort.Address[3] = 0;
+            hostPort.Port = (unsigned short)port;
+            hostPort.Pad = 0;
             result = client->Connect(host, hostPort, &application, &instance, nullptr, nullptr);
         }
         if (result >= 0)
@@ -459,7 +459,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
 // 0x10008d90
 HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
-    if (item->kind == GUN_TRANSPORT_RECEIVE || item->kind == GUN_TRANSPORT_MESSAGE)
+    if (item->Kind == GUN_TRANSPORT_RECEIVE || item->Kind == GUN_TRANSPORT_MESSAGE)
     {
         CGunDP8Client* const client = Glue()->m_Client;
         if (client != nullptr)

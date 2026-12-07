@@ -345,7 +345,7 @@ namespace AlchemyImpl
         if (m_Keys.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span = (double)m_Keys.At(1).time - m_Keys.At(0).time;
+            const double span = (double)m_Keys.At(1).Time - m_Keys.At(0).Time;
             if (!(span == 0.0))
                 m_InvSpan = (float)((double)RAMP_ONE / span);
         }
@@ -372,30 +372,30 @@ namespace AlchemyImpl
     // compare is ordered: an unordered time falls through to the cached segment.
     double DACOM_API CRampSingle::Eval(float time)
     {
-        if (time <= m_Keys.At(0).time)
-            return m_Keys.At(0).value;
+        if (time <= m_Keys.At(0).Time)
+            return m_Keys.At(0).Value;
         const int last = m_Keys.LastIndex();
-        if (time >= m_Keys.At(last).time)
-            return m_Keys.At(last).value;
+        if (time >= m_Keys.At(last).Time)
+            return m_Keys.At(last).Value;
 
         int index = m_Cache;
         bool recompute = false;
-        if (time < m_Keys.At(index).time)
+        if (time < m_Keys.At(index).Time)
         {
             --index;
             m_Cache = index;
-            while (time < m_Keys.At(index).time)
+            while (time < m_Keys.At(index).Time)
             {
                 --index;
                 m_Cache = index;
             }
             recompute = true;
         }
-        else if (m_Keys.At(index + 1).time < time)
+        else if (m_Keys.At(index + 1).Time < time)
         {
             ++index;
             m_Cache = index;
-            while (m_Keys.At(index + 1).time < time)
+            while (m_Keys.At(index + 1).Time < time)
             {
                 ++index;
                 m_Cache = index;
@@ -406,29 +406,29 @@ namespace AlchemyImpl
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
             const double span =
-                (double)m_Keys.At(index + 1).time - m_Keys.At(index).time;
+                (double)m_Keys.At(index + 1).Time - m_Keys.At(index).Time;
             if (span == 0.0)
                 m_InvSpan = 0.0f;
             else
                 m_InvSpan = (float)((double)RAMP_ONE / span);
         }
         const float u =
-            (float)(((double)time - m_Keys.At(index).time) * m_InvSpan);
+            (float)(((double)time - m_Keys.At(index).Time) * m_InvSpan);
         // The interpolator's ST0 is returned as it is.
-        return m_Interpolator(m_Keys.At(index).value, m_Keys.At(index + 1).value, u);
+        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
     }
 
     // 06208e00.
     Genresult DACOM_API CRampSingle::GetKeyTime(int index, float* out)
     {
-        *out = m_Keys.At(index).time;
+        *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
     // 06208e20.
     Genresult DACOM_API CRampSingle::GetKeyValue(int index, float* out)
     {
-        *out = m_Keys.At(index).value;
+        *out = m_Keys.At(index).Value;
         return GR_OK;
     }
 
@@ -444,7 +444,7 @@ namespace AlchemyImpl
     // 062090f0. No eval-cache reset.
     Genresult DACOM_API CRampSingle::SetKeyValue(int index, const float* value)
     {
-        m_Keys.At(index).value = *value;
+        m_Keys.At(index).Value = *value;
         return GR_OK;
     }
 
@@ -554,7 +554,7 @@ namespace AlchemyImpl
         if (m_Keys.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span = (double)m_Keys.At(1).time - m_Keys.At(0).time;
+            const double span = (double)m_Keys.At(1).Time - m_Keys.At(0).Time;
             if (!(span == 0.0))
                 m_InvSpan = (float)((double)RAMP_ONE / span);
         }
@@ -589,30 +589,30 @@ namespace AlchemyImpl
     // 062424b0: FxRampSingle::Eval's search and cache (06242b10) over packed values.
     unsigned long DACOM_API CRampColor::EvalPacked(float time)
     {
-        if (time <= m_Keys.At(0).time)
-            return m_Keys.At(0).value;
+        if (time <= m_Keys.At(0).Time)
+            return m_Keys.At(0).Value;
         const int last = m_Keys.LastIndex();
-        if (time >= m_Keys.At(last).time)
-            return m_Keys.At(last).value;
+        if (time >= m_Keys.At(last).Time)
+            return m_Keys.At(last).Value;
 
         int index = m_Cache;
         bool recompute = false;
-        if (time < m_Keys.At(index).time)
+        if (time < m_Keys.At(index).Time)
         {
             --index;
             m_Cache = index;
-            while (time < m_Keys.At(index).time)
+            while (time < m_Keys.At(index).Time)
             {
                 --index;
                 m_Cache = index;
             }
             recompute = true;
         }
-        else if (m_Keys.At(index + 1).time < time)
+        else if (m_Keys.At(index + 1).Time < time)
         {
             ++index;
             m_Cache = index;
-            while (m_Keys.At(index + 1).time < time)
+            while (m_Keys.At(index + 1).Time < time)
             {
                 ++index;
                 m_Cache = index;
@@ -623,28 +623,28 @@ namespace AlchemyImpl
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
             const double span =
-                (double)m_Keys.At(index + 1).time - m_Keys.At(index).time;
+                (double)m_Keys.At(index + 1).Time - m_Keys.At(index).Time;
             if (span == 0.0)
                 m_InvSpan = 0.0f;
             else
                 m_InvSpan = (float)((double)RAMP_ONE / span);
         }
         const float u =
-            (float)(((double)time - m_Keys.At(index).time) * m_InvSpan);
-        return m_Interpolator(m_Keys.At(index).value, m_Keys.At(index + 1).value, u);
+            (float)(((double)time - m_Keys.At(index).Time) * m_InvSpan);
+        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
     }
 
     // 06209480.
     Genresult DACOM_API CRampColor::GetKeyTime(int index, float* out)
     {
-        *out = m_Keys.At(index).time;
+        *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
     // 062099f0: the stored packed value unpacked into three floats.
     Genresult DACOM_API CRampColor::GetKeyRGB(int index, float* out)
     {
-        RampUnpackRGB(m_Keys.At(index).value, out);
+        RampUnpackRGB(m_Keys.At(index).Value, out);
         return GR_OK;
     }
 
@@ -660,7 +660,7 @@ namespace AlchemyImpl
     // 06209a70.
     Genresult DACOM_API CRampColor::SetKeyRGB(int index, const float* rgb)
     {
-        m_Keys.At(index).value = RampPackRGB(rgb);
+        m_Keys.At(index).Value = RampPackRGB(rgb);
         return GR_OK;
     }
 
@@ -703,14 +703,14 @@ namespace AlchemyImpl
     // 062094a0.
     Genresult DACOM_API CRampColor::GetKeyPacked(int index, unsigned long* out)
     {
-        *out = m_Keys.At(index).value;
+        *out = m_Keys.At(index).Value;
         return GR_OK;
     }
 
     // 06209770.
     Genresult DACOM_API CRampColor::SetKeyPacked(int index, const unsigned long* packed)
     {
-        m_Keys.At(index).value = *packed;
+        m_Keys.At(index).Value = *packed;
         return GR_OK;
     }
 
@@ -750,11 +750,11 @@ namespace AlchemyImpl
         const int last = m_Keys.LastIndex();
         for (int index = 0; index <= last; ++index)
         {
-            Child* child = m_Keys.At(index).value;
+            Child* child = m_Keys.At(index).Value;
             if (child != nullptr)
             {
                 child->Release();
-                m_Keys.At(index).value = nullptr;
+                m_Keys.At(index).Value = nullptr;
             }
         }
     }
@@ -847,11 +847,11 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::RemoveKey(int index)
     {
-        Child* child = m_Keys.At(index).value;
+        Child* child = m_Keys.At(index).Value;
         if (child != nullptr)
         {
             child->Release();
-            m_Keys.At(index).value = nullptr;
+            m_Keys.At(index).Value = nullptr;
         }
         m_Keys.EraseAt(index);
         return GR_OK;
@@ -864,29 +864,29 @@ namespace AlchemyImpl
     template <typename TraitsType>
     double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).time)
-            return TraitsType::EvalChild(m_Keys.At(0).value, innerTime);
+        if (outerTime <= m_Keys.At(0).Time)
+            return TraitsType::EvalChild(m_Keys.At(0).Value, innerTime);
         const int last = m_Keys.LastIndex();
         if (last + 1 == 1)
-            return TraitsType::EvalChild(m_Keys.At(0).value, innerTime);
-        if (outerTime >= m_Keys.At(last).time)
-            return TraitsType::EvalChild(m_Keys.At(last).value, innerTime);
+            return TraitsType::EvalChild(m_Keys.At(0).Value, innerTime);
+        if (outerTime >= m_Keys.At(last).Time)
+            return TraitsType::EvalChild(m_Keys.At(last).Value, innerTime);
 
         int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
 
         if (m_Mode == RAMP_MODE_STEP)
-            return TraitsType::EvalChild(m_Keys.At(index).value, innerTime);
+            return TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
 
         // Next is stored to the Inner argument slot as a float; Floor, U and W stay on the
         // x87 stack, hence double here.
         const float nextValue =
-            static_cast<float>(TraitsType::EvalChild(m_Keys.At(index + 1).value, innerTime));
-        const double floorValue = TraitsType::EvalChild(m_Keys.At(index).value, innerTime);
-        const double floorTime = m_Keys.At(index).time;
+            static_cast<float>(TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime));
+        const double floorValue = TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
+        const double floorTime = m_Keys.At(index).Time;
         const double u = ((double)outerTime - floorTime) /
-                         (static_cast<double>(m_Keys.At(index + 1).time) - floorTime);
+                         (static_cast<double>(m_Keys.At(index + 1).Time) - floorTime);
         const double one = RAMP_ONE;
 
         double w = u;
@@ -923,7 +923,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyTime(int index, float* out)
     {
-        *out = m_Keys.At(index).time;
+        *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
@@ -931,7 +931,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyValue(int index, IDAComponent** out)
     {
-        Child* child = m_Keys.At(index).value;
+        Child* child = m_Keys.At(index).Value;
         *out = child;
         child->AddRef();
         return GR_OK;
@@ -953,7 +953,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyValue(int index, IDAComponent* child)
     {
         Child* typed = static_cast<Child*>(child);
-        Child*& slot = m_Keys.At(index).value;
+        Child*& slot = m_Keys.At(index).Value;
         if (!(slot != typed))
             return GR_OK;
 
@@ -1037,11 +1037,11 @@ namespace AlchemyImpl
         const int last = m_Keys.LastIndex();
         for (int index = 0; index <= last; ++index)
         {
-            IRampColor* child = m_Keys.At(index).value;
+            IRampColor* child = m_Keys.At(index).Value;
             if (child != nullptr)
             {
                 child->Release();
-                m_Keys.At(index).value = nullptr;
+                m_Keys.At(index).Value = nullptr;
             }
         }
     }
@@ -1122,11 +1122,11 @@ namespace AlchemyImpl
     // 06207ea0.
     Genresult DACOM_API CRampColorRamp::RemoveKey(int index)
     {
-        IRampColor* child = m_Keys.At(index).value;
+        IRampColor* child = m_Keys.At(index).Value;
         if (child != nullptr)
         {
             child->Release();
-            m_Keys.At(index).value = nullptr;
+            m_Keys.At(index).Value = nullptr;
         }
         m_Keys.EraseAt(index);
         return GR_OK;
@@ -1136,41 +1136,41 @@ namespace AlchemyImpl
     // and 6 compare channel sums ((r + g) + b).
     float* DACOM_API CRampColorRamp::EvalRGB(float* out, float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).time)
+        if (outerTime <= m_Keys.At(0).Time)
         {
-            m_Keys.At(0).value->EvalRGB(out, innerTime);
+            m_Keys.At(0).Value->EvalRGB(out, innerTime);
             return out;
         }
         const int last = m_Keys.LastIndex();
         if (last + 1 == 1)
         {
-            m_Keys.At(0).value->EvalRGB(out, innerTime);
+            m_Keys.At(0).Value->EvalRGB(out, innerTime);
             return out;
         }
-        if (outerTime >= m_Keys.At(last).time)
+        if (outerTime >= m_Keys.At(last).Time)
         {
-            m_Keys.At(last).value->EvalRGB(out, innerTime);
+            m_Keys.At(last).Value->EvalRGB(out, innerTime);
             return out;
         }
 
         int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
 
         if (m_Mode == RAMP_MODE_STEP)
         {
-            m_Keys.At(index).value->EvalRGB(out, innerTime);
+            m_Keys.At(index).Value->EvalRGB(out, innerTime);
             return out;
         }
 
         float next[3];
         float floor[3];
-        m_Keys.At(index + 1).value->EvalRGB(next, innerTime);
-        m_Keys.At(index).value->EvalRGB(floor, innerTime);
+        m_Keys.At(index + 1).Value->EvalRGB(next, innerTime);
+        m_Keys.At(index).Value->EvalRGB(floor, innerTime);
         // U, W and 1 - W stay on the x87 stack.
-        const double floorTime = m_Keys.At(index).time;
+        const double floorTime = m_Keys.At(index).Time;
         const double u = ((double)outerTime - floorTime) /
-                         ((double)m_Keys.At(index + 1).time - floorTime);
+                         ((double)m_Keys.At(index + 1).Time - floorTime);
         const double one = RAMP_ONE;
 
         // Mode 1 and every Mode above 6 blend with W = U.
@@ -1233,23 +1233,23 @@ namespace AlchemyImpl
     // from floor to next, as EvalRGB does).
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).time)
-            return m_Keys.At(0).value->EvalPacked(innerTime);
+        if (outerTime <= m_Keys.At(0).Time)
+            return m_Keys.At(0).Value->EvalPacked(innerTime);
         const int last = m_Keys.LastIndex();
         if (last + 1 == 1)
-            return m_Keys.At(0).value->EvalPacked(innerTime);
-        if (outerTime >= m_Keys.At(last).time)
-            return m_Keys.At(last).value->EvalPacked(innerTime);
+            return m_Keys.At(0).Value->EvalPacked(innerTime);
+        if (outerTime >= m_Keys.At(last).Time)
+            return m_Keys.At(last).Value->EvalPacked(innerTime);
 
         int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
 
         if (m_Mode == RAMP_MODE_STEP)
-            return m_Keys.At(index).value->EvalPacked(innerTime);
+            return m_Keys.At(index).Value->EvalPacked(innerTime);
 
-        const unsigned long next = m_Keys.At(index + 1).value->EvalPacked(innerTime);
-        const unsigned long floor = m_Keys.At(index).value->EvalPacked(innerTime);
+        const unsigned long next = m_Keys.At(index + 1).Value->EvalPacked(innerTime);
+        const unsigned long floor = m_Keys.At(index).Value->EvalPacked(innerTime);
 #if !FL_FIX_FX_COLOR_RAMP_WEIGHT
         const long w = RampFtol((double)innerTime * RAMP255);
 #endif
@@ -1309,14 +1309,14 @@ namespace AlchemyImpl
     // 062080f0.
     Genresult DACOM_API CRampColorRamp::GetKeyTime(int index, float* out)
     {
-        *out = m_Keys.At(index).time;
+        *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
     // 06208110: AddRef unchecked.
     Genresult DACOM_API CRampColorRamp::GetKeyValue(int index, IRampColor** out)
     {
-        IRampColor* child = m_Keys.At(index).value;
+        IRampColor* child = m_Keys.At(index).Value;
         *out = child;
         child->AddRef();
         return GR_OK;
@@ -1332,7 +1332,7 @@ namespace AlchemyImpl
     // 062083e0: the 06207b70 body.
     Genresult DACOM_API CRampColorRamp::SetKeyValue(int index, IRampColor* child)
     {
-        IRampColor*& slot = m_Keys.At(index).value;
+        IRampColor*& slot = m_Keys.At(index).Value;
         if (slot == child)
             return GR_OK;
 
@@ -1393,8 +1393,8 @@ namespace AlchemyImpl
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out)
     {
         Aggdesc desc;
-        desc.size = 8;
-        desc.interfaceName = name;
+        desc.Size = 8;
+        desc.InterfaceName = name;
         ICOManager* manager = DACOM_Acquire();
         return manager->CreateInstance(&desc, reinterpret_cast<void**>(out));
     }
@@ -1424,17 +1424,17 @@ namespace AlchemyImpl
         CAnimatedSingleRamp* const ramp = new CAnimatedSingleRamp();
         struct ChildReference
         {
-            CFXAnimatedSingle* child;
+            CFXAnimatedSingle* Child;
             ~ChildReference() noexcept(false)
             {
-                if (child != nullptr)
-                    child->Release();
+                if (Child != nullptr)
+                    Child->Release();
             }
         };
         ChildReference childReference = {nullptr};
         CFXAnimatedSingle* const child = new CFXAnimatedSingle();
         child->SetWeight(weight);
-        childReference.child = child;
+        childReference.Child = child;
         ramp->AddKey(0.0f, child);
         *out = ramp;
     }
@@ -1576,10 +1576,10 @@ namespace AlchemyImpl
     {
         EnsureTrack();
         Key key;
-        key.value = value[0];
-        key.time = time;
-        key.inSlope = value[1];
-        key.outSlope = value[2];
+        key.Value = value[0];
+        key.Time = time;
+        key.InSlope = value[1];
+        key.OutSlope = value[2];
         return m_Track->InsertKey(key);
     }
 
@@ -1590,7 +1590,7 @@ namespace AlchemyImpl
     {
         const int count = (int)m_Keys.size();
         int index = 0;
-        while (index < count && !(key.time <= m_Keys[index].time))
+        while (index < count && !(key.Time <= m_Keys[index].Time))
             ++index;
         m_Keys.insert(m_Keys.begin() + index, key);
         return index;
@@ -1619,7 +1619,7 @@ namespace AlchemyImpl
             *out = 0.0f;
             return GR_OK;
         }
-        *out = m_Track->m_Keys.data()[index].time;
+        *out = m_Track->m_Keys.data()[index].Time;
         return GR_OK;
     }
 
@@ -1630,9 +1630,9 @@ namespace AlchemyImpl
         if (m_Track != nullptr)
         {
             const Key& key = m_Track->m_Keys.data()[index];
-            triple[0] = key.value;
-            triple[1] = key.inSlope;
-            triple[2] = key.outSlope;
+            triple[0] = key.Value;
+            triple[1] = key.InSlope;
+            triple[2] = key.OutSlope;
         }
         out[0] = triple[0];
         out[1] = triple[1];
@@ -1655,9 +1655,9 @@ namespace AlchemyImpl
         if (m_Track == nullptr)
             return GR_GENERIC;
         Key& key = m_Track->m_Keys.data()[index];
-        key.inSlope = value[1];
-        key.outSlope = value[2];
-        key.value = value[0];
+        key.InSlope = value[1];
+        key.OutSlope = value[2];
+        key.Value = value[0];
         return GR_OK;
     }
 
@@ -1707,27 +1707,27 @@ namespace AlchemyImpl
         int scan = 0;
         while (scan < count)
         {
-            if (newTime >= m_Keys[scan].time && scan != index)
+            if (newTime >= m_Keys[scan].Time && scan != index)
                 break;
             ++scan;
         }
         if (scan == index + 1)
         {
-            m_Keys.data()[index].time = newTime;
+            m_Keys.data()[index].Time = newTime;
             return index;
         }
 
         const Key old = m_Keys.data()[index];
         Key moved;
-        moved.value = old.value;
-        moved.time = newTime;
-        moved.inSlope = old.inSlope;
-        moved.outSlope = old.outSlope;
+        moved.Value = old.Value;
+        moved.Time = newTime;
+        moved.InSlope = old.InSlope;
+        moved.OutSlope = old.OutSlope;
         m_Keys.erase(m_Keys.begin() + index);
 
         const int remaining = (int)m_Keys.size();
         int insert = 0;
-        while (insert < remaining && !(newTime <= m_Keys[insert].time))
+        while (insert < remaining && !(newTime <= m_Keys[insert].Time))
             ++insert;
         m_Keys.insert(m_Keys.begin() + insert, moved);
         return insert;
@@ -1736,7 +1736,7 @@ namespace AlchemyImpl
     // FUN_06246550(Mode): LoopType = 0; then for every adjacent pair (Prev, Cur):
     //   Dt and Dv are stored as float; only Dt < 1e-4 (ordered, DAT_0624f1a4) is clamped
     //   to 1e-4f. H = Dv / (Dt * 0.5) (DAT_0624bab8) stays on the x87 stack.
-    //   0: Prev.outSlope = 0xFFFFFFFF (step)      1: both = Dv / Dt
+    //   0: Prev.OutSlope = 0xFFFFFFFF (step)      1: both = Dv / Dt
     //   2: Prev.Out = 0, Cur.In = H               3: Prev.Out = H, Cur.In = 0
     //   4: both 0
     //   5: Prev.Value <= Cur.Value (or unordered) -> as 3, greater -> as 2.
@@ -1751,57 +1751,57 @@ namespace AlchemyImpl
         {
             Key& prev = m_Keys[curIndex - 1];
             Key& cur = m_Keys[curIndex];
-            float dt = cur.time - prev.time;
-            const float dv = cur.value - prev.value;
+            float dt = cur.Time - prev.Time;
+            const float dv = cur.Value - prev.Value;
             if (dt < 0.0001f)
                 dt = 0.0001f;
             const double half = (double)dv / ((double)dt * 0.5f);
             switch (mode)
             {
             case RAMP_MODE_STEP:
-                BitCopy(prev.outSlope, 0xFFFFFFFF); // the step marker, tested as an integer
+                BitCopy(prev.OutSlope, 0xFFFFFFFF); // the step marker, tested as an integer
                 break;
             case RAMP_MODE_LINEAR:
             {
                 const float slope = (float)((double)dv / dt);
-                cur.inSlope = slope;
-                prev.outSlope = slope;
+                cur.InSlope = slope;
+                prev.OutSlope = slope;
                 break;
             }
             case RAMP_MODE_EASE_IN:
-                prev.outSlope = 0.0f;
-                cur.inSlope = (float)half;
+                prev.OutSlope = 0.0f;
+                cur.InSlope = (float)half;
                 break;
             case RAMP_MODE_EASE_OUT:
-                prev.outSlope = (float)half;
-                cur.inSlope = 0.0f;
+                prev.OutSlope = (float)half;
+                cur.InSlope = 0.0f;
                 break;
             case RAMP_MODE_EASE_IN_OUT:
-                prev.outSlope = 0.0f;
-                cur.inSlope = 0.0f;
+                prev.OutSlope = 0.0f;
+                cur.InSlope = 0.0f;
                 break;
             case RAMP_MODE_EASE_IN_WHEN_FALLING:
-                if (prev.value > cur.value)
+                if (prev.Value > cur.Value)
                 {
-                    prev.outSlope = 0.0f;
-                    cur.inSlope = (float)half;
+                    prev.OutSlope = 0.0f;
+                    cur.InSlope = (float)half;
                 }
                 else
                 {
-                    prev.outSlope = (float)half;
-                    cur.inSlope = 0.0f;
+                    prev.OutSlope = (float)half;
+                    cur.InSlope = 0.0f;
                 }
                 break;
             case RAMP_MODE_EASE_IN_WHEN_RISING:
-                if (prev.value < cur.value)
+                if (prev.Value < cur.Value)
                 {
-                    prev.outSlope = 0.0f;
-                    cur.inSlope = (float)half;
+                    prev.OutSlope = 0.0f;
+                    cur.InSlope = (float)half;
                 }
                 else
                 {
-                    prev.outSlope = (float)half;
-                    cur.inSlope = 0.0f;
+                    prev.OutSlope = (float)half;
+                    cur.InSlope = 0.0f;
                 }
                 break;
             default:
@@ -1812,26 +1812,26 @@ namespace AlchemyImpl
     }
 
     // FUN_06246950 (cdecl, result in ST0): Hermite segment. Span stays on the x87 stack;
-    // U is stored as float. A.outSlope bits 0xFFFFFFFF mean step.
+    // U is stored as float. A.OutSlope bits 0xFFFFFFFF mean step.
     double CFXAnimatedSingle::EvalSegment(const Key* a, const Key* b, float time)
     {
-        if (a->time == time)
-            return a->value;
-        if (b->time == time)
-            return b->value;
-        const double span = static_cast<double>(b->time) - a->time;
-        const float u = static_cast<float>((static_cast<double>(time) - a->time) / span);
-        const unsigned long outBits = BitCast<unsigned long>(a->outSlope);
+        if (a->Time == time)
+            return a->Value;
+        if (b->Time == time)
+            return b->Value;
+        const double span = static_cast<double>(b->Time) - a->Time;
+        const float u = static_cast<float>((static_cast<double>(time) - a->Time) / span);
+        const unsigned long outBits = BitCast<unsigned long>(a->OutSlope);
         if (outBits == 0xFFFFFFFF)
-            return a->value;
+            return a->Value;
         const double u2 = static_cast<double>(u) * u;
         const double u3 = u * u2;
         const double twoU3 = u3 + u3;
         const double threeU2 = u2 * 3.0f;
-        const double tangents = (((u3 - (u2 + u2)) + u) * a->outSlope * span) +
-                                ((u3 - u2) * b->inSlope * span);
-        const double withA = tangents + ((twoU3 - threeU2) + 1.0f) * a->value;
-        return withA + (threeU2 - twoU3) * b->value;
+        const double tangents = (((u3 - (u2 + u2)) + u) * a->OutSlope * span) +
+                                ((u3 - u2) * b->InSlope * span);
+        const double withA = tangents + ((twoU3 - threeU2) + 1.0f) * a->Value;
+        return withA + (threeU2 - twoU3) * b->Value;
     }
 
     // FUN_062469f0(Time) on the track (low nibble of LoopType: before the first key,
@@ -1849,20 +1849,20 @@ namespace AlchemyImpl
         const unsigned long loop = m_LoopType;
         if (count == 1)
         {
-            if (time == begin[0].time)
-                return begin[0].value;
-            if (time < begin[0].time && (loop & LOOP_BEFORE_LINEAR) == 0)
-                return begin[0].value;
-            if (time > begin[0].time && (loop & LOOP_AFTER_LINEAR) == 0)
-                return begin[0].value;
+            if (time == begin[0].Time)
+                return begin[0].Value;
+            if (time < begin[0].Time && (loop & LOOP_BEFORE_LINEAR) == 0)
+                return begin[0].Value;
+            if (time > begin[0].Time && (loop & LOOP_AFTER_LINEAR) == 0)
+                return begin[0].Value;
         }
 
         const int last = count - 1;
         const Key* const lastKey = begin + last;
-        const float t0 = begin[0].time;
-        const float v0 = begin[0].value;
-        const float tl = lastKey->time;
-        const float vl = lastKey->value;
+        const float t0 = begin[0].Time;
+        const float v0 = begin[0].Value;
+        const float tl = lastKey->Time;
+        const float vl = lastKey->Value;
         const float span = tl - t0;
         float offset = 0.0f;
 
@@ -1894,7 +1894,7 @@ namespace AlchemyImpl
                     time = static_cast<float>(static_cast<double>(t0) - fm);
                 break;
             case LOOP_BEFORE_LINEAR:
-                return v0 - (static_cast<double>(t0) - time) * begin[0].inSlope;
+                return v0 - (static_cast<double>(t0) - time) * begin[0].InSlope;
             default:
                 break;
             }
@@ -1927,7 +1927,7 @@ namespace AlchemyImpl
                     time = static_cast<float>(static_cast<double>(tl) - fm);
                 break;
             case LOOP_AFTER_LINEAR:
-                return vl - (static_cast<double>(tl) - time) * lastKey->outSlope;
+                return vl - (static_cast<double>(tl) - time) * lastKey->OutSlope;
             default:
                 break;
             }
@@ -1937,16 +1937,16 @@ namespace AlchemyImpl
         const Key* probe = begin + guess;
         const Key* segmentA = nullptr;
         const Key* segmentB = nullptr;
-        if (probe->time > time)
+        if (probe->Time > time)
         {
-            while (probe > begin && !(probe->time < time))
+            while (probe > begin && !(probe->Time < time))
                 --probe;
             segmentA = probe;
             segmentB = probe + 1;
         }
         else
         {
-            while (probe <= lastKey && !(probe->time > time))
+            while (probe <= lastKey && !(probe->Time > time))
                 ++probe;
             segmentA = probe - 1;
             segmentB = probe;

@@ -15,14 +15,14 @@
 // 0x1001b150
 GunAttribute::GunAttribute()
 {
-    m_Name[0] = '\0';
-    m_Value[0] = L'\0';
+    Name[0] = '\0';
+    Value[0] = L'\0';
 }
 
 // 0x1001b160
 GunAttribute::GunAttribute(const GunAttribute& other)
 {
-    Set(other.m_Name, other.m_Value);
+    Set(other.Name, other.Value);
 }
 
 // 0x1001b180
@@ -34,9 +34,9 @@ HRESULT GunAttribute::Set(const char* nameIn, const wchar_t* valueIn)
     const unsigned long valueSize = (unsigned long)wcslen(valueIn) + 1;
     if (nameSize > 0x80 || valueSize > 0x80)
         return GUN_E_STRINGTOOLONG;
-    strncpy(m_Name, nameIn, nameSize);
-    wcsncpy(m_Value, valueIn, valueSize);
-    m_ValueLength = valueSize;
+    strncpy(Name, nameIn, nameSize);
+    wcsncpy(Value, valueIn, valueSize);
+    ValueLength = valueSize;
     return S_OK;
 }
 
@@ -46,17 +46,17 @@ HRESULT GunAttribute::SetValue(const wchar_t* valueIn)
     const unsigned long valueSize = (unsigned long)wcslen(valueIn) + 1;
     if (valueSize > 0x80)
         return GUN_E_STRINGTOOLONG;
-    wcsncpy(m_Value, valueIn, valueSize);
-    m_ValueLength = valueSize;
+    wcsncpy(Value, valueIn, valueSize);
+    ValueLength = valueSize;
     return S_OK;
 }
 
 // 0x1001b250
 HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
 {
-    if (size < m_ValueLength)
+    if (size < ValueLength)
         return GUN_E_BUFFERTOOSMALL;
-    wcsncpy(buffer, m_Value, m_ValueLength);
+    wcsncpy(buffer, Value, ValueLength);
     return S_OK;
 }
 
@@ -80,7 +80,7 @@ unsigned long __stdcall GunHashName(const char* name)
 // 0x10004af0
 bool __stdcall GunCompareName(GunAttribute* attribute, const char* name)
 {
-    return lstrcmpiA(attribute->m_Name, name) == 0;
+    return lstrcmpiA(attribute->Name, name) == 0;
 }
 
 // 0x10006140
@@ -108,7 +108,7 @@ GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
     GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
     if (table != nullptr)
     {
-        table->id = itemID;
+        table->ID = itemID;
         table->Field_0x38 = 0;
     }
     return table;
@@ -117,11 +117,11 @@ GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 GunAttribute* GunAttributeTable::Find(const char* name)
 {
     Node* const head = &m_Buckets[m_Hash(name) & m_Mask];
-    for (Node* node = head->next; node != head; node = node->next)
+    for (Node* node = head->Next; node != head; node = node->Next)
     {
-        if ((node->bucket & REMOVED_BIT) != 0)
+        if ((node->Bucket & REMOVED_BIT) != 0)
             continue;
-        GunAttribute* const attribute = node->value;
+        GunAttribute* const attribute = node->Value;
         if (m_Compare(attribute, name))
         {
             if (m_Touch != nullptr)
@@ -152,7 +152,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     result = attribute->Set(name, value);
     if (result >= 0)
     {
-        if (LinkFront(attribute, m_Hash(attribute->m_Name) & m_Mask))
+        if (LinkFront(attribute, m_Hash(attribute->Name) & m_Mask))
             return result;
         result = GUN_E_INTERNAL;
     }
@@ -168,7 +168,7 @@ HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t**
     GunAttribute* const attribute = Find(name);
     if (attribute == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
-    *value = attribute->m_Value;
+    *value = attribute->Value;
     return S_OK;
 }
 
@@ -200,17 +200,17 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
     if (name == nullptr)
         return E_POINTER;
     Node* const head = &m_Buckets[m_Hash(name) & m_Mask];
-    Node* node = head->next;
+    Node* node = head->Next;
     while (node != head)
     {
-        Node* const next = node->next;
-        if ((node->bucket & REMOVED_BIT) != 0)
+        Node* const next = node->Next;
+        if ((node->Bucket & REMOVED_BIT) != 0)
         {
             UnlinkAndFree(node);
         }
         else
         {
-            GunAttribute* const attribute = node->value;
+            GunAttribute* const attribute = node->Value;
             if (m_Compare(attribute, name))
             {
                 if (m_IterationDepth == 0)
@@ -218,10 +218,10 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
                     UnlinkAndFree(node);
                     --m_Count;
                 }
-                else if ((node->bucket & REMOVED_BIT) == 0)
+                else if ((node->Bucket & REMOVED_BIT) == 0)
                 {
-                    node->bucket |= REMOVED_BIT;
-                    node->value = nullptr;
+                    node->Bucket |= REMOVED_BIT;
+                    node->Value = nullptr;
                     --m_Count;
                 }
                 if (attribute == nullptr)
@@ -250,19 +250,19 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
     GunAttributeTable* const destination = static_cast<GunAttributeTable*>(destinationIn);
     GunAttribute* const copy = new (std::nothrow) GunAttribute(*attribute);
 
-    Node* const head = &destination->m_Buckets[destination->m_Hash(attribute->m_Name) & destination->m_Mask];
-    Node* current = head->next;
+    Node* const head = &destination->m_Buckets[destination->m_Hash(attribute->Name) & destination->m_Mask];
+    Node* current = head->Next;
     while (current != head)
     {
-        Node* const next = current->next;
-        if ((current->bucket & REMOVED_BIT) != 0)
+        Node* const next = current->Next;
+        if ((current->Bucket & REMOVED_BIT) != 0)
         {
             UnlinkAndFree(current);
         }
         else
         {
-            GunAttribute* const old = current->value;
-            if (destination->m_Compare(old, attribute->m_Name))
+            GunAttribute* const old = current->Value;
+            if (destination->m_Compare(old, attribute->Name))
             {
                 if (destination->m_IterationDepth == 0)
                 {
@@ -281,7 +281,7 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
         current = next;
     }
 
-    destination->LinkFront(copy, destination->m_Hash(copy != nullptr ? copy->m_Name : nullptr) & destination->m_Mask);
+    destination->LinkFront(copy, destination->m_Hash(copy != nullptr ? copy->Name : nullptr) & destination->m_Mask);
     return true;
 }
 
@@ -302,7 +302,7 @@ unsigned long __stdcall GunHashItemID(unsigned long id)
 // 0x10004b20
 bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id)
 {
-    return id == item->id;
+    return id == item->ID;
 }
 
 // 0x10006150
@@ -331,7 +331,7 @@ GunItemList* GunItemList::Create()
     GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);
     if (list != nullptr)
     {
-        list->id = 0;
+        list->ID = 0;
         list->Field_0x38 = 0;
     }
     return list;
@@ -340,11 +340,11 @@ GunItemList* GunItemList::Create()
 GunAttributeTable* GunItemList::Find(unsigned long itemID)
 {
     Node* const head = &m_Buckets[m_Hash(itemID) & m_Mask];
-    for (Node* node = head->next; node != head; node = node->next)
+    for (Node* node = head->Next; node != head; node = node->Next)
     {
-        if ((node->bucket & REMOVED_BIT) != 0)
+        if ((node->Bucket & REMOVED_BIT) != 0)
             continue;
-        GunAttributeTable* const item = node->value;
+        GunAttributeTable* const item = node->Value;
         if (m_Compare(item, itemID))
         {
             if (m_Touch != nullptr)
@@ -357,7 +357,7 @@ GunAttributeTable* GunItemList::Find(unsigned long itemID)
 
 bool GunItemList::Insert(GunAttributeTable* item)
 {
-    return LinkFront(item, m_Hash(item->id) & m_Mask);
+    return LinkFront(item, m_Hash(item->ID) & m_Mask);
 }
 
 // 0x10006730
@@ -370,11 +370,11 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     if (copy != nullptr)
     {
         item->ForEach(GunAttributeTable::CopyAttribute, copy);
-        copy->id = item->id;
+        copy->ID = item->ID;
     }
-    GunAttributeTable* const old = destination->Remove(item->id);
+    GunAttributeTable* const old = destination->Remove(item->ID);
     if (old != nullptr)
         delete old;
-    destination->LinkFront(copy, destination->m_Hash(copy->id) & destination->m_Mask);
+    destination->LinkFront(copy, destination->m_Hash(copy->ID) & destination->m_Mask);
     return true;
 }

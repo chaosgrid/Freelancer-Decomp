@@ -31,18 +31,18 @@ enum NpcShipEventKind
 // List value (0x30; node 0x38).
 struct NpcShipEvent
 {
-    CContentNpcShip* ship;        // +0x00 matched by space object id (+4)
-    unsigned int commLineID;      // +0x04 SetCommLine; matched by msg 0xb
-    unsigned int timerID;         // +0x08 0 = no timer pending
-    unsigned int objectID;        // +0x0c lead / tether object
-    unsigned int leadProgress;    // +0x10
-    unsigned int followStatus;    // +0x14 kind 2 only; no writer in Content
-    unsigned int tetherStatus;    // +0x18
-    float value;                  // +0x1c lead value (kind 2: follow distance)
-    Vector position;              // +0x20
+    CContentNpcShip* Ship;        // +0x00 matched by space object id (+4)
+    unsigned int CommLineID;      // +0x04 SetCommLine; matched by msg 0xb
+    unsigned int TimerID;         // +0x08 0 = no timer pending
+    unsigned int ObjectID;        // +0x0c lead / tether object
+    unsigned int LeadProgress;    // +0x10
+    unsigned int FollowStatus;    // +0x14 kind 2 only; no writer in Content
+    unsigned int TetherStatus;    // +0x18
+    float Value;                  // +0x1c lead value (kind 2: follow distance)
+    Vector Position;              // +0x20
     // +0x2c what the timer reports: 0 clear the ship's m_CommMuted, 1 lead_object_event,
     // 2 follow_event, 3 tether_object_event.
-    int kind;
+    int Kind;
 };
 
 class NpcShipEventList

@@ -43,8 +43,8 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     {
         UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
         m_HalfExtent.z = 0.0f;
-        m_HalfExtent.x = bounds->right * 0.5f;
-        m_HalfExtent.y = bounds->bottom * -0.5f;
+        m_HalfExtent.x = bounds->Right * 0.5f;
+        m_HalfExtent.y = bounds->Bottom * -0.5f;
     }
 
     Vector vector;

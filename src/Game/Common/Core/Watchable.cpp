@@ -15,7 +15,7 @@
 // ===========================================================================
 
 CWatchable::CWatchable()
-    : m_Head(nullptr)
+    : Head(nullptr)
 {
 }
 
@@ -28,7 +28,7 @@ CWatchable::~CWatchable()
 CWatchable& CWatchable::operator=(const CWatchable& other)
 {
     // Retail copies a single DWORD
-    m_Head = other.m_Head;
+    Head = other.Head;
     return *this;
 }
 
@@ -36,7 +36,7 @@ unsigned int CWatchable::Unwatch()
 {
     // 0x063415e0: detaches every node and returns how many there were.
     unsigned int count = 0;
-    BaseWatcher* node = m_Head;
+    BaseWatcher* node = Head;
     while (node != nullptr)
     {
         BaseWatcher* const next = node->m_Next;
@@ -45,7 +45,7 @@ unsigned int CWatchable::Unwatch()
         node->m_Next = nullptr;
         node = next;
     }
-    m_Head = nullptr;
+    Head = nullptr;
     return count;
 }
 
@@ -56,8 +56,8 @@ unsigned int CWatchable::Unwatch()
 CCommReferrable::CCommReferrable()
 {
     // .text:06261060
-    m_MsgIDPrefix.length = 0;
-    m_MsgIDPrefix.data[0] = '\0';
+    m_MsgIDPrefix.Length = 0;
+    m_MsgIDPrefix.Data[0] = '\0';
 }
 
 CCommReferrable::CCommReferrable(const CCommReferrable& other)
@@ -69,7 +69,7 @@ CCommReferrable::CCommReferrable(const CCommReferrable& other)
 CCommReferrable& CCommReferrable::operator=(const CCommReferrable& other)
 {
     // .text:062610a0: TString<64>::operator=(Other.m_MsgIDPrefix.Data) inlined; no self check.
-    m_MsgIDPrefix = other.m_MsgIDPrefix.data;
+    m_MsgIDPrefix = other.m_MsgIDPrefix.Data;
     return *this;
 }
 
@@ -92,7 +92,7 @@ FixedString<64> const& CCommReferrable::GetMsgIDPrefix() const
 bool CCommReferrable::HasVoiceInfo() const
 {
     // .text:0629d860
-    return m_MsgIDPrefix.length != 0;
+    return m_MsgIDPrefix.Length != 0;
 }
 
 // Retail's three "clear the BaseWatcher embedded at +0x14 / +0x28 / +0x8" helpers
@@ -161,7 +161,7 @@ void BaseWatcher::SetPointer(CWatchable const* target)
     // Watched->Head (not this->Next): walk the slot that holds `this` from &Watched->Head.
     if (m_Watched != nullptr)
     {
-        BaseWatcher** slot = &const_cast<CWatchable*>(m_Watched)->m_Head;
+        BaseWatcher** slot = &const_cast<CWatchable*>(m_Watched)->Head;
         while (*slot != this)
             slot = &(*slot)->m_Next;
         *slot = m_Next;
@@ -171,8 +171,8 @@ void BaseWatcher::SetPointer(CWatchable const* target)
     if (target != nullptr)
     {
         // Link into target's watcher chain
-        m_Next = target->m_Head;
-        const_cast<CWatchable*>(target)->m_Head = this;
+        m_Next = target->Head;
+        const_cast<CWatchable*>(target)->Head = this;
     }
     m_Watched = target;
 }

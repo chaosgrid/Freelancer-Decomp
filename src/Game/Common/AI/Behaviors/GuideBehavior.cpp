@@ -79,8 +79,8 @@ void CGuideBehavior::OnEngage()
     CBaseFollowerBehavior* const follow = static_cast<CBaseFollowerBehavior*>(m_FollowDelegate);
     follow->KeepThrottleAndFlyThrough();
     m_FollowDelegate->OnEngage();
-    m_GuideDestination = m_GotoOp.m_Destination;
-    m_ArrivalRadius = m_GotoOp.m_ArrivalRange;
+    m_GuideDestination = m_GotoOp.Destination;
+    m_ArrivalRadius = m_GotoOp.ArrivalRange;
     m_SampleElapsed = 0.0f;
     // Summed (x, z, y) and square-rooted in double, rounded once.
     Vector pos{ 0.0f, 0.0f, 0.0f };
@@ -119,7 +119,7 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
         IObjRW* const lead = WatchedObject(m_EscortWatcher);
         if (lead != nullptr)
         {
-            if (IsWithinInterceptRangeOfIface(&m_SysMgr->m_SelfTarget, lead, m_GuideRange))
+            if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
                 m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
             else
                 m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
@@ -139,36 +139,36 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
     m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];
     // Whole-object copies (0x1c and 9 dwords), vptr included.
-    std::memcpy(static_cast<void*>(&m_GotoOp), &op->m_GotoParams, sizeof(m_GotoOp));
-    std::memcpy(static_cast<void*>(&m_FollowOp), &op->m_FollowParams, sizeof(m_FollowOp));
+    std::memcpy(static_cast<void*>(&m_GotoOp), &op->GotoParams, sizeof(m_GotoOp));
+    std::memcpy(static_cast<void*>(&m_FollowOp), &op->FollowParams, sizeof(m_FollowOp));
     bool result = true;
     // m_DestinationWatcher = the object the copied m_GotoOp's TargetId names (FUN_062e74a0).
-    IObjRW* const gotoTarget = m_SysMgr->m_Timers.FindVerifiedObject(
-        reinterpret_cast<unsigned const*>(&m_GotoOp.m_TargetID));
+    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(
+        reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID));
     m_DestinationWatcher.Set(gotoTarget != nullptr ? static_cast<CWatchable const*>(gotoTarget) : nullptr);
-    m_SampleInterval = op->m_SampleInterval;
-    m_CourseAngleThreshold = op->m_CourseAngleThreshold;
-    m_Field110 = (float)op->m_FieldAC;                    // int -> float (FILD)
-    m_ProgressHighThreshold = op->m_ProgressHighThreshold;
-    m_ProgressLowThreshold = op->m_ProgressLowThreshold;
-    if (op->m_GotoParams.m_TetherObjectID != 0)
+    m_SampleInterval = op->SampleInterval;
+    m_CourseAngleThreshold = op->CourseAngleThreshold;
+    m_Field110 = (float)op->FieldAC;                    // int -> float (FILD)
+    m_ProgressHighThreshold = op->ProgressHighThreshold;
+    m_ProgressLowThreshold = op->ProgressLowThreshold;
+    if (op->GotoParams.TetherObjectID != 0)
     {
-        IObjRW* const escort = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_GotoParams.m_TetherObjectID);
+        IObjRW* const escort = m_SysMgr->Timers.FindVerifiedObject(&op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort != nullptr ? static_cast<CWatchable const*>(escort) : nullptr);
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
-            m_EscortMaxClearance = op->m_GotoParams.m_TetherNearRange;
-            m_TetherFarRangeBits = *reinterpret_cast<unsigned const*>(&op->m_GotoParams.m_TetherFarRange);
+            m_EscortMaxClearance = op->GotoParams.TetherNearRange;
+            m_TetherFarRangeBits = *reinterpret_cast<unsigned const*>(&op->GotoParams.TetherFarRange);
             // A positive |m_FollowOffset| gives len + 100.0f (DAT_0639fb58), rounded once;
             // otherwise m_FollowDistance.
-            pub::AI::CDirectiveFollowOp const& follow = op->m_FollowParams;
-            double const len = std::sqrt(((double)follow.m_FollowOffsetX * follow.m_FollowOffsetX
-                                          + (double)follow.m_FollowOffsetY * follow.m_FollowOffsetY)
-                                         + (double)follow.m_FollowOffsetZ * follow.m_FollowOffsetZ);
+            pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;
+            double const len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
+                                          + (double)follow.FollowOffsetY * follow.FollowOffsetY)
+                                         + (double)follow.FollowOffsetZ * follow.FollowOffsetZ);
             if (len > 0.0)
                 m_EscortMinClearance = (float)(len + 100.0);
             else
-                m_EscortMinClearance = follow.m_FollowDistance;
+                m_EscortMinClearance = follow.FollowDistance;
             if (!m_GotoDelegate->OnApplyDirective(&m_GotoOp))
                 result = false;
             if (!m_FollowDelegate->OnApplyDirective(&m_FollowOp))
@@ -179,8 +179,8 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             result = false;
         }
     }
-    m_GuideRange = op->m_GuideRange;
-    m_StartFollowing = op->m_StartFollowing;
+    m_GuideRange = op->GuideRange;
+    m_StartFollowing = op->StartFollowing;
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | (result ? (unsigned)BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED : 0));
     return result;
 }
@@ -210,7 +210,7 @@ IObjRW const* CGuideBehavior::GetTarget()
 void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* navElem, int eventCode,
                                    float clearance)
 {
-    unsigned const selfID = navElem->m_Iface->GetID();   // fetched first
+    unsigned const selfID = navElem->Iface->GetID();   // fetched first
     unsigned const watchedID = watched->GetID();
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
@@ -233,10 +233,10 @@ int CGuideBehavior::Update()
     }
     // Retail re-reads m_EscortWatcher and repeats both tests here; nothing in between can change it.
 
-    AITarget* const navElem = &m_SysMgr->m_SelfTarget;
+    AITarget* const navElem = &m_SysMgr->SelfTarget;
 
     // ---- refresh the guide destination point ----
-    int const gotoMode = m_GotoOp.m_GotoKind;
+    int const gotoMode = m_GotoOp.GotoKind;
     if (gotoMode == GOTO_KIND_OBJECT)
     {
         IObjRW* const objB = WatchedObject(m_DestinationWatcher);
@@ -254,11 +254,11 @@ int CGuideBehavior::Update()
     }
     else if (gotoMode == GOTO_KIND_POINT)
     {
-        m_GuideDestination = m_GotoOp.m_Destination;
+        m_GuideDestination = m_GotoOp.Destination;
     }
     // Any other mode keeps last tick's destination.
 
-    m_ArrivalRadius = m_GotoOp.m_ArrivalRange;
+    m_ArrivalRadius = m_GotoOp.ArrivalRange;
 
     // ---- this tick's three steering measurements, each rounded to float ----
     Vector watchedAPos;
@@ -278,7 +278,7 @@ int CGuideBehavior::Update()
         objA->GetFormationLeader(leader);
         if (leader != nullptr)
         {
-            unsigned const navSelfID = navElem->m_Iface->GetID();
+            unsigned const navSelfID = navElem->Iface->GetID();
             if (leader->GetID() == navSelfID)
             {
                 m_EscortFollowing = 0;
@@ -288,7 +288,7 @@ int CGuideBehavior::Update()
     }
 
     // ---- ... or listed among my own formation followers ----
-    if (m_SysMgr->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(
+    if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(
             objA->GetID())) // FUN_062ec520
     {
         m_EscortFollowing = 0;
@@ -451,7 +451,7 @@ int CGuideBehavior::Update()
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
-    if (!(GetInterceptClearanceOfIface(navElem, objA) <= m_GotoOp.m_TetherNearRange))
+    if (!(GetInterceptClearanceOfIface(navElem, objA) <= m_GotoOp.TetherNearRange))
     {
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;

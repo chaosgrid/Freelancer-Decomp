@@ -22,11 +22,11 @@ struct GFScriptEntry
     // second run reloads the engine from the file first.
     GFScript* Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq);
 
-    GFScript* m_Script;       // +0x00
-    IScriptEngine* m_Engine;   // +0x04
-    char* m_ScriptFile;        // +0x08 malloc'd
-    Csys m_Frame;              // +0x0c
-    int m_Kind;                // +0x3c a ScriptEntryKind (FUN_00455fc0)
+    GFScript* Script;       // +0x00
+    IScriptEngine* Engine;   // +0x04
+    char* ScriptFile;        // +0x08 malloc'd
+    Csys Frame;              // +0x0c
+    int Kind;                // +0x3c a ScriptEntryKind (FUN_00455fc0)
 };
 
 struct GFScriptSequence
@@ -91,13 +91,13 @@ struct GFScriptSequence
 
     struct Prop
     {
-        CObjectProp* prop;   // node +0x08
-        std::string name;    // node +0x0c
+        CObjectProp* Prop;   // node +0x08
+        std::string Name;    // node +0x0c
     };
     struct Character
     {
-        CCharacterObject* character; // node +0x08
-        std::string name;            // node +0x0c
+        CCharacterObject* Character; // node +0x08
+        std::string Name;            // node +0x0c
     };
 
     typedef void(__cdecl* StopCallback)(void* a, void* b, unsigned char arg);

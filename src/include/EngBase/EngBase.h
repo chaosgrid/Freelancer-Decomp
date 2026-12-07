@@ -27,7 +27,7 @@ struct IChannelArchetype;
 static const unsigned long ENGINE_JOINT_PAYLOAD_DWORDS = 0x17;
 
 // The joint kinds: EngineJointBlock::Type, the first dword of a Hardpoints record
-// (HardpointInfo::type) and what EngBase maps the hardpoint type names "Fix", "Pris", "Rev",
+// (HardpointInfo::Type) and what EngBase maps the hardpoint type names "Fix", "Pris", "Rev",
 // "Cyl", "Sphere", "Trans" and "Loose" to.
 enum EngineJointType
 {
@@ -48,36 +48,36 @@ enum EngineJointType
 // vector at +0x10 as an axis.
 struct EngineJointBlock
 {
-    unsigned long type;   // +0x00  EngineJointType
-    Vector parentPos;     // +0x04  the parent hardpoint position
-    Vector childPos;      // +0x10  the child hardpoint position
-    Matrix orient;        // +0x1c  parent * child hardpoint orientation
+    unsigned long Type;   // +0x00  EngineJointType
+    Vector ParentPos;     // +0x04  the parent hardpoint position
+    Vector ChildPos;      // +0x10  the child hardpoint position
+    Matrix Orient;        // +0x1c  parent * child hardpoint orientation
     // +0x40..+0x58: seven dwords with two layouts, one per kind of joint. EngBase and Common
     // use the hinge form; the character code in Deformable2 (IK) reads the limit form.
     union
     {
         struct
         {
-            Vector axis;  // +0x40  the rotation axis in that frame
-            float minimum;    // +0x4c  angle limits
-            float maximum;    // +0x50
+            Vector Axis;  // +0x40  the rotation axis in that frame
+            float Minimum;    // +0x4c  angle limits
+            float Maximum;    // +0x50
             // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a
             // revolute joint does not use them.
             // min2 / max2: second limit pair, low and high (Cyl: slide); never written for Rev
             // (FUN_062940c0). Declared as dwords: AttachmentObj.cpp zeroes them with integer
             // stores, and a float store of 0 compiles to a different instruction sequence there.
-            unsigned long min2;   // +0x54
-            unsigned long max2;   // +0x58
+            unsigned long Min2;   // +0x54
+            unsigned long Max2;   // +0x58
         };
         struct
         {
-            float rollMin;   // +0x40  Euler limits (Sphere joints, Deformable2 IkEulerClamp)
-            float rollMax;   // +0x44
-            float unused48;  // +0x48
-            float yawMin;    // +0x4c
-            float yawMax;    // +0x50
-            float pitchMin;  // +0x54
-            float pitchMax;  // +0x58
+            float RollMin;   // +0x40  Euler limits (Sphere joints, Deformable2 IkEulerClamp)
+            float RollMax;   // +0x44
+            float Unused48;  // +0x48
+            float YawMin;    // +0x4c
+            float YawMax;    // +0x50
+            float PitchMin;  // +0x54
+            float PitchMax;  // +0x58
         };
     };
 };
@@ -336,8 +336,8 @@ struct IChannelOwner
 // (frame +0xA0 .. +0x2A0).
 struct ChannelKeyBatch
 {
-    float keys[0x40][2];
-    unsigned long count;
+    float Keys[0x40][2];
+    unsigned long Count;
 };
 // Key batches and loop transforms borrow context from the bind descriptor.
 struct IChannelSink
@@ -415,10 +415,10 @@ struct IHardpoint : IDAComponent
 // at +0xC); Deformable2's PlayAnimChain (FUN_065f4660) reads its root keys the same way.
 struct PosQuatSample
 {
-    Vector pos;        // +0x00
-    Quaternion quat;   // +0x0C  W, X, Y, Z
+    Vector Pos;        // +0x00
+    Quaternion Quat;   // +0x0C  W, X, Y, Z
 };
-static_assert(offsetof(PosQuatSample, quat) == 0xC, "pos/quat sample Quat");
+static_assert(offsetof(PosQuatSample, Quat) == 0xC, "pos/quat sample Quat");
 static_assert(sizeof(PosQuatSample) == 7 * sizeof(float), "pos/quat sample is seven floats");
 
 // g_ChannelArchetype — 11 slots. Not in [Engine] INI.

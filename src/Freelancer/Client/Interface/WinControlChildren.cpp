@@ -113,13 +113,13 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
 {
     // FUN_005a17e0.
     UIPayloadScrollCycle payload;
-    payload.right = width;
-    payload.bottom = height;
-    payload.rangeMin = (float)minimum;
-    payload.rangeMax = (float)maximum;
-    payload.page = (float)page;
-    payload.step = 1.0f;
-    payload.flag = horizontal;
+    payload.Right = width;
+    payload.Bottom = height;
+    payload.RangeMin = (float)minimum;
+    payload.RangeMax = (float)maximum;
+    payload.Page = (float)page;
+    payload.Step = 1.0f;
+    payload.Flag = horizontal;
     CUIScroll* const scroll = static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this,
                                                                       &payload));
     if (scroll != nullptr)
@@ -137,13 +137,13 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
 {
     // FUN_005a1870: FUN_005a17e0 with the factory name "UICycle".
     UIPayloadScrollCycle payload;
-    payload.right = width;
-    payload.bottom = height;
-    payload.rangeMin = (float)minimum;
-    payload.rangeMax = (float)maximum;
-    payload.page = (float)page;
-    payload.step = 1.0f;
-    payload.flag = horizontal;
+    payload.Right = width;
+    payload.Bottom = height;
+    payload.RangeMin = (float)minimum;
+    payload.RangeMax = (float)maximum;
+    payload.Page = (float)page;
+    payload.Step = 1.0f;
+    payload.Flag = horizontal;
     CUIScroll* const cycle = static_cast<CUIScroll*>(WinFactoryCreate(name, "UICycle", this,
                                                                      &payload));
     if (cycle != nullptr)
@@ -172,9 +172,9 @@ CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* 
 {
     // FUN_005a1900.
     UIPayloadText payload;
-    payload.right = width;
-    payload.bottom = height;
-    payload.captionUTF16 = caption;
+    payload.Right = width;
+    payload.Bottom = height;
+    payload.CaptionUTF16 = caption;
     CRichTextEditWin* const edit =
         static_cast<CRichTextEditWin*>(WinFactoryCreate(name, "UITextEdit", this, &payload));
     if (edit != nullptr)
@@ -245,6 +245,6 @@ bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holde
     ClientMeshAABB box;
     if (!holder->QueryAABB(&box))
         return false;
-    *halfExtents = {box.values[0], box.values[2], 0.0f};
+    *halfExtents = {box.Values[0], box.Values[2], 0.0f};
     return true;
 }

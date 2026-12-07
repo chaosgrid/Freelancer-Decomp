@@ -19,7 +19,7 @@
 // Layout past TextWin (0xec):
 //   +0x0ec the shown hover record (ToolTipHoverInfo, 0x64; its dtor is FUN_00444ee0)
 //   +0x150 the RolloverTable map (VC6 std::map<int, int>, ctor FUN_004b6800, filled by
-//          FUN_004b59b0 from interface\Rollover.ini, key = a hover's m_IDsAlt, value = the ids shown)
+//          FUN_004b59b0 from interface\Rollover.ini, key = a hover's idsAlt, value = the ids shown)
 //   +0x164 hold time left, +0x16c anchor (3 floats, the SetPosition argument),
 //   +0x178 "was visible" latch, +0x17c hidden grace time, +0x180 cursor-still time,
 //   +0x184 anchor X outside the intro menu (-0.51f), +0x188 anchor X in the intro menu (0.2f).

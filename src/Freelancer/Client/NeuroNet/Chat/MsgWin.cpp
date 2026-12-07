@@ -137,7 +137,7 @@ void CMsgWin::Update()
                 (unsigned)store->GetMaxAgeMs())
                 store->RebuildRecent();
         }
-        if (m_SnapshotGeneration != m_Snapshot->generation)
+        if (m_SnapshotGeneration != m_Snapshot->Generation)
             RefreshFromSnapshot();
     }
     CRichTextWin::Update();   // FUN_0057b530
@@ -149,9 +149,9 @@ void CMsgWin::RefreshFromSnapshot()
     if (m_Snapshot == nullptr)
         return;
     ClearContent();
-    CRDLRefNode ref(m_Snapshot->display);
+    CRDLRefNode ref(m_Snapshot->Display);
     AppendNode(ref);
-    m_SnapshotGeneration = m_Snapshot->generation;
+    m_SnapshotGeneration = m_Snapshot->Generation;
 }
 
 void ChatCreateMsgWin()

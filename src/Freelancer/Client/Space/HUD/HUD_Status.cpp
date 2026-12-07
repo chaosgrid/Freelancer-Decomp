@@ -128,18 +128,18 @@ namespace
 
 HUDStatusCaption::HUDStatusCaption()
 {
-    m_Text = nullptr;
-    m_Capacity = 0;
+    Text = nullptr;
+    Capacity = 0;
 }
 
 HUDStatusCaption::~HUDStatusCaption()
 {
     // Both words are zeroed only when there was text to free.
-    if (m_Text != nullptr)
+    if (Text != nullptr)
     {
-        free(m_Text);
-        m_Text = nullptr;
-        m_Capacity = 0;
+        free(Text);
+        Text = nullptr;
+        Capacity = 0;
     }
 }
 
@@ -330,9 +330,9 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     for (std::vector<HUDStatusHPRow>::const_iterator it = m_HPRowCache.begin();
          it != m_HPRowCache.end(); ++it)
     {
-        if (it->hardpoint.compare(0, it->hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
+        if (it->Hardpoint.compare(0, it->Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
         {
-            return it->row;
+            return it->Row;
         }
     }
 
@@ -356,16 +356,16 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     // Every hp type whose hardpoint list names Hardpoint (DACOM stricmp), once per matching
     // name.
     std::vector<int> types;
-    int const groupCount = (int)shipArch->m_LegalHps.size();
+    int const groupCount = (int)shipArch->LegalHps.size();
     for (int group = 0; group < groupCount; ++group)
     {
-        Archetype::LegalHPTypes const& legal = shipArch->m_LegalHps[group];
-        int const nameCount = (int)legal.hardpoints.size();
+        Archetype::LegalHPTypes const& legal = shipArch->LegalHps[group];
+        int const nameCount = (int)legal.Hardpoints.size();
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(hardpoint, legal.hardpoints[nameIndex].m_Value) == 0)
+            if (_stricmp(hardpoint, legal.Hardpoints[nameIndex].Value) == 0)
             {
-                types.push_back((int)legal.type);
+                types.push_back((int)legal.Type);
             }
         }
     }
@@ -394,8 +394,8 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
 
     // Cache {Hardpoint, BestRow} at the end (FUN_004df080).
     HUDStatusHPRow entry;
-    entry.hardpoint.assign(hardpoint, std::strlen(hardpoint));
-    entry.row = bestRow;
+    entry.Hardpoint.assign(hardpoint, std::strlen(hardpoint));
+    entry.Row = bestRow;
     m_HPRowCache.insert(m_HPRowCache.end(), 1, entry);
     return bestRow;
 }
@@ -426,16 +426,16 @@ void CHUD_Status::RebuildWeaponList()
                 char const* hardpointName = nullptr;
                 if (launcher->GetEquipDesc(desc))
                 {
-                    hardpointName = desc.m_Hardpoint;
+                    hardpointName = desc.Hardpoint;
                 }
                 HUDStatusWeapon row;
-                row.sortKey = FindHardpointRow(hardpointName);
-                row.subID = launcher->GetID();
-                row.active = launcher->IsActive() ? 1 : 0;
-                row.idsName = arch->m_IDsName;
-                row.ammoCount = launcher->GetAmmoCount();
+                row.SortKey = FindHardpointRow(hardpointName);
+                row.SubID = launcher->GetID();
+                row.Active = launcher->IsActive() ? 1 : 0;
+                row.IDsName = arch->IDsName;
+                row.AmmoCount = launcher->GetAmmoCount();
                 // strlen on the name, no null test (as retail).
-                row.hardpoint.assign(hardpointName, std::strlen(hardpointName));
+                row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
                 found.insert(found.end(), row); // FUN_004de8b0
                 launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
             }
@@ -467,12 +467,12 @@ void CHUD_Status::RebuildWeaponList()
             HUDStatusWeapon const& first = found[order[index]];
             HUDStatusWeapon const& second = found[order[index + 1]];
             bool swapFlag = false;
-            if (first.sortKey < second.sortKey)
+            if (first.SortKey < second.SortKey)
             {
                 swapFlag = true;
             }
-            else if (first.sortKey == second.sortKey &&
-                     _stricmp(first.hardpoint.c_str(), second.hardpoint.c_str()) < 0)
+            else if (first.SortKey == second.SortKey &&
+                     _stricmp(first.Hardpoint.c_str(), second.Hardpoint.c_str()) < 0)
             {
                 swapFlag = true;
             }
@@ -492,12 +492,12 @@ void CHUD_Status::RebuildWeaponList()
     {
         HUDStatusWeapon const& source = found[order[index]];
         HUDStatusWeapon copy;
-        copy.subID = source.subID;
-        copy.ammoCount = source.ammoCount;
-        copy.idsName = source.idsName;
-        copy.active = source.active;
-        copy.hardpoint = source.hardpoint.c_str();
-        copy.sortKey = source.sortKey;
+        copy.SubID = source.SubID;
+        copy.AmmoCount = source.AmmoCount;
+        copy.IDsName = source.IDsName;
+        copy.Active = source.Active;
+        copy.Hardpoint = source.Hardpoint.c_str();
+        copy.SortKey = source.SortKey;
         m_Weapons.insert(m_Weapons.end(), 1, copy);
     }
 }
@@ -558,7 +558,7 @@ void CHUD_Status::RefreshWeaponRows()
     for (int slot = 0;;)
     {
         unsigned long color = g_NNPaletteCyan;
-        if (m_Weapons[row].active != 0)
+        if (m_Weapons[row].Active != 0)
         {
             color = g_NNPaletteGreen;
         }
@@ -815,12 +815,12 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
 bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_004db8f0 (this = the WinControl face). Always consumed.
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return true;
 
     NNToolTipHideGlobal();
     unsigned short const subID = m_SubTargetID;
-    if (subID != SUBOBJ_ID_NONE && event->action == WIN3D_MOUSE_PRESS)
+    if (subID != SUBOBJ_ID_NONE && event->Action == WIN3D_MOUSE_PRESS)
     {
         ToggleLauncher(subID);
     }
@@ -855,7 +855,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (row < 10 && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
         {
-            ToggleLauncher(m_Weapons[m_WeaponTopRow + row].subID);
+            ToggleLauncher(m_Weapons[m_WeaponTopRow + row].SubID);
             m_RefreshTimer = 1.0f;
         }
     }
@@ -946,7 +946,7 @@ void CHUD_Status::Update()
                         if (HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
                         {
                             m_SpecialModeTextCancel->SetProperty(
-                                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
+                                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
                             m_SpecialModeTextCancel->ShowAndActivate();
                         }
                     }
@@ -956,7 +956,7 @@ void CHUD_Status::Update()
             {
                 if (ship->IsUsingTradelane())
                 {
-                    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
+                    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
                     m_SpecialModeTextCancel->ShowAndActivate();
                     m_DockingOrTradeLaneCaption = 1;
                 }
@@ -1227,7 +1227,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     int repairCount = 0;
     if (repair != nullptr)
     {
-        repairCount = repair->m_Count; // +0x14
+        repairCount = repair->Count; // +0x14
         if (repairCount > 999)
         {
             repairCount = 999;
@@ -1240,7 +1240,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     int batteryCount = 0;
     if (battery != nullptr)
     {
-        batteryCount = battery->m_Count;
+        batteryCount = battery->Count;
         if (batteryCount > 999)
         {
             batteryCount = 999;
@@ -1342,7 +1342,7 @@ void CHUD_Status::ShowWeaponRows()
         {
             HUDStatusWeapon const& weapon = m_Weapons[index];
             g_StatusScratchLine[0] = 0;
-            GetIDsStringWWithRawFallback((unsigned)weapon.idsName, g_StatusScratchLine,
+            GetIDsStringWWithRawFallback((unsigned)weapon.IDsName, g_StatusScratchLine,
                                          g_NNTextScratchCapacity);
             m_WeaponText[row]->Show();
             m_WeaponNumberText[row]->Show();
@@ -1353,11 +1353,11 @@ void CHUD_Status::ShowWeaponRows()
             sprintf(numberText, "%d", index);
             m_WeaponNumberText[row]->SetNumberText(numberText);
 
-            if (weapon.ammoCount >= 0)
+            if (weapon.AmmoCount >= 0)
             {
                 m_AmmoText[row]->Show();
                 char ammoCountText[0x20];
-                sprintf(ammoCountText, "%d", weapon.ammoCount);
+                sprintf(ammoCountText, "%d", weapon.AmmoCount);
                 m_AmmoText[row]->SetNumberText(ammoCountText);
             }
             else
@@ -1448,11 +1448,11 @@ void CHUD_Status::FireSeekerGuns(int mode)
     while (gun != nullptr)
     {
         // Only guns whose munition seeks count.
-        if (gun->MunitionArch()->m_Seeker != 0)
+        if (gun->MunitionArch()->Seeker != 0)
         {
             bool torpedo = false;
             bool cruiseDisruptor = false;
-            if (gun->MunitionArch()->m_CruiseDisruptor) // a second MunitionArch call, as retail
+            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call, as retail
             {
                 cruiseDisruptor = true;
             }
@@ -1464,17 +1464,17 @@ void CHUD_Status::FireSeekerGuns(int mode)
                 CacheString const hpName = gun->GetParentHPName();
                 Archetype::CShipArchetype const* const shipArch =
                     static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
-                int const typeCount = (int)shipArch->m_LegalHps.size();
+                int const typeCount = (int)shipArch->LegalHps.size();
                 for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
                 {
-                    Archetype::LegalHPTypes const& legal = shipArch->m_LegalHps[typeIndex];
-                    int const nameCount = (int)legal.hardpoints.size();
+                    Archetype::LegalHPTypes const& legal = shipArch->LegalHps[typeIndex];
+                    int const nameCount = (int)legal.Hardpoints.size();
                     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
                     {
-                        if (_stricmp(legal.hardpoints[nameIndex].m_Value, hpName.m_Value) != 0)
+                        if (_stricmp(legal.Hardpoints[nameIndex].Value, hpName.Value) != 0)
                             continue;
 
-                        unsigned const type = (unsigned)legal.type;
+                        unsigned const type = (unsigned)legal.Type;
                         if (type == HP_TYPE_TORPEDO || type == HP_TYPE_TORPEDO_SPECIAL1 || type == HP_TYPE_TORPEDO_SPECIAL2)
                         {
                             torpedo = true;
@@ -1595,7 +1595,7 @@ void CHUD_Status::TractorInAllLoot()
             Archetype::CEquipmentArchetype const* const contents =
                 static_cast<CLoot const*>(object)->ContentsArch();
             unsigned const contentsID = contents->GetID();
-            if (contents->m_Volume == 0.0f)                         // NaN is not equal
+            if (contents->Volume == 0.0f)                         // NaN is not equal
             {
                 value = 1.0e30f;
             }
@@ -1608,7 +1608,7 @@ void CHUD_Status::TractorInAllLoot()
                 CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
                 if (good != nullptr)
                 {
-                    value = good->m_Price;
+                    value = good->Price;
                 }
             }
         }
@@ -1662,7 +1662,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     }
     if (HUDIsMousePickBlocked())
     {
-        if (msgID == USER_AFTERBURN && HUDCommandRecord()->keyDown == 0)
+        if (msgID == USER_AFTERBURN && HUDCommandRecord()->KeyDown == 0)
         {
             SetPlayerAfterburner(false);
         }
@@ -1692,7 +1692,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     {
     case USER_AFTERBURN:
         // Afterburner key -- post AFTERBURN_ON while it is down, AFTERBURN_OFF once it is up.
-        HUDPostCommand(HUDCommandRecord()->keyDown != 0 ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
+        HUDPostCommand(HUDCommandRecord()->KeyDown != 0 ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
                        0);
         return true;
 
@@ -1742,7 +1742,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         EquipDesc const* const repair = FindPlayerNonMissionEquipRetail(g_NanobotArchID);
         if (repair != nullptr && !(ship->GetRelativeHealth() == 1.0f))
         {
-            static_cast<IObjAffect*>(player)->UseItem(repair->m_ID, (unsigned)repair->m_Count,
+            static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
                                                       (int)GetPlayerConnectionID());
             PlayOrRewindUISoundSlot(UI_SOUND_USE_NANOBOTS_SUCCESS);
             return true;
@@ -1765,7 +1765,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
                 if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
                 {
                     static_cast<IObjAffect*>(player)->UseItem(
-                        battery->m_ID, (unsigned)battery->m_Count,
+                        battery->ID, (unsigned)battery->Count,
                         (int)GetPlayerConnectionID());
                     PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_SUCCESS);
                     return true;
@@ -1809,7 +1809,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         unsigned const row = msgID - USER_TOGGLE_WEAPON1;
         if (m_Weapons.size() > row)
         {
-            ToggleLauncher(m_Weapons[row].subID);
+            ToggleLauncher(m_Weapons[row].SubID);
             m_RefreshTimer = 1.0f;
         }
         return true;
@@ -1836,7 +1836,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         {
             return true;
         }
-        unsigned short subID = m_Weapons[row].subID;
+        unsigned short subID = m_Weapons[row].SubID;
         Vector aim;
         g_HUDTargetableObjects->GetAimPoint(&aim);
         static_cast<IObjAffect*>(shooter)->FireWeapons(&subID, 1, &aim,

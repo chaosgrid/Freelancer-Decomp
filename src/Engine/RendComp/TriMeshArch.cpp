@@ -163,8 +163,8 @@ CTriMeshArch::~CTriMeshArch()
         m_MaterialLibrary->Release();
         m_MaterialLibrary = nullptr;
     }
-    delete[] (const unsigned char*)m_UVAnim.lookup;
-    delete[] (const unsigned char*)m_UVAnim.frames;
+    delete[] (const unsigned char*)m_UVAnim.Lookup;
+    delete[] (const unsigned char*)m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
@@ -187,8 +187,8 @@ int CTriMeshArch::Reset()
     }
     m_Groups.clear();
     TriMeshDescFree(&m_Vertices);
-    delete[] (const unsigned char*)m_UVAnim.lookup;
-    delete[] (const unsigned char*)m_UVAnim.frames;
+    delete[] (const unsigned char*)m_UVAnim.Lookup;
+    delete[] (const unsigned char*)m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
     m_Flags = 0;
     m_EditMode = 0;
@@ -286,8 +286,8 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
         if (group->m_MaterialCRC != 0)
         {
             NameKey query;
-            query.name = "???";
-            query.crc = group->m_MaterialCRC;
+            query.Name = "???";
+            query.CRC = group->m_MaterialCRC;
             if (group->m_Material != nullptr)
             {
                 group->m_Material->Release();
@@ -336,7 +336,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 // LAB_06c23df0: the shared descriptor's srcCount (+0x88).
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
-    *out = (int)(m_Owner->m_Vertices.srcCount);
+    *out = (int)(m_Owner->m_Vertices.SrcCount);
     return 0;
 }
 
@@ -636,19 +636,19 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, vo
     {
     case MESH_CHANNEL_POSITION:
     case MESH_CHANNEL_EDGE_INDICES:
-        stream = &group->m_Vertices->position;
+        stream = &group->m_Vertices->Position;
         break;
     case MESH_CHANNEL_TEX0:
-        stream = &group->m_Vertices->tex[0];
+        stream = &group->m_Vertices->Tex[0];
         break;
     case MESH_CHANNEL_TEX1:
-        stream = &group->m_Vertices->tex[1];
+        stream = &group->m_Vertices->Tex[1];
         break;
     case MESH_CHANNEL_NORMAL:
-        stream = &group->m_Vertices->normal;
+        stream = &group->m_Vertices->Normal;
         break;
     case MESH_CHANNEL_DIFFUSE:
-        stream = &group->m_Vertices->diffuse;
+        stream = &group->m_Vertices->Diffuse;
         break;
     case MESH_CHANNEL_EDGE_ANGLES:
         *a = group->m_EdgeAngles;
@@ -677,19 +677,19 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, vo
             return 0;
         }
         stream = &group->m_ExtraStreams[extra];
-        *a = (unsigned char*)stream->base;
-        *b = (void*)((uintptr_t)stream->stride);
-        *d = (void*)((uintptr_t)stream->count);
-        *c = (void*)((uintptr_t)stream->byteSize);
+        *a = (unsigned char*)stream->Base;
+        *b = (void*)((uintptr_t)stream->Stride);
+        *d = (void*)((uintptr_t)stream->Count);
+        *c = (void*)((uintptr_t)stream->ByteSize);
         return 0;
     }
     default:
         return -1;
     }
-    *a = (unsigned char*)stream->base;
-    *b = (void*)((uintptr_t)stream->stride);
-    *d = (void*)((uintptr_t)stream->count);
-    *c = (void*)((uintptr_t)stream->byteSize);
+    *a = (unsigned char*)stream->Base;
+    *b = (void*)((uintptr_t)stream->Stride);
+    *d = (void*)((uintptr_t)stream->Count);
+    *c = (void*)((uintptr_t)stream->ByteSize);
     return 0;
 }
 
@@ -700,12 +700,12 @@ namespace
                             unsigned long size, unsigned long count)
     {
         const unsigned long needed = size * count;
-        if (needed > stream->count * stream->byteSize)
+        if (needed > stream->Count * stream->ByteSize)
         {
-            delete[] stream->base;
-            stream->base = new unsigned char[needed];
+            delete[] stream->Base;
+            stream->Base = new unsigned char[needed];
         }
-        unsigned char* dest = (unsigned char*)stream->base;
+        unsigned char* dest = (unsigned char*)stream->Base;
         if (srcStride == size)
             std::memcpy(dest, src, srcStride * count);
         else
@@ -718,9 +718,9 @@ namespace
                 offset += size;
             }
         }
-        stream->stride = srcStride;
-        stream->count = count;
-        stream->byteSize = size;
+        stream->Stride = srcStride;
+        stream->Count = count;
+        stream->ByteSize = size;
     }
 } // namespace
 
@@ -739,21 +739,21 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void
     switch ((unsigned long)channel)
     {
     case MESH_CHANNEL_POSITION:
-        if (count != group->m_Vertices->position.count)
+        if (count != group->m_Vertices->Position.Count)
             group->SetEdges(0, nullptr, nullptr);
-        TriMeshStreamWrite(&group->m_Vertices->position, src, srcStride, size, count);
+        TriMeshStreamWrite(&group->m_Vertices->Position, src, srcStride, size, count);
         return 0;
     case MESH_CHANNEL_TEX0:
-        TriMeshStreamWrite(&group->m_Vertices->tex[0], src, srcStride, size, count);
+        TriMeshStreamWrite(&group->m_Vertices->Tex[0], src, srcStride, size, count);
         return 0;
     case MESH_CHANNEL_TEX1:
-        TriMeshStreamWrite(&group->m_Vertices->tex[1], src, srcStride, size, count);
+        TriMeshStreamWrite(&group->m_Vertices->Tex[1], src, srcStride, size, count);
         return 0;
     case MESH_CHANNEL_NORMAL:
-        TriMeshStreamWrite(&group->m_Vertices->normal, src, srcStride, size, count);
+        TriMeshStreamWrite(&group->m_Vertices->Normal, src, srcStride, size, count);
         return 0;
     case MESH_CHANNEL_DIFFUSE:
-        TriMeshStreamWrite(&group->m_Vertices->diffuse, src, srcStride, size, count);
+        TriMeshStreamWrite(&group->m_Vertices->Diffuse, src, srcStride, size, count);
         return 0;
     case MESH_CHANNEL_EXTRA0:
     case MESH_CHANNEL_EXTRA1:
@@ -905,46 +905,46 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
     if ((flags & MESH_CHANNEL_POSITION) != 0)
     {
         result = 0;
-        if (desc->position.indexArray == nullptr)
+        if (desc->Position.IndexArray == nullptr)
         {
-            desc->position.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
-            desc->srcFvf |= D3DFVF_XYZ;
+            desc->Position.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->SrcFvf |= D3DFVF_XYZ;
         }
     }
     if ((flags & MESH_CHANNEL_NORMAL) != 0)
     {
         result = 0;
-        if (desc->normal.indexArray == nullptr)
+        if (desc->Normal.IndexArray == nullptr)
         {
-            desc->normal.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
-            desc->srcFvf |= D3DFVF_NORMAL;
+            desc->Normal.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->SrcFvf |= D3DFVF_NORMAL;
         }
     }
     if ((flags & MESH_CHANNEL_TEX0) != 0)
     {
         result = 0;
-        if (desc->tex[0].indexArray == nullptr)
+        if (desc->Tex[0].IndexArray == nullptr)
         {
-            desc->tex[0].indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
-            desc->srcFvf = (desc->srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            desc->Tex[0].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->SrcFvf = (desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
         }
     }
     if ((flags & MESH_CHANNEL_TEX1) != 0)
     {
         result = 0;
-        if (desc->tex[1].indexArray == nullptr)
+        if (desc->Tex[1].IndexArray == nullptr)
         {
-            desc->tex[1].indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
-            desc->srcFvf = (desc->srcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            desc->Tex[1].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->SrcFvf = (desc->SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
         }
     }
     if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
     {
         result = 0;
-        if (desc->diffuse.indexArray == nullptr)
+        if (desc->Diffuse.IndexArray == nullptr)
         {
-            desc->diffuse.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
-            desc->srcFvf |= D3DFVF_DIFFUSE;
+            desc->Diffuse.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->SrcFvf |= D3DFVF_DIFFUSE;
         }
     }
     const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
@@ -955,11 +955,11 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (group->m_ExtraStreams == nullptr)
             group->AllocateExtraStreams();
-        if (group->m_ExtraStreams[extra].indexArray == nullptr)
+        if (group->m_ExtraStreams[extra].IndexArray == nullptr)
         {
-            group->m_ExtraStreams[extra].indexArray =
-                (unsigned long*)new unsigned char[desc->srcCount * 4];
-            group->m_ExtraIndexCounts[extra] = desc->srcCount;
+            group->m_ExtraStreams[extra].IndexArray =
+                (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            group->m_ExtraIndexCounts[extra] = desc->SrcCount;
         }
     }
     if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
@@ -984,32 +984,32 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     RpVertexSrcDesc* desc = group->m_Vertices;
     if ((flags & MESH_CHANNEL_POSITION) != 0)
     {
-        TriMeshStreamFree(&desc->position);
-        desc->srcFvf &= ~D3DFVF_XYZ;
+        TriMeshStreamFree(&desc->Position);
+        desc->SrcFvf &= ~D3DFVF_XYZ;
         result = 0;
     }
     if ((flags & MESH_CHANNEL_NORMAL) != 0)
     {
-        TriMeshStreamFree(&desc->normal);
-        desc->srcFvf &= ~D3DFVF_NORMAL;
+        TriMeshStreamFree(&desc->Normal);
+        desc->SrcFvf &= ~D3DFVF_NORMAL;
         result = 0;
     }
     if ((flags & MESH_CHANNEL_TEX0) != 0)
     {
-        TriMeshStreamFree(&desc->tex[0]);
-        desc->srcFvf &= ~D3DFVF_TEXCOUNT_MASK;
+        TriMeshStreamFree(&desc->Tex[0]);
+        desc->SrcFvf &= ~D3DFVF_TEXCOUNT_MASK;
         result = 0;
     }
     if ((flags & MESH_CHANNEL_TEX1) != 0)
     {
-        TriMeshStreamFree(&desc->tex[1]);
-        desc->srcFvf = (desc->srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+        TriMeshStreamFree(&desc->Tex[1]);
+        desc->SrcFvf = (desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
         result = 0;
     }
     if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
     {
-        TriMeshStreamFree(&desc->diffuse);
-        desc->srcFvf &= ~D3DFVF_DIFFUSE;
+        TriMeshStreamFree(&desc->Diffuse);
+        desc->SrcFvf &= ~D3DFVF_DIFFUSE;
         result = 0;
     }
     const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
@@ -1091,8 +1091,8 @@ namespace
             return;
         if (read)
         {
-            desc->srcCount = count;
-            stream->indexArray = buffer;
+            desc->SrcCount = count;
+            stream->IndexArray = buffer;
         }
     }
 } // namespace
@@ -1105,7 +1105,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
     if (file->OpenNode("Mesh") == 0)
         return -1;
     std::memset(&m_Vertices, 0, sizeof(m_Vertices));
-    m_Vertices.flags |= RP_VERTEX_SRC_INDEXED;
+    m_Vertices.Flags |= RP_VERTEX_SRC_INDEXED;
 
     if (file->OpenNode("Geometry") != 0)
     {
@@ -1119,86 +1119,86 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
         {
             poolBase = buffer;
             if (read)
-                m_Vertices.position.count = count;
+                m_Vertices.Position.Count = count;
         }
-        m_Vertices.position.base = poolBase;
-        m_Vertices.srcFvf = D3DFVF_XYZ;
-        m_Vertices.position.stride = 0xC;
-        m_Vertices.position.byteSize = 0xC;
-        TriMeshReadCornerIndices(file, "Point_indices", &m_Vertices, &m_Vertices.position);
+        m_Vertices.Position.Base = poolBase;
+        m_Vertices.SrcFvf = D3DFVF_XYZ;
+        m_Vertices.Position.Stride = 0xC;
+        m_Vertices.Position.ByteSize = 0xC;
+        TriMeshReadCornerIndices(file, "Point_indices", &m_Vertices, &m_Vertices.Position);
 
         if (TriMeshReadPool(file, "Vertex_normals", 0xC, &buffer, &count, &read) && read)
         {
-            m_Vertices.normal.count = count;
+            m_Vertices.Normal.Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.normal.count != 0)
+        if (m_Vertices.Normal.Count != 0)
         {
-            m_Vertices.srcFvf |= D3DFVF_NORMAL;
-            m_Vertices.normal.base = poolBase;
-            m_Vertices.normal.stride = 0xC;
-            m_Vertices.normal.byteSize = 0xC;
-            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &m_Vertices, &m_Vertices.normal);
+            m_Vertices.SrcFvf |= D3DFVF_NORMAL;
+            m_Vertices.Normal.Base = poolBase;
+            m_Vertices.Normal.Stride = 0xC;
+            m_Vertices.Normal.ByteSize = 0xC;
+            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &m_Vertices, &m_Vertices.Normal);
         }
 
         if (TriMeshReadPool(file, "UV0", 0x8, &buffer, &count, &read) && read)
         {
-            m_Vertices.tex[0].count = count;
+            m_Vertices.Tex[0].Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.tex[0].count != 0)
+        if (m_Vertices.Tex[0].Count != 0)
         {
-            m_Vertices.srcFvf = (m_Vertices.srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
-            m_Vertices.tex[0].base = poolBase;
-            m_Vertices.tex[0].stride = 0x8;
-            m_Vertices.tex[0].byteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV0_indices", &m_Vertices, &m_Vertices.tex[0]);
+            m_Vertices.SrcFvf = (m_Vertices.SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            m_Vertices.Tex[0].Base = poolBase;
+            m_Vertices.Tex[0].Stride = 0x8;
+            m_Vertices.Tex[0].ByteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV0_indices", &m_Vertices, &m_Vertices.Tex[0]);
         }
 
         // UV1 is allocated through the vector-new helper (FUN_06c22410, trivial 8-byte element).
         if (TriMeshReadPool(file, "UV1", 0x8, &buffer, &count, &read) && read)
         {
-            m_Vertices.tex[1].count = count;
+            m_Vertices.Tex[1].Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.tex[1].count != 0)
+        if (m_Vertices.Tex[1].Count != 0)
         {
-            m_Vertices.srcFvf = (m_Vertices.srcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
-            m_Vertices.tex[1].base = poolBase;
-            m_Vertices.tex[1].stride = 0x8;
-            m_Vertices.tex[1].byteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV1_indices", &m_Vertices, &m_Vertices.tex[1]);
+            m_Vertices.SrcFvf = (m_Vertices.SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            m_Vertices.Tex[1].Base = poolBase;
+            m_Vertices.Tex[1].Stride = 0x8;
+            m_Vertices.Tex[1].ByteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV1_indices", &m_Vertices, &m_Vertices.Tex[1]);
         }
 
         // Color0 hands its buffer over in a slot of its own, not the pool slot.
         unsigned char* colorBase = nullptr;
         if (TriMeshReadPool(file, "Color0", 0x4, &buffer, &count, &read) && read)
         {
-            m_Vertices.diffuse.count = count;
+            m_Vertices.Diffuse.Count = count;
             colorBase = buffer;
         }
-        if (m_Vertices.diffuse.count != 0)
+        if (m_Vertices.Diffuse.Count != 0)
         {
-            m_Vertices.srcFvf |= D3DFVF_DIFFUSE;
-            m_Vertices.diffuse.base = colorBase;
-            m_Vertices.diffuse.stride = 0x4;
-            m_Vertices.diffuse.byteSize = 0x4;
-            TriMeshReadCornerIndices(file, "Color0_indices", &m_Vertices, &m_Vertices.diffuse);
+            m_Vertices.SrcFvf |= D3DFVF_DIFFUSE;
+            m_Vertices.Diffuse.Base = colorBase;
+            m_Vertices.Diffuse.Stride = 0x4;
+            m_Vertices.Diffuse.ByteSize = 0x4;
+            TriMeshReadCornerIndices(file, "Color0_indices", &m_Vertices, &m_Vertices.Diffuse);
         }
 
-        TriMeshReadArray(file, "UV0_anim_lookup", 2, &m_UVAnim.lookupCount,
-                         &m_UVAnim.lookup);
-        if (m_UVAnim.lookupCount != 0)
+        TriMeshReadArray(file, "UV0_anim_lookup", 2, &m_UVAnim.LookupCount,
+                         &m_UVAnim.Lookup);
+        if (m_UVAnim.LookupCount != 0)
         {
-            TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.frameCount);
+            TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
             unsigned long frameEntries = 0;
-            TriMeshReadArray(file, "UV0_anim", 3, &frameEntries, &m_UVAnim.frames);
-            TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.fps);
-            TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.interpolate);
+            TriMeshReadArray(file, "UV0_anim", 3, &frameEntries, &m_UVAnim.Frames);
+            TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
+            TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
             // FrameCount - 1 is converted as an unsigned 32-bit value.
-            m_UVAnim.period = (float)(
-                (double)((unsigned long)(m_UVAnim.frameCount - 1)) /
-                (double)m_UVAnim.fps);
+            m_UVAnim.Period = (float)(
+                (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
+                (double)m_UVAnim.Fps);
         }
         file->OpenNode("..");
     }
@@ -1333,15 +1333,15 @@ const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
     RpVertexSrcDesc* desc = m_Vertices;
     switch (channel)
     {
-    case MESH_CHANNEL_POSITION: return &desc->position.indexArray;
-    case MESH_CHANNEL_NORMAL: return &desc->normal.indexArray;
-    case MESH_CHANNEL_TEX0: return &desc->tex[0].indexArray;
-    case MESH_CHANNEL_TEX1: return &desc->tex[1].indexArray;
-    case MESH_CHANNEL_DIFFUSE: return &desc->diffuse.indexArray;
-    case MESH_CHANNEL_EXTRA0: return &m_ExtraStreams[0].indexArray;
-    case MESH_CHANNEL_EXTRA1: return &m_ExtraStreams[1].indexArray;
-    case MESH_CHANNEL_EXTRA2: return &m_ExtraStreams[2].indexArray;
-    case MESH_CHANNEL_EXTRA3: return &m_ExtraStreams[3].indexArray;
+    case MESH_CHANNEL_POSITION: return &desc->Position.IndexArray;
+    case MESH_CHANNEL_NORMAL: return &desc->Normal.IndexArray;
+    case MESH_CHANNEL_TEX0: return &desc->Tex[0].IndexArray;
+    case MESH_CHANNEL_TEX1: return &desc->Tex[1].IndexArray;
+    case MESH_CHANNEL_DIFFUSE: return &desc->Diffuse.IndexArray;
+    case MESH_CHANNEL_EXTRA0: return &m_ExtraStreams[0].IndexArray;
+    case MESH_CHANNEL_EXTRA1: return &m_ExtraStreams[1].IndexArray;
+    case MESH_CHANNEL_EXTRA2: return &m_ExtraStreams[2].IndexArray;
+    case MESH_CHANNEL_EXTRA3: return &m_ExtraStreams[3].IndexArray;
     default: return nullptr;
     }
 }
@@ -1457,10 +1457,10 @@ int CTriMeshArch::VertexCount()
     {
         const TriMeshGroup* group = m_Groups[index];
         if (group->m_Vertices != group->m_SharedVertices)
-            total += group->m_Vertices->srcCount;
+            total += group->m_Vertices->SrcCount;
         else if (sharedCounted == 0)
         {
-            total += group->m_SharedVertices->srcCount;
+            total += group->m_SharedVertices->SrcCount;
             sharedCounted = 1;
         }
     }
@@ -1483,10 +1483,10 @@ int CTriMeshArch::GetBox(float* out)
     {
         for (int index = 0; index < 6; ++index)
             m_Box[index] = 0.0f;
-        const unsigned long count = m_Vertices.position.count;
+        const unsigned long count = m_Vertices.Position.Count;
         if (count != 0)
         {
-            const float* point = (const float*)m_Vertices.position.base;
+            const float* point = (const float*)m_Vertices.Position.Base;
             m_Box[1] = point[0];
             m_Box[0] = point[0];
             m_Box[3] = point[1];
@@ -1533,10 +1533,10 @@ int CTriMeshArch::GetCenter(Vector* out)
     m_Center.z = 0.0f;
     m_Center.y = 0.0f;
     m_Center.x = 0.0f;
-    const unsigned long count = m_Vertices.position.count;
+    const unsigned long count = m_Vertices.Position.Count;
     if (count != 0)
     {
-        const float* point = (const float*)m_Vertices.position.base;
+        const float* point = (const float*)m_Vertices.Position.Base;
         for (unsigned long index = 0; index < count; ++index, point += 3)
         {
             m_Center.x = m_Center.x + point[0];
@@ -1569,10 +1569,10 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
     m_SphereCenter.y = 0.0f;
     m_SphereCenter.x = 0.0f;
     m_SphereRadius = 0.0f;
-    const unsigned long count = m_Vertices.position.count;
+    const unsigned long count = m_Vertices.Position.Count;
     if (count != 0)
     {
-        const float* points = (const float*)m_Vertices.position.base;
+        const float* points = (const float*)m_Vertices.Position.Base;
         unsigned long minX = 0;
         unsigned long maxX = 0;
         unsigned long minY = 0;

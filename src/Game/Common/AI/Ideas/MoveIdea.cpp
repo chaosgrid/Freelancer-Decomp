@@ -116,17 +116,17 @@ int CMoveIdea::Update(float deltaTime)
 
     // AITarget::RefreshPos, inlined by retail. Neither Handle nor the +0x84 owner
     // interface is tested.
-    AITarget* const nav = &m_Handle->m_SelfTarget;
+    AITarget* const nav = &m_Handle->SelfTarget;
     nav->RefreshPos();
 
     // Rotate m_Offset out of the owner's frame with the 3DMathEngine singleton
     // (DAT_063fc974, never tested; slot 0x2c TransformMatrix), then add the cached
     // nav centre.
-    Transform const& xform = m_Handle->m_SelfTarget.m_Iface->GetTransform();
+    Transform const& xform = m_Handle->SelfTarget.Iface->GetTransform();
     Vector rotated;
     Acquire3DMathEngine()->TransformMatrix(rotated, xform.rotation, m_Offset);
 
-    Vector const& navCentre = nav->m_CachedPos;
+    Vector const& navCentre = nav->CachedPos;
     Vector lead;
     lead.x = rotated.x + navCentre.x;
     lead.y = rotated.y + navCentre.y;
@@ -207,7 +207,7 @@ int CMoveIdea::Update(float deltaTime)
     float speed = 0.0f;
     if (m_StopStyle == MOVE_STOP_THROTTLE_CUT || m_StopStyle == MOVE_STOP_IDEA)
     {
-        Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
         float const magnitude = (float)VelocityMagnitude(velocity);
 
         if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
@@ -249,15 +249,15 @@ int CMoveIdea::Update(float deltaTime)
     {
         if (close)
         {
-            Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+            Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
             // Against the double 0.1 (DAT_063a0460); unordered skips.
             if (VelocityMagnitude(velocity) > 0.1)
             {
-                m_Handle->m_Thrust.EngageCruise(false);
+                m_Handle->Thrust.EngageCruise(false);
 
                 if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
                 {
-                    m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+                    m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
                 }
                 else if (m_StopStyle == MOVE_STOP_IDEA)
                 {
@@ -271,11 +271,11 @@ int CMoveIdea::Update(float deltaTime)
         double const bearing = BearingAngleToPoint(m_Object, goal);
         if (bearing < m_MaxThrustBearing)
         {
-            m_Handle->m_Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
+            m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
         }
         else
         {
-            m_Handle->m_Thrust.EngageCruise(false);
+            m_Handle->Thrust.EngageCruise(false);
         }
         return result;
     }
@@ -284,11 +284,11 @@ int CMoveIdea::Update(float deltaTime)
     {
         if (close)
         {
-            Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+            Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
             if (VelocityMagnitude(velocity) > 0.1)                   // double 0.1
             {
                 Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-                m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
+                m_Handle->Thrust.SetNudgeDirection(zeroVector);
                 return result;
             }
         }
@@ -300,7 +300,7 @@ int CMoveIdea::Update(float deltaTime)
         Vector const scaledDir{ dir.x * m_Throttle,
                                 dir.y * m_Throttle,
                                 dir.z * m_Throttle };
-        m_Handle->m_Thrust.SetNudgeDirection(scaledDir);
+        m_Handle->Thrust.SetNudgeDirection(scaledDir);
         return result;
     }
 
@@ -311,15 +311,15 @@ int CMoveIdea::Update(float deltaTime)
 
     if (close)
     {
-        Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
         // This arm compares against the float 0.1f (DAT_0639d20c), not the double
         // the other two arms use.
         if (VelocityMagnitude(velocity) > (double)0.1f)
         {
             if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
             {
-                m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-                m_Handle->m_Thrust.SetEngineActive(true);
+                m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+                m_Handle->Thrust.SetEngineActive(true);
             }
             else if (m_StopStyle == MOVE_STOP_IDEA)
             {
@@ -333,8 +333,8 @@ int CMoveIdea::Update(float deltaTime)
     double const bearing = BearingAngleToPoint(m_Object, goal);
     if (!(bearing < m_MaxThrustBearing))
     {
-        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_Handle->m_Thrust.SetEngineActive(m_KillEngineOffBearing == 0);
+        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_Handle->Thrust.SetEngineActive(m_KillEngineOffBearing == 0);
         return result;
     }
 
@@ -362,7 +362,7 @@ int CMoveIdea::Update(float deltaTime)
     }
 
     // The one call whose result retail tests: false (the gate refused) returns 2.
-    if (m_Handle->m_Thrust.SetThrottle(speed2, THROTTLE_MODE_ENGINE))
+    if (m_Handle->Thrust.SetThrottle(speed2, THROTTLE_MODE_ENGINE))
     {
         return result;
     }
@@ -373,13 +373,13 @@ int CMoveIdea::Update(float deltaTime)
 void CMoveIdea::Commit()
 {
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
+    m_Handle->Thrust.SetNudgeDirection(zeroVector);
 
     // Signed range test on m_StopStyle.
     if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle >= MOVE_STOP_THROTTLE_CUT && m_StopStyle <= MOVE_STOP_IDEA)
     {
-        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     }
 
     // Unconditional: zero Pathfind's +0x64 dword and +0x200..+0x208 Vector,
@@ -465,7 +465,7 @@ void CMoveIdea::SetMode(int newMode)
     int const old = m_Mode;
     if (old != newMode)
     {
-        ThrustManager* const thrust = &m_Handle->m_Thrust;
+        ThrustManager* const thrust = &m_Handle->Thrust;
 
         if (old == MOVE_MODE_CRUISE)
         {
@@ -572,7 +572,7 @@ void CMoveIdea::EnterCruiseMode()
     if (m_Mode != MOVE_MODE_CRUISE && m_Mode == MOVE_MODE_TRADELANE)
     {
         Vector zeroDir{ 0.0f, 0.0f, 0.0f };
-        m_Handle->m_Thrust.SetNudgeDirection(zeroDir);
+        m_Handle->Thrust.SetNudgeDirection(zeroDir);
     }
     m_Mode = MOVE_MODE_CRUISE;
 }

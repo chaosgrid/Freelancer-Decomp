@@ -18,13 +18,13 @@ struct ScopedEffectArch
 {
     ScopedEffectArch()
     {
-        arch.Construct();
+        Arch.Construct();
     }
     ~ScopedEffectArch()
     {
-        arch.Destruct();
+        Arch.Destruct();
     }
-    EffectArch arch;
+    EffectArch Arch;
 
 private:
     ScopedEffectArch(ScopedEffectArch const&) = delete;

@@ -26,23 +26,23 @@ namespace
     // Retail size 0x44.
     struct PilotRefs
     {
-        IDString inherit;           // +0x00 inherit
-        IDString evadeDodge;        // +0x04 evade_dodge_id
-        IDString evadeBreak;        // +0x08 evade_break_id
-        IDString buzzHeadToward;    // +0x0C buzz_head_toward_id
-        IDString buzzPassBy;        // +0x10 buzz_pass_by_id
-        IDString trail;             // +0x14 trail_id
-        IDString strafe;            // +0x18 strafe_id
-        IDString engineKill;        // +0x1C engine_kill_id
-        IDString repair;            // +0x20 repair_id
-        IDString gun;               // +0x24 gun_id
-        IDString mine;              // +0x28 mine_id
-        IDString missile;           // +0x2C missile_id
-        IDString damageReaction;    // +0x30 damage_reaction_id
-        IDString missileReaction;   // +0x34 missile_reaction_id
-        IDString countermeasure;    // +0x38 countermeasure_id
-        IDString formation;         // +0x3C formation_id
-        IDString job;               // +0x40 job_id
+        IDString Inherit;           // +0x00 inherit
+        IDString EvadeDodge;        // +0x04 evade_dodge_id
+        IDString EvadeBreak;        // +0x08 evade_break_id
+        IDString BuzzHeadToward;    // +0x0C buzz_head_toward_id
+        IDString BuzzPassBy;        // +0x10 buzz_pass_by_id
+        IDString Trail;             // +0x14 trail_id
+        IDString Strafe;            // +0x18 strafe_id
+        IDString EngineKill;        // +0x1C engine_kill_id
+        IDString Repair;            // +0x20 repair_id
+        IDString Gun;               // +0x24 gun_id
+        IDString Mine;              // +0x28 mine_id
+        IDString Missile;           // +0x2C missile_id
+        IDString DamageReaction;    // +0x30 damage_reaction_id
+        IDString MissileReaction;   // +0x34 missile_reaction_id
+        IDString Countermeasure;    // +0x38 countermeasure_id
+        IDString Formation;         // +0x3C formation_id
+        IDString Job;               // +0x40 job_id
     };
 
     // Retail construction order (_initterm 06fcdca0.., one construct/atexit
@@ -78,8 +78,8 @@ namespace
     // (stride 0x24), read by attack_order (06f3c190) and FUN_06f3c9b0.
     struct ShipClassName
     {
-        char const* name;
-        int classID;
+        char const* Name;
+        int ClassID;
     };
 
     ShipClassName const g_ShipClassNames[12] = {
@@ -132,60 +132,60 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("evade_activate_range"))
-                out->evadeActivateRange = reader->GetValueFloat(0);
+                out->EvadeActivateRange = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_cone_angle"))
-                out->evadeDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("evade_dodge_cone_angle_variance_percent"))
-                out->evadeDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
+                out->EvadeDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_waggle_axis_cone_angle"))
-                out->evadeDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("evade_dodge_roll_angle"))
-                out->evadeDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->EvadeDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("evade_dodge_interval_time"))
-                out->evadeDodgeIntervalTime = reader->GetValueFloat(0);
+                out->EvadeDodgeIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_interval_time_variance_percent"))
-                out->evadeDodgeIntervalTimeVariancePercent = reader->GetValueFloat(0);
+                out->EvadeDodgeIntervalTimeVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_distance"))
-                out->evadeDodgeDistance = reader->GetValueFloat(0);
+                out->EvadeDodgeDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_time"))
-                out->evadeDodgeTime = reader->GetValueFloat(0);
+                out->EvadeDodgeTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_slide_throttle"))
-                out->evadeDodgeSlideThrottle = reader->GetValueFloat(0);
+                out->EvadeDodgeSlideThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_turn_throttle"))
-                out->evadeDodgeTurnThrottle = reader->GetValueFloat(0);
+                out->EvadeDodgeTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_corkscrew_roll_throttle"))
-                out->evadeDodgeCorkscrewRollThrottle = reader->GetValueFloat(0);
+                out->EvadeDodgeCorkscrewRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_corkscrew_roll_flip_direction"))
-                out->evadeDodgeCorkscrewRollFlipDirection = ParseTrueFalse(reader->GetValueString());
+                out->EvadeDodgeCorkscrewRollFlipDirection = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("evade_dodge_corkscrew_turn_throttle"))
-                out->evadeDodgeCorkscrewTurnThrottle = reader->GetValueFloat(0);
+                out->EvadeDodgeCorkscrewTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_direction_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "RIGHT") == 0)
-                    out->evadeDodgeDirectionWeightRight = weight;
+                    out->EvadeDodgeDirectionWeightRight = weight;
                 else if (_stricmp(name, "LEFT") == 0)
-                    out->evadeDodgeDirectionWeightLeft = weight;
+                    out->EvadeDodgeDirectionWeightLeft = weight;
                 else if (_stricmp(name, "UP") == 0)
-                    out->evadeDodgeDirectionWeightUp = weight;
+                    out->EvadeDodgeDirectionWeightUp = weight;
                 else if (_stricmp(name, "DOWN") == 0)
-                    out->evadeDodgeDirectionWeightDown = weight;
+                    out->EvadeDodgeDirectionWeightDown = weight;
             }
             else if (reader->IsValue("evade_dodge_style_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "WAGGLE") == 0)
-                    out->evadeDodgeStyleWeightWaggle = weight;
+                    out->EvadeDodgeStyleWeightWaggle = weight;
                 else if (_stricmp(name, "WAGGLE_RANDOM") == 0)
-                    out->evadeDodgeStyleWeightWaggleRandom = weight;
+                    out->EvadeDodgeStyleWeightWaggleRandom = weight;
                 else if (_stricmp(name, "SLIDE") == 0)
-                    out->evadeDodgeStyleWeightSlide = weight;
+                    out->EvadeDodgeStyleWeightSlide = weight;
                 else if (_stricmp(name, "CORKSCREW") == 0)
-                    out->evadeDodgeStyleWeightCorkscrew = weight;
+                    out->EvadeDodgeStyleWeightCorkscrew = weight;
             }
         } while (reader->ReadValue());
     }
@@ -199,47 +199,47 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("evade_break_time"))
-                out->evadeBreakTime = reader->GetValueFloat(0);
+                out->EvadeBreakTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_interval_time"))
-                out->evadeBreakIntervalTime = reader->GetValueFloat(0);
+                out->EvadeBreakIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_afterburner_delay"))
-                out->evadeBreakAfterburnerDelay = reader->GetValueFloat(0);
+                out->EvadeBreakAfterburnerDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_afterburner_delay_variance_percent"))
-                out->evadeBreakAfterburnerDelayVariancePercent = reader->GetValueFloat(0);
+                out->EvadeBreakAfterburnerDelayVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_direction_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "RIGHT") == 0)
-                    out->evadeBreakDirectionWeightRight = weight;
+                    out->EvadeBreakDirectionWeightRight = weight;
                 else if (_stricmp(name, "LEFT") == 0)
-                    out->evadeBreakDirectionWeightLeft = weight;
+                    out->EvadeBreakDirectionWeightLeft = weight;
                 else if (_stricmp(name, "UP") == 0)
-                    out->evadeBreakDirectionWeightUp = weight;
+                    out->EvadeBreakDirectionWeightUp = weight;
                 else if (_stricmp(name, "DOWN") == 0)
-                    out->evadeBreakDirectionWeightDown = weight;
+                    out->EvadeBreakDirectionWeightDown = weight;
             }
             else if (reader->IsValue("evade_break_roll_throttle"))
-                out->evadeBreakRollThrottle = reader->GetValueFloat(0);
+                out->EvadeBreakRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_turn_throttle"))
-                out->evadeBreakTurnThrottle = reader->GetValueFloat(0);
+                out->EvadeBreakTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_style_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "SIDEWAYS") == 0)
-                    out->evadeBreakStyleWeightSideways = weight;
+                    out->EvadeBreakStyleWeightSideways = weight;
                 else if (_stricmp(name, "OUTRUN") == 0)
-                    out->evadeBreakStyleWeightOutrun = weight;
+                    out->EvadeBreakStyleWeightOutrun = weight;
                 else if (_stricmp(name, "REVERSE") == 0)
-                    out->evadeBreakStyleWeightReverse = weight;
+                    out->EvadeBreakStyleWeightReverse = weight;
             }
             else if (reader->IsValue("evade_break_attempt_reverse_time"))
-                out->evadeBreakAttemptReverseTime = reader->GetValueFloat(0);
+                out->EvadeBreakAttemptReverseTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_reverse_distance"))
-                out->evadeBreakReverseDistance = reader->GetValueFloat(0);
+                out->EvadeBreakReverseDistance = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -253,65 +253,65 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_head_toward_style_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "STRAIGHT_TO") == 0)
-                    out->buzzHeadTowardStyleWeightStraightTo = weight;
+                    out->BuzzHeadTowardStyleWeightStraightTo = weight;
                 else if (_stricmp(name, "SLIDE") == 0)
-                    out->buzzHeadTowardStyleWeightSlide = weight;
+                    out->BuzzHeadTowardStyleWeightSlide = weight;
                 else if (_stricmp(name, "WAGGLE") == 0)
-                    out->buzzHeadTowardStyleWeightWaggle = weight;
+                    out->BuzzHeadTowardStyleWeightWaggle = weight;
             }
             else if (reader->IsValue("buzz_min_distance_to_head_toward"))
-                out->buzzMinDistanceToHeadToward = reader->GetValueFloat(0);
+                out->BuzzMinDistanceToHeadToward = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_min_distance_to_head_toward_variance_percent"))
-                out->buzzMinDistanceToHeadTowardVariancePercent = reader->GetValueFloat(0);
+                out->BuzzMinDistanceToHeadTowardVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_max_time_to_head_away"))
-                out->buzzMaxTimeToHeadAway = reader->GetValueFloat(0);
+                out->BuzzMaxTimeToHeadAway = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_head_toward_engine_throttle"))
-                out->buzzHeadTowardEngineThrottle = reader->GetValueFloat(0);
+                out->BuzzHeadTowardEngineThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_head_toward_turn_throttle"))
-                out->buzzHeadTowardTurnThrottle = reader->GetValueFloat(0);
+                out->BuzzHeadTowardTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_head_toward_roll_throttle"))
-                out->buzzHeadTowardRollThrottle = reader->GetValueFloat(0);
+                out->BuzzHeadTowardRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_head_toward_roll_flip_direction"))
-                out->buzzHeadTowardRollFlipDirection = ParseTrueFalse(reader->GetValueString());
+                out->BuzzHeadTowardRollFlipDirection = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("buzz_slide_throttle"))
-                out->buzzSlideThrottle = reader->GetValueFloat(0);
+                out->BuzzSlideThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_slide_interval_time"))
-                out->buzzSlideIntervalTime = reader->GetValueFloat(0);
+                out->BuzzSlideIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_slide_interval_time_variance_percent"))
-                out->buzzSlideIntervalTimeVariancePercent = reader->GetValueFloat(0);
+                out->BuzzSlideIntervalTimeVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_direction_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "RIGHT") == 0)
-                    out->buzzDodgeDirectionWeightRight = weight;
+                    out->BuzzDodgeDirectionWeightRight = weight;
                 else if (_stricmp(name, "LEFT") == 0)
-                    out->buzzDodgeDirectionWeightLeft = weight;
+                    out->BuzzDodgeDirectionWeightLeft = weight;
                 else if (_stricmp(name, "UP") == 0)
-                    out->buzzDodgeDirectionWeightUp = weight;
+                    out->BuzzDodgeDirectionWeightUp = weight;
                 else if (_stricmp(name, "DOWN") == 0)
-                    out->buzzDodgeDirectionWeightDown = weight;
+                    out->BuzzDodgeDirectionWeightDown = weight;
             }
             else if (reader->IsValue("buzz_dodge_turn_throttle"))
-                out->buzzDodgeTurnThrottle = reader->GetValueFloat(0);
+                out->BuzzDodgeTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_cone_angle"))
-                out->buzzDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("buzz_dodge_cone_angle_variance_percent"))
-                out->buzzDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
+                out->BuzzDodgeConeAngleVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_waggle_axis_cone_angle"))
-                out->buzzDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeWaggleAxisConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("buzz_dodge_roll_angle"))
-                out->buzzDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->BuzzDodgeRollAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("buzz_dodge_interval_time"))
-                out->buzzDodgeIntervalTime = reader->GetValueFloat(0);
+                out->BuzzDodgeIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_interval_time_variance_percent"))
-                out->buzzDodgeIntervalTimeVariancePercent = reader->GetValueFloat(0);
+                out->BuzzDodgeIntervalTimeVariancePercent = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -324,43 +324,43 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_pass_by_style_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "BREAK_AWAY") == 0)
-                    out->buzzPassByStyleWeightBreakAway = weight;
+                    out->BuzzPassByStyleWeightBreakAway = weight;
                 else if (_stricmp(name, "STRAIGHT_BY") == 0)
-                    out->buzzPassByStyleWeightStraightBy = weight;
+                    out->BuzzPassByStyleWeightStraightBy = weight;
                 else if (_stricmp(name, "ENGINE_KILL") == 0)
-                    out->buzzPassByStyleWeightEngineKill = weight;
+                    out->BuzzPassByStyleWeightEngineKill = weight;
             }
             else if (reader->IsValue("buzz_distance_to_pass_by"))
-                out->buzzDistanceToPassBy = reader->GetValueFloat(0);
+                out->BuzzDistanceToPassBy = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_pass_by_time"))
-                out->buzzPassByTime = reader->GetValueFloat(0);
+                out->BuzzPassByTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_break_direction_weight"))
             {
                 std::strcpy(name, reader->GetValueString(0));
                 float weight = reader->GetValueFloat(1);
                 if (_stricmp(name, "RIGHT") == 0)
-                    out->buzzBreakDirectionWeightRight = weight;
+                    out->BuzzBreakDirectionWeightRight = weight;
                 else if (_stricmp(name, "LEFT") == 0)
-                    out->buzzBreakDirectionWeightLeft = weight;
+                    out->BuzzBreakDirectionWeightLeft = weight;
                 else if (_stricmp(name, "UP") == 0)
-                    out->buzzBreakDirectionWeightUp = weight;
+                    out->BuzzBreakDirectionWeightUp = weight;
                 else if (_stricmp(name, "DOWN") == 0)
-                    out->buzzBreakDirectionWeightDown = weight;
+                    out->BuzzBreakDirectionWeightDown = weight;
             }
             else if (reader->IsValue("buzz_break_direction_cone_angle"))
-                out->buzzBreakDirectionConeAngle = reader->GetValueFloat(0);
+                out->BuzzBreakDirectionConeAngle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_break_turn_throttle"))
-                out->buzzBreakTurnThrottle = reader->GetValueFloat(0);
+                out->BuzzBreakTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_pass_by_roll_throttle"))
-                out->buzzPassByRollThrottle = reader->GetValueFloat(0);
+                out->BuzzPassByRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_drop_bomb_on_pass_by"))
-                out->buzzDropBombOnPassBy = ParseTrueFalse(reader->GetValueString());
+                out->BuzzDropBombOnPassBy = ParseTrueFalse(reader->GetValueString());
         } while (reader->ReadValue());
     }
 
@@ -372,21 +372,21 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("trail_lock_cone_angle"))
-                out->trailLockConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->TrailLockConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("trail_break_time"))
-                out->trailBreakTime = reader->GetValueFloat(0);
+                out->TrailBreakTime = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_min_no_lock_time"))
-                out->trailMinNoLockTime = reader->GetValueFloat(0);
+                out->TrailMinNoLockTime = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_break_roll_throttle"))
-                out->trailBreakRollThrottle = reader->GetValueFloat(0);
+                out->TrailBreakRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_break_afterburner"))
-                out->trailBreakAfterburner = ParseTrueFalse(reader->GetValueString());
+                out->TrailBreakAfterburner = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("trail_max_turn_throttle"))
-                out->trailMaxTurnThrottle = reader->GetValueFloat(0);
+                out->TrailMaxTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_distance"))
-                out->trailDistance = reader->GetValueFloat(0);
+                out->TrailDistance = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -398,13 +398,13 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("strafe_run_away_distance"))
-                out->strafeRunAwayDistance = reader->GetValueFloat(0);
+                out->StrafeRunAwayDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("strafe_attack_throttle"))
-                out->strafeAttackThrottle = reader->GetValueFloat(0);
+                out->StrafeAttackThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("strafe_turn_throttle"))
-                out->strafeTurnThrottle = reader->GetValueFloat(0);
+                out->StrafeTurnThrottle = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -416,20 +416,20 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("engine_kill_search_time"))
-                out->engineKillSearchTime = reader->GetValueFloat(0);
+                out->EngineKillSearchTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_face_time"))
-                out->engineKillFaceTime = reader->GetValueFloat(0);
+                out->EngineKillFaceTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_use_afterburner"))
             {
                 // The bool is stored as a float.
-                out->engineKillUseAfterburner = (float)(ParseTrueFalse(reader->GetValueString()) ? 1 : 0);
+                out->EngineKillUseAfterburner = (float)(ParseTrueFalse(reader->GetValueString()) ? 1 : 0);
             }
             else if (reader->IsValue("engine_kill_afterburner_time"))
-                out->engineKillAfterburnerTime = reader->GetValueFloat(0);
+                out->EngineKillAfterburnerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_max_target_distance"))
-                out->engineKillMaxTargetDistance = reader->GetValueFloat(0);
+                out->EngineKillMaxTargetDistance = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -441,19 +441,19 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("use_shield_repair_pre_delay"))
-                out->useShieldRepairPreDelay = reader->GetValueFloat(0);
+                out->UseShieldRepairPreDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("use_shield_repair_post_delay"))
-                out->useShieldRepairPostDelay = reader->GetValueFloat(0);
+                out->UseShieldRepairPostDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("use_shield_repair_at_damage_percent"))
-                out->useShieldRepairAtDamagePercent = reader->GetValueFloat(0);
+                out->UseShieldRepairAtDamagePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("use_hull_repair_pre_delay"))
-                out->useHullRepairPreDelay = reader->GetValueFloat(0);
+                out->UseHullRepairPreDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("use_hull_repair_post_delay"))
-                out->useHullRepairPostDelay = reader->GetValueFloat(0);
+                out->UseHullRepairPostDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("use_hull_repair_at_damage_percent"))
-                out->useHullRepairAtDamagePercent = reader->GetValueFloat(0);
+                out->UseHullRepairAtDamagePercent = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -465,48 +465,48 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("gun_fire_interval_time"))
-                out->gunFireIntervalTime = reader->GetValueFloat(0);
+                out->GunFireIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_interval_variance_percent"))
-                out->gunFireIntervalVariancePercent = reader->GetValueFloat(0);
+                out->GunFireIntervalVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_burst_interval_time"))
-                out->gunFireBurstIntervalTime = reader->GetValueFloat(0);
+                out->GunFireBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_burst_interval_variance_percent"))
-                out->gunFireBurstIntervalVariancePercent = reader->GetValueFloat(0);
+                out->GunFireBurstIntervalVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("auto_turret_burst_interval_variance_percent"))
-                out->autoTurretBurstIntervalVariancePercent = reader->GetValueFloat(0);
+                out->AutoTurretBurstIntervalVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_no_burst_interval_time"))
-                out->gunFireNoBurstIntervalTime = reader->GetValueFloat(0);
+                out->GunFireNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_accuracy_cone_angle"))
-                out->gunFireAccuracyConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->GunFireAccuracyConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("gun_fire_accuracy_power"))
-                out->gunFireAccuracyPower = reader->GetValueFloat(0);
+                out->GunFireAccuracyPower = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_fire_accuracy_power_npc"))
-                out->gunFireAccuracyPowerNpc = reader->GetValueFloat(0);
+                out->GunFireAccuracyPowerNpc = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_target_point_switch_time"))
-                out->gunTargetPointSwitchTime = reader->GetValueFloat(0);
+                out->GunTargetPointSwitchTime = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_range_threshold"))
-                out->gunRangeThreshold = reader->GetValueFloat(0);
+                out->GunRangeThreshold = reader->GetValueFloat(0);
             else if (reader->IsValue("gun_range_threshold_variance_percent"))
-                out->gunRangeThresholdVariancePercent = reader->GetValueFloat(0);
+                out->GunRangeThresholdVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("auto_turret_interval_time"))
-                out->autoTurretIntervalTime = reader->GetValueFloat(0);
+                out->AutoTurretIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("auto_turret_burst_interval_time"))
-                out->autoTurretBurstIntervalTime = reader->GetValueFloat(0);
+                out->AutoTurretBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("auto_turret_no_burst_interval_time"))
-                out->autoTurretNoBurstIntervalTime = reader->GetValueFloat(0);
+                out->AutoTurretNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_style"))
             {
                 // Retail compares "SINGLE" and discards the result: anything but
                 // MULTIPLE stores 1.
                 char const* style = reader->GetValueString();
                 if (_stricmp(style, "MULTIPLE") == 0)
-                    out->fireStyle = Personality::GunUseStruct::FIRE_STYLE_MULTIPLE;
+                    out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_MULTIPLE;
                 else
                 {
                     _stricmp(style, "SINGLE");
-                    out->fireStyle = Personality::GunUseStruct::FIRE_STYLE_SINGLE;
+                    out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_SINGLE;
                 }
             }
         } while (reader->ReadValue());
@@ -520,13 +520,13 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("mine_launch_interval"))
-                out->mineLaunchInterval = reader->GetValueFloat(0);
+                out->MineLaunchInterval = reader->GetValueFloat(0);
             else if (reader->IsValue("mine_launch_cone_angle"))
-                out->mineLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->MineLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("mine_launch_range"))
-                out->mineLaunchRange = reader->GetValueFloat(0);
+                out->MineLaunchRange = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -538,25 +538,25 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("missile_launch_range"))
-                out->missileLaunchRange = reader->GetValueFloat(0);
+                out->MissileLaunchRange = reader->GetValueFloat(0);
             else if (reader->IsValue("missile_launch_allow_out_of_range"))
-                out->missileLaunchAllowOutOfRange = ParseTrueFalse(reader->GetValueString());
+                out->MissileLaunchAllowOutOfRange = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("missile_launch_interval_time"))
-                out->missileLaunchIntervalTime = reader->GetValueFloat(0);
+                out->MissileLaunchIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("missile_launch_interval_variance_percent"))
-                out->missileLaunchIntervalVariancePercent = reader->GetValueFloat(0);
+                out->MissileLaunchIntervalVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("missile_launch_cone_angle"))
-                out->missileLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
+                out->MissileLaunchConeAngle = reader->GetValueFloat(0) * DEG_TO_RAD;
             else if (reader->IsValue("anti_cruise_missile_min_distance"))
-                out->antiCruiseMissileMinDistance = reader->GetValueFloat(0);
+                out->AntiCruiseMissileMinDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("anti_cruise_missile_max_distance"))
-                out->antiCruiseMissileMaxDistance = reader->GetValueFloat(0);
+                out->AntiCruiseMissileMaxDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("anti_cruise_missile_pre_fire_delay"))
-                out->antiCruiseMissilePreFireDelay = reader->GetValueFloat(0);
+                out->AntiCruiseMissilePreFireDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("anti_cruise_missile_interval_time"))
-                out->antiCruiseMissileIntervalTime = reader->GetValueFloat(0);
+                out->AntiCruiseMissileIntervalTime = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -569,37 +569,37 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("evade_break_damage_trigger_percent"))
-                out->evadeBreakDamageTriggerPercent = reader->GetValueFloat(0);
+                out->EvadeBreakDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_more_damage_trigger_percent"))
-                out->evadeDodgeMoreDamageTriggerPercent = reader->GetValueFloat(0);
+                out->EvadeDodgeMoreDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("drop_mines_damage_trigger_percent"))
-                out->dropMinesDamageTriggerPercent = reader->GetValueFloat(0);
+                out->DropMinesDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("drop_mines_damage_trigger_time"))
-                out->dropMinesDamageTriggerTime = reader->GetValueFloat(0);
+                out->DropMinesDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_face_damage_trigger_percent"))
-                out->engineKillFaceDamageTriggerPercent = reader->GetValueFloat(0);
+                out->EngineKillFaceDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_face_damage_trigger_time"))
-                out->engineKillFaceDamageTriggerTime = reader->GetValueFloat(0);
+                out->EngineKillFaceDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("roll_damage_trigger_percent"))
-                out->rollDamageTriggerPercent = reader->GetValueFloat(0);
+                out->RollDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("roll_damage_trigger_time"))
-                out->rollDamageTriggerTime = reader->GetValueFloat(0);
+                out->RollDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("afterburner_damage_trigger_percent"))
-                out->afterburnerDamageTriggerPercent = reader->GetValueFloat(0);
+                out->AfterburnerDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("afterburner_damage_trigger_time"))
-                out->afterburnerDamageTriggerTime = reader->GetValueFloat(0);
+                out->AfterburnerDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("brake_reverse_damage_trigger_percent"))
-                out->brakeReverseDamageTriggerPercent = reader->GetValueFloat(0);
+                out->BrakeReverseDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_guns_damage_trigger_percent"))
-                out->fireGunsDamageTriggerPercent = reader->GetValueFloat(0);
+                out->FireGunsDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_guns_damage_trigger_time"))
-                out->fireGunsDamageTriggerTime = reader->GetValueFloat(0);
+                out->FireGunsDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_missiles_damage_trigger_percent"))
-                out->fireMissilesDamageTriggerPercent = reader->GetValueFloat(0);
+                out->FireMissilesDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_missiles_damage_trigger_time"))
-                out->fireMissilesDamageTriggerTime = reader->GetValueFloat(0);
+                out->FireMissilesDamageTriggerTime = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -612,15 +612,15 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("evade_missile_distance"))
-                out->evadeMissileDistance = reader->GetValueFloat(0);
+                out->EvadeMissileDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_missile_reaction_time"))
-                out->evadeBreakMissileReactionTime = reader->GetValueFloat(0);
+                out->EvadeBreakMissileReactionTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_slide_missile_reaction_time"))
-                out->evadeSlideMissileReactionTime = reader->GetValueFloat(0);
+                out->EvadeSlideMissileReactionTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_afterburn_missile_reaction_time"))
-                out->evadeAfterburnMissileReactionTime = reader->GetValueFloat(0);
+                out->EvadeAfterburnMissileReactionTime = reader->GetValueFloat(0);
         } while (reader->ReadValue());
     }
 
@@ -632,69 +632,69 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("force_attack_formation_active_time"))
-                out->forceAttackFormationActiveTime = reader->GetValueFloat(0);
+                out->ForceAttackFormationActiveTime = reader->GetValueFloat(0);
             else if (reader->IsValue("force_attack_formation_unactive_time"))
-                out->forceAttackFormationUnactiveTime = reader->GetValueFloat(0);
+                out->ForceAttackFormationUnactiveTime = reader->GetValueFloat(0);
             else if (reader->IsValue("break_formation_damage_trigger_percent"))
-                out->breakFormationDamageTriggerPercent = reader->GetValueFloat(0);
+                out->BreakFormationDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("break_formation_damage_trigger_time"))
-                out->breakFormationDamageTriggerTime = reader->GetValueFloat(0);
+                out->BreakFormationDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("break_apart_formation_damage_trigger_percent"))
-                out->breakApartFormationDamageTriggerPercent = reader->GetValueFloat(0);
+                out->BreakApartFormationDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("break_apart_formation_damage_trigger_time"))
-                out->breakApartFormationDamageTriggerTime = reader->GetValueFloat(0);
+                out->BreakApartFormationDamageTriggerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("break_formation_missile_reaction_time"))
-                out->breakFormationMissileReactionTime = reader->GetValueFloat(0);
+                out->BreakFormationMissileReactionTime = reader->GetValueFloat(0);
             else if (reader->IsValue("break_apart_formation_missile_reaction_time"))
-                out->breakApartFormationMissileReactionTime = reader->GetValueFloat(0);
+                out->BreakApartFormationMissileReactionTime = reader->GetValueFloat(0);
             else if (reader->IsValue("break_apart_formation_on_buzz_head_toward"))
-                out->breakApartFormationOnBuzzHeadToward = ParseTrueFalse(reader->GetValueString());
+                out->BreakApartFormationOnBuzzHeadToward = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_formation_on_buzz_head_toward_time"))
-                out->breakFormationOnBuzzHeadTowardTime = reader->GetValueFloat(0);
+                out->BreakFormationOnBuzzHeadTowardTime = reader->GetValueFloat(0);
             else if (reader->IsValue("regroup_formation_on_buzz_head_toward"))
-                out->regroupFormationOnBuzzHeadToward = ParseTrueFalse(reader->GetValueString());
+                out->RegroupFormationOnBuzzHeadToward = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_apart_formation_on_buzz_pass_by"))
-                out->breakApartFormationOnBuzzPassBy = ParseTrueFalse(reader->GetValueString());
+                out->BreakApartFormationOnBuzzPassBy = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_formation_on_buzz_pass_by_time"))
-                out->breakFormationOnBuzzPassByTime = reader->GetValueFloat(0);
+                out->BreakFormationOnBuzzPassByTime = reader->GetValueFloat(0);
             else if (reader->IsValue("regroup_formation_on_buzz_pass_by"))
-                out->regroupFormationOnBuzzPassBy = ParseTrueFalse(reader->GetValueString());
+                out->RegroupFormationOnBuzzPassBy = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_apart_formation_on_evade_dodge"))
-                out->breakApartFormationOnEvadeDodge = ParseTrueFalse(reader->GetValueString());
+                out->BreakApartFormationOnEvadeDodge = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_formation_on_evade_dodge_time"))
-                out->breakFormationOnEvadeDodgeTime = reader->GetValueFloat(0);
+                out->BreakFormationOnEvadeDodgeTime = reader->GetValueFloat(0);
             else if (reader->IsValue("regroup_formation_on_evade_dodge"))
-                out->regroupFormationOnEvadeDodge = ParseTrueFalse(reader->GetValueString());
+                out->RegroupFormationOnEvadeDodge = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_apart_formation_on_evade_break"))
-                out->breakApartFormationOnEvadeBreak = ParseTrueFalse(reader->GetValueString());
+                out->BreakApartFormationOnEvadeBreak = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("break_formation_on_evade_break_time"))
-                out->breakFormationOnEvadeBreakTime = reader->GetValueFloat(0);
+                out->BreakFormationOnEvadeBreakTime = reader->GetValueFloat(0);
             else if (reader->IsValue("regroup_formation_on_evade_break"))
-                out->regroupFormationOnEvadeBreak = ParseTrueFalse(reader->GetValueString());
+                out->RegroupFormationOnEvadeBreak = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("formation_exit_mode"))
             {
                 // No match leaves the field as it was.
                 if (_stricmp(reader->GetValueString(), "BREAK_AWAY_FROM_CENTER") == 0)
-                    out->formationExitMode = FORMATION_EXIT_BREAK_AWAY_FROM_CENTER;
+                    out->FormationExitMode = FORMATION_EXIT_BREAK_AWAY_FROM_CENTER;
                 else if (_stricmp(reader->GetValueString(), "BREAK_AWAY_FROM_CENTER_AFTERBURNER") == 0)
-                    out->formationExitMode = FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER;
+                    out->FormationExitMode = FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER;
                 else if (_stricmp(reader->GetValueString(), "BRAKE_REVERSE") == 0)
-                    out->formationExitMode = FORMATION_EXIT_BRAKE_REVERSE;
+                    out->FormationExitMode = FORMATION_EXIT_BRAKE_REVERSE;
                 else if (_stricmp(reader->GetValueString(), "OUTRUN") == 0)
-                    out->formationExitMode = FORMATION_EXIT_OUTRUN;
+                    out->FormationExitMode = FORMATION_EXIT_OUTRUN;
                 else if (_stricmp(reader->GetValueString(), "NOTHING") == 0)
-                    out->formationExitMode = FORMATION_EXIT_NOTHING;
+                    out->FormationExitMode = FORMATION_EXIT_NOTHING;
             }
             else if (reader->IsValue("formation_exit_top_turn_break_away_throttle"))
-                out->formationExitTopTurnBreakAwayThrottle = reader->GetValueFloat(0);
+                out->FormationExitTopTurnBreakAwayThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("formation_exit_roll_outrun_throttle"))
-                out->formationExitRollOutrunThrottle = reader->GetValueFloat(0);
+                out->FormationExitRollOutrunThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("formation_exit_max_time"))
-                out->formationExitMaxTime = reader->GetValueFloat(0);
+                out->FormationExitMaxTime = reader->GetValueFloat(0);
             else if (reader->IsValue("leader_makes_me_tougher"))
-                out->leaderMakesMeTougher = ParseTrueFalse(reader->GetValueString());
+                out->LeaderMakesMeTougher = ParseTrueFalse(reader->GetValueString());
         } while (reader->ReadValue());
     }
 
@@ -707,31 +707,31 @@ namespace
 
         reader->GetNumParameters();
 
-        AttackPreference* records = job->attackPreferences;
+        AttackPreference* records = job->AttackPreferences;
         for (int classIndex = 0; classIndex < 12; ++classIndex)
         {
-            if (_stricmp(reader->GetValueString(0), g_ShipClassNames[classIndex].name) != 0)
+            if (_stricmp(reader->GetValueString(0), g_ShipClassNames[classIndex].Name) != 0)
                 continue;
 
             AttackPreference* record = &records[index];
-            record->shipClass = g_ShipClassNames[classIndex].classID;
-            record->range = reader->GetValueFloat(1);
-            record->weaponFlags = 0;
+            record->ShipClass = g_ShipClassNames[classIndex].ClassID;
+            record->Range = reader->GetValueFloat(1);
+            record->WeaponFlags = 0;
             std::strcpy(g_AttackPreferenceWeapons, reader->GetValueString(2));
             _strupr(g_AttackPreferenceWeapons);
             if (std::strstr(g_AttackPreferenceWeapons, "GUNS") != nullptr)
-                record->weaponFlags |= JobStruct::ATTACK_WEAPON_GUNS;
+                record->WeaponFlags |= JobStruct::ATTACK_WEAPON_GUNS;
             if (std::strstr(g_AttackPreferenceWeapons, "GUIDED") != nullptr)
-                record->weaponFlags |= JobStruct::ATTACK_WEAPON_GUIDED;
+                record->WeaponFlags |= JobStruct::ATTACK_WEAPON_GUIDED;
             if (std::strstr(g_AttackPreferenceWeapons, "UNGUIDED") != nullptr)
-                record->weaponFlags |= JobStruct::ATTACK_WEAPON_UNGUIDED;
+                record->WeaponFlags |= JobStruct::ATTACK_WEAPON_UNGUIDED;
             if (std::strstr(g_AttackPreferenceWeapons, "TORPEDO") != nullptr)
-                record->weaponFlags |= JobStruct::ATTACK_WEAPON_TORPEDO;
+                record->WeaponFlags |= JobStruct::ATTACK_WEAPON_TORPEDO;
             break;
         }
 
         // Terminator after this record, matched or not.
-        records[index + 1].shipClass = JobStruct::ATTACK_CLASS_END;
+        records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
     }
 
     // FUN_06f3cad0: attack_subtarget_order token list -> JobStruct +0xAC ints,
@@ -739,7 +739,7 @@ namespace
     void LoadAttackSubtargetOrder(Personality::JobStruct* job, char* text)
     {
         char delimiters[] = " ,\t\n";
-        int32_t* order = job->attackSubtargetOrder;
+        int32_t* order = job->AttackSubtargetOrder;
         char* token = std::strtok(text, delimiters);
         int count = 0;
         if (token == nullptr)
@@ -777,15 +777,15 @@ namespace
         do
         {
             if (reader->IsValue("nickname"))
-                outNickname->m_ID = CreateID(reader->GetValueString());
+                outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("loot_preference"))
             {
                 char const* text = reader->GetValueString();
-                out->lootPreference = 0;
+                out->LootPreferenceMask = 0;
                 if (std::strstr(text, "LT_ALL") != nullptr)
-                    out->lootPreference = Personality::JobStruct::LOOT_PREF_ALL;
+                    out->LootPreferenceMask = Personality::JobStruct::LOOT_PREF_ALL;
                 else if (std::strstr(text, "LT_NONE") != nullptr)
-                    out->lootPreference = 0;
+                    out->LootPreferenceMask = 0;
                 else
                 {
                     unsigned int flags = std::strstr(text, "LT_COMMODITIES") != nullptr ? Personality::JobStruct::LOOT_PREF_COMMODITIES : 0u;
@@ -793,27 +793,27 @@ namespace
                         flags |= Personality::JobStruct::LOOT_PREF_EQUIPMENT;
                     if (std::strstr(text, "LT_POTIONS") != nullptr)
                         flags |= Personality::JobStruct::LOOT_PREF_POTIONS;
-                    out->lootPreference = (int32_t)flags;
+                    out->LootPreferenceMask = (int32_t)flags;
                 }
             }
             else if (reader->IsValue("loot_flee_threshold"))
-                out->lootFleeThreshold = ParseToughness(reader->GetValueString());
+                out->LootFleeThreshold = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("flee_scene_threat_style"))
-                out->fleeSceneThreatStyle = ParseToughness(reader->GetValueString());
+                out->FleeSceneThreatStyle = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("flee_when_hull_damaged_percent"))
-                out->fleeWhenHullDamagedPercent = reader->GetValueFloat(0);
+                out->FleeWhenHullDamagedPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("flee_when_leader_flees_style"))
-                out->fleeWhenLeaderFleesStyle = ParseTrueFalse(reader->GetValueString());
+                out->FleeWhenLeaderFleesStyle = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("flee_no_weapons_style"))
-                out->fleeNoWeaponsStyle = ParseTrueFalse(reader->GetValueString());
+                out->FleeNoWeaponsStyle = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("scene_toughness_threshold"))
-                out->sceneToughnessThreshold = ParseToughness(reader->GetValueString());
+                out->SceneToughnessThreshold = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("target_toughness_preference"))
-                out->targetToughnessPreference = ParseToughness(reader->GetValueString());
+                out->TargetToughnessPreference = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("wait_for_leader_target"))
-                out->waitForLeaderTarget = ParseTrueFalse(reader->GetValueString());
+                out->WaitForLeaderTarget = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("maximum_leader_target_distance"))
-                out->maximumLeaderTargetDistance = reader->GetValueFloat(0);
+                out->MaximumLeaderTargetDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("combat_drift_distance"))
             {
                 // Key recognised, nothing stored.
@@ -821,28 +821,28 @@ namespace
             else if (reader->IsValue("attack_order"))
             {
                 char delimiters[] = " ,\t\n";
-                AttackPreference* records = out->attackPreferences;
+                AttackPreference* records = out->AttackPreferences;
                 int count = 0;
                 char* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
                 while (token != nullptr)
                 {
                     if (_stricmp(token, "ANYTHING") == 0)
-                        records[count++].shipClass = JobStruct::ATTACK_CLASS_ANYTHING;
+                        records[count++].ShipClass = JobStruct::ATTACK_CLASS_ANYTHING;
                     // The table also holds ANYTHING (11): an ANYTHING token takes
                     // two records, as in retail.
                     for (int classIndex = 0; classIndex < 12; ++classIndex)
                     {
-                        if (_stricmp(token, g_ShipClassNames[classIndex].name) != 0)
+                        if (_stricmp(token, g_ShipClassNames[classIndex].Name) != 0)
                             continue;
 
-                        records[count].shipClass = g_ShipClassNames[classIndex].classID;
-                        records[count].range = 5000.0f; // 0x459c4000
-                        records[count].weaponFlags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED | JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
+                        records[count].ShipClass = g_ShipClassNames[classIndex].ClassID;
+                        records[count].Range = 5000.0f; // 0x459c4000
+                        records[count].WeaponFlags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED | JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
                         ++count;
                     }
                     token = std::strtok(nullptr, delimiters);
                 }
-                records[count].shipClass = JobStruct::ATTACK_CLASS_END;
+                records[count].ShipClass = JobStruct::ATTACK_CLASS_END;
             }
             else if (reader->IsValue("attack_preference"))
             {
@@ -855,23 +855,23 @@ namespace
             {
                 char const* text = reader->GetValueString();
                 if (_stricmp(text, "NEVER") == 0)
-                    out->fieldTargeting = JobStruct::FIELD_TARGETING_NEVER;
+                    out->FieldTargetingMode = JobStruct::FIELD_TARGETING_NEVER;
                 else if (_stricmp(text, "LOW_DENSITY") == 0)
-                    out->fieldTargeting = JobStruct::FIELD_TARGETING_LOW_DENSITY;
+                    out->FieldTargetingMode = JobStruct::FIELD_TARGETING_LOW_DENSITY;
                 else if (_stricmp(text, "HIGH_DENSITY") == 0)
-                    out->fieldTargeting = JobStruct::FIELD_TARGETING_HIGH_DENSITY;
+                    out->FieldTargetingMode = JobStruct::FIELD_TARGETING_HIGH_DENSITY;
                 else
-                    out->fieldTargeting = _stricmp(text, "ALWAYS") == 0
+                    out->FieldTargetingMode = _stricmp(text, "ALWAYS") == 0
                                               ? JobStruct::FIELD_TARGETING_ALWAYS
                                               : JobStruct::FIELD_TARGETING_LOW_DENSITY;
             }
             else if (reader->IsValue("force_attack_formation"))
             {
-                out->forceAttackFormation = ParseTrueFalse(reader->GetValueString());
-                out->forceAttackFormationSet = 1;
+                out->ForceAttackFormation = ParseTrueFalse(reader->GetValueString());
+                out->ForceAttackFormationSet = 1;
             }
             else if (reader->IsValue("allow_player_targeting"))
-                out->allowPlayerTargeting = ParseTrueFalse(reader->GetValueString());
+                out->AllowPlayerTargeting = ParseTrueFalse(reader->GetValueString());
         } while (reader->ReadValue());
     }
 
@@ -880,23 +880,23 @@ namespace
     {
         PilotRefs refs;
         IDString nickname;
-        refs.inherit.Clear();
-        refs.evadeDodge.Clear();
-        refs.evadeBreak.Clear();
-        refs.buzzHeadToward.Clear();
-        refs.buzzPassBy.Clear();
-        refs.trail.Clear();
-        refs.strafe.Clear();
-        refs.engineKill.Clear();
-        refs.repair.Clear();
-        refs.gun.Clear();
-        refs.mine.Clear();
-        refs.missile.Clear();
-        refs.damageReaction.Clear();
-        refs.missileReaction.Clear();
-        refs.countermeasure.Clear();
-        refs.formation.Clear();
-        refs.job.Clear();
+        refs.Inherit.Clear();
+        refs.EvadeDodge.Clear();
+        refs.EvadeBreak.Clear();
+        refs.BuzzHeadToward.Clear();
+        refs.BuzzPassBy.Clear();
+        refs.Trail.Clear();
+        refs.Strafe.Clear();
+        refs.EngineKill.Clear();
+        refs.Repair.Clear();
+        refs.Gun.Clear();
+        refs.Mine.Clear();
+        refs.Missile.Clear();
+        refs.DamageReaction.Clear();
+        refs.MissileReaction.Clear();
+        refs.Countermeasure.Clear();
+        refs.Formation.Clear();
+        refs.Job.Clear();
         nickname.Clear();
 
         if (reader->ReadValue())
@@ -904,91 +904,91 @@ namespace
             do
             {
                 if (reader->IsValue("nickname"))
-                    nickname.m_ID = CreateID(reader->GetValueString());
+                    nickname.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("inherit"))
                 {
                     // Every non-empty reference of the (already loaded) parent
                     // overwrites ours; the parent's own inherit is not copied.
-                    refs.inherit.m_ID = CreateID(reader->GetValueString());
-                    if (!refs.inherit.IsEmpty())
+                    refs.Inherit.ID = CreateID(reader->GetValueString());
+                    if (!refs.Inherit.IsEmpty())
                     {
-                        std::map<unsigned int, PilotRefs>::iterator parent = g_Pilots.find(refs.inherit.m_ID);
+                        std::map<unsigned int, PilotRefs>::iterator parent = g_Pilots.find(refs.Inherit.ID);
                         if (!(parent != g_Pilots.end()))
                             continue;
 
                         PilotRefs from = parent->second;
-                        if (!from.evadeDodge.IsEmpty())
-                            refs.evadeDodge = from.evadeDodge;
-                        if (!from.evadeBreak.IsEmpty())
-                            refs.evadeBreak = from.evadeBreak;
-                        if (!from.buzzHeadToward.IsEmpty())
-                            refs.buzzHeadToward = from.buzzHeadToward;
-                        if (!from.buzzPassBy.IsEmpty())
-                            refs.buzzPassBy = from.buzzPassBy;
-                        if (!from.trail.IsEmpty())
-                            refs.trail = from.trail;
-                        if (!from.strafe.IsEmpty())
-                            refs.strafe = from.strafe;
-                        if (!from.engineKill.IsEmpty())
-                            refs.engineKill = from.engineKill;
-                        if (!from.repair.IsEmpty())
-                            refs.repair = from.repair;
-                        if (!from.gun.IsEmpty())
-                            refs.gun = from.gun;
-                        if (!from.mine.IsEmpty())
-                            refs.mine = from.mine;
-                        if (!from.missile.IsEmpty())
-                            refs.missile = from.missile;
-                        if (!from.damageReaction.IsEmpty())
-                            refs.damageReaction = from.damageReaction;
-                        if (!from.missileReaction.IsEmpty())
-                            refs.missileReaction = from.missileReaction;
-                        if (!from.countermeasure.IsEmpty())
-                            refs.countermeasure = from.countermeasure;
-                        if (!from.formation.IsEmpty())
-                            refs.formation = from.formation;
-                        if (!from.job.IsEmpty())
-                            refs.job = from.job;
+                        if (!from.EvadeDodge.IsEmpty())
+                            refs.EvadeDodge = from.EvadeDodge;
+                        if (!from.EvadeBreak.IsEmpty())
+                            refs.EvadeBreak = from.EvadeBreak;
+                        if (!from.BuzzHeadToward.IsEmpty())
+                            refs.BuzzHeadToward = from.BuzzHeadToward;
+                        if (!from.BuzzPassBy.IsEmpty())
+                            refs.BuzzPassBy = from.BuzzPassBy;
+                        if (!from.Trail.IsEmpty())
+                            refs.Trail = from.Trail;
+                        if (!from.Strafe.IsEmpty())
+                            refs.Strafe = from.Strafe;
+                        if (!from.EngineKill.IsEmpty())
+                            refs.EngineKill = from.EngineKill;
+                        if (!from.Repair.IsEmpty())
+                            refs.Repair = from.Repair;
+                        if (!from.Gun.IsEmpty())
+                            refs.Gun = from.Gun;
+                        if (!from.Mine.IsEmpty())
+                            refs.Mine = from.Mine;
+                        if (!from.Missile.IsEmpty())
+                            refs.Missile = from.Missile;
+                        if (!from.DamageReaction.IsEmpty())
+                            refs.DamageReaction = from.DamageReaction;
+                        if (!from.MissileReaction.IsEmpty())
+                            refs.MissileReaction = from.MissileReaction;
+                        if (!from.Countermeasure.IsEmpty())
+                            refs.Countermeasure = from.Countermeasure;
+                        if (!from.Formation.IsEmpty())
+                            refs.Formation = from.Formation;
+                        if (!from.Job.IsEmpty())
+                            refs.Job = from.Job;
                     }
                 }
                 else if (reader->IsValue("evade_dodge_id"))
-                    refs.evadeDodge.m_ID = CreateID(reader->GetValueString());
+                    refs.EvadeDodge.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("evade_break_id"))
-                    refs.evadeBreak.m_ID = CreateID(reader->GetValueString());
+                    refs.EvadeBreak.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("buzz_head_toward_id"))
-                    refs.buzzHeadToward.m_ID = CreateID(reader->GetValueString());
+                    refs.BuzzHeadToward.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("buzz_pass_by_id"))
-                    refs.buzzPassBy.m_ID = CreateID(reader->GetValueString());
+                    refs.BuzzPassBy.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("trail_id"))
-                    refs.trail.m_ID = CreateID(reader->GetValueString());
+                    refs.Trail.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("strafe_id"))
-                    refs.strafe.m_ID = CreateID(reader->GetValueString());
+                    refs.Strafe.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("engine_kill_id"))
-                    refs.engineKill.m_ID = CreateID(reader->GetValueString());
+                    refs.EngineKill.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("repair_id"))
-                    refs.repair.m_ID = CreateID(reader->GetValueString());
+                    refs.Repair.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("gun_id"))
-                    refs.gun.m_ID = CreateID(reader->GetValueString());
+                    refs.Gun.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("mine_id"))
-                    refs.mine.m_ID = CreateID(reader->GetValueString());
+                    refs.Mine.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("missile_id"))
-                    refs.missile.m_ID = CreateID(reader->GetValueString());
+                    refs.Missile.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("damage_reaction_id"))
-                    refs.damageReaction.m_ID = CreateID(reader->GetValueString());
+                    refs.DamageReaction.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("missile_reaction_id"))
-                    refs.missileReaction.m_ID = CreateID(reader->GetValueString());
+                    refs.MissileReaction.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("countermeasure_id"))
-                    refs.countermeasure.m_ID = CreateID(reader->GetValueString());
+                    refs.Countermeasure.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("formation_id"))
-                    refs.formation.m_ID = CreateID(reader->GetValueString());
+                    refs.Formation.ID = CreateID(reader->GetValueString());
                 else if (reader->IsValue("job_id"))
-                    refs.job.m_ID = CreateID(reader->GetValueString());
+                    refs.Job.ID = CreateID(reader->GetValueString());
             } while (reader->ReadValue());
         }
 
         // Unique insert: a pilot nickname seen before keeps its first definition.
         if (!nickname.IsEmpty())
-            g_Pilots.insert(std::make_pair(nickname.m_ID, refs));
+            g_Pilots.insert(std::make_pair(nickname.ID, refs));
     }
 } // namespace
 
@@ -1010,7 +1010,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadEvadeDodgeBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_EvadeDodgeBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_EvadeDodgeBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("EvadeBreakBlock"))
         {
@@ -1019,7 +1019,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadEvadeBreakBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_EvadeBreakBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_EvadeBreakBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("BuzzHeadTowardBlock"))
         {
@@ -1028,7 +1028,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadBuzzHeadTowardBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_BuzzHeadTowardBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_BuzzHeadTowardBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("BuzzPassByBlock"))
         {
@@ -1037,7 +1037,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadBuzzPassByBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_BuzzPassByBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_BuzzPassByBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("TrailBlock"))
         {
@@ -1046,7 +1046,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadTrailBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_TrailBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_TrailBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("StrafeBlock"))
         {
@@ -1055,7 +1055,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadStrafeBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_StrafeBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_StrafeBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("EngineKillBlock"))
         {
@@ -1064,7 +1064,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadEngineKillBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_EngineKillBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_EngineKillBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("RepairBlock"))
         {
@@ -1073,7 +1073,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadRepairBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_RepairBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_RepairBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("GunBlock"))
         {
@@ -1082,7 +1082,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadGunBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_GunBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_GunBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("MineBlock"))
         {
@@ -1091,7 +1091,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadMineBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_MineBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_MineBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("MissileBlock"))
         {
@@ -1100,7 +1100,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadMissileBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_MissileBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_MissileBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("DamageReactionBlock"))
         {
@@ -1109,7 +1109,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadDamageReactionBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_DamageReactionBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_DamageReactionBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("MissileReactionBlock"))
         {
@@ -1118,7 +1118,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadMissileReactionBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_MissileReactionBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_MissileReactionBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("CountermeasureBlock"))
         {
@@ -1131,15 +1131,15 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
                 do
                 {
                     if (reader->IsValue("nickname"))
-                        nickname.m_ID = CreateID(reader->GetValueString());
+                        nickname.ID = CreateID(reader->GetValueString());
                     else if (reader->IsValue("countermeasure_active_time"))
-                        block.countermeasureActiveTime = reader->GetValueFloat(0);
+                        block.CountermeasureActiveTime = reader->GetValueFloat(0);
                     else if (reader->IsValue("countermeasure_unactive_time"))
-                        block.countermeasureUnactiveTime = reader->GetValueFloat(0);
+                        block.CountermeasureUnactiveTime = reader->GetValueFloat(0);
                 } while (reader->ReadValue());
             }
             if (!nickname.IsEmpty())
-                g_CountermeasureBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_CountermeasureBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("FormationBlock"))
         {
@@ -1148,7 +1148,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadFormationBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_FormationBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_FormationBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("JobBlock"))
         {
@@ -1157,7 +1157,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
             nickname.Clear();
             LoadJobBlock(reader, &block, &nickname);
             if (!nickname.IsEmpty())
-                g_JobBlocks.insert(std::make_pair(nickname.m_ID, block));
+                g_JobBlocks.insert(std::make_pair(nickname.ID, block));
         }
         else if (reader->IsHeader("Pilot"))
             LoadPilot(reader);
@@ -1193,7 +1193,7 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     if (jobID->IsEmpty())
         return false;
 
-    std::map<unsigned int, Personality::JobStruct>::iterator found = g_JobBlocks.find(jobID->m_ID);
+    std::map<unsigned int, Personality::JobStruct>::iterator found = g_JobBlocks.find(jobID->ID);
     if (found == g_JobBlocks.end())
         return false;
 
@@ -1201,16 +1201,16 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     // (+0x135); after a copy with +0x135 set, +0x135 stays 1.
     Personality::JobStruct job = found->second;
     bool forceAttackFormationSet = false;
-    unsigned char forceAttackFormation = job.forceAttackFormation;
-    if (job.forceAttackFormationSet != 0)
+    unsigned char forceAttackFormation = job.ForceAttackFormation;
+    if (job.ForceAttackFormationSet != 0)
         forceAttackFormationSet = true;
     else
-        forceAttackFormation = outPersonality->m_JobParams.forceAttackFormation;
+        forceAttackFormation = outPersonality->JobParams.ForceAttackFormation;
 
-    outPersonality->m_JobParams = job;
-    outPersonality->m_JobParams.forceAttackFormation = forceAttackFormation;
+    outPersonality->JobParams = job;
+    outPersonality->JobParams.ForceAttackFormation = forceAttackFormation;
     if (forceAttackFormationSet)
-        outPersonality->m_JobParams.forceAttackFormationSet = 1;
+        outPersonality->JobParams.ForceAttackFormationSet = 1;
     return true;
 }
 
@@ -1223,122 +1223,122 @@ bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* ou
 
     PilotRefs refs = pilot->second;
 
-    if (!refs.evadeDodge.IsEmpty())
+    if (!refs.EvadeDodge.IsEmpty())
     {
         std::map<unsigned int, Personality::EvadeDodgeUseStruct>::iterator found =
-            g_EvadeDodgeBlocks.find(refs.evadeDodge.m_ID);
+            g_EvadeDodgeBlocks.find(refs.EvadeDodge.ID);
         if (found != g_EvadeDodgeBlocks.end())
-            outPersonality->m_EvadeDodgeParams = found->second;
+            outPersonality->EvadeDodgeParams = found->second;
     }
-    if (!refs.evadeBreak.IsEmpty())
+    if (!refs.EvadeBreak.IsEmpty())
     {
         std::map<unsigned int, Personality::EvadeBreakUseStruct>::iterator found =
-            g_EvadeBreakBlocks.find(refs.evadeBreak.m_ID);
+            g_EvadeBreakBlocks.find(refs.EvadeBreak.ID);
         if (found != g_EvadeBreakBlocks.end())
-            outPersonality->m_EvadeBreakParams = found->second;
+            outPersonality->EvadeBreakParams = found->second;
     }
-    if (!refs.buzzHeadToward.IsEmpty())
+    if (!refs.BuzzHeadToward.IsEmpty())
     {
         std::map<unsigned int, Personality::BuzzHeadTowardUseStruct>::iterator found =
-            g_BuzzHeadTowardBlocks.find(refs.buzzHeadToward.m_ID);
+            g_BuzzHeadTowardBlocks.find(refs.BuzzHeadToward.ID);
         if (found != g_BuzzHeadTowardBlocks.end())
-            outPersonality->m_BuzzHeadParams = found->second;
+            outPersonality->BuzzHeadParams = found->second;
     }
-    if (!refs.buzzPassBy.IsEmpty())
+    if (!refs.BuzzPassBy.IsEmpty())
     {
         std::map<unsigned int, Personality::BuzzPassByUseStruct>::iterator found =
-            g_BuzzPassByBlocks.find(refs.buzzPassBy.m_ID);
+            g_BuzzPassByBlocks.find(refs.BuzzPassBy.ID);
         if (found != g_BuzzPassByBlocks.end())
-            outPersonality->m_BuzzPassParams = found->second;
+            outPersonality->BuzzPassParams = found->second;
     }
-    if (!refs.trail.IsEmpty())
+    if (!refs.Trail.IsEmpty())
     {
-        std::map<unsigned int, Personality::TrailUseStruct>::iterator found = g_TrailBlocks.find(refs.trail.m_ID);
+        std::map<unsigned int, Personality::TrailUseStruct>::iterator found = g_TrailBlocks.find(refs.Trail.ID);
         if (found != g_TrailBlocks.end())
-            outPersonality->m_TrailParams = found->second;
+            outPersonality->TrailParams = found->second;
     }
-    if (!refs.strafe.IsEmpty())
+    if (!refs.Strafe.IsEmpty())
     {
-        std::map<unsigned int, Personality::StrafeUseStruct>::iterator found = g_StrafeBlocks.find(refs.strafe.m_ID);
+        std::map<unsigned int, Personality::StrafeUseStruct>::iterator found = g_StrafeBlocks.find(refs.Strafe.ID);
         if (found != g_StrafeBlocks.end())
-            outPersonality->m_StrafeParams = found->second;
+            outPersonality->StrafeParams = found->second;
     }
-    if (!refs.engineKill.IsEmpty())
+    if (!refs.EngineKill.IsEmpty())
     {
         std::map<unsigned int, Personality::EngineKillUseStruct>::iterator found =
-            g_EngineKillBlocks.find(refs.engineKill.m_ID);
+            g_EngineKillBlocks.find(refs.EngineKill.ID);
         if (found != g_EngineKillBlocks.end())
-            outPersonality->m_EngineKillParams = found->second;
+            outPersonality->EngineKillParams = found->second;
     }
-    if (!refs.repair.IsEmpty())
+    if (!refs.Repair.IsEmpty())
     {
-        std::map<unsigned int, Personality::RepairUseStruct>::iterator found = g_RepairBlocks.find(refs.repair.m_ID);
+        std::map<unsigned int, Personality::RepairUseStruct>::iterator found = g_RepairBlocks.find(refs.Repair.ID);
         if (found != g_RepairBlocks.end())
-            outPersonality->m_RepairParams = found->second;
+            outPersonality->RepairParams = found->second;
     }
-    if (!refs.gun.IsEmpty())
+    if (!refs.Gun.IsEmpty())
     {
-        std::map<unsigned int, Personality::GunUseStruct>::iterator found = g_GunBlocks.find(refs.gun.m_ID);
+        std::map<unsigned int, Personality::GunUseStruct>::iterator found = g_GunBlocks.find(refs.Gun.ID);
         if (found != g_GunBlocks.end())
-            outPersonality->m_GunParams = found->second;
+            outPersonality->GunParams = found->second;
     }
-    if (!refs.mine.IsEmpty())
+    if (!refs.Mine.IsEmpty())
     {
-        std::map<unsigned int, Personality::MineUseStruct>::iterator found = g_MineBlocks.find(refs.mine.m_ID);
+        std::map<unsigned int, Personality::MineUseStruct>::iterator found = g_MineBlocks.find(refs.Mine.ID);
         if (found != g_MineBlocks.end())
-            outPersonality->m_MineParams = found->second;
+            outPersonality->MineParams = found->second;
     }
-    if (!refs.missile.IsEmpty())
+    if (!refs.Missile.IsEmpty())
     {
         std::map<unsigned int, Personality::MissileUseStruct>::iterator found =
-            g_MissileBlocks.find(refs.missile.m_ID);
+            g_MissileBlocks.find(refs.Missile.ID);
         if (found != g_MissileBlocks.end())
-            outPersonality->m_MissileParams = found->second;
+            outPersonality->MissileParams = found->second;
     }
-    if (!refs.damageReaction.IsEmpty())
+    if (!refs.DamageReaction.IsEmpty())
     {
         std::map<unsigned int, Personality::DamageReactionStruct>::iterator found =
-            g_DamageReactionBlocks.find(refs.damageReaction.m_ID);
+            g_DamageReactionBlocks.find(refs.DamageReaction.ID);
         if (found != g_DamageReactionBlocks.end())
-            outPersonality->m_DamageReaction = found->second;
+            outPersonality->DamageReaction = found->second;
     }
-    if (!refs.missileReaction.IsEmpty())
+    if (!refs.MissileReaction.IsEmpty())
     {
         std::map<unsigned int, Personality::MissileReactionStruct>::iterator found =
-            g_MissileReactionBlocks.find(refs.missileReaction.m_ID);
+            g_MissileReactionBlocks.find(refs.MissileReaction.ID);
         if (found != g_MissileReactionBlocks.end())
-            outPersonality->m_MissileReaction = found->second;
+            outPersonality->MissileReaction = found->second;
     }
-    if (!refs.countermeasure.IsEmpty())
+    if (!refs.Countermeasure.IsEmpty())
     {
         std::map<unsigned int, Personality::CountermeasureUseStruct>::iterator found =
-            g_CountermeasureBlocks.find(refs.countermeasure.m_ID);
+            g_CountermeasureBlocks.find(refs.Countermeasure.ID);
         if (found != g_CountermeasureBlocks.end())
-            outPersonality->m_CMParams = found->second;
+            outPersonality->CMParams = found->second;
     }
-    if (!refs.formation.IsEmpty())
+    if (!refs.Formation.IsEmpty())
     {
         std::map<unsigned int, Personality::FormationUseStruct>::iterator found =
-            g_FormationBlocks.find(refs.formation.m_ID);
+            g_FormationBlocks.find(refs.Formation.ID);
         if (found != g_FormationBlocks.end())
-            outPersonality->m_FormationParams = found->second;
+            outPersonality->FormationParams = found->second;
     }
 
     // With a job_id, the inherited pilot's job is applied first, then our own.
     // Retail also default-constructs an unused local Personality on the inherit path.
-    if (refs.job.IsEmpty())
+    if (refs.Job.IsEmpty())
         return true;
 
-    if (!refs.inherit.IsEmpty())
+    if (!refs.Inherit.IsEmpty())
     {
-        std::map<unsigned int, PilotRefs>::iterator parent = g_Pilots.find(refs.inherit.m_ID);
+        std::map<unsigned int, PilotRefs>::iterator parent = g_Pilots.find(refs.Inherit.ID);
         if (parent != g_Pilots.end())
         {
             PilotRefs parentRefs = parent->second;
-            ApplyPilotJob(&parentRefs.job, outPersonality);
+            ApplyPilotJob(&parentRefs.Job, outPersonality);
         }
     }
-    ApplyPilotJob(&refs.job, outPersonality);
+    ApplyPilotJob(&refs.Job, outPersonality);
     return true;
 }
 

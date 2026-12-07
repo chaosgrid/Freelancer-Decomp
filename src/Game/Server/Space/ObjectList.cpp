@@ -12,8 +12,8 @@
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
-    for (MetaNode<CSrvGameObject>* node = m_Head; node != nullptr; node = node->next) {
-        if ((mask & node->data->GetTypeBits()) != 0)
+    for (MetaNode<CSrvGameObject>* node = m_Head; node != nullptr; node = node->Next) {
+        if ((mask & node->Data->GetTypeBits()) != 0)
             ++count;
     }
     return count;
@@ -34,11 +34,11 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
     MetaNode<CSrvGameObject>* node = nullptr;
     do
     {
-        node = (node == nullptr) ? m_Head : node->next;
+        node = (node == nullptr) ? m_Head : node->Next;
         if (node == nullptr)
             break;
 
-        CSrvGameObject* const wrapper = node->data;
+        CSrvGameObject* const wrapper = node->Data;
         if (wrapper == nullptr)
             continue;
         CObject* const raw = wrapper->GetCObject();
@@ -75,10 +75,10 @@ MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
 {
     MetaNode<CSrvGameObject>* node = nullptr;
     for (;;) {
-        node = (node == nullptr) ? m_Head : node->next;
+        node = (node == nullptr) ? m_Head : node->Next;
         if (node == nullptr)
             break;
-        if (node->data->GetID() == id)
+        if (node->Data->GetID() == id)
             break;
     }
     return node;
@@ -94,9 +94,9 @@ void CObjectList::Tick(float dt, CObjectList* deferred)
     SystemListNode* node = nullptr;
     while (Traverse(node, true))
     {
-        if (node->data->Update(dt))
+        if (node->Data->Update(dt))
             continue;
-        CSrvGameObject* const data = node->data;
+        CSrvGameObject* const data = node->Data;
         Remove(node);
         deferred->Append(data);
     }

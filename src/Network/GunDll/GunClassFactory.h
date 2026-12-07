@@ -12,10 +12,10 @@
 // One entry of the class table (0x10050040, 0x10 bytes).
 struct GunClassEntry
 {
-    const GUID* classID;                              // +0x00
-    HRESULT(__stdcall* create)(IUnknown** object);    // +0x04 called by CreateInstance (0x10001269)
-    const char* name;                                 // +0x08 the registration's description
-    const char* threadingModel;                       // +0x0c
+    const GUID* ClassID;                              // +0x00
+    HRESULT(__stdcall* Create)(IUnknown** object);    // +0x04 called by CreateInstance (0x10001269)
+    const char* Name;                                 // +0x08 the registration's description
+    const char* ThreadingModel;                       // +0x0c
 };
 
 // The table: one class, CLSID_GunConnection.

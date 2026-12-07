@@ -36,7 +36,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
 {
     m_Owner = ownerObj;
     m_Arch = &groupArch;
-    m_HitPts = (float)groupArch.hitPts;
+    m_HitPts = (float)groupArch.HitPts;
     m_Field10 = 1;
     m_State = STATE_ALIVE;
     m_Fate = 0;
@@ -49,7 +49,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundCenter.z = 0.0f;
 
     // The root instance of the group: the child of the owner's instance named by Arch's "obj".
-    m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.objName);
+    m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName);
 
     LoadDamageObjs();
 }
@@ -66,16 +66,16 @@ void ArchGroup::LoadDamageObjs()
 {
     // FUN_062a0e00. Parent list (Arch+0x40), then group list (Arch+0x4c). The list heads are
     // not tested (the CollisionGroup ctor always allocates them).
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->dmgObjs.m_Items->begin();
-    for (; it != m_Arch->dmgObjs.m_Items->end(); ++it)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
+    for (; it != m_Arch->DmgObjs.Items->end(); ++it)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
-    for (it = m_Arch->groupDmgObjs.m_Items->begin(); it != m_Arch->groupDmgObjs.m_Items->end(); ++it)
+    for (it = m_Arch->GroupDmgObjs.Items->begin(); it != m_Arch->GroupDmgObjs.Items->end(); ++it)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
@@ -84,16 +84,16 @@ void ArchGroup::LoadDamageObjs()
 void ArchGroup::FreeDamageObjs()
 {
     // FUN_062a0e70
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->dmgObjs.m_Items->begin();
-    for (; it != m_Arch->dmgObjs.m_Items->end(); ++it)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
+    for (; it != m_Arch->DmgObjs.Items->end(); ++it)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
-    for (it = m_Arch->groupDmgObjs.m_Items->begin(); it != m_Arch->groupDmgObjs.m_Items->end(); ++it)
+    for (it = m_Arch->GroupDmgObjs.Items->begin(); it != m_Arch->GroupDmgObjs.Items->end(); ++it)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
@@ -102,55 +102,55 @@ void ArchGroup::FreeDamageObjs()
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
     // FUN_062a0c10. Retail tests neither the list head nor GetSimpleByName's result.
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = list.m_Items->begin();
-    for (; it != list.m_Items->end(); ++it)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = list.Items->begin();
+    for (; it != list.Items->end(); ++it)
     {
         Archetype::DamageObjInfo const& info = *it;
-        CacheString const& hpName = info.hardpoint;
+        CacheString const& hpName = info.Hardpoint;
 
         long handle = -1;
         HardpointInfo hpInfo;
-        if (!FindHardpointPS(target->GetIndex(), info.hardpoint.m_Value, handle, hpInfo))
+        if (!FindHardpointPS(target->GetIndex(), info.Hardpoint.Value, handle, hpInfo))
             continue;
         if (m_Owner->IsDamagedObjAttached(hpName))
             continue;
         m_Owner->AttachingDamagedObj(hpName);
 
-        Archetype::CRootArchetype* simple = Archetype::GetSimpleByName(info.arch);
+        Archetype::CRootArchetype* simple = Archetype::GetSimpleByName(info.Arch);
         simple->Load();
-        if (simple->m_Companion != nullptr)
-            simple->m_Companion->Load(0);
+        if (simple->Companion != nullptr)
+            simple->Companion->Load(0);
 
         CObject* obj = CObject::Alloc(CObject::CLASS_OBJECT);
         simple->CreateInstance(obj);
         obj->Open(simple);
 
         NameKey childKey;
-        childKey.name = "DpConnect";
-        childKey.crc = DACOM_CRC::GetCRC32("DpConnect");
+        childKey.Name = "DpConnect";
+        childKey.CRC = DACOM_CRC::GetCRC32("DpConnect");
         NameKey parentKey;
-        parentKey.name = info.hardpoint.m_Value;
-        parentKey.crc = DACOM_CRC::GetCRC32(info.hardpoint.m_Value);
+        parentKey.Name = info.Hardpoint.Value;
+        parentKey.CRC = DACOM_CRC::GetCRC32(info.Hardpoint.Value);
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
                                                 obj->GetIndex(), &childKey) == 0)
         {
             DALib::g_Engine->UpdateInstance(obj->GetIndex(), 0, nullptr);
 
             PhySys::CreateParms phy;
-            phy.mass = simple->m_Mass;
-            phy.linearDamping = PhySys::g_DefaultLinearDamping;
-            phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            phy.systemID = m_Owner->GetPhysicsSystemID();
-            phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-            phy.physicalUnmoveable = 0;
-            phy.enableCollisions = 1;
-            phy.hasInertia = 0;
-            phy.inertia.x = 0.0f;
-            phy.inertia.y = 0.0f;
-            phy.inertia.z = 0.0f;
-            strcpy(phy.name, PhySys::GetCollisionGroup(target));
+            phy.Mass = simple->Mass;
+            phy.LinearDamping = PhySys::g_DefaultLinearDamping;
+            phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+            phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+            phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+            phy.SystemID = m_Owner->GetPhysicsSystemID();
+            phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+            phy.PhysicalUnmoveable = 0;
+            phy.EnableCollisions = 1;
+            phy.HasInertia = 0;
+            phy.Inertia.x = 0.0f;
+            phy.Inertia.y = 0.0f;
+            phy.Inertia.z = 0.0f;
+            strcpy(phy.Name, PhySys::GetCollisionGroup(target));
             PhySys::BuildIVPReal(obj, phy);
             PhySys::Attach(target, obj);
         }
@@ -161,13 +161,13 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
 void ArchGroup::SetRelativeHealth(float frac)
 {
     // FUN_062a0270. The int max is exact on the x87; one rounding to float.
-    m_HitPts = (float)((double)m_Arch->hitPts * frac);
+    m_HitPts = (float)((double)m_Arch->HitPts * frac);
 }
 
 double ArchGroup::GetRelativeHealth() const
 {
     // FUN_062a0260. No zero test (a zero max gives inf or NaN); returned unrounded in ST0.
-    return (double)m_HitPts / m_Arch->hitPts;
+    return (double)m_HitPts / m_Arch->HitPts;
 }
 
 void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
@@ -187,7 +187,7 @@ void ArchGroup::Destroy()
 {
     // FUN_062a0450. Only a separable group (Arch+0x14) still on a live root instance does
     // anything beyond State = STATE_DESTROYED.
-    if (m_Arch->separable && m_RootIndex != -1)
+    if (m_Arch->Separable && m_RootIndex != -1)
     {
         AttachDamageObjs(m_Owner, ParentDamageObjs());                      // Arch+0x40
         // IEngine +0xd4; the result is not used.
@@ -200,34 +200,34 @@ void ArchGroup::Destroy()
             Vector childPush;
             Vector point;
             ComputeExplosiveImpulses(m_RootIndex, parentPush, childPush, point);
-            parentPush.x = parentPush.x * m_Arch->parentImpulse;
-            parentPush.y = parentPush.y * m_Arch->parentImpulse;
-            parentPush.z = parentPush.z * m_Arch->parentImpulse;
-            childPush.x = childPush.x * m_Arch->childImpulse;
-            childPush.y = childPush.y * m_Arch->childImpulse;
-            childPush.z = childPush.z * m_Arch->childImpulse;
+            parentPush.x = parentPush.x * m_Arch->ParentImpulse;
+            parentPush.y = parentPush.y * m_Arch->ParentImpulse;
+            parentPush.z = parentPush.z * m_Arch->ParentImpulse;
+            childPush.x = childPush.x * m_Arch->ChildImpulse;
+            childPush.y = childPush.y * m_Arch->ChildImpulse;
+            childPush.z = childPush.z * m_Arch->ChildImpulse;
 
             // Retail stores the default dampings first and then overwrites them with zeros.
             // Name is itoa(Owner->Id) in radix 0x18 (sic).
             PhySys::DetachParms parms;
-            parms.linearDamping = 0.0f;
-            parms.angularDamping.x = 0.0f;
-            parms.angularDamping.y = 0.0f;
-            parms.angularDamping.z = 0.0f;
-            parms.name[0] = '\0';
-            parms.mass = m_Arch->mass;
-            parms.hasInertia = 0;
-            parms.inertia.x = 0.0f;
-            parms.inertia.y = 0.0f;
-            parms.inertia.z = 0.0f;
-            if (m_Arch->hasRotationInertia)
+            parms.LinearDamping = 0.0f;
+            parms.AngularDamping.x = 0.0f;
+            parms.AngularDamping.y = 0.0f;
+            parms.AngularDamping.z = 0.0f;
+            parms.Name[0] = '\0';
+            parms.Mass = m_Arch->Mass;
+            parms.HasInertia = 0;
+            parms.Inertia.x = 0.0f;
+            parms.Inertia.y = 0.0f;
+            parms.Inertia.z = 0.0f;
+            if (m_Arch->HasRotationInertia)
             {
-                parms.inertia.x = m_Arch->rotationInertiaX;
-                parms.inertia.y = m_Arch->rotationInertiaY;
-                parms.inertia.z = m_Arch->rotationInertiaZ;
-                parms.hasInertia = 1;
+                parms.Inertia.x = m_Arch->RotationInertiaX;
+                parms.Inertia.y = m_Arch->RotationInertiaY;
+                parms.Inertia.z = m_Arch->RotationInertiaZ;
+                parms.HasInertia = 1;
             }
-            _itoa((int)m_Owner->GetID(), parms.name, 0x18);
+            _itoa((int)m_Owner->GetID(), parms.Name, 0x18);
 
             // FUN_0628a050 splits the group's instance off into a debris object.
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
@@ -266,20 +266,20 @@ bool ArchGroup::IsDestroyed() const
 void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 {
     // FUN_062a0280. Extended-precision divide, one rounding. No null test.
-    out.id = m_Arch->id;
-    out.health = (float)((double)m_HitPts / m_Arch->hitPts);
+    out.ID = m_Arch->ID;
+    out.Health = (float)((double)m_HitPts / m_Arch->HitPts);
 }
 
 CacheString const& ArchGroup::Name() const
 {
     // FUN_062a06b0. CollisionGroup's "obj" CacheString at +0x08. No null check on Arch.
-    return *reinterpret_cast<CacheString const*>(&m_Arch->objName);
+    return *reinterpret_cast<CacheString const*>(&m_Arch->ObjName);
 }
 
 unsigned short ArchGroup::GetID() const
 {
     // FUN_062a0120
-    return m_Arch->id;
+    return m_Arch->ID;
 }
 
 long ArchGroup::GetRootIndex() const
@@ -351,7 +351,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
          child = DALib::g_Engine->GetRelatedInstance(rootInst, 0, child))
     {
         // Only instances the owner maps to this group (16-bit compare).
-        if (m_Owner->InstToSubobjID(child) != m_Arch->id)
+        if (m_Owner->InstToSubobjID(child) != m_Arch->ID)
             continue;
 
         // The radius output is pre-zeroed, the centre output is not.
@@ -497,7 +497,7 @@ int ArchGroup::InstDepthInGroup(long instIndex) const
 double ArchGroup::GetMaxHitPoints() const
 {
     // FUN_062a0200. The int is returned exactly in ST0.
-    return m_Arch->hitPts;
+    return m_Arch->HitPts;
 }
 
 float ArchGroup::GetHitPoints() const
@@ -518,7 +518,7 @@ void ArchGroup::SetHitPoints(float newHitPts)
 unsigned ArchGroup::GetCollisionGroupType() const
 {
     // FUN_062a06c0
-    return m_Arch->type;
+    return m_Arch->Type;
 }
 
 // FUN_062a02f0
@@ -535,79 +535,79 @@ CObject* ArchGroup::RetreiveDestroyedObj()
 // .text:062a06d0: byte [Arch+0x14].
 bool ArchGroup::Separable() const
 {
-    return m_Arch->separable;
+    return m_Arch->Separable;
 }
 
 // .text:062a06e0: byte [Arch+0x15].
 bool ArchGroup::DestroysParent() const
 {
-    return m_Arch->destroyParent;
+    return m_Arch->DestroyParent;
 }
 
 // .text:062a06f0: byte [Arch+0x16].
 bool ArchGroup::IsRootHealthProxy() const
 {
-    return m_Arch->rootHealthProxy;
+    return m_Arch->RootHealthProxy;
 }
 
 // .text:062a0710: LEA [Arch+0x38].
 IDString const& ArchGroup::DebrisTypeName() const
 {
-    return m_Arch->debrisType;
+    return m_Arch->DebrisType;
 }
 
 // .text:062a0720: FLD [Arch+0x18].
 float ArchGroup::ExplosionParentImpulse() const
 {
-    return m_Arch->parentImpulse;
+    return m_Arch->ParentImpulse;
 }
 
 // .text:062a0730: FLD [Arch+0x1c].
 float ArchGroup::ExplosionGroupImpulse() const
 {
-    return m_Arch->childImpulse;
+    return m_Arch->ChildImpulse;
 }
 
 // .text:062a0770: [Arch+0x64].
 unsigned ArchGroup::LinkedEquipmentType() const
 {
-    return m_Arch->linkedEquipType;
+    return m_Arch->LinkedEquipType;
 }
 
 // .text:062a0780: FLD [Arch+0x68].
 float ArchGroup::LinkedEquipmentDamage() const
 {
-    return m_Arch->linkedEquipHealth;
+    return m_Arch->LinkedEquipHealth;
 }
 
 // .text:062a0790: FLD [Arch+0x3c].
 float ArchGroup::ExplosionResistance() const
 {
-    return m_Arch->explosionResistance;
+    return m_Arch->ExplosionResistance;
 }
 
 Archetype::DamageObjInfoList const& ArchGroup::ParentDamageObjs() const
 {
     // .text:062a0740: LEA [Arch+0x40].
-    return m_Arch->dmgObjs;
+    return m_Arch->DmgObjs;
 }
 
 Archetype::DamageObjInfoList const& ArchGroup::GroupDamageObjs() const
 {
     // .text:062a0750: LEA [Arch+0x4c].
-    return m_Arch->groupDmgObjs;
+    return m_Arch->GroupDmgObjs;
 }
 
 Archetype::FuseIgnitionList const& ArchGroup::FuseIgnitions() const
 {
     // .text:062a0760: LEA [Arch+0x58].
-    return m_Arch->fuses;
+    return m_Arch->Fuses;
 }
 
 // .text:062a0700: LEA [Arch+0x34].
 IDString const& ArchGroup::ExplosionTypeName() const
 {
-    return m_Arch->separationExplosion;
+    return m_Arch->SeparationExplosion;
 }
 
 ArchGroupManager::ArchGroupManager()
@@ -761,19 +761,19 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list, bool param2)
     // FUN_062a1960. Param2 selects between two pushes of the same value, so it has no effect.
     (void)param2;
 
-    for (std::list<DamageEntry>::const_iterator entryIt = list.m_Entries.begin(); entryIt != list.m_Entries.end(); ++entryIt)
+    for (std::list<DamageEntry>::const_iterator entryIt = list.Entries.begin(); entryIt != list.Entries.end(); ++entryIt)
     {
-        if (!SubObjectID::IsArchGroupID(entryIt->m_SubObjID))
+        if (!SubObjectID::IsArchGroupID(entryIt->SubObjID))
             continue;
-        if (entryIt->m_Fate == DamageEntry::SubObjFate::NONE)
+        if (entryIt->Fate == DamageEntry::SubObjFate::NONE)
             continue;
-        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups->find(entryIt->m_SubObjID);
+        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups->find(entryIt->SubObjID);
         if (found == m_Groups->end())
             continue;
         ArchGroup* const group = found->second;
         if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
             continue;
-        group->Kill(entryIt->m_Fate);
+        group->Kill(entryIt->Fate);
     }
 
     // DestroyDeadGroups, inlined.
@@ -814,8 +814,8 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
             }
             else
             {
-                char const* const entryName = entry->Name().m_Value;
-                char const* const deadName = deadGroup.Name().m_Value;
+                char const* const entryName = entry->Name().Value;
+                char const* const deadName = deadGroup.Name().Value;
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: DestroyLowerGroups(%s): Deleting UnDead lower group[%s].",
                       g_CArchGroupSource, 0x146, deadName, entryName);
@@ -892,7 +892,7 @@ ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
          it != m_Groups->end() && result == nullptr; ++it)
     {
         ArchGroup* const group = it->second;
-        if (group->Name().m_Value == name.m_Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->Name().Value == name.Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
             result = group;
     }
     return result;

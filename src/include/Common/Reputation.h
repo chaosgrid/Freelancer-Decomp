@@ -40,8 +40,8 @@ namespace Reputation
     // overrides of a vibe (VibeValue+0x7c), the group block of the player stats.
     struct Relation
     {
-        unsigned groupID;
-        float feeling;
+        unsigned GroupID;
+        float Feeling;
     };
 
     struct CRepGroupCB  // retail: RepGroupCB
@@ -102,9 +102,9 @@ namespace Reputation
         // copy tail (FUN_0631fad0) deep-copies the chain.
         struct AttitudeDelta
         {
-            AttitudeDelta* next;
-            unsigned groupID;
-            float delta;
+            AttitudeDelta* Next;
+            unsigned GroupID;
+            float Delta;
         };
 
         // Per-GroupId dynamic reputation record. Offsets from the dtor (FUN_063221f0), the
@@ -112,30 +112,30 @@ namespace Reputation
         // COMMON_API.
         struct VibeValue
         {
-            unsigned m_Affiliation;              // +0x00, default 0xffffffff ("no affiliation")
-            float m_AttitudeTowardsPlayer;        // +0x04
-            unsigned m_ClientID;                   // +0x08, doubles as "is player-owned" (!=0)
+            unsigned Affiliation;              // +0x00, default 0xffffffff ("no affiliation")
+            float AttitudeTowardsPlayer;        // +0x04
+            unsigned ClientID;                   // +0x08, doubles as "is player-owned" (!=0)
             // +0x0c: the Affiliation group's record inside the group registry DAT_064018ec
             // (the port's GGroups value). Written by SetAffiliation and Set, cleared by the
             // auto-affiliation pass FUN_0631fdd0 and SetAffiliation's MP-notify path; the
             // attitude blend FUN_0631ff70 reads its +0x20 (feelings map), null = "no base
             // relation". Opaque because the record type is private to Common
             // (CmnReputation::FGroup, src/Game/Common/Reputation/ReputationInternal.h).
-            void const* m_AffiliationGroup;          // +0x0c
+            void const* AffiliationGroup;          // +0x0c
             // +0x10: the object's caption name (Content: the solar's name, or the NPC's group
             // and designation); +0x28: the NPC's pilot name, empty for solars.
-            FmtStr m_Name;                          // +0x10
-            FmtStr m_PilotName;                           // +0x28
-            unsigned m_Infocard;                       // +0x40
-            wchar_t m_DisplayName[0x18];                // +0x44, wcsncpy-filled, NUL-terminated
-            unsigned m_Rank;                              // +0x74
+            FmtStr Name;                          // +0x10
+            FmtStr PilotName;                           // +0x28
+            unsigned Infocard;                       // +0x40
+            wchar_t DisplayName[0x18];                // +0x44, wcsncpy-filled, NUL-terminated
+            unsigned Rank;                              // +0x74
             unsigned Reserved78;                         // +0x78: in retail the allocator byte of
                                                            // the VC6 std::vector that follows;
                                                            // no data.
-            AttitudeDelta* m_Deltas;                          // retail +0x88, head of the delta list
+            AttitudeDelta* Deltas;                          // retail +0x88, head of the delta list
             // Per-other-group feeling overrides, read by GetGroupFeelingsTowards and grown by
             // SetGroupFeelingsTowards.
-            std::vector<Relation> m_GroupFeelings;            // retail +0x7c
+            std::vector<Relation> GroupFeelings;            // retail +0x7c
 
             VibeValue();
             VibeValue(VibeValue const& other);
@@ -149,13 +149,13 @@ namespace Reputation
             // FUN_0631fdd0: the player-only auto-affiliation pass that ends Vibe::Set and
             // Vibe::SetGroupFeelingsTowards (Vibe.cpp).
             void UpdatePlayerAffiliation();
-            // FUN_0631ff30: m_GroupFeelings' feeling for sourceAffiliation, 0 when absent or
+            // FUN_0631ff30: groupFeelings' feeling for sourceAffiliation, 0 when absent or
             // when sourceAffiliation is NO_AFFILIATION. Called only by Vibe::AdjustAttitude.
             float FindGroupFeelingOverride(unsigned sourceAffiliation) const;
         };
-        // No retail ABI: retail has m_GroupFeelings at +0x7c and Deltas at +0x88; the port
+        // No retail ABI: retail has groupFeelings at +0x7c and Deltas at +0x88; the port
         // declares them in the reverse order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)
-        // against retail's 12, so the vector goes last (as for EqObj::m_DockingSpheres). All
+        // against retail's 12, so the vector goes last (as for EqObj::dockingSpheres). All
         // access is through the named members.
 
         COMMON_API unsigned __cdecl Count();
@@ -210,17 +210,17 @@ namespace Reputation
         // Direct field write, no blending.
         COMMON_API int __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
 
-        // 0x06320bc0. Bulk getter: Affiliation, Rank, m_GroupFeelings (as a
+        // 0x06320bc0. Bulk getter: Affiliation, Rank, groupFeelings (as a
         // Relation[] snapshot), Name1, Name2 and DisplayName. Returns -2 if GroupId has no
         // entry. Retail quirk kept: CountOut is a byte counter, so more than 255 entries wrap
         // and overwrite from the start; retail callers pass a 0xff-entry buffer.
         // *DisplayNameOut aliases the entry's buffer, as in GetName.
         COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut);
-        // 0x06320cb0. Bulk setter: replaces Affiliation, Rank, m_GroupFeelings
+        // 0x06320cb0. Bulk setter: replaces Affiliation, Rank, groupFeelings
         // (from Relations[0..Count)), Name1, Name2 and DisplayName. Returns -1 if GroupId == -1,
         // -2 if no entry exists (does not create one; callers EnsureExists first).
         //  - an NPC entry (ClientID == 0) caches its new affiliation's group record in
-        //    m_AffiliationGroup (null when the group is not registered);
+        //    affiliationGroup (null when the group is not registered);
         //  - only Relations entries whose GroupId is a registered group are kept;
         //  - unlike SetName, DisplayName is copied with no null check, as in retail;
         //  - ends with the auto-affiliation pass FUN_0631fdd0, which reads DAT_064018dc, the

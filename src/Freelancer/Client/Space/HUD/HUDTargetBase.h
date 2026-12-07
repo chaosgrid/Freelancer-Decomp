@@ -55,8 +55,8 @@ struct CSimple;
 // -------------------------------------------------------------------------------------------
 struct HUDInstanceBounds
 {
-    Vector m_Max; // +0x00
-    Vector m_Min; // +0x0c
+    Vector Max; // +0x00
+    Vector Min; // +0x0c
 
     // FUN_004e65d0 -- root sphere (extent flag 0, centre through the instance transform, then
     // InverseTransform by Xform) gives Min = c - r, Max = c + r; every GetRelatedInstance(,1,)
@@ -96,15 +96,15 @@ Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector con
 // -------------------------------------------------------------------------------------------
 struct HUDSpherePick
 {
-    Vector m_Origin;             // +0x00
-    Vector m_Dir;                // +0x0c  unit
-    float m_Field18;              // +0x18  -1.0f (Setup), never read
-    unsigned char m_Field4c;      // +0x1c (retail +0x4c)  ctor argument, never read
-    int m_Field50;                // +0x20 (retail +0x50)  -1 (ctor, Setup), never read
-    int m_HitCount;               // +0x24 (retail +0x54)
-    float m_BestKey;              // +0x28 (retail +0x58)  -cosine of the best hit
-    Vector m_HitPoint;           // +0x2c (retail +0x5c)  ray point of the best hit
-    Vector m_HitSurface;         // +0x38 (retail +0x68)  sphere point of the best hit
+    Vector Origin;             // +0x00
+    Vector Dir;                // +0x0c  unit
+    float Field18;              // +0x18  -1.0f (Setup), never read
+    unsigned char Field4c;      // +0x1c (retail +0x4c)  ctor argument, never read
+    int Field50;                // +0x20 (retail +0x50)  -1 (ctor, Setup), never read
+    int HitCount;               // +0x24 (retail +0x54)
+    float BestKey;              // +0x28 (retail +0x58)  -cosine of the best hit
+    Vector HitPoint;           // +0x2c (retail +0x5c)  ray point of the best hit
+    Vector HitSurface;         // +0x38 (retail +0x68)  sphere point of the best hit
 
     // FUN_00422ba0
     explicit HUDSpherePick(unsigned char flag);
@@ -114,7 +114,7 @@ struct HUDSpherePick
 
     // FUN_00422e30 (recursive) -- children first (any hit makes the result
     // true), then this instance: extent flag 1 sphere, FUN_00422c70; accepted when the cosine
-    // is above 0.5, the ray-to-sphere gap is <= Slack and (no hit yet or -cosine < m_BestKey).
+    // is above 0.5, the ray-to-sphere gap is <= Slack and (no hit yet or -cosine < bestKey).
     bool Test(InstanceIndex instance, float slack);
 };
 
@@ -209,7 +209,7 @@ unsigned GetObjectIDsName(CObject const* object);
 unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
 
 // FUN_0048dc10 (cdecl; retail NavMap) -- the nav-map sector of Pos into Out: the system's
-// m_NavMapScale (ISystem slot 20, 1.0 without a system) scales Pos; row = bands of 33333 from
+// navMapScale (ISystem slot 20, 1.0 without a system) scales Pos; row = bands of 33333 from
 // -99999 over z * scale + 2700, column = the same over x * scale (0..8 each); ids 0x515 + row
 // and 0x506 + column (0x10 chars) formatted into ids 0x54d (0x40 chars). Out has no bound.
 void NavMapSectorName(Vector const* pos, wchar_t* out);

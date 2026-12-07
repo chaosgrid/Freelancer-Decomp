@@ -51,7 +51,7 @@ unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessag
 // FUN_06f86d90.
 CRmMachineFailedMessage::CRmMachineFailedMessage(int inReason)
     : CStateMachineMessage(RM_MSG_MACHINE_FAILED)
-    , m_Reason(inReason)
+    , Reason(inReason)
 {
 }
 
@@ -64,7 +64,7 @@ CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 // FUN_06f86e40.
 CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int inPlayerID)
     : CStateMachineMessage(RM_MSG_PLAYER_LEFT)
-    , m_PlayerID(inPlayerID)
+    , PlayerID(inPlayerID)
 {
 }
 
@@ -160,10 +160,10 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
         ++valueIndex;
         for (int row = 0; row < 15; ++row)
         {
-            if (g_RmTextParamNames[row].name != nullptr &&
-                _stricmp(name, g_RmTextParamNames[row].name) == 0)
+            if (g_RmTextParamNames[row].Name != nullptr &&
+                _stricmp(name, g_RmTextParamNames[row].Name) == 0)
             {
-                param = g_RmTextParamNames[row].value;
+                param = g_RmTextParamNames[row].Value;
                 break;
             }
         }
@@ -174,7 +174,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
 // LAB_06f84740.
 FmtStr* CRmParamText::Build(IRmTextParamSource* source)
 {
-    if (m_Text.m_MadLibID != 0)
+    if (m_Text.GetMadLibID() != 0)
         return &m_Text;
 
     m_Text.BeginMadLib((unsigned int)m_StrID);
@@ -199,7 +199,7 @@ unsigned int g_RmShipGroupSerial = 0;                            // DAT_06fd3c08
 // FUN_06f89400. The members' defaults are the ctor's stores; +0x2c..+0x38 are not written by
 // retail (see the header).
 CRmOffer::CRmOffer(RmMachineType inMachineType)
-    : m_MachineType(inMachineType)
+    : MachineType(inMachineType)
 {
 }
 
@@ -215,34 +215,34 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
     {
     case RM_TEXT_PARAM_OFFER_GROUP:
     {
-        unsigned int const group = (unsigned int)m_OfferGroup;
+        unsigned int const group = (unsigned int)OfferGroup;
         out->AppendRepGroup(group);
         return true;
     }
     case RM_TEXT_PARAM_HOSTILE_GROUP:
-        out->AppendRepGroup(m_HostileGroup);
+        out->AppendRepGroup(HostileGroup);
         return true;
     case RM_TEXT_PARAM_REWARD_MONEY:
-        out->AppendInt((unsigned int)m_Reward);
+        out->AppendInt((unsigned int)Reward);
         return true;
     case RM_TEXT_PARAM_FACTION_REWARD:     // x 100.0f (DAT_06fb8574) on x87, exact in double
         out->AppendInt((unsigned int)(
-            (int)((double)m_RepReward * 100.0)));
+            (int)((double)RepReward * 100.0)));
         return true;
     case RM_TEXT_PARAM_FACTION_HIT:
         out->AppendInt((unsigned int)(
-            (int)((double)m_RepHit * 100.0)));
+            (int)((double)RepHit * 100.0)));
         return true;
     case RM_TEXT_PARAM_MISSION_DIFFICULTY:
-        out->AppendInt((unsigned int)(int)m_Difficulty);
+        out->AppendInt((unsigned int)(int)Difficulty);
         return true;
     case RM_TEXT_PARAM_OFFER_BASE:
-        out->AppendBase(m_OfferBase);
+        out->AppendBase(OfferBase);
         return true;
     case RM_TEXT_PARAM_TARGET_SYSTEM:
     {
         unsigned int nameID = (unsigned int)param;    // the argument slot
-        pub::System::GetName(m_System->GetSystemID(), nameID);
+        pub::System::GetName(MissionSystem->GetSystemID(), nameID);
         out->AppendString(nameID);
         return true;
     }
@@ -345,7 +345,7 @@ void CRmConversation::SetDelay(float inDelay)
 // FUN_06f89230.
 CRmObjectiveMap::~CRmObjectiveMap()
 {
-    for (std::map<int, CRmParamText*>::iterator it = m_Objectives.begin(); it != m_Objectives.end();
+    for (std::map<int, CRmParamText*>::iterator it = Objectives.begin(); it != Objectives.end();
          ++it)
     {
         if (it->second != nullptr)
@@ -400,12 +400,12 @@ CRmShipSpawn::~CRmShipSpawn()
 // FUN_06f865e0.
 RmShipGroup::RmShipGroup()
 {
-    MatrixSetIdentity(orientation);
-    position = {0.0f, 0.0f, 0.0f};
-    name.Clear();
-    formation.m_ID = CreateID("transport_liberty");
+    MatrixSetIdentity(Orientation);
+    Position = {0.0f, 0.0f, 0.0f};
+    Name.Clear();
+    Formation.ID = CreateID("transport_liberty");
     ++g_RmShipGroupSerial;
-    serial = g_RmShipGroupSerial;
+    Serial = g_RmShipGroupSerial;
 }
 
 // FUN_06f88240; the component ctors are inlined. Unwind states 1..0xc follow the member order.
@@ -424,24 +424,24 @@ CRmVignetteOffer::~CRmVignetteOffer()
 // faction's name tables (GetFactionNames, not null-tested) get the parts back.
 void CRmVignetteOffer::ReleaseTargetName()
 {
-    if (m_TargetName.first.m_MadLibID == 0 && m_TargetName.second.m_MadLibID == 0)
+    if (TargetName.First.GetMadLibID() == 0 && TargetName.Second.GetMadLibID() == 0)
         return;
 
     bool found = false;
     unsigned char keep = 0;
-    std::vector<RmShipGroup> const* const groupLists[2] = {&m_TargetShips.m_Groups, &m_Ships.m_Groups};
+    std::vector<RmShipGroup> const* const groupLists[2] = {&TargetShips.Groups, &Ships.Groups};
     for (int listIndex = 0; listIndex < 2 && !found; ++listIndex)
     {
         std::vector<RmShipGroup> const* const groups = groupLists[listIndex];
         for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
              group != groups->end() && !found; ++group)
         {
-            for (std::vector<CRmShipSpawn>::const_iterator ship = group->ships.begin();
-                 ship != group->ships.end(); ++ship)
+            for (std::vector<CRmShipSpawn>::const_iterator ship = group->Ships.begin();
+                 ship != group->Ships.end(); ++ship)
             {
-                if (ship->m_TargetName != nullptr)
+                if (ship->TargetName != nullptr)
                 {
-                    keep = group->spawned;
+                    keep = group->Spawned;
                     found = true;
                     break;
                 }
@@ -451,10 +451,10 @@ void CRmVignetteOffer::ReleaseTargetName()
     if (found && keep != 0)
         return;
 
-    FactionNames* const names = GetFactionNames(&m_TargetName.affiliation);
+    FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
     int pilotFirst = 0;
     int pilotLast = 0;
-    GetSecondNameValues(&m_TargetName.first, &m_TargetName.second, &pilotFirst, &pilotLast);
+    GetSecondNameValues(&TargetName.First, &TargetName.Second, &pilotFirst, &pilotLast);
     if (pilotFirst != 0 && pilotLast != 0)
     {
         names->ReleasePilotName(pilotFirst, pilotLast, true);
@@ -462,15 +462,15 @@ void CRmVignetteOffer::ReleaseTargetName()
     else
     {
         int largeShipName = 0;
-        GetSecondNameThirdValue(&m_TargetName.first, &m_TargetName.second, &largeShipName);
+        GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
         if (largeShipName != 0)
             names->ReleaseLargeShipName(largeShipName, true);
     }
 
     int desig = 0;
-    GetFirstNameValue(&m_TargetName.first, &m_TargetName.second, &desig);
+    GetFirstNameValue(&TargetName.First, &TargetName.Second, &desig);
     int desigNumber = -1;
-    GetFirstNameLastValue(&m_TargetName.first, &m_TargetName.second, &desigNumber);
+    GetFirstNameLastValue(&TargetName.First, &TargetName.Second, &desigNumber);
     names->ReleaseFormationDesig(desig, desigNumber, true);
 }
 
@@ -482,16 +482,16 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
     for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
          group != groups->end(); ++group)
     {
-        for (std::vector<CRmShipSpawn>::const_iterator ship = group->ships.begin();
-             ship != group->ships.end(); ++ship)
+        for (std::vector<CRmShipSpawn>::const_iterator ship = group->Ships.begin();
+             ship != group->Ships.end(); ++ship)
         {
-            for (std::vector<RmLootSpawn>::const_iterator loot = ship->m_Loot.begin();
-                 loot != ship->m_Loot.end(); ++loot)
+            for (std::vector<RmLootSpawn>::const_iterator loot = ship->Loot.begin();
+                 loot != ship->Loot.end(); ++loot)
             {
-                if (loot->kind != RM_LOOT_CRITICAL)
+                if (loot->Kind != RM_LOOT_CRITICAL)
                     continue;
-                *outLoot = loot->criticalLoot;
-                *inOutCount += loot->m_Info.units;
+                *outLoot = loot->CriticalLoot;
+                *inOutCount += loot->Info.Units;
                 if (*inOutCount > 1)
                     break;
             }
@@ -511,12 +511,12 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
     {
     case RM_TEXT_PARAM_BIG_SOLAR:
     {
-        for (std::list<RmSolarSpawn>::const_iterator solar = m_Solars.m_Solars.begin();
-             solar != m_Solars.m_Solars.end(); ++solar)
+        for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
+             solar != Solars.Solars.end(); ++solar)
         {
-            if (solar->solarType == RM_SOLAR_BIG)
+            if (solar->SolarType == RM_SOLAR_BIG)
             {
-                out->AppendInstallation(solar->arch->stringID);
+                out->AppendInstallation(solar->Arch->StringID);
                 return true;
             }
         }
@@ -526,45 +526,45 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
     {
         int count = 0;
         RmKillableSolar const* arch = nullptr;
-        for (std::list<RmSolarSpawn>::const_iterator solar = m_Solars.m_Solars.begin();
-             solar != m_Solars.m_Solars.end(); ++solar)
+        for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
+             solar != Solars.Solars.end(); ++solar)
         {
-            if (solar->solarType != RM_SOLAR_DEFENSIVE && solar->solarType != RM_SOLAR_KILLABLE_NEUTRAL)
+            if (solar->SolarType != RM_SOLAR_DEFENSIVE && solar->SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
                 continue;
 
-            arch = solar->arch;
+            arch = solar->Arch;
             ++count;
             if (count > 1)
             {
-                out->AppendInstallation(arch->stringID + 1);
+                out->AppendInstallation(arch->StringID + 1);
                 return true;
             }
         }
         if (count == 0)
             return false;
-        out->AppendInstallation(arch->stringID);
+        out->AppendInstallation(arch->StringID);
         return true;
     }
     case RM_TEXT_PARAM_CRITICAL_LOOT:
     {
         RmCriticalLoot const* loot = nullptr;
         int count = 0;
-        CountCriticalLoot(&m_TargetShips.m_Groups, &loot, &count);
+        CountCriticalLoot(&TargetShips.Groups, &loot, &count);
         if (count <= 1)
         {
-            CountCriticalLoot(&m_Ships.m_Groups, &loot, &count);
+            CountCriticalLoot(&Ships.Groups, &loot, &count);
             if (count <= 1)
             {
-                for (std::list<RmSolarSpawn>::const_iterator solar = m_Solars.m_Solars.begin();
-                     solar != m_Solars.m_Solars.end(); ++solar)
+                for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
+                     solar != Solars.Solars.end(); ++solar)
                 {
-                    for (std::vector<RmLootSpawn>::const_iterator it = solar->loot.begin();
-                         it != solar->loot.end(); ++it)
+                    for (std::vector<RmLootSpawn>::const_iterator it = solar->Loot.begin();
+                         it != solar->Loot.end(); ++it)
                     {
-                        if (it->kind != RM_LOOT_CRITICAL)
+                        if (it->Kind != RM_LOOT_CRITICAL)
                             continue;
-                        count += it->m_Info.units;
-                        loot = it->criticalLoot;
+                        count += it->Info.Units;
+                        loot = it->CriticalLoot;
                         if (count > 1)
                             break;
                     }
@@ -573,14 +573,14 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
         }
         if (count == 0)
             return false;
-        out->AppendLoot(loot->name);
+        out->AppendLoot(loot->Name);
         return true;
     }
     case RM_TEXT_PARAM_TARGET_FULL_NAME:
     {
         int first = 0;
         int second = 0;
-        GetSecondNameValues(&m_TargetName.first, &m_TargetName.second, &first, &second);
+        GetSecondNameValues(&TargetName.First, &TargetName.Second, &first, &second);
         if (first != 0 && second != 0)
         {
             out->AppendString((unsigned int)first);
@@ -588,10 +588,10 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
             return true;
         }
         int largeShipName = 0;
-        GetSecondNameThirdValue(&m_TargetName.first, &m_TargetName.second, &largeShipName);
+        GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
         if (largeShipName == 0)
             return false;
-        FactionNames* const names = GetFactionNames(&m_TargetName.affiliation);
+        FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
         out->AppendString((unsigned int)names->GetLargeShipDesig());
         out->AppendString((unsigned int)second);
         return true;
@@ -599,13 +599,13 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
     case RM_TEXT_PARAM_TARGET_ZONE:
     {
         Vector position;
-        if (m_TargetShips.IsActive())
-            position = m_TargetShips.m_Position;
-        else if (m_Ships.IsActive())
-            position = m_Ships.m_Position;
+        if (TargetShips.IsActive())
+            position = TargetShips.Position;
+        else if (Ships.IsActive())
+            position = Ships.Position;
         else
-            position = m_Solars.m_Position;
-        unsigned int const zone = GetRmZoneAtPosition(m_System, &position);
+            position = Solars.Position;
+        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, &position);
         out->AppendZoneID(zone);
         return true;
     }

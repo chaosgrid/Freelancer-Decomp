@@ -16,54 +16,54 @@
 #include <cstring>
 
 // Digital Anvil FileSystem AGGDESC (size 0x30 or 0x34). DALib::OpenData / ReadFile.dll.c.
-// FileSystemDesc::m_MemFlags of a "MEM" file system descriptor (FUN_06b777f0).
+// FileSystemDesc::MemFlags of a "MEM" file system descriptor (FUN_06b777f0).
 enum MemFileDescFlag
 {
-    MEM_DESC_USE_BUFFER = 0x1,    // wrap m_MemBuffer in place instead of allocating a buffer of m_MemSize
-    MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees m_MemBuffer on release
+    MEM_DESC_USE_BUFFER = 0x1,    // wrap memBuffer in place instead of allocating a buffer of memSize
+    MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees memBuffer on release
 };
 
 struct FileSystemDesc
 {
-    unsigned long m_Size;              // +0x00  0x30 or 0x34
-    const char* m_ComponentName;       // +0x04  "FileSystem"
-    const char* m_Implementation;      // +0x08  "DOS" / "UTF" / "MEM"
-    const char* m_Path;                // +0x0C
-    unsigned long m_Access;            // +0x10  GENERIC_READ 0x80000000
-    unsigned long m_ShareMode;         // +0x14  FILE_SHARE_READ
-    void* m_Security;                  // +0x18
-    unsigned long m_Creation;          // +0x1C  OPEN_EXISTING 3
-    unsigned long m_Flags;             // +0x20  0x08000080
-    void* m_TemplateFile;              // +0x24
-    IDAComponent* m_Parent;            // +0x28
-    unsigned long m_Extra;             // +0x2C
-    unsigned long m_FindHandle;           // +0x30  0xFFFFFFFF when Size==0x34
-    void* m_MemBuffer;                 // +0x34  MEM size 0x40 only (FUN_06b777f0)
-    unsigned long m_MemSize;           // +0x38
-    unsigned long m_MemFlags;          // +0x3C  bit0=wrap pointer, bit1=flag+1
+    unsigned long Size;              // +0x00  0x30 or 0x34
+    const char* ComponentName;       // +0x04  "FileSystem"
+    const char* Implementation;      // +0x08  "DOS" / "UTF" / "MEM"
+    const char* Path;                // +0x0C
+    unsigned long Access;            // +0x10  GENERIC_READ 0x80000000
+    unsigned long ShareMode;         // +0x14  FILE_SHARE_READ
+    void* Security;                  // +0x18
+    unsigned long Creation;          // +0x1C  OPEN_EXISTING 3
+    unsigned long Flags;             // +0x20  0x08000080
+    void* TemplateFile;              // +0x24
+    IDAComponent* Parent;            // +0x28
+    unsigned long Extra;             // +0x2C
+    unsigned long FindHandle;           // +0x30  0xFFFFFFFF when Size==0x34
+    void* MemBuffer;                 // +0x34  MEM size 0x40 only (FUN_06b777f0)
+    unsigned long MemSize;           // +0x38
+    unsigned long MemFlags;          // +0x3C  bit0=wrap pointer, bit1=flag+1
 
     // Each module compiles its own copy (RendComp FUN_06c24980, Deformable2 FUN_065f3e80;
     // thiscall, RET 8). The 0x34 descriptor for path in componentName ("FileSystem"):
     // GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, +0x30 = -1; returns this. Retail clears
     // only +0x08..+0x33; the whole record is zeroed here.
-    FileSystemDesc* Init(const char* path, const char* componentName)
+    FileSystemDesc* Init(const char* newPath, const char* newComponentName)
     {
         std::memset(this, 0, sizeof(FileSystemDesc));
-        m_ComponentName = componentName;
-        m_Access = GENERIC_READ;
-        m_ShareMode = FILE_SHARE_READ;
-        m_Creation = OPEN_EXISTING;
-        m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        m_Path = path;
-        m_Size = 0x34;
-        m_FindHandle = 0xFFFFFFFF;
+        ComponentName = newComponentName;
+        Access = GENERIC_READ;
+        ShareMode = FILE_SHARE_READ;
+        Creation = OPEN_EXISTING;
+        Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        Path = newPath;
+        Size = 0x34;
+        FindHandle = 0xFFFFFFFF;
         return this;
     }
 };
 
 // Callers fill `Size` (0x30 / 0x34 for DOS and UTF, 0x40 for MEM) and the callee reads
 // only that much, so the DOS-sized prefix layout is the invariant that matters.
-static_assert(offsetof(FileSystemDesc, m_FindHandle) == 0x30, "DOS/UTF desc prefix is 0x34");
+static_assert(offsetof(FileSystemDesc, FindHandle) == 0x30, "DOS/UTF desc prefix is 0x34");
 static_assert(sizeof(FileSystemDesc) == 0x40, "MEM tail extends the desc to 0x40");
 
 // File-system instances also expose their component factory. Slots +0x10..+0x78 follow the

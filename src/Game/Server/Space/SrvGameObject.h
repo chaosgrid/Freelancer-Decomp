@@ -215,7 +215,7 @@ public:
     virtual void DamageSubObj(SubObjDamage const& hit, DamageList& damage);
 
     // +0x180 -- base .text:06ceeb40 (RET 8); EqObj .text:06ce9350, Solar
-    // .text:06d02d90. Hull part: DamageHull(Munition::m_HullDamage) for a hit on
+    // .text:06d02d90. Hull part: DamageHull(Munition::hullDamage) for a hit on
     // the root / no sub-object.
     virtual void MunitionHit(MunitionImpact const& hit, DamageList& damage);
 
@@ -636,8 +636,8 @@ private:
     // cleared first thing in the dtor.
     struct DockRequest
     {
-        int port;
-        unsigned int shipID;
+        int Port;
+        unsigned int ShipID;
     };
     std::list<DockRequest> m_DockQueue;
     // +0x6c -- a FLOAT: update() adds Dt (.text:06ce8000 FLD/FADD/FST) and, past
@@ -836,26 +836,26 @@ public:
 // .text:06cee0c4 (guided); read by FUN_06d08ef0 / FUN_06d092c0 / FUN_06d09640.
 struct ServerLaunchRecord
 {
-    unsigned int ownerPlayer;                // +0x00  owner's CSimple+0xb4
-    unsigned int ownerID;                    // +0x04  owner's get_id()
-    unsigned short equipID;                  // +0x08
-    Archetype::CEquipmentArchetype const* arch;        // +0x0c  Mine / CounterMeasure / Munition
-    Vector position;                         // +0x10  ProjLaunchInfo+0x00
-    Matrix orientation;                      // +0x1c  ProjLaunchInfo+0x0c
-    Vector velocity;                         // +0x40  ProjLaunchInfo+0x30
-    unsigned int targetID;                   // +0x4c  guided only: lockTarget's CSimple+0xb0, or 0
-    unsigned short targetSubID;              // +0x50  guided only: ProjLaunchInfo+0x40
+    unsigned int OwnerPlayer;                // +0x00  owner's CSimple+0xb4
+    unsigned int OwnerID;                    // +0x04  owner's get_id()
+    unsigned short EquipID;                  // +0x08
+    Archetype::CEquipmentArchetype const* Arch;        // +0x0c  Mine / CounterMeasure / Munition
+    Vector Position;                         // +0x10  ProjLaunchInfo+0x00
+    Matrix Orientation;                      // +0x1c  ProjLaunchInfo+0x0c
+    Vector Velocity;                         // +0x40  ProjLaunchInfo+0x30
+    unsigned int TargetID;                   // +0x4c  guided only: lockTarget's CSimple+0xb0, or 0
+    unsigned short TargetSubID;              // +0x50  guided only: ProjLaunchInfo+0x40
 };
 
 // SrvGun::LaunchBullets' record (.text:06cee23f .. 06cee2b2), for FUN_06d099e0.
 struct ServerBulletRecord
 {
-    unsigned int ownerID;                    // +0x00
-    Archetype::CMunitionArchetype const* arch;         // +0x04
-    unsigned short equipID;                  // +0x08
-    Vector position;                         // +0x0c
-    Matrix orientation;                      // +0x18
-    Vector velocity;                         // +0x3c
+    unsigned int OwnerID;                    // +0x00
+    Archetype::CMunitionArchetype const* Arch;         // +0x04
+    unsigned short EquipID;                  // +0x08
+    Vector Position;                         // +0x0c
+    Matrix Orientation;                      // +0x18
+    Vector Velocity;                         // +0x3c
 };
 
 // ---------------------------------------------------------------------------
@@ -957,8 +957,8 @@ public:
     //   .text:06d0ad5e  LEA EAX,[ESP + 0x24] / PUSH EAX / CALL FUN_06d010e0
     struct EquipState
     {
-        SubObjectID::EquipIDMaker equipIDs;   // +0x00
-        void const* data;                     // +0x04  -> m_EquipStateData
+        SubObjectID::EquipIDMaker EquipIDs;   // +0x00
+        void const* Data;                     // +0x04  -> m_EquipStateData
     };
 
     // Retail FUN_06d010e0 (.text:06d010e0, RET 4). A DIRECT call of EqObj's
@@ -1162,7 +1162,7 @@ public:
     // cause-4 blast through StarSystem::explode; destroy(1, ...) only.
     void ExplodeOnDestroy();
     // FUN_06cf2c10 (.text:06cf2c10, RET 0) -- a CargoPod whose contents exceed
-    // m_UnitsPerContainer splits into at most five new loot records, spawned
+    // unitsPerContainer splits into at most five new loot records, spawned
     // through StarSystem::CreateLoot (mode 2); destroy(1, ...) only.
     void SplitStack();
 
@@ -1385,7 +1385,7 @@ public:
 
     // FUN_06ce6300 (.text:06ce6300, RET 0). The decoy pass: every guided missile
     // of another owner inside the archetype's Range may be retargeted onto this
-    // countermeasure (m_DiversionPctg). Only caller: the spawner, right after
+    // countermeasure (diversionPctg). Only caller: the spawner, right after
     // EnterSystem (.text:06d094ac). The name is the port's.
     void DivertMissiles();
 
@@ -1533,8 +1533,8 @@ void ShipForgetDockExited(CSrvShip* exitedShip);     // FUN_06d00180
 // ---------------------------------------------------------------------------
 struct InTransitObject
 {
-    PhySys::CreateParms parms;   // +0x00  the physics state LeaveSystem handed back
-    CSrvGameObject* obj;             // +0x34
+    PhySys::CreateParms Parms;   // +0x00  the physics state LeaveSystem handed back
+    CSrvGameObject* Obj;             // +0x34
 };
 extern std::list<InTransitObject> g_InTransitObjects;
 

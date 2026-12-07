@@ -84,7 +84,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
     Vector const velocity = m_Gameobj->GetVelocity();
     m_Speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
 
-    m_NoDockingCamera = !dock->Eqobjarch()->m_DockingCamera;
+    m_NoDockingCamera = !dock->Eqobjarch()->DockingCamera;
 
     ship->SetThrottle(0.0f);
 }

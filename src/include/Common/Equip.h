@@ -117,10 +117,10 @@ enum EquipType
 // Retail size 0x4.
 struct AnimScriptRef
 {
-    int m_Index;                        // +0x00
+    int Index;                        // +0x00
 
     AnimScriptRef()
-        : m_Index(-1)
+        : Index(-1)
     {
     }
     AnimScriptRef(AnimScriptRef const& other) = default;
@@ -530,10 +530,10 @@ public:
         STATE_SECOND_LIST = 2,
         STATE_INTERNAL = 3,
     };
-    unsigned m_TypeMask;                // +0x00
-    unsigned char m_IncludeDestroyed;  // +0x04 (+0x05..+0x07: alignment padding)
-    int m_State;                       // +0x08  0 ext-start, 1 ext, 2 int-start, 3 int
-    CEquip* m_Current;                  // +0x0c  last returned (port: not VC6 node*)
+    unsigned TypeMask;                // +0x00
+    unsigned char IncludeDestroyed;  // +0x04 (+0x05..+0x07: alignment padding)
+    int State;                       // +0x08  0 ext-start, 1 ext, 2 int-start, 3 int
+    CEquip* Current;                  // +0x0c  last returned (port: not VC6 node*)
 };
 
 // Retail size 0x20.

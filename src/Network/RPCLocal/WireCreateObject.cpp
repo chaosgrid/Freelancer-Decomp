@@ -107,23 +107,23 @@ void RPCBuildHardpointDictionary() {
 // The port's shared header is not retail's 0x7c bytes (its two containers are this
 // toolchain's std::list and DamageList), so each tail is pinned RELATIVE to its first field:
 // retail offset minus 0x7c on the right-hand side.
-static_assert(offsetof(PayloadServerCreateShip, usingTradelane) == sizeof(RPCCreateObjectWire),
+static_assert(offsetof(PayloadServerCreateShip, UsingTradelane) == sizeof(RPCCreateObjectWire),
               "CREATESHIP's tail follows the shared header directly");
-static_assert(offsetof(PayloadServerCreateShip, velXBits) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0x80 - 0x7c,
+static_assert(offsetof(PayloadServerCreateShip, VelXBits) -
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0x80 - 0x7c,
               "the twelve-byte run starts at CREATESHIP payload+0x80");
-static_assert(offsetof(PayloadServerCreateShip, velY) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0x84 - 0x7c,
+static_assert(offsetof(PayloadServerCreateShip, VelY) -
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0x84 - 0x7c,
               "FUN_06d8f510 moves packet+0xa0, +0xa4 and +0xa8 back to back");
-static_assert(offsetof(PayloadServerCreateShip, velZ) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0x88 - 0x7c,
+static_assert(offsetof(PayloadServerCreateShip, VelZ) -
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0x88 - 0x7c,
               "FUN_06d8f510 moves packet+0xa0, +0xa4 and +0xa8 back to back");
-static_assert(offsetof(PayloadServerCreateShip, throttle) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0x98 - 0x7c,
+static_assert(offsetof(PayloadServerCreateShip, Throttle) -
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0x98 - 0x7c,
               "the 127.0-quantized float is CREATESHIP payload+0x98");
-static_assert(offsetof(PayloadServerCreateShip, displayNameLength) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0xb8 - 0x7c,
+static_assert(offsetof(PayloadServerCreateShip, DisplayNameLength) -
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0xb8 - 0x7c,
               "the wide display name is length at payload+0xb8, buffer at +0xbc");
 static_assert(sizeof(PayloadServerCreateShip) -
-                  offsetof(PayloadServerCreateShip, usingTradelane) == 0xcc - 0x7c,
+                  offsetof(PayloadServerCreateShip, UsingTradelane) == 0xcc - 0x7c,
               "CREATESHIP's tail is 0x50 bytes (retail payload 0xcc)");

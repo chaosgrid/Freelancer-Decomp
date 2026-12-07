@@ -53,32 +53,32 @@ GFFogState g_GFFog = {0, 0, 0.0f, 0.0f, 0.0f, 0, 0};
 void GFFogReset()
 {
     // FUN_004546d0 (and the static initializer LAB_00454220, same seven stores).
-    g_GFFog.on = 0;
-    g_GFFog.color = 0;
-    g_GFFog.start = 0.0f;
-    g_GFFog.end = 0.0f;
-    g_GFFog.density = 0.0f;
-    g_GFFog.tableMode = 0;
-    g_GFFog.vertexMode = 0;
+    g_GFFog.On = 0;
+    g_GFFog.Color = 0;
+    g_GFFog.Start = 0.0f;
+    g_GFFog.End = 0.0f;
+    g_GFFog.Density = 0.0f;
+    g_GFFog.TableMode = 0;
+    g_GFFog.VertexMode = 0;
 }
 
 void GFFogSetOn(unsigned char on)
 {
     // LAB_00454450: RtcSlider::is_enabled("fog") is always asked first; on only when both.
     bool const slider = RtcSlider::IsEnabled("fog");
-    g_GFFog.on = (on != 0 && slider) ? 1 : 0;
+    g_GFFog.On = (on != 0 && slider) ? 1 : 0;
 }
 
 bool GFFogIsActive()
 {
     // FUN_00454700 (LAB_00454480 writes the same answer through its out byte).
-    if (g_GFFog.on == 0)
+    if (g_GFFog.On == 0)
         return false;
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return false;
     if (GetGameOption(GAME_OPT_NEBULA) == 0)
         return false;
-    if (g_GFFog.tableMode == 0)
+    if (g_GFFog.TableMode == 0)
         return true;
     // The call's result is not looked at.
     unsigned long ability = 0;
@@ -92,15 +92,15 @@ void GFFogSetColor(int const* rgb3)
     unsigned const r = (unsigned)rgb3[0] & 0xff;
     unsigned const g = (unsigned)rgb3[1] & 0xff;
     unsigned const b = (unsigned)rgb3[2] & 0xff;
-    g_GFFog.color = (((r << 8) | g) << 8) | b;
+    g_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
 void GFFogGetColor(int* rgb3)
 {
     // LAB_00454530.
-    rgb3[0] = (int)((g_GFFog.color >> 16) & 0xff);
-    rgb3[1] = (int)((g_GFFog.color >> 8) & 0xff);
-    rgb3[2] = (int)(g_GFFog.color & 0xff);
+    rgb3[0] = (int)((g_GFFog.Color >> 16) & 0xff);
+    rgb3[1] = (int)((g_GFFog.Color >> 8) & 0xff);
+    rgb3[2] = (int)(g_GFFog.Color & 0xff);
 }
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
@@ -109,17 +109,17 @@ void GFFogSetRangeValue(const float* start, const float* end, const float* densi
     float const newStart = *start;
     float const newEnd = *end;
     float const newDensity = *density;
-    g_GFFog.start = newStart;
-    g_GFFog.end = newEnd;
-    g_GFFog.density = newDensity;
+    g_GFFog.Start = newStart;
+    g_GFFog.End = newEnd;
+    g_GFFog.Density = newDensity;
 }
 
 void GFFogGetRange(float* start, float* end, float* density)
 {
     // LAB_004545a0.
-    *start = g_GFFog.start;
-    *end = g_GFFog.end;
-    *density = g_GFFog.density;
+    *start = g_GFFog.Start;
+    *end = g_GFFog.End;
+    *density = g_GFFog.Density;
 }
 
 void GFFogSetMode(unsigned char table, unsigned mode)
@@ -127,25 +127,25 @@ void GFFogSetMode(unsigned char table, unsigned mode)
     // LAB_004545d0: the mode goes to the table slot or the vertex slot, the other is zeroed.
     if (table != 0)
     {
-        g_GFFog.tableMode = mode;
-        g_GFFog.vertexMode = 0;
+        g_GFFog.TableMode = mode;
+        g_GFFog.VertexMode = 0;
         return;
     }
-    g_GFFog.tableMode = 0;
-    g_GFFog.vertexMode = mode;
+    g_GFFog.TableMode = 0;
+    g_GFFog.VertexMode = mode;
 }
 
 void GFFogGetMode(unsigned char* table, unsigned* mode)
 {
     // LAB_00454600: a non-zero vertex mode wins.
-    if (g_GFFog.vertexMode != 0)
+    if (g_GFFog.VertexMode != 0)
     {
         *table = 0;
-        *mode = g_GFFog.vertexMode;
+        *mode = g_GFFog.VertexMode;
         return;
     }
     *table = 1;
-    *mode = g_GFFog.tableMode;
+    *mode = g_GFFog.TableMode;
 }
 
 void GFFogApply()
@@ -158,12 +158,12 @@ void GFFogApply()
     }
     IRenderPipeline* pipe = DALib::g_Pipeline;
     pipe->SetRenderState(D3DRS_FOGENABLE, 1);
-    pipe->SetRenderState(D3DRS_FOGCOLOR, (int)g_GFFog.color);
-    pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(g_GFFog.start));
-    pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(g_GFFog.end));
-    pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(g_GFFog.density));
-    pipe->SetRenderState(D3DRS_FOGTABLEMODE, (int)g_GFFog.tableMode);
-    pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.vertexMode);
+    pipe->SetRenderState(D3DRS_FOGCOLOR, (int)g_GFFog.Color);
+    pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(g_GFFog.Start));
+    pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(g_GFFog.End));
+    pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(g_GFFog.Density));
+    pipe->SetRenderState(D3DRS_FOGTABLEMODE, (int)g_GFFog.TableMode);
+    pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
 }
 
 // FUN_00454390. Retail copies 0xf dwords from Desc+0x44 to a local and keeps the first three;
@@ -174,7 +174,7 @@ CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
     unsigned int blob[15];
     int index = 0;
     for (index = 0; index < 15; ++index)
-        blob[index] = desc->sceneBlob[index];
+        blob[index] = desc->SceneBlob[index];
     memcpy(&m_Ambient, blob, sizeof(m_Ambient));
 }
 
@@ -243,12 +243,12 @@ Genresult DACOM_API CThornScene::GetTableMode(unsigned char* outTable, unsigned 
 Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
-    fog->SetOn(packed->on);
-    fog->SetColor(packed->color);
+    fog->SetOn(packed->On);
+    fog->SetColor(packed->Color);
     float rangeValues[3];
-    std::memcpy(rangeValues, &packed->start, sizeof(rangeValues));
+    std::memcpy(rangeValues, &packed->Start, sizeof(rangeValues));
     fog->SetRangeValue(&rangeValues[0], &rangeValues[1], &rangeValues[2]);
-    fog->SetTableMode(packed->table, packed->mode);
+    fog->SetTableMode(packed->Table, packed->Mode);
     return GR_OK;
 }
 
@@ -256,11 +256,11 @@ Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
-    float* const range = &out->start;
-    fog->GetOn(&out->on);
-    fog->GetColor(out->color);
+    float* const range = &out->Start;
+    fog->GetOn(&out->On);
+    fog->GetColor(out->Color);
     fog->GetRange(&range[0], &range[1], &range[2]);
-    fog->GetTableMode(&out->table, &out->mode);
+    fog->GetTableMode(&out->Table, &out->Mode);
     return GR_OK;
 }
 

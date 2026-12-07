@@ -30,24 +30,24 @@ namespace
     struct INIKeyValue
     {
         INIKeyValue(const char* keyIn, const char* valueIn)
-            : key(DuplicateString(keyIn))
-            , value(DuplicateString(valueIn))
+            : Key(DuplicateString(keyIn))
+            , Value(DuplicateString(valueIn))
         {
         }
 
         ~INIKeyValue()
         {
-            FreeString(key);
-            key = nullptr;
-            FreeString(value);
-            value = nullptr;
+            FreeString(Key);
+            Key = nullptr;
+            FreeString(Value);
+            Value = nullptr;
         }
 
         INIKeyValue(const INIKeyValue&) = delete;
         INIKeyValue& operator=(const INIKeyValue&) = delete;
 
-        char* key;
-        char* value;
+        char* Key;
+        char* Value;
     };
 
     // Retail 0x10-byte section: {Name, std::list<INIKeyValue*>}. Ctor FUN_065b10b0, dtor
@@ -56,13 +56,13 @@ namespace
     class INISection
     {
     public:
-        explicit INISection(const char* nameIn) : m_Name(DuplicateString(nameIn)) {}
+        explicit INISection(const char* nameIn) : Name(DuplicateString(nameIn)) {}
 
         ~INISection()
         {
-            FreeString(m_Name);
-            m_Name = nullptr;
-            for (std::list<INIKeyValue*>::iterator it = m_Keys.begin(); it != m_Keys.end(); it = m_Keys.erase(it))
+            FreeString(Name);
+            Name = nullptr;
+            for (std::list<INIKeyValue*>::iterator it = Keys.begin(); it != Keys.end(); it = Keys.erase(it))
             {
                 if (*it != nullptr)
                     delete *it;
@@ -76,7 +76,7 @@ namespace
         bool AddKey(const char* key, const char* value)
         {
             INIKeyValue* pair = new (std::nothrow) INIKeyValue(key, value);
-            m_Keys.push_back(pair);
+            Keys.push_back(pair);
             return true;
         }
 
@@ -85,15 +85,15 @@ namespace
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
             std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
-            if (it == m_Keys.end())
+            if (it == Keys.end())
                 return false;
             const INIKeyValue* pair = *it;
-            if (pair->value != nullptr)
+            if (pair->Value != nullptr)
             {
-                sprintf(buffer, "%s = %s", pair->key, pair->value);
+                sprintf(buffer, "%s = %s", pair->Key, pair->Value);
                 return true;
             }
-            strncpy(buffer, pair->key, bufferSize);
+            strncpy(buffer, pair->Key, bufferSize);
             buffer[bufferSize - 1] = '\0';
             return true;
         }
@@ -102,26 +102,26 @@ namespace
         int GetLineLength(int lineNumber) const
         {
             std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
-            if (it == m_Keys.end())
+            if (it == Keys.end())
                 return 0;
             const INIKeyValue* pair = *it;
-            const int keyLength = (int)(std::strlen(pair->key));
-            if (pair->value == nullptr)
+            const int keyLength = (int)(std::strlen(pair->Key));
+            if (pair->Value == nullptr)
                 return keyLength;
-            return keyLength + (int)(std::strlen(pair->value)) + 3;
+            return keyLength + (int)(std::strlen(pair->Value)) + 3;
         }
 
         // Retail FUN_065b1300: first key with _stricmp == 0. A key without a value yields "".
         bool GetValue(const char* key, unsigned int bufferSize, char* buffer) const
         {
-            for (std::list<INIKeyValue*>::const_iterator it = m_Keys.begin(); it != m_Keys.end(); ++it)
+            for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
             {
                 const INIKeyValue* pair = *it;
-                if (_stricmp(pair->key, key) != 0)
+                if (_stricmp(pair->Key, key) != 0)
                     continue;
-                if (pair->value != nullptr)
+                if (pair->Value != nullptr)
                 {
-                    strncpy(buffer, pair->value, bufferSize);
+                    strncpy(buffer, pair->Value, bufferSize);
                     buffer[bufferSize - 1] = '\0';
                     return true;
                 }
@@ -134,35 +134,35 @@ namespace
         // Retail FUN_065b1380.
         int GetValueLength(const char* key) const
         {
-            for (std::list<INIKeyValue*>::const_iterator it = m_Keys.begin(); it != m_Keys.end(); ++it)
+            for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
             {
                 const INIKeyValue* pair = *it;
-                if (_stricmp(pair->key, key) != 0)
+                if (_stricmp(pair->Key, key) != 0)
                     continue;
-                if (pair->value == nullptr)
+                if (pair->Value == nullptr)
                     return 0;
-                return (int)(std::strlen(pair->value));
+                return (int)(std::strlen(pair->Value));
             }
             return 0;
         }
 
-        char* m_Name;
-        std::list<INIKeyValue*> m_Keys;
+        char* Name;
+        std::list<INIKeyValue*> Keys;
 
     private:
         // The walk shared by 065b1230 / 065b12a0: n < 1 or past the end -> end().
         std::list<INIKeyValue*>::const_iterator FindLine(int lineNumber) const
         {
             if (lineNumber < 1)
-                return m_Keys.end();
-            std::list<INIKeyValue*>::const_iterator it = m_Keys.begin();
-            if (it == m_Keys.end())
+                return Keys.end();
+            std::list<INIKeyValue*>::const_iterator it = Keys.begin();
+            if (it == Keys.end())
                 return it;
             int remaining = lineNumber;
             while (--remaining != 0)
             {
                 ++it;
-                if (it == m_Keys.end())
+                if (it == Keys.end())
                     return it;
             }
             return it;
@@ -388,7 +388,7 @@ namespace
         // Retail FUN_065b14f0.
         void Clear()
         {
-            for (std::list<INISection*>::iterator it = m_Sections.begin(); it != m_Sections.end(); it = m_Sections.erase(it))
+            for (std::list<INISection*>::iterator it = Sections.begin(); it != Sections.end(); it = Sections.erase(it))
             {
                 if (*it != nullptr)
                     delete *it;
@@ -399,9 +399,9 @@ namespace
         // first name that sorts after the one asked for.
         INISection* FindSection(const char* name) const
         {
-            for (std::list<INISection*>::const_iterator it = m_Sections.begin(); it != m_Sections.end(); ++it)
+            for (std::list<INISection*>::const_iterator it = Sections.begin(); it != Sections.end(); ++it)
             {
-                const int order = _stricmp((*it)->m_Name, name);
+                const int order = _stricmp((*it)->Name, name);
                 if (order == 0)
                     return *it;
                 if (order > 0)
@@ -413,18 +413,18 @@ namespace
         // Retail FUN_065b1560.
         static INISection* SectionFromHandle(void* handle) { return static_cast<INISection*>(handle); }
 
-        std::list<INISection*> m_Sections;
+        std::list<INISection*> Sections;
 
     private:
         // Retail FUN_065b15c0: inserted before the first section that sorts after it, so
         // duplicates are kept and a new one lands behind its equals.
         INISection* AddSection(const char* name)
         {
-            std::list<INISection*>::iterator position = m_Sections.begin();
-            while (position != m_Sections.end() && _stricmp((*position)->m_Name, name) <= 0)
+            std::list<INISection*>::iterator position = Sections.begin();
+            while (position != Sections.end() && _stricmp((*position)->Name, name) <= 0)
                 ++position;
             INISection* section = new (std::nothrow) INISection(name);
-            m_Sections.insert(position, section);
+            Sections.insert(position, section);
             return section;
         }
 
@@ -657,10 +657,10 @@ namespace
         {
             if (callback == nullptr)
                 return 0;
-            for (std::list<INISection*>::iterator it = m_Database.m_Sections.begin(); it != m_Database.m_Sections.end();
+            for (std::list<INISection*>::iterator it = m_Database.Sections.begin(); it != m_Database.Sections.end();
                  ++it)
             {
-                if (callback(static_cast<IProfileParser*>(this), (*it)->m_Name, context) == 0)
+                if (callback(static_cast<IProfileParser*>(this), (*it)->Name, context) == 0)
                     return 0;
             }
             return 1;
@@ -715,10 +715,10 @@ namespace
         {
             if (visitor == nullptr)
                 return 0;
-            for (std::list<INISection*>::iterator it = m_Database.m_Sections.begin(); it != m_Database.m_Sections.end();
+            for (std::list<INISection*>::iterator it = m_Database.Sections.begin(); it != m_Database.Sections.end();
                  ++it)
             {
-                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->m_Name, nullptr, context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->Name, nullptr, context) == 0)
                     return 0;
             }
             return 1;
@@ -732,9 +732,9 @@ namespace
             INISection* section = INIDatabase::SectionFromHandle(handle);
             if (section == nullptr)
                 return 0;
-            for (std::list<INIKeyValue*>::iterator it = section->m_Keys.begin(); it != section->m_Keys.end(); ++it)
+            for (std::list<INIKeyValue*>::iterator it = section->Keys.begin(); it != section->Keys.end(); ++it)
             {
-                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->key, (*it)->value, context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->Key, (*it)->Value, context) == 0)
                     return 0;
             }
             return 1;
@@ -771,8 +771,8 @@ namespace
 
     struct ParserQueryRecord
     {
-        const char* iid;
-        ParserFace face;
+        const char* InterfaceID;
+        ParserFace Face;
     };
 
     const ParserQueryRecord g_ParserQueryTable[] = {
@@ -785,12 +785,12 @@ namespace
     // outer) and returned. A miss writes null and returns -3.
     Genresult DACOM_API CProfileParserInner::QueryInterface(const char* iid, void** out)
     {
-        for (int index = 0; g_ParserQueryTable[index].iid != nullptr; ++index)
+        for (int index = 0; g_ParserQueryTable[index].InterfaceID != nullptr; ++index)
         {
-            if (std::strcmp(g_ParserQueryTable[index].iid, iid) != 0)
+            if (std::strcmp(g_ParserQueryTable[index].InterfaceID, iid) != 0)
                 continue;
             IDAComponent* face = nullptr;
-            if (g_ParserQueryTable[index].face == ParserFace::PROFILE_PARSER)
+            if (g_ParserQueryTable[index].Face == ParserFace::PROFILE_PARSER)
                 face = static_cast<IProfileParser*>(m_Owner);
             else
                 face = static_cast<IProfileParser2*>(m_Owner);
@@ -822,7 +822,7 @@ namespace
 Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
     AggDesc14* aggregate = static_cast<AggDesc14*>(desc);
-    if (aggregate->size != sizeof(AggDesc14) || std::strcmp(aggregate->interfaceName, m_Name) != 0)
+    if (aggregate->Size != sizeof(AggDesc14) || std::strcmp(aggregate->InterfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -833,14 +833,14 @@ Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** 
         *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    IDAComponent* outerIn = aggregate->outer;
-    object->AttachOuter(outerIn, aggregate->innerOut);
+    IDAComponent* outerIn = aggregate->Outer;
+    object->AttachOuter(outerIn, aggregate->InnerOut);
 
     const Genresult result = object->Initialize(desc);
     if (result != GR_OK)
     {
-        if (aggregate->innerOut != nullptr)
-            *aggregate->innerOut = nullptr;
+        if (aggregate->InnerOut != nullptr)
+            *aggregate->InnerOut = nullptr;
         delete object;
         *instance = nullptr;
         return result;

@@ -137,10 +137,10 @@ struct CEffectBase::LayoutCheck
 // particle, a beam or a CliEquipLight) and its light.
 struct EffectCompanion
 {
-    EffectArch* m_EffectArch; // +0x00
-    ISoundSource* m_Sound;     // +0x04
-    CEffectBase* m_Effect;     // +0x08
-    CGameLight* m_Light;       // +0x0c
+    EffectArch* EffectArchetype; // +0x00
+    ISoundSource* Sound;     // +0x04
+    CEffectBase* Effect;     // +0x08
+    CGameLight* Light;       // +0x0c
 
     // FUN_005154a0 -- +0x00 Arch, +0x04 Sound, +0x08 Particle, +0x0c Light (retail argument
     // order: Arch, Particle, Sound, Light), AddRef each non-null one. Callers: Beam activate
@@ -158,9 +158,9 @@ struct EffectCompanion
 // Retail size 0x18.
 struct EffectListNode
 {
-    EffectListNode* next;      // +0x00
-    EffectListNode* prev;      // +0x04
-    EffectCompanion companion; // +0x08
+    EffectListNode* Next;      // +0x00
+    EffectListNode* Prev;      // +0x04
+    EffectCompanion Companion; // +0x08
 };
 
 // FUN_004f79a0 — size==0x84 → Heap::Malloc on the pool DAT_00674ccc; else malloc.

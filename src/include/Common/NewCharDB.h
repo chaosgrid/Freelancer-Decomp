@@ -112,13 +112,13 @@ class INIReader;
 // Server.dll's FUN_06d4b790 reads +0x08 / +0x28 / +0x48 (the three strings' pointers).
 struct NewCharPilot
 {
-    unsigned nicknameID;                // +0x00 "nickname" -> CreateID (.text:063150c2)
-    std::string body;                   // +0x04 "body"
-    std::vector<std::string> bodyAnims; // +0x14 "body.anim", every parameter
-    std::string comm;                   // +0x24 "comm"
-    std::vector<std::string> commAnims; // +0x34 "comm.anim", every parameter
-    std::string voice;                  // +0x44 "voice"
-    std::string thumb;                  // +0x54 "thumb"
+    unsigned NicknameID;                // +0x00 "nickname" -> CreateID (.text:063150c2)
+    std::string Body;                   // +0x04 "body"
+    std::vector<std::string> BodyAnims; // +0x14 "body.anim", every parameter
+    std::string Comm;                   // +0x24 "comm"
+    std::vector<std::string> CommAnims; // +0x34 "comm.anim", every parameter
+    std::string Voice;                  // +0x44 "voice"
+    std::string Thumb;                  // +0x54 "thumb"
 };
 
 // The [Package] record, 0x30 bytes in retail. Layout read off Common.dll's Load
@@ -129,20 +129,20 @@ struct NewCharPilot
 // pointers) and +0x2c.
 struct NewCharPackage
 {
-    unsigned nicknameID; // +0x00 "nickname" -> CreateID (.text:06314e2a)
-    int stridName;       // +0x04 "strid_name", ftol(get_value_float(0))
-    int stridDesc;       // +0x08 "strid_desc", ftol(get_value_float(0))
-    std::string ship;    // +0x0c "ship"
-    std::string loadout; // +0x1c "loadout"
-    int money;           // +0x2c "money", ftol(get_value_float(0))
+    unsigned NicknameID; // +0x00 "nickname" -> CreateID (.text:06314e2a)
+    int StridName;       // +0x04 "strid_name", ftol(get_value_float(0))
+    int StridDesc;       // +0x08 "strid_desc", ftol(get_value_float(0))
+    std::string Ship;    // +0x0c "ship"
+    std::string Loadout; // +0x1c "loadout"
+    int Money;           // +0x2c "money", ftol(get_value_float(0))
 };
 
 // The fourth tree's record (slot 9 LAB_063146c0): {+0x00 id, +0x04 std::string}. Load builds one
 // for every [Faction] "base" (.text:06314ba8..06314c3c).
 struct NewCharExtra
 {
-    unsigned id;       // +0x00 CreateID(base)
-    std::string value; // +0x04 the base nickname
+    unsigned ID;       // +0x00 CreateID(base)
+    std::string Value; // +0x04 the base nickname
 };
 
 // The [Faction] record, 0x50 bytes in retail. Layout read off Common.dll's Load
@@ -155,11 +155,11 @@ struct NewCharExtra
 // pointer) for %%Faction%%.
 struct NewCharFaction
 {
-    unsigned nicknameID;          // +0x00 "nickname" -> CreateID (.text:06314b1e)
-    std::string repGroup;         // +0x04 "rep_group" (.text:06314b5e assign)
-    std::set<unsigned> bases;     // +0x14 "base" -> CreateID, FUN_063167e0 insert (.text:06314c5b)
-    std::set<unsigned> packages;  // +0x28 "package" -> CreateID (.text:06314d19 via 0x06314cc1)
-    std::set<unsigned> pilots;    // +0x3c "pilot" -> CreateID (.text:06314d19 via 0x06314d12)
+    unsigned NicknameID;          // +0x00 "nickname" -> CreateID (.text:06314b1e)
+    std::string RepGroup;         // +0x04 "rep_group" (.text:06314b5e assign)
+    std::set<unsigned> Bases;     // +0x14 "base" -> CreateID, FUN_063167e0 insert (.text:06314c5b)
+    std::set<unsigned> Packages;  // +0x28 "package" -> CreateID (.text:06314d19 via 0x06314cc1)
+    std::set<unsigned> Pilots;    // +0x3c "pilot" -> CreateID (.text:06314d19 via 0x06314d12)
 };
 
 namespace NewChar

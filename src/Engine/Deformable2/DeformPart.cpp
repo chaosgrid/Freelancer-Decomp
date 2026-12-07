@@ -41,10 +41,10 @@ void DeformPart::Construct()
 // FUN_065f6760, the part dtor.
 void DeformPart::Reset()
 {
-    g_VertexBuffer->DestroyVB(&m_VB.listing.vertexBuffer);
-    m_VB.capacity = 0;
-    g_IndexBuffer->DestroyIB(&m_IB.scratch.indexBuffer);
-    m_IB.capacity = 0;
+    g_VertexBuffer->DestroyVB(&m_VB.Listing.VertexBuffer);
+    m_VB.Capacity = 0;
+    g_IndexBuffer->DestroyIB(&m_IB.Scratch.IndexBuffer);
+    m_IB.Capacity = 0;
 
     // FUN_065f17e0 on +0 with no null test.
     if (m_LOD != nullptr)
@@ -117,9 +117,9 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
         index += 1;
     }
     if (maxVertexCapacity > 0)
-        m_VB.capacity = maxVertexCapacity;
+        m_VB.Capacity = maxVertexCapacity;
     if (maxIndexCount > 0)
-        m_IB.capacity = maxIndexCount;
+        m_IB.Capacity = maxIndexCount;
     return 1;
 }
 
@@ -175,25 +175,25 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 {
     if (m_Current == nullptr)
         return 1;
-    const bool vbSelected = g_VertexBuffer->SelectVB(m_VB.listing.vertexBuffer) >= 0;
+    const bool vbSelected = g_VertexBuffer->SelectVB(m_VB.Listing.VertexBuffer) >= 0;
     const unsigned char flags = this->m_Flags;
     const unsigned char rebuild = ((flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected) ? 1 : 0;
     if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild != 0)
     {
         if (m_Current->Skin(m_LOD, &m_VB, rebuild) == 0)
             return 0;
-        if (g_VertexBuffer->SelectVB(m_VB.listing.vertexBuffer) < 0)
+        if (g_VertexBuffer->SelectVB(m_VB.Listing.VertexBuffer) < 0)
             return 0;
     }
     const bool ibSelected =
-        g_IndexBuffer->SelectIB(m_IB.scratch.indexBuffer,
-                                (unsigned int)(m_VB.listing.baseVertex), 0, 0) >= 0;
+        g_IndexBuffer->SelectIB(m_IB.Scratch.IndexBuffer,
+                                (unsigned int)(m_VB.Listing.BaseVertex), 0, 0) >= 0;
     if ((this->m_Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
         if (m_Current->FillIndexBuffer(&m_IB) == 0)
             return 0;
-        if (g_IndexBuffer->SelectIB(m_IB.scratch.indexBuffer,
-                                    (unsigned int)(m_VB.listing.baseVertex), 0,
+        if (g_IndexBuffer->SelectIB(m_IB.Scratch.IndexBuffer,
+                                    (unsigned int)(m_VB.Listing.BaseVertex), 0,
                                     0) < 0)
             return 0;
     }
@@ -272,14 +272,14 @@ namespace
     unsigned char EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
                                          unsigned long fvf, int /*Count*/)
     {
-        vb->listing.fvf = fvf;
-        vb->listing.baseVertex = 0;
-        if (vertexBuffer->IsVBValid(vb->listing.vertexBuffer) != 0)
+        vb->Listing.Fvf = fvf;
+        vb->Listing.BaseVertex = 0;
+        if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
             return 1;
-        vertexBuffer->DestroyVB(&vb->listing.vertexBuffer);
-        return vertexBuffer->CreateVB((unsigned int)(vb->listing.fvf),
-                                      (unsigned int)vb->capacity,
-                                      (unsigned int**)(&vb->listing.vertexBuffer),
+        vertexBuffer->DestroyVB(&vb->Listing.VertexBuffer);
+        return vertexBuffer->CreateVB((unsigned int)(vb->Listing.Fvf),
+                                      (unsigned int)vb->Capacity,
+                                      (unsigned int**)(&vb->Listing.VertexBuffer),
                                       0) >= 0
                    ? 1
                    : 0;
@@ -308,7 +308,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
         {
             bone->SetFlags((unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED));
-            if (list->m_Start != nullptr && (list->m_Finish - list->m_Start) != 0)
+            if (list->Start != nullptr && (list->Finish - list->Start) != 0)
             {
                 m_SkinnedBoneCount += 1;
                 if (m_Skinned == 0)
@@ -319,8 +319,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 {
                     bone->ComposeWorldMatrix(&inverseRoot);
                     unsigned char* const dirty = m_FaceFlags;
-                    const unsigned short* cursor = list->m_Start;
-                    while (list->m_Finish != cursor)
+                    const unsigned short* cursor = list->Start;
+                    while (list->Finish != cursor)
                     {
                         dirty[*cursor] = 1;
                         cursor += 1;
@@ -338,9 +338,9 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
     if (EnsurePartVertexBuffer(vb, vertexBuffer, m_ParseTag, capacity) == 0)
         return 0;
-    vb->listing.baseVertex = 0;
-    if (vertexBuffer->LockVB(vb->listing.vertexBuffer,
-                             (unsigned int*)(&vb->listing.baseVertex),
+    vb->Listing.BaseVertex = 0;
+    if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
+                             (unsigned int*)(&vb->Listing.BaseVertex),
                              (void**)(&locked),
                              (unsigned int)capacity) < 0)
         return 0;
@@ -350,12 +350,12 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         RpVertexSrcDesc streamDesc;
         FillStreamDesc(&streamDesc);
         if (g_VertexBuffer->CopyVertices(
-                vb->listing.vertexBuffer, (unsigned int*)&vb->listing.baseVertex, &streamDesc, 0,
+                vb->Listing.VertexBuffer, (unsigned int*)&vb->Listing.BaseVertex, &streamDesc, 0,
                 (unsigned int)m_PointIndexCount) < 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformablePart, 0x134,
                   "failed to copy deformable verts during update_verts");
-            g_VertexBuffer->UnlockVB(vb->listing.vertexBuffer);
+            g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
             return 0;
         }
     }
@@ -370,12 +370,12 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             dirty[vertex] = 0;
             m_SkinnedVertexCount += 1;
             const SkinVertex* const skinVertex = &m_SkinTable[vertex];
-            const SkinPair* const pairs = skinVertex->pairs;
+            const SkinPair* const pairs = skinVertex->Pairs;
             const float* const source =
                 (const float*)(positions + (size_t)vertex * 0x18);
-            const Transform* const first = &holder->GetBoneSlots()[pairs[0].boneID].GetWorldMatrix();
+            const Transform* const first = &holder->GetBoneSlots()[pairs[0].BoneID].GetWorldMatrix();
             float out[6];
-            const int count = skinVertex->boneCount;
+            const int count = skinVertex->BoneCount;
             if (count == 1)
             {
                 TransformPoint(out, first, source);
@@ -384,16 +384,16 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             else
             {
                 Transform blend;
-                ScaleBoneMatrix(&blend, first, pairs[0].weight);
+                ScaleBoneMatrix(&blend, first, pairs[0].Weight);
                 if (count == 4)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].boneID].GetWorldMatrix(),
-                                         pairs[3].weight);
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].BoneID].GetWorldMatrix(),
+                                         pairs[3].Weight);
                 if (count == 4 || count == 3)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].boneID].GetWorldMatrix(),
-                                         pairs[2].weight);
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].BoneID].GetWorldMatrix(),
+                                         pairs[2].Weight);
                 if (count == 4 || count == 3 || count == 2)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].boneID].GetWorldMatrix(),
-                                         pairs[1].weight);
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].BoneID].GetWorldMatrix(),
+                                         pairs[1].Weight);
                 TransformPoint(out, &blend, source);
                 TransformDirection(out + 3, &blend, source + 3);
                 const float lenSq = (float)(
@@ -408,8 +408,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 out[4] = (float)((double)out[4] * invLen);
                 out[5] = (float)((double)out[5] * invLen);
             }
-            const unsigned int* cursor = remap[vertex].m_Start;
-            const unsigned int* const end = remap[vertex].m_Finish;
+            const unsigned int* cursor = remap[vertex].Start;
+            const unsigned int* const end = remap[vertex].Finish;
             while (cursor != end)
             {
                 std::memcpy(locked + (size_t)(*cursor) * (size_t)stride,
@@ -419,7 +419,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         }
         vertex += 1;
     }
-    g_VertexBuffer->UnlockVB(vb->listing.vertexBuffer);
+    g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
     return 1;
 }
 
@@ -468,17 +468,17 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
     const int indexCount = GetIndexCount();
     IRPIndexBuffer* const indexBuffer = g_IndexBuffer;
     unsigned short* locked = nullptr;
-    if (indexBuffer->IsIBValid(ib->scratch.indexBuffer) == 0)
+    if (indexBuffer->IsIBValid(ib->Scratch.IndexBuffer) == 0)
     {
-        indexBuffer->DestroyIB(&ib->scratch.indexBuffer);
-        if (indexBuffer->CreateIB((unsigned int)ib->capacity,
-                                  (unsigned int**)(&ib->scratch.indexBuffer),
+        indexBuffer->DestroyIB(&ib->Scratch.IndexBuffer);
+        if (indexBuffer->CreateIB((unsigned int)ib->Capacity,
+                                  (unsigned int**)(&ib->Scratch.IndexBuffer),
                                   0) < 0)
             return 0;
     }
-    ib->scratch.bias = 0;
-    if (indexBuffer->LockIB(ib->scratch.indexBuffer,
-                            (unsigned int*)(&ib->scratch.bias),
+    ib->Scratch.Bias = 0;
+    if (indexBuffer->LockIB(ib->Scratch.IndexBuffer,
+                            (unsigned int*)(&ib->Scratch.Bias),
                             (void**)(&locked),
                             (unsigned int)indexCount) < 0)
         return 0;
@@ -487,16 +487,16 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
     {
         const FaceGroup* const group = &m_FaceGroups[groupIndex];
         unsigned long index = 0;
-        while (index < group->m_IndexCount)
+        while (index < group->IndexCount)
         {
-            *locked = (unsigned short)(group->m_Indices[index] +
-                                                  (unsigned short)group->m_IndexMin);
+            *locked = (unsigned short)(group->Indices[index] +
+                                                  (unsigned short)group->IndexMin);
             locked += 1;
             index += 1;
         }
         groupIndex += 1;
     }
-    g_IndexBuffer->UnlockIB(ib->scratch.indexBuffer);
+    g_IndexBuffer->UnlockIB(ib->Scratch.IndexBuffer);
     return 1;
 }
 
@@ -504,16 +504,16 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 // context or the material.
 int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 {
-    if (m_IndexCount == 0)
+    if (IndexCount == 0)
         return 0;
     const int numVerts =
-        (int)m_IndexMax - (int)m_IndexMin + 1;
-    context->materialContext = m_UVBinding;
-    IMaterial* material = this->m_Material;
-    material->Bind(context);
-    material->Submit(context, m_Kind, m_IndexMin, (unsigned long)numVerts,
-                     (unsigned long)startIndex, m_IndexCount, 0x100);
-    material->Teardown(context);
+        (int)IndexMax - (int)IndexMin + 1;
+    context->MaterialContext = UVBinding;
+    IMaterial* groupMaterial = this->Material;
+    groupMaterial->Bind(context);
+    groupMaterial->Submit(context, Kind, IndexMin, (unsigned long)numVerts,
+                     (unsigned long)startIndex, IndexCount, 0x100);
+    groupMaterial->Teardown(context);
     return numVerts;
 }
 
@@ -543,55 +543,55 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     }
 
     MaterialSubmitContext context;
-    context.inst = boneSlots[0].GetInstance();
-    context.world = root;
-    context.view = view;
-    context.sourceVertices = nullptr;
-    context.indices = nullptr;
-    context.vbListing = &part->GetMutableVB().listing;
-    context.ibScratch = &part->GetMutableIB().scratch;
+    context.Inst = boneSlots[0].GetInstance();
+    context.World = root;
+    context.View = view;
+    context.SourceVertices = nullptr;
+    context.Indices = nullptr;
+    context.VertexListing = &part->GetMutableVB().Listing;
+    context.IndexScratch = &part->GetMutableIB().Scratch;
     // Retail leaves +0x1C as stack garbage; the port cannot reproduce that and stores 0.
-    context.replacedMaterial = nullptr;
-    context.materialContext = nullptr;
+    context.ReplacedMaterial = nullptr;
+    context.MaterialContext = nullptr;
 
     UVDeformBinding binding;
-    binding.record = nullptr;
-    binding.bone = nullptr;
-    binding.eyeUVTransformCount = 0;
+    binding.Record = nullptr;
+    binding.Bone = nullptr;
+    binding.EyeUVTransformCount = 0;
     unsigned long start = 0;
     int groupIndex = 0;
     while (groupIndex < m_FaceGroupCount)
     {
         FaceGroup* const group = &m_FaceGroups[groupIndex];
-        if (m_UVDeformCount != 0 && (long)group->m_UVBoneIndex >= 0)
+        if (m_UVDeformCount != 0 && (long)group->UVBoneIndex >= 0)
         {
-            UVDeformRecord* const record = &m_UVDeform[group->m_UVBoneIndex];
-            binding.record = record;
-            binding.bone = &part->GetLOD()->GetBoneSlots()[record->boneID];
-            group->m_UVBinding = &binding;
+            UVDeformRecord* const record = &m_UVDeform[group->UVBoneIndex];
+            binding.Record = record;
+            binding.Bone = &part->GetLOD()->GetBoneSlots()[record->BoneID];
+            group->UVBinding = &binding;
         }
         group->Draw(&context, (int)start);
-        start += group->m_IndexCount;
+        start += group->IndexCount;
         groupIndex += 1;
     }
-    m_EyeUVTransformCount = binding.eyeUVTransformCount;
+    m_EyeUVTransformCount = binding.EyeUVTransformCount;
     return 1;
 }
 
 // FUN_065f7590: a face group whose material's ClassName (slot 20) is "EyeMaterial"
-// (.data:06602790) gets m_UVBoneIndex (+0x20) = 0. Retail returns AL = 1.
+// (.data:06602790) gets uvBoneIndex (+0x20) = 0. Retail returns AL = 1.
 void CMeshArchetype::BindUVBoneIDsToFaceGroups()
 {
     for (int index = 0; index < m_FaceGroupCount; ++index)
     {
         FaceGroup* group = &m_FaceGroups[index];
-        if (group->m_Material == nullptr)
+        if (group->Material == nullptr)
             continue;
-        const char* name = group->m_Material->ClassName();
+        const char* name = group->Material->ClassName();
         // strncmp over 12 == REPE CMPSB over 12 here: the 12th byte of "EyeMaterial" is its
         // NUL, so both stop at the same first difference.
         if (std::strncmp(name, g_EyeMaterialName, 12) == 0)
-            group->m_UVBoneIndex = 0;
+            group->UVBoneIndex = 0;
     }
 }
 
@@ -604,28 +604,28 @@ namespace
             return;
         int used = 0;
         int cap = 0;
-        if (list->m_Start != nullptr && list->m_Finish != nullptr)
-            used = (int)(list->m_Finish - list->m_Start);
-        if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
-            cap = (int)(list->m_CapacityEnd - list->m_Start);
+        if (list->Start != nullptr && list->Finish != nullptr)
+            used = (int)(list->Finish - list->Start);
+        if (list->Start != nullptr && list->CapacityEnd != nullptr)
+            cap = (int)(list->CapacityEnd - list->Start);
         if (used >= cap)
         {
             int newCap = (cap <= 0) ? 4 : cap * 2;
             unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
             if (newBuf == nullptr)
                 return;
-            if (list->m_Start != nullptr && used > 0)
-                std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned int));
-            if (list->m_Start != nullptr)
-                delete[] (unsigned char*)list->m_Start;
-            list->m_Start = newBuf;
-            list->m_Finish = newBuf + used;
-            list->m_CapacityEnd = newBuf + newCap;
+            if (list->Start != nullptr && used > 0)
+                std::memcpy(newBuf, list->Start, (size_t)used * sizeof(unsigned int));
+            if (list->Start != nullptr)
+                delete[] (unsigned char*)list->Start;
+            list->Start = newBuf;
+            list->Finish = newBuf + used;
+            list->CapacityEnd = newBuf + newCap;
         }
-        if (list->m_Finish == nullptr)
+        if (list->Finish == nullptr)
             return;
-        *list->m_Finish = pointIndex;
-        list->m_Finish += 1;
+        *list->Finish = pointIndex;
+        list->Finish += 1;
     }
 } // namespace
 

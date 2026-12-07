@@ -64,9 +64,9 @@ public:
     virtual bool IsSame(CMissionObjective* other);
 
     // Stores the objective type ("state") of m_Objective.
-    void SetObjectiveType(unsigned int value) { m_Objective.type = value; }
+    void SetObjectiveType(unsigned int value) { m_Objective.Type = value; }
     // Sets bits in the objective type.
-    void AddObjectiveTypeFlags(unsigned int flags) { m_Objective.type |= flags; }
+    void AddObjectiveTypeFlags(unsigned int flags) { m_Objective.Type |= flags; }
 
     unsigned char GetHidden() const { return m_Hidden; }
     void SetHidden(unsigned char value) { m_Hidden = value; }
@@ -140,9 +140,9 @@ public:
     // Stores the marker's system, its +0x04 int and its position, in that order.
     void SetMarker(unsigned int systemID, int field04, Vector const& position)
     {
-        m_Marker.systemID = systemID;
-        m_Marker.field04 = field04;
-        m_Marker.position = position;
+        m_Marker.SystemID = systemID;
+        m_Marker.Field04 = field04;
+        m_Marker.Position = position;
     }
 
 private:
@@ -332,5 +332,5 @@ class MissionOwnedObjectiveList : public MissionObjectiveList
 public:
     // +0x10: 0 from the ctor; the player ctor stores the player itself in its +8 list. Retail
     // never reads it except to copy it (FUN_06f1cee0).
-    CMissionPlayer* owner = nullptr;
+    CMissionPlayer* Owner = nullptr;
 };

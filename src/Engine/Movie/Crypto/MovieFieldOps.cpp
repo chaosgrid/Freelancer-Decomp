@@ -147,8 +147,8 @@ long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* elemen
         Movie_CopyAndReduceLimbs(block, 5, element, (unsigned int*)field[4]);
         if (field[2] == 1 || Movie_FieldLimbsAreZero((int)element, (int*)field) != 0)
         {
-            step = Movie_MultiplyThenAddField(element, element, record->left, work, field);
-            if (step == 0 || Movie_MultiplyThenAddField(element, work, record->right, work, field) == 0)
+            step = Movie_MultiplyThenAddField(element, element, record->Left, work, field);
+            if (step == 0 || Movie_MultiplyThenAddField(element, work, record->Right, work, field) == 0)
             {
                 ok = 0;
             }
@@ -161,9 +161,9 @@ long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* elemen
         else
         {
             if (Movie_MultiplyFieldLimbs(element, element, work, field) == 0 ||
-                Movie_MultiplyAfterUnary(record->right, work, work, field) == 0 ||
+                Movie_MultiplyAfterUnary(record->Right, work, work, field) == 0 ||
                 Movie_AddFieldLimbs(work, element, work, (int*)field) == 0 ||
-                Movie_AddFieldLimbs(work, record->left, work, (int*)field) == 0)
+                Movie_AddFieldLimbs(work, record->Left, work, (int*)field) == 0)
             {
                 ok = 0;
             }
@@ -241,34 +241,34 @@ long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* 
     {
         return E_INVALIDARG;
     }
-    Movie_Copy5(object->modulusLimbs, limbsA);
-    Movie_Copy5(object->divisor, limbsB);
-    modulus = object->modulus;
-    built = Movie_BuildModulusRecord(object->modulusLimbs, 5, 1, modulus);
-    Movie_CopyAndReduceLimbs(limbsC, 5, object->pairLeft, modulus);
-    Movie_CopyAndReduceLimbs(limbsD, 5, object->pairRight, modulus);
+    Movie_Copy5(object->ModulusLimbs, limbsA);
+    Movie_Copy5(object->Divisor, limbsB);
+    modulus = object->Modulus;
+    built = Movie_BuildModulusRecord(object->ModulusLimbs, 5, 1, modulus);
+    Movie_CopyAndReduceLimbs(limbsC, 5, object->PairLeft, modulus);
+    Movie_CopyAndReduceLimbs(limbsD, 5, object->PairRight, modulus);
     ok = 0;
     if (built != 0)
     {
-        if (Movie_BindFieldHeader((int)modulus, (int)object->scratch, (int*)&object->field) != 0)
+        if (Movie_BindFieldHeader((int)modulus, (int)object->Scratch, (int*)&object->Field) != 0)
         {
-            if (Movie_CommitFieldPair(object->pairLeft, object->pairRight, (unsigned int*)&object->field, (unsigned int*)&object->record) != 0)
+            if (Movie_CommitFieldPair(object->PairLeft, object->PairRight, (unsigned int*)&object->Field, (unsigned int*)&object->Record) != 0)
             {
                 ok = 1;
             }
         }
     }
-    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7d8, 5, object->element, modulus);
-    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7ec, 5, object->element + 5, modulus);
+    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7d8, 5, object->Element, modulus);
+    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7ec, 5, object->Element + 5, modulus);
     if (ok == 0)
         return E_FAIL;
 
-    if (MultiplyByFieldFactors(object->element, (int*)&object->record) != 0)
+    if (MultiplyByFieldFactors(object->Element, (int*)&object->Record) != 0)
     {
-        if (CollectSquaredRows(object->element, 4, 0x3c, object->rows, &object->record) != 0)
+        if (CollectSquaredRows(object->Element, 4, 0x3c, object->Rows, &object->Record) != 0)
         {
-            object->divisorCount = 5;
-            StoreLeadingReciprocal((int)object->divisor, 5, object->divisorReciprocal);
+            object->DivisorCount = 5;
+            StoreLeadingReciprocal((int)object->Divisor, 5, object->DivisorReciprocal);
             return 0;
         }
     }
@@ -310,15 +310,15 @@ long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed,
     // write through local50 / local78 lands in local3c / local64.
     struct Frame
     {
-        unsigned int localDc[10];
-        unsigned int localB4[5];
-        unsigned int localA0[5];
-        unsigned int local8c[5];
-        unsigned int local78[5];
-        unsigned int local64[5];
-        unsigned int local50[5];
-        unsigned int local3c[5];
-        unsigned int local28[10];
+        unsigned int LocalDc[10];
+        unsigned int LocalB4[5];
+        unsigned int LocalA0[5];
+        unsigned int Local8c[5];
+        unsigned int Local78[5];
+        unsigned int Local64[5];
+        unsigned int Local50[5];
+        unsigned int Local3c[5];
+        unsigned int Local28[10];
     };
     Frame frame;
     MovieFieldContext* context;
@@ -332,52 +332,52 @@ long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed,
         return E_INVALIDARG;
     }
     context = m_Context;
-    Movie_CopyAndReduceLimbs(inLimbs, 5, frame.localA0, context->modulus);
-    Movie_CopyAndReduceLimbs(inLimbs + 5, 5, frame.local8c, context->modulus);
-    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
+    Movie_CopyAndReduceLimbs(inLimbs, 5, frame.LocalA0, context->Modulus);
+    Movie_CopyAndReduceLimbs(inLimbs + 5, 5, frame.Local8c, context->Modulus);
+    if (MultiplyByFieldFactors(frame.LocalA0, (int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_SearchFieldWitness(seed, frame.local28, (unsigned int*)&context->record) == 0)
+    if (Movie_SearchFieldWitness(seed, frame.Local28, (unsigned int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    Movie_FillRandomBelow((int)context->modulusLimbs, frame.localB4, 5);
-    if (Movie_ReduceWithFixedWidth(context->rows, frame.localB4, 5, frame.local50, &context->record) == 0)
+    Movie_FillRandomBelow((int)context->ModulusLimbs, frame.LocalB4, 5);
+    if (Movie_ReduceWithFixedWidth(context->Rows, frame.LocalB4, 5, frame.Local50, &context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
+    if (MultiplyByFieldFactors(frame.LocalA0, (int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_ReduceExpandedRows(frame.localA0, frame.localB4, 5, frame.localDc, &context->record) == 0)
+    if (Movie_ReduceExpandedRows(frame.LocalA0, frame.LocalB4, 5, frame.LocalDc, &context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_AddFieldElements(frame.localDc, frame.local28, frame.local78, 1, (unsigned int*)&context->record) == 0)
+    if (Movie_AddFieldElements(frame.LocalDc, frame.Local28, frame.Local78, 1, (unsigned int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    Movie_CopyOrReduceField(frame.local50, frame.localDc, context->modulus);
+    Movie_CopyOrReduceField(frame.Local50, frame.LocalDc, context->Modulus);
     for (index = 0; index < 5; index = index + 1)
     {
-        outLimbs[index] = frame.localDc[index];
+        outLimbs[index] = frame.LocalDc[index];
     }
-    Movie_CopyOrReduceField(frame.local3c, frame.localDc, context->modulus);
+    Movie_CopyOrReduceField(frame.Local3c, frame.LocalDc, context->Modulus);
     for (index = 0; index < 5; index = index + 1)
     {
-        outLimbs[5 + index] = frame.localDc[index];
+        outLimbs[5 + index] = frame.LocalDc[index];
     }
-    Movie_CopyOrReduceField(frame.local78, frame.localDc, context->modulus);
+    Movie_CopyOrReduceField(frame.Local78, frame.LocalDc, context->Modulus);
     for (index = 0; index < 5; index = index + 1)
     {
-        outLimbs[10 + index] = frame.localDc[index];
+        outLimbs[10 + index] = frame.LocalDc[index];
     }
-    Movie_CopyOrReduceField(frame.local64, frame.localDc, context->modulus);
+    Movie_CopyOrReduceField(frame.Local64, frame.LocalDc, context->Modulus);
     for (index = 0; index < 5; index = index + 1)
     {
-        outLimbs[0xf + index] = frame.localDc[index];
+        outLimbs[0xf + index] = frame.LocalDc[index];
     }
     return 0;
 }
@@ -402,13 +402,13 @@ long  MovieFieldHolder::RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int*
 {
     struct Frame
     {
-        unsigned int localB4[5];
-        unsigned int localA0[5];
-        unsigned int local8c[5];
-        unsigned int local78[5];
-        unsigned int local64[5];
-        unsigned int local50[10];
-        unsigned int local28[10];
+        unsigned int LocalB4[5];
+        unsigned int LocalA0[5];
+        unsigned int Local8c[5];
+        unsigned int Local78[5];
+        unsigned int Local64[5];
+        unsigned int Local50[10];
+        unsigned int Local28[10];
     };
     Frame frame;
     MovieFieldContext* context;
@@ -424,25 +424,25 @@ long  MovieFieldHolder::RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int*
     }
     for (index = 0; index < 5; index = index + 1)
     {
-        frame.localB4[index] = baseLimbs[index];
+        frame.LocalB4[index] = baseLimbs[index];
     }
-    Movie_CopyAndReduceLimbs(groups, 5, frame.localA0, context->modulus);
-    Movie_CopyAndReduceLimbs(groups + 5, 5, frame.local8c, context->modulus);
-    Movie_CopyAndReduceLimbs(groups + 10, 5, frame.local78, context->modulus);
-    Movie_CopyAndReduceLimbs(groups + 0xf, 5, frame.local64, context->modulus);
-    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
+    Movie_CopyAndReduceLimbs(groups, 5, frame.LocalA0, context->Modulus);
+    Movie_CopyAndReduceLimbs(groups + 5, 5, frame.Local8c, context->Modulus);
+    Movie_CopyAndReduceLimbs(groups + 10, 5, frame.Local78, context->Modulus);
+    Movie_CopyAndReduceLimbs(groups + 0xf, 5, frame.Local64, context->Modulus);
+    if (MultiplyByFieldFactors(frame.LocalA0, (int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_ReduceExpandedRows(frame.localA0, frame.localB4, 5, frame.local50, &context->record) == 0)
+    if (Movie_ReduceExpandedRows(frame.LocalA0, frame.LocalB4, 5, frame.Local50, &context->Record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_AddFieldElements(frame.local78, frame.local50, frame.local28, -1, (unsigned int*)&context->record) == 0)
+    if (Movie_AddFieldElements(frame.Local78, frame.Local50, frame.Local28, -1, (unsigned int*)&context->Record) == 0)
     {
         return E_FAIL;
     }
-    return Movie_CodeFromFlag((unsigned int)Movie_StoreLowFourLimbs(frame.local28, outWords, (int*)&context->record));
+    return Movie_CodeFromFlag((unsigned int)Movie_StoreLowFourLimbs(frame.Local28, outWords, (int*)&context->Record));
 }
 
 long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest, int* holder)
@@ -551,7 +551,7 @@ long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, 
 
     if ((absolute & 1) != 0)
     {
-        Movie_MoveBytes(dest, ((MovieField*)field)->one, Movie_GroupBytes(field, 1));
+        Movie_MoveBytes(dest, ((MovieField*)field)->One, Movie_GroupBytes(field, 1));
         return 1;
     }
     ZeroBytes(dest, Movie_GroupBytes(field, 1));
@@ -564,14 +564,14 @@ long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
     MovieField* header = (MovieField*)field;
     int count = ((int*)modulus)[0x40];
     int* src = (int*)modulus + 0x451;
-    int* dst = (int*)header->one;
-    header->scratch = (unsigned int*)stored;
-    header->pairs = 0;
-    header->traceBit = 0;
-    header->modulus = (unsigned int*)modulus;
-    header->limbCount = (unsigned int)count;
-    header->bitCount = 1;
-    header->kind = 1;
+    int* dst = (int*)header->One;
+    header->Scratch = (unsigned int*)stored;
+    header->Pairs = 0;
+    header->TraceBit = 0;
+    header->Modulus = (unsigned int*)modulus;
+    header->LimbCount = (unsigned int)count;
+    header->BitCount = 1;
+    header->Kind = 1;
     while (count != 0)
     {
         *dst = *src;
@@ -1009,9 +1009,9 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
 // Retail size 0x304.
 struct MovieModulusBuildBlock
 {
-    unsigned int dividend[0x60];  // +0x000
-    unsigned int quotient[0x21];  // +0x180
-    unsigned int remainder[0x40]; // +0x204
+    unsigned int Dividend[0x60];  // +0x000
+    unsigned int Quotient[0x21];  // +0x180
+    unsigned int Remainder[0x40]; // +0x204
 };
 
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)
@@ -1027,7 +1027,7 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
     {
         return 0;
     }
-    unsigned int* block = buildBlock->dividend;
+    unsigned int* block = buildBlock->Dividend;
     if (count == 0 || limbs[count - 1] == 0)
     {
         g_MovieGraphCode = 1;
@@ -1122,8 +1122,8 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
                     }
                 }
                 block[span - 1] = Movie_Shr(0xffffffff, shift);
-                quotient = buildBlock->quotient;
-                remainder = buildBlock->remainder;
+                quotient = buildBlock->Quotient;
+                remainder = buildBlock->Remainder;
                 Movie_DivideLimbs(block, span, limbs, (int)count, record + 0x45, (unsigned int)quotient, remainder);
                 Movie_EvaluateWindow(quotient, halfWord, record + 0x20c, (unsigned char*)(record + 0x279), half);
                 ShiftLimbs(quotient, 0xffffffff, record + 0x27d, (int)halfWord);

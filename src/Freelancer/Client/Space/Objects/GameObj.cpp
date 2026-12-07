@@ -136,7 +136,7 @@ namespace
     {
         if (obj == nullptr || obj->GetArchetype() == nullptr)
             return nullptr;
-        return obj->GetArchetype()->m_Companion;
+        return obj->GetArchetype()->Companion;
     }
 
     // The hit-effect placement shared by FUN_00539f90 and FUN_0053a230: GetDirectionMatrix on
@@ -207,11 +207,11 @@ CClientGameobj::~CClientGameobj()
     int const soundCount = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
     for (int index = 0; index < soundCount; ++index)
     {
-        ISoundSource* const source = m_SoundsBegin[index].source;
+        ISoundSource* const source = m_SoundsBegin[index].Source;
         if (source == nullptr)
             continue;
         source->Stop();
-        m_SoundsBegin[index].source->Release();
+        m_SoundsBegin[index].Source->Release();
     }
 
     for (int index = 0; index < 3; ++index)
@@ -298,7 +298,7 @@ void CClientGameobj::PostCreateInit()
 {
     // FUN_00539740 -- no null tests on the object or its archetype.
     Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    IDString const* const explosionID = &arch->m_ExplosionArch; // Arch+0x24
+    IDString const* const explosionID = &arch->ExplosionArch; // Arch+0x24
 
     if (!explosionID->IsEmpty())
     {
@@ -311,7 +311,7 @@ void CClientGameobj::PostCreateInit()
         {
             // The id's string is fetched first.
             char const* const explName = explosionID->GetString();
-            char const* const archName = m_Object->GetArchetype()->m_Nickname.GetString();
+            char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
                   g_GameobjSourceFile, 0x85, archName, explName);
         }
@@ -375,7 +375,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
         Archetype::CCliObjArchetype const* companion = nullptr;
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
             companion = static_cast<Archetype::CCliObjArchetype const*>(
-                m_Object->GetArchetype()->m_Companion);
+                m_Object->GetArchetype()->Companion);
         const float distRender = companion->GetDistanceRender();
         const float distLOD = companion->GetLODPick();
 
@@ -469,13 +469,13 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
         // The companion's envmap name is read with no test; an empty name skips.
         Archetype::ICliObj* companion = nullptr;
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
-            companion = m_Object->GetArchetype()->m_Companion;
+            companion = m_Object->GetArchetype()->Companion;
         if (Archetype::CliObjEnvmapMaterial(companion)[0] != '\0')
         {
             // The same lookup again for the name that is passed on.
             Archetype::ICliObj* nameCompanion = nullptr;
             if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
-                nameCompanion = m_Object->GetArchetype()->m_Companion;
+                nameCompanion = m_Object->GetArchetype()->Companion;
             char const* const envmap = Archetype::CliObjEnvmapMaterial(nameCompanion);
 
             if (GetAppearanceOverrideMaterial(4, &extra))
@@ -552,7 +552,7 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
     // FUN_00539cd0. B and D are not read.
     (void)b;
     (void)d;
-    Vector const* const hit = &contact->point;
+    Vector const* const hit = &contact->Point;
     float const speed = sqrtf(hit->x * hit->x + hit->y * hit->y + hit->z * hit->z);
     // Other's mass is read first.
     float const otherMass = other->GetMass();
@@ -561,7 +561,7 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
     // FUN_00407450 picks the distance record for the damage.
     EffectArch* const effect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
-    SpawnSurfaceHitEffect(other->GetID(), effect, hit, &contact->surfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(other->GetID(), effect, hit, &contact->SurfaceNormal, nullptr);
 }
 
 void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
@@ -569,20 +569,20 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b
     // FUN_00539d80. A points at the hit point and the surface normal (+0x0c); B is not read.
     // None of the narrowed munition objects below is tested for null.
     (void)b;
-    Vector const* const hit = &a->point;
+    Vector const* const hit = &a->Point;
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
     // FUN_00407450: the distance record for the munition's hull_damage.
     EffectArch* const hullEffect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->m_HullDamage);
+        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     // Keyed by the shot's owner.
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
-    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &a->surfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &a->SurfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
-        ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
+        ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     Vector const velocity = ObjectCast<CObject>(munition->m_Object, CObject::CLASS_OBJECT)->GetVelocity();
-    SpawnSplashHitEffect(liveEffect, hit, &a->surfaceNormal, &velocity, nullptr);
+    SpawnSplashHitEffect(liveEffect, hit, &a->SurfaceNormal, &velocity, nullptr);
 }
 
 void CClientGameobj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
@@ -625,13 +625,13 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
     // Retail never writes +0x0e; zero here.
     SPObjCollisionInfo info;
-    info.targetObjectID = GetID();
-    info.targetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    info.TargetObjectID = GetID();
+    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
     info.Pad_0x06 = 0;
-    info.objectID = other->GetID();
-    info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.ObjectID = other->GetID();
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0;
-    info.damageBits = BitCast<unsigned>(damage);
+    info.DamageBits = BitCast<unsigned>(damage);
     // IServer slot 55 (+0xdc), no null test.
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
@@ -666,13 +666,13 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
     for (index = 0; index < count; ++index)
     {
         GameobjSound* const entry = &m_SoundsBegin[index];
-        if (entry->sourceID != sourceID)
+        if (entry->SourceID != sourceID)
             continue;
-        Archetype::ISound* const voiceArch = GetClientSoundSourceArch(entry->source);
+        Archetype::ISound* const voiceArch = GetClientSoundSourceArch(entry->Source);
         Archetype::ISound* const linked = GetClientSoundArchLinked(soundArch);
         if (GetClientSoundArchID(voiceArch) == GetClientSoundArchID(linked))
         {
-            voice = entry->source;
+            voice = entry->Source;
             break;
         }
     }
@@ -683,10 +683,10 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
         for (index = 0; index < count; ++index)
         {
             GameobjSound* const entry = &m_SoundsBegin[index];
-            if (!entry->source->IsActive())
+            if (!entry->Source->IsActive())
             {
-                voice = entry->source;
-                entry->sourceID = sourceID;
+                voice = entry->Source;
+                entry->SourceID = sourceID;
                 break;
             }
         }
@@ -704,8 +704,8 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
         voice->SetPose(attach, &pose);
 
         GameobjSound added;
-        added.sourceID = sourceID;
-        added.source = voice;
+        added.SourceID = sourceID;
+        added.Source = voice;
         if (m_SoundsCap - m_SoundsEnd < 1)
         {
             int const size = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
@@ -958,12 +958,12 @@ void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
     // sets the CSimple's hit points; no null test on the narrowed object.
     if (SinglePlayer())
         return;
-    for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
-         it != damage.m_Entries.end(); ++it)
+    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
+         it != damage.Entries.end(); ++it)
     {
-        if (it->m_SubObjID != SUBOBJ_ID_ROOT)
+        if (it->SubObjID != SUBOBJ_ID_ROOT)
             continue;
-        ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(it->m_HitPts);
+        ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(it->HitPts);
     }
 }
 
@@ -998,15 +998,15 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl)
     // vector. Innards debris ids are the vector at +0x44.
     if (expl == nullptr)
         return;
-    for (size_t index = 0; index < expl->m_Effects.size(); ++index)
+    for (size_t index = 0; index < expl->Effects.size(); ++index)
     {
-        EffectArch* const fx = FindEffectArch(&expl->m_Effects[index].fx.m_ID);
+        EffectArch* const fx = FindEffectArch(&expl->Effects[index].FX.ID);
         if (fx != nullptr)
             fx->AddRef(1);
     }
-    for (size_t index = 0; index < expl->m_InnardsDebrisObjects.size(); ++index)
+    for (size_t index = 0; index < expl->InnardsDebrisObjects.size(); ++index)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->m_InnardsDebrisObjects[index]);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->InnardsDebrisObjects[index]);
         if (simple != nullptr)
             simple->Load();
     }
@@ -1017,15 +1017,15 @@ void ExplosionArchRelease(Archetype::Explosion const* expl)
     // FUN_00536170. Archetype::Root::Release is the Common import, not a virtual call.
     if (expl == nullptr)
         return;
-    for (size_t index = 0; index < expl->m_Effects.size(); ++index)
+    for (size_t index = 0; index < expl->Effects.size(); ++index)
     {
-        EffectArch* const fx = FindEffectArch(&expl->m_Effects[index].fx.m_ID);
+        EffectArch* const fx = FindEffectArch(&expl->Effects[index].FX.ID);
         if (fx != nullptr)
             fx->Release();
     }
-    for (size_t index = 0; index < expl->m_InnardsDebrisObjects.size(); ++index)
+    for (size_t index = 0; index < expl->InnardsDebrisObjects.size(); ++index)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->m_InnardsDebrisObjects[index]);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->InnardsDebrisObjects[index]);
         if (simple != nullptr)
             simple->Release();
     }

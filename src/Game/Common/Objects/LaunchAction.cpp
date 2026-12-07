@@ -151,9 +151,9 @@ void CLaunchAction::Start()
             return;
 
         pub::AI::CDirectiveLaunchOp op;
-        op.m_LaunchObjectID = m_BaseObj->GetID(); // CSimple::Id, +0xb0
-        op.m_DockPortIndex = m_DockPortIndex;
-        op.m_TerminalType = TERM_BERTH;
+        op.LaunchObjectID = m_BaseObj->GetID(); // CSimple::Id, +0xb0
+        op.DockPortIndex = m_DockPortIndex;
+        op.TerminalType = TERM_BERTH;
 
         IBehaviorManager* bm = GetBehaviorManager(dock);
         if (bm == nullptr)
@@ -166,9 +166,9 @@ void CLaunchAction::Start()
         // A Launch behavior directive; the priority is BaseOp::Priority, zeroed by the
         // DirectiveLaunchOp ctor.
         IDirectiveInfo dir;
-        dir.m_Kind = DIRECTIVE_INFO_BEHAVIOR;
-        dir.m_Priority = (pub::AI::DirectivePriority)op.m_Priority;
-        dir.m_BehaviorID = BEHAVIOR_LAUNCH;
+        dir.Kind = DIRECTIVE_INFO_BEHAVIOR;
+        dir.Priority = (pub::AI::DirectivePriority)op.Priority;
+        dir.BehaviorID = BEHAVIOR_LAUNCH;
 
         bm->SetCurrentDirective(dir, &op);
         return;
@@ -206,7 +206,7 @@ void CLaunchAction::Start()
     PhySys::CController::Register(this, docked);
 
     Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->GetArchetype());
-    m_NoDockingCamera = !arch->m_DockingCamera;
+    m_NoDockingCamera = !arch->DockingCamera;
 }
 
 // LAB_062b0270, CLaunchAction's IAction slot 1 (vtable 0639e5a4), from the listing. Dt is never

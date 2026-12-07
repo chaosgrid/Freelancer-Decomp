@@ -34,9 +34,9 @@ CFVMeshPart::~CFVMeshPart()
     m_Mesh.CloseFaceGroup();
     if (m_Data != nullptr)
     {
-        for (unsigned int index = 0; index < m_Ref->facegroupCount; ++index)
+        for (unsigned int index = 0; index < m_Ref->FacegroupCount; ++index)
         {
-            IMaterial** slot = &m_Data->m_Materials[m_Ref->facegroupStart + index];
+            IMaterial** slot = &m_Data->Materials[m_Ref->FacegroupStart + index];
             if (*slot != nullptr)
             {
                 (*slot)->Release();
@@ -113,29 +113,29 @@ VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
 {
     if (m_Data == nullptr)
         return nullptr;
-    return m_Data->m_Header;
+    return m_Data->Header;
 }
 
 const VmeshFacegroup* CFVMeshPart::Facegroups() const
 {
     return reinterpret_cast<const VmeshFacegroup*>(
-        m_Data->m_Header + 1);
+        m_Data->Header + 1);
 }
 
 // FUN_06c31160: the channel test on the VMeshData header FVF.
 bool CFVMeshPart::ChannelPresent(unsigned int channelID) const
 {
-    return VMeshChannelPresent(m_Data->m_Header->fvf, channelID);
+    return VMeshChannelPresent(m_Data->Header->Fvf, channelID);
 }
 
 // FUN_06c31110: sum of IndexCount / 3 (signed division) over the part's facegroups.
 int CFVMeshPart::TriangleCount() const
 {
     int total = 0;
-    const VmeshFacegroup* facegroup = Facegroups() + m_Ref->facegroupStart;
-    for (int remaining = m_Ref->facegroupCount; remaining > 0; --remaining)
+    const VmeshFacegroup* facegroup = Facegroups() + m_Ref->FacegroupStart;
+    for (int remaining = m_Ref->FacegroupCount; remaining > 0; --remaining)
     {
-        total += (int)facegroup->indexCount / 3;
+        total += (int)facegroup->IndexCount / 3;
         facegroup += 1;
     }
     return total;
@@ -167,8 +167,8 @@ int CFVMeshPart::HookUp()
     if (m_Data == nullptr)
     {
         NameKey key;
-        key.name = nullptr;
-        key.crc = m_Ref->crc;
+        key.Name = nullptr;
+        key.CRC = m_Ref->CRC;
         VmeshData* found = VMeshDataFind(&key);
         if (m_Data != found)
         {
@@ -183,25 +183,25 @@ int CFVMeshPart::HookUp()
         }
         if (m_Data == nullptr)
             return -1;
-        VMeshBuildVertexDesc(m_Data->m_Header, m_Ref->vertexStart, m_Ref->vertexCount, &m_VertexDesc);
+        VMeshBuildVertexDesc(m_Data->Header, m_Ref->VertexStart, m_Ref->VertexCount, &m_VertexDesc);
     }
     if (g_MaterialLibrary == nullptr)
         return -1;
 
     IMaterialLibrary* library = g_MaterialLibrary;
-    for (unsigned int index = 0; index < m_Ref->facegroupCount; ++index)
+    for (unsigned int index = 0; index < m_Ref->FacegroupCount; ++index)
     {
-        const unsigned int groupIndex = m_Ref->facegroupStart + index;
+        const unsigned int groupIndex = m_Ref->FacegroupStart + index;
         const VmeshFacegroup* facegroup = Facegroups() + groupIndex;
-        IMaterial** slot = &m_Data->m_Materials[groupIndex];
+        IMaterial** slot = &m_Data->Materials[groupIndex];
         IMaterial* previous = *slot;
-        const unsigned long crc = facegroup->materialCRC;
+        const unsigned long crc = facegroup->MaterialCRC;
         bool found = false;
         if (crc != 0)
         {
             NameKey query;
-            query.name = nullptr;
-            query.crc = crc;
+            query.Name = nullptr;
+            query.CRC = crc;
             found = library->FindMaterialByCRC(&query, slot) >= 0;
         }
         if (found)
@@ -212,7 +212,7 @@ int CFVMeshPart::HookUp()
         else
         {
             char message[0x2000];
-            std::sprintf(message, " VMESH: couldnt find material %u", facegroup->materialCRC);
+            std::sprintf(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
             FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x2B9, message);
             *slot = previous;
             failed = 1;
@@ -224,28 +224,28 @@ int CFVMeshPart::HookUp()
 }
 
 // FUN_06c31950 (thiscall, RET 8) -> AL. The group's VB must select (FUN_06c2d4a0); the
-// listing gets {VB, FVF, base vertex + VMeshRef.vertexStart}; the IB is made current with
+// listing gets {VB, FVF, base vertex + VMeshRef.VertexStart}; the IB is made current with
 // that base vertex (FUN_06c2d5a0) and the scratch gets {IB, start index + IndexStart}.
 bool DACOM_API CFVMeshPart::Prepare(VBListing* listingArg, IBScratch* scratchArg)
 {
     VBListing* listing = listingArg;
     IBScratch* scratch = scratchArg;
     int result = -1;
-    if (m_Data == nullptr || m_Data->m_Group == nullptr)
+    if (m_Data == nullptr || m_Data->Group == nullptr)
         return result >= 0;
-    VmeshGroup* group = m_Data->m_Group;
+    VmeshGroup* group = m_Data->Group;
     if (group->EnsureVB() < 0)
         return false;
-    listing->vertexBuffer = m_Data->m_VertexBuffer;
-    listing->fvf = m_Data->m_Fvf;
-    listing->baseVertex = m_Data->m_BaseVertex;
-    listing->baseVertex += m_Ref->vertexStart;
-    result = group->EnsureIB(listing->baseVertex);
+    listing->VertexBuffer = m_Data->VertexBuffer;
+    listing->Fvf = m_Data->Fvf;
+    listing->BaseVertex = m_Data->BaseVertex;
+    listing->BaseVertex += m_Ref->VertexStart;
+    result = group->EnsureIB(listing->BaseVertex);
     if (result >= 0)
     {
-        scratch->indexBuffer = m_Data->m_IndexBuffer;
-        scratch->bias = m_Data->m_StartIndex;
-        scratch->bias += m_Ref->indexStart;
+        scratch->IndexBuffer = m_Data->IndexBuffer;
+        scratch->Bias = m_Data->StartIndex;
+        scratch->Bias += m_Ref->IndexStart;
     }
     return result >= 0;
 }
@@ -293,33 +293,33 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     }
     flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
 
-    const VmeshDataHeader* header = m_Data->m_Header;
+    const VmeshDataHeader* header = m_Data->Header;
     VBListing listing;
     IBScratch scratch;
     MaterialSubmitContext context;
-    context.inst = inst;
-    context.world = world;
-    context.view = view;
-    context.sourceVertices = &m_VertexDesc;
-    context.indices = (unsigned short*)(
+    context.Inst = inst;
+    context.World = world;
+    context.View = view;
+    context.SourceVertices = &m_VertexDesc;
+    context.Indices = (unsigned short*)(
         (unsigned char*)((const unsigned char*)header) + 0x10 +
-        (unsigned long)header->faceGroups * 0xC +
-        (unsigned long)m_Ref->indexStart * 2);
-    context.vbListing = &listing;
-    context.ibScratch = &scratch;
-    context.materialContext = 0;
+        (unsigned long)header->FaceGroups * 0xC +
+        (unsigned long)m_Ref->IndexStart * 2);
+    context.VertexListing = &listing;
+    context.IndexScratch = &scratch;
+    context.MaterialContext = 0;
 
     unsigned long indexStart = 0;
-    const unsigned int facegroupCount = m_Ref->facegroupCount;
+    const unsigned int facegroupCount = m_Ref->FacegroupCount;
     for (unsigned int index = 0; index < facegroupCount; ++index)
     {
-        const unsigned int groupIndex = m_Ref->facegroupStart + index;
+        const unsigned int groupIndex = m_Ref->FacegroupStart + index;
         const VmeshFacegroup* facegroup = Facegroups() + groupIndex;
-        IMaterial* material = m_Data->m_Materials[groupIndex];
-        context.replacedMaterial = nullptr;
+        IMaterial* material = m_Data->Materials[groupIndex];
+        context.ReplacedMaterial = nullptr;
         if (override != nullptr)
         {
-            context.replacedMaterial = material;
+            context.ReplacedMaterial = material;
             material = override;
         }
         if (material != nullptr)
@@ -328,12 +328,12 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
                 return false;
             material->Bind(&context);
             const unsigned short vertexCount =
-                (unsigned short)(facegroup->vertexEnd - facegroup->vertexBegin + 1);
-            material->Submit(&context, header->primitiveType, facegroup->vertexBegin, vertexCount,
-                             indexStart, facegroup->indexCount, flags);
+                (unsigned short)(facegroup->VertexEnd - facegroup->VertexBegin + 1);
+            material->Submit(&context, header->PrimitiveType, facegroup->VertexBegin, vertexCount,
+                             indexStart, facegroup->IndexCount, flags);
             material->Teardown(&context);
         }
-        indexStart += facegroup->indexCount;
+        indexStart += facegroup->IndexCount;
     }
     return true;
 }
@@ -391,7 +391,7 @@ int DACOM_API CFVMeshPartMesh::RejectOperation()
 // LAB_06c30a00: facegroup count of the part.
 int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 {
-    *out = m_Owner->m_Ref->facegroupCount;
+    *out = m_Owner->m_Ref->FacegroupCount;
     return 0;
 }
 
@@ -401,7 +401,7 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
 {
     if (m_Owner->m_Cursor >= 0)
         return -1;
-    if ((unsigned int)index >= m_Owner->m_Ref->facegroupCount)
+    if ((unsigned int)index >= m_Owner->m_Ref->FacegroupCount)
         return -1;
     m_Owner->m_Cursor = index;
     return 0;
@@ -439,7 +439,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    *out = m_Owner->m_Data->m_Header->primitiveType;
+    *out = m_Owner->m_Data->Header->PrimitiveType;
     return 0;
 }
 
@@ -449,7 +449,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
     if (m_Owner->m_Cursor < 0)
         return -1;
     IMaterial* material =
-        m_Owner->m_Data->m_Materials[m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor];
+        m_Owner->m_Data->Materials[m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor];
     *out = material;
     if (material != nullptr)
     {
@@ -524,12 +524,12 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** a, void** b,
     if (!m_Owner->ChannelPresent(channelID))
         return -1;
     VmeshChannelRecord record;
-    VMeshFillChannelRecord(m_Owner->m_Data->m_Header, m_Owner->m_Ref->vertexStart, m_Owner->m_Ref->vertexCount,
+    VMeshFillChannelRecord(m_Owner->m_Data->Header, m_Owner->m_Ref->VertexStart, m_Owner->m_Ref->VertexCount,
                            channelID, &record);
-    *a = record.pointer;
-    *b = (void*)((intptr_t)record.stride);
-    *d = (void*)((intptr_t)record.vertexCount);
-    *c = (void*)((intptr_t)record.elemBytes);
+    *a = record.Pointer;
+    *b = (void*)((intptr_t)record.Stride);
+    *d = (void*)((intptr_t)record.VertexCount);
+    *c = (void*)((intptr_t)record.ElemBytes);
     return 0;
 }
 
@@ -549,11 +549,11 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** a, vo
     if (m_Owner->m_Cursor < 0)
         return -1;
     const unsigned int groupIndex =
-        m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor;
-    const VmeshDataHeader* header = m_Owner->m_Data->m_Header;
-    *b = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].indexCount));
+        m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
+    const VmeshDataHeader* header = m_Owner->m_Data->Header;
+    *b = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
     const unsigned int scaled =
-        m_Owner->m_Ref->facegroupStart + (unsigned int)header->faceGroups * 2 +
+        m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2 +
         (unsigned int)m_Owner->m_Cursor;
     *a = (unsigned char*)((const unsigned char*)header) + 0x10 +
          scaled * 6;
@@ -576,8 +576,8 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
     if (selector != 1)
         return -1;
     const unsigned int groupIndex =
-        m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor;
-    *out = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].indexCount));
+        m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
+    *out = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
     return 0;
 }
 
@@ -656,7 +656,7 @@ unsigned long DACOM_API CFVMeshPartRenderable::Release()
 // LAB_06c30e80: VMeshRef.VertexCount.
 int DACOM_API CFVMeshPartRenderable::GetVertexCount(int* out)
 {
-    *out = m_Owner->m_Ref->vertexCount;
+    *out = m_Owner->m_Ref->VertexCount;
     return 0;
 }
 
@@ -675,7 +675,7 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
 // LAB_06c30f70: VMeshRef +0x0E.
 int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 {
-    *out = m_Owner->m_Ref->indexCount;
+    *out = m_Owner->m_Ref->IndexCount;
     return 0;
 }
 
@@ -683,12 +683,12 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 // scales the facegroup index by 6 bytes, as in GetFaceGroupIndices, not IndexStart * 2.
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
-    const unsigned int expected = m_Owner->m_Ref->indexCount;
+    const unsigned int expected = m_Owner->m_Ref->IndexCount;
     if ((unsigned int)count != expected)
         return -1;
-    const VmeshDataHeader* header = m_Owner->m_Data->m_Header;
+    const VmeshDataHeader* header = m_Owner->m_Data->Header;
     const unsigned int scaled =
-        m_Owner->m_Ref->facegroupStart + (unsigned int)header->faceGroups * 2;
+        m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2;
     const unsigned char* source = (const unsigned char*)header + 0x10 + scaled * 6;
     std::memcpy(*dest, source, (size_t)expected * 2);
     return 0;

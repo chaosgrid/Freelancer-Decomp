@@ -209,46 +209,46 @@ namespace AlchemyImpl
         // FUN_06215b50, rect FUN_06237e20, perp FUN_062354d0, oriented FUN_0622b990, dust
         // FUN_06212010, beam FUN_06204cb0.
         const BillboardRampSlot g_BasicSingleRamps[] = {
-            {0x04FC9016u, &CSet::m_SizeRamp},           // +0x70
-            {0xF7C2EBA9, &CSet::m_PrimarySizeRamp},    // +0x78
-            {0x05DB630Eu, &CSet::m_TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &CSet::m_AxisOverrideRamp},   // +0x80
-            {0xE0E97650, &CSet::m_CommonTexFrameRamp}, // +0x88
+            {0x04FC9016u, &CSet::SizeRamp},           // +0x70
+            {0xF7C2EBA9, &CSet::PrimarySizeRamp},    // +0x78
+            {0x05DB630Eu, &CSet::TexFrameRamp},       // +0x7c
+            {0x015A6F47u, &CSet::AxisOverrideRamp},   // +0x80
+            {0xE0E97650, &CSet::CommonTexFrameRamp}, // +0x88
         };
         const BillboardRampSlot g_RectSingleRamps[] = {
-            {0x04FC9016u, &CSet::m_SizeRamp},         // +0x70
-            {0xFBA203B8, &CSet::m_PrimarySizeRamp},  // +0x78
-            {0xE48DDAE2, &CSet::m_TexFrameRamp},     // +0x7c
-            {0x1266735Fu, &CSet::m_AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &CSet::m_FrameRamp},        // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},         // +0x70
+            {0xFBA203B8, &CSet::PrimarySizeRamp},  // +0x78
+            {0xE48DDAE2, &CSet::TexFrameRamp},     // +0x7c
+            {0x1266735Fu, &CSet::AxisOverrideRamp}, // +0x80
+            {0x015A6F47u, &CSet::FrameRamp},        // +0x84
         };
         const BillboardRampSlot g_PerpSingleRamps[] = {
-            {0x04FC9016u, &CSet::m_SizeRamp},        // +0x70
-            {0xF7C2EBA9, &CSet::m_PrimarySizeRamp}, // +0x78
-            {0x015A6F47u, &CSet::m_TexFrameRamp},    // +0x7c
+            {0x04FC9016u, &CSet::SizeRamp},        // +0x70
+            {0xF7C2EBA9, &CSet::PrimarySizeRamp}, // +0x78
+            {0x015A6F47u, &CSet::TexFrameRamp},    // +0x7c
         };
         const BillboardRampSlot g_OrientedSingleRamps[] = {
-            {0x04FC9016u, &CSet::m_SizeRamp},         // +0x70
-            {0xFBA203B8, &CSet::m_PrimarySizeRamp},  // +0x78
-            {0xF267B8E1, &CSet::m_TexFrameRamp},     // +0x7c
-            {0xFA03992F, &CSet::m_AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &CSet::m_FrameRamp},        // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},         // +0x70
+            {0xFBA203B8, &CSet::PrimarySizeRamp},  // +0x78
+            {0xF267B8E1, &CSet::TexFrameRamp},     // +0x7c
+            {0xFA03992F, &CSet::AxisOverrideRamp}, // +0x80
+            {0x015A6F47u, &CSet::FrameRamp},        // +0x84
         };
         const BillboardRampSlot g_BeamSingleRamps[] = {
-            {0x04FC9016u, &CSet::m_SizeRamp},           // +0x70
-            {0xFBA203B8, &CSet::m_PrimarySizeRamp},    // +0x78
-            {0xE48DDAE2, &CSet::m_CommonTexFrameRamp}, // +0x88
-            {0x1266735Fu, &CSet::m_TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &CSet::m_FrameRamp},          // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},           // +0x70
+            {0xFBA203B8, &CSet::PrimarySizeRamp},    // +0x78
+            {0xE48DDAE2, &CSet::CommonTexFrameRamp}, // +0x88
+            {0x1266735Fu, &CSet::TexFrameRamp},       // +0x7c
+            {0x015A6F47u, &CSet::FrameRamp},          // +0x84
         };
 
         // Kind 0x202 getters (+0x40), BasicApp_CommonTexFrame 0xF52B8DD5 in all six: basic
         // FUN_06215900 (+0x84), rect / oriented (+0x88), perp / dust / beam (+0x80).
-        const BillboardRampSlot g_BasicAnimatedRamps[] = {{0xF52B8DD5, &CSet::m_FrameRamp}};
+        const BillboardRampSlot g_BasicAnimatedRamps[] = {{0xF52B8DD5, &CSet::FrameRamp}};
         const BillboardRampSlot g_CommonTexFrameAnimatedRamps[] = {
-            {0xF52B8DD5, &CSet::m_CommonTexFrameRamp}};
+            {0xF52B8DD5, &CSet::CommonTexFrameRamp}};
         const BillboardRampSlot g_AxisOverrideAnimatedRamps[] = {
-            {0xF52B8DD5, &CSet::m_AxisOverrideRamp}};
+            {0xF52B8DD5, &CSet::AxisOverrideRamp}};
 
         // The class tables (+0x54, after the base table): basic 0x06255b70, rect
         // 0x06256aa0, perp 0x06256890, oriented 0x062565b8, dust 0x06255918, beam
@@ -407,12 +407,12 @@ namespace AlchemyImpl
     // value's low byte. A row with mask 0 reads 0 and ignores a set.
     Genresult DACOM_API CFXBillboardPropertySet::GetPropBool(unsigned long hash, unsigned char* out)
     {
-        for (unsigned long index = 0; index < m_PropertyClass->flagCount; ++index)
+        for (unsigned long index = 0; index < m_PropertyClass->FlagCount; ++index)
         {
-            const DescriptorFlagBit& row = m_PropertyClass->flags[index];
-            if (row.hash != hash)
+            const DescriptorFlagBit& row = m_PropertyClass->Flags[index];
+            if (row.Hash != hash)
                 continue;
-            *out = (m_Flags & row.mask) != 0 ? 1 : 0;
+            *out = (Flags & row.Mask) != 0 ? 1 : 0;
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
@@ -420,15 +420,15 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CFXBillboardPropertySet::SetPropBool(unsigned long hash, unsigned char value)
     {
-        for (unsigned long index = 0; index < m_PropertyClass->flagCount; ++index)
+        for (unsigned long index = 0; index < m_PropertyClass->FlagCount; ++index)
         {
-            const DescriptorFlagBit& row = m_PropertyClass->flags[index];
-            if (row.hash != hash)
+            const DescriptorFlagBit& row = m_PropertyClass->Flags[index];
+            if (row.Hash != hash)
                 continue;
             if (value != 0)
-                m_Flags |= row.mask;
+                Flags |= row.Mask;
             else
-                m_Flags &= ~row.mask;
+                Flags &= ~row.Mask;
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
@@ -441,8 +441,8 @@ namespace AlchemyImpl
     {
         if (hash != BILLBOARD_BLEND_INFO_HASH)
             return GR_ALE_CREATE_FAIL;
-        out2[0] = m_BlendInfo[0];
-        out2[1] = m_BlendInfo[1];
+        out2[0] = BlendInfo[0];
+        out2[1] = BlendInfo[1];
         return GR_OK;
     }
 
@@ -451,8 +451,8 @@ namespace AlchemyImpl
     {
         if (hash != BILLBOARD_BLEND_INFO_HASH)
             return GR_ALE_CREATE_FAIL;
-        m_BlendInfo[0] = in2[0];
-        m_BlendInfo[1] = in2[1];
+        BlendInfo[0] = in2[0];
+        BlendInfo[1] = in2[1];
         return GR_OK;
     }
 
@@ -473,7 +473,7 @@ namespace AlchemyImpl
     {
         if (hash == BILLBOARD_TEX_NAME_HASH)
         {
-            m_TextureCRC = DACOM_CRC::GetCRC32(text);
+            TextureCRC = DACOM_CRC::GetCRC32(text);
             return GR_OK;
         }
         return CFXNodePropertySet::SetPropName(hash, text);
@@ -486,7 +486,7 @@ namespace AlchemyImpl
     {
         if (hash != BILLBOARD_COLOR_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_ColorRamp;
+        *out = ColorRamp;
         (*out)->AddRef();
         return GR_OK;
     }
@@ -495,12 +495,12 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBillboardPropertySet::GetPropSingleRampRamp(unsigned long hash,
                                                                        INestedSingleRamp** out)
     {
-        for (unsigned long index = 0; index < m_PropertyClass->singleRampCount; ++index)
+        for (unsigned long index = 0; index < m_PropertyClass->SingleRampCount; ++index)
         {
-            const BillboardRampSlot& slot = m_PropertyClass->singleRamps[index];
-            if (slot.hash != hash)
+            const BillboardRampSlot& slot = m_PropertyClass->SingleRamps[index];
+            if (slot.Hash != hash)
                 continue;
-            *out = this->*slot.field;
+            *out = this->*slot.Field;
             (*out)->AddRef();
             return GR_OK;
         }
@@ -511,12 +511,12 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBillboardPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
                                                                            INestedSingleRamp** out)
     {
-        for (unsigned long index = 0; index < m_PropertyClass->animatedRampCount; ++index)
+        for (unsigned long index = 0; index < m_PropertyClass->AnimatedRampCount; ++index)
         {
-            const BillboardRampSlot& slot = m_PropertyClass->animatedRamps[index];
-            if (slot.hash != hash)
+            const BillboardRampSlot& slot = m_PropertyClass->AnimatedRamps[index];
+            if (slot.Hash != hash)
                 continue;
-            *out = this->*slot.field;
+            *out = this->*slot.Field;
             (*out)->AddRef();
             return GR_OK;
         }
@@ -528,9 +528,9 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
                                                                   IAnimatedTransform** out)
     {
-        if (m_PropertyClass->localTransformHash != 0 && hash == m_PropertyClass->localTransformHash)
+        if (m_PropertyClass->LocalTransformHash != 0 && hash == m_PropertyClass->LocalTransformHash)
         {
-            *out = m_LocalTransform;
+            *out = LocalTransform;
             (*out)->AddRef();
             return GR_OK;
         }
@@ -546,7 +546,7 @@ namespace AlchemyImpl
         const int result = CFXNodePropertySet::EnumerateProps(callback, context);
         if (result != 0)
             return result;
-        return WalkPropertyRows(m_PropertyClass->rows, callback, context);
+        return WalkPropertyRows(m_PropertyClass->Rows, callback, context);
     }
 
     // ---- CFXBillboardAppearance ----
@@ -578,53 +578,53 @@ namespace AlchemyImpl
 
     // ---- The six billboard set builders ----
     // Each runs FUN_06243ff0 first (CFXAppearancePropertySet's constructor: the
-    // Appearance_LODCurve ramp at +0x58), zeroes Flags, m_TextureCRC and its ramp slots,
-    // seeds m_BlendInfo {5, 2} (CAppearanceRampDescriptor's constructor), then builds the
-    // m_ColorRamp (FxRampColorRamp{FUN_06209240({0.8, 0.8, 0.8})}) and its own list; each
+    // Appearance_LODCurve ramp at +0x58), zeroes Flags, textureCRC and its ramp slots,
+    // seeds blendInfo {5, 2} (CAppearanceRampDescriptor's constructor), then builds the
+    // colorRamp (FxRampColorRamp{FUN_06209240({0.8, 0.8, 0.8})}) and its own list; each
     // step first releases what its slot holds (the set is new: nothing). Nested scalar
     // ramps are one-key FxRampSingleRamps unless noted. The colour ramp comes first in all
     // six.
     static void BuildDescriptorHead(CAppearanceRampDescriptor& descriptor)
     {
         const float grey[3] = {0.8f, 0.8f, 0.8f};
-        MakeRampColorRamp(grey, &descriptor.m_ColorRamp);
+        MakeRampColorRamp(grey, &descriptor.ColorRamp);
     }
 
     // FUN_06215570.
     void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
-        MakeRampSingleRamp(0.0f, &descriptor.m_TexFrameRamp);
-        MakeRampSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
-        MakeAnimatedSingleRamp(0.0f, &descriptor.m_FrameRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_CommonTexFrameRamp);
-        descriptor.m_Flags = 0;
+        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.TexFrameRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.FrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.CommonTexFrameRamp);
+        descriptor.Flags = 0;
     }
 
     // FUN_06237840, and the ramp part of FUN_0622b3e0.
     void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_TexFrameRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_AxisOverrideRamp);
-        MakeRampSingleRamp(0.0f, &descriptor.m_FrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &descriptor.m_CommonTexFrameRamp);
-        descriptor.m_Flags = 0;
+        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.TexFrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.AxisOverrideRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.FrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.CommonTexFrameRamp);
+        descriptor.Flags = 0;
     }
 
     // FUN_062323a0 (perp) and FUN_0620ef80 (dust), which build the same set.
     void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
-        MakeRampSingleRamp(0.0f, &descriptor.m_TexFrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
-        descriptor.m_Flags = 0;
+        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.TexFrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
+        descriptor.Flags = 0;
     }
 
     // FUN_0622b3e0: the rect list, then a fresh FxAnimatedTransform stored through
@@ -635,8 +635,8 @@ namespace AlchemyImpl
     {
         BuildRectDescriptorRamps(descriptor);
         CFXAnimatedTransform* transform = new CFXAnimatedTransform();
-        ReleaseDescriptorSlot(descriptor.m_LocalTransform);
-        descriptor.m_LocalTransform = transform;
+        ReleaseDescriptorSlot(descriptor.LocalTransform);
+        descriptor.LocalTransform = transform;
         transform->AddRef();
         transform->Release();
     }
@@ -646,18 +646,18 @@ namespace AlchemyImpl
     void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_CommonTexFrameRamp);
-        MakeRampSingleRamp(1.0f, &descriptor.m_TexFrameRamp);
-        MakeRampSingleRamp(0.0f, &descriptor.m_FrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.CommonTexFrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.TexFrameRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.FrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
         CFXAnimatedTransform* transform = new CFXAnimatedTransform();
-        ReleaseDescriptorSlot(descriptor.m_LocalTransform);
-        descriptor.m_LocalTransform = transform;
+        ReleaseDescriptorSlot(descriptor.LocalTransform);
+        descriptor.LocalTransform = transform;
         transform->AddRef();
         transform->Release();
-        descriptor.m_Flags = 2;
+        descriptor.Flags = 2;
     }
 
 } // namespace AlchemyImpl

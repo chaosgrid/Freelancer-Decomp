@@ -11,10 +11,10 @@
 // LaneAction::BuildRingTransform (062c1880) fills all three fields.
 struct LaneRingTransform
 {
-    IObjInspect const* ring;  // +0x00: the ring object
-    Matrix orient;            // +0x04: the "HpRightLane" hardpoint orientation; turned 180 degrees
+    IObjInspect const* Ring;  // +0x00: the ring object
+    Matrix Orient;            // +0x04: the "HpRightLane" hardpoint orientation; turned 180 degrees
                               //        about Y when LaneAction::m_HPLeftLane is zero
-    Vector pos;               // +0x28: the "HpRightLane" hardpoint position, or "HpLeftLane"'s
+    Vector Pos;               // +0x28: the "HpRightLane" hardpoint position, or "HpLeftLane"'s
                               //        when m_HPLeftLane is zero
 };
 

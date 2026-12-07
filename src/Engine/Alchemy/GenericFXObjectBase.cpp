@@ -36,12 +36,12 @@ namespace AlchemyImpl
             CGenericFXObjectBase* owner, const float* six, const float& age, const float& duration)
         {
             const double reciprocal = 1.0 / (double)duration;
-            particle.pos = {six[0], six[1], six[2]};
-            particle.vel = {six[3], six[4], six[5]};
-            particle.age = age;
-            particle.appearance = owner;
-            particle.duration = duration;
-            particle.invDuration = (float)reciprocal;
+            particle.Pos = {six[0], six[1], six[2]};
+            particle.Vel = {six[3], six[4], six[5]};
+            particle.Age = age;
+            particle.Appearance = owner;
+            particle.Duration = duration;
+            particle.InvDuration = (float)reciprocal;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -49,20 +49,20 @@ namespace AlchemyImpl
         // FUN_062443b0's by-value COM argument, including its EH unwind release.
         struct ScopedFieldReference
         {
-            explicit ScopedFieldReference(IDAComponent* fieldIn) : field(fieldIn)
+            explicit ScopedFieldReference(IDAComponent* fieldIn) : Field(fieldIn)
             {
-                if (field != nullptr)
-                    field->AddRef();
+                if (Field != nullptr)
+                    Field->AddRef();
             }
             ~ScopedFieldReference()
             {
-                if (field != nullptr)
-                    field->Release();
+                if (Field != nullptr)
+                    Field->Release();
             }
 
             ScopedFieldReference(const ScopedFieldReference&) = delete;
             ScopedFieldReference& operator=(const ScopedFieldReference&) = delete;
-            IDAComponent* field;
+            IDAComponent* Field;
         };
     } // namespace
 
@@ -120,7 +120,7 @@ namespace AlchemyImpl
             PooledParticle* node = m_InstanceListHead;
             while (node != nullptr)
             {
-                PooledParticle* next = node->next;
+                PooledParticle* next = node->Next;
                 if (instancePool == &g_PoolRect || instancePool == &g_PoolPerp)
                 {
                     next = EraseListParticle(instancePool, node);
@@ -195,7 +195,7 @@ namespace AlchemyImpl
         }
         else
         {
-            m_PropertySet->AssignNodeClassName(desc->interfaceName);
+            m_PropertySet->AssignNodeClassName(desc->InterfaceName);
         }
         BitCopy(m_Duration, m_PropertySet->GetLifeSpan()); // a dword move, as retail
         return GR_OK;
@@ -550,10 +550,10 @@ namespace AlchemyImpl
     PooledParticle* CGenericFXObjectBase::EraseListParticle(AppearancePool* pool,
                                                             PooledParticle* particle)
     {
-        PooledParticle* const next = particle->next;
+        PooledParticle* const next = particle->Next;
         UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         CGenericFXObjectBase* const owner =
-            particle->appearance;
+            particle->Appearance;
         if (owner != nullptr)
             --owner->m_LiveInstanceCount;
         ReleaseAppearancePoolItem(pool, particle);
@@ -565,11 +565,11 @@ namespace AlchemyImpl
     void CGenericFXObjectBase::EvictOldestListParticle(AppearancePool* pool)
     {
         const unsigned long index =
-            (unsigned long)(pool->m_UsedHead - pool->m_FreeNodes);
+            (unsigned long)(pool->UsedHead - pool->FreeNodes);
         PooledParticle* const particle = reinterpret_cast<PooledParticle*>(
-            static_cast<unsigned char*>(pool->m_Items) + index * pool->m_Stride);
+            static_cast<unsigned char*>(pool->Items) + index * pool->Stride);
         CGenericFXObjectBase* const owner =
-            particle->appearance;
+            particle->Appearance;
         owner->EraseListParticle(pool, particle);
     }
 
@@ -584,14 +584,14 @@ namespace AlchemyImpl
                                                              const float* six, const float& age,
                                                              const float& duration)
     {
-        if (pool->m_FreeCount == 0)
+        if (pool->FreeCount == 0)
         {
             const unsigned long oldestIndex =
-                (unsigned long)(pool->m_UsedHead - pool->m_FreeNodes);
+                (unsigned long)(pool->UsedHead - pool->FreeNodes);
             PooledParticle* oldest = reinterpret_cast<PooledParticle*>(
-                static_cast<unsigned char*>(pool->m_Items) + oldestIndex * pool->m_Stride);
+                static_cast<unsigned char*>(pool->Items) + oldestIndex * pool->Stride);
             CGenericFXObjectBase* oldestOwner =
-                oldest->appearance;
+                oldest->Appearance;
             UnlinkParticleNode(&oldestOwner->m_InstanceListHead, &oldestOwner->m_InstanceListTail,
                                oldest);
             if (oldestOwner != nullptr)
@@ -745,9 +745,9 @@ namespace AlchemyImpl
         while (m_InstanceListHead != nullptr)
         {
             PooledParticle* particle = m_InstanceListHead;
-            m_InstanceListHead = particle->next;
-            particle->next = nullptr;
-            particle->prev = nullptr;
+            m_InstanceListHead = particle->Next;
+            particle->Next = nullptr;
+            particle->Prev = nullptr;
         }
         m_InstanceListHead = nullptr;
         m_InstanceListTail = nullptr;

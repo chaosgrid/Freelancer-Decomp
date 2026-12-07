@@ -98,7 +98,7 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    // FUN_0629a320: the first scanned missile targeting the owner within m_AIRangeSq fires
+    // FUN_0629a320: the first scanned missile targeting the owner within aiRangeSq fires
     // Notify(INCOMING_MISSILE_DETECTED) and ends the walk. The tail is CELauncher::Update inlined.
     // Retail loads the bit from the exported constant CObject::NO_COUNTERMEASURE_AI (0629a33a
     // `test [0639e538h],ecx`); the volatile read keeps the load, which link-time optimisation
@@ -107,7 +107,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
     {
         Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
-        if (cmArch->m_AIRangeSq > 0.0f)
+        if (cmArch->AIRangeSq > 0.0f)
         {
             // FindFirst's result is used as the scanner with no cast and no null test.
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
@@ -138,7 +138,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
                 double const dx = (double)trackedPos.x - shipPos.x;
                 double const dy = (double)trackedPos.y - shipPos.y;
                 double const dz = (double)trackedPos.z - shipPos.z;
-                if (dz * dz + dy * dy + dx * dx < cmArch->m_AIRangeSq)
+                if (dz * dz + dy * dy + dx * dx < cmArch->AIRangeSq)
                 {
                     Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr);
                     break;

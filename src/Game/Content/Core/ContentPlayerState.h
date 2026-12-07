@@ -37,25 +37,25 @@ enum VnpcMissionState : unsigned int
 // [mPlayer] "vnpc" record (vector at player +0xec, 0x10 stride): base, npc, and two values.
 struct VnpcRecord
 {
-    unsigned int baseID;          // +0x00
-    unsigned int npcID;           // +0x04 the bar character's nickname id
-    unsigned int talkCount;       // +0x08 RecordVnpcTalk: 1 on the first talk, then ++
-    unsigned int missionState;    // +0x0c VnpcMissionState
+    unsigned int BaseID;          // +0x00
+    unsigned int NpcID;           // +0x04 the bar character's nickname id
+    unsigned int TalkCount;       // +0x08 RecordVnpcTalk: 1 on the first talk, then ++
+    unsigned int MissionState;    // +0x0c VnpcMissionState
 };
 
 // [mPlayer] "rumor" record (vector at player +0xfc, 8 stride).
 struct RumorRecord
 {
-    unsigned int rumorID;         // +0x00
-    unsigned int count;           // +0x04 AddRumor: 1 on the first, then ++
+    unsigned int RumorID;         // +0x00
+    unsigned int Count;           // +0x04 AddRumor: 1 on the first, then ++
 };
 
 // [mPlayer] "tlr_exception" record (vector at player +0x38, 8 stride): the two rings that
 // bound an exempt stretch of a lane (Act_PlayerCanTradelane's nickname pairs).
 struct TlrException
 {
-    unsigned int firstRingID;     // +0x00
-    unsigned int secondRingID;    // +0x04
+    unsigned int FirstRingID;     // +0x00
+    unsigned int SecondRingID;    // +0x04
 };
 
 // CContentPlayerState::m_EncounterFlags (+0xd0) bits, named after their readers.
@@ -77,15 +77,15 @@ enum ContentPlayerFlags : unsigned int
 // loaded by FUN_06f49780.
 struct ContentPlayerStats
 {
-    std::map<unsigned int, int> m_ShipTypesKilled;              // +0x00
-    std::map<unsigned char, int> m_RandomMissionsCompleted;     // +0x14
-    std::map<unsigned char, int> m_RandomMissionsAborted;       // +0x28
-    std::map<unsigned char, int> m_RandomMissionsFailed;        // +0x3c
-    float m_TotalCashEarned = 0.0f;                             // +0x50
-    float m_TotalTimePlayed = 0.0f;                             // +0x54
-    std::vector<unsigned int> m_SystemsVisited;                 // +0x58
-    std::vector<unsigned int> m_BasesVisited;                   // +0x68
-    std::vector<unsigned int> m_HolesVisited;                   // +0x78
+    std::map<unsigned int, int> ShipTypesKilled;              // +0x00
+    std::map<unsigned char, int> RandomMissionsCompleted;     // +0x14
+    std::map<unsigned char, int> RandomMissionsAborted;       // +0x28
+    std::map<unsigned char, int> RandomMissionsFailed;        // +0x3c
+    float TotalCashEarned = 0.0f;                             // +0x50
+    float TotalTimePlayed = 0.0f;                             // +0x54
+    std::vector<unsigned int> SystemsVisited;                 // +0x58
+    std::vector<unsigned int> BasesVisited;                   // +0x68
+    std::vector<unsigned int> HolesVisited;                   // +0x78
 
     // FUN_06f495f0: write the statistics block.
     void Save(FILE* file) const;
@@ -118,7 +118,7 @@ public:
 // (CContentShipParams::Directives) stays empty for the player.
 struct CContentPlayerShipParams : public CContentShipParams
 {
-    unsigned int m_ShipID = 0;                                  // +0x78 pub::Player::GetShip
+    unsigned int ShipID = 0;                                  // +0x78 pub::Player::GetShip
 };
 
 // Player ship controller owned by the player state at +0x10 (0x190 bytes). Created by
@@ -160,9 +160,9 @@ private:
     // Writer FUN_06f47590: a hostile space object within 2500 of the ship.
     struct HostileContact
     {
-        CContentSpaceObj* object;                             // +0x00
-        float timeNear;                                       // +0x04 seconds spent near
-        float timeSinceSeen;                                  // +0x08 reset to 0 when seen
+        CContentSpaceObj* Object;                             // +0x00
+        float TimeNear;                                       // +0x04 seconds spent near
+        float TimeSinceSeen;                                  // +0x08 reset to 0 when seen
     };
     std::list<HostileContact> m_HostileContacts;
     // +0x18c: contacts added since the ship last became calm (0 from the ctor).
@@ -334,10 +334,10 @@ public:
 
     // SpaceSupport support.
     // FUN_06f48c20 (RET 4): +0xe4 = value (SpaceSupport FORMATION_LEAVE with 0,
-    // PLAYER_MANEUVER with PlayerManeuverMessage::behaviorID).
+    // PLAYER_MANEUVER with PlayerManeuverMessage::BehaviorID).
     void SetManeuverBehaviorID(unsigned int value);
     // FUN_06f48c40 (RET 4): +0xe8 = value (SpaceSupport msg 0x39 with 0 when it holds the
-    // destroyed object, PLAYER_MANEUVER with PlayerManeuverMessage::targetID).
+    // destroyed object, PLAYER_MANEUVER with PlayerManeuverMessage::TargetID).
     void SetManeuverTargetID(unsigned int value);
     // FUN_06f48c10 (callers SpaceSupport, TU37 goto guide): +0xe4. With
     // GetManeuverTargetID the goto guide reads the pair PLAYER_MANEUVER stores.
@@ -345,7 +345,7 @@ public:
     // FUN_06f48c30 (callers TU37 goto guide, SpaceSupport): +0xe8.
     unsigned int GetManeuverTargetID() const;
     // FUN_06f48fb0 (RET 4; caller SpaceSupport msg 0x39 with the killed ship's arch):
-    // ++ m_ShipTypesKilled[ShipArchId], a new entry starting at 1.
+    // ++ shipTypesKilled[ShipArchId], a new entry starting at 1.
     void CountShipTypeKilled(unsigned int shipArchID);
     // FUN_06f488b0 (RET 0x14; callers in TU2, TU17, TU19, TU21): the vnpc record
     // {VnpcOwner, *Vnpc} (+0xec) gets MissionState ACTIVE (VnpcOwner 0 or an empty Vnpc:

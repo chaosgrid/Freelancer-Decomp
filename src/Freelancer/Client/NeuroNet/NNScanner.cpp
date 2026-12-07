@@ -115,8 +115,8 @@ void CNNScanner::Update()
          it != m_ScannedCargo.end(); ++it)
     {
         EquipDesc const& desc = *it;
-        bool const isSelected = FillItemRow(&counter, desc.m_ArchID, GetItemFilterMode(&desc),
-                                             desc.m_Count, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+        bool const isSelected = FillItemRow(&counter, desc.ArchID, GetItemFilterMode(&desc),
+                                             desc.Count, 0, 0, 0, 0, 0, 1, 0, 0, 0);
         if (selected == nullptr && isSelected)
             selected = &desc;
     }
@@ -126,7 +126,7 @@ void CNNScanner::Update()
     if (m_ShowShipInfoCard != 0)
         infoArchID = m_Ship.GetShipArchID();
     else if (selected != nullptr)
-        infoArchID = selected->m_ArchID;
+        infoArchID = selected->ArchID;
     ShowInfoCard(infoArchID, 0);
 
     UpdateRowVisibility(counter); // FUN_0047f3e0

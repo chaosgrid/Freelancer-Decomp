@@ -41,11 +41,11 @@ namespace
     // Zone enumerator of FUN_06ef1810 (vtable 06fb782c, 0x14 bytes); the reader is unused.
     struct CRmZoneEnumerator : public pub::System::CZoneEnumerator
     {
-        std::vector<unsigned int> m_Zones;            // +0x04 (alloc byte) / +0x08..+0x10
+        std::vector<unsigned int> Zones;            // +0x04 (alloc byte) / +0x08..+0x10
 
         void OnZone(unsigned int const* zoneID, INIReader* /*Reader*/) override
         {
-            m_Zones.push_back(*zoneID);
+            Zones.push_back(*zoneID);
         }
     };
 
@@ -62,7 +62,7 @@ namespace
         for (unsigned int index = 0; index < count; ++index)
         {
             SystemZone* zone = system->FindZone(zoneIDs[index]);
-            if (zone != nullptr && (zone->m_Lawful || zone->m_Unlawful))
+            if (zone != nullptr && (zone->Lawful || zone->Unlawful))
                 AppendUnique(outZones, zoneIDs[index]);
         }
     }
@@ -77,8 +77,8 @@ namespace
         pub::Zone::GetPopulation(zoneID, population);
         unsigned int const offerGroupID = (unsigned int)offerGroup;
         for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                 population->m_Items.begin();
-             it != population->m_Items.end(); ++it)
+                 population->Items.begin();
+             it != population->Items.end(); ++it)
         {
             // TODO: which reputation group 0x62e8 is (an id constant in the listing).
             if (it->first == 0x62e8)
@@ -119,14 +119,14 @@ bool CRandomMissionData::Create(CRandomMissionData** outMission)
 // base (~FmtStr +0x24) then die in the port's member order.
 CRandomMissionData::~CRandomMissionData()
 {
-    if (m_ObjectiveZone != 0)
+    if (ObjectiveZone != 0)
     {
         std::vector<unsigned int>::iterator it =
-            std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), m_ObjectiveZone);
+            std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), ObjectiveZone);
         if (it != g_RmObjectiveZones.end())
             g_RmObjectiveZones.erase(it);
     }
-    for (std::list<CRmOffer*>::iterator it = m_Offers.begin(); it != m_Offers.end(); ++it)
+    for (std::list<CRmOffer*>::iterator it = Offers.begin(); it != Offers.end(); ++it)
         (*it)->Release();
 }
 
@@ -134,12 +134,12 @@ CRandomMissionData::~CRandomMissionData()
 void CRandomMissionData::Save(FILE* file)
 {
     CRmMissionDataBase::Save(file);
-    fprintf(file, "enemy_group = %u\n", m_EnemyGroup);
-    fprintf(file, "dest_sys = %u\n", m_DestSys);
-    fprintf(file, "objective_pos = %g,%g,%g\n", (double)m_ObjectivePos.x,
-            (double)m_ObjectivePos.y, (double)m_ObjectivePos.z);
-    fprintf(file, "objective_zone = %u\n", m_ObjectiveZone);
-    fprintf(file, "random_seed = %u\n", m_RandomSeed);
+    fprintf(file, "enemy_group = %u\n", EnemyGroup);
+    fprintf(file, "dest_sys = %u\n", DestSys);
+    fprintf(file, "objective_pos = %g,%g,%g\n", (double)ObjectivePos.x,
+            (double)ObjectivePos.y, (double)ObjectivePos.z);
+    fprintf(file, "objective_zone = %u\n", ObjectiveZone);
+    fprintf(file, "random_seed = %u\n", RandomSeed);
     fprintf(file, "\n");
 }
 
@@ -150,64 +150,64 @@ void CRandomMissionData::LoadValue(INIReader* reader)
     CRmMissionDataBase::LoadValue(reader);
     if (reader->IsValue("enemy_group"))
     {
-        m_EnemyGroup = (unsigned int)reader->GetValueInt(0);
+        EnemyGroup = (unsigned int)reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("dest_sys"))
     {
-        m_DestSys = (unsigned int)reader->GetValueInt(0);
+        DestSys = (unsigned int)reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("objective_pos"))
     {
-        m_ObjectivePos = {(float)reader->GetValueInt(0),
+        ObjectivePos = {(float)reader->GetValueInt(0),
                         (float)reader->GetValueInt(1),
                         (float)reader->GetValueInt(2)};
         return;
     }
     if (reader->IsValue("objective_zone"))
     {
-        m_ObjectiveZone = (unsigned int)reader->GetValueInt(0);
-        AppendUnique(&g_RmObjectiveZones, m_ObjectiveZone);
+        ObjectiveZone = (unsigned int)reader->GetValueInt(0);
+        AppendUnique(&g_RmObjectiveZones, ObjectiveZone);
         return;
     }
     if (reader->IsValue("random_seed"))
-        m_RandomSeed = (unsigned int)reader->GetValueInt(0);
+        RandomSeed = (unsigned int)reader->GetValueInt(0);
 }
 
 // =======================================================================================
 // CRandomMissionLoader -- TU27 slots and helpers
 // =======================================================================================
 
-// FUN_06ef09c0. The argument is not read (Load passes 1, CreateMission 0). srand(m_RandomSeed)
+// FUN_06ef09c0. The argument is not read (Load passes 1, CreateMission 0). srand(randomSeed)
 // makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
 int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
 {
     int result = 0;
     RmOfferQuery query;
-    query.offerGroup = m_Mission->m_OfferGroup;
-    query.enemyGroup = m_Mission->m_EnemyGroup;
-    query.reward = m_Mission->m_Reward;
-    query.repReward = m_Mission->m_RepReward;
-    query.repHit = m_Mission->m_RepHit;
-    query.offerBase = m_Mission->m_OfferBase;
-    query.difficulty = m_Mission->m_Difficulty;
-    query.objectiveZone = m_Mission->m_ObjectiveZone;
-    query.objectivePos = m_Mission->m_ObjectivePos;
-    query.playerID = m_Mission->m_PlayerID;
-    query.destSys = m_Mission->m_DestSys;
+    query.OfferGroup = m_Mission->OfferGroup;
+    query.EnemyGroup = m_Mission->EnemyGroup;
+    query.Reward = m_Mission->Reward;
+    query.RepReward = m_Mission->RepReward;
+    query.RepHit = m_Mission->RepHit;
+    query.OfferBase = m_Mission->OfferBase;
+    query.Difficulty = m_Mission->Difficulty;
+    query.ObjectiveZone = m_Mission->ObjectiveZone;
+    query.ObjectivePos = m_Mission->ObjectivePos;
+    query.PlayerID = m_Mission->PlayerID;
+    query.DestSys = m_Mission->DestSys;
 
     RmRef<CRmOffer> offer;
-    std::srand(m_Mission->m_RandomSeed);
+    std::srand(m_Mission->RandomSeed);
     // DAT_06fcf25c vtable +0xc.
-    if (g_RandomMissionGenerator->BuildOffer(&query, offer.GetAddress(), &m_Mission->m_TreePath))
+    if (g_RandomMissionGenerator->BuildOffer(&query, offer.GetAddress(), &m_Mission->TreePath))
     {
-        m_Mission->m_Offers.push_back(offer.Get());           // FUN_06f1e390 at the end
+        m_Mission->Offers.push_back(offer.Get());           // FUN_06f1e390 at the end
         offer->AddRef();
-        m_Mission->m_Description = offer->m_Text;                 // FmtStr::operator= (offer +0x3c)
+        m_Mission->Description = offer->Text;                 // FmtStr::operator= (offer +0x3c)
     }
 
-    if (m_Mission->m_Offers.empty())
+    if (m_Mission->Offers.empty())
         result = 2;
     return result;
 }
@@ -227,7 +227,7 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
         m_Mission = nullptr;
     }
     CRandomMissionData::Create(&m_Mission);
-    m_Mission->m_PlayerID = playerID;
+    m_Mission->PlayerID = playerID;
 
     while (reader->ReadHeader())
     {
@@ -249,24 +249,24 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
 void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* inMission,
                                                MissionVendorOfferDescription* outDescription)
 {
-    outDescription->baseID = inMission->m_OfferBase;
-    outDescription->missionClass =
-        (unsigned int)inMission->m_Offers.front()->m_Type + 1;
+    outDescription->BaseID = inMission->OfferBase;
+    outDescription->MissionClass =
+        (unsigned int)inMission->Offers.front()->Type + 1;
 
-    outDescription->title.BeginMadLib(0x734);
-    outDescription->title.AppendSystem(m_Mission->m_DestSys);
-    outDescription->title.EndMadLib();
+    outDescription->Title.BeginMadLib(0x734);
+    outDescription->Title.AppendSystem(m_Mission->DestSys);
+    outDescription->Title.EndMadLib();
 
-    outDescription->description.BeginMadLib(0x72a);
+    outDescription->Description.BeginMadLib(0x72a);
     // Retail reuses the argument slot for the name id; GetGroupName always writes it.
     unsigned int groupNameID = 0;
-    pub::Reputation::GetGroupName((unsigned int)inMission->m_OfferGroup, groupNameID);
-    outDescription->description.AppendString(groupNameID);
-    outDescription->description.EndMadLib();
+    pub::Reputation::GetGroupName((unsigned int)inMission->OfferGroup, groupNameID);
+    outDescription->Description.AppendString(groupNameID);
+    outDescription->Description.EndMadLib();
 
-    outDescription->briefing = inMission->m_Description;
-    outDescription->iconTextureID = (unsigned int)inMission->m_Reward;
-    outDescription->filter = inMission->m_PlayerID;
+    outDescription->Briefing = inMission->Description;
+    outDescription->IconTextureID = (unsigned int)inMission->Reward;
+    outDescription->Filter = inMission->PlayerID;
 }
 
 // FUN_06ef0c90. The route is walked one connection at a time (TU41 FUN_06f29c10 /
@@ -287,7 +287,7 @@ bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int 
     while (current != toSystem)
     {
         unsigned int const connection =
-            GetNextHopConnectionObject(current, toSystem, m_Mission->m_JumpPref);
+            GetNextHopConnectionObject(current, toSystem, m_Mission->JumpPref);
         if (connection == 0)
         {
             blocked = true;
@@ -310,11 +310,11 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtSt
     bool blocked = false;
     // Retail's slot holds the pushed ECX until pub::GetSystem writes it.
     unsigned int offerSystem = 0;
-    pub::GetSystem(offerSystem, m_Mission->m_OfferBase);
-    if (offerSystem == m_Mission->m_DestSys)
+    pub::GetSystem(offerSystem, m_Mission->OfferBase);
+    if (offerSystem == m_Mission->DestSys)
         return !blocked;
 
-    blocked = IsRouteBlocked(offerSystem, m_Mission->m_DestSys, m_Mission->m_PlayerID);
+    blocked = IsRouteBlocked(offerSystem, m_Mission->DestSys, m_Mission->PlayerID);
     if (blocked)
     {
         outReason->BeginMadLib(0x740);
@@ -351,8 +351,8 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
          ++laneIt)
     {
         TradeLane const* lane = *laneIt;
-        Vector const& start = lane->startPosition;
-        Vector const& end = lane->endPosition;
+        Vector const& start = lane->StartPosition;
+        Vector const& end = lane->EndPosition;
         // Retail builds Start - End (FUN_06eb7810) and never reads it.
 
         // Each difference is stored as a float; the sums of squares (z, y, x order) are
@@ -418,23 +418,23 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     std::list<unsigned int> unusedList;
 
     // TU48 FUN_06f50650 (no null test) +0x58, 0 = any jump type.
-    unsigned int offerGroupID = (unsigned int)m_Mission->m_OfferGroup;
+    unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
     int const jumpPreference = GetFactionProps(&offerGroupID)->GetJumpPreference();
 
     for (unsigned int jumpIndex = 0; jumpIndex < system->GetJumps().size(); ++jumpIndex)
     {
         SystemJump const jump = system->GetJumps()[jumpIndex];
 
-        float const dx = position->x - jump.position.x;
-        float const dy = position->y - jump.position.y;
-        float const dz = position->z - jump.position.z;
+        float const dx = position->x - jump.Position.x;
+        float const dy = position->y - jump.Position.y;
+        float const dz = position->z - jump.Position.z;
         double const distanceExact =
             std::sqrt((double)dz * dz + (double)dy * dy +
                       (double)dx * dx);
         float const distance = (float)distanceExact;
         if (!(distanceExact > 0.0))
             continue;
-        if (jumpPreference != 0 && jumpPreference != jump.type)
+        if (jumpPreference != 0 && jumpPreference != jump.Type)
             continue;
 
         double const remainingExact = (double)range -
@@ -444,10 +444,10 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
             continue;
 
         // TU53 FUN_06f6ce90: the gate locked for this player or for everybody.
-        if (IsContentGateLocked(&playerID, &jump.gotoObject))
+        if (IsContentGateLocked(&playerID, &jump.GotoObject))
             continue;
 
-        CSystemInfo* target = FindSystemInfo(&jump.gotoSystem);
+        CSystemInfo* target = FindSystemInfo(&jump.GotoSystem);
         RegisterRmDestSystem(target->GetSystemID());
 
         bool found = false;
@@ -455,9 +455,9 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         arrival = {1e10f, 1e10f, 1e10f};                          // 0x501502f9
         for (unsigned int backIndex = 0; backIndex < target->GetJumps().size(); ++backIndex)
         {
-            if (target->GetJumps()[backIndex].objectID == jump.gotoObject)
+            if (target->GetJumps()[backIndex].ObjectID == jump.GotoObject)
             {
-                arrival = target->GetJumps()[backIndex].position;
+                arrival = target->GetJumps()[backIndex].Position;
                 found = true;
                 break;
             }
@@ -503,12 +503,12 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
             g_RmObjectiveZones.end())
         {
             // TU48 FUN_06f50650 (no null test), looked up twice.
-            unsigned int offerGroupID = (unsigned int)m_Mission->m_OfferGroup;
+            unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
             if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_LAWFUL &&
-                zone->m_Lawful)
+                zone->Lawful)
                 keep = true;
             else if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_UNLAWFUL &&
-                     zone->m_Unlawful)
+                     zone->Unlawful)
                 keep = true;
         }
         if (keep)
@@ -545,8 +545,8 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
         CRmZoneEnumerator enumerator;
         unsigned int systemID = system->GetSystemID();
         pub::System::EnumerateZones(systemID, enumerator);
-        for (std::vector<unsigned int>::iterator it = enumerator.m_Zones.begin();
-             it != enumerator.m_Zones.end(); ++it)
+        for (std::vector<unsigned int>::iterator it = enumerator.Zones.begin();
+             it != enumerator.Zones.end(); ++it)
         {
             CollectHostileGroups(*it, offerGroup, &groups);
         }
@@ -572,21 +572,21 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         m_Mission = nullptr;
     }
     CRandomMissionData::Create(&m_Mission);
-    m_Mission->m_RandomSeed = (unsigned int)std::rand();
-    std::srand(m_Mission->m_RandomSeed);
-    m_Mission->m_PlayerID = request->playerID;
-    m_Mission->m_OfferBase = request->offerBase;
-    m_Mission->m_OfferGroup = request->offerGroup;
-    m_Mission->m_Difficulty = request->difficulty;
-    m_Mission->m_Reward = (int)RmDifficultyToMoney(m_Mission->m_Difficulty);
-    m_Mission->m_RepReward = 0.15f;
-    m_Mission->m_RepHit = -0.15f;
+    m_Mission->RandomSeed = (unsigned int)std::rand();
+    std::srand(m_Mission->RandomSeed);
+    m_Mission->PlayerID = request->PlayerID;
+    m_Mission->OfferBase = request->OfferBase;
+    m_Mission->OfferGroup = request->OfferGroup;
+    m_Mission->Difficulty = request->Difficulty;
+    m_Mission->Reward = (int)RmDifficultyToMoney(m_Mission->Difficulty);
+    m_Mission->RepReward = 0.15f;
+    m_Mission->RepHit = -0.15f;
 
     // Retail's local is uninitialised when the base has no dock object.
     Vector dockPosition = {};
-    FindContentBaseInfo(&m_Mission->m_OfferBase)->FindDockObject(&dockPosition);
+    FindContentBaseInfo(&m_Mission->OfferBase)->FindDockObject(&dockPosition);
 
-    CSystemInfo* system = FindContentPlayerState(m_Mission->m_PlayerID)->GetSystemRecord();
+    CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
     RegisterRmDestSystem(system->GetSystemID());
 
     float range = 90.0f;                                            // 0x42b40000
@@ -594,14 +594,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     {
         // FUN_06f78ee0 = &m_SystemInfo +0xb8 (the players); a null begin counts 0.
         int const otherPlayers = (int)(
-            FindContentPlayerState(m_Mission->m_PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
+            FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
         double scaled = (double)otherPlayers * 30.0 + 90.0; // DAT_06fb7828/7824
         if (scaled > 300.0)                                             // DAT_06fb7820
             scaled = 300.0;
         range = (float)scaled;
     }
 
-    unsigned int const zone = PickObjectiveZone(m_Mission->m_PlayerID, system, &dockPosition, range);
+    unsigned int const zone = PickObjectiveZone(m_Mission->PlayerID, system, &dockPosition, range);
     if (zone == 0)
     {
         *outMission = m_Mission;
@@ -609,29 +609,29 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     }
 
     AppendUnique(&g_RmObjectiveZones, zone);
-    m_Mission->m_DestSys = pub::Zone::GetSystem(zone);
-    CSystemInfo* destSystem = FindSystemInfo(&m_Mission->m_DestSys);
-    m_Mission->m_ObjectiveZone = zone;
-    m_Mission->m_ObjectivePos = pub::Zone::GetPos(zone);
-    m_Mission->m_EnemyGroup = PickEnemyGroup(destSystem, &m_Mission->m_ObjectivePos, m_Mission->m_OfferGroup);
-    if (m_Mission->m_EnemyGroup == 0xffffffff)
+    m_Mission->DestSys = pub::Zone::GetSystem(zone);
+    CSystemInfo* destSystem = FindSystemInfo(&m_Mission->DestSys);
+    m_Mission->ObjectiveZone = zone;
+    m_Mission->ObjectivePos = pub::Zone::GetPos(zone);
+    m_Mission->EnemyGroup = PickEnemyGroup(destSystem, &m_Mission->ObjectivePos, m_Mission->OfferGroup);
+    if (m_Mission->EnemyGroup == 0xffffffff)
     {
         unsigned int baseSystemID = 0;
-        pub::GetSystem(baseSystemID, m_Mission->m_OfferBase);
+        pub::GetSystem(baseSystemID, m_Mission->OfferBase);
         CSystemInfo* baseSystem = FindSystemInfo(&baseSystemID);
         if (baseSystem == nullptr)
         {
-            m_Mission->m_EnemyGroup = 0xffffffff;
+            m_Mission->EnemyGroup = 0xffffffff;
         }
         else
         {
             Vector origin;
             origin = {0.0f, 0.0f, 0.0f};
-            m_Mission->m_EnemyGroup = PickEnemyGroup(baseSystem, &origin, m_Mission->m_OfferGroup);
+            m_Mission->EnemyGroup = PickEnemyGroup(baseSystem, &origin, m_Mission->OfferGroup);
         }
     }
 
-    if (m_Mission->m_EnemyGroup != 0xffffffff)
+    if (m_Mission->EnemyGroup != 0xffffffff)
     {
         int const result = FinalizeMission(0);
         *outMission = m_Mission;
@@ -655,14 +655,14 @@ CRmMissionDataBase::~CRmMissionDataBase()
 // FUN_06f4d390.
 void CRmMissionDataBase::Save(FILE* file)
 {
-    fprintf(file, "offer_group = %d\n", m_OfferGroup);
-    fprintf(file, "offer_base = %u\n", m_OfferBase);
-    fprintf(file, "offer_ids = %d\n", m_OfferIDs);
-    fprintf(file, "reward = %d\n", m_Reward);
-    fprintf(file, "rep_reward = %g\n", (double)m_RepReward);
-    fprintf(file, "rep_hit = %g\n", (double)m_RepHit);
-    fprintf(file, "difficulty = %g\n", (double)m_Difficulty);
-    fprintf(file, "jump_pref = %d\n", m_JumpPref);
+    fprintf(file, "offer_group = %d\n", OfferGroup);
+    fprintf(file, "offer_base = %u\n", OfferBase);
+    fprintf(file, "offer_ids = %d\n", OfferIDs);
+    fprintf(file, "reward = %d\n", Reward);
+    fprintf(file, "rep_reward = %g\n", (double)RepReward);
+    fprintf(file, "rep_hit = %g\n", (double)RepHit);
+    fprintf(file, "difficulty = %g\n", (double)Difficulty);
+    fprintf(file, "jump_pref = %d\n", JumpPref);
 }
 
 // FUN_06f4d420.
@@ -670,41 +670,41 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
 {
     if (reader->IsValue("offer_group"))
     {
-        m_OfferGroup = reader->GetValueInt(0);
+        OfferGroup = reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("offer_base"))
     {
-        m_OfferBase = (unsigned int)reader->GetValueInt(0);
+        OfferBase = (unsigned int)reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("offer_ids"))
     {
-        m_OfferIDs = reader->GetValueInt(0);
+        OfferIDs = reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("reward"))
     {
-        m_Reward = reader->GetValueInt(0);
+        Reward = reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("rep_reward"))
     {
-        m_RepReward = reader->GetValueFloat(0);
+        RepReward = reader->GetValueFloat(0);
         return;
     }
     if (reader->IsValue("rep_hit"))
     {
-        m_RepHit = reader->GetValueFloat(0);
+        RepHit = reader->GetValueFloat(0);
         return;
     }
     if (reader->IsValue("difficulty"))
     {
-        m_Difficulty = reader->GetValueFloat(0);
+        Difficulty = reader->GetValueFloat(0);
         return;
     }
     if (reader->IsValue("jump_pref"))
-        m_JumpPref = reader->GetValueInt(0);
+        JumpPref = reader->GetValueInt(0);
 }
 
 // =======================================================================================

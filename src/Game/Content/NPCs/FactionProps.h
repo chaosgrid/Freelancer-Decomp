@@ -30,8 +30,8 @@ struct TimerExpired;
 // scan_for_cargo entry, retail 8 bytes; equality FUN_06f50140 compares both fields.
 struct FactionScanCargo
 {
-    unsigned int archetype;     // +0x00 pub::SpaceObj::GetArchetypeID(GetGoodID(value 0))
-    int level;                  // +0x04 value 1 when it is 1 or 2, else 0
+    unsigned int Archetype;     // +0x00 pub::SpaceObj::GetArchetypeID(GetGoodID(value 0))
+    int Level;                  // +0x04 value 1 when it is 1 or 2, else 0
 };
 
 // jump_preference values (+0x58). The value string is compared case-sensitively.
@@ -111,8 +111,8 @@ public:
 // A name range "first, last" of the name keys (retail pair<int, int>, 8 bytes).
 struct FactionNameRange
 {
-    int first;
-    int last;
+    int First;
+    int Last;
 };
 
 // One name key list, retail 0x14 bytes: the total name count, then the ranges.
@@ -129,31 +129,31 @@ struct FactionNameList
     // FUN_06f4f050 (ICF-shared body).
     bool IsEmpty() const;
 
-    int m_Count;                                  // +0x00
-    std::vector<FactionNameRange> m_Ranges;      // +0x04
+    int Count;                                  // +0x00
+    std::vector<FactionNameRange> Ranges;      // +0x04
 };
 
 // A reserved name and its use count (retail 8 bytes).
 struct FactionNameUse
 {
-    int name;
-    int useCount;
+    int Name;
+    int UseCount;
 };
 
 // A reserved name pair (pilot first/last name, formation designation/number) and its use
 // count (retail 12 bytes; found by the pair only, FUN_06f55310).
 struct FactionNamePairUse
 {
-    int first;
-    int second;
-    int useCount;
+    int First;
+    int Second;
+    int UseCount;
 };
 
 // A name pair queued for a delayed release (list node payload, 8 bytes).
 struct FactionNamePair
 {
-    int first;
-    int second;
+    int First;
+    int Second;
 };
 
 // The name tables of one [FactionProps] section, retail 0xf8 bytes, keyed by the
@@ -239,8 +239,8 @@ typedef std::map<unsigned int, FactionNames> FactionNamesMap;
 // rates.
 struct FactionEmpathyRate
 {
-    unsigned int group;         // empathy_rate value 0, GetReputationGroup
-    float rate;                 // empathy_rate value 1
+    unsigned int Group;         // empathy_rate value 0, GetReputationGroup
+    float Rate;                 // empathy_rate value 1
 };
 
 enum FactionEmpathyEvent
@@ -253,8 +253,8 @@ enum FactionEmpathyEvent
 
 struct FactionEmpathy
 {
-    std::vector<FactionEmpathyRate> empathyRates;  // +0x00, ascending Rate
-    float eventRates[4];                            // +0x10 FactionEmpathyEvent
+    std::vector<FactionEmpathyRate> EmpathyRates;  // +0x00, ascending Rate
+    float EventRates[4];                            // +0x10 FactionEmpathyEvent
 };
 
 typedef std::map<unsigned int, FactionEmpathy> FactionEmpathyMap;

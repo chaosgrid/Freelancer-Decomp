@@ -188,10 +188,10 @@ void ChildSlotCopyConstruct(FontStringChildSlot* dest, FontStringChildSlot const
 {
     if (dest == nullptr)
         return;
-    dest->child = source.child;
-    dest->kind = source.kind;
-    if (dest->child != nullptr)
-        dest->child->AddRef();
+    dest->Child = source.Child;
+    dest->Kind = source.Kind;
+    if (dest->Child != nullptr)
+        dest->Child->AddRef();
 }
 
 } // namespace
@@ -219,8 +219,8 @@ void FontString::InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& 
             ChildSlotCopyConstruct(out, value);
         for (FontStringChildSlot* it = oldFirst; it != oldLast; ++it)
         {
-            if (it->child != nullptr)
-                it->child->Release();
+            if (it->Child != nullptr)
+                it->Child->Release();
         }
         operator delete[](oldFirst);
         m_ChildCap = newBuf + newCap;
@@ -247,12 +247,12 @@ namespace
 
 void ReleaseChildSlot(FontStringChildSlot& slot)
 {
-    if (slot.child == nullptr)
+    if (slot.Child == nullptr)
     {
         return;
     }
-    slot.child->Release();
-    slot.child = nullptr;
+    slot.Child->Release();
+    slot.Child = nullptr;
 }
 
 // A child slot held by value on the stack: the argument FUN_00418610 copies from. Built as
@@ -264,22 +264,22 @@ struct FontStringChildTemp
 {
     FontStringChildTemp(CFontStringElement* inChild, unsigned char inKind)
     {
-        slot.child = inChild;
-        slot.kind = inKind;
-        if (slot.child != nullptr)
-            slot.child->AddRef();
+        Slot.Child = inChild;
+        Slot.Kind = inKind;
+        if (Slot.Child != nullptr)
+            Slot.Child->AddRef();
     }
 
     ~FontStringChildTemp()
     {
         // FUN_00414790.
-        ReleaseChildSlot(slot);
+        ReleaseChildSlot(Slot);
     }
 
     FontStringChildTemp(FontStringChildTemp const&) = delete;
     FontStringChildTemp& operator=(FontStringChildTemp const&) = delete;
 
-    FontStringChildSlot slot;
+    FontStringChildSlot Slot;
 };
 
 } // namespace
@@ -291,34 +291,34 @@ struct FontStringChildTemp
 void HUDWideText::Reserve(unsigned need)
 {
     // FUN_004142a0. Allocation results are stored unchecked.
-    if (need <= m_Capacity)
+    if (need <= Capacity)
         return;
-    if (m_Text != nullptr)
+    if (Text != nullptr)
     {
-        m_Text = static_cast<wchar_t*>(realloc(m_Text, need * 2));
-        m_Capacity = need;
+        Text = static_cast<wchar_t*>(realloc(Text, need * 2));
+        Capacity = need;
         return;
     }
-    m_Text = static_cast<wchar_t*>(malloc(need * 2));
-    m_Text[0] = 0;
-    m_Capacity = need;
+    Text = static_cast<wchar_t*>(malloc(need * 2));
+    Text[0] = 0;
+    Capacity = need;
 }
 
 void HUDWideText::Clear()
 {
     // FUN_00414280.
-    if (m_Text != nullptr && m_Text[0] != 0)
-        m_Text[0] = 0;
+    if (Text != nullptr && Text[0] != 0)
+        Text[0] = 0;
 }
 
 void HUDWideText::Free()
 {
     // FUN_00444e20.
-    if (m_Text != nullptr)
+    if (Text != nullptr)
     {
-        free(m_Text);
-        m_Text = nullptr;
-        m_Capacity = 0;
+        free(Text);
+        Text = nullptr;
+        Capacity = 0;
     }
 }
 
@@ -496,8 +496,8 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
     // The shadow offset -- 2 above an 800-wide surface (DAT_00610850, signed), else 1.
     float const scale =
         (float)((int)g_RenderSurfaceWidth > 0x320 ? 2 : 1);
-    float originX = (float)std::floor((double)org->m_X);
-    float const originY = (float)std::floor((double)org->m_Y);
+    float originX = (float)std::floor((double)org->x);
+    float const originY = (float)std::floor((double)org->y);
     int size[2];
     GetSize(size);
 
@@ -534,34 +534,34 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
 
     float const clipLeftF = (float)clipLeft;
     float const clipRightF = (float)clipRight;
-    for (; row != nullptr; row = row->nextY)
+    for (; row != nullptr; row = row->NextY)
     {
-        for (FontAtlasPage* col = row; col != nullptr; col = col->nextX)
+        for (FontAtlasPage* col = row; col != nullptr; col = col->NextX)
         {
             // DAT_005c75e0 = 0.5; the offsets are read unsigned.
             float const x0 = (float)(
-                (double)(unsigned)col->srcX + originX - 0.5);
+                (double)(unsigned)col->SrcX + originX - 0.5);
             float const y0 = (float)(
-                (double)(unsigned)col->srcY + originY - 0.5);
+                (double)(unsigned)col->SrcY + originY - 0.5);
             // Divided by the signed page size.
             float u0 = 0.0f;
             float v0 = 0.0f;
-            float u1 = (float)((double)col->usedW /
-                                          (double)(int)col->pageW);
-            float v1 = (float)((double)col->usedH /
-                                          (double)(int)col->pageH);
+            float u1 = (float)((double)col->UsedW /
+                                          (double)(int)col->PageW);
+            float v1 = (float)((double)col->UsedH /
+                                          (double)(int)col->PageH);
             // FUN_00402e30(frame, 2, 0) for every page, before any clipping. Retail writes only
             // the frame's texture dword; the four rect dwords are stack contents. The records
             // carry their own UVs, so the port passes zeros there.
             unsigned long frame[5] = {
-                (unsigned long)reinterpret_cast<uintptr_t>(col->texture), 0ul, 0ul,
+                (unsigned long)reinterpret_cast<uintptr_t>(col->Texture), 0ul, 0ul,
                 0ul, 0ul};
             ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
             // The shadow quad is offset from the unclipped corners.
             float clipX0 = x0;
             float clipY0 = y0;
-            float x1 = (float)((double)col->usedW + x0);
-            float y1 = (float)((double)col->usedH + y0);
+            float x1 = (float)((double)col->UsedW + x0);
+            float y1 = (float)((double)col->UsedH + y0);
             float shadowX0 = (float)((double)x0 + scale);
             float shadowY0 = (float)((double)y0 + scale);
             float shadowX1 = (float)((double)x1 + scale);
@@ -583,11 +583,11 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
                 float shadowU0 = 0.0f;
                 float shadowV0 = 0.0f;
                 float shadowU1 = (float)(
-                    (double)col->usedW /
-                    (double)(int)col->pageW);
+                    (double)col->UsedW /
+                    (double)(int)col->PageW);
                 float shadowV1 = (float)(
-                    (double)col->usedH /
-                    (double)(int)col->pageH);
+                    (double)col->UsedH /
+                    (double)(int)col->PageH);
                 if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, clipLeftF,
                                      clipRightF,
                                      (float)((double)shadowX1 -
@@ -604,13 +604,13 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
                     record.y0 = shadowY0;
                     record.x1 = shadowX1;
                     record.y1 = shadowY1;
-                    record.depthA = 1.0f;
-                    record.depthB = 1.0f;
+                    record.DepthA = 1.0f;
+                    record.DepthB = 1.0f;
                     record.u0 = shadowU0;
                     record.v0 = shadowV0;
                     record.u1 = shadowU1;
                     record.v1 = shadowV1;
-                    record.colorBits = color;
+                    record.ColorBits = color;
                     ScreenQuadAppendRecord(record);
                 }
             }
@@ -623,13 +623,13 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
             record.y0 = clipY0;
             record.x1 = x1;
             record.y1 = y1;
-            record.depthA = 1.0f;
-            record.depthB = 1.0f;
+            record.DepthA = 1.0f;
+            record.DepthB = 1.0f;
             record.u0 = u0;
             record.v0 = v0;
             record.u1 = u1;
             record.v1 = v1;
-            record.colorBits = color;
+            record.ColorBits = color;
             ScreenQuadAppendRecord(record);
         }
     }
@@ -672,7 +672,7 @@ void FontString::ClearContents()
         FontStringChildSlot* end = m_ChildEnd;
         while (it != end)
         {
-            if (it->child != nullptr)
+            if (it->Child != nullptr)
             {
                 ReleaseChildSlot(*it);
             }
@@ -690,9 +690,9 @@ void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot
     FontStringChildSlot* it = first;
     for (; it != last; ++it)
     {
-        if (it->child == nullptr)
+        if (it->Child == nullptr)
             continue;
-        it->child->Release();
+        it->Child->Release();
     }
 }
 
@@ -732,7 +732,7 @@ void FontString::SetFont(IFont* font)
          index < static_cast<unsigned>(m_ChildEnd - m_ChildBegin);
          ++index)
     {
-        m_ChildBegin[index].child->BindFont(m_FontIface);
+        m_ChildBegin[index].Child->BindFont(m_FontIface);
     }
     m_LayoutGen = 0;
 }
@@ -762,7 +762,7 @@ void FontString::SetText(wchar_t const* text)
         FontStringChildSlot* end = m_ChildEnd;
         while (it != end)
         {
-            if (it->child != nullptr)
+            if (it->Child != nullptr)
             {
                 ReleaseChildSlot(*it);
             }
@@ -838,16 +838,16 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     if (m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin))
     {
         FontStringChildSlot& slot = m_ChildBegin[index];
-        if (slot.kind == kind)
+        if (slot.Kind == kind)
         {
-            result = slot.child;
+            result = slot.Child;
             reuse = result != nullptr;
         }
         else
         {
             // No null test.
-            slot.child->Release();
-            slot.child = nullptr;
+            slot.Child->Release();
+            slot.Child = nullptr;
         }
     }
 
@@ -864,7 +864,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     // The size is re-read. The kind byte of a replaced child of the other kind stays as it was.
     if (m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin))
     {
-        m_ChildBegin[index].child = result;
+        m_ChildBegin[index].Child = result;
         return result;
     }
 
@@ -872,7 +872,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     // final Release (no null test) the vector keeps the single reference the constructor gave.
     {
         FontStringChildTemp temp(result, kind);
-        InsertChildrenAtEnd(1, temp.slot);
+        InsertChildrenAtEnd(1, temp.Slot);
     }
     result->Release();
     return result;
@@ -958,7 +958,7 @@ void FontString::Rebuild()
                                   : (unsigned)(m_ChildEnd - m_ChildBegin);
         if (used < wanted)
         {
-            InsertChildrenAtEnd(wanted - used, emptySlot.slot);
+            InsertChildrenAtEnd(wanted - used, emptySlot.Slot);
         }
         else if (m_ChildBegin != nullptr && wanted < used)
         {
@@ -979,7 +979,7 @@ void FontString::Rebuild()
          ++i)
     {
         int size[2] = {0, 0};
-        m_ChildBegin[i].child->GetSize(size);
+        m_ChildBegin[i].Child->GetSize(size);
         if ((unsigned)m_ExtentW < (unsigned)size[0])
         {
             m_ExtentW = size[0];
@@ -1024,46 +1024,46 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
 
     FontStringDrawOrigin local;
     // Centring reads the width unsigned, right alignment signed.
-    unsigned const hMode = m_HAlign;
+    unsigned const hMode = HAlign;
     if (hMode == FONT_ALIGN_CENTER)
     {
         double const span =
-            (double)m_Scale - (double)(unsigned)size[0];
-        local.m_X = (float)(span * 0.5 + (double)m_X);
+            (double)Scale - (double)(unsigned)size[0];
+        local.x = (float)(span * 0.5 + (double)x);
     }
     else if (hMode == FONT_ALIGN_END)
     {
-        local.m_X = (float)((double)m_Scale +
-                                     (double)m_X -
+        local.x = (float)((double)Scale +
+                                     (double)x -
                                      (double)size[0]);
     }
     else
     {
-        local.m_X = m_X;
+        local.x = x;
     }
-    unsigned const vMode = m_VAlign;
+    unsigned const vMode = VAlign;
     if (vMode == FONT_ALIGN_CENTER)
     {
         double const span =
-            (double)m_Height - (double)(unsigned)size[1];
-        local.m_Y = (float)(span * 0.5 + (double)m_Y);
+            (double)Height - (double)(unsigned)size[1];
+        local.y = (float)(span * 0.5 + (double)y);
     }
     else if (vMode == FONT_ALIGN_END)
     {
-        local.m_Y = (float)((double)m_Height +
-                                     (double)m_Y -
+        local.y = (float)((double)Height +
+                                     (double)y -
                                      (double)size[1]);
     }
     else
     {
-        local.m_Y = m_Y;
+        local.y = y;
     }
     // The local origin is {x, y} followed on the stack by the integer {w, h} pair, whose bits go
     // unconverted into the float Scale / Height fields; the child paints read only x and y.
-    BitCopy(local.m_Scale, size[0]);
-    BitCopy(local.m_Height, size[1]);
-    local.m_HAlign = FONT_ALIGN_START;
-    local.m_VAlign = FONT_ALIGN_START;
+    BitCopy(local.Scale, size[0]);
+    BitCopy(local.Height, size[1]);
+    local.HAlign = FONT_ALIGN_START;
+    local.VAlign = FONT_ALIGN_START;
 
     child->Paint(&local, drawCtx, drawArg);
 }
@@ -1075,11 +1075,11 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float d
     {
         return;
     }
-    float const savedX = m_X;
-    float const savedY = m_Y;
+    float const savedX = x;
+    float const savedY = y;
 
     // ftol(width) (truncation) is the wrap key.
-    int const scaleKey = (int)m_Scale;
+    int const scaleKey = (int)Scale;
     if (scaleKey != self->m_ScaleKey)
     {
         self->m_ScaleKey = scaleKey;
@@ -1103,7 +1103,7 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float d
         {
             continue;
         }
-        CFontStringElement* const child = self->m_ChildBegin[i].child;
+        CFontStringElement* const child = self->m_ChildBegin[i].Child;
         if (child == nullptr)
         {
             continue;
@@ -1112,8 +1112,8 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float d
         int size[2] = {0, 0};
         child->GetSize(size);
         unsigned const lineOffset = (unsigned)(size[1] * i);
-        m_X = savedX;
-        m_Y = (float)((double)lineOffset + (double)savedY);
+        x = savedX;
+        y = (float)((double)lineOffset + (double)savedY);
         DrawChildAligned(child, drawCtx, drawArg);
     }
 }
@@ -1129,7 +1129,7 @@ void FontString::SetNumberText(char const* format)
         m_Capacity = 0;
         for (FontStringChildSlot* it = m_ChildBegin; it != m_ChildEnd; ++it)
         {
-            if (it->child != nullptr)
+            if (it->Child != nullptr)
             {
                 ReleaseChildSlot(*it);
             }
@@ -1153,7 +1153,7 @@ void FontString::SetNumberText(char const* format)
          ++index)
     {
         int size[2] = {0, 0};
-        m_ChildBegin[index].child->GetSize(size);
+        m_ChildBegin[index].Child->GetSize(size);
         if ((unsigned)size[0] > (unsigned)m_ExtentW)
         {
             m_ExtentW = size[0];
@@ -1246,13 +1246,13 @@ namespace
 void NumberFaceCreateGlyph(NumberFace* face)
 {
     CFontStringChild* const glyph = new CFontStringChild();
-    face->m_Glyph = glyph;
-    glyph->BindFont(face->m_FontKey);
+    face->Glyph = glyph;
+    glyph->BindFont(face->FontKey);
     glyph->AssignText(g_NumberGlyphText, NUMBER_GLYPH_TEXT_CAPACITY);
     if (glyph->EnsurePages(0) == nullptr)
     {
         glyph->Release();
-        face->m_Glyph = nullptr;
+        face->Glyph = nullptr;
     }
 }
 
@@ -1269,24 +1269,24 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
     font->GetCharWidths(text, (int)glyph->GetCapacity(), widths.data());
     for (unsigned index = 0; index < 17 && index < glyph->GetCapacity(); ++index)
     {
-        face->m_Advance[index] = widths[index];
+        face->Advance[index] = widths[index];
     }
 
     // usedH read unsigned, pageH signed; stays on the FPU stack for the loop.
-    double const vRatio = (double)page->usedH /
-                          (double)(int)page->pageH;
+    double const vRatio = (double)page->UsedH /
+                          (double)(int)page->PageH;
     float previous = 0.0f; // DAT_005c7474
     float sum = 0.0f;
     for (unsigned index = 0; index < 17; ++index)
     {
-        sum = (float)((double)face->m_Advance[index] +
+        sum = (float)((double)face->Advance[index] +
                                  (double)sum);
-        face->m_UV[index].v0 = 0.0f;
+        face->UV[index].v0 = 0.0f;
         float const u1 =
-            (float)((double)sum / (double)page->pageW);
-        face->m_UV[index].u0 = previous;
-        face->m_UV[index].u1 = u1;
-        face->m_UV[index].v1 = (float)vRatio;
+            (float)((double)sum / (double)page->PageW);
+        face->UV[index].u0 = previous;
+        face->UV[index].u1 = u1;
+        face->UV[index].v1 = (float)vRatio;
         previous = u1;
     }
 }
@@ -1297,27 +1297,27 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
 // generation is stale.
 void NumberFace::Rebuild()
 {
-    if (m_LayoutGen == g_FontLayoutGeneration)
+    if (LayoutGen == g_FontLayoutGeneration)
     {
         return;
     }
-    if (this->m_Glyph == nullptr)
+    if (this->Glyph == nullptr)
     {
         NumberFaceCreateGlyph(this);
     }
-    CFontStringChild* const glyph = this->m_Glyph;
-    if (glyph == nullptr)
+    CFontStringChild* const currentGlyph = this->Glyph;
+    if (currentGlyph == nullptr)
     {
         return;
     }
     // The generation is stamped before the pages are looked at.
-    m_LayoutGen = g_FontLayoutGeneration;
-    FontAtlasPage* const page = glyph->EnsurePages(0);
+    LayoutGen = g_FontLayoutGeneration;
+    FontAtlasPage* const page = currentGlyph->EnsurePages(0);
     if (page == nullptr)
     {
         return;
     }
-    NumberFaceBuildTable(this, glyph, page);
+    NumberFaceBuildTable(this, currentGlyph, page);
 }
 
 // FUN_00418890(Last, 1, &Glyph) -- VC6 vector<char>::insert at the end: with no spare
@@ -1375,7 +1375,7 @@ void HUDWideText::Assign(wchar_t const* source, unsigned len)
 {
     // FUN_00413df0 on a free-standing {Text, Capacity} head (PageCharacterSelectSingle's
     // ShowDetails, and EditControl's copies of the text before each change).
-    AssignWideCount(m_Text, m_Capacity, source, len);
+    AssignWideCount(Text, Capacity, source, len);
 }
 
 void CFontStringChild::AssignText(wchar_t const* source, unsigned len)
@@ -1485,11 +1485,11 @@ int* CNumberStringChild::GetSize(int* outWH)
         NumberFace* const face = m_FaceCache;
         if (face != nullptr)
         {
-            if (face->m_Glyph == nullptr)
+            if (face->Glyph == nullptr)
             {
                 NumberFaceCreateGlyph(face);
             }
-            CFontStringChild* const glyph = face->m_Glyph;
+            CFontStringChild* const glyph = face->Glyph;
             if (glyph != nullptr)
             {
                 int glyphSize[2] = {0, 0};
@@ -1500,16 +1500,16 @@ int* CNumberStringChild::GetSize(int* outWH)
                 for (unsigned char* it = m_GlyphFirst; it != m_GlyphLast; ++it)
                 {
                     unsigned const index = *it;
-                    if (face->m_LayoutGen != g_FontLayoutGeneration)
+                    if (face->LayoutGen != g_FontLayoutGeneration)
                     {
-                        if (face->m_Glyph == nullptr)
+                        if (face->Glyph == nullptr)
                         {
                             NumberFaceCreateGlyph(face);
                         }
-                        CFontStringChild* const current = face->m_Glyph;
+                        CFontStringChild* const current = face->Glyph;
                         if (current != nullptr)
                         {
-                            face->m_LayoutGen = g_FontLayoutGeneration;
+                            face->LayoutGen = g_FontLayoutGeneration;
                             FontAtlasPage* const page = current->EnsurePages(0);
                             if (page != nullptr)
                             {
@@ -1517,7 +1517,7 @@ int* CNumberStringChild::GetSize(int* outWH)
                             }
                         }
                     }
-                    m_Width += face->m_Advance[index];
+                    m_Width += face->Advance[index];
                 }
             }
         }
@@ -1637,11 +1637,11 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     {
         return;
     }
-    if (face->m_Glyph == nullptr)
+    if (face->Glyph == nullptr)
     {
         NumberFaceCreateGlyph(face);
     }
-    CFontStringChild* const glyph = face->m_Glyph;
+    CFontStringChild* const glyph = face->Glyph;
     if (glyph == nullptr)
     {
         return;
@@ -1660,14 +1660,14 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     float const scale = (float)scaleInt;
     // DAT_005c75e8 (double 0.5).
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
-    float const x0 = (float)(std::floor((double)org->m_X) - 0.5);
-    float const y0 = (float)(std::floor((double)org->m_Y) - 0.5);
+    float const x0 = (float)(std::floor((double)org->x) - 0.5);
+    float const y0 = (float)(std::floor((double)org->y) - 0.5);
     // FUN_00402e30(frame, 2, 1). Retail leaves the frame's four rect dwords unwritten (stack
     // contents); the records below carry their own UVs, so the port passes zeros there.
-    unsigned long frame[5] = {(unsigned long)reinterpret_cast<uintptr_t>(page->texture),
+    unsigned long frame[5] = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture),
                               0ul, 0ul, 0ul, 0ul};
     ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
-    if (face->m_LayoutGen != g_FontLayoutGeneration)
+    if (face->LayoutGen != g_FontLayoutGeneration)
     {
         face->Rebuild();
     }
@@ -1684,9 +1684,9 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     float clipX1 = x1;
     float clipY1 = y1;
     float clipU0 = 0.0f;
-    float clipV0 = face->m_UV[0].v0;
+    float clipV0 = face->UV[0].v0;
     float clipU1 = 1.0f;
-    float clipV1 = face->m_UV[0].v1;
+    float clipV1 = face->UV[0].v1;
     int const screenW = (int)g_RenderSurfaceWidth;
     int const screenH = (int)g_RenderSurfaceHeight;
     // FUN_00404670, y first.
@@ -1709,18 +1709,18 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     {
         unsigned const index = *it;
         // FUN_00414070 on a stale face, before and after the advance read.
-        if (face->m_LayoutGen != g_FontLayoutGeneration)
+        if (face->LayoutGen != g_FontLayoutGeneration)
         {
             face->Rebuild();
         }
-        float const advance = (float)face->m_Advance[index];
-        if (face->m_LayoutGen != g_FontLayoutGeneration)
+        float const advance = (float)face->Advance[index];
+        if (face->LayoutGen != g_FontLayoutGeneration)
         {
             face->Rebuild();
         }
         float const glyphX0 = penX;
         penX = (float)((double)advance + penX);
-        NumberGlyphUV const& uv = face->m_UV[index];
+        NumberGlyphUV const& uv = face->UV[index];
 
         // A glyph starting left of the clipped box is skipped (ordered less only).
         if (glyphX0 < clipX0)
@@ -1754,13 +1754,13 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
                 record.y0 = shadowY0;
                 record.x1 = shadowX1;
                 record.y1 = clipY1;
-                record.depthA = 1.0f;
-                record.depthB = 1.0f;
+                record.DepthA = 1.0f;
+                record.DepthB = 1.0f;
                 record.u0 = shadowU0;
                 record.v0 = clipV0;
                 record.u1 = shadowU1;
                 record.v1 = clipV1;
-                record.colorBits = color;
+                record.ColorBits = color;
                 ScreenQuadAppendRecord(record);
             }
         }
@@ -1779,13 +1779,13 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
         record.y0 = clipY0;
         record.x1 = penX;
         record.y1 = glyphY1;
-        record.depthA = 1.0f;
-        record.depthB = 1.0f;
+        record.DepthA = 1.0f;
+        record.DepthB = 1.0f;
         record.u0 = uv.u0;
         record.v0 = clipV0;
         record.u1 = uv.u1;
         record.v1 = clipV1;
-        record.colorBits = color;
+        record.ColorBits = color;
         ScreenQuadAppendRecord(record);
     }
 }
@@ -1805,7 +1805,7 @@ NumberFace* NumberFaceGetOrCreate(IFont* fontKey)
             .first->second;
     if (slot != nullptr)
     {
-        ++slot->m_RefCount;
+        ++slot->RefCount;
         return slot;
     }
     // operator new(0x164); only +0, +4, +0x15c and +0x160 are written. A failed allocation
@@ -1813,10 +1813,10 @@ NumberFace* NumberFaceGetOrCreate(IFont* fontKey)
     NumberFace* face = new (std::nothrow) NumberFace;
     if (face != nullptr)
     {
-        face->m_Glyph = nullptr;
-        face->m_LayoutGen = 0;
-        face->m_FontKey = fontKey;
-        face->m_RefCount = 1;
+        face->Glyph = nullptr;
+        face->LayoutGen = 0;
+        face->FontKey = fontKey;
+        face->RefCount = 1;
     }
     slot = face;
     return face;
@@ -1828,17 +1828,17 @@ void NumberFaceRelease(NumberFace* face)
     // erase FUN_0046c8c0). The node is looked up before the count drops. Callers test the face
     // first.
     std::map<unsigned, NumberFace*>::iterator found =
-        g_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->m_FontKey));
-    int const remaining = --face->m_RefCount;
+        g_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->FontKey));
+    int const remaining = --face->RefCount;
     if (remaining <= 0)
     {
         // FUN_00415050.
-        if (face->m_Glyph != nullptr)
+        if (face->Glyph != nullptr)
         {
-            face->m_Glyph->Release();
-            face->m_Glyph = nullptr;
+            face->Glyph->Release();
+            face->Glyph = nullptr;
         }
-        face->m_LayoutGen = 0;
+        face->LayoutGen = 0;
         delete face;
     }
     if (found != g_NumberFaceMap.end() && remaining <= 0)
@@ -1858,11 +1858,11 @@ void NumberFaceResetAll()
         {
             continue;
         }
-        if (face->m_Glyph != nullptr)
+        if (face->Glyph != nullptr)
         {
-            face->m_Glyph->Release();
-            face->m_Glyph = nullptr;
+            face->Glyph->Release();
+            face->Glyph = nullptr;
         }
-        face->m_LayoutGen = 0;
+        face->LayoutGen = 0;
     }
 }

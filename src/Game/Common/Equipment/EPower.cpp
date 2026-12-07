@@ -62,7 +62,7 @@ bool CEPower::Update(float dt, unsigned flags)
     // unrounded; equal, above or NaN store the cap.
     if (IsFunctioning())
     {
-        float const chargeRate = IsDestroyed() ? 0.0f : PowerArch()->m_ChargeRate;
+        float const chargeRate = IsDestroyed() ? 0.0f : PowerArch()->ChargeRate;
         double const newPower = (double)(chargeRate) * dt + m_Owner->GetPower();
         m_Owner->SetPower((newPower < m_Owner->GetMaxPower()) ? (float)(newPower) : m_Owner->GetMaxPower());
 
@@ -70,7 +70,7 @@ bool CEPower::Update(float dt, unsigned flags)
         if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
             float const thrustChargeRate =
-                IsDestroyed() ? 0.0f : PowerArch()->m_ThrustChargeRate;
+                IsDestroyed() ? 0.0f : PowerArch()->ThrustChargeRate;
             CShip* ship = static_cast<CShip*>(m_Owner);
             double const newThrust = (double)thrustChargeRate * dt + ship->GetThrustPower();
             ship->SetThrustPower((newThrust < ship->GetMaxThrustPower()) ? (float)newThrust : ship->GetMaxThrustPower());
@@ -84,7 +84,7 @@ float CEPower::GetChargeRate() const
     // FUN_06294b40; no Arch null or class test (likewise below).
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->m_ChargeRate;
+    return PowerArch()->ChargeRate;
 }
 
 float CEPower::GetCapacity() const
@@ -92,7 +92,7 @@ float CEPower::GetCapacity() const
     // FUN_06294b60
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->m_Capacity;
+    return PowerArch()->Capacity;
 }
 
 float CEPower::GetThrustCapacity() const
@@ -100,7 +100,7 @@ float CEPower::GetThrustCapacity() const
     // FUN_06294ba0
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->m_ThrustCapacity;
+    return PowerArch()->ThrustCapacity;
 }
 
 float CEPower::GetThrustChargeRate() const
@@ -108,7 +108,7 @@ float CEPower::GetThrustChargeRate() const
     // FUN_06294b80
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->m_ThrustChargeRate;
+    return PowerArch()->ThrustChargeRate;
 }
 
 CEPower* __cdecl CEPower::Cast(CEquip* equip)

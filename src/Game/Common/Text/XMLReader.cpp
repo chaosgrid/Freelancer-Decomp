@@ -32,8 +32,8 @@
 // DAT_063ed98c / PTR_u_gray_063ed9ac: the named colors of the TRA tag's "color=" attribute.
 struct RdlxNamedColor
 {
-    wchar_t const* name;
-    unsigned long value; // COLORREF (0x00BBGGRR)
+    wchar_t const* Name;
+    unsigned long Value; // COLORREF (0x00BBGGRR)
 };
 // Types and helpers local to this file.
 namespace
@@ -141,11 +141,11 @@ namespace
 // read_buffer's stack initialisation, .text:0632ac5a).
 struct RdlxParseContext
 {
-    ISAXXMLReaderRdlx* reader;    // +0x04 -- created straight into this slot by CoCreateInstance
-    unsigned char skipParse;     // +0x08 -- zeroed and never written again; read_buffer / read_file
+    ISAXXMLReaderRdlx* Reader;    // +0x04 -- created straight into this slot by CoCreateInstance
+    unsigned char SkipParse;     // +0x08 -- zeroed and never written again; read_buffer / read_file
                                   //          skip the parse and fail when it is set
-    RenderDisplayList* rdl;       // +0x0C -- target list new nodes are appended to
-    bool textNodeOpen;           // +0x10 -- set once a TEXT tag has created its TextNode for the
+    RenderDisplayList* Rdl;       // +0x0C -- target list new nodes are appended to
+    bool TextNodeOpen;           // +0x10 -- set once a TEXT tag has created its TextNode for the
                                   //          current RDL; cleared by the matching </TEXT>
 };
 
@@ -162,7 +162,7 @@ namespace
     void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName,
                               unsigned int tagNameLen, ISAXAttributesRdlx* attributes);
 
-    // endElement: only a "TEXT" end tag has an effect (clears Ctx.textNodeOpen).
+    // endElement: only a "TEXT" end tag has an effect (clears Ctx.TextNodeOpen).
     void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
                                      unsigned int tagNameLen);
 
@@ -325,9 +325,9 @@ namespace
                     bool found = false;
                     for (int c = 0; c < 8; ++c)
                     {
-                        if (wcsncmp(value, g_RdlxNamedColors[c].name, valueLen) == 0)
+                        if (wcsncmp(value, g_RdlxNamedColors[c].Name, valueLen) == 0)
                         {
-                            colorValue = g_RdlxNamedColors[c].value;
+                            colorValue = g_RdlxNamedColors[c].Value;
                             found = true;
                             break;
                         }
@@ -418,7 +418,7 @@ namespace
         });
 
         TextRenderAttributes rawAttrs;
-        rawAttrs.packed = attrsIn;
+        rawAttrs.Packed = attrsIn;
         CTRANode temp(rawAttrs, mask, defBits); // ctor masks Packed by Mask internally
         RdlxAppendNode(*rdl, temp);
     }
@@ -497,7 +497,7 @@ namespace
         }
 
         // Ctx.Rdl is dereferenced at each append without a test.
-        RenderDisplayList* rdl = ctx.rdl;
+        RenderDisplayList* rdl = ctx.Rdl;
 
         if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
         {
@@ -508,11 +508,11 @@ namespace
         if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
         {
             // An EMPTY TextNode; ParseRdlxCharacters appends the text.
-            if (!ctx.textNodeOpen)
+            if (!ctx.TextNodeOpen)
             {
                 CTextNode temp;
                 RdlxAppendNode(*rdl, temp);
-                ctx.textNodeOpen = true;
+                ctx.TextNodeOpen = true;
             }
             return;
         }
@@ -569,7 +569,7 @@ namespace
             return;
         if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
         {
-            ctx.textNodeOpen = false;
+            ctx.TextNodeOpen = false;
         }
     }
 
@@ -577,13 +577,13 @@ namespace
     void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
     {
         // Ctx.Rdl and the tail pointers are used without a test.
-        RenderDisplayList* rdl = ctx.rdl;
-        if (rdl->GetCount() == 0 || !ctx.textNodeOpen)
+        RenderDisplayList* rdl = ctx.Rdl;
+        if (rdl->GetCount() == 0 || !ctx.TextNodeOpen)
         {
             return;
         }
 
-        CRDLNode* lastNode = rdl->GetNodeList()->prev->node;
+        CRDLNode* lastNode = rdl->GetNodeList()->Prev->Node;
 
         CTextNode* asText = lastNode->operator CTextNode*();
         if (asText == nullptr)
@@ -641,7 +641,7 @@ namespace
     class CRDLXParser : public CContentHandler  // retail: RDLXParser
     {
     private:
-        // CXMLReader's ReadFile / ReadBuffer pass &m_Ctx.reader straight to CoCreateInstance
+        // CXMLReader's ReadFile / ReadBuffer pass &m_Ctx.Reader straight to CoCreateInstance
         // and drive the reader through it.
         friend class ::CXMLReader;
 
@@ -651,10 +651,10 @@ namespace
     public:
         explicit CRDLXParser(RenderDisplayList& rdl)
         {
-            m_Ctx.reader = nullptr;
-            m_Ctx.skipParse = 0;
-            m_Ctx.rdl = &rdl;
-            m_Ctx.textNodeOpen = false;
+            m_Ctx.Reader = nullptr;
+            m_Ctx.SkipParse = 0;
+            m_Ctx.Rdl = &rdl;
+            m_Ctx.TextNodeOpen = false;
         }
 
         // FUN_0632afb0 (body of the slot-14 scalar deleting destructor). The sink owns the
@@ -662,10 +662,10 @@ namespace
         // epilogues are this destructor inlined.
         virtual ~CRDLXParser()
         {
-            if (m_Ctx.reader != nullptr)
+            if (m_Ctx.Reader != nullptr)
             {
-                m_Ctx.reader->Release();
-                m_Ctx.reader = nullptr;
+                m_Ctx.Reader->Release();
+                m_Ctx.Reader = nullptr;
             }
         }
 
@@ -697,7 +697,7 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
     CRDLXParser handler(rdl);
     HRESULT hr = CoCreateInstance(CLSID_SAXXMLReader_Rdlx, nullptr,
                                   CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER,
-                                  IID_ISAXXMLReader_Rdlx, reinterpret_cast<void**>(&handler.m_Ctx.reader));
+                                  IID_ISAXXMLReader_Rdlx, reinterpret_cast<void**>(&handler.m_Ctx.Reader));
     // Only a negative HRESULT fails; the reader is then used without a null check.
     if (hr < 0)
     {
@@ -705,13 +705,13 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
     }
 
     // Anything but exactly S_OK fails.
-    if (handler.m_Ctx.reader->putContentHandler(&handler) != S_OK)
+    if (handler.m_Ctx.Reader->putContentHandler(&handler) != S_OK)
     {
         return false;
     }
 
     // Always zero in practice (never written after the zero-init).
-    if (handler.m_Ctx.skipParse != 0)
+    if (handler.m_Ctx.SkipParse != 0)
     {
         return false;
     }
@@ -722,7 +722,7 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
     mbstowcs(wideFilename, filename, 0x3e7);
     wideFilename[999] = L'\0';
 
-    return handler.m_Ctx.reader->parseURL(wideFilename) == S_OK;
+    return handler.m_Ctx.Reader->parseURL(wideFilename) == S_OK;
 }
 
 // RVA 0xcc0a0: always false in retail.
@@ -739,18 +739,18 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
     CRDLXParser handler(rdl);
     HRESULT hr = CoCreateInstance(CLSID_SAXXMLReader_Rdlx, nullptr,
                                   CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER,
-                                  IID_ISAXXMLReader_Rdlx, reinterpret_cast<void**>(&handler.m_Ctx.reader));
+                                  IID_ISAXXMLReader_Rdlx, reinterpret_cast<void**>(&handler.m_Ctx.Reader));
     if (hr < 0)
     {
         return false;
     }
 
-    if (handler.m_Ctx.reader->putContentHandler(&handler) != S_OK)
+    if (handler.m_Ctx.Reader->putContentHandler(&handler) != S_OK)
     {
         return false;
     }
 
-    if (handler.m_Ctx.skipParse != 0)
+    if (handler.m_Ctx.SkipParse != 0)
     {
         return false;
     }
@@ -770,7 +770,7 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
         _com_issue_error(E_OUTOFMEMORY);
     }
 
-    HRESULT parseHr = handler.m_Ctx.reader->parse(input);
+    HRESULT parseHr = handler.m_Ctx.Reader->parse(input);
 
     // VC6's ~_variant_t.
     HRESULT clearHr = VariantClear(&input);

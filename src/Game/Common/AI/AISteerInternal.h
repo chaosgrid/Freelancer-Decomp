@@ -326,7 +326,7 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
 // ---------------------------------------------------------------------------
 // Intercept-clearance cluster (0x062e4350-0x062e4ea0), AIIntercept.cpp. Every
 // "Elem" is an AITarget (SystemManager.h): the
-// own ship's SystemManager::m_SelfTarget or an element of the timer table's target
+// own ship's SystemManager::selfTarget or an element of the timer table's target
 // vector. The clearance is the distance between two cached centres minus the sum of
 // the cached radii, clamped to >= 0, through retail's inlined fast-length idiom; when
 // the 0x30000 type bits are missing retail falls back to EstimateLeadInterceptDistance.
@@ -411,7 +411,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point); // 
 //      half-space". A direction shorter than 0.01f degenerates to the zero
 //      vector (retail's own epsilon branch at 0x062e5079), which makes the
 //      dot product 0.0f and therefore fails a 0.0f threshold.
-// Both objects' cached positions are refreshed through the usual m_PosValid /
+// Both objects' cached positions are refreshed through the usual posValid /
 // get_physical_radius idiom before step 2.
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold); // FUN_062e4f60
 
@@ -422,7 +422,7 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 //
 // The AITarget sibling of Behavior_GetIfaceMaxScalarAttribute (FUN_062e6010,
 // Behavior.cpp): where that one re-queries the interface
-// every call, this one goes through the record's m_PosValid cache. Returns the
+// every call, this one goes through the record's posValid cache. Returns the
 // larger of the object's physical radius (+0x18, refreshed through the same
 // slot-11 get_physical_radius guard RefreshPos uses) and its atmosphere range
 // (slot 80, +0x140). The compare is strictly-greater, so a tie -- and an
@@ -624,11 +624,11 @@ Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* 
 // SyncFormationLeader (FUN_062ebbc0 / 062ebcb0 / 062ec870 / 062ec970 / 062ec6b0) are
 // FormationLeaderState members (SystemManager.h, SystemManagerFormationLeader.cpp).
 
-// FUN_062d76d0. rand()-weighted 4-way direction picker: the picker's m_LastDirection is
+// FUN_062d76d0. rand()-weighted 4-way direction picker: the picker's lastDirection is
 // the current 1..4 tag (the weight matching it is treated as 0 rather than
 // re-read -- "don't re-pick the current state"), its four weights are the others.
 // Draws `rand() * (1/32768) * (sum of the masked weights)` and walks
 // a cumulative-threshold ladder to land on a new 1..4 tag, writes it back to
-// m_LastDirection and returns it. Used by DodgeIdea::Update's case-0 axis picker.
+// lastDirection and returns it. Used by DodgeIdea::Update's case-0 axis picker.
 struct DirectionPicker;
 int GenericWeightedPick(DirectionPicker& picker);

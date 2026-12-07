@@ -78,7 +78,7 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
     if (outPos != nullptr)
     {
         Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, instanceOrient, info.position);
+        Acquire3DMathEngine()->TransformMatrix(rotated, instanceOrient, info.Position);
         outPos->x = rotated.x + posX;
         outPos->y = rotated.y + posY;
         outPos->z = rotated.z + posZ;
@@ -86,7 +86,7 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
     if (outOrient != nullptr)
     {
         Matrix combined;
-        Acquire3DMathEngine()->MulMatrix(combined, instanceOrient, info.orient);
+        Acquire3DMathEngine()->MulMatrix(combined, instanceOrient, info.Orient);
         *outOrient = combined;
     }
     return true;
@@ -152,7 +152,7 @@ namespace
     {
         NameKey info = {nullptr, 0};
         NameKey* const result = DALib::g_Engine->GetInstanceName(&info, instance);
-        char const* found = result->name;
+        char const* found = result->Name;
         if (found == nullptr)
             found = "";
         return CallDacomStricmp(found, name) == 0;
@@ -164,29 +164,29 @@ namespace
     {
         union
         {
-            int* matchCount;
-            long* cursor;
+            int* MatchCount;
+            long* Cursor;
         };
-        bool (__cdecl* predicate)(long, char const*);
-        char const* name;
+        bool (__cdecl* Predicate)(long, char const*);
+        char const* Name;
     };
 
     // FUN_06303680
     void __cdecl CountMatchingName(long instance, void* context)
     {
         NameScan* const scan = static_cast<NameScan*>(context);
-        if (scan->predicate(instance, scan->name))
-            *scan->matchCount += 1;
+        if (scan->Predicate(instance, scan->Name))
+            *scan->MatchCount += 1;
     }
 
     // FUN_063036a0
     void __cdecl AppendMatchingName(long instance, void* context)
     {
         NameScan* const scan = static_cast<NameScan*>(context);
-        if (!scan->predicate(instance, scan->name))
+        if (!scan->Predicate(instance, scan->Name))
             return;
-        *scan->cursor = instance;
-        scan->cursor += 1;
+        *scan->Cursor = instance;
+        scan->Cursor += 1;
     }
 
     // FUN_063035b0
@@ -232,9 +232,9 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
     // the first; with none it returns the child walk's final value (-1). No null check of Name.
     NameScan scan;
     int count = 0;
-    scan.matchCount = &count;
-    scan.predicate = CompoundInstanceNameMatches;
-    scan.name = name;
+    scan.MatchCount = &count;
+    scan.Predicate = CompoundInstanceNameMatches;
+    scan.Name = name;
     if (CompoundInstanceNameMatches(instance, name))
         ++count;
     long child = -1;
@@ -247,13 +247,13 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 
     long* const array = new long[count];
     NameScan fill;
-    fill.cursor = array;
-    fill.predicate = CompoundInstanceNameMatches;
-    fill.name = name;
+    fill.Cursor = array;
+    fill.Predicate = CompoundInstanceNameMatches;
+    fill.Name = name;
     if (CompoundInstanceNameMatches(instance, name))
     {
-        *fill.cursor = instance;
-        fill.cursor += 1;
+        *fill.Cursor = instance;
+        fill.Cursor += 1;
     }
     child = -1;
     do
@@ -289,7 +289,7 @@ long __cdecl FindChild(long instance, char const* name)
         if (found != -1)
             return found;
         NameKey info = {nullptr, 0};
-        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->name;
+        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->Name;
         if (childName == nullptr)
             childName = "";
         if (_stricmp(childName, name) == 0)
@@ -336,8 +336,8 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     // inverse of Engine +0xa0 (TransposeTransform +0x38, Matrix ctor FUN_06284f70, MulTransform
     // +0x1c). No null checks.
     Transform world;
-    world.rotation = info.orient;
-    world.translation = info.position;
+    world.rotation = info.Orient;
+    world.translation = info.Position;
 
     Transform const* const instXform =
         DALib::g_Engine->GetInstanceTransform(inst);
@@ -356,8 +356,8 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 
     Transform local;
     Acquire3DMathEngine()->MulTransform(local, inverse, world);
-    info.position = local.translation;
-    info.orient = local.rotation;
+    info.Position = local.translation;
+    info.Orient = local.rotation;
 }
 
 // Helpers local to this file.
@@ -410,18 +410,18 @@ namespace
     // engine's joint block; it is copied as bytes (zeroes for a null Joint) and never read.
     struct JointEnumNode
     {
-        JointEnumNode* next;            // +0x00
-        JointEnumNode* prev;            // +0x04
-        long param1;                    // +0x08  the parent handle the engine passed
-        long param2;                    // +0x0c  the child handle
-        EngineJointBlock jointCopy;     // +0x10
+        JointEnumNode* Next;            // +0x00
+        JointEnumNode* Prev;            // +0x04
+        long Param1;                    // +0x08  the parent handle the engine passed
+        long Param2;                    // +0x0c  the child handle
+        EngineJointBlock JointCopy;     // +0x10
     };
 
     struct JointEnumContext
     {
-        unsigned char allocator;        // +0x00  the list's allocator byte
-        JointEnumNode* head;            // +0x04  sentinel
-        int count;                      // +0x08
+        unsigned char Allocator;        // +0x00  the list's allocator byte
+        JointEnumNode* Head;            // +0x04  sentinel
+        int Count;                      // +0x08
     };
 } // namespace
 
@@ -434,18 +434,18 @@ COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct Joint
         memset(&jointCopy, 0, sizeof(jointCopy));
 
     JointEnumContext* const ctx = static_cast<JointEnumContext*>(context);
-    JointEnumNode* const headNode = ctx->head;
-    JointEnumNode* const oldPrev = headNode->prev;
+    JointEnumNode* const headNode = ctx->Head;
+    JointEnumNode* const oldPrev = headNode->Prev;
     JointEnumNode* const newNode = new JointEnumNode;
-    newNode->next = headNode;
-    newNode->prev = (oldPrev != nullptr) ? oldPrev : newNode;
-    headNode->prev = newNode;
-    newNode->prev->next = newNode;
-    newNode->param1 = param1;
-    newNode->param2 = param2;
-    memcpy(&newNode->jointCopy, &jointCopy, sizeof(jointCopy));
+    newNode->Next = headNode;
+    newNode->Prev = (oldPrev != nullptr) ? oldPrev : newNode;
+    headNode->Prev = newNode;
+    newNode->Prev->Next = newNode;
+    newNode->Param1 = param1;
+    newNode->Param2 = param2;
+    memcpy(&newNode->JointCopy, &jointCopy, sizeof(jointCopy));
 
-    ++ctx->count;
+    ++ctx->Count;
     return true;
 }
 
@@ -458,50 +458,50 @@ bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPo
     if (DALib::g_Engine->IsCompoundArchetype(instance) != 0)
     {
         JointEnumContext children;
-        children.allocator = (unsigned char)instance;
-        children.head = new JointEnumNode;
-        children.head->next = children.head;
-        children.head->prev = children.head;
-        children.count = 0;
+        children.Allocator = (unsigned char)instance;
+        children.Head = new JointEnumNode;
+        children.Head->Next = children.Head;
+        children.Head->Prev = children.Head;
+        children.Count = 0;
         // Retail passes JointEnumCallback itself; its exported signature differs from the
         // engine's callback type only in parameter and return types of the same width.
         DALib::g_Engine->EnumerateArchetypeChildren(
             instance, (int(__cdecl*)(ArchetypeIndex, ArchetypeIndex, int, void*))&JointEnumCallback, &children);
 
-        for (JointEnumNode* node = children.head->next; node != children.head; node = node->next)
+        for (JointEnumNode* node = children.Head->Next; node != children.Head; node = node->Next)
         {
-            if (HardpointPositionA(node->param2, hpName, outPos, outOrient))
+            if (HardpointPositionA(node->Param2, hpName, outPos, outOrient))
             {
                 found = true;
                 break;
             }
         }
 
-        JointEnumNode* node = children.head->next;
-        while (node != children.head)
+        JointEnumNode* node = children.Head->Next;
+        while (node != children.Head)
         {
-            JointEnumNode* const nextNode = node->next;
-            node->prev->next = node->next;
-            node->next->prev = node->prev;
+            JointEnumNode* const nextNode = node->Next;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
             delete node;
-            --children.count;
+            --children.Count;
             node = nextNode;
         }
-        delete children.head;
+        delete children.Head;
         return found;
     }
 
     NameKey key;
-    key.name = hpName;
-    key.crc = DACOM_CRC::GetCRC32(hpName);
+    key.Name = hpName;
+    key.CRC = DACOM_CRC::GetCRC32(hpName);
     HardpointInfo info;
     // Retail tests AL only.
     if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(instance, &key, &info) == 0)
         return false;
     if (outPos != nullptr)
-        *outPos = info.position;
+        *outPos = info.Position;
     if (outOrient != nullptr)
-        *outOrient = info.orient;
+        *outOrient = info.Orient;
     return true;
 }
 
@@ -524,8 +524,8 @@ namespace
             return false;
 
         NameKey query;
-        query.name = name;
-        query.crc = DACOM_CRC::GetCRC32(name);
+        query.Name = name;
+        query.CRC = DACOM_CRC::GetCRC32(name);
 
         bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo) != 0;
 
@@ -593,14 +593,14 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
         return true;
 
     Transform local;
-    local.rotation = outInfo.orient;
-    local.translation = outInfo.position;
+    local.rotation = outInfo.Orient;
+    local.translation = outInfo.Position;
 
     Transform const* const found = EngineGetTransform(outHandle);
     Transform world;
     ComposeTransform(world, *found, local);
-    outInfo.position = world.translation;
-    outInfo.orient = world.rotation;
+    outInfo.Position = world.translation;
+    outInfo.Orient = world.rotation;
     local = world;
 
     Transform const* const space = EngineGetTransform(handle);
@@ -618,8 +618,8 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
 
     Transform result;
     ComposeTransform(result, inverse, local);
-    outInfo.position = result.translation;
-    outInfo.orient = result.rotation;
+    outInfo.Position = result.translation;
+    outInfo.Orient = result.rotation;
     return true;
 }
 
@@ -629,13 +629,13 @@ void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
     Transform const* const parent = EngineGetTransform(handle);
 
     Transform local;
-    local.rotation = info.orient;
-    local.translation = info.position;
+    local.rotation = info.Orient;
+    local.translation = info.Position;
 
     Transform world;
     ComposeTransform(world, *parent, local);
-    info.position = world.translation;
-    info.orient = world.rotation;
+    info.Position = world.translation;
+    info.Orient = world.rotation;
 }
 
 // ---------------------------------------------------------------------------
@@ -807,8 +807,8 @@ void CHardpointSummary::HardpointCallback2(char const* name, void* context)
     MallocStrcpy(const_cast<char**>(&self->m_Names[self->m_FillCursor]), name);
 
     NameKey query;
-    query.name = name;
-    query.crc = DACOM_CRC::GetCRC32(name);
+    query.Name = name;
+    query.CRC = DACOM_CRC::GetCRC32(name);
     HardpointInfo found;
     unsigned long const hit = DALib::g_Hardpoint->GetHardpoint(self->m_FillPart, &query, &found);
     if ((unsigned char)hit != 0)

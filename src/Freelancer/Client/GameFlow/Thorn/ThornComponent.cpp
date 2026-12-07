@@ -26,8 +26,8 @@ namespace
     // entries uses it.
     struct ThornFacetEntry
     {
-        char const* iid;
-        unsigned long offset;
+        char const* InterfaceID;
+        unsigned long Offset;
     };
 
     ThornFacetEntry const g_ThornFacetTable[] = {
@@ -47,10 +47,10 @@ CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
       m_RefCount(1),
       m_Frame(scriptFrame),
       m_Owner(inOwner),
-      m_Type(desc->type)
+      m_Type(desc->Type)
 {
-    MallocStrcpy(&m_Name, desc->name);
-    m_Reference = (unsigned char)(desc->flags & 1);
+    MallocStrcpy(&m_Name, desc->Name);
+    m_Reference = (unsigned char)(desc->Flags & 1);
 }
 
 // FUN_0044fd80 / FUN_0044fd10.
@@ -64,12 +64,12 @@ Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
     unsigned char* base = reinterpret_cast<unsigned char*>(static_cast<ICompoundControl*>(this));
     int index = 0;
-    for (; g_ThornFacetTable[index].iid != nullptr; ++index)
+    for (; g_ThornFacetTable[index].InterfaceID != nullptr; ++index)
     {
-        if (std::strcmp(g_ThornFacetTable[index].iid, iid) != 0)
+        if (std::strcmp(g_ThornFacetTable[index].InterfaceID, iid) != 0)
             continue;
 
-        unsigned long const offset = g_ThornFacetTable[index].offset;
+        unsigned long const offset = g_ThornFacetTable[index].Offset;
         IDAComponent* facet = nullptr;
         if ((offset & 0x80000000) != 0)
             facet = *reinterpret_cast<IDAComponent**>(base + (offset & 0x7fffffff));
@@ -231,11 +231,11 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
     NameKey keyA;
-    keyA.name = hpA;
-    keyA.crc = DACOM_CRC::GetCRC32(hpA);
+    keyA.Name = hpA;
+    keyA.CRC = DACOM_CRC::GetCRC32(hpA);
     NameKey keyB;
-    keyB.name = hpB;
-    keyB.crc = DACOM_CRC::GetCRC32(hpB);
+    keyB.Name = hpB;
+    keyB.CRC = DACOM_CRC::GetCRC32(hpB);
 
     long const instanceA = summaryA.FindNameInstance(hpA);
     long const instanceB = summaryB.FindNameInstance(hpB);

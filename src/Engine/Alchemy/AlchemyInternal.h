@@ -35,10 +35,10 @@ namespace AlchemyImpl
     // FxEffect initialization is not a DACOM aggregation descriptor.
     struct FXEffectCreateDesc
     {
-        unsigned long size;
-        const char* nameAt4;
-        IFxEffectArchetype* archetype;
-        IDAComponent* rootParent;
+        unsigned long Size;
+        const char* NameAt4;
+        IFxEffectArchetype* Archetype;
+        IDAComponent* RootParent;
     };
 
     struct IGenericFx;
@@ -62,26 +62,26 @@ namespace AlchemyImpl
     template <typename InterfaceType>
     struct ComReference
     {
-        ComReference() : m_Interface(nullptr) {}
-        explicit ComReference(InterfaceType* value) : m_Interface(value)
+        ComReference() : Pointer(nullptr) {}
+        explicit ComReference(InterfaceType* value) : Pointer(value)
         {
-            if (m_Interface != nullptr)
-                m_Interface->AddRef();
+            if (Pointer != nullptr)
+                Pointer->AddRef();
         }
-        ComReference(const ComReference& other) : ComReference(other.m_Interface) {}
+        ComReference(const ComReference& other) : ComReference(other.Pointer) {}
         ~ComReference() { Reset(); }
         ComReference& operator=(const ComReference&) = delete;
 
         void Reset()
         {
-            if (m_Interface != nullptr)
+            if (Pointer != nullptr)
             {
-                m_Interface->Release();
-                m_Interface = nullptr;
+                Pointer->Release();
+                Pointer = nullptr;
             }
         }
 
-        InterfaceType* m_Interface;
+        InterfaceType* Pointer;
     };
 
     // The owner of a library's heap map while the map is torn down: on destruction a storage
@@ -89,39 +89,39 @@ namespace AlchemyImpl
     template <typename Owner, typename Map>
     struct MapStorageOwner
     {
-        MapStorageOwner(Owner* inOwner, Map* inStorage) : owner(inOwner), storage(inStorage) {}
+        MapStorageOwner(Owner* inOwner, Map* inStorage) : OwningObject(inOwner), Storage(inStorage) {}
         ~MapStorageOwner() noexcept(false)
         {
-            if (storage != nullptr)
+            if (Storage != nullptr)
             {
-                Map* current = storage;
-                storage = nullptr;
-                owner->DestroyMapStorage(current);
+                Map* current = Storage;
+                Storage = nullptr;
+                OwningObject->DestroyMapStorage(current);
             }
         }
         MapStorageOwner(const MapStorageOwner&) = delete;
         MapStorageOwner& operator=(const MapStorageOwner&) = delete;
 
-        Owner* owner;
-        Map* storage;
+        Owner* OwningObject;
+        Map* Storage;
     };
 
     // Runs a member function of the owner on destruction unless Dismiss was called.
     template <typename OwnerType>
     struct MemberCleanup
     {
-        OwnerType* m_Owner;
-        void (OwnerType::*m_Action)();
-        bool m_Active;
+        OwnerType* Owner;
+        void (OwnerType::*Action)();
+        bool Active;
 
         MemberCleanup(OwnerType* inOwner, void (OwnerType::*inAction)())
-            : m_Owner(inOwner), m_Action(inAction), m_Active(true) {}
+            : Owner(inOwner), Action(inAction), Active(true) {}
         ~MemberCleanup() noexcept(false)
         {
-            if (m_Active)
-                (m_Owner->*m_Action)();
+            if (Active)
+                (Owner->*Action)();
         }
-        void Dismiss() { m_Active = false; }
+        void Dismiss() { Active = false; }
         MemberCleanup(const MemberCleanup&) = delete;
         MemberCleanup& operator=(const MemberCleanup&) = delete;
     };
@@ -135,10 +135,10 @@ namespace AlchemyImpl
     // The six billboard appearance sets (basic FUN_06215570 inner / FUN_06215e80 create,
     // rect FUN_06237840, perp FUN_062323a0, oriented FUN_0622b3e0, dust FUN_0620ef80, beam
     // FUN_06204670). Offsets are the outer object's, as the draws read them through
-    // node+0xf0 (dust +0xe8): Flags +0x60, m_TextureCRC +0x64, m_BlendInfo +0x68 / +0x6c,
-    // m_SizeRamp +0x70 (BasicApp_Alpha), m_ColorRamp +0x74, m_PrimarySizeRamp +0x78, m_TexFrameRamp
-    // +0x7c, m_AxisOverrideRamp +0x80, m_FrameRamp +0x84, m_CommonTexFrameRamp +0x88,
-    // m_LocalTransform +0x8c (oriented, beam). Each class maps its own hashes onto these
+    // node+0xf0 (dust +0xe8): Flags +0x60, textureCRC +0x64, blendInfo +0x68 / +0x6c,
+    // sizeRamp +0x70 (BasicApp_Alpha), colorRamp +0x74, primarySizeRamp +0x78, texFrameRamp
+    // +0x7c, axisOverrideRamp +0x80, frameRamp +0x84, commonTexFrameRamp +0x88,
+    // localTransform +0x8c (oriented, beam). Each class maps its own hashes onto these
     // fields (FXBillboardAppearance.cpp); the ramp kinds differ per class.
     // CAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
     // classes set (the flag tables of FXBillboardAppearance.cpp); the names are the property
@@ -172,21 +172,21 @@ namespace AlchemyImpl
         CAppearanceRampDescriptor();
         ~CAppearanceRampDescriptor() override;
 
-        unsigned long m_Flags;
+        unsigned long Flags;
         // BasicApp_TexName 0x1BA23359: the set stores DACOM_CRC::GetCRC32(name) only
         // (basic FUN_06218c90 and its five twins); the getter hands out "???".
-        unsigned long m_TextureCRC;
+        unsigned long TextureCRC;
         // BasicApp_BlendInfo 0x1506EB6C: {5, 2} (D3DBLEND_SRCALPHA, D3DBLEND_ONE) from every
         // builder; no property overrides it.
-        unsigned long m_BlendInfo[2];
-        INestedSingleRamp* m_SizeRamp;
-        IRampColorRamp* m_ColorRamp;
-        INestedSingleRamp* m_PrimarySizeRamp;
-        INestedSingleRamp* m_TexFrameRamp;
-        INestedSingleRamp* m_AxisOverrideRamp;
-        INestedSingleRamp* m_FrameRamp;
-        INestedSingleRamp* m_CommonTexFrameRamp;
-        IAnimatedTransform* m_LocalTransform;
+        unsigned long BlendInfo[2];
+        INestedSingleRamp* SizeRamp;
+        IRampColorRamp* ColorRamp;
+        INestedSingleRamp* PrimarySizeRamp;
+        INestedSingleRamp* TexFrameRamp;
+        INestedSingleRamp* AxisOverrideRamp;
+        INestedSingleRamp* FrameRamp;
+        INestedSingleRamp* CommonTexFrameRamp;
+        IAnimatedTransform* LocalTransform;
     };
 
     // CFXParticleAppearance's set (create FUN_0622f550, 0xa8 bytes, inner vtable
@@ -251,60 +251,60 @@ namespace AlchemyImpl
     // Owning effect record: its node reference has observable copy/assignment calls.
     struct FXEffectNodeRec
     {
-        IDAComponent* node;
+        IDAComponent* Node;
         // Retail list record +4: the archetype rec16's first dword (Rec.A). 0 = node
         // looked up through Alchemy+0x2C, non-zero = "FxNode" group.
         // FUN_0621eed0 0621f52b gates the child-duration pass on Kind == 1.
-        unsigned long kind;
-        unsigned long id;
-        unsigned long parent;
+        unsigned long Kind;
+        unsigned long ID;
+        unsigned long Parent;
 
         FXEffectNodeRec(IDAComponent* initialNode, unsigned long initialKind,
                          unsigned long initialID, unsigned long initialParent)
-            : node(initialNode)
+            : Node(initialNode)
         {
             // 062209e0: the reference is published before AddRef.
-            if (node != nullptr)
-                node->AddRef();
-            kind = initialKind;
-            id = initialID;
-            parent = initialParent;
+            if (Node != nullptr)
+                Node->AddRef();
+            Kind = initialKind;
+            ID = initialID;
+            Parent = initialParent;
         }
 
-        FXEffectNodeRec(const FXEffectNodeRec& other) : node(other.node)
+        FXEffectNodeRec(const FXEffectNodeRec& other) : Node(other.Node)
         {
             // 06222af0: read the scalar fields after the AddRef callback.
-            if (node != nullptr)
-                node->AddRef();
-            kind = other.kind;
-            id = other.id;
-            parent = other.parent;
+            if (Node != nullptr)
+                Node->AddRef();
+            Kind = other.Kind;
+            ID = other.ID;
+            Parent = other.Parent;
         }
 
         FXEffectNodeRec& operator=(const FXEffectNodeRec& other)
         {
             // 06222d70 has no self-assignment guard and releases before acquiring.
-            if (node != nullptr)
+            if (Node != nullptr)
             {
-                node->Release();
-                node = nullptr;
+                Node->Release();
+                Node = nullptr;
             }
-            node = other.node;
-            if (node != nullptr)
-                node->AddRef();
-            kind = other.kind;
-            id = other.id;
-            parent = other.parent;
+            Node = other.Node;
+            if (Node != nullptr)
+                Node->AddRef();
+            Kind = other.Kind;
+            ID = other.ID;
+            Parent = other.Parent;
             return *this;
         }
 
         ~FXEffectNodeRec() noexcept(false)
         {
             // 0621f5f0: clear only after Release returns.
-            if (node != nullptr)
+            if (Node != nullptr)
             {
-                node->Release();
-                node = nullptr;
+                Node->Release();
+                Node = nullptr;
             }
         }
     };

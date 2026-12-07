@@ -76,9 +76,9 @@ SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned 
                                       bool enable, int param) {
     if (!g_Players.IsValid(playerID)) return -2;
     PayloadServerCfgInterfaceNotification payload;
-    payload.notifType = notifType;
-    payload.param = (unsigned int)param;
-    payload.enable = enable ? 1u : 0u;
+    payload.NotifType = notifType;
+    payload.Param = (unsigned int)param;
+    payload.Enable = enable ? 1u : 0u;
     g_ClientInterface->SendServerCfgInterfaceNotification(playerID, payload);
     return 0;
 }
@@ -165,10 +165,10 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumer
     for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
          it != p->GetEquipment().end(); ++it) {
         EquipDesc const& item = *it;
-        if (item.m_Equipped)
+        if (item.Equipped)
             continue;
-        unsigned int const goodID = Arch2Good(item.m_ArchID);
-        enumerator.NotifyCargo(goodID, item.m_Count, item.m_ID);
+        unsigned int const goodID = Arch2Good(item.ArchID);
+        enumerator.NotifyCargo(goodID, item.Count, item.ID);
     }
     return 0;
 }
@@ -215,7 +215,7 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
 
     unsigned int const archID = Good2Arch(goodID);
     p->AddEquipment(archID, EquipDesc::CARGO_BAY_HP_NAME,
-                     (int)quantity, health, /*m_Equipped*/false,
+                     (int)quantity, health, /*equipped*/false,
                      missionFlag, /*bNotify*/true);
     return 0;
 }
@@ -300,20 +300,20 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
     const CGoodInfo* shipGood = goodList->FindByShipArch(shipArch);
     if (!shipGood) return -2;
 
-    outValue = 0.8f * shipGood->m_Price;
+    outValue = 0.8f * shipGood->Price;
 
     for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
          it != p->GetEquipment().end(); ++it) {
         EquipDesc const& item = *it;
-        if ((item.m_ArchID & 0x3fffffff) == 0) continue;
-        const CGoodInfo* itemGood = GoodList::FindByArchetype(item.m_ArchID);
+        if ((item.ArchID & 0x3fffffff) == 0) continue;
+        const CGoodInfo* itemGood = GoodList::FindByArchetype(item.ArchID);
         if (!itemGood) continue;
 
-        if (itemGood->m_Combinable) {
-            outValue += (float)item.m_Count * itemGood->m_Price;
+        if (itemGood->Combinable) {
+            outValue += (float)item.Count * itemGood->Price;
         } else {
-            int const unit = (int)(item.m_Health * itemGood->m_Price);
-            outValue += (float)(unit * item.m_Count) * 0.3f;
+            int const unit = (int)(item.Health * itemGood->Price);
+            outValue += (float)(unit * item.Count) * 0.3f;
         }
     }
     return 0;
@@ -432,8 +432,8 @@ SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& playerID, const
                                                MissionMessageType msgType, bool broadcast) {
     if (!g_Players.IsValid(playerID)) return -2;
     SetMissionMessageInfo record;
-    record.text = fmtStr;
-    record.type = (unsigned int)msgType;
+    record.Text = fmtStr;
+    record.Type = (unsigned int)msgType;
     if (msgType == 0) {
         g_Players[playerID].SkipNextAutosave();
     }
@@ -480,14 +480,14 @@ SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& transfo
     if (!g_Players.IsValid(playerID)) return -2;
 
     PayloadServerSetCamera block;
-    block.position = transform.translation;
+    block.Position = transform.translation;
 
     // No null test on the engine and no seed for the quaternion (the call writes all
     // four dwords). Retail passes &transform, which works because Rotation is at +0x00.
-    Server_MathEngine()->MatrixToQuaternion(block.orient, transform.rotation);
+    Server_MathEngine()->MatrixToQuaternion(block.Orient, transform.rotation);
 
-    block.fov = fov;
-    block.aspect = aspect;
+    block.Fov = fov;
+    block.Aspect = aspect;
 
     // The client interface is not null-tested.
     g_ClientInterface->SendServerSetCamera(playerID, block);
@@ -617,7 +617,7 @@ SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money
 
 // Player::SetMonkey / SetRobot / SetTrent -- retail 0x76600 / 0x76650 / 0x766c0. All three
 // write the session Costume at PlayerData+0x2E4 and send nothing. The literals are
-// nickname ids (CreateID hashes); SetMonkey touching only m_PartIDs[0] is retail.
+// nickname ids (CreateID hashes); SetMonkey touching only partIDs[0] is retail.
 SERVER_API int __cdecl SetMonkey(unsigned int playerID) {
     if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
@@ -706,11 +706,11 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
     if (!g_Players.IsValid(playerID)) return -2;
 
     ServerSetMissionObjectivesInfo payload;
-    payload.missionID = missionID;
-    payload.count = count;
-    payload.textA = title;
-    payload.missionType = type;
-    payload.textB = desc;
+    payload.MissionID = missionID;
+    payload.Count = count;
+    payload.TextA = title;
+    payload.MissionType = type;
+    payload.TextB = desc;
 
     ServerMissionObjectiveEntry* entries = nullptr;
     if (count != 0) {
@@ -723,11 +723,11 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
                 new (&entries[i]) ServerMissionObjectiveEntry;
         }
         for (unsigned int i = 0; i < count; ++i) {
-            entries[i].text = objs[i].description;
-            entries[i].state = objs[i].type;
+            entries[i].Text = objs[i].Description;
+            entries[i].State = objs[i].Type;
         }
     }
-    payload.entries = entries;
+    payload.Entries = entries;
 
     g_ClientInterface->SendServerSetMissionObjectives(playerID, payload);
 
@@ -747,10 +747,10 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
 SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj) {
     if (!g_Players.IsValid(playerID)) return -2;
     ServerReplaceMissionObjectiveInfo record;
-    record.missionID = missionID;
-    record.objectiveIndex = (unsigned char)index;
-    record.text = obj.description;
-    record.objectiveType = obj.type;
+    record.MissionID = missionID;
+    record.ObjectiveIndex = (unsigned char)index;
+    record.Text = obj.Description;
+    record.ObjectiveType = obj.Type;
     g_ClientInterface->SendServerReplaceMissionObjective(playerID, record);
     return 0;
 }
@@ -760,9 +760,9 @@ SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, con
 SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& playerID, const unsigned int& missionID, int index, unsigned int state) {
     if (!g_Players.IsValid(playerID)) return -2;
     ServerMissionObjectiveStateInfo record;
-    record.missionID = missionID;
-    record.objectiveIndex = (unsigned char)index;
-    record.state = state;
+    record.MissionID = missionID;
+    record.ObjectiveIndex = (unsigned char)index;
+    record.State = state;
     g_ClientInterface->SendServerSetMissionObjectiveState(playerID, record);
     return 0;
 }

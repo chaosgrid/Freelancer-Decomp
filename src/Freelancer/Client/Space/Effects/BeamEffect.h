@@ -19,40 +19,40 @@ class INIReader;
 //
 // Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x7c (retail 0x80).
 // Pointed by CBeamEffect::Arch. INI keys → offsets; geometry names kept where
-// builders already read them (m_SegmentMode / m_UVMode* = type / head|trail_texture).
+// builders already read them (segmentMode / m_UVMode* = type / head|trail_texture).
 struct BeamEffectArch
 {
-    char* m_Nickname;            // +0x00  StringAlloc'd (CacheString in retail)
-    int m_SegmentMode;           // +0x04  0=BeamSpear → single, 1=BeamBolt → multi
-    int m_UVModeV;               // +0x08  head_texture: star=1 → V∈{0,.5}, else {.5,1}
-    int m_UVModeU;               // +0x0C  trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
-    float m_ColorCoreR;          // +0x10  tip_color
-    float m_ColorCoreG;          // +0x14
-    float m_ColorCoreB;          // +0x18
-    float m_ColorMidR;           // +0x1C  tail_color
-    float m_ColorMidG;           // +0x20
-    float m_ColorMidB;           // +0x24
-    float m_ColorOuterR;         // +0x28  core_color
-    float m_ColorOuterG;         // +0x2C
-    float m_ColorOuterB;         // +0x30
-    float m_ColorBand1R;         // +0x34  sec_core_color
-    float m_ColorBand1G;         // +0x38
-    float m_ColorBand1B;         // +0x3C
-    float m_ColorTipR;           // +0x40  outter_color
-    float m_ColorTipG;           // +0x44
-    float m_ColorTipB;           // +0x48
-    float m_ColorBand2R;         // +0x4C  sec_outter_color
-    float m_ColorBand2G;         // +0x50
-    float m_ColorBand2B;         // +0x54
-    float m_IntensityScale0;     // +0x58  head_brightness
-    float m_IntensityScale1;     // +0x5C  trail_brightness
-    float m_Radius0;             // +0x60  tip_length
-    float m_Radius1;             // +0x64  tail_length
-    float m_RadiusMid;           // +0x68  core_length
-    float m_RadiusNear;          // +0x6C  core_width
-    float m_SecCoreWidth;        // +0x70  sec_core_width (FUN_0042e920 Bolt clamp)
-    float m_RadiusTip;           // +0x74  head_width
-    float m_RadiusNearAlt;       // +0x78  flash_size
+    char* Nickname;            // +0x00  StringAlloc'd (CacheString in retail)
+    int SegmentMode;           // +0x04  0=BeamSpear → single, 1=BeamBolt → multi
+    int UVModeV;               // +0x08  head_texture: star=1 → V∈{0,.5}, else {.5,1}
+    int UVModeU;               // +0x0C  trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
+    float ColorCoreR;          // +0x10  tip_color
+    float ColorCoreG;          // +0x14
+    float ColorCoreB;          // +0x18
+    float ColorMidR;           // +0x1C  tail_color
+    float ColorMidG;           // +0x20
+    float ColorMidB;           // +0x24
+    float ColorOuterR;         // +0x28  core_color
+    float ColorOuterG;         // +0x2C
+    float ColorOuterB;         // +0x30
+    float ColorBand1R;         // +0x34  sec_core_color
+    float ColorBand1G;         // +0x38
+    float ColorBand1B;         // +0x3C
+    float ColorTipR;           // +0x40  outter_color
+    float ColorTipG;           // +0x44
+    float ColorTipB;           // +0x48
+    float ColorBand2R;         // +0x4C  sec_outter_color
+    float ColorBand2G;         // +0x50
+    float ColorBand2B;         // +0x54
+    float IntensityScale0;     // +0x58  head_brightness
+    float IntensityScale1;     // +0x5C  trail_brightness
+    float Radius0;             // +0x60  tip_length
+    float Radius1;             // +0x64  tail_length
+    float RadiusMid;           // +0x68  core_length
+    float RadiusNear;          // +0x6C  core_width
+    float SecCoreWidth;        // +0x70  sec_core_width (FUN_0042e920 Bolt clamp)
+    float RadiusTip;           // +0x74  head_width
+    float RadiusNearAlt;       // +0x78  flash_size
     // Retail's blob is 0x80 bytes: FUN_0042e430 also stores 1.0 at +0x7C, which nothing reads;
     // the port leaves that float out.
 
@@ -103,7 +103,7 @@ public:
     int BuildSingleSegment(Transform const* worldXform, float t, float intensity);
 
     // FUN_004fb1e0 — multi-segment builder. Retail reuses frame slots: B4 lands at ESP+0x94 through
-    // a SUB ESP alias, and m_C3 over UvU1's slot once UvU1 is dead.
+    // a SUB ESP alias, and c3 over UvU1's slot once UvU1 is dead.
     int BuildMultiSegment(Transform const* worldXform, float t, float intensity);
 
     // FUN_004fc8b0

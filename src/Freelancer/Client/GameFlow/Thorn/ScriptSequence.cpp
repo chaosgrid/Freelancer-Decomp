@@ -88,48 +88,48 @@ namespace
 
 // LAB_00454e20.
 GFScriptEntry::GFScriptEntry()
-    : m_Script(nullptr),
-      m_Engine(nullptr),
-      m_ScriptFile(nullptr),
-      m_Kind(0)
+    : Script(nullptr),
+      Engine(nullptr),
+      ScriptFile(nullptr),
+      Kind(0)
 {
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 // LAB_00454d70. Everything goes back to the ctor's values.
 GFScriptEntry::~GFScriptEntry()
 {
-    if (m_Script != nullptr)
-        m_Script->Teardown();
-    MallocStrfree(&m_ScriptFile);
-    ThornScriptDestroy(&m_Engine);
-    if (m_Script != nullptr)
-        delete m_Script;
-    m_Script = nullptr;
-    m_Engine = nullptr;
-    m_ScriptFile = nullptr;
-    m_Frame.SetIdentity();
-    m_Kind = 0;
+    if (Script != nullptr)
+        Script->Teardown();
+    MallocStrfree(&ScriptFile);
+    ThornScriptDestroy(&Engine);
+    if (Script != nullptr)
+        delete Script;
+    Script = nullptr;
+    Engine = nullptr;
+    ScriptFile = nullptr;
+    Frame.SetIdentity();
+    Kind = 0;
 }
 
 // FUN_00454820. A second run reloads the engine from the file before the new script
 // (operator new(0xb4)).
 GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 {
-    if (m_Script != nullptr)
+    if (Script != nullptr)
     {
-        ThornScriptDestroy(&m_Engine);
-        delete m_Script;
-        m_Script = nullptr;
+        ThornScriptDestroy(&Engine);
+        delete Script;
+        Script = nullptr;
         // ThornScriptLoad in retail (FUN_00454820); the port refuses a path outside the data
         // folder.
-        m_Engine = GFLoadScriptEngine(m_ScriptFile);
+        Engine = GFLoadScriptEngine(ScriptFile);
     }
-    m_Script = new GFScript();
-    m_Script->Init();
-    m_Script->SetRoom(inRoom, inSeq);
-    m_Script->SetFrame(m_Frame);
-    return m_Script;
+    Script = new GFScript();
+    Script->Init();
+    Script->SetRoom(inRoom, inSeq);
+    Script->SetFrame(Frame);
+    return Script;
 }
 
 // =========================================================================================
@@ -221,17 +221,17 @@ GFScriptSequence::~GFScriptSequence()
     std::list<Prop>::iterator propIt = m_Props.begin();
     for (; propIt != m_Props.end(); ++propIt)
     {
-        if (propIt->prop != nullptr)
-            delete propIt->prop;
-        propIt->prop = nullptr;
+        if (propIt->Prop != nullptr)
+            delete propIt->Prop;
+        propIt->Prop = nullptr;
     }
     m_Props.clear();
     std::list<Character>::iterator charIt = m_Characters.begin();
     for (; charIt != m_Characters.end(); ++charIt)
     {
-        if (charIt->character != nullptr)
-            delete charIt->character;
-        charIt->character = nullptr;
+        if (charIt->Character != nullptr)
+            delete charIt->Character;
+        charIt->Character = nullptr;
     }
     m_Characters.clear();
 }
@@ -250,14 +250,14 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
                                   IScriptEngine* inEngine)
 {
     GFScriptEntry& entry = m_Entries[m_Count];
-    MallocStrcpy(&entry.m_ScriptFile, file);
-    entry.m_Kind = inKind;
-    entry.m_Frame = *inFrame;
+    MallocStrcpy(&entry.ScriptFile, file);
+    entry.Kind = inKind;
+    entry.Frame = *inFrame;
     IScriptEngine* engine = inEngine;
     // ThornScriptLoad in retail (00454efa); the port refuses a path outside the data folder.
     if (engine == nullptr)
-        engine = GFLoadScriptEngine(entry.m_ScriptFile);
-    entry.m_Engine = engine;
+        engine = GFLoadScriptEngine(entry.ScriptFile);
+    entry.Engine = engine;
     // Retail reads the duration through the engine with no test (00454f08..00454f0b), so a
     // script file that did not load faults here. The port leaves the arrival delay alone then;
     // the entry keeps the null engine, which GFScript treats as a script that has ended.
@@ -295,14 +295,14 @@ void GFScriptSequence::StartEntry(int index)
     m_Current = index;
     GFScriptEntry& entry = m_Entries[index];
     entry.Create(m_Room, this);
-    m_Entries[m_Current].m_Script->SetMirror(&m_Mirror);
+    m_Entries[m_Current].Script->SetMirror(&m_Mirror);
 
     unsigned char scriptFade = m_Fade;
     if (m_Location != 0 && NextEntryIndex() >= m_Count)
         scriptFade = 1;
 
     GFScriptEntry& started = m_Entries[m_Current];
-    started.m_Script->Start(started.m_Engine, started.m_ScriptFile, m_BindMode, m_Loop, m_OwnScript,
+    started.Script->Start(started.Engine, started.ScriptFile, m_BindMode, m_Loop, m_OwnScript,
                           m_ApplySpatial, m_Priority, scriptFade, m_Name, m_PropsToRoom,
                           m_SoundsUseFade);
 
@@ -311,7 +311,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_HoldTime != 0)
         HoldGameflowTime();
 
-    GFScript* const script = m_Entries[m_Current].m_Script;
+    GFScript* const script = m_Entries[m_Current].Script;
     if (m_PlayerSaved == 0 && script->HasPlayerActor())
     {
         m_PlayerSaved = 1;
@@ -324,7 +324,7 @@ void GFScriptSequence::StartEntry(int index)
     // An offer entry. The entries after it are scanned while they are Accept, Decline, info or
     // taken-offer entries -- Accept and info mark an Accept branch, Decline a Decline branch, a
     // taken offer neither. No branch found (or no entry after it) counts as both.
-    if (m_Entries[m_Current].m_Kind == SCRIPT_ENTRY_OFFER)
+    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER)
     {
         unsigned char acceptBranch = 0;
         unsigned char declineBranch = 0;
@@ -333,7 +333,7 @@ void GFScriptSequence::StartEntry(int index)
         {
             for (; next < m_Count; ++next)
             {
-                int const nextKind = m_Entries[next].m_Kind;
+                int const nextKind = m_Entries[next].Kind;
                 if (nextKind == SCRIPT_ENTRY_ACCEPT || nextKind == SCRIPT_ENTRY_INFO)
                     acceptBranch = 1;
                 else if (nextKind == SCRIPT_ENTRY_DECLINE)
@@ -368,7 +368,7 @@ void GFScriptSequence::StartEntry(int index)
 
     // An info entry: the nav map is focused on the place the info text names
     // (FUN_00459ad0; FUN_004a2aa0 with bZone = flag bit 0x20).
-    if (m_Entries[m_Current].m_Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
+    if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
         return;
 
     unsigned id = 0;
@@ -407,7 +407,7 @@ void GFScriptSequence::Setup()
     m_HasMusic = 0;
     for (index = 0; index < m_Count; ++index)
     {
-        IScriptEngine* const engine = m_Entries[index].m_Engine;
+        IScriptEngine* const engine = m_Entries[index].Engine;
         unsigned char ambient = 0;
         unsigned char music = 0;
         GFScriptCharacterAnimations(engine, true);
@@ -468,7 +468,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     bool moved = false;
     if (m_Location != 0)
     {
-        if (m_Location == g_SpaceflightLocationID.m_ID)
+        if (m_Location == g_SpaceflightLocationID.ID)
         {
             RequestGameflowMissionBriefing();
         }
@@ -489,8 +489,8 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     if (m_RestorePlayer != 0 && !moved && m_PlayerSaved != 0)
     {
         // Results unused; the character is not null-tested.
-        DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.m_Pos);
-        DALib::g_Deform->SetPoseOri(m_PlayerDeformInstance, &m_PlayerCsys.m_Orient);
+        DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.Pos);
+        DALib::g_Deform->SetPoseOri(m_PlayerDeformInstance, &m_PlayerCsys.Orient);
         m_PlayerCharacter->SetFloorHeight(m_PlayerFloorHeight);
     }
 
@@ -546,7 +546,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     int index = 0;
     for (index = 0; index < m_Count; ++index)
     {
-        IScriptEngine* const engine = m_Entries[index].m_Engine;
+        IScriptEngine* const engine = m_Entries[index].Engine;
         GFScriptTouchEntities(engine, false);
         GFScriptCharacterAnimations(engine, false);
     }
@@ -573,7 +573,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    m_Entries[m_Current].m_Script->Pause();
+    m_Entries[m_Current].Script->Pause();
     m_OfferShown = 0;
 }
 
@@ -674,7 +674,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    seq->m_Entries[seq->m_Current].m_Script->Pause();
+    seq->m_Entries[seq->m_Current].Script->Pause();
     seq->m_OfferShown = 0;
 }
 
@@ -694,7 +694,7 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    seq->m_Entries[seq->m_Current].m_Script->Pause();
+    seq->m_Entries[seq->m_Current].Script->Pause();
     seq->m_InfoShown = 0;
 }
 
@@ -702,8 +702,8 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
 void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 {
     Prop entry;
-    entry.prop = prop;
-    entry.name = TextOrEmpty(propName);
+    entry.Prop = prop;
+    entry.Name = TextOrEmpty(propName);
     m_Props.push_back(entry);
 }
 
@@ -713,9 +713,9 @@ void GFScriptSequence::ClearProps()
     std::list<Prop>::iterator it = m_Props.begin();
     for (; it != m_Props.end(); ++it)
     {
-        if (it->prop != nullptr)
-            delete it->prop;
-        it->prop = nullptr;
+        if (it->Prop != nullptr)
+            delete it->Prop;
+        it->Prop = nullptr;
     }
     m_Props.clear();
 }
@@ -726,9 +726,9 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char det
     std::list<Prop>::iterator it = m_Props.begin();
     for (; it != m_Props.end(); ++it)
     {
-        if (it->prop->GetEngineInstance() == instance)
+        if (it->Prop->GetEngineInstance() == instance)
         {
-            it->prop->SetDetached(detached);
+            it->Prop->SetDetached(detached);
             return;
         }
     }
@@ -738,8 +738,8 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char det
 void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
 {
     Character entry;
-    entry.character = character;
-    entry.name = TextOrEmpty(charName);
+    entry.Character = character;
+    entry.Name = TextOrEmpty(charName);
     m_Characters.push_back(entry);
 }
 
@@ -751,8 +751,8 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     std::list<Character>::const_iterator it = m_Characters.begin();
     for (; it != m_Characters.end(); ++it)
     {
-        if (_stricmp(it->name.c_str(), charName) == 0)
-            return it->character;
+        if (_stricmp(it->Name.c_str(), charName) == 0)
+            return it->Character;
     }
     return nullptr;
 }
@@ -766,7 +766,7 @@ int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
         return span + 1;
     for (offset = 1; offset <= span; ++offset)
     {
-        int const kind = m_Entries[m_Current + offset].m_Kind;
+        int const kind = m_Entries[m_Current + offset].Kind;
         int kindIndex = 0;
         for (kindIndex = 0; kindIndex < kindCount; ++kindIndex)
         {
@@ -780,7 +780,7 @@ int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
 // FUN_00455fc0. A traffic entry and every unlisted kind repeat the current entry.
 int GFScriptSequence::NextEntryIndex() const
 {
-    int const kind = m_Entries[m_Current].m_Kind;
+    int const kind = m_Entries[m_Current].Kind;
     int step = 0;
     if (kind == SCRIPT_ENTRY_PLAIN)
         return m_Current + 1;
@@ -864,10 +864,10 @@ bool GFScriptSequence::Update(int ms)
         {
             if (done)
                 break;
-            m_Entries[m_Current].m_Script->Pause();
-            m_Entries[m_Current].m_Script->Update(0);
-            if (m_Entries[m_Current].m_Script != nullptr)
-                m_Entries[m_Current].m_Script->Teardown();
+            m_Entries[m_Current].Script->Pause();
+            m_Entries[m_Current].Script->Update(0);
+            if (m_Entries[m_Current].Script != nullptr)
+                m_Entries[m_Current].Script->Teardown();
             done = false;
             m_Current = NextEntryIndex();
             if (m_Current >= m_Count)
@@ -878,7 +878,7 @@ bool GFScriptSequence::Update(int ms)
             if (done)
                 continue;
 
-            int const kind = m_Entries[m_Current].m_Kind;
+            int const kind = m_Entries[m_Current].Kind;
             if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
                 m_Skip = 0;
             StartEntry(m_Current);
@@ -887,10 +887,10 @@ bool GFScriptSequence::Update(int ms)
 
     if (!done)
     {
-        if (!m_Entries[m_Current].m_Script->Update(ms))
+        if (!m_Entries[m_Current].Script->Update(ms))
             return m_Active == 0;
-        if (m_Entries[m_Current].m_Script != nullptr)
-            m_Entries[m_Current].m_Script->Teardown();
+        if (m_Entries[m_Current].Script != nullptr)
+            m_Entries[m_Current].Script->Teardown();
         int const next = NextEntryIndex();
         m_Current = next;
         if (next < m_Count)
@@ -910,7 +910,7 @@ bool GFScriptSequence::Update(int ms)
 // FUN_004562e0.
 void GFScriptSequence::RestartCurrent()
 {
-    m_Entries[m_Current].m_Script->Restart();
+    m_Entries[m_Current].Script->Restart();
     m_Playing = 1;
 }
 
@@ -919,7 +919,7 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 {
     if (m_Playing == 0)
         return;
-    m_Entries[m_Current].m_Script->Advance(scale);
+    m_Entries[m_Current].Script->Advance(scale);
 }
 
 // =========================================================================================
@@ -968,7 +968,7 @@ void CGFScriptManager::Update(int ms)
             continue;
         if (sequence->m_Current == -1)
             continue;
-        GFScript* const script = sequence->m_Entries[sequence->m_Current].m_Script;
+        GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         int index = 0;
@@ -991,7 +991,7 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
             continue;
         if (sequence->m_Playing == 0)
             continue;
-        sequence->m_Entries[sequence->m_Current].m_Script->DrawEffects(camera);
+        sequence->m_Entries[sequence->m_Current].Script->DrawEffects(camera);
     }
 }
 
@@ -1006,7 +1006,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
             continue;
         if (sequence->m_Current == -1)
             continue;
-        GFScript* const script = sequence->m_Entries[sequence->m_Current].m_Script;
+        GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         int index = 0;

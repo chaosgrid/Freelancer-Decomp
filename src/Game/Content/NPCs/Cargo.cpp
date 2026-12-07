@@ -59,7 +59,7 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
                                      unsigned int const* group, float* outHostileFrom,
                                      float* outHostileTo)
 {
-    if (factions->m_Items.empty())
+    if (factions->Items.empty())
     {
         *outHostileFrom = 0.0f;
         *outHostileTo = 0.0f;
@@ -68,8 +68,8 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
     float hostileFrom = 0.0f;
     float hostileTo = 0.0f;
     float total = 0.0f;             // the reused argument slot
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = factions->m_Items.begin();
-         it != factions->m_Items.end(); ++it)
+    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = factions->Items.begin();
+         it != factions->Items.end(); ++it)
     {
         float feeling = 0.0f;
         pub::Reputation::GetReputation(*group, it->first, feeling);
@@ -127,7 +127,7 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
              id != props->GetNpcShips().end(); ++id)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
-            bool const shared = !IntersectIDs(*classIDs, arch->m_NpcClasses).empty();
+            bool const shared = !IntersectIDs(*classIDs, arch->NpcClasses).empty();
             if (shared)
             {
                 AppendUnique(out, *group);
@@ -161,17 +161,17 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
 // FUN_06f35640 (06f35640-06f35739, cdecl). Arch is read without a test.
 bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* arch)
 {
-    for (std::vector<unsigned int>::const_iterator classObject = ship->shipClasses.begin();
-         classObject != ship->shipClasses.end(); ++classObject)
+    for (std::vector<unsigned int>::const_iterator classObject = ship->ShipClasses.begin();
+         classObject != ship->ShipClasses.end(); ++classObject)
     {
         std::vector<unsigned int>* const members = FindShipClass(&*classObject);   // FUN_06f58080
         if (members == nullptr)
         {
             // The arch's own npc classes, then the ship's mission properties (DAT_06fd0dc8).
-            if (Contains(arch->m_NpcClasses, *classObject))
+            if (Contains(arch->NpcClasses, *classObject))
                 continue;
             std::map<unsigned int, std::vector<unsigned int>>::const_iterator properties =
-                g_RmShipMissionProperties.find(arch->m_ShipArchetype);
+                g_RmShipMissionProperties.find(arch->ShipArchetype);
             if (properties != g_RmShipMissionProperties.end() &&
                 Contains(properties->second, *classObject))
                 continue;
@@ -181,7 +181,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         for (std::vector<unsigned int>::iterator member = members->begin();
              member != members->end(); ++member)
         {
-            if (Contains(arch->m_NpcClasses, *member))
+            if (Contains(arch->NpcClasses, *member))
             {
                 memberFlag = true;
                 break;
@@ -208,7 +208,7 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
              classObject != classIDs->end(); ++classObject)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
-            if (arch != nullptr && Contains(arch->m_NpcClasses, *classObject))
+            if (arch != nullptr && Contains(arch->NpcClasses, *classObject))
             {
                 result = true;
                 break;
@@ -299,9 +299,9 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
 
 // FUN_06f36cf0 (06f36cf0-06f36d09, RET 8).
 CargoPick::CargoPick(BaseCommodity const* entry, float const* inWeight)
-    : goodID(entry->goodID)
-    , count(entry->count)
-    , weight(*inWeight)
+    : GoodID(entry->GoodID)
+    , Count(entry->Count)
+    , Weight(*inWeight)
 {
 }
 
@@ -334,7 +334,7 @@ namespace
             for (std::vector<CargoPick>::const_iterator pick = picksCopy.begin();
                  pick != picksCopy.end(); ++pick)
             {
-                if (entry->goodID == pick->goodID)
+                if (entry->GoodID == pick->GoodID)
                     out->insert(out->end(), *pick);
             }
         }
@@ -354,13 +354,13 @@ void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* car
     unsigned int totalWeight = 0;
     for (std::vector<CargoPick>::iterator it = cargo->begin(); it != cargo->end(); ++it)
     {
-        totalWeight = FtolLow((double)totalWeight + it->weight);
-        if (it->count == 0)
+        totalWeight = FtolLow((double)totalWeight + it->Weight);
+        if (it->Count == 0)
             continue;
         float volume = 0.0f;
         float mass;
-        pub::GetGoodProperties(it->goodID, volume, mass);
-        unsigned int const used = FtolLow((double)it->count * volume);
+        pub::GetGoodProperties(it->GoodID, volume, mass);
+        unsigned int const used = FtolLow((double)it->Count * volume);
         if (used < freeSpace)
             freeSpace -= used;
         else
@@ -372,21 +372,21 @@ void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* car
     while (it != cargo->end())
     {
         // A weight not greater than 0 (or unordered) keeps the count; so does a zero total.
-        if (it->weight > 0.0f && totalWeight != 0)
+        if (it->Weight > 0.0f && totalWeight != 0)
         {
             // The free space multiplies as a signed int (FIMUL).
-            float const share = (float)((double)it->weight
+            float const share = (float)((double)it->Weight
                                                    / (double)totalWeight
                                                    * (int)freeSpace);
             float volume = 0.0f;
             float mass;
-            pub::GetGoodProperties(it->goodID, volume, mass);
+            pub::GetGoodProperties(it->GoodID, volume, mass);
             if (volume > 0.0f && volume <= share)
-                it->count = FtolLow((double)share / volume);
+                it->Count = FtolLow((double)share / volume);
             else
-                it->count = 0;
+                it->Count = 0;
         }
-        if (it->count != 0)
+        if (it->Count != 0)
             ++it;
         else
             it = cargo->erase(it);
@@ -403,9 +403,9 @@ void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
         for (std::vector<BaseCommodity>::const_iterator entry = market->begin();
              entry != market->end(); ++entry)
         {
-            if (entry->goodID != *good)
+            if (entry->GoodID != *good)
                 continue;
-            float const weight = CargoWeightOf(entry->count);
+            float const weight = CargoWeightOf(entry->Count);
             CargoPick const pick(&*entry, &weight);                       // FUN_06f36cf0
             out->insert(out->end(), 1, pick);
         }
@@ -423,7 +423,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
 {
     double sum = 0.0;
     for (std::vector<CargoPick>::const_iterator it = picks->begin(); it != picks->end(); ++it)
-        sum += it->weight;
+        sum += it->Weight;
     float const total = (float)sum;
     if (picks->empty() || total == 0.0f)
         return &picks->back();
@@ -432,7 +432,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
     double running = 0.0;
     for (std::vector<CargoPick>::const_iterator it = picks->begin(); it != picks->end(); ++it)
     {
-        running += it->weight;
+        running += it->Weight;
         if (roll <= running)
             return &*it;
     }
@@ -449,7 +449,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
     out->clear();                                                          // FUN_06f36d30
     // +0xfc taken as an CGuideDesc without a type check, as retail does: this path only runs
     // for encounter ships.
-    CGuideDesc* const desc = static_cast<CGuideDesc*>(params->m_GuideDesc.pointer);  // +0xfc
+    CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Pointer);  // +0xfc
     unsigned int fromTargetID;                                             // +0x54, unused
     unsigned int toTargetID;                                               // +0x58, unused
     CContentBase* fromBase = nullptr;                                      // +0x5c
@@ -460,7 +460,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
     do
     {
         ++attempt;
-        unsigned int faction = params->m_ReputationHandle->GetAffiliation();  // FUN_06eb6bb0
+        unsigned int faction = params->ReputationHandle->GetAffiliation();  // FUN_06eb6bb0
         CFactionProps* const props = GetFactionProps(&faction);           // FUN_06f50650
         bool picked = false;
         unsigned int good = 0;                                             // -> +0x4c
@@ -483,7 +483,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             if (!trade.empty())
             {
                 picked = true;
-                good = PickWeightedCargo(&trade)->goodID;
+                good = PickWeightedCargo(&trade)->GoodID;
             }
             else
             {
@@ -497,7 +497,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                 if (!resale.empty())
                 {
                     picked = true;
-                    good = PickWeightedCargo(&resale)->goodID;
+                    good = PickWeightedCargo(&resale)->GoodID;
                 }
                 else
                 {
@@ -512,7 +512,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                         if (!toSalePicks.empty())
                         {
                             picked = true;
-                            returnGood = PickWeightedCargo(&toSalePicks)->goodID;
+                            returnGood = PickWeightedCargo(&toSalePicks)->GoodID;
                             returnPicked = true;
                         }
                     }
@@ -522,12 +522,12 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                         if (!fromSalePicks.empty())
                         {
                             picked = true;
-                            good = PickWeightedCargo(&fromSalePicks)->goodID;
+                            good = PickWeightedCargo(&fromSalePicks)->GoodID;
                         }
                         else if (!fromDemandPicks.empty())
                         {
                             picked = true;
-                            good = PickWeightedCargo(&fromDemandPicks)->goodID;
+                            good = PickWeightedCargo(&fromDemandPicks)->GoodID;
                         }
                     }
                 }
@@ -543,7 +543,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             if (!toSalePicks.empty())
             {
                 picked = true;
-                returnGood = PickWeightedCargo(&toSalePicks)->goodID;
+                returnGood = PickWeightedCargo(&toSalePicks)->GoodID;
             }
             else
             {
@@ -554,7 +554,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                 if (!toDemandPicks.empty())
                 {
                     picked = true;
-                    good = PickWeightedCargo(&toDemandPicks)->goodID;
+                    good = PickWeightedCargo(&toDemandPicks)->GoodID;
                 }
             }
         }
@@ -568,19 +568,19 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             good = props->GetMarketGoods()[RandomIndex(count)];
         }
 
-        desc->m_TradeGood = good;                                            // +0x4c
-        desc->m_ReturnGood = returnGood;                                     // +0x50
+        desc->TradeGood = good;                                            // +0x4c
+        desc->ReturnGood = returnGood;                                     // +0x50
         if (good == 0)
             continue;
 
         // One unit of weight 1.0f, fitted to the hold, then appended to the ship's cargo.
         CargoPick const pick(good, 1, 1.0f);
         out->insert(out->end(), pick);                                     // FUN_06f38170
-        FitCargoToHold(params->m_ShipArchID, out);
+        FitCargoToHold(params->ShipArchID, out);
         for (std::vector<CargoPick>::const_iterator it = out->begin(); it != out->end(); ++it)
         {
-            pub::SpaceObj::CargoDesc const entry = {it->goodID, it->count};
-            params->m_Cargo.insert(params->m_Cargo.end(), entry);
+            pub::SpaceObj::CargoDesc const entry = {it->GoodID, it->Count};
+            params->Cargo.insert(params->Cargo.end(), entry);
         }
     } while (attempt < 1);
 }

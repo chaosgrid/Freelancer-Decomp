@@ -22,17 +22,17 @@ class Vector;
 // DLLs. Only scalar wire fields are copied: STL object representations never enter
 // the stream. RemoteClient 06b4e740 / RemoteServer 06bebe50 write the same header.
 struct RPCWireStats {
-    unsigned int encodedCount = 0;
-    unsigned int decodedCount = 0;
-    unsigned int encodedAverage = 0;
-    unsigned int decodedAverage = 0;
-    unsigned int encodedMaximum = 0;
-    unsigned int decodedMaximum = 0;
-    unsigned int encodedBytes = 0;
-    unsigned int decodedBytes = 0;
+    unsigned int EncodedCount = 0;
+    unsigned int DecodedCount = 0;
+    unsigned int EncodedAverage = 0;
+    unsigned int DecodedAverage = 0;
+    unsigned int EncodedMaximum = 0;
+    unsigned int DecodedMaximum = 0;
+    unsigned int EncodedBytes = 0;
+    unsigned int DecodedBytes = 0;
     // Native initializes both doubles to zero; neither Remote DLL writes them.
-    double execTimeTotal = 0.0;
-    double execTimeAvg = 0.0;
+    double ExecTimeTotal = 0.0;
+    double ExecTimeAvg = 0.0;
 };
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
@@ -41,16 +41,16 @@ RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
 inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encode) {
     RPCWireStats& stats = *RPCFindRemoteWireStats(packetID);
     if (encode) {
-        ++stats.encodedCount;
-        stats.encodedBytes += length;
-        if (length > stats.encodedMaximum) stats.encodedMaximum = length;
-        stats.encodedAverage = stats.encodedBytes / stats.encodedCount;
+        ++stats.EncodedCount;
+        stats.EncodedBytes += length;
+        if (length > stats.EncodedMaximum) stats.EncodedMaximum = length;
+        stats.EncodedAverage = stats.EncodedBytes / stats.EncodedCount;
     } else {
-        ++stats.decodedCount;
-        stats.decodedBytes += length + 2;
+        ++stats.DecodedCount;
+        stats.DecodedBytes += length + 2;
         // Preserve retail's comparison: payload length is compared with maximum+2.
-        if (length > stats.decodedMaximum + 2) stats.decodedMaximum = length + 2;
-        stats.decodedAverage = stats.decodedBytes / stats.decodedCount;
+        if (length > stats.DecodedMaximum + 2) stats.DecodedMaximum = length + 2;
+        stats.DecodedAverage = stats.DecodedBytes / stats.DecodedCount;
     }
 }
 
@@ -58,45 +58,45 @@ class RPCWireStream {
 public:
     RPCWireStream(CDAPacket& inPacket, void* buffer, unsigned int capacity)
         : m_Packet(inPacket) {
-        m_Packet.m_MarshalCursor = 0;
-        m_Packet.m_MarshalLimit = capacity;
+        m_Packet.MarshalCursor = 0;
+        m_Packet.MarshalLimit = capacity;
         m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(buffer));
-        m_Packet.m_MarshalError = 0;
+        m_Packet.MarshalError = 0;
     }
 
     // Encode entry, identical in every native Encode body (e.g. RC06b55430..06b5544e, RS06c03650..,
-    // base RC06b4e7b0..06b4e7c8): m_MarshalLimit is stored BEFORE *bufferHolder is read, then
-    // m_MarshalPtr, m_MarshalCursor=0 and m_MarshalError=0. Decode keeps the constructor above.
+    // base RC06b4e7b0..06b4e7c8): marshalLimit is stored BEFORE *bufferHolder is read, then
+    // marshalPtr, marshalCursor=0 and marshalError=0. Decode keeps the constructor above.
     RPCWireStream(CDAPacket& inPacket, unsigned char** bufferHolder, unsigned int capacity)
         : m_Packet(inPacket) {
-        m_Packet.m_MarshalLimit = capacity;
+        m_Packet.MarshalLimit = capacity;
         m_Packet.SetMarshalBuffer(*bufferHolder);
-        m_Packet.m_MarshalCursor = 0;
-        m_Packet.m_MarshalError = 0;
+        m_Packet.MarshalCursor = 0;
+        m_Packet.MarshalError = 0;
     }
 
     // Header helper has no capacity check in retail (06b4e740 / 06bebe50). It reads
-    // m_PacketID, snapshots the destination once, writes the WORD, stores m_MarshalCursor=2 and
-    // commits m_MarshalPtr=cached+2; its literal zero result is then stored to m_MarshalError by
+    // packetID, snapshots the destination once, writes the WORD, stores marshalCursor=2 and
+    // commits marshalPtr=cached+2; its literal zero result is then stored to marshalError by
     // every caller (e.g. RC06b55465/06b55467), LAST. The transport supplies room for
     // this fixed header before entering a codec.
     void PutHeader() {
         const unsigned short header = (unsigned short)(
-            (m_Packet.m_PacketID & 0xfff) | (((m_Packet.m_PacketID >> 16) & 0xff) << 8));
-        const unsigned int destination = m_Packet.m_MarshalPtr;
+            (m_Packet.PacketID & 0xfff) | (((m_Packet.PacketID >> 16) & 0xff) << 8));
+        const unsigned int destination = m_Packet.MarshalPtr;
         std::memcpy(reinterpret_cast<void*>(destination), &header, sizeof(header));
-        m_Packet.m_MarshalCursor = 2;
-        m_Packet.m_MarshalPtr = destination + 2;
-        m_Packet.m_MarshalError = 0;
+        m_Packet.MarshalCursor = 2;
+        m_Packet.MarshalPtr = destination + 2;
+        m_Packet.MarshalError = 0;
     }
 
     // Native inline field write (e.g. RC06b55477..06b554b2): Advance, then snapshot the
-    // destination, copy, and commit m_MarshalPtr=cached+width. The cursor is never restored.
+    // destination, copy, and commit marshalPtr=cached+width. The cursor is never restored.
     bool Put(const void* value, unsigned int width) {
         if (!Advance(width, PACKET_ENCODE_OVERFLOW)) return false;
-        const unsigned int destination = m_Packet.m_MarshalPtr;
+        const unsigned int destination = m_Packet.MarshalPtr;
         if (width != 0) std::memcpy(reinterpret_cast<void*>(destination), value, width);
-        m_Packet.m_MarshalPtr = destination + width;
+        m_Packet.MarshalPtr = destination + width;
         return true;
     }
 
@@ -106,16 +106,16 @@ public:
     // Encode-only copy into a span reserved by a separate Reserve (e.g. SAVEGAME
     // RC06b55748..06b55772): snapshot the destination once, copy forward as native
     // REP MOVSD of width/4 DWORDs then REP MOVSB of width&3 bytes (exact even when
-    // source and destination overlap), then commit m_MarshalPtr=cached+width. A zero width
+    // source and destination overlap), then commit marshalPtr=cached+width. A zero width
     // performs no access.
     void PutReserved(const void* value, unsigned int width) {
-        const unsigned int destination = m_Packet.m_MarshalPtr;
+        const unsigned int destination = m_Packet.MarshalPtr;
         const unsigned int dwordBytes = width & ~3u;
         __movsd(reinterpret_cast<unsigned long*>(destination),
             static_cast<const unsigned long*>(value), width >> 2);
         __movsb(reinterpret_cast<unsigned char*>(destination + dwordBytes),
             static_cast<const unsigned char*>(value) + dwordBytes, width & 3);
-        m_Packet.m_MarshalPtr = destination + width;
+        m_Packet.MarshalPtr = destination + width;
     }
 
     // Variable-length encode block (e.g. COMMON11 RC06b65ed2..06b65f25): reserve,
@@ -127,11 +127,11 @@ public:
     }
     void PutUncounted(const void* value, unsigned int width) {
         std::memcpy(m_Packet.MarshalBuffer(), value, width);
-        m_Packet.m_MarshalPtr += width;
+        m_Packet.MarshalPtr += width;
     }
     void GetUncounted(void* value, unsigned int width) {
         std::memcpy(value, m_Packet.MarshalBuffer(), width);
-        m_Packet.m_MarshalPtr += width;
+        m_Packet.MarshalPtr += width;
     }
 
     // Retail encoders move the float through FLD/FSTP (SETHULLSTATUS 06b62d62/65,
@@ -139,16 +139,16 @@ public:
     // through the x87 stack are plain assignments").
     bool PutFloat(const float& value) {
         if (!Advance(4, PACKET_ENCODE_OVERFLOW)) return false;
-        const unsigned int cached = m_Packet.m_MarshalPtr;
+        const unsigned int cached = m_Packet.MarshalPtr;
         *reinterpret_cast<float*>(cached) = value;
-        m_Packet.m_MarshalPtr = cached + 4;
+        m_Packet.MarshalPtr = cached + 4;
         return true;
     }
 
     bool Get(void* value, unsigned int width) {
         if (!Advance(width, PACKET_DECODE_OVERRUN)) return false;
         if (width != 0) std::memcpy(value, m_Packet.MarshalBuffer(), width);
-        m_Packet.m_MarshalPtr += width;
+        m_Packet.MarshalPtr += width;
         return true;
     }
 
@@ -160,21 +160,21 @@ public:
         return true;
     }
 
-    void CommitReadPointer(unsigned int width) { m_Packet.m_MarshalPtr += width; }
+    void CommitReadPointer(unsigned int width) { m_Packet.MarshalPtr += width; }
 
     unsigned int Finish(unsigned int* outLength, bool encode) {
-        if (m_Packet.m_MarshalError != 0) return m_Packet.m_MarshalError;
-        *outLength = m_Packet.m_MarshalCursor;
-        RPCWireRecord(m_Packet.m_PacketID, m_Packet.m_MarshalCursor, encode);
+        if (m_Packet.MarshalError != 0) return m_Packet.MarshalError;
+        *outLength = m_Packet.MarshalCursor;
+        RPCWireRecord(m_Packet.PacketID, m_Packet.MarshalCursor, encode);
         return 0;
     }
 
     // Native Encode success tail (RC trailer 06b4e790 / RS 06bebea0 is XOR EAX,EAX;
-    // RET 0c, e.g. RC06b554b4..06b554d7): m_MarshalError = 0 unconditionally, then
-    // *outLength = m_MarshalCursor, statistics, literal 0. Finish reads m_MarshalError only before
-    // the outLength store, so outLength aliasing m_MarshalError still records and returns 0.
+    // RET 0c, e.g. RC06b554b4..06b554d7): marshalError = 0 unconditionally, then
+    // *outLength = marshalCursor, statistics, literal 0. Finish reads marshalError only before
+    // the outLength store, so outLength aliasing marshalError still records and returns 0.
     unsigned int FinishEncodeSuccess(unsigned int* outLength) {
-        m_Packet.m_MarshalError = 0;
+        m_Packet.MarshalError = 0;
         return Finish(outLength, true);
     }
 
@@ -183,10 +183,10 @@ private:
     // 06bec24f CMP, 06bec25a JBE); a width that carries past 2^32 wraps the sum below the limit
     // and passes. The port also fails a sum that wraps. The cursor advances as in retail.
     bool Advance(unsigned int width, unsigned int error) {
-        const unsigned int cursor = m_Packet.m_MarshalCursor + width;
-        if (cursor < width || cursor > m_Packet.m_MarshalLimit) m_Packet.m_MarshalError = error;
-        m_Packet.m_MarshalCursor = cursor;
-        return m_Packet.m_MarshalError == 0;
+        const unsigned int cursor = m_Packet.MarshalCursor + width;
+        if (cursor < width || cursor > m_Packet.MarshalLimit) m_Packet.MarshalError = error;
+        m_Packet.MarshalCursor = cursor;
+        return m_Packet.MarshalError == 0;
     }
 
     CDAPacket& m_Packet;
@@ -197,8 +197,8 @@ private:
 // cursor, which a size near 2^32 wraps past the test; the port compares the size with the
 // room left. Callers have just read a field successfully, so the cursor is inside the block.
 inline bool RPCWireFits(const CDAPacket& packet, unsigned int size) {
-    return packet.m_MarshalCursor <= packet.m_MarshalLimit &&
-        size <= packet.m_MarshalLimit - packet.m_MarshalCursor;
+    return packet.MarshalCursor <= packet.MarshalLimit &&
+        size <= packet.MarshalLimit - packet.MarshalCursor;
 }
 
 // Stock hardpoint names are at most 30 characters (measured over every loadout, shiparch and
@@ -224,7 +224,7 @@ template<typename T>
 inline unsigned int RPCWireEncodeScalar(CDAPacket& packet, const T& value,
     unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     // RC06b55430 / RS06c03650 (CLIENT04 and the other integer scalars): a failed
-    // reservation returns literal 0x16 without rewriting the sticky m_MarshalError.
+    // reservation returns literal 0x16 without rewriting the sticky marshalError.
     RPCWireStream stream(packet, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&value, sizeof(T))) return PACKET_ENCODE_OVERFLOW;
@@ -255,20 +255,20 @@ template<unsigned int id, typename T, bool zeroInitialValue = true>
 class CScalarPacket : public CDAPacket {
 public:
     CScalarPacket() : CDAPacket(id) {
-        if (zeroInitialValue) m_Value = T();
+        if (zeroInitialValue) Value = T();
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        return RPCWireEncodeScalar(*this, m_Value, bufferHolder, capacity, outLength);
+        return RPCWireEncodeScalar(*this, Value, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        return RPCWireDecodeScalar(*this, m_Value, buffer, size, outLength);
+        return RPCWireDecodeScalar(*this, Value, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CScalarPacket>(outPacket);
     }
-    T m_Value;
+    T Value;
 };
 
 // Each field has its own cursor reservation and can be committed before a later

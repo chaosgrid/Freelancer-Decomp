@@ -107,12 +107,12 @@ void CTextWin::Draw()
     TextWinProjectPoint(&m_Position, &screenX, &screenY);
 
     FontStringDrawOrigin origin;
-    origin.m_X = screenX;
-    origin.m_Y = screenY;
-    origin.m_Scale = screenWidth;
-    origin.m_Height = screenHeight;
-    origin.m_HAlign = m_HAlign;
-    origin.m_VAlign = FONT_ALIGN_START;
+    origin.x = screenX;
+    origin.y = screenY;
+    origin.Scale = screenWidth;
+    origin.Height = screenHeight;
+    origin.HAlign = m_HAlign;
+    origin.VAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 }
 

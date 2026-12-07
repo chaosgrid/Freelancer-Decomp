@@ -116,8 +116,8 @@ struct CSaveGame {  // retail: SaveGame
     // FLS1 cipher loop over it (Server_FLS1Transform). 13 call sites.
     void Encode();
 
-    FILE* m_File;              // +0x00
-    std::string m_Contents;    // +0x04
+    FILE* File;              // +0x00
+    std::string Contents;    // +0x04
 };
 
 // ---------------------------------------------------------------------------

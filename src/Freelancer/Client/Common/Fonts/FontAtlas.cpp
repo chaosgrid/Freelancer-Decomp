@@ -83,7 +83,7 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
          it != g_AtlasFreePages.end(); ++it)
     {
         FontAtlasPage* const page = *it;
-        if (page->pageW >= needW && page->pageH >= needH)
+        if (page->PageW >= needW && page->PageH >= needH)
         {
             g_AtlasFreePages.erase(it);
             return page;
@@ -99,14 +99,14 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
 
     unsigned const texW = RoundUpPow2(needW);
-    page->pageW = texW;
+    page->PageW = texW;
     unsigned const texH = RoundUpPow2(needH);
-    page->pageH = texH;
-    page->texture = nullptr;
+    page->PageH = texH;
+    page->Texture = nullptr;
 
     unsigned format32 = (unsigned)format;
     Genresult const gr = DALib::g_Pipeline->CreateTexture(
-        (int)texW, (int)texH, &format32, 1, 0, &page->texture);
+        (int)texW, (int)texH, &format32, 1, 0, &page->Texture);
     if (gr != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -123,18 +123,18 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 // inline on the normal exit and as the EH unwind funclet (005b87f0).
 struct AtlasFontSelection
 {
-    HDC dc;
-    HGDIOBJ previous;
+    HDC Dc;
+    HGDIOBJ Previous;
 
     AtlasFontSelection(HDC inDc, HGDIOBJ font)
-        : dc(inDc)
-        , previous(SelectObject(inDc, font))
+        : Dc(inDc)
+        , Previous(SelectObject(inDc, font))
     {
     }
 
     ~AtlasFontSelection()
     {
-        SelectObject(dc, previous);
+        SelectObject(Dc, Previous);
     }
 
     AtlasFontSelection(AtlasFontSelection const&) = delete;
@@ -145,11 +145,11 @@ struct AtlasFontSelection
 // then the 256 x 256 16-bit pixels (biSizeImage 0x20000) g_AtlasBits points at.
 struct FontAtlasScratch
 {
-    BITMAPINFOHEADER header;        // +0x00
-    unsigned short bits[256 * 256]; // +0x28
+    BITMAPINFOHEADER Header;        // +0x00
+    unsigned short Bits[256 * 256]; // +0x28
 };
 
-static_assert(offsetof(FontAtlasScratch, bits) == 0x28, "atlas pixels +0x28");
+static_assert(offsetof(FontAtlasScratch, Bits) == 0x28, "atlas pixels +0x28");
 static_assert(sizeof(FontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
 
 } // namespace
@@ -164,9 +164,9 @@ void FontAtlasEnsureScratch()
     g_AtlasMaxH = 256;
 
     FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(0x20028));
-    memset(&block->header, 0, sizeof(block->header));
+    memset(&block->Header, 0, sizeof(block->Header));
     g_AtlasBmi = reinterpret_cast<BITMAPINFO*>(block);
-    g_AtlasBits = block->bits;
+    g_AtlasBits = block->Bits;
 
     BITMAPINFOHEADER& hdr = g_AtlasBmi->bmiHeader;
     hdr.biSize = sizeof(BITMAPINFOHEADER);
@@ -226,8 +226,8 @@ void FontAtlasReleasePagePool()
         IRenderPipeline* const rp = Pipe();
         if (rp != nullptr)
         {
-            rp->DestroyTexture(page->texture);
-            g_AtlasTexBytes -= page->pageH * page->pageW * 2;
+            rp->DestroyTexture(page->Texture);
+            g_AtlasTexBytes -= page->PageH * page->PageW * 2;
         }
         delete page;
         g_AtlasFreePages.erase(g_AtlasFreePages.begin());
@@ -241,13 +241,13 @@ void FontAtlasFreePages(FontAtlasPage*& head)
     FontAtlasPage* row = head;
     while (row != nullptr)
     {
-        FontAtlasPage* const nextRow = row->nextY;
+        FontAtlasPage* const nextRow = row->NextY;
         FontAtlasPage* col = row;
         while (col != nullptr)
         {
-            FontAtlasPage* const nextCol = col->nextX;
-            col->nextY = nullptr;
-            col->nextX = nullptr;
+            FontAtlasPage* const nextCol = col->NextX;
+            col->NextY = nullptr;
+            col->NextX = nullptr;
             g_AtlasFreePages.push_back(col);
             col = nextCol;
         }
@@ -313,23 +313,23 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     if (m_GlyphHead != nullptr)
     {
         unsigned sumW = 0;
-        for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->nextX)
+        for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->NextX)
         {
-            sumW += page->pageW;
+            sumW += page->PageW;
         }
         bool covers = sumW >= checkW;
         if (covers)
         {
             unsigned sumH = 0;
-            for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->nextY)
+            for (FontAtlasPage* page = m_GlyphHead; page != nullptr; page = page->NextY)
             {
-                sumH += page->pageH;
+                sumH += page->PageH;
             }
             covers = sumH >= checkH;
         }
         if (covers)
         {
-            if (m_GlyphHead->contentH == (unsigned)rawH)
+            if (m_GlyphHead->ContentH == (unsigned)rawH)
             {
                 return 1;
             }
@@ -367,7 +367,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 FontAtlasPage* const page = CreateAtlasPage(tileW, tileH);
                 if (previous != nullptr)
                 {
-                    previous->nextX = page;
+                    previous->NextX = page;
                 }
                 else if (head == nullptr)
                 {
@@ -376,11 +376,11 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 }
                 else
                 {
-                    rowTail->nextY = page;
+                    rowTail->NextY = page;
                     rowTail = page;
                 }
-                page->srcX = (int)checkW - leftW;
-                page->srcY = srcY;
+                page->SrcX = (int)checkW - leftW;
+                page->SrcY = srcY;
                 previous = page;
             }
         }
@@ -413,10 +413,10 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
             {
                 tileW = (unsigned)leftW;
             }
-            int const srcX = page->srcX;
-            int const srcY = page->srcY;
-            page->usedW = tileW;
-            page->usedH = tileH;
+            int const srcX = page->SrcX;
+            int const srcY = page->SrcY;
+            page->UsedW = tileW;
+            page->UsedH = tileH;
             RECT clip;
             clip.left = 0;
             clip.top = 0;
@@ -448,7 +448,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 lockOut[4] = (unsigned long)PixelFormatFromD3D(0);
                 IRenderPipeline* const pipeline =
                     DALib::g_Pipeline;
-                if (pipeline->LockTexture(page->texture, 0, lockOut) != GR_OK)
+                if (pipeline->LockTexture(page->Texture, 0, lockOut) != GR_OK)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                           "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp", 0x34c,
@@ -474,17 +474,17 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                     }
                     // DALib::g_Pipeline is re-read.
                     DALib::g_Pipeline
-                        ->UnlockTexture(page->texture, 0);
+                        ->UnlockTexture(page->Texture, 0);
                 }
             }
-            page = page->nextX;
+            page = page->NextX;
         }
-        row = row->nextY;
+        row = row->NextY;
     }
 
     if (ok != 0)
     {
-        m_GlyphHead->contentH = (unsigned)rawH;
+        m_GlyphHead->ContentH = (unsigned)rawH;
     }
     return ok;
 }

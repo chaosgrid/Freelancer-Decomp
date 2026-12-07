@@ -45,36 +45,36 @@ namespace
             for (size_t index = 0; index < items.size(); ++index)
             {
                 EquipDesc* const match = &items[index];
-                if (match->m_ArchID != desc.m_ArchID)
+                if (match->ArchID != desc.ArchID)
                     continue;
 
-                if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
-                    CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
+                if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
+                    CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
                     continue;
 
-                if (!(match->m_Health < 1.0f))
+                if (!(match->Health < 1.0f))
                 {
-                    match->m_Count += desc.m_Count;
-                    match->m_Health = desc.m_Health;
+                    match->Count += desc.Count;
+                    match->Health = desc.Health;
                 }
-                else if (!(desc.m_Health < 1.0f))
+                else if (!(desc.Health < 1.0f))
                 {
-                    match->m_Count += desc.m_Count;
+                    match->Count += desc.Count;
                 }
                 else
                 {
                     // The sum stays on the x87 stack; a sum of two floats is exact in a double.
-                    double const sum = (double)match->m_Health + desc.m_Health;
-                    int const total = desc.m_Count + match->m_Count;
+                    double const sum = (double)match->Health + desc.Health;
+                    int const total = desc.Count + match->Count;
                     if (!(sum < 1.0))
                     {
-                        match->m_Count = total;
-                        match->m_Health = (float)(sum - 1.0);
+                        match->Count = total;
+                        match->Health = (float)(sum - 1.0);
                     }
                     else
                     {
-                        match->m_Health = (float)sum;
-                        match->m_Count = total - 1;
+                        match->Health = (float)sum;
+                        match->Count = total - 1;
                     }
                 }
                 return 1;
@@ -111,7 +111,7 @@ bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
     else
     {
         CacheString hp;
-        hp.m_Value = StringAlloc(reader.GetValueString(1), false);
+        hp.Value = StringAlloc(reader.GetValueString(1), false);
         desc.SetHardpoint(hp);
     }
 
@@ -140,7 +140,7 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
         if (MsvcrtAtof(reader.GetValueString(2)) != 0.0)
             return true;
         CacheString hp;
-        hp.m_Value = StringAlloc(reader.GetValueString(2), false);
+        hp.Value = StringAlloc(reader.GetValueString(2), false);
         desc.SetHardpoint(hp);
     }
 
@@ -148,7 +148,7 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
         desc.SetStatus(reader.GetValueFloat(3));
 
     if (!reader.IsValueEmpty(4))
-        desc.m_Mission = reader.GetValueBool(4);
+        desc.Mission = reader.GetValueBool(4);
 
     return true;
 }
@@ -182,31 +182,31 @@ int __cdecl Loadout::Load(char const* path, bool reload)
 
                     unsigned const nicknameID = CreateID(reader.GetValueString());
                     Loadout::Map fresh;
-                    fresh.nicknameID = 0;
+                    fresh.NicknameID = 0;
                     std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
                         g_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
                     current = &inserted.first->second;
-                    current->nicknameID = nicknameID;
+                    current->NicknameID = nicknameID;
                     if (!inserted.second)
                     {
-                        current->items.clear();
-                        current->idMaker.Reset();
+                        current->Items.clear();
+                        current->IDMaker.Reset();
                     }
                 }
                 else if (reader.IsValue("equip"))
                 {
-                    current->items.push_back(EquipDesc());
-                    ReadEquipLine(reader, current->items.back());
-                    current->items.back().SetID(current->idMaker.CreateEquipID());
+                    current->Items.push_back(EquipDesc());
+                    ReadEquipLine(reader, current->Items.back());
+                    current->Items.back().SetID(current->IDMaker.CreateEquipID());
                 }
                 else if (reader.IsValue("cargo"))
                 {
                     // A fresh id only when the item was appended.
                     EquipDesc desc;
                     ReadCargoLine(reader, desc);
-                    bool const combinable = ArchIsCombinable(desc.m_ArchID) && desc.IsInternal();
-                    if (AddEquipmentItem(current->items, desc, combinable) == 0)
-                        current->items.back().SetID(current->idMaker.CreateEquipID());
+                    bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
+                    if (AddEquipmentItem(current->Items, desc, combinable) == 0)
+                        current->Items.back().SetID(current->IDMaker.CreateEquipID());
                 }
                 else
                 {

@@ -44,19 +44,19 @@ enum MouseKey : int
 
 struct KeyBinding
 {
-    int virtualKey;
-    unsigned modifiers;
+    int VirtualKey;
+    unsigned Modifiers;
 };
 
 // One [KeyCmd]: the 0x20-byte payload of a DAT_0067c258 list node. New entries are copies of
-// the lazily built template DAT_0067c230, whose only non-zero field is m_StateMask = 1.
+// the lazily built template DAT_0067c230, whose only non-zero field is stateMask = 1.
 struct KeyCmd
 {
-    unsigned m_NicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
-    unsigned m_IDsName;                  // +0x04 ids_name
-    unsigned m_IDsInfo;                  // +0x08 ids_info
-    unsigned m_StateMask;                // +0x0c KeyCmdState bits
-    std::vector<KeyBinding> m_Bindings; // +0x10
+    unsigned NicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
+    unsigned IDsName;                  // +0x04 ids_name
+    unsigned IDsInfo;                  // +0x08 ids_info
+    unsigned StateMask;                // +0x0c KeyCmdState bits
+    std::vector<KeyBinding> Bindings; // +0x10
 
     // FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the
     // event being routed (DAT_0067c278).
@@ -66,8 +66,8 @@ struct KeyCmd
 // One [KeyMap] group: the 0x1c-byte payload of a DAT_0067c228 list node.
 struct KeyMapGroup
 {
-    std::string nickname;
-    std::list<KeyCmd*> commands;
+    std::string Nickname;
+    std::list<KeyCmd*> Commands;
 };
 
 // FUN_00576bb0 -- load interface/KeyMap.ini. Returns the group count (>0 = ok).
@@ -117,9 +117,9 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
 // Out-blob filled by FUN_00577dd0 / FUN_00577d60 (NicknameId + first binding).
 struct KeyBindingLookup
 {
-    unsigned nicknameID; // +0x00
-    int virtualKey;      // +0x04
-    unsigned modifiers;  // +0x08
+    unsigned NicknameID; // +0x00
+    int VirtualKey;      // +0x04
+    unsigned Modifiers;  // +0x08
 };
 
 // FUN_00577e10 (cdecl) -- over every KeyCmd with NicknameId: the first whose binding list has

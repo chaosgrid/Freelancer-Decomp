@@ -18,12 +18,12 @@
 // ---------------------------------------------------------------------------
 
 RoomCameraInfo::RoomCameraInfo()
-    : m_Name(nullptr)
-    , m_Fov(35.0f)
-    , m_NearPlane(0.25f)
-    , m_FarPlane(1000000.0f)
+    : Name(nullptr)
+    , Fov(35.0f)
+    , NearPlane(0.25f)
+    , FarPlane(1000000.0f)
 {
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 RoomCameraInfo::~RoomCameraInfo()
@@ -37,27 +37,27 @@ RoomCameraInfo::~RoomCameraInfo()
 RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
 {
     Destroy();
-    MallocStrcpy(const_cast<char**>(&m_Name), other.m_Name);
-    m_Frame = other.m_Frame;
-    m_Fov = other.m_Fov;
-    m_NearPlane = other.m_NearPlane;
-    m_FarPlane = other.m_FarPlane;
+    MallocStrcpy(const_cast<char**>(&Name), other.Name);
+    Frame = other.Frame;
+    Fov = other.Fov;
+    NearPlane = other.NearPlane;
+    FarPlane = other.FarPlane;
     return *this;
 }
 
 void RoomCameraInfo::Clear()
 {
-    m_Name = nullptr;
-    m_Frame.SetIdentity();
-    m_Fov = 35.0f;
-    m_NearPlane = 0.25f;
-    m_FarPlane = 1000000.0f;
+    Name = nullptr;
+    Frame.SetIdentity();
+    Fov = 35.0f;
+    NearPlane = 0.25f;
+    FarPlane = 1000000.0f;
 }
 
 void RoomCameraInfo::Destroy()
 {
     // RVA 0x13300 (ICF-shared with the dtor).
-    MallocStrfree(const_cast<char**>(&m_Name));
+    MallocStrfree(const_cast<char**>(&Name));
     Clear();
 }
 
@@ -287,15 +287,15 @@ char const* SetpointProperties::CombineToName() const
 }
 
 SetpointInfo::SetpointInfo()
-    : m_Name(nullptr)
+    : Name(nullptr)
 {
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 SetpointInfo::SetpointInfo(SetpointInfo const& other)
-    : m_Name(other.m_Name)
-    , m_Frame(other.m_Frame)
-    , m_Props(other.m_Props)
+    : Name(other.Name)
+    , Frame(other.Frame)
+    , Props(other.Props)
 {
     // 0x062612d0. Name is copied as a pointer: the copy shares it with Other, as in retail.
 }
@@ -307,27 +307,27 @@ SetpointInfo::~SetpointInfo()
 
 void SetpointInfo::Clear()
 {
-    m_Name = nullptr;
-    m_Frame.SetIdentity();
-    m_Props.Clear();
+    Name = nullptr;
+    Frame.SetIdentity();
+    Props.Clear();
 }
 
 // 062737c0
 void SetpointInfo::Destroy()
 {
-    MallocStrfree(const_cast<char**>(&m_Name));
-    m_Props.Destroy();
+    MallocStrfree(const_cast<char**>(&Name));
+    Props.Destroy();
     Clear();
 }
 
 CharPlaceInfo::CharPlaceInfo()
-    : m_Name(nullptr)
-    , m_CharType(SETPOINT_CHAR_NONE)
-    , m_Posture(SETPOINT_POSTURE_UNSET)
-    , m_ZoneScript(0)
-    , m_StartScript(nullptr)
+    : Name(nullptr)
+    , CharType(SETPOINT_CHAR_NONE)
+    , Posture(SETPOINT_POSTURE_UNSET)
+    , ZoneScript(0)
+    , StartScript(nullptr)
 {
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 CharPlaceInfo::~CharPlaceInfo()
@@ -337,38 +337,38 @@ CharPlaceInfo::~CharPlaceInfo()
 
 void CharPlaceInfo::Clear()
 {
-    m_Name = nullptr;
-    m_Frame.SetIdentity();
-    m_CharType = SETPOINT_CHAR_NONE;
-    m_Posture = SETPOINT_POSTURE_UNSET;
-    m_ZoneScript = 0;
-    m_StartScript = nullptr;
+    Name = nullptr;
+    Frame.SetIdentity();
+    CharType = SETPOINT_CHAR_NONE;
+    Posture = SETPOINT_POSTURE_UNSET;
+    ZoneScript = 0;
+    StartScript = nullptr;
 }
 
 // 062738f0 (ICF-shared with the dtor)
 void CharPlaceInfo::Destroy()
 {
-    MallocStrfree(const_cast<char**>(&m_Name));
-    MallocStrfree(const_cast<char**>(&m_StartScript));
+    MallocStrfree(const_cast<char**>(&Name));
+    MallocStrfree(const_cast<char**>(&StartScript));
     Clear();
 }
 
 // 06273960
 bool CharPlaceInfo::IsNamed(char const* testName) const
 {
-    if (m_Name == nullptr)
+    if (Name == nullptr)
         return false;
-    return CallDacomStricmp(m_Name, testName) == 0;
+    return CallDacomStricmp(Name, testName) == 0;
 }
 
 ShipPlaceInfo::ShipPlaceInfo()
-    : m_Nickname(nullptr)
-    , m_IsPlayerShip(false)
-    , m_IsForSale(false)
-    , m_LandingScript(nullptr)
-    , m_LaunchingScript(nullptr)
+    : Nickname(nullptr)
+    , IsPlayerShip(false)
+    , IsForSale(false)
+    , LandingScript(nullptr)
+    , LaunchingScript(nullptr)
 {
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 ShipPlaceInfo::~ShipPlaceInfo()
@@ -378,32 +378,32 @@ ShipPlaceInfo::~ShipPlaceInfo()
 
 void ShipPlaceInfo::Clear()
 {
-    m_Nickname = nullptr;
-    m_Frame.SetIdentity();
-    m_IsPlayerShip = false;
-    m_IsForSale = false;
-    m_LandingScript = nullptr;
-    m_LaunchingScript = nullptr;
+    Nickname = nullptr;
+    Frame.SetIdentity();
+    IsPlayerShip = false;
+    IsForSale = false;
+    LandingScript = nullptr;
+    LaunchingScript = nullptr;
 }
 
 void ShipPlaceInfo::Destroy()
 {
     // 06273a50 (ICF-shared with the dtor)
-    MallocStrfree(const_cast<char**>(&m_Nickname));
-    MallocStrfree(const_cast<char**>(&m_LandingScript));
-    MallocStrfree(const_cast<char**>(&m_LaunchingScript));
+    MallocStrfree(const_cast<char**>(&Nickname));
+    MallocStrfree(const_cast<char**>(&LandingScript));
+    MallocStrfree(const_cast<char**>(&LaunchingScript));
     Clear();
 }
 
 RoomButtonInfo::RoomButtonInfo()
-    : m_Name(nullptr)
-    , m_RoomSwitch(nullptr)
-    , m_VirtualRoom(nullptr)
-    , m_SetVirtualRoom(nullptr)
-    , m_Behavior(-1)
-    , m_StateSend(0)
-    , m_StateRead(0)
-    , m_StateTransition{nullptr, nullptr, nullptr, nullptr}
+    : Name(nullptr)
+    , RoomSwitch(nullptr)
+    , VirtualRoom(nullptr)
+    , SetVirtualRoom(nullptr)
+    , Behavior(-1)
+    , StateSend(0)
+    , StateRead(0)
+    , StateTransition{nullptr, nullptr, nullptr, nullptr}
 {
 }
 
@@ -414,42 +414,42 @@ RoomButtonInfo::~RoomButtonInfo()
 
 void RoomButtonInfo::Clear()
 {
-    m_Name = nullptr;
-    m_RoomSwitch = nullptr;
-    m_VirtualRoom = nullptr;
-    m_SetVirtualRoom = nullptr;
-    m_Behavior = -1;
-    m_StateSend = 0;
-    m_StateRead = 0;
-    m_StateTransition[0] = nullptr;
-    m_StateTransition[1] = nullptr;
-    m_StateTransition[2] = nullptr;
-    m_StateTransition[3] = nullptr;
+    Name = nullptr;
+    RoomSwitch = nullptr;
+    VirtualRoom = nullptr;
+    SetVirtualRoom = nullptr;
+    Behavior = -1;
+    StateSend = 0;
+    StateRead = 0;
+    StateTransition[0] = nullptr;
+    StateTransition[1] = nullptr;
+    StateTransition[2] = nullptr;
+    StateTransition[3] = nullptr;
 }
 
 void RoomButtonInfo::Destroy()
 {
     // 06273b30 (ICF-shared with the dtor)
-    MallocStrfree(const_cast<char**>(&m_Name));
-    MallocStrfree(const_cast<char**>(&m_RoomSwitch));
-    MallocStrfree(const_cast<char**>(&m_VirtualRoom));
-    MallocStrfree(const_cast<char**>(&m_SetVirtualRoom));
+    MallocStrfree(const_cast<char**>(&Name));
+    MallocStrfree(const_cast<char**>(&RoomSwitch));
+    MallocStrfree(const_cast<char**>(&VirtualRoom));
+    MallocStrfree(const_cast<char**>(&SetVirtualRoom));
     int transitionIndex = 0;
     for (transitionIndex = 0; transitionIndex < 4; ++transitionIndex)
-        MallocStrfree(const_cast<char**>(&m_StateTransition[transitionIndex]));
+        MallocStrfree(const_cast<char**>(&StateTransition[transitionIndex]));
     Clear();
 }
 
 RoomLightInfo::RoomLightInfo()
-    : m_Type(0)
+    : Type(0)
 {
     // RVA 0x13410. Direction (+0x30) is the ThornLightProperties +0xC triple read_set_script
     // rotates and normalises.
-    m_Frame.SetIdentity();
-    m_Direction.x = 0.0f;
-    m_Direction.y = 0.0f;
-    m_Direction.z = -1.0f;
-    // Retail leaves +0x3C..+0xA3 (Mode, Color, m_Opaque4C) uninitialized; not zero-filled on
+    Frame.SetIdentity();
+    Direction.x = 0.0f;
+    Direction.y = 0.0f;
+    Direction.z = -1.0f;
+    // Retail leaves +0x3C..+0xA3 (Mode, Color, opaque4C) uninitialized; not zero-filled on
     // purpose. add_set_script_light overwrites the whole range before use.
 }
 
@@ -460,27 +460,27 @@ RoomLightInfo::~RoomLightInfo()
 
 void RoomLightInfo::Clear()
 {
-    // RVA 0x13490: as the constructor, leaving Mode/Color/m_Opaque4C untouched.
-    m_Frame.SetIdentity();
-    m_Direction.x = 0.0f;
-    m_Direction.y = 0.0f;
-    m_Direction.z = -1.0f;
-    m_Type = 0;
+    // RVA 0x13490: as the constructor, leaving Mode/Color/opaque4C untouched.
+    Frame.SetIdentity();
+    Direction.x = 0.0f;
+    Direction.y = 0.0f;
+    Direction.z = -1.0f;
+    Type = 0;
 }
 
 RoomLightInfo& RoomLightInfo::operator=(RoomLightInfo const& other)
 {
     // RVA 0x1290: a plain 0xA8-byte copy, no self-assignment check.
-    m_Frame = other.m_Frame;
-    m_Direction.x = other.m_Direction.x;
-    m_Direction.y = other.m_Direction.y;
-    m_Direction.z = other.m_Direction.z;
-    m_Mode = other.m_Mode;
-    m_Color[0] = other.m_Color[0];
-    m_Color[1] = other.m_Color[1];
-    m_Color[2] = other.m_Color[2];
-    memcpy(m_Opaque4C, other.m_Opaque4C, sizeof(m_Opaque4C));
-    m_Type = other.m_Type;
+    Frame = other.Frame;
+    Direction.x = other.Direction.x;
+    Direction.y = other.Direction.y;
+    Direction.z = other.Direction.z;
+    Mode = other.Mode;
+    Color[0] = other.Color[0];
+    Color[1] = other.Color[1];
+    Color[2] = other.Color[2];
+    memcpy(Opaque4C, other.Opaque4C, sizeof(Opaque4C));
+    Type = other.Type;
     return *this;
 }
 
@@ -490,22 +490,22 @@ void RoomLightInfo::Destroy()
 }
 
 RoomPropInfo::RoomPropInfo()
-    : m_Template(nullptr)
-    , m_Name(nullptr)
-    , m_Category(-1)
-    , m_Visible(true)
-    , m_Lit(true)
-    , m_Fog(true)
-    , m_RoomMain(false)
-    , m_LightGroup(0)
-    , m_Layer(0)
-    , m_RenderType(0)
-    , m_Loadout(nullptr)
-    , m_PriorityID(0)
-    , m_RunningLights(false)
+    : TemplateName(nullptr)
+    , Name(nullptr)
+    , Category(-1)
+    , Visible(true)
+    , Lit(true)
+    , Fog(true)
+    , RoomMain(false)
+    , LightGroup(0)
+    , Layer(0)
+    , RenderType(0)
+    , Loadout(nullptr)
+    , PriorityID(0)
+    , RunningLights(false)
 {
     // RVA 0x13510. m_Fog is +0x3e.
-    m_Frame.SetIdentity();
+    Frame.SetIdentity();
 }
 
 RoomPropInfo::~RoomPropInfo()
@@ -517,74 +517,74 @@ RoomPropInfo& RoomPropInfo::operator=(RoomPropInfo const& other)
 {
     // 0x062612b0: a 0x54-byte block copy, strings as raw pointers (shared); the old strings
     // are not freed.
-    m_Template = other.m_Template;
-    m_Name = other.m_Name;
-    m_Category = other.m_Category;
-    m_Frame = other.m_Frame;
-    m_Visible = other.m_Visible;
-    m_Lit = other.m_Lit;
-    m_Fog = other.m_Fog;
-    m_RoomMain = other.m_RoomMain;
-    m_LightGroup = other.m_LightGroup;
-    m_Layer = other.m_Layer;
-    m_RenderType = other.m_RenderType;
-    m_Loadout = other.m_Loadout;
-    m_PriorityID = other.m_PriorityID;
-    m_RunningLights = other.m_RunningLights;
+    TemplateName = other.TemplateName;
+    Name = other.Name;
+    Category = other.Category;
+    Frame = other.Frame;
+    Visible = other.Visible;
+    Lit = other.Lit;
+    Fog = other.Fog;
+    RoomMain = other.RoomMain;
+    LightGroup = other.LightGroup;
+    Layer = other.Layer;
+    RenderType = other.RenderType;
+    Loadout = other.Loadout;
+    PriorityID = other.PriorityID;
+    RunningLights = other.RunningLights;
     return *this;
 }
 
 void RoomPropInfo::Clear()
 {
     // RVA 0x135b0. The strings are dropped, not freed (destroy() frees them).
-    m_Template = nullptr;
-    m_Name = nullptr;
-    m_Category = -1;
-    m_Frame.SetIdentity();
-    m_Visible = true;
-    m_Lit = true;
-    m_Fog = true;
-    m_RoomMain = false;
-    m_LightGroup = 0;
-    m_Layer = 0;
-    m_RenderType = 0;
-    m_Loadout = nullptr;
-    m_PriorityID = 0;
-    m_RunningLights = false;
+    TemplateName = nullptr;
+    Name = nullptr;
+    Category = -1;
+    Frame.SetIdentity();
+    Visible = true;
+    Lit = true;
+    Fog = true;
+    RoomMain = false;
+    LightGroup = 0;
+    Layer = 0;
+    RenderType = 0;
+    Loadout = nullptr;
+    PriorityID = 0;
+    RunningLights = false;
 }
 
 void RoomPropInfo::Destroy()
 {
     // 06273590 (ICF-shared with the dtor). No clear(): the other fields keep their values.
-    MallocStrfree(const_cast<char**>(&m_Template));
-    MallocStrfree(const_cast<char**>(&m_Name));
-    MallocStrfree(const_cast<char**>(&m_Loadout));
+    MallocStrfree(const_cast<char**>(&TemplateName));
+    MallocStrfree(const_cast<char**>(&Name));
+    MallocStrfree(const_cast<char**>(&Loadout));
 }
 
 ExhaustNozzleInfo::ExhaustNozzleInfo()
-    : m_SubObjID(SUBOBJ_ID_NONE)
-    , m_Index(0)
-    , m_ParentInstance(0)
+    : SubObjID(SUBOBJ_ID_NONE)
+    , Index(0)
+    , ParentInstance(0)
 {
-    memset(&m_Offset, 0, sizeof(m_Offset));
+    memset(&Offset, 0, sizeof(Offset));
 }
 
 ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
 {
-    m_SubObjID = other.m_SubObjID;
-    m_Index = other.m_Index;
-    m_ParentInstance = other.m_ParentInstance;
-    m_Offset = other.m_Offset;
+    SubObjID = other.SubObjID;
+    Index = other.Index;
+    ParentInstance = other.ParentInstance;
+    Offset = other.Offset;
     return *this;
 }
 
 bool ExhaustNozzleInfo::GetHardpointOffsetNS(Transform& out) const
 {
     // RVA 0x35bf0. SUBOBJ_ID_NONE is read from .rdata:063a4aa4, not an immediate.
-    if (m_SubObjID == SUBOBJ_ID_NONE)
+    if (SubObjID == SUBOBJ_ID_NONE)
     {
         return false;
     }
-    out = m_Offset;
+    out = Offset;
     return true;
 }

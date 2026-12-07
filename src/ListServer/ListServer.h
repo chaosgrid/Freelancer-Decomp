@@ -27,30 +27,30 @@ enum ConnectionState
 
 struct ClientConnection
 {
-    DPNID player;
-    unsigned long number;       // running number in the log
-    std::string address;
-    ConnectionState state;
-    DWORD created;              // GetTickCount at the connect
-    DWORD lastActivity;         // the last message served
-    unsigned long long entry;   // serial of its host entry; 0 for none
+    DPNID Player;
+    unsigned long Number;       // running number in the log
+    std::string Address;
+    ConnectionState State;
+    DWORD Created;              // GetTickCount at the connect
+    DWORD LastActivity;         // the last message served
+    unsigned long long Entry;   // serial of its host entry; 0 for none
 
     // The rate limits: counts since windowStart.
-    DWORD windowStart;
-    unsigned long windowMessages;
-    unsigned long windowPages;
-    bool noticeLogged;          // a refusal was logged in this window
+    DWORD WindowStart;
+    unsigned long WindowMessages;
+    unsigned long WindowPages;
+    bool NoticeLogged;          // a refusal was logged in this window
 
     // The pass over the list that pages 0, 1, 2, ... make.
-    bool inPass;
-    long nextPage;              // the PageNo that continues it
-    unsigned long long cursor;  // serial of the last row sent
-    unsigned long rowsSent;
+    bool InPass;
+    long NextPage;              // the PageNo that continues it
+    unsigned long long Cursor;  // serial of the last row sent
+    unsigned long RowsSent;
 
-    unsigned long unknownType;  // messages of a type the server does not serve
-    unsigned long malformed;    // messages that are not a well-formed text of a served type
-    unsigned long outOfOrder;   // served types in the wrong state
-    std::string closeReason;
+    unsigned long UnknownType;  // messages of a type the server does not serve
+    unsigned long Malformed;    // messages that are not a well-formed text of a served type
+    unsigned long OutOfOrder;   // served types in the wrong state
+    std::string CloseReason;
 };
 
 class ListServer

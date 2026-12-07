@@ -53,13 +53,13 @@ void RPCPacketDestroyEmbeddedList(void* listHeader);
 // RPCMarshalStream -- the cursor the packet codec slots run on.
 //
 // The state is not a separate object: it is the four dwords at packet+0x10..+0x1c
-// (m_MarshalCursor = 0, m_MarshalLimit = capacity, m_MarshalPtr = buffer, m_MarshalError = 0),
+// (marshalCursor = 0, marshalLimit = capacity, marshalPtr = buffer, marshalError = 0),
 // set up by the slot, addressed off `this` (CDAPacket) by the codec. In the original every
 // field of a codec follows one idiom:
-//     m_MarshalCursor += width;
-//     if (m_MarshalCursor > m_MarshalLimit) m_MarshalError = errorCode;  // == is OK (JBE)
-//     if (m_MarshalError) return errorCode;
-//     <write *m_MarshalPtr / read *m_MarshalPtr>; m_MarshalPtr += width;
+//     marshalCursor += width;
+//     if (marshalCursor > marshalLimit) marshalError = errorCode;  // == is OK (JBE)
+//     if (marshalError) return errorCode;
+//     <write *marshalPtr / read *marshalPtr>; marshalPtr += width;
 // Here only CDAPacket's own Encode and Decode slots use it; they write the header and
 // nothing else.
 // ===========================================================================
@@ -70,7 +70,7 @@ public:
 
     // Bytes emitted or consumed so far -- what the slot reports back through its
     // out-parameter.
-    unsigned int Length() const { return m_Packet.m_MarshalCursor; }
+    unsigned int Length() const { return m_Packet.MarshalCursor; }
 
     // The two header bytes written without a bounds check, cursor set to 2 and the sticky
     // error cleared. Retail's FUN_06da1380 (and its inlined twin LAB_06da13d0) contains no
@@ -110,16 +110,16 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID);
 // execTimeTotal / execTimeAvg are never written by rpclocal.dll (the codec tails touch
 // only the six dwords); they are carried so the CSV keeps retail's columns, and stay zero.
 struct PacketWireStats {
-    unsigned int outCount;        // +0x00  bumped by every encoder tail
-    unsigned int inCount;         // +0x04  bumped by every decoder tail
-    unsigned int outAvgSize;      // +0x08  outTotalBytes / outCount, INTEGER division
-    unsigned int inAvgSize;       // +0x0c  inTotalBytes / inCount
-    unsigned int outMaxSize;      // +0x10
-    unsigned int inMaxSize;       // +0x14
-    unsigned int outTotalBytes;   // +0x18
-    unsigned int inTotalBytes;    // +0x1c
-    double execTimeTotal;         // +0x20  never written inside this module
-    double execTimeAvg;           // +0x28  never written inside this module
+    unsigned int OutCount;        // +0x00  bumped by every encoder tail
+    unsigned int InCount;         // +0x04  bumped by every decoder tail
+    unsigned int OutAvgSize;      // +0x08  outTotalBytes / outCount, INTEGER division
+    unsigned int InAvgSize;       // +0x0c  inTotalBytes / inCount
+    unsigned int OutMaxSize;      // +0x10
+    unsigned int InMaxSize;       // +0x14
+    unsigned int OutTotalBytes;   // +0x18
+    unsigned int InTotalBytes;    // +0x1c
+    double ExecTimeTotal;         // +0x20  never written inside this module
+    double ExecTimeAvg;           // +0x28  never written inside this module
 };
 
 // The tail every encoder and decoder runs (e.g. 06da4c48 encode, 06da4edc decode):

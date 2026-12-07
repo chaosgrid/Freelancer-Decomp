@@ -31,10 +31,10 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CSaveGamePacket>(outPacket);
     }
-    CharacterID m_CharacterID;
+    CharacterID CharID;
     // Zero from the constructor (retail leaves both uninitialised).
-    wchar_t* m_Description;
-    unsigned int m_DescriptionCount;
+    wchar_t* Description;
+    unsigned int DescriptionCount;
 };
 
 class CTradeResponsePacket : public CDAPacket {
@@ -49,8 +49,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CTradeResponsePacket>(outPacket);
     }
-    unsigned int m_DataSize;
-    unsigned char* m_Data;
+    unsigned int DataSize;
+    unsigned char* Data;
 };
 
 class CMissionResponsePacket : public CDAPacket {
@@ -64,9 +64,9 @@ public:
         return RPCPacketFactory<CMissionResponsePacket>(outPacket);
     }
     // TODO: recover the semantic name of the first native DWORD argument.
-    unsigned int m_OfferID;
-    unsigned long m_OfferKind;
-    unsigned char m_Accepted;
+    unsigned int OfferID;
+    unsigned long OfferKind;
+    unsigned char Accepted;
 };
 
 using CGFSelectObjectPacket = CScalarPacket<FLPACKET_CLIENT_GFSELECTOBJECT, unsigned int, false>;
@@ -96,11 +96,11 @@ public:
         return RPCPacketFactory<CMunitionCollisionPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned int m_ProjectileArchID;
-    unsigned int m_AttackerID;
-    unsigned int m_ObjectID;
-    unsigned short m_SubObjID;
-    Vector m_HitPosition;
+    unsigned int ProjectileArchID;
+    unsigned int AttackerID;
+    unsigned int ObjectID;
+    unsigned short SubObjID;
+    Vector HitPosition;
 };
 
 class CObjectCollisionPacket : public CDAPacket {
@@ -114,11 +114,11 @@ public:
         return RPCPacketFactory<CObjectCollisionPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned int m_TargetObjectID;
-    unsigned short m_TargetSubObjID;
-    unsigned int m_ObjectID;
-    unsigned short m_SubObjID;
-    float m_Damage;
+    unsigned int TargetObjectID;
+    unsigned short TargetSubObjID;
+    unsigned int ObjectID;
+    unsigned short SubObjID;
+    float Damage;
 };
 
 class CBadlandsObjectCollisionPacket : public CDAPacket {
@@ -132,9 +132,9 @@ public:
         return RPCPacketFactory<CBadlandsObjectCollisionPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned int m_BadLandsObjID;
-    unsigned short m_SubObjID;
-    unsigned int m_ObjectID;
+    unsigned int BadLandsObjID;
+    unsigned short SubObjID;
+    unsigned int ObjectID;
 };
 
 class CMineAsteroidPacket : public CDAPacket {
@@ -147,11 +147,11 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CMineAsteroidPacket>(outPacket);
     }
-    unsigned int m_SystemID;
-    Vector m_Position;
-    unsigned int m_LootID;
-    unsigned int m_SecondaryLoot;
-    unsigned int m_Quantity;
+    unsigned int SystemID;
+    Vector Position;
+    unsigned int LootID;
+    unsigned int SecondaryLoot;
+    unsigned int Quantity;
 };
 
 class CSetManeuverPacket : public CDAPacket {
@@ -165,9 +165,9 @@ public:
         return RPCPacketFactory<CSetManeuverPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned int m_ShipFrom;
-    unsigned int m_ObjectID;
-    unsigned int m_Flag;
+    unsigned int ShipFrom;
+    unsigned int ObjectID;
+    unsigned int Flag;
 };
 
 class CRequestEventPacket : public CDAPacket {
@@ -181,11 +181,11 @@ public:
         return RPCPacketFactory<CRequestEventPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned char m_EventType;
-    unsigned int m_ShipID;
-    unsigned int m_TargetID;
-    unsigned int m_SecondID;
-    unsigned char m_Flag;
+    unsigned char EventType;
+    unsigned int ShipID;
+    unsigned int TargetID;
+    unsigned int SecondID;
+    unsigned char Flag;
 };
 
 class CRequestCancelPacket : public CDAPacket {
@@ -199,9 +199,9 @@ public:
         return RPCPacketFactory<CRequestCancelPacket>(outPacket);
     }
     // TODO: semantic names of the neutral native fields are not yet proven.
-    unsigned char m_EventType;
-    unsigned int m_ShipID;
-    unsigned int m_TargetID;
+    unsigned char EventType;
+    unsigned int ShipID;
+    unsigned int TargetID;
     unsigned char Field_0x0c; // +0x0c  <- IServer::RequestCancel Arg3 (byte); lands in DOCK_CANCEL msg[2], which Content
                               // never reads
 };
@@ -234,7 +234,7 @@ public:
     }
     // Modern allocation and value-initialized partial nodes differ from retail's
     // uninitialized two-DWORD node copy, including Pad02; retain this explicit gap.
-    std::list<CollisionGroupDesc> m_Groups;
+    std::list<CollisionGroupDesc> Groups;
 };
 
 using CRequestShipArchPacket = CScalarPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int, false>;
@@ -242,7 +242,7 @@ using CRequestHullStatusPacket = CScalarPacket<FLPACKET_CLIENT_REQHULLSTATUS, fl
 using CInterfaceItemUsedPacket = CScalarPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, unsigned int, false>;
 class CRequestDifficultyScalePacket : public CScalarPacket<FLPACKET_CLIENT_REQDIFFICULTYSCALE, float, false> {
 public:
-    CRequestDifficultyScalePacket() { m_Value = 1.0f; }
+    CRequestDifficultyScalePacket() { Value = 1.0f; }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestDifficultyScalePacket>(outPacket);
     }
@@ -258,8 +258,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestRemoveItemPacket>(outPacket);
     }
-    unsigned int m_EquipID;
-    int m_Count;
+    unsigned int EquipID;
+    int Count;
 };
 
 class CRequestUseItemPacket : public CDAPacket {
@@ -272,9 +272,9 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestUseItemPacket>(outPacket);
     }
-    unsigned int m_ObjectID;
-    unsigned short m_ItemID;
-    unsigned short m_Count;
+    unsigned int ObjectID;
+    unsigned short ItemID;
+    unsigned short Count;
 };
 
 class CRequestInvincibilityPacket : public CDAPacket {
@@ -287,9 +287,9 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestInvincibilityPacket>(outPacket);
     }
-    unsigned int m_ShipID;
-    unsigned char m_Reason;
-    unsigned char m_Invincible;
+    unsigned int ShipID;
+    unsigned char Reason;
+    unsigned char Invincible;
 };
 
 // Own the exact byte block the native request carries, including a terminator
@@ -299,11 +299,11 @@ public:
     explicit CItemChangePacketBase(unsigned int packetTypeID);
     ~CItemChangePacketBase() override;
     void CopyHardpoint(const void* data, unsigned int size);
-    int m_Count;
-    float m_Health;
-    unsigned char m_Mounted;
-    unsigned int m_HardpointSize;
-    char* m_Hardpoint;
+    int Count;
+    float Health;
+    unsigned char Mounted;
+    unsigned int HardpointSize;
+    char* Hardpoint;
 protected:
     unsigned int EncodeFields(const unsigned int& selector, unsigned char** bufferHolder,
         unsigned int capacity, unsigned int* outLength);
@@ -313,36 +313,36 @@ protected:
 
 class CRequestAddItemPacket : public CItemChangePacketBase {
 public:
-    CRequestAddItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQADDITEM), m_ArchID(0) {}
+    CRequestAddItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQADDITEM), ArchID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        return EncodeFields(m_ArchID, bufferHolder, capacity, outLength);
+        return EncodeFields(ArchID, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        return DecodeFields(m_ArchID, buffer, size, outLength);
+        return DecodeFields(ArchID, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestAddItemPacket>(outPacket);
     }
-    unsigned int m_ArchID;
+    unsigned int ArchID;
 };
 
 class CRequestModifyItemPacket : public CItemChangePacketBase {
 public:
-    CRequestModifyItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQMODIFYITEM), m_EquipID(0) {}
+    CRequestModifyItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQMODIFYITEM), EquipID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        return EncodeFields(m_EquipID, bufferHolder, capacity, outLength);
+        return EncodeFields(EquipID, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        return DecodeFields(m_EquipID, buffer, size, outLength);
+        return DecodeFields(EquipID, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestModifyItemPacket>(outPacket);
     }
-    unsigned int m_EquipID;
+    unsigned int EquipID;
 };
 
 using CEnterBasePacket = CScalarPacket<FLPACKET_CLIENT_ENTERBASE, unsigned int, false>;
@@ -366,8 +366,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int m_ID;
-    unsigned char m_Full; // Native wire byte is retained without normalization.
+    unsigned int ID;
+    unsigned char Full; // Native wire byte is retained without normalization.
 };
 template<unsigned int packetTypeID>
 class CClientInfoRequestPacket : public CClientInfoRequestPacketBase {
@@ -407,20 +407,20 @@ public:
     unsigned int Field_0x10;
     Vector Field_0x14;
     Vector Field_0x20;
-    Quaternion m_Orientation;
+    Quaternion Orientation;
     unsigned int Field_0x3c;
-    wchar_t* m_WideData;
-    unsigned int m_WideCount;
-    unsigned char* m_DataA;
-    unsigned int m_DataSizeA;
-    unsigned char* m_DataB;
-    unsigned int m_DataSizeB;
+    wchar_t* WideData;
+    unsigned int WideCount;
+    unsigned char* DataA;
+    unsigned int DataSizeA;
+    unsigned char* DataB;
+    unsigned int DataSizeB;
     unsigned int Field_0x50;
     unsigned int Field_0x54;
     unsigned int Field_0x58;
     unsigned int Field_0x5c;
-    unsigned int m_ArrayCount;
-    unsigned int* m_ArrayData;
+    unsigned int ArrayCount;
+    unsigned int* ArrayData;
 };
 
 class CDebugLoadSystemPacket : public CDAPacket {
@@ -434,8 +434,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDebugLoadSystemPacket>(outPacket);
     }
-    char* m_Data;
-    unsigned int m_DataSize;
+    char* Data;
+    unsigned int DataSize;
 };
 
 class CDebugDestroyObjectPacket : public CDAPacket {
@@ -463,13 +463,13 @@ public:
         return RPCPacketFactory<CDebugConsolePacket>(outPacket);
     }
     unsigned int Field_0x00; // codec-only: DBGCONSOLE has no sender in release and its receiver FDUMPs
-    unsigned char m_Command[128];
+    unsigned char Command[128];
 };
 
 class CDebugRelocateShipPacket : public CDAPacket {
 public:
     CDebugRelocateShipPacket()
-        : CDAPacket(FLPACKET_CLIENT_DBGRELOCATE_SHIP), m_Position{0.0f, 0.0f, 0.0f} {}
+        : CDAPacket(FLPACKET_CLIENT_DBGRELOCATE_SHIP), Position{0.0f, 0.0f, 0.0f} {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -478,7 +478,7 @@ public:
         return RPCPacketFactory<CDebugRelocateShipPacket>(outPacket);
     }
     unsigned int Field_0x00; // codec-only: DBGRELOCATE_SHIP has no sender in release and its receiver FDUMPs
-    Vector m_Position;
+    Vector Position;
 };
 
 class CDebugFreeSystemPacket : public CDAPacket {
@@ -501,7 +501,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    CharacterID m_CharacterID;
+    CharacterID CharID;
 };
 template<unsigned int id>
 class CCharacterIDPacket : public CCharacterIDPacketBase {
@@ -527,11 +527,11 @@ public:
     }
     // Retail RC uses 24 wchar_t, RS 64 (the sender's buffer). The decoder copies at most
     // RC's 24; these fields express values, never offsets in a VC6 object representation.
-    wchar_t m_Name[64];
-    unsigned int m_FactionID;
-    unsigned int m_BaseID;
-    unsigned int m_PackageID;
-    unsigned int m_PilotID;
+    wchar_t Name[64];
+    unsigned int FactionID;
+    unsigned int BaseID;
+    unsigned int PackageID;
+    unsigned int PilotID;
 };
 
 class CClientLoginPacket : public CDAPacket {
@@ -545,7 +545,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CClientLoginPacket>(outPacket);
     }
-    wchar_t m_AccountName[256];
-    wchar_t m_Password[256]; // TODO: semantic identity of the second login string.
-    unsigned char m_CreateFlag;
+    wchar_t AccountName[256];
+    wchar_t Password[256]; // TODO: semantic identity of the second login string.
+    unsigned char CreateFlag;
 };

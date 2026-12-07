@@ -62,16 +62,16 @@ bool NewChar::CDatabase::Load(char const* path)
         if (reader.IsHeader("Faction"))
         {
             NewCharFaction faction;
-            faction.nicknameID = 0;
+            faction.NicknameID = 0;
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
                 {
-                    faction.nicknameID = CreateID(reader.GetValueString());
+                    faction.NicknameID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("rep_group"))
                 {
-                    faction.repGroup.assign(reader.GetValueString());
+                    faction.RepGroup.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("base"))
                 {
@@ -79,18 +79,18 @@ bool NewChar::CDatabase::Load(char const* path)
                     // finds it by the base id the client sends and writes its string as
                     // %%Home_Base%%.
                     NewCharExtra extra;
-                    extra.id = CreateID(reader.GetValueString());
-                    extra.value.assign(reader.GetValueString());
+                    extra.ID = CreateID(reader.GetValueString());
+                    extra.Value.assign(reader.GetValueString());
                     InsertExtra(extra);
-                    faction.bases.insert(extra.id);
+                    faction.Bases.insert(extra.ID);
                 }
                 else if (reader.IsValue("package"))
                 {
-                    faction.packages.insert(CreateID(reader.GetValueString()));
+                    faction.Packages.insert(CreateID(reader.GetValueString()));
                 }
                 else if (reader.IsValue("pilot"))
                 {
-                    faction.pilots.insert(CreateID(reader.GetValueString()));
+                    faction.Pilots.insert(CreateID(reader.GetValueString()));
                 }
             }
             InsertFaction(faction);
@@ -98,93 +98,93 @@ bool NewChar::CDatabase::Load(char const* path)
         else if (reader.IsHeader("Package"))
         {
             NewCharPackage package;
-            package.nicknameID = 0;
-            package.stridName = packageStridName;
-            package.stridDesc = packageStridDesc;
-            package.money = packageMoney;
+            package.NicknameID = 0;
+            package.StridName = packageStridName;
+            package.StridDesc = packageStridDesc;
+            package.Money = packageMoney;
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
                 {
-                    package.nicknameID = CreateID(reader.GetValueString());
+                    package.NicknameID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("strid_name"))
                 {
                     // ftol of the float value.
-                    package.stridName = (int)reader.GetValueFloat(0);
+                    package.StridName = (int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("strid_desc"))
                 {
-                    package.stridDesc = (int)reader.GetValueFloat(0);
+                    package.StridDesc = (int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("ship"))
                 {
-                    package.ship.assign(reader.GetValueString());
+                    package.Ship.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("loadout"))
                 {
-                    package.loadout.assign(reader.GetValueString());
+                    package.Loadout.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("money"))
                 {
-                    package.money = (int)reader.GetValueFloat(0);
+                    package.Money = (int)reader.GetValueFloat(0);
                 }
             }
-            packageStridName = package.stridName;
-            packageStridDesc = package.stridDesc;
-            packageMoney = package.money;
+            packageStridName = package.StridName;
+            packageStridDesc = package.StridDesc;
+            packageMoney = package.Money;
             InsertPackage(package);
         }
         else if (reader.IsHeader("Pilot"))
         {
             NewCharPilot pilot;
-            pilot.nicknameID = 0;
+            pilot.NicknameID = 0;
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
                 {
-                    pilot.nicknameID = CreateID(reader.GetValueString());
+                    pilot.NicknameID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("body"))
                 {
-                    pilot.body.assign(reader.GetValueString());
+                    pilot.Body.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("body.anim"))
                 {
                     // The vector is emptied, then every parameter up to the first empty one is
                     // appended.
-                    pilot.bodyAnims.clear();
+                    pilot.BodyAnims.clear();
                     unsigned paramIndex = 0;
                     while (!reader.IsValueEmpty(paramIndex))
                     {
                         std::string const anim(reader.GetValueString(paramIndex));
                         paramIndex += 1;
-                        pilot.bodyAnims.push_back(anim);
+                        pilot.BodyAnims.push_back(anim);
                     }
                 }
                 else if (reader.IsValue("comm"))
                 {
-                    pilot.comm.assign(reader.GetValueString());
+                    pilot.Comm.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("comm.anim"))
                 {
                     // As body.anim.
-                    pilot.commAnims.clear();
+                    pilot.CommAnims.clear();
                     unsigned paramIndex = 0;
                     while (!reader.IsValueEmpty(paramIndex))
                     {
                         std::string const anim(reader.GetValueString(paramIndex));
                         paramIndex += 1;
-                        pilot.commAnims.push_back(anim);
+                        pilot.CommAnims.push_back(anim);
                     }
                 }
                 else if (reader.IsValue("voice"))
                 {
-                    pilot.voice.assign(reader.GetValueString());
+                    pilot.Voice.assign(reader.GetValueString());
                 }
                 else if (reader.IsValue("thumb"))
                 {
-                    pilot.thumb.assign(reader.GetValueString());
+                    pilot.Thumb.assign(reader.GetValueString());
                 }
             }
             InsertPilot(pilot);
@@ -270,38 +270,38 @@ bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
 bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 {
     // LAB_063146c0 (slot 9): false when the key exists, else the node is made (FUN_06316330).
-    if (m_Extras.find(extra.id) != m_Extras.end())
+    if (m_Extras.find(extra.ID) != m_Extras.end())
         return false;
-    NewCharExtra& record = m_Extras[extra.id];
-    record.id = extra.id;
-    record.value = extra.value;
+    NewCharExtra& record = m_Extras[extra.ID];
+    record.ID = extra.ID;
+    record.Value = extra.Value;
     return true;
 }
 
 bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 {
     // LAB_06314100 (slot 6): false when the key exists.
-    if (m_Factions.find(faction.nicknameID) != m_Factions.end())
+    if (m_Factions.find(faction.NicknameID) != m_Factions.end())
         return false;
-    m_Factions[faction.nicknameID] = faction;
+    m_Factions[faction.NicknameID] = faction;
     return true;
 }
 
 bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 {
     // LAB_06314280 (slot 7): false when the key exists, else FUN_06315f90 makes the node.
-    if (m_Packages.find(package.nicknameID) != m_Packages.end())
+    if (m_Packages.find(package.NicknameID) != m_Packages.end())
         return false;
-    m_Packages[package.nicknameID] = package;
+    m_Packages[package.NicknameID] = package;
     return true;
 }
 
 bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
 {
     // LAB_063144c0 (slot 8): false when the key exists, else FUN_06316110 makes the node.
-    if (m_Pilots.find(pilot.nicknameID) != m_Pilots.end())
+    if (m_Pilots.find(pilot.NicknameID) != m_Pilots.end())
         return false;
-    m_Pilots[pilot.nicknameID] = pilot;
+    m_Pilots[pilot.NicknameID] = pilot;
     return true;
 }
 

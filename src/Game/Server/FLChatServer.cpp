@@ -83,8 +83,8 @@ void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
     do {
         unsigned int const target = MakeChatID(slot->GetClientID());
         GroupMsgPayload payload;
-        payload.msgType = msgType;
-        payload.param = word;
+        payload.MsgType = msgType;
+        payload.Param = word;
         g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
         slot = g_Players.TraverseActive(slot);
@@ -124,8 +124,8 @@ namespace
 // &{Type, Param}).
 // ---------------------------------------------------------------------------
 struct ChatGroupControl {
-    unsigned int type;    // +0x00
-    unsigned int param;   // +0x04, a ushort zero-extended
+    unsigned int Type;    // +0x00
+    unsigned int Param;   // +0x04, a ushort zero-extended
 };
 
 // Helpers local to this file.
@@ -134,8 +134,8 @@ namespace
     void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int param)
     {
         ChatGroupControl payload;
-        payload.type = type;
-        payload.param = param & 0xffff;
+        payload.Type = type;
+        payload.Param = param & 0xffff;
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
                                                   ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }
@@ -249,11 +249,11 @@ namespace
 
 // SubmitChat's on-stack context, handed to every command callback.
 struct ChatCommandContext {
-    ChatID sender;         // +0x00
-    ChatID target;         // +0x04
-    const char* data;       // +0x08 the encoded message (RenderDisplayList bytes)
-    unsigned long size;     // +0x0C
-    bool passThrough;      // +0x10  set: continue with the rewritten message
+    ChatID Sender;         // +0x00
+    ChatID Target;         // +0x04
+    const char* Data;       // +0x08 the encoded message (RenderDisplayList bytes)
+    unsigned long Size;     // +0x0C
+    bool PassThrough;      // +0x10  set: continue with the rewritten message
 };
 
 // Callbacks are cdecl and return a bool the matcher ignores.
@@ -267,13 +267,13 @@ typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
     RdlListNode* sentinel = rdl.GetNodeList();
-    RdlListNode* tail = sentinel->prev;
+    RdlListNode* tail = sentinel->Prev;
     RdlListNode* entry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
-    entry->next = sentinel;
-    entry->prev = tail;
-    entry->node = copy;
-    sentinel->prev = entry;
-    tail->next = entry;
+    entry->Next = sentinel;
+    entry->Prev = tail;
+    entry->Node = copy;
+    sentinel->Prev = entry;
+    tail->Next = entry;
     rdl.IncrementCount();
 }
 
@@ -316,8 +316,8 @@ namespace
 } // namespace
 
 struct ChatCommand {
-    std::wregex* m_Pattern;
-    ChatCommandFn m_Callback;
+    std::wregex* Pattern;
+    ChatCommandFn Callback;
 
     // FUN_06d18be0.
     bool Match(ChatCommandContext* ctx, const wchar_t* text) const;
@@ -336,10 +336,10 @@ namespace
     ChatCommand ChatCommand_Make(const wchar_t* text, ChatCommandFn callback)
     {
         ChatCommand entry;
-        entry.m_Pattern = nullptr;
-        entry.m_Callback = callback;
+        entry.Pattern = nullptr;
+        entry.Callback = callback;
         if (text != nullptr)
-            entry.m_Pattern = new (std::nothrow) std::wregex(text, std::regex_constants::ECMAScript);
+            entry.Pattern = new (std::nothrow) std::wregex(text, std::regex_constants::ECMAScript);
         return entry;
     }
 } // namespace
@@ -348,18 +348,18 @@ namespace
 // the callback gets one string per backref (0 = whole match).
 bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
 {
-    if (m_Pattern == nullptr)
+    if (Pattern == nullptr)
         return false;
     std::wcmatch match;
     // match_continuous = GRETA's beginning-of-string `^` (see ChatCommand).
-    if (!std::regex_search(text, match, *m_Pattern, std::regex_constants::match_continuous))
+    if (!std::regex_search(text, match, *Pattern, std::regex_constants::match_continuous))
         return false;
-    if (m_Callback == nullptr)
+    if (Callback == nullptr)
         return true;
     std::vector<std::wstring> args(match.size());
     for (size_t index = 0; index < match.size(); ++index)
         args[index].assign(match[index].first, match[index].second);
-    m_Callback(ctx, &args);
+    Callback(ctx, &args);
     return true;
 }
 
@@ -400,7 +400,7 @@ namespace
     void ChatCommand_Redirect(ChatCommandContext* ctx, const std::wstring& message,
                               unsigned int channel, unsigned short style)
     {
-        ctx->target = ChatID(channel);
+        ctx->Target = ChatID(channel);
         RenderDisplayList rdl;
         {
             CStyleNode node(style);
@@ -412,9 +412,9 @@ namespace
         }
         unsigned int size = 0;
         if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
-            ctx->data = g_ChatCommandBuffer;
-            ctx->size = size;
-            ctx->passThrough = true;
+            ctx->Data = g_ChatCommandBuffer;
+            ctx->Size = size;
+            ctx->PassThrough = true;
         } else {
             ChatNotice(0x21e, "Failed to re-encode chat message.\n");
         }
@@ -438,7 +438,7 @@ namespace
         }
         unsigned int size = 0;
         if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
-            g_ChatClientInterface->SendCommonChatMsg(ctx->sender, ctx->sender, size, g_ChatCommandBuffer);
+            g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, g_ChatCommandBuffer);
         } else {
             ChatNotice(0x1ff, "Failed to encode echo message.\n");
         }
@@ -449,39 +449,39 @@ namespace
     // the name is looked up among account characters.
     bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
             return true;
         if (args->size() < 3)
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount* const account = g_Players.FindAccountFromCharacterName(name);
         if (account != nullptr && account->GetClientID() != 0)       // CAccount+0x34
-            ChatGroup_Invite(ctx->sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
+            ChatGroup_Invite(ctx->Sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
         return true;
     }
 
     // LAB_06d1a570: "/join <name>", "/j <name>" -- the invite handler's twin.
     bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
             return true;
         if (args->size() < 3)
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount* const account = g_Players.FindAccountFromCharacterName(name);
         if (account != nullptr && account->GetClientID() != 0)
-            ChatGroup_Join(ctx->sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
+            ChatGroup_Join(ctx->Sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
         return true;
     }
 
     // LAB_06d1a740: "/leave", "/lv" -- FUN_06d1a6b0 inlined on the sender.
     bool __cdecl ChatCommand_Leave(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
             return true;
         if (args->size() < 2)
             return false;
-        ChatGroup_Leave(ctx->sender.GetPlayerID());
+        ChatGroup_Leave(ctx->Sender.GetPlayerID());
         return true;
     }
 
@@ -555,13 +555,13 @@ namespace
     void SendPrivateChat(ChatID sender, ChatID target, unsigned int senderWord, unsigned int encodedSize)
     {
         if (g_PrivateChatHook != nullptr) {
-            if (sender.m_ID == CHAT_ID_CONSOLE)
-                g_PrivateChatHook(g_ChatText, (int)(target.m_ID & 0xffff));
-            else if (target.m_ID == CHAT_ID_CONSOLE)
+            if (sender.ID == CHAT_ID_CONSOLE)
+                g_PrivateChatHook(g_ChatText, (int)(target.ID & 0xffff));
+            else if (target.ID == CHAT_ID_CONSOLE)
                 g_PrivateChatHook(g_ChatText, (int)senderWord);
         }
         // To the target, when it is a live player ...
-        if (g_Players.IsValid(target.m_ID & 0xffff))
+        if (g_Players.IsValid(target.ID & 0xffff))
             g_ChatClientInterface->SendCommonChatMsg(target, sender, encodedSize, g_ChatSendBuffer);
         // ... and always back to the sender.
         g_ChatClientInterface->SendCommonChatMsg(sender, target, encodedSize, g_ChatSendBuffer);
@@ -663,7 +663,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     // 2. Group control: {verb, player id}.
-    if (target.m_ID == GROUP_CHAT_SOURCE_ID) {
+    if (target.ID == GROUP_CHAT_SOURCE_ID) {
         if (size != 8)
             return;
         const unsigned int* const control = static_cast<const unsigned int*>(data);
@@ -700,21 +700,21 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     // 4. The command pass, walking the table BACKWARDS, matching the text after the '/'.
     if (decodedSize != 0 && g_ChatText[0] == L'/') {
         ChatCommandContext ctx;
-        ctx.sender = sender;
-        ctx.target = target;
-        ctx.data = static_cast<const char*>(data);
-        ctx.size = size;
-        ctx.passThrough = false;
+        ctx.Sender = sender;
+        ctx.Target = target;
+        ctx.Data = static_cast<const char*>(data);
+        ctx.Size = size;
+        ctx.PassThrough = false;
         std::list<ChatCommand>::reverse_iterator it = g_ChatCommands.rbegin();
         for (; it != g_ChatCommands.rend(); ++it) {
             if (!it->Match(&ctx, g_ChatText + 1))
                 continue;
-            if (!ctx.passThrough)
+            if (!ctx.PassThrough)
                 return;
-            sender = ctx.sender;
-            target = ctx.target;
-            data = ctx.data;
-            size = ctx.size;
+            sender = ctx.Sender;
+            target = ctx.Target;
+            data = ctx.Data;
+            size = ctx.Size;
             break;
         }
     }
@@ -763,7 +763,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     } else {
         // Retail assembles the attribute dword byte by byte on the stack.
         TextRenderAttributes attrs;
-        attrs.packed = 0x1d1dbf11;
+        attrs.Packed = 0x1d1dbf11;
         {
             CTRANode node(attrs, 0xffffffff, 0);
             Server_RdlAppend(rdl, node);
@@ -783,23 +783,23 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
                                          g_ChatSendBuffer, encodedSize);
 
     // 8-12. The routes: by byte 2 of the target, then by the channel ids.
-    if (((target.m_ID >> 16) & 0xff) == 0) {
+    if (((target.ID >> 16) & 0xff) == 0) {
         SendPrivateChat(sender, target, senderWord, encodedSize);
         return;
     }
-    if (target.m_ID == CHAT_ID_UNIVERSE) {
+    if (target.ID == CHAT_ID_UNIVERSE) {
         SendUniverseChat(target, senderSlot, senderWord, encodedSize);
         return;
     }
-    if (target.m_ID == CHAT_ID_SYSTEM) {
+    if (target.ID == CHAT_ID_SYSTEM) {
         SendSystemChat(target, senderSlot, systemID, encodedSize);
         return;
     }
-    if (target.m_ID == CHAT_ID_LOCAL) {
+    if (target.ID == CHAT_ID_LOCAL) {
         SendLocalChat(sender, target, senderSlot, senderWord, encodedSize);
         return;
     }
-    if (target.m_ID == CHAT_ID_GROUP) {
+    if (target.ID == CHAT_ID_GROUP) {
         SendGroupChat(senderSlot, encodedSize);
         return;
     }

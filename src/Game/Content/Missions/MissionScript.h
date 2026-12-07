@@ -49,13 +49,13 @@ int const MISSION_STATE_NO_STATE = 2;
 // (FUN_06ed0030). The copy shares Condition/Actions pointers; FUN_06ebb7f0 deletes them.
 struct Trigger
 {
-    int m_State;                 // +0x00, default INACTIVE
-    CCnd* m_Condition;            // +0x04
-    std::list<CAct*> m_Actions;   // +0x08
-    CMissionScript* m_Mission;   // +0x14
-    std::vector<pub::Controller::Message> m_EventIDs; // +0x18: message ids the condition listens to
-    unsigned char m_Repeatable; // +0x28 "repeatable"
-    unsigned int m_ID;           // +0x2c CreateID(nickname)
+    int State;                 // +0x00, default INACTIVE
+    CCnd* Condition;            // +0x04
+    std::list<CAct*> Actions;   // +0x08
+    CMissionScript* Mission;   // +0x14
+    std::vector<pub::Controller::Message> EventIDs; // +0x18: message ids the condition listens to
+    unsigned char Repeatable; // +0x28 "repeatable"
+    unsigned int ID;           // +0x2c CreateID(nickname)
 
     // FUN_06ebb850 (thiscall on the trigger): reads the rest of the [Trigger] section
     // into Trigger (Cnd_* / Act_* objects, InitState, repeatable).
@@ -74,8 +74,8 @@ typedef std::map<unsigned int, Trigger> TriggerMap;
 // actions (e.g. Act_StartDialog) and run by FUN_06eb9c60.
 struct MissionTimer
 {
-    float remaining;
-    CAct* action;
+    float Remaining;
+    CAct* Action;
 };
 
 // The 0x54-byte object FUN_06eb8a20 news for a started RTC script (TU23, RTCScripts.h).
@@ -88,19 +88,19 @@ struct CharacterEncounter;
 // (value offset + 8).
 struct MissionRTC
 {
-    FixedString<0x80> path;
-    int barSceneHandle;                // +0x8c bar scene of the RTC location slot (-1 none)
-    CharacterEncounter* encounter;    // +0x90 the started script
-    unsigned char finished;           // +0x94
-    unsigned char repeatable;         // +0x95 "rtc = %s, true/false" (FUN_06ebabb0)
+    FixedString<0x80> Path;
+    int BarSceneHandle;                // +0x8c bar scene of the RTC location slot (-1 none)
+    CharacterEncounter* Encounter;    // +0x90 the started script
+    unsigned char Finished;           // +0x94
+    unsigned char Repeatable;         // +0x95 "rtc = %s, true/false" (FUN_06ebabb0)
 
     MissionRTC()
-        : barSceneHandle(-1)
-        , encounter(nullptr)
-        , finished(0)
-        , repeatable(0)
+        : BarSceneHandle(-1)
+        , Encounter(nullptr)
+        , Finished(0)
+        , Repeatable(0)
     {
-        path.Clear();
+        Path.Clear();
     }
 };
 
@@ -111,10 +111,10 @@ struct MissionRTC
 // (FUN_06eb9ef0), saved as "ambi_scene = %s, %u, %u" (FUN_06ebabb0).
 struct MissionAmbientScene
 {
-    FixedString<0x80> path;                 // +0x00
-    int handle;                         // +0x84
-    unsigned int roomID;                // +0x88
-    unsigned int baseID;                // +0x8c
+    FixedString<0x80> Path;                 // +0x00
+    int Handle;                         // +0x84
+    unsigned int RoomID;                // +0x88
+    unsigned int BaseID;                // +0x8c
 };
 
 // The TU21 script mission (see the file comment). Offsets are retail object offsets.
@@ -191,7 +191,7 @@ struct CMissionScript : CMissionObject
     // FUN_06eb8b70: stop and free every started RTC script, then empty +0x2f0 (dtor, slot 22).
     void ReleaseRTCScripts();
     // FUN_06eb8a20: load Rtc->Path as a TU23 script; when the player is docked at the script's
-    // base, start its bar scene (Rtc->barSceneHandle) and keep it in Rtc->Encounter, otherwise
+    // base, start its bar scene (Rtc->BarSceneHandle) and keep it in Rtc->Encounter, otherwise
     // free it. Act_AddRTC, Mission_01b, OnBaseEnter, OnPlayerMissionChanged.
     void StartRTCScript(MissionRTC* rtc);
     // FUN_06eb8d10: undo Act_StaticCam -- m_CutsceneActive = 0, the player ship vulnerable

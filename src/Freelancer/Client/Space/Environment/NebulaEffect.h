@@ -28,19 +28,19 @@ struct CSpaceCamera;
 // while the clouds' lightning_duration is positive (FUN_00550d40).
 struct NebulaCloudPuff
 {
-    Vector m_Position;          // +0x00
-    ColorRGB m_Color;           // +0x0c lerp of puff_colora / puff_colorb
-    float m_Size;               // +0x18 puff_radius * detail * [0.8, 1.2)
-    int m_ShapeIndex;           // +0x1c into m_PuffShapes, by puff_weights
-    float m_LightningAnchor[3]; // +0x20 position when the timer crossed zero
-    float m_LightningDir[3];    // +0x2c random in-plane direction, length 5
-    float m_LightningTimer;     // +0x38 negative countdown (lightning_gap), then up to the duration
-    float m_LightningFlash;     // +0x3c per-frame flash intensity
-    float m_LightningPhase;     // +0x40
-    float m_Velocity[3];        // +0x44 random within puff_drift
-    unsigned char m_Active;    // +0x50
-    unsigned char m_Hidden;    // +0x51
-    float m_ViewDepth;          // +0x54 sort key, written by the clouds draw
+    Vector Position;          // +0x00
+    ColorRGB Color;           // +0x0c lerp of puff_colora / puff_colorb
+    float Size;               // +0x18 puff_radius * detail * [0.8, 1.2)
+    int ShapeIndex;           // +0x1c into m_PuffShapes, by puff_weights
+    float LightningAnchor[3]; // +0x20 position when the timer crossed zero
+    float LightningDir[3];    // +0x2c random in-plane direction, length 5
+    float LightningTimer;     // +0x38 negative countdown (lightning_gap), then up to the duration
+    float LightningFlash;     // +0x3c per-frame flash intensity
+    float LightningPhase;     // +0x40
+    float Velocity[3];        // +0x44 random within puff_drift
+    unsigned char Active;    // +0x50
+    unsigned char Hidden;    // +0x51
+    float ViewDepth;          // +0x54 sort key, written by the clouds draw
 
     // FUN_00550040 -- a new puff at Sample: size, colour between the two corners, shape by
     // the weights, timers.
@@ -151,9 +151,9 @@ extern CI3DMathEngine* g_CloudsMath;
 
 struct NebulaCloudsListNode
 {
-    NebulaCloudsListNode* next;
-    NebulaCloudsListNode* prev;
-    NebulaClouds* clouds;
+    NebulaCloudsListNode* Next;
+    NebulaCloudsListNode* Prev;
+    NebulaClouds* Clouds;
 };
 
 struct NebulaZoneShell;
@@ -174,9 +174,9 @@ struct NebulaCloudsListStorage
 {
     NebulaCloudsListStorage();
     ~NebulaCloudsListStorage();
-    unsigned allocator; // Never written, as in retail's list constructor.
-    NebulaCloudsListNode* sentinel;
-    unsigned count;
+    unsigned Allocator; // Never written, as in retail's list constructor.
+    NebulaCloudsListNode* Sentinel;
+    unsigned Count;
 };
 static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB fits reserved storage");
 static_assert(sizeof(NebulaZoneShellMap) < 0x14, "zone shell map fits reserved storage");
@@ -212,10 +212,10 @@ struct INebula
 // Retail size 0x20.
 struct NebulaExteriorBit
 {
-    Vector offset;  // +0x00 from the zone centre
-    float radius;     // +0x0c
-    TexShape* shape; // +0x10 weighted pick of the [Exterior] shapes
-    Vector axis;    // +0x14 billboard axis, re-aimed square to the camera (FUN_00507340)
+    Vector Offset;  // +0x00 from the zone centre
+    float Radius;     // +0x0c
+    TexShape* Shape; // +0x10 weighted pick of the [Exterior] shapes
+    Vector Axis;    // +0x14 billboard axis, re-aimed square to the camera (FUN_00507340)
 };
 
 // One [Lightning] bolt segment (0x1c): two end points and the texture UVs.
@@ -224,7 +224,7 @@ struct NebulaLightningSegment
 {
     Vector a;         // +0x00
     Vector b;         // +0x0c
-    float const* uvs;   // +0x18 read at +8 / +0xc / +0x10 / +0x14
+    float const* UVs;   // +0x18 read at +8 / +0xc / +0x10 / +0x14
 };
 
 // The [Lightning] member at nebula +0x100 (FUN_00552570 load, FUN_005526d0 disable,
@@ -232,21 +232,21 @@ struct NebulaLightningSegment
 // Retail size 0x150.
 struct NebulaLightning
 {
-    float m_Timer;                           // +0x00 countdown, only written by the load (nothing advances it)
+    float Timer;                           // +0x00 countdown, only written by the load (nothing advances it)
     float Unknown_0x04[4];                 // +0x04 never read or written
-    float m_Intensity;                       // +0x14
+    float Intensity;                       // +0x14
     float Unknown_0x18;                    // +0x18 zeroed by the load, never read
-    ColorRGB m_Color;                        // +0x1c color
-    float m_Gap;                             // +0x28 gap
-    float m_Size;                            // +0x2c size
-    float m_Duration;                        // +0x30 duration
+    ColorRGB Color;                        // +0x1c color
+    float Gap;                             // +0x28 gap
+    float Size;                            // +0x2c size
+    float Duration;                        // +0x30 duration
     float Unknown_0x34;                    // +0x34 never read or written
-    TextureRef const* m_Texture;            // +0x38 zeroed by the load
+    TextureRef const* Texture;            // +0x38 zeroed by the load
     float Unknown_0x3c[3];                 // +0x3c zeroed by the load, never read
-    NebulaLightningSegment m_Segments[8];   // +0x48
-    int m_SegmentAge[8];                     // +0x128 a segment draws while below 3
-    Universe::IZone* m_Zone;                 // +0x148 zeroed by the load, then the nebula zone
-    unsigned char m_Active;                 // +0x14c
+    NebulaLightningSegment Segments[8];   // +0x48
+    int SegmentAge[8];                     // +0x128 a segment draws while below 3
+    Universe::IZone* Zone;                 // +0x148 zeroed by the load, then the nebula zone
+    unsigned char Active;                 // +0x14c
 
     // FUN_00552570 -- the [Lightning] section.
     void LoadINI(class INIReader& reader);
@@ -397,7 +397,7 @@ struct CNebulaEffect::LayoutCheck
     static_assert(offsetof(CNebulaEffect, m_Zone) == 0x20, "Zone +0x20");
     static_assert(offsetof(CNebulaEffect, m_ExclusionMgr) == 0x34, "ExclusionMgr +0x34");
     static_assert(offsetof(CNebulaEffect, m_ZoneShells) == 0x38, "zone_shell map +0x38");
-    static_assert(offsetof(CNebulaEffect, m_Clouds) + offsetof(NebulaCloudsListStorage, sentinel) == 0xf8, "CloudsList +0xf8");
+    static_assert(offsetof(CNebulaEffect, m_Clouds) + offsetof(NebulaCloudsListStorage, Sentinel) == 0xf8, "CloudsList +0xf8");
     static_assert(offsetof(CNebulaEffect, m_FogDistance) == 0x298, "FogDistance +0x298");
     static_assert(offsetof(CNebulaEffect, m_FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0");
 };

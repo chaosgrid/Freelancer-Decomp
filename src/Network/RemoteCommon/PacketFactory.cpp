@@ -24,16 +24,16 @@ std::map<unsigned int, RPCWireStats> g_RemoteWireStats;
 CRPCRefObject::~CRPCRefObject() {}
 
 unsigned int CRPCRefObject::Release() {
-    if (m_UsageCount != 0 && --m_UsageCount == 0) {
+    if (UsageCount != 0 && --UsageCount == 0) {
         delete this;
         return 0;
     }
-    return m_UsageCount;
+    return UsageCount;
 }
 
-CDAPacket::CDAPacket(unsigned int inPacketID) : m_PacketID(inPacketID) {
-    m_MarshalCursor = 0;
-    m_MarshalError = 0;
+CDAPacket::CDAPacket(unsigned int inPacketID) : PacketID(inPacketID) {
+    MarshalCursor = 0;
+    MarshalError = 0;
     Field_0x08 = nullptr;
 }
 
@@ -81,8 +81,8 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
         return PACKET_REGISTER_DUPLICATE;
     }
     PacketTypeInfo* info = new PacketTypeInfo();
-    info->factory = factory;
-    info->name = name;
+    info->Factory = factory;
+    info->Name = name;
     m_Types[packetID] = info;
     return 0;
 }
@@ -97,7 +97,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     if (it == m_Types.end()) {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;
     }
-    return it->second->factory(outPacket);
+    return it->second->Factory(outPacket);
 }
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID) {
@@ -111,13 +111,13 @@ void CPacketFactory::DumpStats(const char* name) const {
     for (std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.begin();
         it != m_Types.end(); ++it) {
         RPCWireStats* stats = RPCFindRemoteWireStats(it->first);
-        if (stats->encodedCount == 0 && stats->decodedCount == 0) continue;
-        std::fprintf(file, "%s,", it->second->name.c_str());
-        std::fprintf(file, "%u,%u,%u,%u,%f,%f,", stats->decodedCount,
-            stats->decodedMaximum, stats->decodedAverage, stats->decodedBytes,
-            stats->execTimeTotal, stats->execTimeAvg);
-        std::fprintf(file, "%u,%u,%u,%u", stats->encodedCount,
-            stats->encodedMaximum, stats->encodedAverage, stats->encodedBytes);
+        if (stats->EncodedCount == 0 && stats->DecodedCount == 0) continue;
+        std::fprintf(file, "%s,", it->second->Name.c_str());
+        std::fprintf(file, "%u,%u,%u,%u,%f,%f,", stats->DecodedCount,
+            stats->DecodedMaximum, stats->DecodedAverage, stats->DecodedBytes,
+            stats->ExecTimeTotal, stats->ExecTimeAvg);
+        std::fprintf(file, "%u,%u,%u,%u", stats->EncodedCount,
+            stats->EncodedMaximum, stats->EncodedAverage, stats->EncodedBytes);
         std::fprintf(file, "\n");
     }
     std::fclose(file);

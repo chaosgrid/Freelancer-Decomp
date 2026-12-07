@@ -23,40 +23,40 @@ namespace
     // never touched.
     struct UTFHeader
     {
-        unsigned long magic;          // +0x00  0x20465455
-        unsigned long version;        // +0x04  0x101
-        unsigned long treeOffset;     // +0x08
-        unsigned long treeSize; // +0x0C  bytes of the node tree (a multiple of nodeSize)
-        unsigned long unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
-        unsigned long nodeSize;       // +0x14  0x0C or 0x2C
-        unsigned long stringOffset;   // +0x18
-        unsigned long stringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
-        unsigned long stringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
-        unsigned long dataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
-        unsigned long unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long fileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
-        unsigned long fileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
+        unsigned long Magic;          // +0x00  0x20465455
+        unsigned long Version;        // +0x04  0x101
+        unsigned long TreeOffset;     // +0x08
+        unsigned long TreeSize; // +0x0C  bytes of the node tree (a multiple of nodeSize)
+        unsigned long Unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
+        unsigned long NodeSize;       // +0x14  0x0C or 0x2C
+        unsigned long StringOffset;   // +0x18
+        unsigned long StringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
+        unsigned long StringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
+        unsigned long DataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
+        unsigned long Unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long Unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long FileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
+        unsigned long FileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
     };
 
     // FUN_06b72dd0 (thiscall on &Map->Mapping): with a mapping, unmap the view (if any,
     // view and size -> 0) and close the mapping; without one, only view and size -> 0.
     void ReleaseArchiveMapping(UTFArchiveMap* map)
     {
-        if (map->mapping != nullptr)
+        if (map->Mapping != nullptr)
         {
-            if (map->view != nullptr)
+            if (map->View != nullptr)
             {
-                UnmapViewOfFile(map->view);
-                map->view = nullptr;
-                map->size = 0;
+                UnmapViewOfFile(map->View);
+                map->View = nullptr;
+                map->Size = 0;
             }
-            CloseHandle(map->mapping);
-            map->mapping = nullptr;
+            CloseHandle(map->Mapping);
+            map->Mapping = nullptr;
             return;
         }
-        map->view = nullptr;
-        map->size = 0;
+        map->View = nullptr;
+        map->Size = 0;
     }
 } // namespace
 
@@ -134,15 +134,15 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instanc
 {
     *instance = nullptr;
     FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
-    if (fsDesc == nullptr || fsDesc->m_ComponentName == nullptr)
+    if (fsDesc == nullptr || fsDesc->ComponentName == nullptr)
         return GR_GENERIC;
-    if (fsDesc->m_Size != offsetof(FileSystemDesc, m_MemBuffer) && fsDesc->m_Size != offsetof(FileSystemDesc, m_FindHandle))
+    if (fsDesc->Size != offsetof(FileSystemDesc, MemBuffer) && fsDesc->Size != offsetof(FileSystemDesc, FindHandle))
         return GR_INTERFACE_UNSUPPORTED;
-    if (std::strcmp(fsDesc->m_ComponentName, "FileSystem") != 0)
+    if (std::strcmp(fsDesc->ComponentName, "FileSystem") != 0)
         return GR_INTERFACE_UNSUPPORTED;
-    if (fsDesc->m_Implementation != nullptr && std::strcmp(fsDesc->m_Implementation, "UTF") != 0)
+    if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "UTF") != 0)
         return GR_GENERIC;
-    if (fsDesc->m_Access != READFILE_GENERIC_READ || fsDesc->m_Creation != READFILE_OPEN_EXISTING)
+    if (fsDesc->Access != READFILE_GENERIC_READ || fsDesc->Creation != READFILE_OPEN_EXISTING)
         return GR_GENERIC;
 
     // One exit stores *Out = Created and Releases the IDataBuffer the parent may have
@@ -150,7 +150,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instanc
     Genresult result = GR_OK;
     void* created = nullptr;
     IDataBuffer* dataBuffer = nullptr;
-    const char* openPath = fsDesc->m_Path;
+    const char* openPath = fsDesc->Path;
     // The root test is on the own path +0x20 == "\" (the registered factory; an
     // archive or a clone holds the Desc->Path it was made from).
     const bool atRoot = m_OwnPath[0] == '\\' && m_OwnPath[1] == '\0';
@@ -158,9 +158,9 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instanc
     // uninitialised stack bytes to _access/CreateFileA. Zero-filled here.
     char fullPath[0x104] = {};
 
-    if (fsDesc->m_Parent != nullptr)
+    if (fsDesc->Parent != nullptr)
     {
-        IFileSystem* parentFs = static_cast<IFileSystem*>(fsDesc->m_Parent);
+        IFileSystem* parentFs = static_cast<IFileSystem*>(fsDesc->Parent);
         bool buildPath = true;
         if (atRoot &&
             parentFs->QueryInterface(Iids::g_DataBuffer,
@@ -171,7 +171,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instanc
             char dirPath[0x104] = {};
             char madePath[0x104] = {};
             parentFs->GetFileSysPath(dirPath, 0x104);
-            _makepath(madePath, nullptr, dirPath, fsDesc->m_Path, nullptr);
+            _makepath(madePath, nullptr, dirPath, fsDesc->Path, nullptr);
             _fullpath(fullPath, madePath, 0x104);
             if (_access(fullPath, 0) == -1)
                 result = GR_GENERIC;
@@ -218,11 +218,11 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
 {
     Genresult result = GR_OK;
     UTFArchiveMap map;
-    map.file = INVALID_HANDLE_VALUE;
-    map.mapping = nullptr;
-    map.view = nullptr;
-    map.size = 0;
-    map.pos = 0;
+    map.File = INVALID_HANDLE_VALUE;
+    map.Mapping = nullptr;
+    map.View = nullptr;
+    map.Size = 0;
+    map.Pos = 0;
     if (dataBuffer != nullptr)
     {
         result = GR_GENERIC;
@@ -231,41 +231,41 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
         if (dataBuffer->GetBuffer(&buffer, &size) == GR_OK && buffer != nullptr &&
             size != 0)
         {
-            map.size = size;
-            map.view = buffer;
-            map.pos = 0;
+            map.Size = size;
+            map.View = buffer;
+            map.Pos = 0;
             result = OpenArchive(desc, &map, created);
         }
     }
     else
     {
-        map.file = CreateFileA(openPath, desc->m_Access, desc->m_ShareMode,
-                               (LPSECURITY_ATTRIBUTES)(desc->m_Security),
-                               desc->m_Creation, desc->m_Flags,
-                               (HANDLE)(desc->m_TemplateFile));
-        if (map.file == INVALID_HANDLE_VALUE && map.view == nullptr)
+        map.File = CreateFileA(openPath, desc->Access, desc->ShareMode,
+                               (LPSECURITY_ATTRIBUTES)(desc->Security),
+                               desc->Creation, desc->Flags,
+                               (HANDLE)(desc->TemplateFile));
+        if (map.File == INVALID_HANDLE_VALUE && map.View == nullptr)
             result = GR_GENERIC;
         else
         {
-            if (map.file != nullptr)
+            if (map.File != nullptr)
             {
-                map.mapping =
-                    CreateFileMappingA(map.file, nullptr, PAGE_READONLY, 0, 0, nullptr);
-                if (map.mapping != nullptr)
+                map.Mapping =
+                    CreateFileMappingA(map.File, nullptr, PAGE_READONLY, 0, 0, nullptr);
+                if (map.Mapping != nullptr)
                 {
-                    map.size = GetFileSize(map.file, nullptr);
-                    map.view = MapViewOfFile(map.mapping, FILE_MAP_READ, 0, 0, map.size);
-                    map.pos = 0;
+                    map.Size = GetFileSize(map.File, nullptr);
+                    map.View = MapViewOfFile(map.Mapping, FILE_MAP_READ, 0, 0, map.Size);
+                    map.Pos = 0;
                 }
             }
             result = OpenArchive(desc, &map, created);
         }
     }
     ReleaseArchiveMapping(&map);
-    if (map.file != INVALID_HANDLE_VALUE)
+    if (map.File != INVALID_HANDLE_VALUE)
     {
-        CloseHandle(map.file);
-        map.file = INVALID_HANDLE_VALUE;
+        CloseHandle(map.File);
+        map.File = INVALID_HANDLE_VALUE;
     }
     ReleaseArchiveMapping(&map);
     return result;
@@ -275,46 +275,46 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
 {
     UTFHeader header;
     unsigned long got = 0;
-    if (map->view != nullptr)
+    if (map->View != nullptr)
     {
-        if (map->pos < map->size)
+        if (map->Pos < map->Size)
         {
-            got = map->size - map->pos;
+            got = map->Size - map->Pos;
             if (got > UTF_HEADER_SIZE)
                 got = UTF_HEADER_SIZE;
-            std::memcpy(&header, static_cast<const char*>(map->view) + map->pos, got);
-            map->pos = map->pos + got;
+            std::memcpy(&header, static_cast<const char*>(map->View) + map->Pos, got);
+            map->Pos = map->Pos + got;
         }
     }
     else
     {
         DWORD read = 0;
-        if (ReadFile(map->file, &header, UTF_HEADER_SIZE, &read, nullptr) == 0)
+        if (ReadFile(map->File, &header, UTF_HEADER_SIZE, &read, nullptr) == 0)
             return (Genresult)(0xFFFFFFFA);
         got = read;
     }
-    if (got != UTF_HEADER_SIZE || header.magic != UTF_MAGIC || header.version != UTF_VERSION)
+    if (got != UTF_HEADER_SIZE || header.Magic != UTF_MAGIC || header.Version != UTF_VERSION)
         return (Genresult)(0xFFFFFFFA);
 
     CUTFFileSystem* object = new CUTFFileSystem();
-    if (header.nodeSize != UTF_NODE12 && header.nodeSize != UTF_NODE2C)
+    if (header.NodeSize != UTF_NODE12 && header.NodeSize != UTF_NODE2C)
     {
         object->Release();
         *out = nullptr;
         return (Genresult)(0xFFFFFFFA);
     }
-    object->m_Walker = new UTFWalker(header.nodeSize == UTF_NODE2C);
+    object->m_Walker = new UTFWalker(header.NodeSize == UTF_NODE2C);
 
-    object->SetFileHandle(map->file);
-    map->file = INVALID_HANDLE_VALUE;
-    object->SetMappingHandle(map->mapping);
-    object->SetMappedView(map->view);
-    object->SetMappedSize(map->size);
-    object->SetMappedPos(map->pos);
-    map->mapping = nullptr;
-    map->view = nullptr;
-    object->SetOwnPath(desc->m_Path, nullptr);
-    object->SetAccessFlags(desc->m_Access);
+    object->SetFileHandle(map->File);
+    map->File = INVALID_HANDLE_VALUE;
+    object->SetMappingHandle(map->Mapping);
+    object->SetMappedView(map->View);
+    object->SetMappedSize(map->Size);
+    object->SetMappedPos(map->Pos);
+    map->Mapping = nullptr;
+    map->View = nullptr;
+    object->SetOwnPath(desc->Path, nullptr);
+    object->SetAccessFlags(desc->Access);
     if (!object->m_Walker->InitializeArchiveView(object->GetFileHandle(), object->GetMappedView(), object->GetMappedSize()))
     {
         object->Release();
@@ -331,9 +331,9 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
     if (activeW == nullptr)
         return GR_GENERIC;
     char dest[0x105] = {};
-    ResolvePath(dest, desc->m_Path,
+    ResolvePath(dest, desc->Path,
            0x104);
-    const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
+    const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
     UTFHandle* found =
         activeW->Open(dest, (unsigned long)(RootHandle()), extra);
     if (found == nullptr)
@@ -341,7 +341,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
 
     CUTFFileSystem* child = new CUTFFileSystem();
     *created = static_cast<IFileSystem*>(child);
-    child->SetOwnPath(desc->m_Path, found);
+    child->SetOwnPath(desc->Path, found);
     if (child->m_ParentFileSystem != this)
     {
         child->m_ParentFileSystem = this;
@@ -355,7 +355,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
         child->m_ArchiveOwner = topmost;
         topmost->AddRef();
     }
-    child->SetAccessFlags(m_AccessFlags & desc->m_Access);
+    child->SetAccessFlags(m_AccessFlags & desc->Access);
     return GR_OK;
 }
 
@@ -455,12 +455,12 @@ int DACOM_API CUTFFileSystem::SeekFile(unsigned long handle, unsigned long offLo
     const unsigned long size = utfHandle->Size();
     unsigned long newPos = offLow;
     if (origin == FILE_CURRENT)
-        newPos = utfHandle->m_Position + offLow;
+        newPos = utfHandle->Position + offLow;
     else if (origin == FILE_END)
         newPos = size - offLow;
     if (newPos > size)
         return -1;
-    utfHandle->m_Position = newPos;
+    utfHandle->Position = newPos;
     return (int)(newPos);
 }
 
@@ -589,13 +589,13 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
         return 0;
     }
     const unsigned long dataSection = ReadUTFDword(archive->m_Walker->GetView(), 0x24);
-    const unsigned long position = utfHandle->m_Position;
+    const unsigned long position = utfHandle->Position;
     const unsigned long fileOff = dataSection + utfHandle->DataOffset() + position;
     unsigned long end = position + size;
     const unsigned long handleSize = utfHandle->Size();
     if (end > handleSize)
         end = handleSize;
-    utfHandle->m_Position = end;
+    utfHandle->Position = end;
     unsigned long count = end - position;
     if (fileOff > archive->GetMappedSize())
     {
@@ -712,20 +712,20 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
     UTFHandle* opened = nullptr;
     if (m_OpenNodeHandle != nullptr)
     {
-        const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
-        opened = activeW->Open(desc->m_Path, (unsigned long)(m_OpenNodeHandle),
+        const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
+        opened = activeW->Open(desc->Path, (unsigned long)(m_OpenNodeHandle),
                                extra);
     }
     else
     {
         char dest[0x105];
         if (ResolvePath(dest,
-                   desc->m_Path, 0x104) == 0)
+                   desc->Path, 0x104) == 0)
         {
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
+        const unsigned long extra = desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : 0xFFFFFFFF;
         opened = activeW->Open(dest, (unsigned long)(RootHandle()), extra);
     }
     if (opened == nullptr)

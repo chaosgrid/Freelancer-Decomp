@@ -39,9 +39,9 @@ class CUITextMsgButton;
 // FUN_00487c30, folded for every {dword, wstring, wstring} record).
 struct CharSelectSingleEntry
 {
-    CharacterSet::CharacterInfo* info; // +0x00 -- the g_LoginMgr record (FUN_005aaca0)
-    std::wstring name;                  // +0x04 -- NNLoadSaveEntryText(Info) (FUN_00488b70)
-    std::wstring time;                  // +0x14 -- filetime_to_wstring(Info +0x228)
+    CharacterSet::CharacterInfo* Info; // +0x00 -- the g_LoginMgr record (FUN_005aaca0)
+    std::wstring Name;                  // +0x04 -- NNLoadSaveEntryText(Info) (FUN_00488b70)
+    std::wstring Time;                  // +0x14 -- filetime_to_wstring(Info +0x228)
 };
 
 // The button commands PageCharacterSelectSingle::ProcessMessage receives with WIN_MSG_COMMAND.

@@ -43,8 +43,8 @@ HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob);
 // A row of text columns (the block 0x1001c190 builds). Columns may be null.
 struct GunRow
 {
-    unsigned long columnCount;   // +0x00
-    wchar_t* columns[1];         // +0x04 columnCount entries, then 'ZONE', the block size, texts
+    unsigned long ColumnCount;   // +0x00
+    wchar_t* Columns[1];         // +0x04 columnCount entries, then 'ZONE', the block size, texts
 };
 
 constexpr unsigned long GUN_ROW_MAGIC = 0x454e4f5a;   // 'ZONE'
@@ -108,7 +108,7 @@ struct GunHostData
     // 0x1001b7c0: destroys both lists and frees the ids; the object itself is not freed.
     void Free();
     // 0x1001b800 (__stdcall, the record as first argument): empty New and Mod lists and room
-    // for DelCapacity + 1 ids (m_DelCount is not set). E_OUTOFMEMORY, with nothing kept, when one
+    // for DelCapacity + 1 ids (delCount is not set). E_OUTOFMEMORY, with nothing kept, when one
     // of them cannot be allocated.
     HRESULT Allocate(unsigned long delCapacity);
     // 0x1001ba60 (__stdcall, the record as first argument): the difference between the item
@@ -119,10 +119,10 @@ struct GunHostData
     // lists and an empty Del are null. S_OK, or the allocation's E_OUTOFMEMORY.
     HRESULT Compute(GunItemList* old, GunItemList* newObject);
 
-    GunItemList* m_New;        // +0x00 null when empty
-    GunItemList* m_Mod;        // +0x04 null when empty
-    int* m_Del;                 // +0x08
-    unsigned long m_DelCount;   // +0x0c
+    GunItemList* NewItems;        // +0x00 null when empty
+    GunItemList* Mod;        // +0x04 null when empty
+    int* Del;                 // +0x08
+    unsigned long DelCount;   // +0x0c
 };
 
 // 0x1002d0b0: <ChildName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </ChildName> .

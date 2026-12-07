@@ -31,11 +31,11 @@ namespace
     {
         typedef bool(__stdcall* Callback)(ValueType* old, ValueType* newObject, void* context);
 
-        void* other;           // +0x00 the other table; null: nothing matches
-        bool second;          // +0x04 false: only values without a match are reported, as
+        void* Other;           // +0x00 the other table; null: nothing matches
+        bool Second;          // +0x04 false: only values without a match are reported, as
                                // (null, value); true: every value, as (value, match or null)
-        Callback callback;    // +0x08
-        void* context;         // +0x0c
+        Callback DiffCallback;    // +0x08
+        void* Context;         // +0x0c
     };
 
     // 0x10037b0e (_wcsicmp) in the "C" locale, which the library never changes: A-Z are folded
@@ -61,8 +61,8 @@ namespace
     {
         (void)node;
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
-        data->m_Del[data->m_DelCount] = (int)item->id;
-        ++data->m_DelCount;
+        data->Del[data->DelCount] = (int)item->ID;
+        ++data->DelCount;
         return true;
     }
 
@@ -74,13 +74,13 @@ namespace
         GunAttributeTable* const mod = static_cast<GunAttributeTable*>(modIn);
         HRESULT result;
         if (old == nullptr)
-            result = mod->SetAttribute(newObject->m_Name, newObject->m_Value);
+            result = mod->SetAttribute(newObject->Name, newObject->Value);
         else if (newObject == nullptr)
-            result = mod->SetAttribute(old->m_Name, L"");
-        else if (GunWideICmp(old->m_Value, newObject->m_Value) == 0)
+            result = mod->SetAttribute(old->Name, L"");
+        else if (GunWideICmp(old->Value, newObject->Value) == 0)
             return true;
         else
-            result = mod->SetAttribute(newObject->m_Name, newObject->m_Value);
+            result = mod->SetAttribute(newObject->Name, newObject->Value);
         return result >= 0;
     }
 
@@ -90,12 +90,12 @@ namespace
     {
         (void)node;
         GunDiffPass<GunAttribute>* const pass = static_cast<GunDiffPass<GunAttribute>*>(passIn);
-        GunAttributeTable* const other = static_cast<GunAttributeTable*>(pass->other);
-        GunAttribute* const match = other != nullptr ? other->Find(attribute->m_Name) : nullptr;
-        if (pass->second)
-            pass->callback(attribute, match, pass->context);
+        GunAttributeTable* const other = static_cast<GunAttributeTable*>(pass->Other);
+        GunAttribute* const match = other != nullptr ? other->Find(attribute->Name) : nullptr;
+        if (pass->Second)
+            pass->DiffCallback(attribute, match, pass->Context);
         else if (match == nullptr)
-            pass->callback(nullptr, attribute, pass->context);
+            pass->DiffCallback(nullptr, attribute, pass->Context);
         return true;
     }
 
@@ -113,36 +113,36 @@ namespace
             if (copy == nullptr)
                 return false;
             copy->CopyFrom(newObject);
-            copy->id = newObject->id;
-            if (data->m_New->Insert(copy))
+            copy->ID = newObject->ID;
+            if (data->NewItems->Insert(copy))
                 return true;
             delete copy;
             return false;
         }
         if (newObject == nullptr)
         {
-            data->m_Del[data->m_DelCount] = (int)old->id;
-            ++data->m_DelCount;
+            data->Del[data->DelCount] = (int)old->ID;
+            ++data->DelCount;
             return true;
         }
-        GunAttributeTable* const mod = GunAttributeTable::Create(newObject->id);
+        GunAttributeTable* const mod = GunAttributeTable::Create(newObject->ID);
         if (mod == nullptr)
             return false;
         GunDiffPass<GunAttribute> pass;
-        pass.callback = &GunDiffAttribute;
-        pass.context = mod;
-        pass.other = old;
-        pass.second = false;
+        pass.DiffCallback = &GunDiffAttribute;
+        pass.Context = mod;
+        pass.Other = old;
+        pass.Second = false;
         newObject->ForEach(GunMatchAttribute, &pass);
-        pass.other = newObject;
-        pass.second = true;
+        pass.Other = newObject;
+        pass.Second = true;
         old->ForEach(GunMatchAttribute, &pass);
         if (mod->GetCount() == 0)
         {
             delete mod;
             return true;
         }
-        if (data->m_Mod->Insert(mod))
+        if (data->Mod->Insert(mod))
             return true;
         delete mod;
         return false;
@@ -154,12 +154,12 @@ namespace
     {
         (void)node;
         GunDiffPass<GunAttributeTable>* const pass = static_cast<GunDiffPass<GunAttributeTable>*>(passIn);
-        GunItemList* const other = static_cast<GunItemList*>(pass->other);
-        GunAttributeTable* const match = other != nullptr ? other->Find(item->id) : nullptr;
-        if (pass->second)
-            pass->callback(item, match, pass->context);
+        GunItemList* const other = static_cast<GunItemList*>(pass->Other);
+        GunAttributeTable* const match = other != nullptr ? other->Find(item->ID) : nullptr;
+        if (pass->Second)
+            pass->DiffCallback(item, match, pass->Context);
         else if (match == nullptr)
-            pass->callback(nullptr, item, pass->context);
+            pass->DiffCallback(nullptr, item, pass->Context);
         return true;
     }
 } // namespace
@@ -173,12 +173,12 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
     GunItemList* const modList = GunItemList::Create();
     if (modList != nullptr)
     {
-        int* const del = static_cast<int*>(GunAlloc(delCapacity * 4 + 4));
-        if (del != nullptr)
+        int* const delList = static_cast<int*>(GunAlloc(delCapacity * 4 + 4));
+        if (delList != nullptr)
         {
-            m_Del = del;
-            m_New = newList;
-            m_Mod = modList;
+            Del = delList;
+            NewItems = newList;
+            Mod = modList;
             return S_OK;
         }
     }
@@ -201,7 +201,7 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
     {
         if (newObject != nullptr)
         {
-            if (!newObject->ForEach(GunItemList::CopyItem, m_New))
+            if (!newObject->ForEach(GunItemList::CopyItem, NewItems))
                 return E_FAIL;
             result = S_OK;
         }
@@ -213,30 +213,30 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
     else
     {
         GunDiffPass<GunAttributeTable> pass;
-        pass.callback = &GunDiffItem;
-        pass.context = this;
-        pass.other = old;
-        pass.second = false;
+        pass.DiffCallback = &GunDiffItem;
+        pass.Context = this;
+        pass.Other = old;
+        pass.Second = false;
         newObject->ForEach(GunMatchItem, &pass);
-        pass.other = newObject;
-        pass.second = true;
+        pass.Other = newObject;
+        pass.Second = true;
         old->ForEach(GunMatchItem, &pass);
         result = S_OK;
     }
-    if (m_New->GetCount() == 0)
+    if (NewItems->GetCount() == 0)
     {
-        delete m_New;
-        m_New = nullptr;
+        delete NewItems;
+        NewItems = nullptr;
     }
-    if (m_Mod->GetCount() == 0)
+    if (Mod->GetCount() == 0)
     {
-        delete m_Mod;
-        m_Mod = nullptr;
+        delete Mod;
+        Mod = nullptr;
     }
-    if (m_DelCount == 0)
+    if (DelCount == 0)
     {
-        GunFree(m_Del);
-        m_Del = nullptr;
+        GunFree(Del);
+        Del = nullptr;
     }
     return result;
 }

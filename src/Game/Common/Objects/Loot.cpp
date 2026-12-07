@@ -59,15 +59,15 @@ CLoot::~CLoot()
 void CLoot::Init(CreateParms const& parms)
 {
     // FUN_062ac460
-    m_OwnerID = parms.ownerID;
+    m_OwnerID = parms.OwnerID;
     if (m_OwnerID != 0)
         m_OwnerSafeTime = g_LootOwnerSafeTime;
-    m_NameID = parms.nameID;
-    m_ContentsArch = parms.contentsArch;
-    m_Units = parms.units;
-    m_ContentsHitPts = parms.contentsHitPts;
-    m_CanAITractor = parms.canAITractor;
-    m_Temporary = parms.temporary;
+    m_NameID = parms.NameID;
+    m_ContentsArch = parms.ContentsArch;
+    m_Units = parms.Units;
+    m_ContentsHitPts = parms.ContentsHitPts;
+    m_CanAITractor = parms.CanAITractor;
+    m_Temporary = parms.Temporary;
     CSimple::Init(parms);
 }
 
@@ -77,22 +77,22 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // radix 24). The bytes retail leaves unwritten are zero here.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.linearDamping = PhySys::g_DefaultLinearDamping;
-    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.enableCollisions = 1;
-    phy.mass = GetArchetype()->m_Mass;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
-    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.name, 0x18);
+    phy.LinearDamping = PhySys::g_DefaultLinearDamping;
+    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.EnableCollisions = 1;
+    phy.Mass = GetArchetype()->Mass;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
+    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, 0x18);
     PhySys::BuildIVPReal(this, phy);
 
     // No body (+0x54): report and leave the velocity alone. The contents name is fetched first.
     if (GetBodyPtr() == nullptr)
     {
-        char const* const contentsName = m_ContentsArch->m_Nickname.GetString();
-        char const* const containerName = ContainerArch()->m_Nickname.GetString();
+        char const* const contentsName = m_ContentsArch->Nickname.GetString();
+        char const* const containerName = ContainerArch()->Nickname.GetString();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CLoot::init_physics() failed for %s (containing %s). Verify 'DA_archeytpe' data! NOT ignorable.",
               "E:\\FL\\Scratch\\Source\\Common\\CLoot.cpp", 0x53, containerName, contentsName);
@@ -135,7 +135,7 @@ unsigned CLoot::GetName() const
     // FUN_062ac740. No null test on ContentsArch.
     if (m_NameID != 0)
         return (unsigned)m_NameID;
-    return (unsigned)m_ContentsArch->m_IDsName;
+    return (unsigned)m_ContentsArch->IDsName;
 }
 
 unsigned CLoot::GetOwner() const
@@ -152,7 +152,7 @@ unsigned CLoot::GetUnits() const
 float CLoot::GetVolume() const
 {
     // FUN_0629d4e0. Units is widened as unsigned; no null test on the contents archetype.
-    return (float)((double)m_Units * ContentsArch()->m_Volume);
+    return (float)((double)m_Units * ContentsArch()->Volume);
 }
 
 float CLoot::GetContentsHitPts() const

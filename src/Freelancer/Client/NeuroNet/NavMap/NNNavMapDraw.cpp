@@ -121,10 +121,10 @@ namespace
     // mixed rounding (the x offset is used unrounded once, the y offset is float(float(cos) * W)).
     struct NavMapBand
     {
-        float near1[2]; // From + side (x unrounded side, y rounded)
-        float far1[2];  // To + side (both rounded)
-        float near2[2]; // From - side
-        float far2[2];  // To - side
+        float Near1[2]; // From + side (x unrounded side, y rounded)
+        float Far1[2];  // To + side (both rounded)
+        float Near2[2]; // From - side
+        float Far2[2];  // To - side
     };
 
     NavMapBand MakeBand(float const* from, float const* to, float width)
@@ -140,16 +140,16 @@ namespace
         float const sideYF =
             (float)((double)cosF * (double)width);
         NavMapBand band;
-        band.near1[0] = (float)(sideX + (double)from[0]);
-        band.near1[1] = (float)((double)sideYF + (double)from[1]);
-        band.far1[0] = (float)((double)sideXF + (double)to[0]);
-        band.far1[1] = (float)((double)sideYF + (double)to[1]);
+        band.Near1[0] = (float)(sideX + (double)from[0]);
+        band.Near1[1] = (float)((double)sideYF + (double)from[1]);
+        band.Far1[0] = (float)((double)sideXF + (double)to[0]);
+        band.Far1[1] = (float)((double)sideYF + (double)to[1]);
         // The other side, from the rounded
         // offsets.
-        band.near2[0] = (float)((double)from[0] - (double)sideXF);
-        band.near2[1] = (float)((double)from[1] - (double)sideYF);
-        band.far2[0] = (float)((double)to[0] - (double)sideXF);
-        band.far2[1] = (float)((double)to[1] - (double)sideYF);
+        band.Near2[0] = (float)((double)from[0] - (double)sideXF);
+        band.Near2[1] = (float)((double)from[1] - (double)sideYF);
+        band.Far2[0] = (float)((double)to[0] - (double)sideXF);
+        band.Far2[1] = (float)((double)to[1] - (double)sideYF);
         return band;
     }
 
@@ -165,7 +165,7 @@ namespace
         Win3DVertex3f(from[0], from[1], from[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.near1[0], band.near1[1], from[2]);
+        Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
@@ -173,16 +173,16 @@ namespace
         Win3DVertex3f(to[0], to[1], to[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(band.far1[0], band.far1[1], to[2]);
+        Win3DVertex3f(band.Far1[0], band.Far1[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.near1[0], band.near1[1], from[2]);
+        Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
 
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 0.0f);
         Win3DVertex3f(from[0], from[1], from[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.near2[0], band.near2[1], from[2]);
+        Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
@@ -190,9 +190,9 @@ namespace
         Win3DVertex3f(to[0], to[1], to[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(band.far2[0], band.far2[1], to[2]);
+        Win3DVertex3f(band.Far2[0], band.Far2[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.near2[0], band.near2[1], from[2]);
+        Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
     }
 
     // The mesh draw every map piece goes through: IRenderer2 slot 7 (Camera, instance, 1.0f,
@@ -243,24 +243,24 @@ void NavMapDrawBand(float const* from, float const* to, unsigned char const* cen
     BandColor(centerRGBA);
     Win3DVertex3f(from[0], from[1], from[2]); // FUN_00421cc0
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.near1[0], band.near1[1], from[2]);
+    Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
     BandColor(centerRGBA);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.far1[0], band.far1[1], to[2]);
-    Win3DVertex3f(band.near1[0], band.near1[1], from[2]);
+    Win3DVertex3f(band.Far1[0], band.Far1[1], to[2]);
+    Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
 
     BandColor(centerRGBA);
     Win3DVertex3f(from[0], from[1], from[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.near2[0], band.near2[1], from[2]);
+    Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
     BandColor(centerRGBA);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.far2[0], band.far2[1], to[2]);
-    Win3DVertex3f(band.near2[0], band.near2[1], from[2]);
+    Win3DVertex3f(band.Far2[0], band.Far2[1], to[2]);
+    Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
 }
 
 // ----------------------------------------------------------------------------------------
@@ -409,7 +409,7 @@ void CNNNavMap::Draw()
             for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
             {
                 NavMapItem* const item = *it;
-                if (item->shown == 0)
+                if (item->Shown == 0)
                     continue;
 
                 // Out of a transition, the system view drops the small
@@ -419,14 +419,14 @@ void CNNNavMap::Draw()
                     if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
                     {
                         // DAT_005d3e0c: skipped when less (unordered is drawn).
-                        if ((double)item->size * (double)m_SystemScale <
+                        if ((double)item->Size * (double)m_SystemScale <
                             (double)NAV_MAP_MIN_DRAW_SIZE)
                             continue;
                     }
                     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
                     {
                         const float* const pos = (const float*)engine->GetInstancePosition(
-                            item->mesh.GetEngineInstance()); // IEngine slot 36
+                            item->Mesh.GetEngineInstance()); // IEngine slot 36
                         double const dx = (double)pos[0] -
                                           (double)m_PanOffset.x;
                         double const dy = (double)pos[1] -
@@ -441,22 +441,22 @@ void CNNNavMap::Draw()
                 // (Kind 2) and the targeted star (Kind 0 with the target's id).
                 if (m_DrawnOnce != 0)
                 {
-                    if (item->kind == NAV_MAP_ITEM_PLAYER && m_Blink != 0)
+                    if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink != 0)
                         continue;
-                    if (item->kind == NAV_MAP_ITEM_SOLAR && m_Blink != 0 && item->id == targetID)
+                    if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink != 0 && item->ID == targetID)
                         continue;
                 }
 
                 // The waypoint markers (Kind 3 / 4) are drawn with
                 // their numbers once drawn; a best-path stop without a number (-1) not at all.
-                int const number = item->variant;
-                if (m_DrawnOnce != 0 && item->kind == NAV_MAP_ITEM_BEST_PATH && number == -1)
+                int const number = item->Variant;
+                if (m_DrawnOnce != 0 && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == -1)
                     continue;
-                if (m_DrawnOnce == 0 || (item->kind != NAV_MAP_ITEM_WAYPOINT && item->kind != NAV_MAP_ITEM_BEST_PATH))
+                if (m_DrawnOnce == 0 || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
                 {
                     // The transform is read (unused), then the draw.
-                    engine->GetInstanceTransform(item->mesh.GetEngineInstance()); // IEngine slot 40
-                    DrawHolder(&item->mesh, &m_Camera, 0x308);
+                    engine->GetInstanceTransform(item->Mesh.GetEngineInstance()); // IEngine slot 40
+                    DrawHolder(&item->Mesh, &m_Camera, 0x308);
                     continue;
                 }
 
@@ -465,23 +465,23 @@ void CNNNavMap::Draw()
                     // No number -- drawn at 0.4 of its size, the
                     // transform put back after.
                     Transform saved;
-                    saved = *engine->GetInstanceTransform(item->mesh.GetEngineInstance());
+                    saved = *engine->GetInstanceTransform(item->Mesh.GetEngineInstance());
                     Transform scaled = saved;
                     NavMapMath()->Scale(scaled.rotation, scaled.rotation,
                                         NAV_MAP_PLAIN_MARKER_SCALE); // slot 4
-                    engine->SetInstanceMatrix(item->mesh.GetEngineInstance(), &scaled); // slot 39
-                    engine->UpdateInstance(item->mesh.GetEngineInstance(), 0, nullptr); // slot 27
-                    DrawHolder(&item->mesh, &m_Camera, 0x308);
-                    engine->SetInstanceMatrix(item->mesh.GetEngineInstance(), &saved);
-                    engine->UpdateInstance(item->mesh.GetEngineInstance(), 0, nullptr);
+                    engine->SetInstanceMatrix(item->Mesh.GetEngineInstance(), &scaled); // slot 39
+                    engine->UpdateInstance(item->Mesh.GetEngineInstance(), 0, nullptr); // slot 27
+                    DrawHolder(&item->Mesh, &m_Camera, 0x308);
+                    engine->SetInstanceMatrix(item->Mesh.GetEngineInstance(), &saved);
+                    engine->UpdateInstance(item->Mesh.GetEngineInstance(), 0, nullptr);
                     continue;
                 }
 
                 // The marker, then its number from the digit meshes
                 // at the marker's position -- one digit, or two either side.
-                DrawHolder(&item->mesh, &m_Camera, 0x308);
+                DrawHolder(&item->Mesh, &m_Camera, 0x308);
                 Vector pos;
-                pos = *engine->GetInstancePosition(item->mesh.GetEngineInstance());
+                pos = *engine->GetInstancePosition(item->Mesh.GetEngineInstance());
                 if (number < 10)
                 {
                     CClientMeshHolder* const digit = &m_DigitMeshes[number];
@@ -733,17 +733,17 @@ void CNNNavMap::DrawJumpLinks()
         // Both ends' instance positions (FUN_00420fb0), From copied
         // before To is read.
         Vector from;
-        from = *link->from->mesh.GetPosition();
+        from = *link->From->Mesh.GetPosition();
         Vector to;
-        to = *link->to->mesh.GetPosition();
-        if (link->kind == NAV_MAP_LINK_PLAIN)
+        to = *link->To->Mesh.GetPosition();
+        if (link->Kind == NAV_MAP_LINK_PLAIN)
         {
             // A plain link, blue {00,40,80,ff} fading to {00,10,20,00}.
             unsigned char const center[4] = {0x00, 0x40, 0x80, 0xff};
             unsigned char const edge[4] = {0x00, 0x10, 0x20, 0x00};
             NavMapDrawBand(&from.x, &to.x, center, edge, NAV_MAP_LINK_WIDTH); // FUN_00498470
         }
-        else if (link->kind == NAV_MAP_LINK_BEST_PATH || link->kind == NAV_MAP_LINK_WAYPOINT)
+        else if (link->Kind == NAV_MAP_LINK_BEST_PATH || link->Kind == NAV_MAP_LINK_WAYPOINT)
         {
             // A route link in the palette colour DAT_00679b80, its
             // alpha byte cleared for the edges.
@@ -782,7 +782,7 @@ void CNNNavMap::DrawRouteLines()
         NavMapItem* to = nullptr;
         if (index == -1 && m_WaypointItems[0] != nullptr)
         {
-            if (m_WaypointItems[0]->shown == 0)
+            if (m_WaypointItems[0]->Shown == 0)
                 continue;
             unsigned const systemID = m_CurrentSystem->GetID();
             if (GetPlayerStarSystemIDRetail() != systemID) // FUN_004c4830
@@ -798,13 +798,13 @@ void CNNNavMap::DrawRouteLines()
             if (from == nullptr)
                 continue;
             to = m_WaypointItems[index + 1];
-            if (to == nullptr || from->shown == 0 || to->shown == 0)
+            if (to == nullptr || from->Shown == 0 || to->Shown == 0)
                 continue;
         }
         Vector fromPos;
-        fromPos = *from->mesh.GetPosition();
+        fromPos = *from->Mesh.GetPosition();
         Vector toPos;
-        toPos = *to->mesh.GetPosition();
+        toPos = *to->Mesh.GetPosition();
         memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
         edge[3] = 0;
         NavMapDrawTexturedBand(&fromPos.x, &toPos.x,
@@ -821,7 +821,7 @@ void CNNNavMap::DrawRouteLines()
         NavMapItem* to = nullptr;
         if (index == -1 && m_BestPathItems[0] != nullptr)
         {
-            if (m_BestPathItems[0]->shown == 0)
+            if (m_BestPathItems[0]->Shown == 0)
                 continue;
             from = m_PlayerItem;
             to = m_BestPathItems[0];
@@ -834,13 +834,13 @@ void CNNNavMap::DrawRouteLines()
             if (from == nullptr)
                 continue;
             to = m_BestPathItems[index + 1];
-            if (to == nullptr || from->shown == 0 || to->shown == 0)
+            if (to == nullptr || from->Shown == 0 || to->Shown == 0)
                 continue;
         }
         Vector fromPos;
-        fromPos = *from->mesh.GetPosition();
+        fromPos = *from->Mesh.GetPosition();
         Vector toPos;
-        toPos = *to->mesh.GetPosition();
+        toPos = *to->Mesh.GetPosition();
         memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
         edge[3] = 0;
         NavMapDrawTexturedBand(&fromPos.x, &toPos.x,
@@ -901,7 +901,7 @@ void CNNNavMap::DrawLabels()
     if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition != 0 && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
         for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-            (*it)->labelCrowded = 0;
+            (*it)->LabelCrowded = 0;
     }
 
     // Three passes over the named, shown objects (Kind 0) by type --
@@ -912,8 +912,8 @@ void CNNNavMap::DrawLabels()
         for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
             NavMapItem* const item = *it;
-            if (item->stridName == 0 || item->shown == 0 || item->kind != NAV_MAP_ITEM_SOLAR ||
-                ((unsigned)item->type & passMasks[pass]) == 0)
+            if (item->StridName == 0 || item->Shown == 0 || item->Kind != NAV_MAP_ITEM_SOLAR ||
+                ((unsigned)item->Type & passMasks[pass]) == 0)
                 continue;
             EnsureItemLabel(font, item); // FUN_004997d0
             DrawItemLabel(font, item);   // FUN_00499c20
@@ -925,32 +925,32 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
 {
     // FUN_004997d0.
     wchar_t name[0x80];
-    if (item->label == nullptr)
+    if (item->Label == nullptr)
     {
         // A new Font::String in Font, scaled (1, the label depth).
         FontString* const label = new FontString; // operator_new(0x34) + FUN_004144b0
-        item->label = label;
+        item->Label = label;
         label->SetFont(font); // FUN_004ea670, inlined in retail
         label->SetScale(1.0f, m_MapLabelOrigin.z); // FUN_004145d0
 
         // The name (empty when the ids is missing), its width cached.
-        if (GetIDsStringWWithRawFallback((unsigned)item->stridName, name, 0x80) == 0)
+        if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, 0x80) == 0)
             name[0] = 0;
         label->SetText(name); // FUN_00415860
         int extent[2] = {0, 0};
         font->MeasureString(extent, name, -1); // IFont slot 8
-        item->labelWidth = (float)(unsigned)extent[0]; // FILD qword
+        item->LabelWidth = (float)(unsigned)extent[0]; // FILD qword
         return;
     }
 
     // The crowded flag changed -- the name again, with a "*" in front
     // while crowded (built in g_NNTextScratchB), and its width.
-    if (item->labelCrowded == item->labelStarred)
+    if (item->LabelCrowded == item->LabelStarred)
         return;
-    item->labelStarred = item->labelCrowded;
-    if (GetIDsStringWWithRawFallback((unsigned)item->stridName, name, 0x80) == 0)
+    item->LabelStarred = item->LabelCrowded;
+    if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, 0x80) == 0)
         name[0] = 0;
-    if (item->labelStarred != 0)
+    if (item->LabelStarred != 0)
     {
         wcscpy(g_NNTextScratchB, L"*"); // DAT_005d3e9c
         wcscat(g_NNTextScratchB, name);
@@ -959,10 +959,10 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     {
         wcscpy(g_NNTextScratchB, name);
     }
-    item->label->SetText(g_NNTextScratchB);
+    item->Label->SetText(g_NNTextScratchB);
     int extent[2] = {0, 0};
     font->MeasureString(extent, g_NNTextScratchB, -1);
-    item->labelWidth = (float)(unsigned)extent[0];
+    item->LabelWidth = (float)(unsigned)extent[0];
 }
 
 void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
@@ -974,7 +974,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     // Port-only Hor+: pixels to map units through the width of a 4:3 surface of this height
     // (retail: the surface width, DAT_00610850).
     double const widthExt =
-        static_cast<double>(item->labelWidth) / WidescreenEquivalentSurfaceWidth();
+        static_cast<double>(item->LabelWidth) / WidescreenEquivalentSurfaceWidth();
     float const width = static_cast<float>(widthExt);
     float const depth = m_MapLabelOrigin.z;
 
@@ -1011,10 +1011,10 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
         float const sizeY = static_cast<float>(static_cast<double>(m_MapSize.y) * zoom);
         double const extentX = static_cast<double>(m_MapExtentX);
         double const extentZ = static_cast<double>(m_MapExtentZ);
-        double const frameX = (static_cast<double>(item->position.x) + extentX) / (extentX + extentX) *
+        double const frameX = (static_cast<double>(item->Position.x) + extentX) / (extentX + extentX) *
                               static_cast<double>(sizeX);
         double const frameY =
-            (NAV_MAP_ONE - (static_cast<double>(item->position.z) + extentZ) / (extentZ + extentZ)) *
+            (NAV_MAP_ONE - (static_cast<double>(item->Position.z) + extentZ) / (extentZ + extentZ)) *
             static_cast<double>(sizeY);
         float const pointX = static_cast<float>(static_cast<double>(originX) + frameX);
         double const pointY = static_cast<double>(originY) + frameY;
@@ -1030,10 +1030,10 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     else
     {
         // The system view -- straight from the extents.
-        float const x0 = static_cast<float>(static_cast<double>(item->position.x) /
+        float const x0 = static_cast<float>(static_cast<double>(item->Position.x) /
                                             static_cast<double>(m_MapExtentX) *
                                             static_cast<double>(NAV_MAP_LABEL_FRAME_X));
-        double const y0 = static_cast<double>(item->position.z) / static_cast<double>(m_MapExtentZ) *
+        double const y0 = static_cast<double>(item->Position.z) / static_cast<double>(m_MapExtentZ) *
                           static_cast<double>(NAV_MAP_LABEL_FRAME_Y);
         x = static_cast<float>(static_cast<double>(x0) - widthExt * 0.5);
         y = static_cast<float>(-y0);
@@ -1059,8 +1059,8 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
                 continue;
             if (static_cast<double>(y) + static_cast<double>(height) < static_cast<double>(rect.y))
                 continue;
-            if (rect.item != nullptr)
-                rect.item->labelCrowded = 1;
+            if (rect.Item != nullptr)
+                rect.Item->LabelCrowded = 1;
         }
         return;
     }
@@ -1069,9 +1069,9 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     // and its corner projected through the Win3D camera; the zoomed view takes x from a point
     // just in front and y from one behind.
     FontStringDrawOrigin origin;
-    origin.m_HAlign = FONT_ALIGN_START;
-    origin.m_VAlign = FONT_ALIGN_START;
-    TextWinProjectExtent(1.0f, NAV_MAP_LABEL_BOX_H, depth, &origin.m_Scale, &origin.m_Height); // FUN_004176c0
+    origin.HAlign = FONT_ALIGN_START;
+    origin.VAlign = FONT_ALIGN_START;
+    TextWinProjectExtent(1.0f, NAV_MAP_LABEL_BOX_H, depth, &origin.Scale, &origin.Height); // FUN_004176c0
     float const liftedY = static_cast<float>(static_cast<double>(y) + static_cast<double>(NAV_MAP_LABEL_LIFT));
     if (zoomed)
     {
@@ -1089,8 +1089,8 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
         float backX = 0.0f;
         float backY = 0.0f;
         TextWinProjectPoint(&back, &backX, &backY);
-        origin.m_X = frontX;
-        origin.m_Y = backY;
+        origin.x = frontX;
+        origin.y = backY;
     }
     else
     {
@@ -1099,10 +1099,10 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
         float pointX = 0.0f;
         float pointY = 0.0f;
         TextWinProjectPoint(&point, &pointX, &pointY);
-        origin.m_X = pointX;
-        origin.m_Y = pointY;
+        origin.x = pointX;
+        origin.y = pointY;
     }
-    origin.DrawChildren(item->label, 0.0f, 0.0f); // FUN_004143c0
+    origin.DrawChildren(item->Label, 0.0f, 0.0f); // FUN_004143c0
 }
 
 bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item)
@@ -1180,7 +1180,7 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
     rect.y = *y;
     rect.w = static_cast<float>(static_cast<double>(w) * static_cast<double>(NAV_MAP_LABEL_RESERVE));
     rect.h = static_cast<float>(static_cast<double>(h) * static_cast<double>(NAV_MAP_LABEL_RESERVE));
-    rect.item = item;
+    rect.Item = item;
     m_LabelRects.push_back(rect);
     return true;
 }
@@ -1300,11 +1300,11 @@ void CNNNavMap::DrawGroupMarkers()
     for (size_t index = 0; index < g_NavMapGroupPositions.size(); ++index)
     {
         NavMapGroupMember const& member = g_NavMapGroupPositions[index];
-        if (member.systemID != m_CurrentSystem->GetID())
+        if (member.SystemID != m_CurrentSystem->GetID())
             continue;
         double const scale = (double)m_SystemScale;
-        double const memberX = scale * (double)member.pos.x;
-        float const memberZ = (float)(scale * (double)member.pos.z);
+        double const memberX = scale * (double)member.Pos.x;
+        float const memberZ = (float)(scale * (double)member.Pos.z);
         double const frameX = (memberX + extentX) / (extentX + extentX) * (double)sizeX;
         double const frameY = (NAV_MAP_ONE - ((double)memberZ + extentZ) / (extentZ + extentZ)) *
                               (double)sizeY;

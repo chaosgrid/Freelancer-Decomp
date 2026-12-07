@@ -37,23 +37,23 @@ namespace
 // 0x1001d100
 FXMLNode::FXMLNode(FXMLNode* parentIn)
 {
-    m_Name = nullptr;
-    m_Text = nullptr;
-    m_AttrCount = 0;
-    m_Names = nullptr;
-    m_Values = nullptr;
-    m_Next = nullptr;
-    m_FirstChild = nullptr;
-    m_Magic = GUN_XML_NODE_MAGIC;
-    m_Parent = parentIn;
+    Name = nullptr;
+    Text = nullptr;
+    AttrCount = 0;
+    Names = nullptr;
+    Values = nullptr;
+    Next = nullptr;
+    FirstChild = nullptr;
+    Magic = GUN_XML_NODE_MAGIC;
+    Parent = parentIn;
 }
 
 // 0x1001d130
 void FXMLNode::Free()
 {
-    m_Magic = GUN_XML_NODE_FREED;
-    GunFree(m_Names);
-    GunFree(m_Values);
+    Magic = GUN_XML_NODE_FREED;
+    GunFree(Names);
+    GunFree(Values);
 }
 
 // 0x1001d150
@@ -71,10 +71,10 @@ CXmlDocument::~CXmlDocument()
     if (m_Root == nullptr)
         return;
 
-    if (m_Root->m_FirstChild != nullptr)
+    if (m_Root->FirstChild != nullptr)
     {
-        FreeTree(this, m_Root->m_FirstChild);
-        m_Root->m_FirstChild = nullptr;
+        FreeTree(this, m_Root->FirstChild);
+        m_Root->FirstChild = nullptr;
     }
     FXMLNode* const node = m_Root;
     if (node != nullptr)
@@ -101,13 +101,13 @@ void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
 {
     while (node != nullptr)
     {
-        if (node->m_FirstChild != nullptr)
+        if (node->FirstChild != nullptr)
         {
-            FreeTree(document, node->m_FirstChild);
-            node->m_FirstChild = nullptr;
+            FreeTree(document, node->FirstChild);
+            node->FirstChild = nullptr;
         }
-        FXMLNode* const next = node->m_Next;
-        node->m_Next = nullptr;
+        FXMLNode* const next = node->Next;
+        node->Next = nullptr;
         node->Free();
         GunFree(node);
         node = next;
@@ -119,9 +119,9 @@ HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *name = node->m_Name;
+    *name = node->Name;
     return S_OK;
 }
 
@@ -130,9 +130,9 @@ HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* coun
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *count = node->m_AttrCount;
+    *count = node->AttrCount;
     return S_OK;
 }
 
@@ -141,12 +141,12 @@ HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, c
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    if (index >= node->m_AttrCount)
+    if (index >= node->AttrCount)
         return GUN_E_XML_BADINDEX;
-    *name = node->m_Names[index];
-    *value = node->m_Values[index];
+    *name = node->Names[index];
+    *value = node->Values[index];
     return S_OK;
 }
 
@@ -161,16 +161,16 @@ HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    if (node->m_Names == nullptr)
+    if (node->Names == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
-    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
+    for (unsigned long index = 0; index < node->AttrCount; ++index)
     {
-        if (GunStrICmp(name, node->m_Names[index]) != 0)
+        if (GunStrICmp(name, node->Names[index]) != 0)
             continue;
 
-        wchar_t* const found = node->m_Values[index];
+        wchar_t* const found = node->Values[index];
         if (found == nullptr)
             return GUN_E_ATTRIBUTENOTFOUND;
         *value = found;
@@ -238,9 +238,9 @@ HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *text = node->m_Text;
+    *text = node->Text;
     return S_OK;
 }
 
@@ -249,10 +249,10 @@ HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode* node, unsigned long* cou
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
     unsigned long number = 0;
-    for (FXMLNode* child = node->m_FirstChild; child != nullptr; child = child->m_Next)
+    for (FXMLNode* child = node->FirstChild; child != nullptr; child = child->Next)
         ++number;
     *count = number;
     return S_OK;
@@ -263,12 +263,12 @@ HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FX
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    FXMLNode* found = node->m_FirstChild;
+    FXMLNode* found = node->FirstChild;
     for (unsigned long step = 0; step < index; ++step)
     {
-        found = found->m_Next;
+        found = found->Next;
         if (found == nullptr)
             return GUN_E_XML_BADINDEX;
     }
@@ -283,11 +283,11 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name,
 {
     if (node == nullptr)
         node = m_Root;
-    if (node->m_Magic != GUN_XML_NODE_MAGIC)
+    if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    for (FXMLNode* found = node->m_FirstChild; found != nullptr; found = found->m_Next)
+    for (FXMLNode* found = node->FirstChild; found != nullptr; found = found->Next)
     {
-        if (GunStrICmp(name, found->m_Name) == 0)
+        if (GunStrICmp(name, found->Name) == 0)
         {
             *child = found;
             return S_OK;
@@ -314,25 +314,25 @@ HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* le
 // 0x1001d680
 int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
 {
-    int size = (int)strlen(node->m_Name) + XML_TREE_OPEN_LENGTH;
-    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
+    int size = (int)strlen(node->Name) + XML_TREE_OPEN_LENGTH;
+    for (unsigned long index = 0; index < node->AttrCount; ++index)
     {
         unsigned long valueLength;
-        GunXMLEscapeTree(document, node->m_Values[index], nullptr, &valueLength);
-        size += (int)strlen(node->m_Names[index]) + XML_TREE_ATTR_LENGTH + (int)valueLength;
+        GunXMLEscapeTree(document, node->Values[index], nullptr, &valueLength);
+        size += (int)strlen(node->Names[index]) + XML_TREE_ATTR_LENGTH + (int)valueLength;
     }
-    if (node->m_FirstChild == nullptr)
+    if (node->FirstChild == nullptr)
     {
         size += XML_TREE_EMPTY_LENGTH;
     }
     else
     {
         size += XML_TREE_CLOSE_LENGTH;
-        size += MeasureNode(document, node->m_FirstChild);
-        size += (int)strlen(node->m_Name) + XML_TREE_END_LENGTH;
+        size += MeasureNode(document, node->FirstChild);
+        size += (int)strlen(node->Name) + XML_TREE_END_LENGTH;
     }
-    if (node->m_Next != nullptr)
-        size += MeasureNode(document, node->m_Next);
+    if (node->Next != nullptr)
+        size += MeasureNode(document, node->Next);
     return size;
 }
 
@@ -345,18 +345,18 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     wchar_t* escaped = nullptr;
     if (maxChars <= 0)
         return GUN_E_BUFFERTOOSMALL;
-    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, node->m_Name);
+    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, node->Name);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     int left = maxChars - written;
     wchar_t* out = buffer + written;
-    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
+    for (unsigned long index = 0; index < node->AttrCount; ++index)
     {
-        result = GunXMLEscapeTree(document, node->m_Values[index], &escaped, nullptr);
+        result = GunXMLEscapeTree(document, node->Values[index], &escaped, nullptr);
         if (result < 0)
             return result;
-        written = _snwprintf(out, left, g_XMLFormatStringAttr, node->m_Names[index], escaped);
-        if (node->m_Values[index] != escaped)
+        written = _snwprintf(out, left, g_XMLFormatStringAttr, node->Names[index], escaped);
+        if (node->Values[index] != escaped)
             GunFree(escaped);
         escaped = nullptr;
         if (written < 0)
@@ -364,7 +364,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
         left -= written;
         out += written;
     }
-    if (node->m_FirstChild == nullptr)
+    if (node->FirstChild == nullptr)
     {
         written = _snwprintf(out, left, g_XMLFormatEmptyEnd);
         if (written < 0)
@@ -378,20 +378,20 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
         out += written;
         left -= written;
         int childLength = 0;
-        result = WriteNode(document, node->m_FirstChild, out, maxChars - (int)(out - buffer), &childLength);
+        result = WriteNode(document, node->FirstChild, out, maxChars - (int)(out - buffer), &childLength);
         if (result < 0)
             return result;
         left -= childLength;
         out += childLength;
-        written = _snwprintf(out, left, g_XMLTreeEnd, node->m_Name);
+        written = _snwprintf(out, left, g_XMLTreeEnd, node->Name);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }
     out += written;
-    if (node->m_Next != nullptr)
+    if (node->Next != nullptr)
     {
         int siblingLength = 0;
-        result = WriteNode(document, node->m_Next, out, maxChars - (int)(out - buffer), &siblingLength);
+        result = WriteNode(document, node->Next, out, maxChars - (int)(out - buffer), &siblingLength);
         if (result < 0)
             return result;
         out += siblingLength;
@@ -414,10 +414,10 @@ HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeO
     FXMLNode* const node = new (std::nothrow) FXMLNode(parent);
     if (node == nullptr)
         return E_OUTOFMEMORY;
-    node->m_Name = name;
-    node->m_AttrCount = attrCount;
-    node->m_Names = names;
-    node->m_Values = values;
+    node->Name = name;
+    node->AttrCount = attrCount;
+    node->Names = names;
+    node->Values = values;
     if (document->m_Root == nullptr)
     {
         if (parent == nullptr)
@@ -429,16 +429,16 @@ HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeO
     }
     else if (parent != nullptr)
     {
-        if (parent->m_FirstChild == nullptr)
+        if (parent->FirstChild == nullptr)
         {
-            parent->m_FirstChild = node;
+            parent->FirstChild = node;
         }
         else
         {
-            FXMLNode* last = parent->m_FirstChild;
-            while (last->m_Next != nullptr)
-                last = last->m_Next;
-            last->m_Next = node;
+            FXMLNode* last = parent->FirstChild;
+            while (last->Next != nullptr)
+                last = last->Next;
+            last->Next = node;
         }
         *nodeOut = node;
         return S_OK;
@@ -464,13 +464,13 @@ HRESULT __stdcall CXmlDocument::OpenElement(CXmlDocument* document, char* name, 
 // 0x1001daa0
 HRESULT __stdcall CXmlDocument::CloseElement(CXmlDocument* document)
 {
-    document->m_Current = document->m_Current->m_Parent;
+    document->m_Current = document->m_Current->Parent;
     return S_OK;
 }
 
 // 0x1001dac0
 HRESULT __stdcall CXmlDocument::SetNodeText(CXmlDocument* document, wchar_t* text)
 {
-    document->m_Current->m_Text = text;
+    document->m_Current->Text = text;
     return S_OK;
 }

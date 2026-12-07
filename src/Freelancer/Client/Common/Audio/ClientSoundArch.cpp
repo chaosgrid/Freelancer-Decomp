@@ -171,9 +171,9 @@ namespace
     // how Stop unlinks in O(1).
     struct PlayingSourceNode
     {
-        PlayingSourceNode* next;
-        PlayingSourceNode* prev;
-        CSoundSource* value;
+        PlayingSourceNode* Next;
+        PlayingSourceNode* Prev;
+        CSoundSource* Value;
     };
 
     // DAT_00667c6c (the allocator byte) / DAT_00667c70 (head node) / DAT_00667c74 (size). The
@@ -188,15 +188,15 @@ namespace
         public:
             explicit Iterator(PlayingSourceNode* node) : m_Node(node) {}
 
-            CSoundSource* operator*() const { return m_Node->value; }
+            CSoundSource* operator*() const { return m_Node->Value; }
             Iterator& operator++()
             {
-                m_Node = m_Node->next;
+                m_Node = m_Node->Next;
                 return *this;
             }
             Iterator& operator--()
             {
-                m_Node = m_Node->prev;
+                m_Node = m_Node->Prev;
                 return *this;
             }
             bool operator!=(Iterator other) const { return m_Node != other.m_Node; }
@@ -209,7 +209,7 @@ namespace
         ~PlayingSourceList();
 
         // The first node (the head's next) and the head itself; each call reads the head.
-        Iterator begin() const { return Iterator(m_Head->next); }
+        Iterator begin() const { return Iterator(m_Head->Next); }
         Iterator end() const { return Iterator(m_Head); }
 
         PlayingSourceNode* PushBack(CSoundSource* source);
@@ -1173,12 +1173,12 @@ namespace
                     // FUN_0042ae40's body inlined on the lod id -- LookupClientSoundArch emits
                     // the same 0x168 miss warning. Every registered archetype is a SoundImpl.
                     IDString lodName;
-                    lodName.m_ID = lodID;
+                    lodName.ID = lodID;
                     target = static_cast<CClientSoundArch*>(LookupClientSoundArch(&lodName));
                     if (target == nullptr)
                     {
                         IDString archName;
-                        archName.m_ID = m_NicknameID;
+                        archName.ID = m_NicknameID;
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: [Sound] %s. Specified 'lod%d = %s' not found."
                               "  Sound won't play.",
@@ -1623,8 +1623,8 @@ namespace
     PlayingSourceList::PlayingSourceList()
     {
         m_Head = static_cast<PlayingSourceNode*>(::operator new(sizeof(PlayingSourceNode)));
-        m_Head->next = m_Head;
-        m_Head->prev = m_Head;
+        m_Head->Next = m_Head;
+        m_Head->Prev = m_Head;
         m_Size = 0;
     }
 
@@ -1633,11 +1633,11 @@ namespace
     // nodes named are not touched.
     PlayingSourceList::~PlayingSourceList()
     {
-        PlayingSourceNode* node = m_Head->next;
+        PlayingSourceNode* node = m_Head->Next;
         while (node != m_Head)
         {
             PlayingSourceNode* const erased = node;
-            node = node->next;
+            node = node->Next;
             Erase(erased);
         }
         ::operator delete(m_Head);
@@ -1647,27 +1647,27 @@ namespace
 
     // The push_back FUN_004291c0 inlines twice: a node made before the head (the list's
     // _Buynode FUN_0042a7e0), linked in, the size + 1. The source's +0x2c then takes
-    // head->prev, which is that node.
+    // head->Prev, which is that node.
     PlayingSourceNode* PlayingSourceList::PushBack(CSoundSource* source)
     {
         PlayingSourceNode* const head = m_Head;
         PlayingSourceNode* const node =
             static_cast<PlayingSourceNode*>(::operator new(sizeof(PlayingSourceNode)));
-        node->next = head;
-        node->prev = head->prev;
-        head->prev = node;
-        node->prev->next = node;
-        node->value = source;
+        node->Next = head;
+        node->Prev = head->Prev;
+        head->Prev = node;
+        node->Prev->Next = node;
+        node->Value = source;
         ++m_Size;
-        return m_Head->prev;
+        return m_Head->Prev;
     }
 
     // The erase every stop path inlines (FUN_004293e0, FUN_004290a0, FUN_00429140,
     // FUN_0042a0c0): unlinked, freed, the size - 1.
     void PlayingSourceList::Erase(PlayingSourceNode* node)
     {
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         ::operator delete(node);
         --m_Size;
     }
@@ -2023,7 +2023,7 @@ namespace
 
         FileSystemDesc desc;
         desc.Init(relPath, "FileSystem");
-        desc.m_Implementation = parentFs != nullptr ? "UTF" : "DOS";
+        desc.Implementation = parentFs != nullptr ? "UTF" : "DOS";
 
         return factory->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), outFs);
     }
@@ -2139,16 +2139,16 @@ namespace
     CClientSoundArch* CClientSoundArch::Register(CClientSoundArch* arch, bool force)
     {
         IDString id;
-        id.m_ID = arch->m_NicknameID;
+        id.ID = arch->m_NicknameID;
         if (!id.IsEmpty())
         {
             // Retail looks up through the scratch key DAT_0067ede0 with FUN_0042c300.
-            std::map<unsigned, CClientSoundArch*>::iterator found = g_SoundArchs.find(id.m_ID);
+            std::map<unsigned, CClientSoundArch*>::iterator found = g_SoundArchs.find(id.ID);
             if (found != g_SoundArchs.end())
             {
                 CClientSoundArch* const existing = found->second;
                 IDString existingID;
-                existingID.m_ID = existing->m_NicknameID;
+                existingID.ID = existing->m_NicknameID;
                 if (_stricmp(existingID.GetString(), id.GetString()) != 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Sound nickname collision (%s) and (%s)\n",
@@ -2164,7 +2164,7 @@ namespace
         // Insert (a present key keeps its entry).
         CClientSoundArch* const copy = new CClientSoundArch(*arch);
         std::pair<std::map<unsigned, CClientSoundArch*>::iterator, bool> inserted =
-            g_SoundArchs.insert(std::pair<unsigned const, CClientSoundArch*>(id.m_ID, copy));
+            g_SoundArchs.insert(std::pair<unsigned const, CClientSoundArch*>(id.ID, copy));
         if (!inserted.second)
         {
             copy->m_File = nullptr;
@@ -2316,7 +2316,7 @@ namespace
                                         unsigned flags, float fade, int sourceType)
     {
         IDString id;
-        id.m_ID = nicknameID;
+        id.ID = nicknameID;
 
         float const silenceFloat = GetClientCrossFadeSilence();
         float fadeTime = GetClientMusicFadeTime();
@@ -2339,10 +2339,10 @@ namespace
             return 0;
 
         SoundPlayKey playKey = {};
-        playKey.offset = 0;
-        playKey.flags = 4u | (flags & 1);
-        playKey.position = {0.0f, 0.0f, 0.0f};
-        playKey.attenuationDB = silenceFloat;
+        playKey.Offset = 0;
+        playKey.Flags = 4u | (flags & 1);
+        playKey.Position = {0.0f, 0.0f, 0.0f};
+        playKey.AttenuationDB = silenceFloat;
 
         ISoundSource* handle = nullptr;
         Archetype::ISound* const arch = LookupClientSoundArch(&id);
@@ -2450,7 +2450,7 @@ namespace
         }
 
         // The field stores at the head of FUN_0052efb0 (after its FUN_00429040(1)); the
-        // archetype lookups that follow are in CreateClientThrusterSound.
+        // archetype lookups that follow are in Create.
         CThrusterSoundSource(unsigned char oldFlags, CClientEquippedObj* inShip)
             : CSoundSource(1, oldFlags), m_Ship(inShip), Field_0x40(0), m_Exterior(1),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
@@ -2458,6 +2458,18 @@ namespace
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};
         }
 
+        // Exterior prefers the exterior archetype, interior the interior one; either falls back
+        // on the other.
+        Archetype::ISound* CurrentArch() const;
+        // To interior -- the interior archetype is looked up and acquired on first use, with no
+        // null test of the lookup, then the sound stopped so the next tick starts the other one.
+        void SwitchToInterior();
+        // The body of CreateClientThrusterSound.
+        static ISoundSource* Create(CClientEquippedObj* ship);
+        // The body of TickClientThrusterSound.
+        void Tick();
+
+    private:
         CClientEquippedObj* m_Ship;        // retail +0x30  the ship gameobj (ctor argument)
         Vector m_ThrusterPosition;       // retail +0x34  written by FUN_0052f110
         int Field_0x40;                  // retail +0x40  zeroed by the ctor; no other access in
@@ -2473,31 +2485,27 @@ namespace
         return LookupClientSoundArch(&name);
     }
 
-    // Exterior prefers the exterior archetype, interior the interior one; either falls back on
-    // the other.
-    Archetype::ISound* ThrusterCurrentArch(CThrusterSoundSource const* self)
+    Archetype::ISound* CThrusterSoundSource::CurrentArch() const
     {
-        if (self->m_Exterior != 0)
-            return self->m_ExteriorArch != nullptr ? self->m_ExteriorArch : self->m_InteriorArch;
-        return self->m_InteriorArch != nullptr ? self->m_InteriorArch : self->m_ExteriorArch;
+        if (m_Exterior != 0)
+            return m_ExteriorArch != nullptr ? m_ExteriorArch : m_InteriorArch;
+        return m_InteriorArch != nullptr ? m_InteriorArch : m_ExteriorArch;
     }
 
-    // To interior -- the interior archetype is looked up and acquired on first use, with no
-    // null test of the lookup, then the sound stopped so the next tick starts the other one.
-    void ThrusterSwitchToInterior(CThrusterSoundSource* self)
+    void CThrusterSoundSource::SwitchToInterior()
     {
-        Archetype::ISound* const interior = self->m_InteriorArch;
-        self->m_Exterior = 0;
+        Archetype::ISound* const interior = m_InteriorArch;
+        m_Exterior = 0;
         if (interior == nullptr)
         {
-            self->m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
-            self->m_InteriorArch->Acquire();
+            m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
+            m_InteriorArch->Acquire();
         }
-        self->Stop();
+        Stop();
     }
 } // namespace
 
-ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
+ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
 {
     void* const block = SoundSourceAlloc(0x50);
     if (block == nullptr)
@@ -2529,25 +2537,29 @@ ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
     return self;
 }
 
-void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
+ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
 {
-    // FUN_0052f110 (thiscall, RET 4). Dt is not read.
-    CThrusterSoundSource* const self = static_cast<CThrusterSoundSource*>(sound);
-    if (ThrusterCurrentArch(self) == nullptr)
+    return CThrusterSoundSource::Create(ship);
+}
+
+// FUN_0052f110 (thiscall, RET 4).
+void CThrusterSoundSource::Tick()
+{
+    if (CurrentArch() == nullptr)
         return;
 
     // Every functioning thruster that could thrust (equip-FX wrapper list at ship +0xb8,
     // equipment type exactly 0x400) adds its thrust and its connection position.
     EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(self->m_Ship->GetEquipFX().head);
+        static_cast<EquipFXListNode*>(m_Ship->GetEquipFX().Head);
     float sumX = 0.0f;
     float sumY = 0.0f;
     float sumZ = 0.0f;
     float sumThrust = 0.0f;
     int count = 0;
-    for (EquipFXListNode* node = head->next; node != head; node = node->next)
+    for (EquipFXListNode* node = head->Next; node != head; node = node->Next)
     {
-        CEquip* const equip = node->wrapper->GetEquip();
+        CEquip* const equip = node->Wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
@@ -2568,19 +2580,19 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
     // Nothing thrusting (NaN sum included): stop when playing.
     if (count == 0 || !(sumThrust > 0.0f))
     {
-        if (self->IsActive() != 0)
-            self->Stop();
+        if (IsActive() != 0)
+            Stop();
         return;
     }
 
     // 1/Count stays on the FPU.
     double const invCount = 1.0 / static_cast<double>(count);
-    self->m_ThrusterPosition.x = static_cast<float>(static_cast<double>(sumX) * invCount);
-    self->m_ThrusterPosition.y = static_cast<float>(static_cast<double>(sumY) * invCount);
-    self->m_ThrusterPosition.z = static_cast<float>(static_cast<double>(sumZ) * invCount);
+    m_ThrusterPosition.x = static_cast<float>(static_cast<double>(sumX) * invCount);
+    m_ThrusterPosition.y = static_cast<float>(static_cast<double>(sumY) * invCount);
+    m_ThrusterPosition.z = static_cast<float>(static_cast<double>(sumZ) * invCount);
 
-    if (self->IsActive() == 0)
-        self->Start(ThrusterCurrentArch(self), 0);
+    if (IsActive() == 0)
+        Start(CurrentArch(), 0);
 
     // The level: a linear ramp between MIN_VOLUME_FORCE and MAX_VOLUME_FORCE, then
     // 10*log10(level*0.8 + 0.2) dB (DAT_005d7e50, DAT_005cf100, DAT_005c9ce8).
@@ -2594,27 +2606,33 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
                  static_cast<double>(ThrusterEquipConsts::g_MinVolumeForce)) /
                 (static_cast<double>(ThrusterEquipConsts::g_MaxVolumeForce) -
                  static_cast<double>(ThrusterEquipConsts::g_MinVolumeForce));
-    self->SetAttenuation(static_cast<float>(log10(level * 0.8 + 0.2) * 10.0));
+    SetAttenuation(static_cast<float>(log10(level * 0.8 + 0.2) * 10.0));
 
     // The player's own character in the first-person camera hears the interior sound.
-    if (self->m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
+    if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
     {
-        if (self->m_Exterior == 0)
+        if (m_Exterior == 0)
             return;
-        ThrusterSwitchToInterior(self);
+        SwitchToInterior();
         return;
     }
 
     // Back to exterior (1 stays, 0 flips and stops, any other value takes the interior switch).
-    if (self->m_Exterior == 1)
+    if (m_Exterior == 1)
         return;
-    if (self->m_Exterior == 0)
+    if (m_Exterior == 0)
     {
-        self->m_Exterior = 1;
-        self->Stop();
+        m_Exterior = 1;
+        Stop();
         return;
     }
-    ThrusterSwitchToInterior(self);
+    SwitchToInterior();
+}
+
+void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
+{
+    // Dt is not read.
+    static_cast<CThrusterSoundSource*>(sound)->Tick();
 }
 
 int LoadClientSoundArchINI(char const* fullPath, bool force)
@@ -2649,7 +2667,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             }
 
             IDString id;
-            id.m_ID = scratch.GetNicknameID();
+            id.ID = scratch.GetNicknameID();
             if (id.IsEmpty())
             {
                 reader.LogLink("Sound has no nickname!");
@@ -2711,7 +2729,7 @@ Archetype::ISound* LookupClientSoundArch(IDString const* id)
     // DAT_0067ede0 with FUN_0042c300.
     if (!id->IsEmpty())
     {
-        std::map<unsigned, CClientSoundArch*>::iterator found = g_SoundArchs.find(id->m_ID);
+        std::map<unsigned, CClientSoundArch*>::iterator found = g_SoundArchs.find(id->ID);
         if (found != g_SoundArchs.end())
             return static_cast<Archetype::ISound*>(found->second);
     }
@@ -2853,7 +2871,7 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     // Each pool is Heap::Malloc'd directly; a null block skips the constructor and retail then
     // faults on the flag byte -- there is no failure path. The key's flags are read as one byte.
     unsigned char const* const keyFlags =
-        playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->flags) : nullptr;
+        playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->Flags) : nullptr;
     CSoundSource* source = nullptr;
     if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & 4) != 0))
     {
@@ -2880,12 +2898,12 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
         bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & 2u) ^ bits);
         bits = (unsigned char)(((*keyFlags ^ bits) & 1u) ^ bits);
         source->SetFlags(bits);
-        source->SetAttenuationDBBits(playKey->attenuationDB);
-        source->SetPosition(const_cast<Vector*>(&playKey->position));
+        source->SetAttenuationDBBits(playKey->AttenuationDB);
+        source->SetPosition(const_cast<Vector*>(&playKey->Position));
     }
     source->StorePitch(soundArch->GetRandomPitch());
 
-    int const extra = playKey != nullptr ? (int)playKey->offset : 0;
+    int const extra = playKey != nullptr ? (int)playKey->Offset : 0;
     unsigned char ok = 0;
     if (altStart == 0)
         ok = source->Start(soundArch, extra);

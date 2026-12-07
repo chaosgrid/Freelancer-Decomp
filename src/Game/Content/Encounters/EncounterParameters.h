@@ -29,16 +29,16 @@ struct SystemZone;             // SystemZoneEnumerator.h (TU64)
 // 1 + 2* 3" gives {1, false}, {2, true}, {3, false}.
 struct EncounterPermutationEntry
 {
-    int formationIndex;         // +0x00 ParseNumber + ftol
-    bool star;                 // +0x04 a '*' followed the number
+    int FormationIndex;         // +0x00 ParseNumber + ftol
+    bool Star;                 // +0x04 a '*' followed the number
 };
 
 // EncounterParameters +0x18 element, retail 0x14 bytes (allocator byte, 8-byte vector,
 // weight); copy FUN_06efa740, dtor = the vector.
 struct EncounterPermutation
 {
-    std::vector<EncounterPermutationEntry> entries;   // +0x04
-    float weight;                                      // +0x10 (float) value 1
+    std::vector<EncounterPermutationEntry> Entries;   // +0x04
+    float Weight;                                      // +0x10 (float) value 1
 };
 
 // One ship line of an [EncounterFormation], retail 0x38 bytes (dtor FUN_06ef6330: the
@@ -47,17 +47,17 @@ struct EncounterShip
 {
     // +0x00 ship_by_class value 2, then the difficulty tags "diff%d" (FUN_06ef39a0); each id
     // once (linear find before the insert).
-    std::vector<unsigned int> shipClasses;
-    IDString npcArch;                  // +0x10 ship_by_npc_arch value 2
+    std::vector<unsigned int> ShipClasses;
+    IDString NpcArch;                  // +0x10 ship_by_npc_arch value 2
     // +0x14: 0 in both loaders; the spawn (FUN_06ef54e0) resolves the line's arch
     // here -- npcArch in g_NpcShipArchs, else a pick for the formation's faction -- and
     // FUN_06ef4780 builds the blocks from it.
-    NpcShipArch* arch;
-    IDString pilotJob;                 // +0x18 pilot_job (last ship line)
-    int minCount;                       // +0x1c value 0 (1 by default)
-    int maxCount;                       // +0x20 value 1 (1 by default)
-    std::vector<unsigned int> makeClasses;   // +0x24 make_class (last ship line), unique
-    int difficultyOffset;               // +0x34 ship_by_class value 3 (0 by default)
+    NpcShipArch* Arch;
+    IDString PilotJob;                 // +0x18 pilot_job (last ship line)
+    int MinCount;                       // +0x1c value 0 (1 by default)
+    int MaxCount;                       // +0x20 value 1 (1 by default)
+    std::vector<unsigned int> MakeClasses;   // +0x24 make_class (last ship line), unique
+    int DifficultyOffset;               // +0x34 ship_by_class value 3 (0 by default)
 
     EncounterShip();
 };
@@ -76,7 +76,7 @@ enum ArrivalMethod
     ARRIVAL_BUZZ = 8,                  // "buzz"
 };
 
-// EncounterFormation::m_RerollFrequency, the "reroll_frequency" keywords.
+// EncounterFormation::RerollFrequency, the "reroll_frequency" keywords.
 enum EncounterReroll
 {
     ENCOUNTER_REROLL_ONCE = 0,    // "once": the first refresh only
@@ -102,31 +102,31 @@ struct EncounterFormation
 {
     // +0x00: 1 once feeling_to_formation was read (FUN_06ef3cf0); while it is 0 the four
     // feeling_* / explicit_group keys go to FUN_06ef3cf0.
-    int m_FeelingToFormation;
-    int m_RerollFrequency;                // +0x04 once 0, synch 1, every 2 (default 2)
-    unsigned int m_FeelingMask;           // +0x08 friendly 1, hostile 4, same 8, any 7 (default 7)
+    int FeelingToFormation;
+    int RerollFrequency;                // +0x04 once 0, synch 1, every 2 (default 2)
+    unsigned int FeelingMask;           // +0x08 friendly 1, hostile 4, same 8, any 7 (default 7)
     int Field_0x0c;                     // +0x0c -1 from the ctor FUN_06ef5b50, then only copied;
                                         // no retail function of this TU (06ef3830-06ef7bd0) reads it
-    int m_FeelingValue;                   // +0x10 feeling_to_formation value 1 (-1 default)
+    int FeelingValue;                   // +0x10 feeling_to_formation value 1 (-1 default)
     // +0x14: the faction choices of the formation (FUN_06ef4180 builds them, FUN_06ef44b0
     // picks from them).
-    WeightedVector<unsigned int> m_Factions;
-    unsigned int m_Faction;               // +0x24 the faction picked by FUN_06ef44b0 (-1)
-    std::vector<EncounterShip> m_Ships;  // +0x28 ship_by_class / ship_by_npc_arch
-    IDString m_Formation;                // +0x38 "formation" (set only while both are empty)
-    IDString m_FormationByClass;         // +0x3c "formation_by_class" (same rule)
-    int m_Behavior;                       // +0x40 "behavior" -> ParseGuideBehavior (0)
+    WeightedVector<unsigned int> Factions;
+    unsigned int Faction;               // +0x24 the faction picked by FUN_06ef44b0 (-1)
+    std::vector<EncounterShip> Ships;  // +0x28 ship_by_class / ship_by_npc_arch
+    IDString Formation;                // +0x38 "formation" (set only while both are empty)
+    IDString FormationByClass;         // +0x3c "formation_by_class" (same rule)
+    int Behavior;                       // +0x40 "behavior" -> ParseGuideBehavior (0)
     // +0x44: arrival flags indexed by ArrivalMethod, always 9 bytes (1 by default; "arrival"
     // clears them first); [0] is never written.
-    std::vector<unsigned char> m_Arrival;
-    double m_ZoneCreationDistance;        // +0x58 (double) value 0 (1500.0)
+    std::vector<unsigned char> Arrival;
+    double ZoneCreationDistance;        // +0x58 (double) value 0 (1500.0)
     // +0x60: the space object ids created for this formation; FUN_06ef52d0 drops the ones
     // m_SystemInfo no longer knows (FUN_06f73930).
-    std::vector<unsigned int> m_CreatedObjects;
-    int m_TimesToCreate;                  // +0x70 -1 = "infinite"
-    bool m_AllowSimultaneousCreation;    // +0x74 yes/true 1, no/false 0 (1)
-    int m_TimesCreated;                     // +0x78 0; FUN_06ef52d0 zeroes it on a reroll
-    int m_Longevity;                      // +0x7c value 0 (24)
+    std::vector<unsigned int> CreatedObjects;
+    int TimesToCreate;                  // +0x70 -1 = "infinite"
+    bool AllowSimultaneousCreation;    // +0x74 yes/true 1, no/false 0 (1)
+    int TimesCreated;                     // +0x78 0; FUN_06ef52d0 zeroes it on a reroll
+    int Longevity;                      // +0x7c value 0 (24)
 
     // FUN_06ef5b50 (RET 4).
     explicit EncounterFormation(INIReader* reader);
@@ -197,7 +197,7 @@ public:
     bool BuildFormationFactions(EncounterFormation* formation);
     // FUN_06ef44b0 (RET 4): Formation->Faction = a weighted pick from Formation->Factions;
     // with feeling_to_formation only among the factions whose feeling towards the faction
-    // of formation m_FeelingValue matches FeelingMask ("same": that very faction).
+    // of formation feelingValue matches FeelingMask ("same": that very faction).
     bool PickFaction(EncounterFormation* formation);
 
     // FUN_06ef54e0 (RET 0xc; callers TU30 FUN_06ef95d0 / FUN_06ef9a60): walks
@@ -242,12 +242,12 @@ void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
 // same body as FUN_06ef93c0), copy FUN_06efa340.
 struct ZoneEncounter : public EncounterParameters
 {
-    float chance;                       // +0x4c "encounter" value 2
+    float Chance;                       // +0x4c "encounter" value 2
 
     // Inlined in TU30 (06ef91ae): the base copy ctor FUN_06ef9e50, then the chance.
     ZoneEncounter(EncounterParameters const& parameters, float inChance)
         : EncounterParameters(parameters)
-        , chance(inChance)
+        , Chance(inChance)
     {
     }
 };

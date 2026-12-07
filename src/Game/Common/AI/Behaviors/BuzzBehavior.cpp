@@ -130,21 +130,21 @@ void CBuzzBehavior::RecomputeApproach()
     m_HeadAwayElapsed = 0.0f;
 
     // SysMgr+0x1584 is the SystemManager's pub::AI::Personality: +0x1618..+0x1677 is its
-    // m_BuzzHeadParams (Personality+0x94), +0x1678..+0x16ab its m_BuzzPassParams (+0xF4).
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->m_PersonalityData.m_BuzzHeadParams;
-    pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->m_PersonalityData.m_BuzzPassParams;
+    // buzzHeadParams (Personality+0x94), +0x1678..+0x16ab its buzzPassParams (+0xF4).
+    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->PersonalityData.BuzzPassParams;
 
     // Weighted pick of m_HeadTowardStyle. The weight sum is rounded to a float local; the
     // pick R = rand() * Sum * (1/32768) (DAT_063997d0) stays on the x87 stack. Both tests
     // are strict less-than (unordered fails): R < Slide -> 1, R < Waggle + Slide -> 2, else 0.
     {
-        float const sum = (float)((double)head.buzzHeadTowardStyleWeightSlide +
-                                  head.buzzHeadTowardStyleWeightWaggle +
-                                  head.buzzHeadTowardStyleWeightStraightTo);
+        float const sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
+                                  head.BuzzHeadTowardStyleWeightWaggle +
+                                  head.BuzzHeadTowardStyleWeightStraightTo);
         double const pick = (double)std::rand() * sum * 3.0517578125e-05;
-        if (pick < head.buzzHeadTowardStyleWeightSlide)
+        if (pick < head.BuzzHeadTowardStyleWeightSlide)
             m_HeadTowardStyle = BUZZ_HEAD_SLIDE;
-        else if (pick < (double)head.buzzHeadTowardStyleWeightWaggle + head.buzzHeadTowardStyleWeightSlide)
+        else if (pick < (double)head.BuzzHeadTowardStyleWeightWaggle + head.BuzzHeadTowardStyleWeightSlide)
             m_HeadTowardStyle = BUZZ_HEAD_WAGGLE;
         else
             m_HeadTowardStyle = BUZZ_HEAD_STRAIGHT_TO;
@@ -152,55 +152,55 @@ void CBuzzBehavior::RecomputeApproach()
 
     // Same shape for m_PassByStyle over StraightBy / EngineKill / m_BreakAway.
     {
-        float const sum = (float)((double)pass.buzzPassByStyleWeightStraightBy +
-                                  pass.buzzPassByStyleWeightEngineKill +
-                                  pass.buzzPassByStyleWeightBreakAway);
+        float const sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
+                                  pass.BuzzPassByStyleWeightEngineKill +
+                                  pass.BuzzPassByStyleWeightBreakAway);
         double const pick = (double)std::rand() * sum * 3.0517578125e-05;
-        if (pick < pass.buzzPassByStyleWeightStraightBy)
+        if (pick < pass.BuzzPassByStyleWeightStraightBy)
             m_PassByStyle = BUZZ_PASS_STRAIGHT_BY;
-        else if (pick < (double)pass.buzzPassByStyleWeightEngineKill + pass.buzzPassByStyleWeightStraightBy)
+        else if (pick < (double)pass.BuzzPassByStyleWeightEngineKill + pass.BuzzPassByStyleWeightStraightBy)
             m_PassByStyle = BUZZ_PASS_ENGINE_KILL;
         else
             m_PassByStyle = BUZZ_PASS_BREAK_AWAY;
     }
 
     // Variance factor (2R - 1) * pct + 1 computed on the x87 stack, one float store.
-    m_MinDistanceToHeadToward = head.buzzMinDistanceToHeadToward;
+    m_MinDistanceToHeadToward = head.BuzzMinDistanceToHeadToward;
     {
         double const randValue = (double)std::rand() * 3.0517578125e-05;
-        m_MinDistanceToHeadToward = (float)(((randValue + randValue - 1.0) * head.buzzMinDistanceToHeadTowardVariancePercent + 1.0) *
+        m_MinDistanceToHeadToward = (float)(((randValue + randValue - 1.0) * head.BuzzMinDistanceToHeadTowardVariancePercent + 1.0) *
                            m_MinDistanceToHeadToward);
     }
 
-    m_MaxTimeToHeadAway = head.buzzMaxTimeToHeadAway;
-    m_DistanceToPassBy = pass.buzzDistanceToPassBy;
-    m_PassByTime = pass.buzzPassByTime;
-    m_HeadTowardEngineThrottle = head.buzzHeadTowardEngineThrottle;
-    m_HeadTowardTurnThrottle = head.buzzHeadTowardTurnThrottle;
+    m_MaxTimeToHeadAway = head.BuzzMaxTimeToHeadAway;
+    m_DistanceToPassBy = pass.BuzzDistanceToPassBy;
+    m_PassByTime = pass.BuzzPassByTime;
+    m_HeadTowardEngineThrottle = head.BuzzHeadTowardEngineThrottle;
+    m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
 
     // Retail configures Dodge/m_BreakAway through direct calls to ICF-folded one-store setters
     // (some carry borrowed names such as DeviceTRC::bind_to_dc, CAsteroidCube::set_state,
     // CAsteroidField::set_fill_dist); each is a plain store at the offset noted. Sources are
     // copied as raw dwords, never through the x87 stack.
-    m_Dodge.SetThrottle(head.buzzHeadTowardEngineThrottle);               // [0x1630] FUN_062d9490, +0x94
-    m_Dodge.SetConeAngle(head.buzzDodgeConeAngle);                        // [0x1654] .text:062a66b0, +0x3c
-    m_Dodge.SetConeAngleVariancePercent(head.buzzDodgeConeAngleVariancePercent);  // [0x1658] .text:062a33e0, +0x40
-    m_Dodge.SetWaggleAxisConeAngle(head.buzzDodgeWaggleAxisConeAngle);    // [0x165c] FUN_062d88b0,  +0x44
-    m_Dodge.SetRollAngle(head.buzzDodgeRollAngle);                        // [0x1660] .text:062a33c0, +0x48
-    m_Dodge.SetTurnThrottle(head.buzzDodgeTurnThrottle);                  // [0x1650] FUN_062d8910, +0x90
-    // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::m_WeightLeft/Right/Up/Down.
-    m_Dodge.SetPickerWeights(head.buzzDodgeDirectionWeightLeft, head.buzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
-                             head.buzzDodgeDirectionWeightUp, head.buzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
+    m_Dodge.SetThrottle(head.BuzzHeadTowardEngineThrottle);               // [0x1630] FUN_062d9490, +0x94
+    m_Dodge.SetConeAngle(head.BuzzDodgeConeAngle);                        // [0x1654] .text:062a66b0, +0x3c
+    m_Dodge.SetConeAngleVariancePercent(head.BuzzDodgeConeAngleVariancePercent);  // [0x1658] .text:062a33e0, +0x40
+    m_Dodge.SetWaggleAxisConeAngle(head.BuzzDodgeWaggleAxisConeAngle);    // [0x165c] FUN_062d88b0,  +0x44
+    m_Dodge.SetRollAngle(head.BuzzDodgeRollAngle);                        // [0x1660] .text:062a33c0, +0x48
+    m_Dodge.SetTurnThrottle(head.BuzzDodgeTurnThrottle);                  // [0x1650] FUN_062d8910, +0x90
+    // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::WeightLeft/Right/Up/Down.
+    m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
+                             head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
     // FUN_062d8950 writes +0xd4, which is m_VectorCc.z, not a field of its own.
-    m_Dodge.SetVectorCcZ(head.buzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
+    m_Dodge.SetVectorCcZ(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
     // The only byte-sized copy in the chain.
-    m_Dodge.SetRollFlipDirection(head.buzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
-    m_Dodge.SetSlideThrottle(head.buzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
+    m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
+    m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
     // The second FUN_062d76b0, on m_BreakAway's picker.
-    m_BreakAway.SetPickerWeights(pass.buzzBreakDirectionWeightLeft, pass.buzzBreakDirectionWeightRight,   // [0x1690] [0x1694]
-                                 pass.buzzBreakDirectionWeightUp, pass.buzzBreakDirectionWeightDown);    // [0x1698] [0x169c]
+    m_BreakAway.SetPickerWeights(pass.BuzzBreakDirectionWeightLeft, pass.BuzzBreakDirectionWeightRight,   // [0x1690] [0x1694]
+                                 pass.BuzzBreakDirectionWeightUp, pass.BuzzBreakDirectionWeightDown);    // [0x1698] [0x169c]
 
-    m_PassByRollThrottle = pass.buzzPassByRollThrottle;                             // [0x16a8]
+    m_PassByRollThrottle = pass.BuzzPassByRollThrottle;                             // [0x16a8]
 }
 
 // ----------------------------------------------------------------------------
@@ -233,9 +233,9 @@ int CBuzzBehavior::EvaluateReadiness()
     {
         // FUN_062ecb20 (gate A), then TargetManager::GetTarget (FUN_062ed5a0) and
         // GetObjectTypeOrZero (FUN_062e6200).
-        if (!m_SysMgr->m_FormationLeaders.FollowerDirectiveGateA())
+        if (!m_SysMgr->FormationLeaders.FollowerDirectiveGateA())
         {
-            IObjRW* const target = m_SysMgr->m_Targeting.GetTarget();
+            IObjRW* const target = m_SysMgr->Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
@@ -258,7 +258,7 @@ void CBuzzBehavior::AcquireLockEffects()
     SystemManager* const sys = m_SysMgr;
 
     // FUN_062ed5a0; retail uses the result unchecked.
-    IObjRW* const target = sys->m_Targeting.GetTarget();
+    IObjRW* const target = sys->Targeting.GetTarget();
 
     m_Face.PublishTargetID(target->GetID());   // FUN_062d4e50
     m_Face.SetScale94(m_HeadTowardTurnThrottle);   // FUN_062d9490
@@ -275,7 +275,7 @@ void CBuzzBehavior::AcquireLockEffects()
 
     // FUN_062e5190. MoveIdea::SetScale40 is the .text:062a33e0 fold.
     float scale40;
-    if (IsAlignedAndOutsideHeadingCone(&sys->m_SelfTarget, target, 0.0f))
+    if (IsAlignedAndOutsideHeadingCone(&sys->SelfTarget, target, 0.0f))
     {
         m_Afterburner.Update(m_DeltaTime);
         scale40 = 1.0f;
@@ -291,7 +291,7 @@ void CBuzzBehavior::AcquireLockEffects()
     m_Move.PublishTargetID(target->GetID());
 
     // Negated z column of the own ship's transform; FUN_062d5890 = MoveIdea::SetDirection.
-    Matrix const& rotation = sys->m_SelfTarget.m_Iface->GetTransform().rotation;
+    Matrix const& rotation = sys->SelfTarget.Iface->GetTransform().rotation;
     Vector dir;
     dir.x = -rotation.e[0][2];
     dir.y = -rotation.e[1][2];
@@ -324,7 +324,7 @@ void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVa
 // ----------------------------------------------------------------------------
 int CBuzzBehavior::Update()
 {
-    IObjRW* const handle = m_SysMgr->m_Targeting.GetTarget();   // FUN_062ed5a0
+    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();   // FUN_062ed5a0
 
     // Retail inlines FUN_062d09b0 (AITarget::Init) into a stack AITarget, the same 0x88-byte
     // record LargeShipBehavior::Update builds. Only Init's stores happen; every other slice is
@@ -340,15 +340,15 @@ int CBuzzBehavior::Update()
     }
 
     // SysMgr+0x14fc, the first argument to all four intercept probes.
-    AITarget* const navRecord = &m_SysMgr->m_SelfTarget;
+    AITarget* const navRecord = &m_SysMgr->SelfTarget;
 
-    // SysMgr+0x1584, the personality: m_BuzzHeadParams at +0x1618, m_BuzzPassParams at
-    // +0x1678, m_FormationParams at +0x17cc.
-    pub::AI::Personality const& pers = m_SysMgr->m_PersonalityData;
+    // SysMgr+0x1584, the personality: buzzHeadParams at +0x1618, buzzPassParams at
+    // +0x1678, formationParams at +0x17cc.
+    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
 
     int result = BEHAVIOR_UPDATE_RUNNING;  // EDI throughout retail; becomes m_UpdateResult.
 
-    Vector& candidatePos = record.m_CachedPos;
+    Vector& candidatePos = record.CachedPos;
 
     // ------------------------------------------------------------------
     // "Immediate direction" fast path, only when m_BuzzState != 2. Both exits go to the shared
@@ -362,7 +362,7 @@ int CBuzzBehavior::Update()
             GetInterceptClearance(navRecord, &record) < m_FastPathRange)
         {
             // Handle->vtbl[0xc]() returns the 3x3 basis.
-            Matrix const& basis = FetchHandleBasis(record.m_Iface);
+            Matrix const& basis = FetchHandleBasis(record.Iface);
             {
                 m_Face.SetBasis(basis);   // FUN_062d75c0
 
@@ -414,7 +414,7 @@ int CBuzzBehavior::Update()
 
     if (!fastPathTaken)
     {
-        // Shared landing pad: the m_BuzzState == 2 entry skips the m_PosValid test, but there the
+        // Shared landing pad: the m_BuzzState == 2 entry skips the posValid test, but there the
         // flag is still Init's 0, so the guarded RefreshPos covers both entries.
         record.RefreshPos();
 
@@ -441,10 +441,10 @@ int CBuzzBehavior::Update()
 
                     // TEST AH,0x44 / JP is MSVC's equality idiom: taken on not-equal or
                     // unordered. The second switch gates the same field with JNP.
-                    if (pers.m_BuzzHeadParams.buzzHeadTowardRollThrottle != 0.0f)   // [0x1638]
+                    if (pers.BuzzHeadParams.BuzzHeadTowardRollThrottle != 0.0f)   // [0x1638]
                     {
-                        ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.m_BuzzHeadParams.buzzDodgeIntervalTime,
-                                          pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent);
+                        ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
+                                          pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
                     }
                     else
                     {
@@ -469,9 +469,9 @@ int CBuzzBehavior::Update()
 
                         // FUN_062d7590 = FaceIdea::SetDirection.
                         Vector const leadMinusCandidate{
-                            navRecord->m_CachedPos.x - candidatePos.x,
-                            navRecord->m_CachedPos.y - candidatePos.y,
-                            navRecord->m_CachedPos.z - candidatePos.z };
+                            navRecord->CachedPos.x - candidatePos.x,
+                            navRecord->CachedPos.y - candidatePos.y,
+                            navRecord->CachedPos.z - candidatePos.z };
                         m_Face.SetDirection(leadMinusCandidate);
 
                         m_Face.SetScale94(1.0f);   // FUN_062d9490
@@ -491,13 +491,13 @@ int CBuzzBehavior::Update()
                     // Retail enters the epilogue at LAB_062c66f2, past the push sequence, but
                     // performs the same three stores.
                     m_Afterburner.Update(m_DeltaTime);
-                    ApplySteeringFate(DODGE_STYLE_SLIDE, pers.m_BuzzHeadParams.buzzSlideIntervalTime,
-                                      pers.m_BuzzHeadParams.buzzSlideIntervalTimeVariancePercent);
+                    ApplySteeringFate(DODGE_STYLE_SLIDE, pers.BuzzHeadParams.BuzzSlideIntervalTime,
+                                      pers.BuzzHeadParams.BuzzSlideIntervalTimeVariancePercent);
                     break;
                 case BUZZ_HEAD_WAGGLE:
                     m_Afterburner.Update(m_DeltaTime);
-                    ApplySteeringFate(DODGE_STYLE_WAGGLE, pers.m_BuzzHeadParams.buzzDodgeIntervalTime,
-                                      pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent);
+                    ApplySteeringFate(DODGE_STYLE_WAGGLE, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
+                                      pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
                     break;
                 default:
                     break;
@@ -523,12 +523,12 @@ int CBuzzBehavior::Update()
                 m_BuzzState = BUZZ_STATE_HEAD_TOWARD;
 
                 // FUN_062ecc60 / FUN_062ecce0 on the SysMgr+0x1364 record.
-                FormationLeaderState& leaderRec = m_SysMgr->m_FormationLeaders;
-                if (pers.m_FormationParams.breakApartFormationOnBuzzHeadToward != 0)     // [0x17ec]
+                FormationLeaderState& leaderRec = m_SysMgr->FormationLeaders;
+                if (pers.FormationParams.BreakApartFormationOnBuzzHeadToward != 0)     // [0x17ec]
                 {
-                    leaderRec.NotifyFormationLeader1(pers.m_FormationParams.breakFormationOnBuzzHeadTowardTime);
+                    leaderRec.NotifyFormationLeader1(pers.FormationParams.BreakFormationOnBuzzHeadTowardTime);
                 }
-                if (pers.m_FormationParams.regroupFormationOnBuzzHeadToward != 0)        // [0x17f4]
+                if (pers.FormationParams.RegroupFormationOnBuzzHeadToward != 0)        // [0x17f4]
                 {
                     leaderRec.NotifyFormationLeader2();
                 }
@@ -559,18 +559,18 @@ int CBuzzBehavior::Update()
                 }
                 m_BuzzState = BUZZ_STATE_PASS_BY;
 
-                if (pers.m_FormationParams.breakApartFormationOnBuzzPassBy != 0)
+                if (pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0)
                 {
-                    m_SysMgr->m_FormationLeaders.NotifyFormationLeader1(
-                        pers.m_FormationParams.breakFormationOnBuzzPassByTime);
+                    m_SysMgr->FormationLeaders.NotifyFormationLeader1(
+                        pers.FormationParams.BreakFormationOnBuzzPassByTime);
                 }
-                if (pers.m_FormationParams.regroupFormationOnBuzzPassBy != 0)
+                if (pers.FormationParams.RegroupFormationOnBuzzPassBy != 0)
                 {
-                    m_SysMgr->m_FormationLeaders.NotifyFormationLeader2();
+                    m_SysMgr->FormationLeaders.NotifyFormationLeader2();
                 }
-                if (pers.m_BuzzPassParams.buzzDropBombOnPassBy != 0)
+                if (pers.BuzzPassParams.BuzzDropBombOnPassBy != 0)
                 {
-                    m_SysMgr->m_GunGroups.DropAllMines();   // FUN_062eb550
+                    m_SysMgr->GunGroups.DropAllMines();   // FUN_062eb550
                 }
             }
             else
@@ -591,10 +591,10 @@ int CBuzzBehavior::Update()
                         // equal goes to AcquireLockEffects().
                         bool const withinAngle =
                             ReadCandidateMetric(m_SysMgr, candidatePos) < 0.3926991f;  // DAT_0639f5d0
-                        if (withinAngle && pers.m_BuzzHeadParams.buzzHeadTowardRollThrottle != 0.0f)
+                        if (withinAngle && pers.BuzzHeadParams.BuzzHeadTowardRollThrottle != 0.0f)
                         {
-                            ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.m_BuzzHeadParams.buzzDodgeIntervalTime,
-                                              pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent);
+                            ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
+                                              pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
                         }
                         else
                         {
@@ -607,8 +607,8 @@ int CBuzzBehavior::Update()
                         navRecord->RefreshPos();
                         if (ReadCandidateMetric(m_SysMgr, candidatePos) < 0.19634955f)  // DAT_0639f534
                         {
-                            ApplySteeringFate(DODGE_STYLE_SLIDE, pers.m_BuzzHeadParams.buzzSlideIntervalTime,
-                                              pers.m_BuzzHeadParams.buzzSlideIntervalTimeVariancePercent);
+                            ApplySteeringFate(DODGE_STYLE_SLIDE, pers.BuzzHeadParams.BuzzSlideIntervalTime,
+                                              pers.BuzzHeadParams.BuzzSlideIntervalTimeVariancePercent);
                         }
                         else
                         {
@@ -624,8 +624,8 @@ int CBuzzBehavior::Update()
                         if (ReadCandidateMetric(m_SysMgr, candidatePos) < 1.5707964f)  // DAT_0639f5d4
                         {
                             m_Dodge.SetDodgeStyle(DODGE_STYLE_WAGGLE);                                 // .text:062d8920
-                            m_Dodge.SetIntervalTime(pers.m_BuzzHeadParams.buzzDodgeIntervalTime);                // [0x1664] .text:063275d0
-                            m_Dodge.SetIntervalTimeVariancePercent(pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent); // [0x1668] .text:063275f0
+                            m_Dodge.SetIntervalTime(pers.BuzzHeadParams.BuzzDodgeIntervalTime);                // [0x1664] .text:063275d0
+                            m_Dodge.SetIntervalTimeVariancePercent(pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent); // [0x1668] .text:063275f0
 
                             // Retail repeats both flag-gated refreshes; they are no-ops by now.
                             navRecord->RefreshPos();
@@ -634,9 +634,9 @@ int CBuzzBehavior::Update()
                             // Operand order is reversed relative to the first switch's case 0
                             // (candidate minus lead), as in retail.
                             Vector guide;
-                            guide.x = candidatePos.x - navRecord->m_CachedPos.x;
-                            guide.y = candidatePos.y - navRecord->m_CachedPos.y;
-                            guide.z = candidatePos.z - navRecord->m_CachedPos.z;
+                            guide.x = candidatePos.x - navRecord->CachedPos.x;
+                            guide.y = candidatePos.y - navRecord->CachedPos.y;
+                            guide.z = candidatePos.z - navRecord->CachedPos.z;
                             m_Dodge.SetPreferredForward(guide);   // FUN_062d88c0
 
                             m_Dodge.Update(m_DeltaTime);
@@ -659,8 +659,8 @@ int CBuzzBehavior::Update()
                     m_HeadTowardEngineThrottle = 1.0f;
                     m_HeadTowardTurnThrottle = 1.0f;
                     AcquireLockEffects();
-                    m_HeadTowardEngineThrottle = pers.m_BuzzHeadParams.buzzHeadTowardEngineThrottle;   // [0x1630]
-                    m_HeadTowardTurnThrottle = pers.m_BuzzHeadParams.buzzHeadTowardTurnThrottle;     // [0x1634]
+                    m_HeadTowardEngineThrottle = pers.BuzzHeadParams.BuzzHeadTowardEngineThrottle;   // [0x1630]
+                    m_HeadTowardTurnThrottle = pers.BuzzHeadParams.BuzzHeadTowardTurnThrottle;     // [0x1634]
                 }
 
                 // LAB_062c6b4e: merge point for the second switch and the lost-lock path,
@@ -684,9 +684,9 @@ int CBuzzBehavior::Update()
                 {
                 case BUZZ_PASS_BREAK_AWAY:
                     // All four on m_BreakAway (BreakAwayIdea).
-                    m_BreakAway.SetTurnThrottle(pers.m_BuzzPassParams.buzzBreakTurnThrottle);   // FUN_062d9490, +0x94
+                    m_BreakAway.SetTurnThrottle(pers.BuzzPassParams.BuzzBreakTurnThrottle);   // FUN_062d9490, +0x94
                     m_BreakAway.SetBreakStyle(BREAK_STYLE_SIDEWAYS);   // .text:063275d0 fold, +0x34
-                    m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(record.m_Iface));   // FUN_062d9450
+                    m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(record.Iface));   // FUN_062d9450
                     m_BreakAway.Update(m_DeltaTime);   // LAB_062d8a50
                     break;
                 case BUZZ_PASS_STRAIGHT_BY:
@@ -718,7 +718,7 @@ int CBuzzBehavior::Update()
                     // m_PassByStyle == 2 only; other values just zero Result (LAB_062c6cbf).
                     if (m_PassByStyle == BUZZ_PASS_ENGINE_KILL)
                     {
-                        m_SysMgr->m_Thrust.SetEngineActive(false);   // FUN_062e91d0
+                        m_SysMgr->Thrust.SetEngineActive(false);   // FUN_062e91d0
 
                         m_Face.SetWatchObject(handle);   // FUN_062d7510; Handle is non-null here
 
@@ -762,29 +762,29 @@ Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 // SysMgr[+0x14fc][+0x84]->vtbl[0xc](): the own ship's orientation; never null-tested.
 Matrix const& CBuzzBehavior::FetchNavCandidateBasis(SystemManager* sysMgr)
 {
-    return sysMgr->m_SelfTarget.m_Iface->GetTransform().rotation;
+    return sysMgr->SelfTarget.Iface->GetTransform().rotation;
 }
 
 // The three SysMgr+0x34 byte probes (the timer table's getters).
 bool CBuzzBehavior::CheckNavHelperTimeout(SystemManager* sysMgr)
 {
-    return sysMgr->m_Timers.IsTimer0Active();   // FUN_062e8810
+    return sysMgr->Timers.IsTimer0Active();   // FUN_062e8810
 }
 
 bool CBuzzBehavior::CheckNavHelperFlagA(SystemManager* sysMgr)
 {
-    return sysMgr->m_Timers.IsTimer5Active();   // FUN_062e8840
+    return sysMgr->Timers.IsTimer5Active();   // FUN_062e8840
 }
 
 bool CBuzzBehavior::CheckNavHelperFlagB(SystemManager* sysMgr)
 {
-    return sysMgr->m_Timers.IsTimer4Active();   // FUN_062e8850
+    return sysMgr->Timers.IsTimer4Active();   // FUN_062e8850
 }
 
 // FUN_062e1e20 = AngleToBasisZColumn3 (VectorOps.h), cdecl. The lead point is the own
-// m_SelfTarget.m_CachedPos itself (SysMgr+0x1508), not a copy.
+// selfTarget.CachedPos itself (SysMgr+0x1508), not a copy.
 double CBuzzBehavior::ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos)
 {
     Matrix const* const basis = &FetchNavCandidateBasis(sysMgr);
-    return AngleToBasisZColumn3(basis, &sysMgr->m_SelfTarget.m_CachedPos, &candidatePos);
+    return AngleToBasisZColumn3(basis, &sysMgr->SelfTarget.CachedPos, &candidatePos);
 }

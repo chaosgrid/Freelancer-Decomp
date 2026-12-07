@@ -235,44 +235,44 @@ namespace
     // first vertex written once more.
     void BatchCloseLoop(AsteroidBillboardBatch& batch)
     {
-        if ((batch.m_Flags & BILLBOARD_FLAG_CLOSE_LOOP) == 0)
+        if ((batch.Flags & BILLBOARD_FLAG_CLOSE_LOOP) == 0)
             return;
-        float* const pos = reinterpret_cast<float*>(batch.m_PosCursor.m_Ptr);
-        pos[0] = batch.m_Saved[0].pos.x;
-        pos[1] = batch.m_Saved[0].pos.y;
-        pos[2] = batch.m_Saved[0].pos.z;
-        batch.m_PosCursor.Advance(0);
-        *reinterpret_cast<unsigned*>(batch.m_ColorCursor.m_Ptr) = batch.m_Saved[0].color;
-        batch.m_ColorCursor.Advance(0);
-        float* const uv = reinterpret_cast<float*>(batch.m_UVCursor.m_Ptr);
-        uv[0] = batch.m_Saved[0].u;
-        uv[1] = batch.m_Saved[0].v;
-        batch.m_UVCursor.Advance(0);
-        ++batch.m_Count;
+        float* const pos = reinterpret_cast<float*>(batch.PosCursor.Ptr);
+        pos[0] = batch.Saved[0].Pos.x;
+        pos[1] = batch.Saved[0].Pos.y;
+        pos[2] = batch.Saved[0].Pos.z;
+        batch.PosCursor.Advance(0);
+        *reinterpret_cast<unsigned*>(batch.ColorCursor.Ptr) = batch.Saved[0].Color;
+        batch.ColorCursor.Advance(0);
+        float* const uv = reinterpret_cast<float*>(batch.UVCursor.Ptr);
+        uv[0] = batch.Saved[0].u;
+        uv[1] = batch.Saved[0].v;
+        batch.UVCursor.Advance(0);
+        ++batch.Count;
     }
 
     // The batch begin FUN_0054e900 inlines in both passes: flag bits 1 and 2 cleared, bit 0
     // set from bit 1 (the compiler's bitfield copy), the triangle-list primitive.
     void BatchBeginTriangles(AsteroidBillboardBatch& batch)
     {
-        unsigned char flags = (unsigned char)(batch.m_Flags & ~(BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
+        unsigned char flags = (unsigned char)(batch.Flags & ~(BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
         unsigned char const bit0 = (unsigned char)(((flags >> 1) ^ flags) & 1);
         flags = (unsigned char)(flags ^ bit0);
-        batch.m_Prim = D3DPT_TRIANGLELIST;
-        batch.m_Flags = flags;
+        batch.Prim = D3DPT_TRIANGLELIST;
+        batch.Flags = flags;
     }
 
     // The batch draw FUN_0054e900 inlines in both passes: unlock, then with vertices written
     // the closing vertex and DrawPrimitiveVb.
     void BatchFlush(AsteroidBillboardBatch& batch)
     {
-        batch.m_VBMgr->UnlockVertexMemory(&batch.m_Lock);
-        if (batch.m_Count == 0)
+        batch.VBMgr->UnlockVertexMemory(&batch.Lock);
+        if (batch.Count == 0)
             return;
         BatchCloseLoop(batch);
-        batch.m_Pipeline->DrawPrimitiveVB(batch.m_Prim, batch.m_Lock.listing.vertexBuffer,
-                                        (unsigned int)batch.m_Lock.listing.baseVertex,
-                                        (unsigned int)batch.m_Count, nullptr);
+        batch.Pipeline->DrawPrimitiveVB(batch.Prim, batch.Lock.Listing.VertexBuffer,
+                                        (unsigned int)batch.Lock.Listing.BaseVertex,
+                                        (unsigned int)batch.Count, nullptr);
     }
 
     // FUN_0054e900's two corner jump tables (0x0054f7e0 / 0x0054f7f0): Index 0..3 direct,
@@ -303,20 +303,20 @@ namespace
 // ------------------------------------------------------------------ BillboardVertexCursor
 
 BillboardVertexCursor::BillboardVertexCursor(int inStride)
-    : m_Ptr(nullptr)
-    , m_Stride(inStride)
+    : Ptr(nullptr)
+    , Stride(inStride)
 {
 }
 
 BillboardVertexCursor::~BillboardVertexCursor()
 {
-    m_Ptr = nullptr;
-    m_Stride = 0;
+    Ptr = nullptr;
+    Stride = 0;
 }
 
 void BillboardVertexCursor::Advance(int /*Unused*/)
 {
-    m_Ptr += m_Stride;
+    Ptr += Stride;
 }
 
 // ------------------------------------------------------------------ AsteroidBillboardBatch
@@ -325,156 +325,156 @@ void BillboardVertexCursor::Advance(int /*Unused*/)
 AsteroidBillboardBatch g_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 
 AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned inFvf)
-    : m_Prim(D3DPT_FORCE_DWORD)
-    , m_Count(0)
-    , m_Fvf(inFvf)
-    , m_Pipeline(nullptr)
-    , m_VBMgr(nullptr)
-    , m_LockedCount(0)
-    , m_Flags(0)
-    , m_QuadCounter(0)
-    , m_U(0.0f)
-    , m_V(0.0f)
-    , m_Color(0xffffffff)
-    , m_PosCursor(0xc)
-    , m_ColorCursor(4)
-    , m_UVCursor(8)
+    : Prim(D3DPT_FORCE_DWORD)
+    , Count(0)
+    , Fvf(inFvf)
+    , Pipeline(nullptr)
+    , VBMgr(nullptr)
+    , LockedCount(0)
+    , Flags(0)
+    , QuadCounter(0)
+    , u(0.0f)
+    , v(0.0f)
+    , Color(0xffffffff)
+    , PosCursor(0xc)
+    , ColorCursor(4)
+    , UVCursor(8)
 {
     // Retail does not write Lock and Saved; the static object starts zeroed.
-    memset(&m_Lock, 0, sizeof(m_Lock));
-    memset(m_Saved, 0, sizeof(m_Saved));
+    memset(&Lock, 0, sizeof(Lock));
+    memset(Saved, 0, sizeof(Saved));
 }
 
 AsteroidBillboardBatch::~AsteroidBillboardBatch()
 {
     // Called through the LAB_0054db50 once-guard DAT_006797c8.
-    if (m_Pipeline != nullptr)
+    if (Pipeline != nullptr)
     {
-        m_Pipeline->Release();
-        m_Pipeline = nullptr;
+        Pipeline->Release();
+        Pipeline = nullptr;
     }
-    if (m_VBMgr != nullptr)
+    if (VBMgr != nullptr)
     {
-        m_VBMgr->Release();
-        m_VBMgr = nullptr;
+        VBMgr->Release();
+        VBMgr = nullptr;
     }
 }
 
 void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
                                             IVertexBufferManager* inVBMgr)
 {
-    if (m_Pipeline != nullptr)
+    if (Pipeline != nullptr)
     {
-        m_Pipeline->Release();
-        m_Pipeline = nullptr;
+        Pipeline->Release();
+        Pipeline = nullptr;
     }
-    if (m_VBMgr != nullptr)
+    if (VBMgr != nullptr)
     {
-        m_VBMgr->Release();
-        m_VBMgr = nullptr;
+        VBMgr->Release();
+        VBMgr = nullptr;
     }
     if (inPipeline != nullptr)
     {
-        m_Pipeline = inPipeline;
+        Pipeline = inPipeline;
         inPipeline->AddRef();
     }
     if (inVBMgr != nullptr)
     {
-        m_VBMgr = inVBMgr;
+        VBMgr = inVBMgr;
         inVBMgr->AddRef();
     }
 }
 
 void AsteroidBillboardBatch::Reset()
 {
-    m_LockedCount = 0;
-    m_Count = 0;
-    m_QuadCounter = 0;
-    m_Flags = (unsigned char)(m_Flags & ~(BILLBOARD_FLAG_SAVE_FIRST | BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
-    m_Color = 0xffffffff;
-    m_V = 0.0f;
-    m_U = 0.0f;
-    m_Prim = D3DPT_FORCE_DWORD;
+    LockedCount = 0;
+    Count = 0;
+    QuadCounter = 0;
+    Flags = (unsigned char)(Flags & ~(BILLBOARD_FLAG_SAVE_FIRST | BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
+    Color = 0xffffffff;
+    v = 0.0f;
+    u = 0.0f;
+    Prim = D3DPT_FORCE_DWORD;
 }
 
 void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
 {
-    unsigned const ownFvf = (unsigned)m_Lock.listing.fvf;
+    unsigned const ownFvf = (unsigned)Lock.Listing.Fvf;
     int const vertexStride = FvfTexcoordBlockBytes(ownFvf) + FvfColorBytes(ownFvf) +
                              FvfNormalBytes(ownFvf) + FvfPositionBytes(ownFvf);
 
-    m_PosCursor.m_Ptr = base;
-    m_PosCursor.m_Stride = vertexStride;
+    PosCursor.Ptr = base;
+    PosCursor.Stride = vertexStride;
 
-    m_ColorCursor.m_Ptr = base + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
-    m_ColorCursor.m_Stride = vertexStride;
+    ColorCursor.Ptr = base + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
+    ColorCursor.Stride = vertexStride;
 
-    m_UVCursor.m_Ptr =
+    UVCursor.Ptr =
         base + FvfColorBytes(inFvf) + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
-    m_UVCursor.m_Stride = vertexStride;
+    UVCursor.Stride = vertexStride;
 }
 
 void AsteroidBillboardBatch::Vertex(float x, float y, float z)
 {
-    ++m_Count;
-    float* const pos = reinterpret_cast<float*>(m_PosCursor.m_Ptr);
+    ++Count;
+    float* const pos = reinterpret_cast<float*>(PosCursor.Ptr);
     pos[0] = x;
     pos[1] = y;
     pos[2] = z;
-    m_PosCursor.m_Ptr += m_PosCursor.m_Stride;
-    *reinterpret_cast<unsigned*>(m_ColorCursor.m_Ptr) = m_Color;
-    m_ColorCursor.m_Ptr += m_ColorCursor.m_Stride;
-    float* const uv = reinterpret_cast<float*>(m_UVCursor.m_Ptr);
-    uv[0] = m_U;
-    uv[1] = m_V;
-    m_UVCursor.m_Ptr += m_UVCursor.m_Stride;
+    PosCursor.Ptr += PosCursor.Stride;
+    *reinterpret_cast<unsigned*>(ColorCursor.Ptr) = Color;
+    ColorCursor.Ptr += ColorCursor.Stride;
+    float* const uv = reinterpret_cast<float*>(UVCursor.Ptr);
+    uv[0] = u;
+    uv[1] = v;
+    UVCursor.Ptr += UVCursor.Stride;
 
     // Bit 0: keep this vertex as the loop's first.
-    if ((m_Flags & BILLBOARD_FLAG_SAVE_FIRST) != 0)
+    if ((Flags & BILLBOARD_FLAG_SAVE_FIRST) != 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~BILLBOARD_FLAG_SAVE_FIRST);
-        m_Saved[0].color = m_Color;
-        m_Saved[0].u = m_U;
-        m_Saved[0].v = m_V;
-        m_Saved[0].pos.x = x;
-        m_Saved[0].pos.y = y;
-        m_Saved[0].pos.z = z;
+        Flags = (unsigned char)(Flags & ~BILLBOARD_FLAG_SAVE_FIRST);
+        Saved[0].Color = Color;
+        Saved[0].u = u;
+        Saved[0].v = v;
+        Saved[0].Pos.x = x;
+        Saved[0].Pos.y = y;
+        Saved[0].Pos.z = z;
     }
 
     // Bit 2: quads. Vertices 0 and 2 of each four are saved; after the fourth
     // both are written again, turning the quad into two triangles.
-    if ((m_Flags & BILLBOARD_FLAG_QUADS) == 0)
+    if ((Flags & BILLBOARD_FLAG_QUADS) == 0)
         return;
-    if ((m_QuadCounter & 1) == 0)
+    if ((QuadCounter & 1) == 0)
     {
-        BillboardSavedVertex& slot = m_Saved[m_QuadCounter >> 1];
-        slot.color = m_Color;
-        slot.u = m_U;
-        slot.v = m_V;
-        slot.pos.x = x;
-        slot.pos.y = y;
-        slot.pos.z = z;
+        BillboardSavedVertex& slot = Saved[QuadCounter >> 1];
+        slot.Color = Color;
+        slot.u = u;
+        slot.v = v;
+        slot.Pos.x = x;
+        slot.Pos.y = y;
+        slot.Pos.z = z;
     }
-    ++m_QuadCounter;
-    if (m_QuadCounter < 4)
+    ++QuadCounter;
+    if (QuadCounter < 4)
         return;
-    m_QuadCounter = 0;
+    QuadCounter = 0;
     int index = 0;
     for (index = 0; index < 2; ++index)
     {
-        float* const outPos = reinterpret_cast<float*>(m_PosCursor.m_Ptr);
-        outPos[0] = m_Saved[index].pos.x;
-        outPos[1] = m_Saved[index].pos.y;
-        outPos[2] = m_Saved[index].pos.z;
-        m_PosCursor.m_Ptr += m_PosCursor.m_Stride;
-        *reinterpret_cast<unsigned*>(m_ColorCursor.m_Ptr) = m_Saved[index].color;
-        m_ColorCursor.m_Ptr += m_ColorCursor.m_Stride;
-        float* const outUV = reinterpret_cast<float*>(m_UVCursor.m_Ptr);
-        outUV[0] = m_Saved[index].u;
-        outUV[1] = m_Saved[index].v;
-        m_UVCursor.m_Ptr += m_UVCursor.m_Stride;
+        float* const outPos = reinterpret_cast<float*>(PosCursor.Ptr);
+        outPos[0] = Saved[index].Pos.x;
+        outPos[1] = Saved[index].Pos.y;
+        outPos[2] = Saved[index].Pos.z;
+        PosCursor.Ptr += PosCursor.Stride;
+        *reinterpret_cast<unsigned*>(ColorCursor.Ptr) = Saved[index].Color;
+        ColorCursor.Ptr += ColorCursor.Stride;
+        float* const outUV = reinterpret_cast<float*>(UVCursor.Ptr);
+        outUV[0] = Saved[index].u;
+        outUV[1] = Saved[index].v;
+        UVCursor.Ptr += UVCursor.Stride;
     }
-    m_Count += 2;
+    Count += 2;
 }
 
 // ------------------------------------------------------------------ free functions
@@ -586,7 +586,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
 void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const* right, float const* up,
                                        ColorRGB const* cornerColor, float const* centerColor)
 {
-    float const size = rock->halfSize + rock->halfSize;
+    float const size = rock->HalfSize + rock->HalfSize;
     Vector rightScaled;
     rightScaled.x = right->x * size;
     rightScaled.y = right->y * size;
@@ -598,14 +598,14 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
 
     AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
 
-    batch.m_Color = PackColor(rock->alpha, &cornerColor->r);
+    batch.Color = PackColor(rock->Alpha, &cornerColor->r);
 
     // The base UV pair from FlipU + 2 * FlipV.
     float u0 = 0.0f;
     float v0 = 0.0f;
     float u1 = 0.0f;
     float v1 = 0.0f;
-    int const corner = (int)rock->flipU + (int)rock->flipV * 2;
+    int const corner = (int)rock->FlipU + (int)rock->FlipV * 2;
     if (corner == 0)
     {
         v0 = 0.0f;
@@ -640,7 +640,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
     // A spans the base, B reaches the apex.
     Vector a;
     Vector b;
-    if (rock->swapAxes != 0)
+    if (rock->SwapAxes != 0)
     {
         a.x = rightScaled.x;
         a.y = rightScaled.y;
@@ -659,28 +659,28 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
         b.z = rightScaled.z;
     }
     // B times -1.0 (DAT_005c7500).
-    if (rock->negateApex != 0)
+    if (rock->NegateApex != 0)
     {
         b.x = b.x * -1.0f;
         b.y = b.y * -1.0f;
         b.z = b.z * -1.0f;
     }
 
-    float const baseLow[3] = {rock->pos.x - a.x, rock->pos.y - a.y, rock->pos.z - a.z};
-    float const baseHigh[3] = {a.x + rock->pos.x, a.y + rock->pos.y, a.z + rock->pos.z};
-    float const apex[3] = {b.x + rock->pos.x, b.y + rock->pos.y, b.z + rock->pos.z};
+    float const baseLow[3] = {rock->Pos.x - a.x, rock->Pos.y - a.y, rock->Pos.z - a.z};
+    float const baseHigh[3] = {a.x + rock->Pos.x, a.y + rock->Pos.y, a.z + rock->Pos.z};
+    float const apex[3] = {b.x + rock->Pos.x, b.y + rock->Pos.y, b.z + rock->Pos.z};
 
-    batch.m_U = u0;
-    batch.m_V = v0;
+    batch.u = u0;
+    batch.v = v0;
     batch.Vertex(baseLow[0], baseLow[1], baseLow[2]);
-    batch.m_U = u1;
-    batch.m_V = v1;
+    batch.u = u1;
+    batch.v = v1;
     batch.Vertex(baseHigh[0], baseHigh[1], baseHigh[2]);
 
     // The apex in the centre colour.
-    batch.m_Color = PackColor(rock->alpha, centerColor);
-    batch.m_U = 0.5f;
-    batch.m_V = 0.5f;
+    batch.Color = PackColor(rock->Alpha, centerColor);
+    batch.u = 0.5f;
+    batch.v = 0.5f;
     batch.Vertex(apex[0], apex[1], apex[2]);
 }
 
@@ -769,13 +769,13 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     if (vertexTotal != 0)
     {
         BatchBeginTriangles(batch);
-        bool const locked = batch.m_VBMgr->LockVertexMemory(
-                                 batch.m_Fvf, (unsigned int)vertexTotal, &batch.m_Lock) == 0;
+        bool const locked = batch.VBMgr->LockVertexMemory(
+                                 batch.Fvf, (unsigned int)vertexTotal, &batch.Lock) == 0;
         if (locked)
         {
-            batch.m_LockedCount = vertexTotal;
-            batch.BindCursors((unsigned char*)batch.m_Lock.vertices,
-                              (unsigned)batch.m_Lock.listing.fvf);
+            batch.LockedCount = vertexTotal;
+            batch.BindCursors((unsigned char*)batch.Lock.Vertices,
+                              (unsigned)batch.Lock.Listing.Fvf);
 
             // Place, fade and draw the opaque rocks.
             int rockIndex = 0;
@@ -787,13 +787,13 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                 if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
                     continue;
 
-                if (rock->visible == 0)
+                if (rock->Visible == 0)
                     continue;
 
                 if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
                     continue;
                 // Translucent rocks wait for the blended pass.
-                if (rock->alpha < 1.0f)
+                if (rock->Alpha < 1.0f)
                 {
                     ++deferred;
                     continue;
@@ -802,7 +802,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                 // Retail quirk, kept: the corner colour uses rock 0's FlipU (+0x15 off the array
                 // pointer, not the element) and this rock's FlipV.
                 int const index =
-                    (int)m_Rocks[0].flipU + (int)rock->flipV * 2;
+                    (int)m_Rocks[0].FlipU + (int)rock->FlipV * 2;
                 float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
                 ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
                 EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
@@ -822,24 +822,24 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                 {
                     BatchBeginTriangles(batch);
                     bool const blendLocked =
-                        batch.m_VBMgr->LockVertexMemory(batch.m_Fvf,
+                        batch.VBMgr->LockVertexMemory(batch.Fvf,
                                                       (unsigned int)blendTotal,
-                                                      &batch.m_Lock) == 0;
+                                                      &batch.Lock) == 0;
                     if (blendLocked)
                     {
-                        batch.m_LockedCount = blendTotal;
-                        batch.BindCursors((unsigned char*)batch.m_Lock.vertices,
-                                          (unsigned)batch.m_Lock.listing.fvf);
+                        batch.LockedCount = blendTotal;
+                        batch.BindCursors((unsigned char*)batch.Lock.Vertices,
+                                          (unsigned)batch.Lock.Listing.Fvf);
 
                         int drawn = 0;
                         for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
                         {
                             AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                            if (rock->visible == 0)
+                            if (rock->Visible == 0)
                                 continue;
-                            if (!(rock->alpha < 1.0f))
+                            if (!(rock->Alpha < 1.0f))
                                 continue;
-                            if (!(rock->alpha > 0.02f))
+                            if (!(rock->Alpha > 0.02f))
                                 continue;
                             ++drawn;
                             if (drawn > deferred)
@@ -849,8 +849,8 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                                       "asteroid billboard render count mistake");
                                 continue;
                             }
-                            int const index = (int)m_Rocks[0].flipU +
-                                              (int)rock->flipV * 2;
+                            int const index = (int)m_Rocks[0].FlipU +
+                                              (int)rock->FlipV * 2;
                             float const* const pick =
                                 PickCorner(index, corner0, corner1, corner2, corner3);
                             ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
@@ -914,22 +914,22 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
 {
     // Scatter (camera cut) or keep / respawn the rock; DistSq its squared distance from
     // FarCenter. False when the rock is done for this frame.
-    Vector const& rockPos = rock->pos;
+    Vector const& rockPos = rock->Pos;
     if (scatterAll != 0)
     {
         // Anywhere inside the sphere.
         Vector const offset = RandomInsideSphere(m_SphereRadius);
-        rock->pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
-        rock->pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
-        rock->pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
+        rock->Pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
+        rock->Pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
+        rock->Pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
 
         // Outside the zone (immersion exactly 0) -> hidden.
         if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
         {
-            rock->visible = 0;
+            rock->Visible = 0;
             return false;
         }
-        rock->visible = 1;
+        rock->Visible = 1;
         if (excl != nullptr)
         {
             float exclusionDepth = -1.0f;
@@ -937,48 +937,48 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
                                   (Exclusion::ExcludeObjectType)excludeType,
                                   &exclusionDepth))
             {
-                rock->visible = 0;
+                rock->Visible = 0;
                 return false;
             }
             if (exclusionDepth > 0.0f)
             {
-                if (rock->phase > exclusionDepth)
-                    rock->visible = 0;
+                if (rock->Phase > exclusionDepth)
+                    rock->Visible = 0;
             }
             else
             {
-                if (rock->phase > m_DensityScale)
-                    rock->visible = 0;
+                if (rock->Phase > m_DensityScale)
+                    rock->Visible = 0;
             }
         }
 
-        double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
-        double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
-        double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+        double const dx = static_cast<double>(rock->Pos.x) - farCenter.x;
+        double const dy = static_cast<double>(rock->Pos.y) - farCenter.y;
+        double const dz = static_cast<double>(rock->Pos.z) - farCenter.z;
         distSq = (dx * dx + dz * dz) + dy * dy;
     }
     else
     {
         // Within RadiusSq + 10 (DAT_005c9ce8) the rock stays.
-        double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
-        double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
-        double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+        double const dx = static_cast<double>(rock->Pos.x) - farCenter.x;
+        double const dy = static_cast<double>(rock->Pos.y) - farCenter.y;
+        double const dz = static_cast<double>(rock->Pos.z) - farCenter.z;
         distSq = (dx * dx + dz * dz) + dy * dy;
         if (distSq > radiusSq + 10.0)
         {
             // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
-            rock->visible = 1;
+            rock->Visible = 1;
             Vector const dir = RandomOnUnitSphere();
             float const radius = m_SphereRadius;
             float const offsetZ = static_cast<float>(static_cast<double>(radius) * dir.z);
-            rock->pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
-            rock->pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
-            rock->pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
-            rock->alpha = 0.0f;
+            rock->Pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
+            rock->Pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
+            rock->Pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
+            rock->Alpha = 0.0f;
 
             if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
             {
-                rock->visible = 0;
+                rock->Visible = 0;
                 return false;
             }
             // Without an exclusion manager nothing more this frame.
@@ -989,18 +989,18 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
                                   (Exclusion::ExcludeObjectType)excludeType,
                                   &exclusionDepth))
             {
-                rock->visible = 0;
+                rock->Visible = 0;
                 return false;
             }
             if (exclusionDepth > 0.0f)
             {
-                if (rock->phase > exclusionDepth)
-                    rock->visible = 0;
+                if (rock->Phase > exclusionDepth)
+                    rock->Visible = 0;
             }
             else
             {
-                if (rock->phase > m_DensityScale)
-                    rock->visible = 0;
+                if (rock->Phase > m_DensityScale)
+                    rock->Visible = 0;
             }
             return false;
         }
@@ -1015,9 +1015,9 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
     // too faint to draw.
     // Depth along Forward; the unrounded value is compared, the float kept.
     double const depthD =
-        (static_cast<double>(rock->pos.x - camPos.x) * forward.x +
-         static_cast<double>(rock->pos.z - camPos.z) * forward.z) +
-        static_cast<double>(rock->pos.y - camPos.y) * forward.y;
+        (static_cast<double>(rock->Pos.x - camPos.x) * forward.x +
+         static_cast<double>(rock->Pos.z - camPos.z) * forward.z) +
+        static_cast<double>(rock->Pos.y - camPos.y) * forward.y;
     float const depth = static_cast<float>(depthD);
 
     if (depthD > m_SphereAhead)
@@ -1033,29 +1033,29 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
             m_SphereRadius;
         double const bandSq = band * band;
         if (!(distSq > radiusSq - bandSq))
-            rock->alpha = 1.0f;
+            rock->Alpha = 1.0f;
         else
-            rock->alpha = static_cast<float>((radiusSq - distSq) / bandSq);
+            rock->Alpha = static_cast<float>((radiusSq - distSq) / bandSq);
     }
     else
     {
         if (!(distSq > innerSq))
-            rock->alpha = 1.0f;
+            rock->Alpha = 1.0f;
         else
-            rock->alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
+            rock->Alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
     }
 
-    if (rock->alpha < 0.02f) // DAT_005d1fe4
+    if (rock->Alpha < 0.02f) // DAT_005d1fe4
         return false;
     // The near fade planes (FUN_0054feb0's m_NearFadeEnd/m_NearFadeStart).
     if (depth < m_NearFadeEnd)
     {
         if (depth < m_NearFadeStart)
-            rock->alpha = 0.0f;
+            rock->Alpha = 0.0f;
         else
-            rock->alpha = static_cast<float>(
+            rock->Alpha = static_cast<float>(
                 (static_cast<double>(depth) - m_NearFadeStart) /
-                (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->alpha);
+                (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->Alpha);
     }
     return true;
 }
@@ -1205,18 +1205,18 @@ void AsteroidBillboardBlock::EnsureRocks()
     for (index = 0; index < m_RockCount; ++index)
     {
         AsteroidBillboardRock* const rock = &m_Rocks[index];
-        rock->pos = {0.0f, 0.0f, 0.0f};
+        rock->Pos = {0.0f, 0.0f, 0.0f};
         // One unrounded chain, rounded to float once.
-        rock->halfSize = (float)(
+        rock->HalfSize = (float)(
             ((double)rand() * range * 3.0517578125e-05 + m_SizeMin) * 0.5);
-        rock->alpha = 1.0f;
-        rock->visible = 1;
+        rock->Alpha = 1.0f;
+        rock->Visible = 1;
         // Four rand() draws, in field order.
-        rock->flipU = BillboardRandomBool();
-        rock->flipV = BillboardRandomBool();
-        rock->swapAxes = BillboardRandomBool();
-        rock->negateApex = BillboardRandomBool();
-        rock->phase = (float)((double)index * invCount);
+        rock->FlipU = BillboardRandomBool();
+        rock->FlipV = BillboardRandomBool();
+        rock->SwapAxes = BillboardRandomBool();
+        rock->NegateApex = BillboardRandomBool();
+        rock->Phase = (float)((double)index * invCount);
     }
 
     // Only for start_dist > 0 (NaN skips). T = tan(35 degrees, DAT_005e0b00).

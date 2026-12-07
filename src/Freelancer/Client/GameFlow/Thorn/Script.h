@@ -59,15 +59,15 @@ class GFMirrorDatabase;
 // built by FUN_0044f310 from FUN_0044f270's five words).
 struct GFScriptSoundEvent
 {
-    Archetype::ISound* arch; // +0x00 the sound entity's archetype (Thorn_Sound +0x7c)
-    CThornSound* sound;      // +0x04 the Thorn_Sound that plays it
-    int startMs;             // +0x08 the event's start
-    int endMs;               // +0x0c start + duration
-    unsigned char loop;     // +0x10 event Flags bit 3
-    unsigned char spatial;  // +0x11 entity Flags bit 1
-    int eventID;             // +0x14 the event's unique id
-    ISoundSource* handle;    // +0x18 the streamed sound's source, or null
-    unsigned char started;  // +0x1c
+    Archetype::ISound* Arch; // +0x00 the sound entity's archetype (Thorn_Sound +0x7c)
+    CThornSound* Sound;      // +0x04 the Thorn_Sound that plays it
+    int StartMs;             // +0x08 the event's start
+    int EndMs;               // +0x0c start + duration
+    unsigned char Loop;     // +0x10 event Flags bit 3
+    unsigned char Spatial;  // +0x11 entity Flags bit 1
+    int EventID;             // +0x14 the event's unique id
+    ISoundSource* Handle;    // +0x18 the streamed sound's source, or null
+    unsigned char Started;  // +0x1c
 };
 
 struct GFScript
@@ -225,11 +225,11 @@ public:
 
     struct Entry
     {
-        CCharacterObject* object; // node +0x08
-        std::string name;         // node +0x0c
+        CCharacterObject* Object; // node +0x08
+        std::string Name;         // node +0x0c
     };
 
-    std::list<Entry> m_Entries;    // +0x04 head, +0x08 size
+    std::list<Entry> Entries;    // +0x04 head, +0x08 size
 };
 
 // FUN_0044fa60 (cdecl) -- Levels times DALib::g_Engine slot 53 (the parent instance) up from

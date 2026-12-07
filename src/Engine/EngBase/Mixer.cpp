@@ -90,15 +90,15 @@ void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
     const PosQuatSample* const poseA = reinterpret_cast<const PosQuatSample*>(a);
     const PosQuatSample* const poseB = reinterpret_cast<const PosQuatSample*>(b);
     float local[4];
-    local[0] = (float)(((double)(poseB->pos.x) - poseA->pos.x) * t + poseA->pos.x);
-    local[1] = (float)(((double)(poseB->pos.y) - poseA->pos.y) * t + poseA->pos.y);
-    local[2] = (float)(((double)(poseB->pos.z) - poseA->pos.z) * t + poseA->pos.z);
-    outPose->pos = {local[0], local[1], local[2]};
+    local[0] = (float)(((double)(poseB->Pos.x) - poseA->Pos.x) * t + poseA->Pos.x);
+    local[1] = (float)(((double)(poseB->Pos.y) - poseA->Pos.y) * t + poseA->Pos.y);
+    local[2] = (float)(((double)(poseB->Pos.z) - poseA->Pos.z) * t + poseA->Pos.z);
+    outPose->Pos = {local[0], local[1], local[2]};
     CI3DMathEngine* math = Acquire3DMathEngine();                 // DAT_0662b0f8
     math->QuatSlerp(*reinterpret_cast<Quaternion*>(local),
-                    poseA->quat,
-                    poseB->quat, t);
-    outPose->quat = {local[0], local[1], local[2], local[3]};
+                    poseA->Quat,
+                    poseB->Quat, t);
+    outPose->Quat = {local[0], local[1], local[2], local[3]};
 }
 
 // FUN_0661d510: both quaternions go through locals before the slerp.
@@ -382,26 +382,26 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
 {
     InitNode(MIXER_OVERLAY_NODE);
-    if (desc->kind == BIND_KIND_JOINT)
+    if (desc->Kind == BIND_KIND_JOINT)
     {
-        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->instance);
+        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->Instance);
         if (relative != nullptr)
         {
-            m_Count = MixerJointValueCount(relative->type);
-            g_AnimEngine->GetJointParams((InstanceIndex)desc->instance, 0, m_Values);
+            m_Count = MixerJointValueCount(relative->Type);
+            g_AnimEngine->GetJointParams((InstanceIndex)desc->Instance, 0, m_Values);
         }
         // Relative == null leaves Count as operator new handed it over; retail writes nothing
         // there either.
         return;
     }
-    if (desc->kind == BIND_KIND_OBJECT)
+    if (desc->Kind == BIND_KIND_OBJECT)
     {
         m_Count = MIX_KIND_POS_QUAT;
-        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->instance); // IEngine+0x90
+        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance); // IEngine+0x90
         m_Values[0] = position->x;
         m_Values[1] = position->y;
         m_Values[2] = position->z;
-        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->instance); // +0x98
+        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->Instance); // +0x98
         CI3DMathEngine* math = Acquire3DMathEngine();             // DAT_0662b0f8
         Quaternion quat;
         math->MatrixToQuaternion(quat,
@@ -447,12 +447,12 @@ Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
 // FUN_06612b20 (this = Left). Kind and Instance compare signed, Sink unsigned.
 bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right) const
 {
-    if (left.kind != right.kind)
-        return (long)(left.kind) < (long)(right.kind);
-    if (left.kind == BIND_KIND_JOINT || left.kind == BIND_KIND_OBJECT)
-        return (ptrdiff_t)(left.instance) < (ptrdiff_t)(right.instance);
-    if (left.kind == BIND_KIND_ROOT)
-        return (size_t)(left.sink) < (size_t)(right.sink);
+    if (left.Kind != right.Kind)
+        return (long)(left.Kind) < (long)(right.Kind);
+    if (left.Kind == BIND_KIND_JOINT || left.Kind == BIND_KIND_OBJECT)
+        return (ptrdiff_t)(left.Instance) < (ptrdiff_t)(right.Instance);
+    if (left.Kind == BIND_KIND_ROOT)
+        return (size_t)(left.Sink) < (size_t)(right.Sink);
     return false;
 }
 
@@ -601,7 +601,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                 if ((blend->GetFlags() & MIXER_FLAG_POSE) != 0)
                 {
                     CTypedChannel* prevTyped = static_cast<CMixerLeaf*>(blend->GetPrev())->GetTyped();
-                    const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->instance);
+                    const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance);
                     prevTyped->SetOverlayPos(position);
                 }
                 if ((blend->GetFlags() & MIXER_FLAG_KEEP) != 0)
@@ -680,18 +680,18 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         cursor = cursor->GetNext();
     }
 
-    if (stack.m_Count != 0)
+    if (stack.GetCount() != 0)
     {
         unsigned long kind = 0;
-        if (desc->kind == BIND_KIND_JOINT)
+        if (desc->Kind == BIND_KIND_JOINT)
         {
-            const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->instance);
+            const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->Instance);
             if (relative != nullptr)
-                kind = MixerJointValueCount(relative->type);
+                kind = MixerJointValueCount(relative->Type);
         }
-        else if (desc->kind == BIND_KIND_OBJECT)
+        else if (desc->Kind == BIND_KIND_OBJECT)
             kind = MIX_KIND_POS_QUAT;
-        else if (desc->kind == BIND_KIND_ROOT)
+        else if (desc->Kind == BIND_KIND_ROOT)
             kind = 0;
         else
         {
@@ -703,17 +703,17 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         float out[7];
         stack.Evaluate(out, kind);
 
-        if (desc->kind == BIND_KIND_JOINT)
-            g_AnimEngine->SetJointParams((InstanceIndex)desc->instance, 0, out);
-        else if (desc->kind == BIND_KIND_OBJECT)
+        if (desc->Kind == BIND_KIND_JOINT)
+            g_AnimEngine->SetJointParams((InstanceIndex)desc->Instance, 0, out);
+        else if (desc->Kind == BIND_KIND_OBJECT)
         {
             const PosQuatSample* const pose = reinterpret_cast<const PosQuatSample*>(out);
-            g_AnimEngine->SetInstancePosition((InstanceIndex)desc->instance, &pose->pos); // IEngine+0x8C
+            g_AnimEngine->SetInstancePosition((InstanceIndex)desc->Instance, &pose->Pos); // IEngine+0x8C
             Matrix mat;
             CI3DMathEngine* math = Acquire3DMathEngine();                   // DAT_0662ace8
             math->QuaternionToMatrix(mat,
-                                     pose->quat); // +0x54
-            g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->instance, &mat); // IEngine+0x94
+                                     pose->Quat); // +0x54
+            g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->Instance, &mat); // IEngine+0x94
         }
     }
 
@@ -814,7 +814,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     list->Append(blend);
     list->SetBlendDuration(duration);
 
-    if (typed->GetBindOut().kind != BIND_KIND_OBJECT)
+    if (typed->GetBindOut().Kind != BIND_KIND_OBJECT)
         return;
     if ((flags & (LOOP_FLAG_POSE_AXIS_X | LOOP_FLAG_POSE_AXIS_Y | LOOP_FLAG_POSE_AXIS_Z)) == 0)
         return;
@@ -822,7 +822,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     Vector predicted;
     leaf->SampleDisplacement(&predicted, duration);
     blend->SetFlagBits(MIXER_FLAG_POSE);
-    const Vector* start = g_AnimEngine->GetInstancePosition((InstanceIndex)typed->GetBindOut().instance);
+    const Vector* start = g_AnimEngine->GetInstancePosition((InstanceIndex)typed->GetBindOut().Instance);
     blend->SetPoseStart(*start);
     Vector anchorOut;
     const Vector* rate = anchor->SampleDisplacement(&anchorOut, duration);
@@ -971,7 +971,7 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->SetOverlayPos(pos);
-        if (typed->GetBindOut().kind == BIND_KIND_OBJECT)
+        if (typed->GetBindOut().Kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())
@@ -1005,7 +1005,7 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->SetOverlayExtra(mat);
-        if (typed->GetBindOut().kind == BIND_KIND_OBJECT)
+        if (typed->GetBindOut().Kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())
@@ -1034,7 +1034,7 @@ void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->AddOverlayPos(delta);
-        if (typed->GetBindOut().kind == BIND_KIND_OBJECT)
+        if (typed->GetBindOut().Kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())

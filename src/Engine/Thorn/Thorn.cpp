@@ -64,14 +64,14 @@ namespace
         // FUN_06f3b520 return 0. The name compare is case-sensitive.
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (desc->size != AGG_DESC_SIZE_THORN)
+            if (desc->Size != AGG_DESC_SIZE_THORN)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
             AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
-            if (std::strcmp(extended->interfaceName, m_Name) != 0)
+            if (std::strcmp(extended->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -81,7 +81,7 @@ namespace
             IDAComponent* inner = nullptr;
             if (m_Kind == KIND_SCRIPT_ENGINE)
             {
-                object = ThornCreateScriptEngine(extended->outer, &inner);
+                object = ThornCreateScriptEngine(extended->Outer, &inner);
                 if (object == nullptr)
                 {
                     *instance = nullptr;
@@ -92,7 +92,7 @@ namespace
             {
                 // 06f31e70 and its eleven factory clones: neither Desc+8 nor Desc+0xc is
                 // read; curves do not aggregate.
-                object = ThornCreateParamCurve(m_Name, m_DeadSecondLinear);
+                object = ThornCreateParamCurve(Name, m_DeadSecondLinear);
                 if (object == nullptr)
                 {
                     *instance = nullptr;
@@ -103,7 +103,7 @@ namespace
             {
                 // Only allocation failure returns -4 here; math is acquired lazily by spline
                 // operations.
-                object = ThornCreateSplinePath(m_Name, m_Kind == KIND_SPLINE_ORIENT, extended->outer,
+                object = ThornCreateSplinePath(Name, m_Kind == KIND_SPLINE_ORIENT, extended->Outer,
                                                &inner);
                 if (object == nullptr)
                 {
@@ -116,8 +116,8 @@ namespace
                 return GR_GENERIC;
             }
 
-            if (m_Kind != KIND_PARAM_CURVE && extended->outer != nullptr)
-                *extended->innerOut = inner;
+            if (m_Kind != KIND_PARAM_CURVE && extended->Outer != nullptr)
+                *extended->InnerOut = inner;
 
             *instance = object;
             return GR_OK;
@@ -130,15 +130,15 @@ namespace
 
     struct ThornFactoryWarning
     {
-        const char* message;
-        int line;
+        const char* Message;
+        int Line;
     };
 
     struct ThornCurveRegistration
     {
-        const char* name;
-        ThornFactoryWarning registerFailure;
-        ThornFactoryWarning allocationFailure;
+        const char* Name;
+        ThornFactoryWarning RegisterFailure;
+        ThornFactoryWarning AllocationFailure;
     };
 
     const char* const g_ParamCurveRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
@@ -198,8 +198,8 @@ namespace
         {
             if (warnings != nullptr)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                      g_ParamCurveRegistrationSource, warnings->allocationFailure.line,
-                      warnings->allocationFailure.message);
+                      g_ParamCurveRegistrationSource, warnings->AllocationFailure.Line,
+                      warnings->AllocationFailure.Message);
             return;
         }
 
@@ -208,8 +208,8 @@ namespace
             manager->RegisterComponent(factory, name, reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
         if (result != GR_OK && warnings != nullptr)
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  g_ParamCurveRegistrationSource, warnings->registerFailure.line,
-                  warnings->registerFailure.message);
+                  g_ParamCurveRegistrationSource, warnings->RegisterFailure.Line,
+                  warnings->RegisterFailure.Message);
         factory->Release();
     }
 
@@ -228,7 +228,7 @@ namespace
         {
             const ThornCurveRegistration& registration = g_ParamCurveRegistrations[index];
             const bool deadSecondLinear = index == 6;
-            RegisterOneFactory(registration.name, KIND_PARAM_CURVE, deadSecondLinear, &registration);
+            RegisterOneFactory(registration.Name, KIND_PARAM_CURVE, deadSecondLinear, &registration);
         }
     }
 

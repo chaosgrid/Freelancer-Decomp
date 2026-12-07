@@ -62,7 +62,7 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* 
 {
     // 0627bd60. Retail ignores the second argument; no null test of Entity (usrFlg +0x42).
     (void)unused;
-    unsigned char const flags = entity->usrFlg;
+    unsigned char const flags = entity->UsrFlg;
     unsigned long result = (flags & 1) != 0 ? 1ul : 0ul;
     if (((flags >> 1) & 1) != 0)
         result = 2;
@@ -84,11 +84,11 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 
     static_assert(sizeof(AggDesc14) == 0x14, "retail descriptor is 0x14 bytes");
     AggDesc14 desc;
-    desc.size = 0x14;
-    desc.interfaceName = "IScriptEngine";
-    desc.outer = nullptr;
-    desc.innerOut = nullptr;
-    desc.value = 0;
+    desc.Size = 0x14;
+    desc.InterfaceName = "IScriptEngine";
+    desc.Outer = nullptr;
+    desc.InnerOut = nullptr;
+    desc.Value = 0;
 
     void* instance = nullptr;
     manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
@@ -140,10 +140,10 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
     for (index = 0; index < count; ++index)
     {
         ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
-        if (entity == nullptr || entity->type != THORN_ENTITY_DEFORMABLE)
+        if (entity == nullptr || entity->Type != THORN_ENTITY_DEFORMABLE)
             continue;
 
-        float const floorHeight = entity->floorHeight; // +0x44
+        float const floorHeight = entity->FloorHeight; // +0x44
         void* const name = engine->GetEntityHandle(index);
         char* value = nullptr;
         char const* actor = nullptr;
@@ -159,8 +159,8 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
             continue;
 
         // y comes from the floor height, not the entity position.
-        Vector const position = {entity->pos.x, floorHeight, entity->pos.z};
-        CsysFromPosOrient(out, position, entity->orient);
+        Vector const position = {entity->Pos.x, floorHeight, entity->Pos.z};
+        CsysFromPosOrient(out, position, entity->Orient);
         return out;
     }
 

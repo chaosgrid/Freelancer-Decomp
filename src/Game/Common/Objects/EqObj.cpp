@@ -51,11 +51,11 @@ CEqObj::CEqObj(Class objectClass)
     m_EquipManager.Init(this);
     m_VibeID = -1;
     // The accessory ids (+0x118..+0x134) are left unwritten, as retail does.
-    m_SpaceCostume.m_PartIDs[0] = 0;
-    m_SpaceCostume.m_PartIDs[1] = 0;
-    m_SpaceCostume.m_PartIDs[2] = 0;
-    m_SpaceCostume.m_PartIDs[3] = 0;
-    m_SpaceCostume.m_AccessoryCount = 0;
+    m_SpaceCostume.PartIDs[0] = 0;
+    m_SpaceCostume.PartIDs[1] = 0;
+    m_SpaceCostume.PartIDs[2] = 0;
+    m_SpaceCostume.PartIDs[3] = 0;
+    m_SpaceCostume.AccessoryCount = 0;
     m_VoiceID = 0;
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);
@@ -144,7 +144,7 @@ void CEqObj::ClearEquipAndCargo()
 
 bool CEqObj::AddItem(EquipDesc const& desc)
 {
-    if (desc.m_Equipped)
+    if (desc.Equipped)
         return AddEquippedItem(desc);
     return AddCargoItem(desc);
 }
@@ -152,35 +152,35 @@ bool CEqObj::AddItem(EquipDesc const& desc)
 bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 {
     // FUN_062a9700
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.m_ArchID);
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         // The object's archetype is read without a null test.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              g_CEqObjSource, 0x127, GetArchetype()->m_Nickname.GetString(), desc.m_ArchID);
+              g_CEqObjSource, 0x127, GetArchetype()->Nickname.GetString(), desc.ArchID);
         return false;
     }
 
-    CEquip* const equip = AllocEquip(desc.m_ID, arch, desc.m_Mission);   // vtable +0x104
+    CEquip* const equip = AllocEquip(desc.ID, arch, desc.Mission);   // vtable +0x104
     if (equip == nullptr)
         return false;
 
-    equip->SetHitPoints(desc.m_Health * arch->m_HitPts);
+    equip->SetHitPoints(desc.Health * arch->HitPts);
     if (!desc.IsInternal())
     {
         CExternalEquip* const ext = CExternalEquip::Cast(equip);
         if (ext != nullptr)
         {
-            ext->Connect(desc.m_Hardpoint);                              // vtable +0x5c
+            ext->Connect(desc.Hardpoint);                              // vtable +0x5c
         }
         else
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Object(%s) tried to connect internal type(%s) to "
                   "hardpoint(%s). Ignorable.",
-                  g_CEqObjSource, 0x116, GetArchetype()->m_Nickname.GetString(),
-                  arch->m_Nickname.GetString(), desc.m_Hardpoint);
+                  g_CEqObjSource, 0x116, GetArchetype()->Nickname.GetString(),
+                  arch->Nickname.GetString(), desc.Hardpoint);
         }
     }
     m_EquipManager.AddNewEquipment(equip);
@@ -190,18 +190,18 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 bool CEqObj::AddCargoItem(EquipDesc const& desc)
 {
     // FUN_062a9820
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.m_ArchID);
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              g_CEqObjSource, 0x158, GetArchetype()->m_Nickname.GetString(), desc.m_ArchID);
+              g_CEqObjSource, 0x158, GetArchetype()->Nickname.GetString(), desc.ArchID);
         return false;
     }
 
     // CECargo is 0x2c bytes; Init is vtable +0x5c.
-    CECargo* const cargo = new CECargo(this, desc.m_ID, arch, desc.m_Mission);
-    cargo->Init(desc.m_Health, (unsigned)desc.m_Count, desc.GetHardpoint());
+    CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
+    cargo->Init(desc.Health, (unsigned)desc.Count, desc.GetHardpoint());
     m_EquipManager.AddNewEquipment(cargo);
     return true;
 }
@@ -218,8 +218,8 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         CECargo* const cargo = static_cast<CECargo*>(item);
         if (desc != nullptr)
         {
-            cargo->SetCount((unsigned)desc->m_Count);
-            item->SetHitPoints(item->GetMaxHitPoints() * desc->m_Health);
+            cargo->SetCount((unsigned)desc->Count);
+            item->SetHitPoints(item->GetMaxHitPoints() * desc->Health);
         }
         else
         {
@@ -233,17 +233,17 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
     for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
     {
         EquipDesc const& desc = *it;
-        if (desc.m_Equipped)
+        if (desc.Equipped)
             continue;
-        if (m_EquipManager.FindByID(desc.m_ID) != nullptr)
+        if (m_EquipManager.FindByID(desc.ID) != nullptr)
             continue;
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.m_ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
         // Retail (062a99f1) builds the CECargo on the lookup without a test; the port skips an
         // entry whose archetype is unknown, as add_cargo_item refuses one.
         if (arch == nullptr)
             continue;
-        CECargo* const cargo = new CECargo(this, desc.m_ID, arch, desc.m_Mission);
-        cargo->Init(desc.m_Health, (unsigned)desc.m_Count, desc.GetHardpoint());
+        CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
+        cargo->Init(desc.Health, (unsigned)desc.Count, desc.GetHardpoint());
         m_EquipManager.AddNewEquipment(cargo);
     }
     return true;
@@ -289,7 +289,7 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
 
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: alloc_equip: Archetype[%s] not supported/equippable!",
-          g_CEqObjSource, 0x1cf, arch->m_Nickname.GetString());
+          g_CEqObjSource, 0x1cf, arch->Nickname.GetString());
     return nullptr;
 }
 
@@ -297,31 +297,31 @@ void CEqObj::LinkShields()
 {
     // FUN_062abbe0. Shield links at Archetype+0x68/+0x6c; no null test on Archetype.
     Archetype::CEqObjArchetype const* const eq = Eqobjarch();
-    std::vector<Archetype::ShieldLink> const& links = eq->m_ShieldLinks;
+    std::vector<Archetype::ShieldLink> const& links = eq->ShieldLinks;
     for (std::vector<Archetype::ShieldLink>::const_iterator linkIt = links.begin(); linkIt != links.end(); ++linkIt)
     {
         Archetype::ShieldLink const& link = *linkIt;
         CEShield* shield = nullptr;
-        for (std::vector<CacheString>::const_iterator hpIt = link.generatorHps.begin();
-             hpIt != link.generatorHps.end(); ++hpIt)
+        for (std::vector<CacheString>::const_iterator hpIt = link.GeneratorHps.begin();
+             hpIt != link.GeneratorHps.end(); ++hpIt)
         {
             CEShieldGenerator* const gen = CEShieldGenerator::Cast(m_EquipManager.FindByHardpoint(*hpIt));
             if (gen == nullptr || gen->GetLinkedShield() != nullptr)        // +0x4c
                 continue;
             if (shield == nullptr)
             {
-                Archetype::CEquipmentArchetype* const shieldArch = Archetype::GetEquipmentByName(link.shieldArch);
+                Archetype::CEquipmentArchetype* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
                 if (shieldArch == nullptr)
                 {
                     // The whole function returns.
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Failed to create shield(%s) on hardpoint(%s). "
                           "(Ignorable)",
-                          g_CEqObjSource, 0x579, link.shieldArch.GetString(), link.hardpoint.m_Value);
+                          g_CEqObjSource, 0x579, link.ShieldArch.GetString(), link.Hardpoint.Value);
                     return;
                 }
-                shield = new CEShield(this, link.equipID, static_cast<Archetype::CShieldArchetype const*>(shieldArch), false);
-                shield->Connect(link.hardpoint.m_Value);
+                shield = new CEShield(this, link.EquipID, static_cast<Archetype::CShieldArchetype const*>(shieldArch), false);
+                shield->Connect(link.Hardpoint.Value);
                 m_EquipManager.AddNewEquipment(shield);
             }
             gen->LinkShield(shield);
@@ -336,10 +336,10 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
     Archetype::CEqObjArchetype* const eq = Eqobjarch();
     for (std::list<CollisionGroupDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
     {
-        Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(it->id);
+        Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(it->ID);
         ArchGroup* const group = new ArchGroup(*groupArch, this);
-        group->SetRelativeHealth(it->health);
-        if (it->health == 0.0f)
+        group->SetRelativeHealth(it->Health);
+        if (it->Health == 0.0f)
             group->Kill(DamageEntry::SubObjFate::HEALTH_PROXY);
         m_ArchGroups.AddNewArchGroup(group);
     }
@@ -432,36 +432,36 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 
     // The vector is not cleared: entries are appended. No null test on the archetype.
     Archetype::CEqObjArchetype const* const arch = Eqobjarch();
-    m_DockingPoints.reserve(arch->m_DockingSpheres.size());
+    m_DockingPoints.reserve(arch->DockingSpheres.size());
 
     // A non-empty animation name is started with IAnimation2 slot 9 PlayScript; an empty one
     // gives channel -1.
-    for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = arch->m_DockingSpheres.begin();
-         it != arch->m_DockingSpheres.end(); ++it)
+    for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = arch->DockingSpheres.begin();
+         it != arch->DockingSpheres.end(); ++it)
     {
         Archetype::CEqObjArchetype::DockingSphere const& sphere = *it;
         int animChannel = -1;
-        if (sphere.animName.c_str()[0] != '\0')
+        if (sphere.AnimName.c_str()[0] != '\0')
         {
             animChannel = DALib::g_Anim->PlayScript(AsOpaqueDword(arch->GetScriptIndex()),
                                                  this->m_EngineInstanceID,
-                                                 sphere.animName.c_str(), nullptr, nullptr);
+                                                 sphere.AnimName.c_str(), nullptr, nullptr);
             if (animChannel == -1)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
                       "E:\\FL\\Scratch\\Source\\Common\\CEqObj.cpp",
                       0x359,
-                      sphere.animName.c_str(),
-                      this->GetArchetype()->m_Nickname.GetString());
+                      sphere.AnimName.c_str(),
+                      this->GetArchetype()->Nickname.GetString());
             }
         }
 
         DockAnimInfo entry;
-        entry.active = false;
-        entry.animChannel = animChannel;
-        entry.lastDuration = 0.0f;
-        entry.archPoint = &sphere;
+        entry.Active = false;
+        entry.AnimChannel = animChannel;
+        entry.LastDuration = 0.0f;
+        entry.ArchPoint = &sphere;
         m_DockingPoints.push_back(entry);
     }
 }
@@ -470,27 +470,27 @@ void CEqObj::Init(CreateParms const& parms)
 {
     CSimple::Init(parms);
 
-    m_VibeID = (int)parms.vibeID;
-    m_SpaceCostume.m_PartIDs[0] = parms.spaceCostume.m_PartIDs[0];
-    m_SpaceCostume.m_PartIDs[1] = parms.spaceCostume.m_PartIDs[1];
-    m_SpaceCostume.m_PartIDs[2] = parms.spaceCostume.m_PartIDs[2];
-    m_SpaceCostume.m_PartIDs[3] = parms.spaceCostume.m_PartIDs[3];
+    m_VibeID = (int)parms.VibeID;
+    m_SpaceCostume.PartIDs[0] = parms.SpaceCostume.PartIDs[0];
+    m_SpaceCostume.PartIDs[1] = parms.SpaceCostume.PartIDs[1];
+    m_SpaceCostume.PartIDs[2] = parms.SpaceCostume.PartIDs[2];
+    m_SpaceCostume.PartIDs[3] = parms.SpaceCostume.PartIDs[3];
 
     // No Vibe::Alloc here; player/NPC Alloc is a separate Common helper.
 
     // Deviation: retail stores the count (+0x138) unclamped and copies without a bound; a count
     // of 9 or 10 rewrites +0x138 / +0x13c with the same values, anything larger copies the
     // creation parameters' containers over CEqObj fields. The port stops at the 8-entry array.
-    m_SpaceCostume.m_AccessoryCount = parms.spaceCostume.m_AccessoryCount;
-    int const accessoryCount = (int)m_SpaceCostume.m_AccessoryCount;
+    m_SpaceCostume.AccessoryCount = parms.SpaceCostume.AccessoryCount;
+    int const accessoryCount = (int)m_SpaceCostume.AccessoryCount;
     for (int accessoryIndex = 0; accessoryIndex < accessoryCount && accessoryIndex < 8; ++accessoryIndex)
-        m_SpaceCostume.m_AccessoryIDs[accessoryIndex] = parms.spaceCostume.m_AccessoryIDs[accessoryIndex];
+        m_SpaceCostume.AccessoryIDs[accessoryIndex] = parms.SpaceCostume.AccessoryIDs[accessoryIndex];
 
-    m_VoiceID = parms.voiceID;                          // Parms +0x98 -> +0x13c
+    m_VoiceID = parms.VoiceID;                          // Parms +0x98 -> +0x13c
 
-    LoadArchGroups(parms.archGroupDescs);           // Parms +0xac
+    LoadArchGroups(parms.ArchGroupDescs);           // Parms +0xac
 
-    LoadEquipAndCargo(parms.equipment, true);      // virtual +0xa4
+    LoadEquipAndCargo(parms.Equipment, true);      // virtual +0xa4
 
     if (m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD_GEN) != nullptr)
         LinkShields();
@@ -503,7 +503,7 @@ void CEqObj::Init(CreateParms const& parms)
     {
         float const add = powerEquip->IsDestroyed()
                               ? 0.0f
-                              : static_cast<Archetype::CPowerArchetype const*>(powerEquip->EquipArch())->m_Capacity;
+                              : static_cast<Archetype::CPowerArchetype const*>(powerEquip->EquipArch())->Capacity;
         m_MaxPower = add + m_MaxPower;
     }
     m_Power = m_MaxPower;
@@ -512,10 +512,10 @@ void CEqObj::Init(CreateParms const& parms)
 CEqObj::DockAnimInfo::DockAnimInfo()
 {
     // FUN_06287270. Padding bytes +1..+3 untouched.
-    active = false;
-    animChannel = -1;
-    lastDuration = 0.0f;
-    archPoint = nullptr;
+    Active = false;
+    AnimChannel = -1;
+    LastDuration = 0.0f;
+    ArchPoint = nullptr;
 }
 
 bool CEqObj::IsTargetable() const
@@ -552,7 +552,7 @@ unsigned CEqObj::GetName() const
     FmtStr nameFmtB;
     wchar_t const* wideName = nullptr;
     Reputation::Vibe::GetName(m_VibeID, nameFmtA, nameFmtB, wideName);
-    return nameFmtA.m_MadLibID;
+    return nameFmtA.GetMadLibID();
 }
 
 float CEqObj::GetCloakPercentage() const
@@ -667,10 +667,10 @@ ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
     if (dockIndex == 0xffffffff)
         return OBJ_ACTIVATE_FAILED;
     Archetype::CEqObjArchetype const* arch = Eqobjarch();
-    if (dockIndex >= arch->m_DockingSpheres.size())
+    if (dockIndex >= arch->DockingSpheres.size())
         return OBJ_ACTIVATE_FAILED;
-    bool wasOn = m_DockingPoints[dockIndex].active;
-    m_DockingPoints[dockIndex].active = on;
+    bool wasOn = m_DockingPoints[dockIndex].Active;
+    m_DockingPoints[dockIndex].Active = on;
     return (on == wasOn) ? OBJ_ACTIVATE_NO_CHANGE : OBJ_ACTIVATE_CHANGED;
 }
 
@@ -681,7 +681,7 @@ bool CEqObj::GetActivateState(std::vector<bool>& outStates)
     bool anyActive = false;
     for (DockAnimInfo const& entry : m_DockingPoints)
     {
-        bool active = entry.active;
+        bool active = entry.Active;
         outStates.push_back(active);
         if (active)
             anyActive = true;
@@ -865,9 +865,9 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     // docking spheres (Archetype+0x88/+0x8c, 0x10-byte stride, name at +4; no null test on the
     // archetype); an invalid index takes the fallback below.
     Archetype::CEqObjArchetype* arch = Eqobjarch();
-    if (hardpointIndex != -1 && (unsigned)hardpointIndex < (unsigned)arch->m_DockingSpheres.size())
+    if (hardpointIndex != -1 && (unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
-        char const* hpName = arch->m_DockingSpheres[(unsigned)hardpointIndex].hardpointName.c_str();
+        char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
         HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient);
 
         // A quaternion about column 1 of the hardpoint orientation by A = DAT_0639e2d8 (float
@@ -1255,10 +1255,10 @@ void CEqObj::FlushAnimations()
     // CShip::flush_animations. No null test on DALib::g_Anim. The vector keeps its capacity.
     for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
     {
-        if (it->animChannel != -1)
+        if (it->AnimChannel != -1)
         {
-            AnimDB::Rem(it->animChannel);
-            DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(it->animChannel));
+            AnimDB::Rem(it->AnimChannel);
+            DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(it->AnimChannel));
         }
     }
     m_DockingPoints.clear();
@@ -1273,13 +1273,13 @@ void CEqObj::UpdateDockingAnimations(float dt)
     for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
     {
         DockAnimInfo& entry = *it;
-        if (entry.animChannel == -1)
+        if (entry.AnimChannel == -1)
             continue;
 
-        float const duration = DALib::g_Anim->GetStoredDuration(entry.animChannel);
-        float const position = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(entry.animChannel));
+        float const duration = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);
+        float const position = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(entry.AnimChannel));
 
-        if (entry.active)
+        if (entry.Active)
         {
             // NaN skips. notify is vtable +0xc8.
             if (duration < position)
@@ -1288,13 +1288,13 @@ void CEqObj::UpdateDockingAnimations(float dt)
                 {
                     unsigned char flag = 1;
                     Notify(INotify::DOCK_ANIM_ENDED, &flag);
-                    DALib::g_Anim->EvalPlayback(entry.animChannel, 0, 0.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                    DALib::g_Anim->EvalPlayback(entry.AnimChannel, 0, 0.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                               AsOpaqueDword(1.0f), nullptr);
-                    AnimDB::Add(entry.animChannel);
+                    AnimDB::Add(entry.AnimChannel);
                 }
-                else if (duration <= entry.lastDuration)
+                else if (duration <= entry.LastDuration)
                 {
-                    DALib::g_Anim->EvalPlayback(entry.animChannel, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                    DALib::g_Anim->EvalPlayback(entry.AnimChannel, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                               AsOpaqueDword(1.0f), nullptr);
                 }
             }
@@ -1305,61 +1305,61 @@ void CEqObj::UpdateDockingAnimations(float dt)
             {
                 unsigned char flag = 0;
                 Notify(INotify::DOCK_ANIM_ENDED, &flag);
-                DALib::g_Anim->EvalPlayback(entry.animChannel, 1, -1.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                DALib::g_Anim->EvalPlayback(entry.AnimChannel, 1, -1.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                           AsOpaqueDword(1.0f), nullptr);
-                AnimDB::Add(entry.animChannel);
+                AnimDB::Add(entry.AnimChannel);
             }
-            else if (duration >= entry.lastDuration)
+            else if (duration >= entry.LastDuration)
             {
-                DALib::g_Anim->EvalPlayback(entry.animChannel, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                DALib::g_Anim->EvalPlayback(entry.AnimChannel, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                           AsOpaqueDword(1.0f), nullptr);
             }
         }
 
-        entry.lastDuration = duration;
+        entry.LastDuration = duration;
     }
 }
 
 void CEqObj::DestroyEquipment(DamageList const& damage, bool param2)
 {
     // FUN_062abaa0
-    for (DamageEntry const& entry : damage.m_Entries)
+    for (DamageEntry const& entry : damage.Entries)
     {
-        if (entry.m_Fate == DamageEntry::SubObjFate::NONE)
+        if (entry.Fate == DamageEntry::SubObjFate::NONE)
             continue;
 
-        if (SubObjectID::IsEquipID(entry.m_SubObjID))
+        if (SubObjectID::IsEquipID(entry.SubObjID))
         {
-            CEquip* equip = m_EquipManager.FindByID(entry.m_SubObjID);
+            CEquip* equip = m_EquipManager.FindByID(entry.SubObjID);
             if (equip == nullptr)
                 continue;
 
             // Cause 0x14. Event 4 for cargo, else 3, with the SubObjId as the context.
-            if (damage.m_Cause == DamageCause::LOOT_DECAY)
-                Notify((equip->GetType() == EQUIP_TYPE_CARGO ? INotify::CARGO_EXPIRED : INotify::EQUIP_EXPIRED), (void*)(unsigned)entry.m_SubObjID);
+            if (damage.Cause == DamageCause::LOOT_DECAY)
+                Notify((equip->GetType() == EQUIP_TYPE_CARGO ? INotify::CARGO_EXPIRED : INotify::EQUIP_EXPIRED), (void*)(unsigned)entry.SubObjID);
 
 
             CAttachedEquip* attached = CAttachedEquip::Cast(equip);
             if (attached != nullptr)
             {
-                if (entry.m_Fate == DamageEntry::SubObjFate::SEPARATED && !param2)
+                if (entry.Fate == DamageEntry::SubObjFate::SEPARATED && !param2)
                 {
                     attached->SetFate(DamageEntry::SubObjFate::HEALTH_PROXY);
                     equip->Destroy();
                     continue;
                 }
-                attached->SetFate(entry.m_Fate);
+                attached->SetFate(entry.Fate);
             }
             equip->Destroy();
         }
-        else if (SubObjectID::IsArchGroupID(entry.m_SubObjID))
+        else if (SubObjectID::IsArchGroupID(entry.SubObjID))
         {
             // vtable +0x1c; empty in the base CEquip (see NotifyArchGroupDestroyed).
             EquipTraverser walk;
             CEquip* item = m_EquipManager.Traverse(walk);
             while (item != nullptr)
             {
-                item->NotifyArchGroupDestroyed(entry.m_SubObjID);
+                item->NotifyArchGroupDestroyed(entry.SubObjID);
                 item = m_EquipManager.Traverse(walk);
             }
         }

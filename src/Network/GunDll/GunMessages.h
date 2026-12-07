@@ -333,27 +333,27 @@ private:
 // GunDll.h (freelancer.exe 0x005ab590: +0x04, +0x08, +0x24, +0x28, row columns 1..5).
 struct CGunMessage::LayoutCheck
 {
-    static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, ready), "message ready flag");
-    static_assert(offsetof(CGunMessage, m_Type) == offsetof(Gun2::GUNMessage, type), "message type");
+    static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, Ready), "message ready flag");
+    static_assert(offsetof(CGunMessage, m_Type) == offsetof(Gun2::GUNMessage, Type), "message type");
 };
 struct CGunMessageCxHr::LayoutCheck
 {
-    static_assert(offsetof(CGunMessageCxHr, m_Cx) == offsetof(Gun2::GUNResponse, cx) &&
-                      offsetof(CGunMessageCxHr, m_HR) == offsetof(Gun2::GUNResponse, hr),
+    static_assert(offsetof(CGunMessageCxHr, m_Cx) == offsetof(Gun2::GUNResponse, Cx) &&
+                      offsetof(CGunMessageCxHr, m_HR) == offsetof(Gun2::GUNResponse, Hr),
                   "response header");
 };
 struct CGunPageResMsg::LayoutCheck
 {
-    static_assert(offsetof(CGunPageResMsg, m_RowCount) == offsetof(Gun2::GUNPageRes, rowCount) &&
-                      offsetof(CGunPageResMsg, m_Rows) == offsetof(Gun2::GUNPageRes, rows),
+    static_assert(offsetof(CGunPageResMsg, m_RowCount) == offsetof(Gun2::GUNPageRes, RowCount) &&
+                      offsetof(CGunPageResMsg, m_Rows) == offsetof(Gun2::GUNPageRes, Rows),
                   "page rows");
-    static_assert(offsetof(CGunPageResMsg, m_Vid) == offsetof(Gun2::GUNPageRes, viewID) &&
-                      offsetof(CGunPageResMsg, m_VTotal) == offsetof(Gun2::GUNPageRes, viewTotal) &&
+    static_assert(offsetof(CGunPageResMsg, m_Vid) == offsetof(Gun2::GUNPageRes, ViewID) &&
+                      offsetof(CGunPageResMsg, m_VTotal) == offsetof(Gun2::GUNPageRes, ViewTotal) &&
                       sizeof(CGunPageResMsg) == sizeof(Gun2::GUNPageRes),
                   "page header");
 };
-static_assert(offsetof(GunRow, columnCount) == offsetof(Gun2::GUNServerRow, columnCount) &&
-                  offsetof(GunRow, columns) == offsetof(Gun2::GUNServerRow, rowID),
+static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, ColumnCount) &&
+                  offsetof(GunRow, Columns) == offsetof(Gun2::GUNServerRow, RowID),
               "row block");
 
 // Port-only: a received message of a type whose class the port does not rebuild (every type of

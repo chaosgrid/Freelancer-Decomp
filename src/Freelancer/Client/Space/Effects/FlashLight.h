@@ -70,8 +70,8 @@ public:
 // The heap pair each list node of FlashLightSet holds (operator new(8) at 0x0055832c).
 struct FlashLightEntry
 {
-    FlashLight* light;        // +0x00
-    int hardpointIndex;        // +0x04 index into the owner's HardpointSummary
+    FlashLight* Light;        // +0x00
+    int HardpointIndex;        // +0x04 index into the owner's HardpointSummary
 };
 
 // Retail: an allocator byte, then a VC6 std::list<FlashLightEntry*> (head +0x04, size +0x08).

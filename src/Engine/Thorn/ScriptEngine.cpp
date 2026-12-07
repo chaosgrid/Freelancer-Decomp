@@ -53,17 +53,17 @@ namespace
 
     struct ThornContextTailRelease
     {
-        explicit ThornContextTailRelease(IThornComContext*& contextValue) : context(contextValue) {}
+        explicit ThornContextTailRelease(IThornComContext*& contextValue) : Context(contextValue) {}
         ~ThornContextTailRelease() noexcept(false)
         {
             // A callback may install a new context during Clear.
-            if (context != nullptr)
+            if (Context != nullptr)
             {
-                context->Release();
-                context = nullptr;
+                Context->Release();
+                Context = nullptr;
             }
         }
-        IThornComContext*& context;
+        IThornComContext*& Context;
     };
 
     // FUN_06f37b50 stores three vtables: +0 IScriptEngine (.rdata:06f5ad50), +4
@@ -491,8 +491,8 @@ namespace
             m_ScriptPath = path;
             FileSystemDesc desc;
             desc.Init(m_ScriptPath.c_str(), "FileSystem");
-            desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-            desc.m_Creation = CREATE_ALWAYS;
+            desc.Access = GENERIC_READ | GENERIC_WRITE;
+            desc.Creation = CREATE_ALWAYS;
             IFileSystem* fileSystem;
             ICOManager* manager = DACOM_Acquire();
             Genresult result = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),

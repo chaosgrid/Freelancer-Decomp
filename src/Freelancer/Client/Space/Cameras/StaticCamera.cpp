@@ -55,7 +55,7 @@ void CStaticCamera::Deactivate()
 int CStaticCamera::HandleCommand74(SpaceCommand* command)
 {
     // No null test on Command.
-    if (command->id == USER_CANCEL)
+    if (command->ID == USER_CANCEL)
         CSpaceApp::RequestCameraMode("player");
 
     // Always zero, whether or not the event matched.

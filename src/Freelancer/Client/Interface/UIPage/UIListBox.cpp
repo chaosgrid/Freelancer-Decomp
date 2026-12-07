@@ -42,10 +42,10 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
         return true;
 
     UIPayloadBounds const* desc = static_cast<UIPayloadBounds const*>(payload);
-    m_LocalWidth = desc->right;
-    m_Width = desc->right;
-    m_LocalHeight = desc->bottom;
-    m_Height = desc->bottom;
+    m_LocalWidth = desc->Right;
+    m_Width = desc->Right;
+    m_LocalHeight = desc->Bottom;
+    m_Height = desc->Bottom;
     return true;
 }
 

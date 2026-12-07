@@ -132,8 +132,8 @@ HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
         GunFree(nullptr);
         return E_OUTOFMEMORY;
     }
-    newBlob->bytes = reinterpret_cast<unsigned char*>(newBlob + 1);
-    newBlob->length = length;
+    newBlob->Bytes = reinterpret_cast<unsigned char*>(newBlob + 1);
+    newBlob->Length = length;
     memcpy(newBlob + 1, data, length);
     *blob = newBlob;
     GunFree(nullptr);

@@ -38,15 +38,15 @@ namespace Universe { struct ISystem; }
 struct ObjDBCursor
 {
     explicit ObjDBCursor(unsigned typeMask)
-        : node(nullptr)
-        , list(nullptr)
-        , mask(typeMask)
+        : Node(nullptr)
+        , List(nullptr)
+        , Mask(typeMask)
     {
     }
 
-    void* node;    // +0x00
-    void* list;    // +0x04
-    unsigned mask; // +0x08 the object types to visit
+    void* Node;    // +0x00
+    void* List;    // +0x04
+    unsigned Mask; // +0x08 the object types to visit
 };
 
 // Retail Object::IObjDBImpl vtable (.rdata:005df8ac) — four __thiscall slots.

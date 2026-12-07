@@ -49,10 +49,10 @@ void CNNNavMap::BuildJumpLinks()
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         NavMapItem* const from = *it;
-        if (from->shown == 0 || (from->type & OBJ_SUN) == 0)
+        if (from->Shown == 0 || (from->Type & OBJ_SUN) == 0)
             continue;
 
-        Universe::ISystem const* const system = from->system;
+        Universe::ISystem const* const system = from->System;
         int const connectionCount = system->GetConnectionCount();
         for (int index = 0; index < connectionCount; ++index)
         {
@@ -60,8 +60,8 @@ void CNNNavMap::BuildJumpLinks()
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlagsRetail(connection.objectID, &visitFlags, 0, 0); // FUN_004c4da0
-            unsigned char const flags = (unsigned char)(visitFlags | connection.visit);
+            GetPlayerVisitFlagsRetail(connection.ObjectID, &visitFlags, 0, 0); // FUN_004c4da0
+            unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & 1) == 0)
                 continue;
 
@@ -70,9 +70,9 @@ void CNNNavMap::BuildJumpLinks()
                  ++toIt)
             {
                 NavMapItem* const to = *toIt;
-                if (to->shown == 0 || (to->type & OBJ_SUN) == 0)
+                if (to->Shown == 0 || (to->Type & OBJ_SUN) == 0)
                     continue;
-                if (to->system->GetID() == connection.gotoSystemID)
+                if (to->System->GetID() == connection.GotoSystemID)
                     AddJumpLink(from, to);
             }
         }
@@ -87,31 +87,31 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
          ++it)
     {
         NavMapJumpLink* const existing = *it;
-        if (existing->from == from && existing->to == to)
+        if (existing->From == from && existing->To == to)
             return;
-        if (existing->from == to && existing->to == from)
+        if (existing->From == to && existing->To == from)
         {
-            existing->bothWays = 1;
+            existing->BothWays = 1;
             return;
         }
     }
 
     NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
-    link->from = from;
-    link->to = to;
-    link->forward = 1;
-    link->bothWays = 0;
-    link->kind = NAV_MAP_LINK_PLAIN;
+    link->From = from;
+    link->To = to;
+    link->Forward = 1;
+    link->BothWays = 0;
+    link->Kind = NAV_MAP_LINK_PLAIN;
 
     // Both ends on the best path (a best-path waypoint's system, or the
     // player's own system) -> kind 2.
-    bool fromOnPath = GetPlayerStarSystemIDRetail() == from->system->GetID();
+    bool fromOnPath = GetPlayerStarSystemIDRetail() == from->System->GetID();
     if (!fromOnPath)
     {
         int const count = BestPathGetWaypointCount();
         for (int index = 0; index < count; ++index)
         {
-            if (BestPathWaypointSystem(index) == from->system)
+            if (BestPathWaypointSystem(index) == from->System)
             {
                 fromOnPath = true;
                 break;
@@ -121,13 +121,13 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     bool kindSet = false;
     if (fromOnPath)
     {
-        bool toOnPath = GetPlayerStarSystemIDRetail() == to->system->GetID();
+        bool toOnPath = GetPlayerStarSystemIDRetail() == to->System->GetID();
         if (!toOnPath)
         {
             int const count = BestPathGetWaypointCount();
             for (int index = 0; index < count; ++index)
             {
-                if (BestPathWaypointSystem(index) == to->system)
+                if (BestPathWaypointSystem(index) == to->System)
                 {
                     toOnPath = true;
                     break;
@@ -136,7 +136,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
         }
         if (toOnPath)
         {
-            link->kind = NAV_MAP_LINK_BEST_PATH;
+            link->Kind = NAV_MAP_LINK_BEST_PATH;
             kindSet = true;
         }
     }
@@ -145,14 +145,14 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     // the system, or the player's own system) -> kind 1.
     if (!kindSet)
     {
-        bool fromOnRoute = GetPlayerStarSystemIDRetail() == from->system->GetID();
+        bool fromOnRoute = GetPlayerStarSystemIDRetail() == from->System->GetID();
         if (!fromOnRoute)
         {
             int const count = GetPlayerWaypointCountRetail();
             for (int index = 0; index < count; ++index)
             {
                 PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index);
-                if (record->systemID == from->system->GetID())
+                if (record->SystemID == from->System->GetID())
                 {
                     fromOnRoute = true;
                     break;
@@ -161,14 +161,14 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
         }
         if (fromOnRoute)
         {
-            bool toOnRoute = GetPlayerStarSystemIDRetail() == to->system->GetID();
+            bool toOnRoute = GetPlayerStarSystemIDRetail() == to->System->GetID();
             if (!toOnRoute)
             {
                 int const count = GetPlayerWaypointCountRetail();
                 for (int index = 0; index < count; ++index)
                 {
                     PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index);
-                    if (record->systemID == to->system->GetID())
+                    if (record->SystemID == to->System->GetID())
                     {
                         toOnRoute = true;
                         break;
@@ -176,7 +176,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
                 }
             }
             if (toOnRoute)
-                link->kind = NAV_MAP_LINK_WAYPOINT;
+                link->Kind = NAV_MAP_LINK_WAYPOINT;
         }
     }
 
@@ -187,14 +187,14 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 {
     // FUN_0049a8f0. The record is dereferenced without a null test, as in retail (every
     // caller stays below BestPathGetWaypointCount).
-    FmtStr::Val const* token = BestPathGetWaypoint(index)->m_Marker.m_Head;
+    FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     while (token != nullptr)
     {
-        unsigned short const tag = token->m_TypeTag;
+        unsigned short const tag = token->TypeTag;
         if (tag == FmtStr::TAG_BASE)
         {
             // 'B' -- the system one of whose objects docks with the base.
-            unsigned const baseID = token->value;
+            unsigned const baseID = token->Value;
             for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
             {
@@ -202,7 +202,7 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
                 unsigned const count = (unsigned)system->GetObjectCount();
                 for (unsigned objectIndex = 0; objectIndex < count; ++objectIndex)
                 {
-                    if (system->GetSystemObject(objectIndex, &object) && object.dockWith == baseID)
+                    if (system->GetSystemObject(objectIndex, &object) && object.DockWith == baseID)
                         return system;
                 }
             }
@@ -210,14 +210,14 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
         else if (tag == FmtStr::TAG_NAV_MARKER)
         {
             // 'N' -- the data block's system.
-            return Universe::GetSystem(token->marker->systemID);
+            return Universe::GetSystem(token->Marker->SystemID);
         }
         else if (tag == FmtStr::TAG_SYSTEM)
         {
             // 'S' -- the id itself.
-            return Universe::GetSystem(token->value);
+            return Universe::GetSystem(token->Value);
         }
-        token = token->m_Next;
+        token = token->Next;
     }
     return nullptr;
 }
@@ -253,9 +253,9 @@ void CNNNavMap::RefreshMissionInfo()
     }
 
     // The route's title and text (node +0x20 / +0x38).
-    path->title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+    path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-    path->text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+    path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoText->SetFlags(WIN3D_VISIBLE);
 
     {
@@ -274,7 +274,7 @@ void CNNNavMap::RefreshMissionInfo()
     // The abort button is hidden for routes of kind 7 and 8.
     unsigned char hideAbort = 1;
     BestPath const* const first = BestPathGetFirst(); // FUN_004c5040
-    if (first != nullptr && first->missionType != 7 && first->missionType != 8)
+    if (first != nullptr && first->MissionType != 7 && first->MissionType != 8)
         hideAbort = 0;
     m_AbortMissionButton->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
     m_AbortMissionText->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
@@ -327,11 +327,11 @@ void CNNNavMap::RefreshObjectives()
                 // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system
                 // name) and the sector ("\n" + FUN_0048dc10).
                 GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
-                _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->autoID);
+                _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
                 wchar_t sector[0x100];
-                NavMapSectorName(&record->pos, sector);
+                NavMapSectorName(&record->Pos, sector);
                 Universe::ISystem const* const system =
-                    Universe::GetSystem(record->systemID);
+                    Universe::GetSystem(record->SystemID);
                 if (system != nullptr)
                 {
                     GetIDsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, g_NNTextScratchA,
@@ -380,7 +380,7 @@ void CNNNavMap::RefreshObjectives()
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if (waypoint == nullptr)
             continue;
-        unsigned const kind = waypoint->m_ObjectiveState & OBJECTIVE_STATE_MASK;
+        unsigned const kind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (kind != OBJECTIVE_STATE_NO_NUMBER)
             ++listed;
         if (index < m_ObjectiveFirstRow)
@@ -402,7 +402,7 @@ void CNNNavMap::RefreshObjectives()
         {
             GetIDsStringWWithRawFallback(0x331c, g_NNTextScratchB, g_NNTextScratchCapacity);
         }
-        waypoint->m_Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
+        waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
         m_ObjectiveText[row]->Show();
@@ -521,11 +521,11 @@ void CNNNavMap::RefreshMissionZones()
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        for (FmtStr::Val const* token = BestPathGetWaypoint(index)->m_Marker.m_Head;
-             token != nullptr; token = token->m_Next)
+        for (FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
+             token != nullptr; token = token->Next)
         {
-            if (token->m_TypeTag == FmtStr::TAG_ZONE_ID)
-                m_MissionZoneIDs.push_back(token->value);
+            if (token->TypeTag == FmtStr::TAG_ZONE_ID)
+                m_MissionZoneIDs.push_back(token->Value);
         }
     }
 

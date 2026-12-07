@@ -43,10 +43,10 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
     SystemListNode* node = nullptr;
     for (;;)
     {
-        node = (node == nullptr) ? m_Solars.m_Head : node->next;
+        node = (node == nullptr) ? m_Solars.m_Head : node->Next;
         if (node == nullptr)
             return false;
-        if (node->data == obj)
+        if (node->Data == obj)
             break;
     }
 
@@ -74,12 +74,12 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
     // The CREATELOOT request every player view gets at the end.
     ServerCreateLootRequest request = {};
-    request.ownerID = sourceObjID;
-    request.kind = (unsigned int)mode;
-    request.markedBy = 0;
-    request.temporary = 0;
-    request.items = items;
-    request.count = (unsigned char)count;
+    request.OwnerID = sourceObjID;
+    request.Kind = (unsigned int)mode;
+    request.MarkedBy = 0;
+    request.Temporary = 0;
+    request.Items = items;
+    request.Count = (unsigned char)count;
 
     std::vector<CSrvGameObject*> spawned;
 
@@ -94,33 +94,33 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
             ::CSrvLoot* const obj = new ::CSrvLoot();
 
             // The result is not tested.
-            obj->Create(const_cast<Archetype::CEquipmentArchetype*>(record->arch));
+            obj->Create(const_cast<Archetype::CEquipmentArchetype*>(record->Arch));
 
             CLoot* const lootObject = obj->Cloot();
 
             // FUN_06d08e20's defaults come from the member initialisers.
             CLoot::CreateParms parms;
-            parms.markedByPlayerID = 0;
-            parms.id = record->id;
-            parms.objDB = this;
-            parms.hitPts = record->hitPts;
-            parms.pos = record->position;
-            parms.ownerPlayer = 0;
-            parms.orient = record->orientation;
-            parms.velocity = record->velocity;
-            parms.angularVelocity = record->angularVelocity;
-            parms.ownerID = sourceObjID;
-            parms.units = (unsigned int)record->count;
-            parms.nameID = (int)record->nameID;
-            parms.contentsArch = record->contentsArch;
-            parms.temporary = record->mission != 0;
-            parms.contentsHitPts = record->contentsHitPts;
-            parms.canAITractor = record->canAITractor != 0;
+            parms.MarkedByPlayerID = 0;
+            parms.ID = record->ID;
+            parms.ObjDB = this;
+            parms.HitPts = record->HitPts;
+            parms.Pos = record->Position;
+            parms.OwnerPlayer = 0;
+            parms.Orient = record->Orientation;
+            parms.Velocity = record->Velocity;
+            parms.AngularVelocity = record->AngularVelocity;
+            parms.OwnerID = sourceObjID;
+            parms.Units = (unsigned int)record->Count;
+            parms.NameID = (int)record->NameID;
+            parms.ContentsArch = record->ContentsArch;
+            parms.Temporary = record->Mission != 0;
+            parms.ContentsHitPts = record->ContentsHitPts;
+            parms.CanAITractor = record->CanAITractor != 0;
 
             lootObject->Init(parms);
 
-            if ((record->markForPlayer & 0x3fffffff) != 0)
-                obj->MarkForPlayer(record->markForPlayer, 1);
+            if ((record->MarkForPlayer & 0x3fffffff) != 0)
+                obj->MarkForPlayer(record->MarkForPlayer, 1);
 
             obj->EnterSystem(this, nullptr);
 
@@ -129,10 +129,10 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
             spawned.push_back(obj);
 
             pub::Controller::LootSpawnedMessage msg;
-            msg.lootID = parms.id;
-            msg.sourceObjID = sourceObjID;
-            msg.goodID = Arch2Good(record->contentsArch->GetID());
-            msg.count = record->count;
+            msg.LootID = parms.ID;
+            msg.SourceObjID = sourceObjID;
+            msg.GoodID = Arch2Good(record->ContentsArch->GetID());
+            msg.Count = record->Count;
             Server_ControllerDispatch(0, pub::Controller::Message::LOOT_SPAWNED, &msg);
 
             ServerLootDescFill(item, lootObject);                  // FUN_06d07b90
@@ -142,12 +142,12 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
         }
     }
 
-    SystemPlayerNode* node = m_PlayerListHead->next;
+    SystemPlayerNode* node = m_PlayerListHead->Next;
     while (node != m_PlayerListHead) {
         CSrvGameObject* const* const first = spawned.empty() ? nullptr : &spawned[0];
         CSrvGameObject* const* const last = first + spawned.size();
-        node->view.CreateLootForPlayer(&request, first, last);
-        node = node->next;
+        node->View.CreateLootForPlayer(&request, first, last);
+        node = node->Next;
     }
 
     operator delete(items);
@@ -168,7 +168,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
     ::CSrvMine* const obj = new ::CSrvMine();                               // FUN_06cf3330
 
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.arch);
+    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
     obj->Create(arch);
     arch->Release();
@@ -178,8 +178,8 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     // FUN_06d08e20's defaults are the member initialisers.
     CMine::CreateParms parms;
 
-    parms.id = maker->AllocateObjectID();
-    if ((parms.id & 0x3fffffff) == 0)
+    parms.ID = maker->AllocateObjectID();
+    if ((parms.ID & 0x3fffffff) == 0)
     {
         // The mine wrapper built above is neither entered nor freed (retail).
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -188,20 +188,20 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
         return;
     }
 
-    parms.objDB = this;
-    parms.ownerPlayer = 0;
-    parms.pos = rec.position;
-    parms.orient = rec.orientation;
-    parms.velocity = rec.velocity;
+    parms.ObjDB = this;
+    parms.OwnerPlayer = 0;
+    parms.Pos = rec.Position;
+    parms.Orient = rec.Orientation;
+    parms.Velocity = rec.Velocity;
 
     // random_inside_sphere(|Velocity|). x87: (x*x + y*y) + z*z at double precision, the
     // root passed as a float.
-    double lengthSq = (double)rec.velocity.x * (double)rec.velocity.x +
-                      (double)rec.velocity.y * (double)rec.velocity.y;
-    lengthSq += (double)rec.velocity.z * (double)rec.velocity.z;
+    double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
+                      (double)rec.Velocity.y * (double)rec.Velocity.y;
+    lengthSq += (double)rec.Velocity.z * (double)rec.Velocity.z;
     float const speed = (float)std::sqrt(lengthSq);
-    parms.angularVelocity = RandomInsideSphere(speed);
-    parms.ownerID = rec.ownerID;
+    parms.AngularVelocity = RandomInsideSphere(speed);
+    parms.OwnerID = rec.OwnerID;
 
     mineObject->Init(parms);
     obj->EnterSystem(this, nullptr);
@@ -212,20 +212,20 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     // The CREATEMINE record; every default of retail's inlined ctor but +0x44 is
     // overwritten.
     ServerCreateProjectileInfo info;
-    info.objID = parms.id;
-    info.archetypeNickname = arch->GetID();
-    info.ownerID = rec.ownerID;
-    info.subObjID = rec.equipID;
+    info.ObjID = parms.ID;
+    info.ArchetypeNickname = arch->GetID();
+    info.OwnerID = rec.OwnerID;
+    info.SubObjID = rec.EquipID;
     info.Pad0e = 0;
-    info.position = parms.pos;
-    Server_MatrixToQuat(info.orientation, parms.orient);
-    info.velocity = parms.velocity;
-    info.angularVelocity = parms.angularVelocity;
-    info.ownerPlayer = 0;
+    info.Position = parms.Pos;
+    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.Velocity = parms.Velocity;
+    info.AngularVelocity = parms.AngularVelocity;
+    info.OwnerPlayer = 0;
 
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->next; player != head; player = player->next)
-        player->view.CreateMineForPlayer(&info, obj);
+    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
+        player->View.CreateMineForPlayer(&info, obj);
 }
 
 SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
@@ -254,7 +254,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 
     ::CSrvCounterMeasure* const obj = new ::CSrvCounterMeasure();          // FUN_06ce6170
 
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.arch);
+    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
     obj->Create(arch);
     arch->Release();
@@ -263,8 +263,8 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 
     CCounterMeasure::CreateParms parms;
 
-    parms.id = maker->AllocateObjectID();
-    if ((parms.id & 0x3fffffff) == 0)
+    parms.ID = maker->AllocateObjectID();
+    if ((parms.ID & 0x3fffffff) == 0)
     {
         // The wrapper built above is neither entered nor freed.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -273,19 +273,19 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
         return;
     }
 
-    parms.objDB = this;
-    parms.ownerPlayer = 0;
-    parms.pos = rec.position;
-    parms.orient = rec.orientation;
-    parms.velocity = rec.velocity;
+    parms.ObjDB = this;
+    parms.OwnerPlayer = 0;
+    parms.Pos = rec.Position;
+    parms.Orient = rec.Orientation;
+    parms.Velocity = rec.Velocity;
 
     // As in CreateMine (x87, double precision).
-    double lengthSq = (double)rec.velocity.x * (double)rec.velocity.x +
-                      (double)rec.velocity.y * (double)rec.velocity.y;
-    lengthSq += (double)rec.velocity.z * (double)rec.velocity.z;
+    double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
+                      (double)rec.Velocity.y * (double)rec.Velocity.y;
+    lengthSq += (double)rec.Velocity.z * (double)rec.Velocity.z;
     float const speed = (float)std::sqrt(lengthSq);
-    parms.angularVelocity = RandomInsideSphere(speed);
-    parms.ownerID = rec.ownerID;
+    parms.AngularVelocity = RandomInsideSphere(speed);
+    parms.OwnerID = rec.OwnerID;
 
     cmObject->Init(parms);
     obj->EnterSystem(this, nullptr);
@@ -294,20 +294,20 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     m_CounterMeasures.Append(obj);
 
     ServerCreateProjectileInfo info;
-    info.objID = parms.id;
-    info.archetypeNickname = arch->GetID();
-    info.ownerID = rec.ownerID;
-    info.subObjID = rec.equipID;
+    info.ObjID = parms.ID;
+    info.ArchetypeNickname = arch->GetID();
+    info.OwnerID = rec.OwnerID;
+    info.SubObjID = rec.EquipID;
     info.Pad0e = 0;
-    info.position = parms.pos;
-    Server_MatrixToQuat(info.orientation, parms.orient);
-    info.velocity = parms.velocity;
-    info.angularVelocity = parms.angularVelocity;
-    info.ownerPlayer = 0;
+    info.Position = parms.Pos;
+    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.Velocity = parms.Velocity;
+    info.AngularVelocity = parms.AngularVelocity;
+    info.OwnerPlayer = 0;
 
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->next; player != head; player = player->next)
-        player->view.CreateCounterForPlayer(&info, obj);
+    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
+        player->View.CreateCounterForPlayer(&info, obj);
 }
 
 // StarSystem::CreateGuided -- retail FUN_06d09640, from SrvGun::LaunchGuided. Unlike
@@ -333,11 +333,11 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     }
 
     // The lock target.
-    CSrvGameObject* const target = FindObject(rec.targetID);
+    CSrvGameObject* const target = FindObject(rec.TargetID);
 
     CSrvGuided* const obj = new CSrvGuided();                           // FUN_06cf3ce0
 
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.arch);
+    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
     obj->Create(arch);
     arch->Release();
@@ -345,15 +345,15 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     CGuided* const guidedObject = obj->Cguided();
 
     CGuided::CreateParms parms;
-    parms.id = id;
-    parms.objDB = this;
-    parms.ownerPlayer = 0;
-    parms.pos = rec.position;
-    parms.orient = rec.orientation;
-    parms.velocity = rec.velocity;
-    parms.ownerID = rec.ownerID;
-    parms.target = static_cast<IObjRW*>(target);
-    parms.subTarget = rec.targetSubID;
+    parms.ID = id;
+    parms.ObjDB = this;
+    parms.OwnerPlayer = 0;
+    parms.Pos = rec.Position;
+    parms.Orient = rec.Orientation;
+    parms.Velocity = rec.Velocity;
+    parms.OwnerID = rec.OwnerID;
+    parms.Target = static_cast<IObjRW*>(target);
+    parms.SubTarget = rec.TargetSubID;
 
     guidedObject->Init(parms);
 
@@ -366,23 +366,23 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     spawned.push_back(obj);
 
     ServerCreateGuidedInfo info;
-    info.objID = parms.id;
-    info.position = parms.pos;
-    Server_MatrixToQuat(info.orientation, parms.orient);
-    info.targetID = rec.targetID;
-    info.targetSubObjID = rec.targetSubID;
+    info.ObjID = parms.ID;
+    info.Position = parms.Pos;
+    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.TargetID = rec.TargetID;
+    info.TargetSubObjID = rec.TargetSubID;
     info.Pad26 = 0;
-    info.archetypeNickname = arch->GetID();
-    info.ownerPlayer = 0;
-    info.ownerID = rec.ownerID;
-    info.subObjID = rec.equipID;
+    info.ArchetypeNickname = arch->GetID();
+    info.OwnerPlayer = 0;
+    info.OwnerID = rec.OwnerID;
+    info.SubObjID = rec.EquipID;
     info.Pad36 = 0;
 
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->next; player != head; player = player->next)
+    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
     {
         CSrvGameObject* const* const first = &spawned[0];
-        player->view.CreateGuidedForPlayer(&info, first, first + spawned.size());
+        player->View.CreateGuidedForPlayer(&info, first, first + spawned.size());
     }
 
     // A live CEqObj target with a behavior interface hears of the incoming missile (event 6,
@@ -399,11 +399,11 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
         return;
 
     BehaviorMissileLaunchedEvent missileBlock;
-    missileBlock.ownerID = rec.ownerID;
-    missileBlock.missileID = id;
+    missileBlock.OwnerID = rec.OwnerID;
+    missileBlock.MissileID = id;
     BehaviorManagerEvent missileEvent;
-    missileEvent.type = BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED;
-    missileEvent.data = &missileBlock;
+    missileEvent.EventType = BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED;
+    missileEvent.Data = &missileBlock;
     behavior->OnEvent(&missileEvent);
 }
 
@@ -414,7 +414,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 {
     CSrvBullet* const obj = new CSrvBullet();
 
-    Archetype::CMunitionArchetype* const arch = const_cast<Archetype::CMunitionArchetype*>(rec.arch);
+    Archetype::CMunitionArchetype* const arch = const_cast<Archetype::CMunitionArchetype*>(rec.Arch);
     arch->Load();
     obj->Create(arch);                                              // FUN_06cf4d40
     arch->Release();
@@ -423,16 +423,16 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
     // Every field is written here; retail inlines the ctor away.
     CProjectile::CreateParms parms;
-    parms.id = 0;
-    parms.objDB = this;
-    parms.ownerPlayer = 0;
-    parms.hitPts = -1.0f;
-    parms.pos = rec.position;
-    parms.orient = rec.orientation;
-    parms.velocity = rec.velocity;
-    parms.angularVelocity = Vector{0.0f, 0.0f, 0.0f};
-    parms.markedByPlayerID = 0;
-    parms.ownerID = rec.ownerID;
+    parms.ID = 0;
+    parms.ObjDB = this;
+    parms.OwnerPlayer = 0;
+    parms.HitPts = -1.0f;
+    parms.Pos = rec.Position;
+    parms.Orient = rec.Orientation;
+    parms.Velocity = rec.Velocity;
+    parms.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
+    parms.MarkedByPlayerID = 0;
+    parms.OwnerID = rec.OwnerID;
     // Rec.EquipId is not read.
 
     beam->Init(parms);
@@ -464,7 +464,7 @@ namespace
         if (loadoutID == 0)
             return;
         Loadout::Map const* const map = Loadout::Get(loadoutID);
-        int const count = (int)map->items.size();
+        int const count = (int)map->Items.size();
         if (count <= 0)
             return;
         EquipDesc* const block =
@@ -472,7 +472,7 @@ namespace
         EquipDesc* dest = block;
         for (int index = 0; index < count; ++index)
         {
-            new (dest) EquipDesc(map->items[(size_t)index]);
+            new (dest) EquipDesc(map->Items[(size_t)index]);
             ++dest;
         }
         equipment.SetBegin(block);
@@ -489,36 +489,36 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.markedByPlayerID = 0;
-    parms.dockingBaseID = 0;
-    parms.vibeID = 0;
-    parms.spaceCostume.m_PartIDs[0] = 0;                             // FUN_06d0a060
-    parms.spaceCostume.m_PartIDs[1] = 0;
-    parms.spaceCostume.m_PartIDs[2] = 0;
-    parms.spaceCostume.m_PartIDs[3] = 0;
+    parms.MarkedByPlayerID = 0;
+    parms.DockingBaseID = 0;
+    parms.VibeID = 0;
+    parms.SpaceCostume.PartIDs[0] = 0;                             // FUN_06d0a060
+    parms.SpaceCostume.PartIDs[1] = 0;
+    parms.SpaceCostume.PartIDs[2] = 0;
+    parms.SpaceCostume.PartIDs[3] = 0;
     for (int index = 0; index < 8; ++index)
-        parms.spaceCostume.m_AccessoryIDs[index] = 0;
-    parms.spaceCostume.m_AccessoryCount = 0;
-    parms.voiceID = 0;
-    parms.nicknameSrc.m_ID = 0;                                      // ID_String::clear
-    parms.visitValue = 0;
-    parms.parentNicknameID = 0;                                    // ID_String::clear
-    parms.destructible = 0;
-    parms.dynamic = 0;
-    parms.destSystem = 0;
-    parms.destGateID = 0;                                          // ID_String::clear
-    parms.prevRing = 0;
-    parms.nextRing = 0;
-    parms.tradelaneSpaceNameID = 0;
-    parms.atmosphereRange = 0.0f;
-    parms.dockWithBaseID = 0;
+        parms.SpaceCostume.AccessoryIDs[index] = 0;
+    parms.SpaceCostume.AccessoryCount = 0;
+    parms.VoiceID = 0;
+    parms.NicknameSrc.ID = 0;                                      // ID_String::clear
+    parms.VisitValue = 0;
+    parms.ParentNicknameID = 0;                                    // ID_String::clear
+    parms.Destructible = 0;
+    parms.Dynamic = 0;
+    parms.DestSystem = 0;
+    parms.DestGateID = 0;                                          // ID_String::clear
+    parms.PrevRing = 0;
+    parms.NextRing = 0;
+    parms.TradelaneSpaceNameID = 0;
+    parms.AtmosphereRange = 0.0f;
+    parms.DockWithBaseID = 0;
 
     // The bool result is not read.
     Archetype::CSolarArchetype* arch = nullptr;
     CSolar::ReadObj(reader, arch, parms);
     // Set after ReadObj and before the archetype test; CSolar::init's connect() hands it to
     // init_physics.
-    parms.objDB = this;
+    parms.ObjDB = this;
 
     ::CSrvSolar* wrapper = nullptr;
     if (arch == nullptr)
@@ -544,7 +544,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ::CSrvSolar* const wrapper = new ::CSrvSolar();
 
     // No null test on the archetype.
-    Archetype::CSolarArchetype* const arch = Archetype::GetSolar(req.m_ArchetypeNickname);
+    Archetype::CSolarArchetype* const arch = Archetype::GetSolar(req.ArchetypeNickname);
     arch->Load();
     wrapper->Create(arch);
     arch->Release();
@@ -556,53 +556,53 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar::CreateParms parms;
     parms.SetEqObjDefaults();
 
-    parms.nicknameSrc.Clear();
-    parms.visitValue = 0;
-    reinterpret_cast<IDString&>(parms.parentNicknameID).Clear();
-    parms.destructible = 0;
-    parms.dynamic = 0;
-    parms.destSystem = 0;
-    reinterpret_cast<IDString&>(parms.destGateID).Clear();
-    parms.prevRing = 0;
-    parms.nextRing = 0;
-    parms.tradelaneSpaceNameID = 0;
-    parms.atmosphereRange = 0.0f;
-    parms.dockWithBaseID = 0;
+    parms.NicknameSrc.Clear();
+    parms.VisitValue = 0;
+    reinterpret_cast<IDString&>(parms.ParentNicknameID).Clear();
+    parms.Destructible = 0;
+    parms.Dynamic = 0;
+    parms.DestSystem = 0;
+    reinterpret_cast<IDString&>(parms.DestGateID).Clear();
+    parms.PrevRing = 0;
+    parms.NextRing = 0;
+    parms.TradelaneSpaceNameID = 0;
+    parms.AtmosphereRange = 0.0f;
+    parms.DockWithBaseID = 0;
 
-    parms.hitPts = (float)req.m_HitPts;
-    parms.id = req.m_ObjID;
-    parms.objDB = this;
-    parms.pos = req.m_Position;
-    parms.ownerPlayer = 0;
-    Server_QuatToMatrix(parms.orient, req.m_Orientation);            // DAT_06d8da08 vt +0x54
+    parms.HitPts = (float)req.HitPts;
+    parms.ID = req.ObjID;
+    parms.ObjDB = this;
+    parms.Pos = req.Position;
+    parms.OwnerPlayer = 0;
+    Server_QuatToMatrix(parms.Orient, req.Orientation);            // DAT_06d8da08 vt +0x54
 
     // Req.DockingBaseId feeds both DockingBaseId and dockWithBaseID.
-    parms.visitValue = req.m_VisitValue;
-    parms.dockingBaseID = req.m_DockingBaseID;
-    parms.dockWithBaseID = req.m_DockingBaseID;
-    parms.vibeID = (unsigned int)req.m_VibeGroupID;
-    parms.spaceCostume.m_PartIDs[0] = req.m_CostumeHead;
-    parms.voiceID = req.m_VoiceID;
-    parms.spaceCostume.m_PartIDs[1] = req.m_CostumeBody;
-    parms.spaceCostume.m_PartIDs[2] = req.m_CostumeLeftHand;
-    parms.spaceCostume.m_PartIDs[3] = req.m_CostumeRightHand;
-    parms.spaceCostume.m_AccessoryCount = req.m_CostumeAccessoryCount;
+    parms.VisitValue = req.VisitValue;
+    parms.DockingBaseID = req.DockingBaseID;
+    parms.DockWithBaseID = req.DockingBaseID;
+    parms.VibeID = (unsigned int)req.VibeGroupID;
+    parms.SpaceCostume.PartIDs[0] = req.CostumeHead;
+    parms.VoiceID = req.VoiceID;
+    parms.SpaceCostume.PartIDs[1] = req.CostumeBody;
+    parms.SpaceCostume.PartIDs[2] = req.CostumeLeftHand;
+    parms.SpaceCostume.PartIDs[3] = req.CostumeRightHand;
+    parms.SpaceCostume.AccessoryCount = req.CostumeAccessoryCount;
     // Signed loop, no clamp to the 8 slots.
-    for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
-        parms.spaceCostume.m_AccessoryIDs[index] = req.m_CostumeAccessory[index];
+    for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
+        parms.SpaceCostume.AccessoryIDs[index] = req.CostumeAccessory[index];
 
-    CopyLoadout(parms.equipment, req.m_LoadoutID);
-    parms.equipment.Append(req.m_Equipment);
+    CopyLoadout(parms.Equipment, req.LoadoutID);
+    parms.Equipment.Append(req.Equipment);
 
-    parms.archGroupDescs = req.m_CollisionGroups;
+    parms.ArchGroupDescs = req.CollisionGroups;
 
-    parms.nicknameSrc = req.m_NicknameSrc;
-    parms.destructible = 1;
-    parms.dynamic = req.m_Dynamic;
+    parms.NicknameSrc = req.NicknameSrc;
+    parms.Destructible = 1;
+    parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 
-    if ((req.m_MarkPlayerID & 0x3fffffff) != 0)
-        wrapper->MarkForPlayer(req.m_MarkPlayerID, 1);
+    if ((req.MarkPlayerID & 0x3fffffff) != 0)
+        wrapper->MarkForPlayer(req.MarkPlayerID, 1);
 
     wrapper->EnterSystem(this, nullptr);
     wrapper->CheckFuses();
@@ -618,9 +618,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         float const radius = bucketSolar->GetRadius();
         Vector const& position = wrapper->GetPosition();
         SpatialEntry entry;
-        entry.position = position;
-        entry.radius = radius;
-        entry.object = static_cast<IObjRW*>(wrapper);
+        entry.Position = position;
+        entry.Radius = radius;
+        entry.Object = static_cast<IObjRW*>(wrapper);
         bucket->Add(&entry);
     }
 
@@ -628,11 +628,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     // Every player of this system; the request is patched per player.
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->next; player != head; player = player->next)
+    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
     {
-        req.m_MarkedBy = wrapper->IsMarkedBy(player->view.GetPlayerID()) ? 1u : 0u;
-        req.m_VibeOtherGroupID = g_Players[player->view.GetPlayerID()].GetRepVibe();
-        player->view.CreateSolarForPlayer(&req, wrapper);
+        req.MarkedBy = wrapper->IsMarkedBy(player->View.GetPlayerID()) ? 1u : 0u;
+        req.VibeOtherGroupID = g_Players[player->View.GetPlayerID()].GetRepVibe();
+        player->View.CreateSolarForPlayer(&req, wrapper);
     }
 
     return wrapper;
@@ -646,18 +646,18 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CShipCreateInfo copy(static_cast<CShipCreateInfo const&>(req));
 
     CShip* cs = nullptr;
-    if (copy.m_OwnerPlayer != 0 && SinglePlayer())
+    if (copy.OwnerPlayer != 0 && SinglePlayer())
     {
         // Single player: the client's own ship already exists; find it by the request's id
         // (not the copy's).
-        wrapper->Find(req.m_ObjID);
+        wrapper->Find(req.ObjID);
         CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
     }
     else
     {
         // No null test on the archetype.
-        Archetype::CShipArchetype* const arch = Archetype::GetShip(copy.m_ArchetypeNickname);
+        Archetype::CShipArchetype* const arch = Archetype::GetShip(copy.ArchetypeNickname);
         arch->Load();
         wrapper->Create(arch);
         arch->Release();
@@ -669,46 +669,46 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
         CShip::CreateParms parms;
         parms.SetEqObjDefaults();
-        parms.fieldE8 = 0;
-        parms.groupNameID = 0;
-        parms.rank = 0;
-        parms.usingTradelane = 0;
+        parms.FieldE8 = 0;
+        parms.GroupNameID = 0;
+        parms.Rank = 0;
+        parms.UsingTradelane = 0;
 
-        parms.hitPts = (float)copy.m_HitPts;
-        parms.ownerPlayer = copy.m_OwnerPlayer;
-        parms.id = copy.m_ObjID;
-        parms.pos = copy.m_Position;
-        parms.objDB = this;
-        Server_QuatToMatrix(parms.orient, copy.m_Orientation);
-        parms.velocity = copy.m_Velocity;
-        parms.angularVelocity = copy.m_AngularVelocity;
-        parms.vibeID = (unsigned int)copy.m_VibeGroupID;
-        parms.usingTradelane = copy.m_UsingTradelane;
-        parms.spaceCostume.m_PartIDs[0] = copy.m_CostumeHead;
-        parms.voiceID = copy.m_VoiceID;
-        parms.spaceCostume.m_PartIDs[3] = copy.m_CostumeRightHand;
-        parms.rank = copy.m_ReputationRank;
-        parms.spaceCostume.m_PartIDs[2] = copy.m_CostumeLeftHand;
-        parms.spaceCostume.m_PartIDs[1] = copy.m_CostumeBody;
-        parms.spaceCostume.m_AccessoryCount = copy.m_CostumeAccessoryCount;
+        parms.HitPts = (float)copy.HitPts;
+        parms.OwnerPlayer = copy.OwnerPlayer;
+        parms.ID = copy.ObjID;
+        parms.Pos = copy.Position;
+        parms.ObjDB = this;
+        Server_QuatToMatrix(parms.Orient, copy.Orientation);
+        parms.Velocity = copy.Velocity;
+        parms.AngularVelocity = copy.AngularVelocity;
+        parms.VibeID = (unsigned int)copy.VibeGroupID;
+        parms.UsingTradelane = copy.UsingTradelane;
+        parms.SpaceCostume.PartIDs[0] = copy.CostumeHead;
+        parms.VoiceID = copy.VoiceID;
+        parms.SpaceCostume.PartIDs[3] = copy.CostumeRightHand;
+        parms.Rank = copy.ReputationRank;
+        parms.SpaceCostume.PartIDs[2] = copy.CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[1] = copy.CostumeBody;
+        parms.SpaceCostume.AccessoryCount = copy.CostumeAccessoryCount;
         // Signed loop, no clamp to the 8 slots.
-        for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
-            parms.spaceCostume.m_AccessoryIDs[index] = copy.m_CostumeAccessory[index];
+        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
+            parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];
 
-        CopyLoadout(parms.equipment, copy.m_LoadoutID);
-        parms.equipment.Append(copy.m_Equipment);
+        CopyLoadout(parms.Equipment, copy.LoadoutID);
+        parms.Equipment.Append(copy.Equipment);
 
-        parms.archGroupDescs = copy.m_CollisionGroups;
+        parms.ArchGroupDescs = copy.CollisionGroups;
 
-        parms.groupNameID = copy.m_GroupNameID;
-        parms.dockingBaseID = copy.m_DockingBaseID;
+        parms.GroupNameID = copy.GroupNameID;
+        parms.DockingBaseID = copy.DockingBaseID;
         cs->Init(parms);
 
         // The owner's player group id into CShip::GroupId.
-        if (copy.m_OwnerPlayer != 0)
+        if (copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
-                g_Players[copy.m_OwnerPlayer].GetGroup();
+                g_Players[copy.OwnerPlayer].GetGroup();
             if (group != nullptr)
             {
                 unsigned int const groupID = group->GetID();
@@ -718,28 +718,28 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     }
 
     ::CSrvShip::EquipState state;
-    state.equipIDs = req.m_EquipIDs;
-    state.data = req.m_EquipStateData;
+    state.EquipIDs = req.EquipIDs;
+    state.Data = req.EquipStateData;
 
-    if ((req.m_MarkPlayerID & 0x3fffffff) != 0)
-        wrapper->MarkForPlayer(req.m_MarkPlayerID, 1);
+    if ((req.MarkPlayerID & 0x3fffffff) != 0)
+        wrapper->MarkForPlayer(req.MarkPlayerID, 1);
 
     wrapper->EnterSystem(this, nullptr);
     wrapper->SetEquipState(state);                               // FUN_06d010e0
 
     m_Ships.Append(wrapper);
 
-    if (!SinglePlayer() || copy.m_OwnerPlayer == 0)
+    if (!SinglePlayer() || copy.OwnerPlayer == 0)
         cs->EnableCollisionsR(true);
 
     // Every player of this system but the owner.
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->next; player != head; player = player->next)
+    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
     {
-        if (player->view.GetPlayerID() == copy.m_OwnerPlayer)
+        if (player->View.GetPlayerID() == copy.OwnerPlayer)
             continue;
-        copy.m_MarkedBy = wrapper->IsMarkedBy(player->view.GetPlayerID()) ? 1u : 0u;
-        player->view.CreateShipForPlayer(&copy, wrapper);
+        copy.MarkedBy = wrapper->IsMarkedBy(player->View.GetPlayerID()) ? 1u : 0u;
+        player->View.CreateShipForPlayer(&copy, wrapper);
     }
 
     return wrapper;
@@ -770,8 +770,8 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
             slot->SetShipObjectID(0);
             pub::Controller::SpaceExitMessage payload;
-            payload.systemID = slot->GetSystemID();
-            payload.playerID = sessionID;
+            payload.SystemID = slot->GetSystemID();
+            payload.PlayerID = sessionID;
             Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, &payload);
         }
     }
@@ -779,9 +779,9 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     // Unconditionally, every player in this system is told. No null test on the sentinel
     // or a node.
     {
-        for (SystemPlayerNode* node = m_PlayerListHead->next;
-             node != m_PlayerListHead; node = node->next) {
-            node->view.OnObjectDestroyed(obj, kind);
+        for (SystemPlayerNode* node = m_PlayerListHead->Next;
+             node != m_PlayerListHead; node = node->Next) {
+            node->View.OnObjectDestroyed(obj, kind);
         }
     }
 }
@@ -789,12 +789,12 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 // StarSystem::explode -- retail FUN_06d0b260. See StarSystem.h for the outline.
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
-    CSrvGameObject* const inflictor = FindObject(blast.inflictorID);
+    CSrvGameObject* const inflictor = FindObject(blast.InflictorID);
 
     // Up to 0x3c parts in the blast sphere.
     CObject* parts[0x3c];
-    int const count = PhySys::FindSphereCollisions(m_SystemInfo->m_NicknameID, blast.position,
-                                                   blast.explosion->m_Radius, parts, 0x3c);
+    int const count = PhySys::FindSphereCollisions(m_SystemInfo->NicknameID, blast.Position,
+                                                   blast.ExplosionArch->Radius, parts, 0x3c);
 
     // Reserve only for a non-zero count; a negative count clamps to 0.
     std::vector<CObject*> roots;
@@ -804,16 +804,16 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     // Parts of the skipped collision group are left out; the rest go in by root.
     for (int index = 0; index < count; ++index) {
         char const* const group = PhySys::GetCollisionGroup(parts[index]);
-        if (blast.skipCollisionGroup != nullptr && group != nullptr &&
-            _stricmp(blast.skipCollisionGroup, group) == 0)
+        if (blast.SkipCollisionGroup != nullptr && group != nullptr &&
+            _stricmp(blast.SkipCollisionGroup, group) == 0)
             continue;
         roots.push_back(GetRoot(parts[index]));
     }
 
-    Archetype::Explosion const* const explosion = blast.explosion;
+    Archetype::Explosion const* const explosion = blast.ExplosionArch;
 
     // The damage pass, when there is hull or energy damage.
-    if (explosion->m_HullDamage > 0.0f || explosion->m_EnergyDamage > 0.0f) {
+    if (explosion->HullDamage > 0.0f || explosion->EnergyDamage > 0.0f) {
         // The ids already damaged.
         std::vector<unsigned int> damaged;
 
@@ -823,7 +823,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
                 continue;
             unsigned int const id = static_cast<CSimple*>(root)->GetID();
             // Not the exploding object itself.
-            if (id == blast.explodingObjID)
+            if (id == blast.ExplodingObjID)
                 continue;
             // Each object once.
             if (std::find(damaged.begin(), damaged.end(), id) != damaged.end())
@@ -841,8 +841,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
                 continue;
 
             DamageList damage;
-            damage.SetCause(blast.cause);
-            damage.SetInflictorID(blast.inflictorID);
+            damage.SetCause(blast.Cause);
+            damage.SetInflictorID(blast.InflictorID);
             // Read through the (& 3) narrowing with no null test, as retail does.
             if (inflictor != nullptr)
                 damage.SetInflictorOwnerPlayer(inflictor->Csimple()->GetOwnerPlayer());
@@ -853,7 +853,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     }
 
     // The impulse pass; skipped only when the impulse is exactly 0.
-    if (explosion->m_Impulse == 0.0f)
+    if (explosion->Impulse == 0.0f)
         return;
     std::vector<unsigned int> pushed;
 
@@ -872,9 +872,9 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 
         Vector const center = root->GetCenterOfMass();
         Vector dir;
-        dir.x = center.x - blast.position.x;
-        dir.y = center.y - blast.position.y;
-        dir.z = center.z - blast.position.z;
+        dir.x = center.x - blast.Position.x;
+        dir.y = center.y - blast.Position.y;
+        dir.z = center.z - blast.Position.z;
 
         // Retail's order: y*y + z*z, then + x*x. A zero length gets a random direction.
         float const lengthSq = (dir.y * dir.y + dir.z * dir.z) + dir.x * dir.x;
@@ -887,14 +887,14 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             dir = RandomOnUnitSphere();
         }
 
-        float const impulse = blast.explosion->m_Impulse;
+        float const impulse = blast.ExplosionArch->Impulse;
         dir.x = dir.x * impulse;
         dir.y = dir.y * impulse;
         dir.z = dir.z * impulse;
 
         // Only with a physics body.
         if (root->GetBodyPtr() != nullptr)
-            PhySys::AddImpulseAtPoint(root, dir, blast.position);
+            PhySys::AddImpulseAtPoint(root, dir, blast.Position);
     }
 }
 
@@ -909,7 +909,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 {
     // No null test on the system, the object or the damage list.
 
-    if (damage->m_Entries.empty())
+    if (damage->Entries.empty())
         return;
 
     unsigned int const objID = obj->GetID();
@@ -933,41 +933,41 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 
     if (mirror) {
         PlayerSlot& slot = g_Players[ownerPlayer];
-        for (std::list<DamageEntry>::const_iterator it = damage->m_Entries.begin();
-             it != damage->m_Entries.end(); ++it) {
+        for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
+             it != damage->Entries.end(); ++it) {
             DamageEntry const& entry = *it;
 
-            if (SubObjectID::IsEquipID(entry.m_SubObjID)) {
+            if (SubObjectID::IsEquipID(entry.SubObjID)) {
                 // DamageEntry::Fate (entry +0x08): still there, or gone.
-                if (entry.m_Fate == DamageEntry::SubObjFate::NONE) {
+                if (entry.Fate == DamageEntry::SubObjFate::NONE) {
                     // The live equip describes itself into the player's own list.
                     EquipDesc desc;
                     CEquip* const equip =
-                        eqObj->GetEquipManager().FindByID(entry.m_SubObjID);
+                        eqObj->GetEquipManager().FindByID(entry.SubObjID);
                     if (equip == nullptr)
                         continue;
                     // CEquip::GetEquipDesc (vt+0x28).
                     if (!equip->GetEquipDesc(desc))
                         continue;
-                    // The fifth argument is Desc+0x0c (m_Equipped), so damage keeps the
+                    // The fifth argument is Desc+0x0c (equipped), so damage keeps the
                     // mount state; retail's sixth argument is an unused zero, omitted.
                     slot.ModifyEquipment(desc.GetID(), desc.GetHardpoint(), desc.GetCount(),
                                           desc.GetStatus(), desc.IsEquipped());
                 } else {
-                    slot.RemoveEquipment(entry.m_SubObjID, -1,
+                    slot.RemoveEquipment(entry.SubObjID, -1,
                                           /*bNotify*/false);
                 }
-            } else if (SubObjectID::IsArchGroupID(entry.m_SubObjID)) {
+            } else if (SubObjectID::IsArchGroupID(entry.SubObjID)) {
                 // A collision group stores the group's current relative health
                 // (CArchGroup::GetRelativeHealth, rounded to float), not the entry's
                 // hit points.
                 ArchGroup* const group =
-                    eqObj->GetArchGroups().FindByID(entry.m_SubObjID);
+                    eqObj->GetArchGroups().FindByID(entry.SubObjID);
                 if (group == nullptr)
                     continue;
-                slot.SetCollisionGroupHealth(entry.m_SubObjID,
+                slot.SetCollisionGroupHealth(entry.SubObjID,
                                                 (float)group->GetRelativeHealth());
-            } else if (entry.m_SubObjID == SUBOBJ_ID_ROOT) {
+            } else if (entry.SubObjID == SUBOBJ_ID_ROOT) {
                 // The hull lands in m_RelativeHealth.
                 slot.SetRelativeHealth(eqObj->GetRelativeHealth(),
                                          /*bNotify*/false);
@@ -987,28 +987,28 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     bool const isSolar =
         raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR);
     if (isSolar) {
-        for (std::list<DamageEntry>::const_iterator it = damage->m_Entries.begin();
-             it != damage->m_Entries.end(); ++it) {
-            if (it->m_Fate != DamageEntry::SubObjFate::NONE)
-                reduced.m_Entries.push_back(*it);
+        for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
+             it != damage->Entries.end(); ++it) {
+            if (it->Fate != DamageEntry::SubObjFate::NONE)
+                reduced.Entries.push_back(*it);
         }
-        reduced.m_Count = (int)reduced.m_Entries.size();
+        reduced.Count = (int)reduced.Entries.size();
     }
 
     // Fan out over StarSystem::m_PlayerListHead (+0xc); each node's Observer is
     // embedded at node+0x08 (an address, not a load). No null test on the head or a
     // node; the walk stops only at the sentinel.
     SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* node = head->next; node != head; node = node->next) {
-        node->view.DamageObject(objID, damage, &reduced);
+    for (SystemPlayerNode* node = head->Next; node != head; node = node->Next) {
+        node->View.DamageObject(objID, damage, &reduced);
     }
 }
 
 // FUN_06d0d500 -- StarSystem::MunitionCollision. See StarSystem.h for the record.
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
-    CSrvGameObject* const target = FindObject(info.objectID);
-    CSrvGameObject* const shooter = FindObject(info.attackerID);
+    CSrvGameObject* const target = FindObject(info.ObjectID);
+    CSrvGameObject* const shooter = FindObject(info.AttackerID);
 
     // Without PvP (DAT_06d88a80), a player's shot at a missing or player target ends here.
     if (g_AllowPvp == 0 && shooter != nullptr && shooter->IsPlayer())
@@ -1026,30 +1026,30 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 
     // GetEquipment's result is not tested in retail.
     MunitionImpact impact;
-    impact.shooterID = 0;
-    impact.munition = nullptr;
-    impact.subObjID = SUBOBJ_ID_NONE;
-    Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.projectileArchID);
+    impact.ShooterID = 0;
+    impact.Munition = nullptr;
+    impact.SubObjID = SUBOBJ_ID_NONE;
+    Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
     // Retail (06d0d5a4) uses the lookup as a Munition without a test; the port ignores a
     // report whose projectile archetype is not a munition.
     if (munitionArch == nullptr || munitionArch->GetClassType() != Archetype::A_CLASS_MUNITION)
         return;
-    impact.munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
-    impact.shooterID = info.attackerID;
-    impact.subObjID = info.subObjID;
-    std::memcpy(&impact.hitPos, &info.hitPosX, sizeof(Vector));
+    impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
+    impact.ShooterID = info.AttackerID;
+    impact.SubObjID = info.SubObjID;
+    std::memcpy(&impact.HitPos, &info.HitPosX, sizeof(Vector));
 
     DamageList damage;
 
     // The cause from the munition's type: BULLET (0x2000000) -> 2, GUIDED (0x1000000) -> 3,
     // anything else -> 1.
-    unsigned int const objectType = munitionArch->m_ObjectType;
+    unsigned int const objectType = munitionArch->ObjectType;
     if (objectType == OBJ_BULLET)
         damage.SetCause(DamageCause::GUN);
     else
         damage.SetCause((objectType == OBJ_GUIDED) ? DamageCause::GUIDED_HIT : DamageCause::COLLISION);
 
-    damage.SetInflictorID(info.attackerID);
+    damage.SetInflictorID(info.AttackerID);
 
     // Not null-tested after the (& 3) narrowing.
     if (shooter != nullptr)
@@ -1062,20 +1062,20 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 // FUN_06d0d6e0.
 void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
 {
-    CSrvGameObject* const obj = FindObject(info.objectID);
+    CSrvGameObject* const obj = FindObject(info.ObjectID);
     if (obj == nullptr)
         return;
     if (obj->IsDestroyed())
         return;
     if (obj->IsInvincible())
         return;
-    obj->Destroy(DESTROY_FUSE, info.badLandsObjID);
+    obj->Destroy(DESTROY_FUSE, info.BadLandsObjID);
 }
 
 // FUN_06d0d730.
 void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target)
 {
-    CSrvGameObject* const source = FindObject(rec.sourceID);
+    CSrvGameObject* const source = FindObject(rec.SourceID);
 
     // Without PvP (DAT_06d88a80), a player source never damages a player target.
     if (g_AllowPvp == 0 && source != nullptr && source->IsPlayer())
@@ -1093,18 +1093,18 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     // Byte +0x0c is the low byte of this function's own first argument slot, i.e. of the
     // Rec POINTER; retail never writes a value of its own there. Reproduced as read.
     SubObjDamage hit;
-    hit.inflictorID = rec.sourceID;
-    hit.subObjID = rec.targetSubObjID;
-    hit.damage = rec.damage;
+    hit.InflictorID = rec.SourceID;
+    hit.SubObjID = rec.TargetSubObjID;
+    hit.Damage = rec.Damage;
     hit.Field_0x0c = (unsigned char)(reinterpret_cast<uintptr_t>(&rec) & 0xff);
 
     // Collision; the owner player read through the narrowing without a null test.
     DamageList damage;
-    damage.m_Cause = DamageCause::COLLISION;
-    damage.m_InflictorID = rec.sourceID;
-    damage.m_InflictorOwner = 0;
+    damage.Cause = DamageCause::COLLISION;
+    damage.InflictorID = rec.SourceID;
+    damage.InflictorOwner = 0;
     if (source != nullptr)
-        damage.m_InflictorOwner = source->Csimple()->GetOwnerPlayer();
+        damage.InflictorOwner = source->Csimple()->GetOwnerPlayer();
 
     target->DamageSubObj(hit, damage);
     target->ApplyDamageList(damage);
@@ -1138,7 +1138,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
                 SystemListNode* node = nullptr;
                 while (m_Beams.Traverse(node, true))
                 {
-                    CSrvGameObject* const data = node->data;
+                    CSrvGameObject* const data = node->Data;
                     if (data->Cobject() == part)
                     {
                         found = data;
@@ -1193,7 +1193,7 @@ void CStarSystem::ProcessCollisions()
     while (m_Beams.Traverse(node, true))
     {
         CBeam* beam = nullptr;
-        CSrvGameObject* const data = node->data;
+        CSrvGameObject* const data = node->Data;
         if (data != nullptr)
         {
             CObject* const beamObject = data->GetCObject();
@@ -1205,44 +1205,44 @@ void CStarSystem::ProcessCollisions()
 
     PhySys::CollisionEvent const* begin = nullptr;
     PhySys::CollisionEvent const* end = nullptr;
-    PhySys::GetCollisions(m_SystemInfo->m_NicknameID, begin, end);
+    PhySys::GetCollisions(m_SystemInfo->NicknameID, begin, end);
 
     // Retail takes the next element before the dispatch and compares the end after it.
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
         CSrvGameObject* objA = nullptr;
         unsigned short subA = 0;
-        ResolveCollisionSide(event->objectA, event->partIDA, &objA, &subA);
+        ResolveCollisionSide(event->ObjectA, event->PartIDA, &objA, &subA);
         if (objA == nullptr)
             continue;
 
         CSrvGameObject* objB = nullptr;
         unsigned short subB = 0;
-        ResolveCollisionSide(event->objectB, event->partIDB, &objB, &subB);
+        ResolveCollisionSide(event->ObjectB, event->PartIDB, &objB, &subB);
         if (objB == nullptr)
             continue;
 
         CollisionEvent hitA;
-        hitA.subObjID = subA;
-        hitA.other = objB;
-        hitA.otherSubObjID = subB;
-        hitA.point = event->point;
-        hitA.surfaceNormal = event->surfaceNormal;
-        hitA.relativeVelocity = event->relativeVelocity;
+        hitA.SubObjID = subA;
+        hitA.Other = objB;
+        hitA.OtherSubObjID = subB;
+        hitA.Point = event->Point;
+        hitA.SurfaceNormal = event->SurfaceNormal;
+        hitA.RelativeVelocity = event->RelativeVelocity;
         objA->OnCollision(hitA);
 
         // Side B: the partners swapped, the point shared, both vectors negated.
         CollisionEvent hitB;
-        hitB.subObjID = subB;
-        hitB.other = objA;
-        hitB.otherSubObjID = subA;
-        hitB.point = event->point;
-        hitB.surfaceNormal.x = -event->surfaceNormal.x;
-        hitB.surfaceNormal.y = -event->surfaceNormal.y;
-        hitB.surfaceNormal.z = -event->surfaceNormal.z;
-        hitB.relativeVelocity.x = -event->relativeVelocity.x;
-        hitB.relativeVelocity.y = -event->relativeVelocity.y;
-        hitB.relativeVelocity.z = -event->relativeVelocity.z;
+        hitB.SubObjID = subB;
+        hitB.Other = objA;
+        hitB.OtherSubObjID = subA;
+        hitB.Point = event->Point;
+        hitB.SurfaceNormal.x = -event->SurfaceNormal.x;
+        hitB.SurfaceNormal.y = -event->SurfaceNormal.y;
+        hitB.SurfaceNormal.z = -event->SurfaceNormal.z;
+        hitB.RelativeVelocity.x = -event->RelativeVelocity.x;
+        hitB.RelativeVelocity.y = -event->RelativeVelocity.y;
+        hitB.RelativeVelocity.z = -event->RelativeVelocity.z;
         objB->OnCollision(hitB);
     }
 }
@@ -1253,24 +1253,24 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 {
     // Bytes +0x6a/+0x6b of the record are never written.
     FLootRecord rec;
-    rec.arch = nullptr;
-    rec.hitPts = 0.0f;
-    rec.contentsHitPts = 0.0f;
-    rec.count = 0;
-    rec.markForPlayer = 0;
-    rec.nameID = 0;
-    rec.canAITractor = 1;
-    rec.mission = 0;
+    rec.Arch = nullptr;
+    rec.HitPts = 0.0f;
+    rec.ContentsHitPts = 0.0f;
+    rec.Count = 0;
+    rec.MarkForPlayer = 0;
+    rec.NameID = 0;
+    rec.CanAITractor = 1;
+    rec.Mission = 0;
 
     // Allocated before any archetype is looked up, so spent even on the early outs.
-    rec.id = FLIDMaker::GetInstance()->AllocateObjectID();
+    rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(contentsArchID);
     if (contents == nullptr)
         return;
-    rec.contentsArch = contents;
-    rec.contentsHitPts = contents->m_HitPts;
-    rec.count = count;
+    rec.ContentsArch = contents;
+    rec.ContentsHitPts = contents->HitPts;
+    rec.Count = count;
 
     // A zero or unknown container falls back to the contents' loot appearance.
     Archetype::CEquipmentArchetype* container = nullptr;
@@ -1282,18 +1282,18 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
         if (container == nullptr)
             return;
     }
-    rec.arch = container;
-    rec.hitPts = container->m_HitPts;
+    rec.Arch = container;
+    rec.HitPts = container->HitPts;
 
-    rec.position = pos;
+    rec.Position = pos;
 
-    rec.orientation = Matrix(1.0f, 0.0f, 0.0f,
+    rec.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                              0.0f, 1.0f, 0.0f,
                              0.0f, 0.0f, 1.0f);
 
-    rec.velocity = RandomInsideSphere(20.0f);
+    rec.Velocity = RandomInsideSphere(20.0f);
 
-    rec.angularVelocity = RandomInsideSphere(3.0f);
+    rec.AngularVelocity = RandomInsideSphere(3.0f);
 
     CreateLoot(0, 3, &rec, 1);                                    // FUN_06d08a40
 }
@@ -1320,12 +1320,12 @@ namespace
         SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
         CSrvGameObject* data = nullptr;
         for (;;) {
-            node = (node == nullptr) ? list->m_Head : node->next;
+            node = (node == nullptr) ? list->m_Head : node->Next;
             if (node == nullptr) {
                 data = nullptr;
                 break;
             }
-            data = node->data;
+            data = node->Data;
             if (filter) {
                 unsigned int bits = 0;
                 if (data->GetType(bits) != 0)
@@ -1352,52 +1352,52 @@ IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
 {
     CSrvGameObject* found = nullptr;
 
-    unsigned int mask = cursor->mask;
+    unsigned int mask = cursor->Mask;
     if ((mask & OBJ_SHIP_MASK) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_Ships, &cursor->node, &cursor->list,
+        found = StarSystem_ObjDBStep(mask, &m_Ships, &cursor->Node, &cursor->List,
                                      (mask & OBJ_SHIP_MASK) != OBJ_SHIP_MASK);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_Solars, &cursor->node, &cursor->list,
+        found = StarSystem_ObjDBStep(mask, &m_Solars, &cursor->Node, &cursor->List,
                                      (mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != OBJ_SOLAR_NO_WAYPOINT_MASK);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_LOOT) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_Loot, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_Loot, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_GUIDED) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_GuidedMunitions, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_GuidedMunitions, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_BULLET) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_Beams, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_Beams, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_MINE) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_Mines, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_Mines, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_COUNTERMEASURE) != 0) {
-        found = StarSystem_ObjDBStep(mask, &m_CounterMeasures, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_CounterMeasures, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->mask;
+    mask = cursor->Mask;
     if ((mask & OBJ_ASTEROID) != 0)
-        found = StarSystem_ObjDBStep(mask, &m_MedAsteroids, &cursor->node, &cursor->list, false);
+        found = StarSystem_ObjDBStep(mask, &m_MedAsteroids, &cursor->Node, &cursor->List, false);
     return found;
 }

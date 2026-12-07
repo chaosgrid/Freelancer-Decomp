@@ -39,27 +39,27 @@ namespace Light
     // One "frame = time, r, g, b, intensity" line: operator new(0x10) in FUN_00538b20.
     struct AnimFrame
     {
-        float time;              // +0x00 get_value_float(0); scaled by the bind's time scale
-        unsigned char rgb[3];    // +0x04 ftol(get_value_float(1..3))
-        float intensity;         // +0x08 get_value_float(4); <= 0 becomes 0.01; scaled at bind
-        int endMarker;           // +0x0C 0; -1 on the last frame of a section (one-shot)
+        float Time;              // +0x00 get_value_float(0); scaled by the bind's time scale
+        unsigned char Color[3];    // +0x04 ftol(get_value_float(1..3))
+        float Intensity;         // +0x08 get_value_float(4); <= 0 becomes 0.01; scaled at bind
+        int EndMarker;           // +0x0C 0; -1 on the last frame of a section (one-shot)
     };
 
     // operator new(0x4C). vtable PTR_FUN_005de730 { FUN_00538690 deleting dtor }.
     struct CAnimationArch : public COwnerList<AnimFrame>  // retail: AnimationArch
     {
         // Inlined in FUN_00538b20: OwnerList<AnimFrame>(false) (FUN_00538ed0), empty name,
-        // m_KeyBuffers(true) (FUN_00538fe0).
+        // keyBuffers(true) (FUN_00538fe0).
         CAnimationArch();
         // FUN_00538560: free() every spare key buffer, then ~MetaList<void>, then
         // ~OwnerList<AnimFrame>.
         virtual ~CAnimationArch();
 
-        unsigned m_NameLen;          // +0x14 FUN_00417c50's return
-        char m_Name[0x20];           // +0x18 "name"; FUN_00538e80 stricmps it
+        unsigned NameLen;          // +0x14 FUN_00417c50's return
+        char Name[0x20];           // +0x18 "name"; FUN_00538e80 stricmps it
         // +0x38 malloc'd copies of the frame list that bound lights have handed back
         // (FUN_005388e0 / FUN_005379b0 / FUN_005375d0 append, FUN_005388e0 reuses the head).
-        CMetaList<void> m_KeyBuffers;
+        CMetaList<void> KeyBuffers;
     };
 }
 
@@ -83,18 +83,18 @@ struct CGameLight;
 // Retail size 0x18.
 struct GameLightAnimSlot
 {
-    Light::AnimFrame* m_Keys;      // +0x00 / Light+0xD4 private copy of Def's frames
-    int m_KeyCount;                // +0x04 / +0xD8
-    Light::CAnimationArch* m_Def;   // +0x08 / +0xDC
-    int m_CurrentIndex;            // +0x0C / +0xE0  (-1 = past end)
-    float m_Elapsed;               // +0x10 / +0xE4
-    float m_RangeScale;            // +0x14 / +0xE8  light Range at bind
+    Light::AnimFrame* Keys;      // +0x00 / Light+0xD4 private copy of Def's frames
+    int KeyCount;                // +0x04 / +0xD8
+    Light::CAnimationArch* Def;   // +0x08 / +0xDC
+    int CurrentIndex;            // +0x0C / +0xE0  (-1 = past end)
+    float Elapsed;               // +0x10 / +0xE4
+    float RangeScale;            // +0x14 / +0xE8  light Range at bind
 
     // FUN_005388e0 — __thiscall on Anim slot at Light+0xD4, RET 0x14
     //   Anim, RangeScale, IntensityScale, TimeScale, StartTime
     // Hands any previous key copy back to its AnimationArch, then takes Anim's first spare
-    // m_KeyBuffers entry (or mallocs count * 0x10), copies the frames in with Time *= TimeScale and
-    // Intensity *= IntensityScale, and seeds m_CurrentIndex from StartTime.
+    // keyBuffers entry (or mallocs count * 0x10), copies the frames in with Time *= TimeScale and
+    // Intensity *= IntensityScale, and seeds currentIndex from StartTime.
     void BindAnimKeys(Light::CAnimationArch* anim, float rangeScale, float intensityScale,
                       float timeScale, float startTime);
 
@@ -162,7 +162,7 @@ public:
     // the system loader.
     void Load(INIReader* reader);
 
-    // FUN_005379b0 — if Anim.Keys is set: hand the keys back to Def->m_KeyBuffers (when Def is set),
+    // FUN_005379b0 — if Anim.Keys is set: hand the keys back to Def->keyBuffers (when Def is set),
     // then vtable slot 2 (disable), RefCount--, and the deleting destructor (slot 0) at <= 0.
     void AnimDetach();
 
@@ -216,21 +216,21 @@ void GameLightHeapShrink();
 // Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, halfSize @+0x1c.
 struct FLightGridPayload
 {
-    FLightGridPayload* next; // +0
-    CEngineLight* light;     // +4
-    int ix;                  // +8
-    int iz;                  // +0xc
-    int range;               // +0x10
+    FLightGridPayload* Next; // +0
+    CEngineLight* Light;     // +4
+    int Ix;                  // +8
+    int Iz;                  // +0xc
+    int Range;               // +0x10
 };
 
 // Retail size 0x20.
 struct FLightGridNode
 {
-    FLightGridNode* child[4]; // +0,+4,+8,+0xc
-    FLightGridPayload* payload; // +0x10
-    int cellX;                // +0x14
-    int cellZ;                // +0x18
-    int halfSize;             // +0x1c
+    FLightGridNode* Child[4]; // +0,+4,+8,+0xc
+    FLightGridPayload* Payload; // +0x10
+    int CellX;                // +0x14
+    int CellZ;                // +0x18
+    int HalfSize;             // +0x1c
 };
 
 extern FLightGridNode g_LightGridRoot;

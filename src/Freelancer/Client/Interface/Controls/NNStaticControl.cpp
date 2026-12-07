@@ -556,14 +556,14 @@ bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_00588fe0 (RET 4): a left-button event is taken; the parent (as a WinControl) hears
     // a double click, or a click for any other event (release included).
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (m_Parent == nullptr)
         return true;
     CWinControl* const parentControl = m_Parent->AsWinControl();
     if (parentControl == nullptr)
         return true;
-    int const msg = (event->action == WIN3D_MOUSE_DOUBLE_CLICK) ? WIN_NOTIFY_STATIC_DOUBLE_CLICK
+    int const msg = (event->Action == WIN3D_MOUSE_DOUBLE_CLICK) ? WIN_NOTIFY_STATIC_DOUBLE_CLICK
                                                                 : WIN_NOTIFY_STATIC_CLICK;
     parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     return true;
@@ -573,30 +573,30 @@ void CNNStaticControl::ShowToolTip()
 {
     // FUN_005897d0: ButtonControl's FUN_0055bde0 without the command, then FUN_004be370.
     ToolTipHoverInfo info;
-    info.m_IDsAlt = 0;
-    info.m_IDs = -1;
-    info.m_AuxField = 0;
-    info.m_Live = 0;
-    info.m_IDs = m_ToolTipIDs;
-    info.m_IDsAlt = m_ToolTipIDs;
+    info.IDsAlt = 0;
+    info.IDs = -1;
+    info.AuxField = 0;
+    info.Live = 0;
+    info.IDs = m_ToolTipIDs;
+    info.IDsAlt = m_ToolTipIDs;
     if (HasInstance(this))
     {
         Transform xform;
         xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
-        info.m_WorldPos[0] = xform.translation.x;
-        info.m_WorldPos[1] = xform.translation.y;
-        info.m_WorldPos[2] = xform.translation.z;
+        info.WorldPos[0] = xform.translation.x;
+        info.WorldPos[1] = xform.translation.y;
+        info.WorldPos[2] = xform.translation.z;
     }
     else
     {
-        info.m_WorldPos[0] = m_Position.x + m_Offset.x;
-        info.m_WorldPos[1] = m_Offset.y + m_Position.y;
-        info.m_WorldPos[2] = m_Offset.z + m_Position.z;
+        info.WorldPos[0] = m_Position.x + m_Offset.x;
+        info.WorldPos[1] = m_Offset.y + m_Position.y;
+        info.WorldPos[2] = m_Offset.z + m_Position.z;
     }
-    info.m_HalfExtents[0] = m_HalfExtents.x;
-    info.m_HalfExtents[1] = m_HalfExtents.y;
-    info.m_HalfExtents[2] = m_HalfExtents.z;
-    info.m_Live = 1;
+    info.HalfExtents[0] = m_HalfExtents.x;
+    info.HalfExtents[1] = m_HalfExtents.y;
+    info.HalfExtents[2] = m_HalfExtents.z;
+    info.Live = 1;
     NNToolTipFeedHover(&info);
 }
 

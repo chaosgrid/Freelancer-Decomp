@@ -63,9 +63,9 @@ public:
     // c_str() (freelancer.exe FUN_00446160 at 0x004461ed). Extras are StringAlloc(name, true).
     struct PetalRecord  // retail: petal_record
     {
-        unsigned nicknameID;
-        std::string mesh;
-        std::vector<char const*> extras;
+        unsigned NicknameID;
+        std::string Mesh;
+        std::vector<char const*> Extras;
     };
 
     // retail: find_record

@@ -6,7 +6,7 @@
 #pragma once
 
 #include "Common/CmnMisc.h"
-#include "Math/Math3D.h" // Vector (SpaceCommand::targetPos)
+#include "Math/Math3D.h" // Vector (SpaceCommand::TargetPos)
 
 #include <cstddef>
 
@@ -235,7 +235,7 @@ CGameCamera* GetFirstPersonSpaceCamera();
 CGameCamera* GetThirdPersonSpaceCamera();
 CGameCamera* GetTurretSpaceCamera();
 
-// SpaceCommand::activateSubOp of the activate-item command (FUN_00534460).
+// SpaceCommand::ActivateSubOp of the activate-item command (FUN_00534460).
 enum ActivateSubOp
 {
     ACTIVATE_SUB_OP_DEACTIVATE = 0, // the equipment off
@@ -255,31 +255,31 @@ enum ActivateSubOp
 // brackets.
 struct SpaceCommand
 {
-    int id;                        // +0x00 the USER_* id; 0 ends routing after the camera's first look
+    int ID;                        // +0x00 the USER_* id; 0 ends routing after the camera's first look
     union
     {
-        unsigned objectID;         // +0x04 (retail +0x10) USER_SET_TARGET: the target's object id
+        unsigned ObjectID;         // +0x04 (retail +0x10) USER_SET_TARGET: the target's object id
         struct
         {
-            unsigned short equipID;     // +0x04 (retail +0x10) USER_USE_ITEM / USER_ACTIVATE_ITEM:
+            unsigned short EquipID;     // +0x04 (retail +0x10) USER_USE_ITEM / USER_ACTIVATE_ITEM:
                                         //       the equipment id; 0 with equipIDHigh 0: none
-            unsigned short equipIDHigh; // +0x06 (retail +0x12) the dword's high word: tested with
+            unsigned short EquipIDHigh; // +0x06 (retail +0x12) the dword's high word: tested with
                                         //       equipID, zeroed when it is set
         };
     };
     union
     {
-        unsigned subObjectID;      // +0x08 (retail +0x14) USER_SET_TARGET: the target's sub-object id
-        int activateSubOp;         // +0x08 (retail +0x14) USER_ACTIVATE_ITEM: an ActivateSubOp;
+        unsigned SubObjectID;      // +0x08 (retail +0x14) USER_SET_TARGET: the target's sub-object id
+        int ActivateSubOp;         // +0x08 (retail +0x14) USER_ACTIVATE_ITEM: an ActivateSubOp;
                                    //       FUN_00544e70 rewrites it to 3
     };
-    Vector targetPos;              // +0x0c (retail +0x18) USER_USE_ITEM's fire target
-    unsigned char postedFlag;      // +0x18 (retail +0x26) 1 at every poster; never read
+    Vector TargetPos;              // +0x0c (retail +0x18) USER_USE_ITEM's fire target
+    unsigned char PostedFlag;      // +0x18 (retail +0x26) 1 at every poster; never read
 };
-static_assert(offsetof(SpaceCommand, equipID) == 0x04, "command equipID @ +0x04");
-static_assert(offsetof(SpaceCommand, objectID) == 0x04, "command objectID @ +0x04");
-static_assert(offsetof(SpaceCommand, activateSubOp) == 0x08, "command activateSubOp @ +0x08");
-static_assert(offsetof(SpaceCommand, targetPos) == 0x0c, "command targetPos @ +0x0c");
+static_assert(offsetof(SpaceCommand, EquipID) == 0x04, "command equipID @ +0x04");
+static_assert(offsetof(SpaceCommand, ObjectID) == 0x04, "command objectID @ +0x04");
+static_assert(offsetof(SpaceCommand, ActivateSubOp) == 0x08, "command activateSubOp @ +0x08");
+static_assert(offsetof(SpaceCommand, TargetPos) == 0x0c, "command targetPos @ +0x0c");
 static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retail 0x28)");
 
 // FUN_0054bcb0 -- route a command through the in-flight camera

@@ -258,7 +258,7 @@ namespace
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;
             }
-            unsigned const madLibID = g_BestPaths.begin()->second.text.m_MadLibID;
+            unsigned const madLibID = g_BestPaths.begin()->second.Text.GetMadLibID();
             if (madLibID == 2 || madLibID == 1)
             {
                 StoryStarReset();

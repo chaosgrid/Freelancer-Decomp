@@ -11,8 +11,8 @@
 // and TU47 (FUN_06f4a9f0): FindContentStageValue.
 struct ContentStageName
 {
-    char const* name;
-    int value;
+    char const* Name;
+    int Value;
 };
 
 extern ContentStageName const g_ContentStageNames[43];

@@ -122,8 +122,8 @@ enum class Message : int
 // Content.dll's StoryLauncher passes a polymorphic parameter object whose payload is the
 // player ID read from message 7. Server forwards it unchanged.
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
-struct CStoryCreateParms final : CCreateParms { unsigned int m_PlayerID; };
-struct TimerExpired { unsigned int param1; unsigned int param2; };
+struct CStoryCreateParms final : CCreateParms { unsigned int PlayerID; };
+struct TimerExpired { unsigned int Param1; unsigned int Param2; };
 
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
 SERVER_API void __cdecl Destroy(unsigned int flid);

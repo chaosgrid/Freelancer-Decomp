@@ -22,16 +22,16 @@ struct ZonePathLabel;
 // space object near the path and the indices of the path points it is near.
 struct PatrolPathObject
 {
-    unsigned int objectID = 0;          // +0x00
-    std::vector<int> pointIndices;      // +0x04 indices into PatrolPath::Points
+    unsigned int ObjectID = 0;          // +0x00
+    std::vector<int> PointIndices;      // +0x04 indices into PatrolPath::Points
 };
 
 // One element of PatrolPath::GetZoneSegments, retail 8 bytes (copy FUN_06f305b0): the two
 // points of PatrolPath::Points one path step spans.
 struct PatrolPathSegment
 {
-    int firstPoint;                     // +0x00 step index
-    int secondPoint;                    // +0x04 step index + 1
+    int FirstPoint;                     // +0x00 step index
+    int SecondPoint;                    // +0x04 step index + 1
 };
 
 // PatrolPath::Usage (the "usage" keys of the zone's path_label).
@@ -45,16 +45,16 @@ enum PathUsage
 // funclets destroy +0x24 FUN_06f377f0, +0x14 and +0x00).
 struct PatrolPath
 {
-    std::vector<PatrolPathObject> m_Objects;         // +0x00 RegisterObject FUN_06f378c0
-    IDString m_Label;                                // +0x10 the shared "path_label"
-    std::vector<Vector> m_Points;                     // +0x14 the path polyline
+    std::vector<PatrolPathObject> Objects;         // +0x00 RegisterObject FUN_06f378c0
+    IDString Label;                                // +0x10 the shared "path_label"
+    std::vector<Vector> Points;                     // +0x14 the path polyline
     // +0x24: zone id -> the steps (indices of the path's zones in path-index order) of that
     // zone; step i spans Points[i]..Points[i + 1].
-    std::map<unsigned int, std::vector<int>> m_ZoneSteps;
-    CSystemInfo* m_System = nullptr;                  // +0x38
-    bool m_Loop = false;                             // +0x3c the last point meets the first
-    bool m_MissionEligible = false;                  // +0x3d first label's "mission_eligible"
-    unsigned int m_Usage = 0;                         // +0x40 first label's "usage" bits
+    std::map<unsigned int, std::vector<int>> ZoneSteps;
+    CSystemInfo* System = nullptr;                  // +0x38
+    bool Loop = false;                             // +0x3c the last point meets the first
+    bool MissionEligible = false;                  // +0x3d first label's "mission_eligible"
+    unsigned int Usage = 0;                         // +0x40 first label's "usage" bits
 
     // FUN_06f37110 (RET 0xc). Retail takes pointers to the two iterators of the label range
     // [First, Last) of one path_label; the labels' Start / End are written here.

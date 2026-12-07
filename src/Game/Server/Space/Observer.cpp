@@ -59,12 +59,12 @@ namespace
 ObserverTrackedList::ObserverTrackedList()
 {
     // Retail's allocator byte is a leftover argument byte with no value; the port writes 0.
-    alloc = 0;
+    Alloc = 0;
     SystemTrackedNode* const sentinel = new SystemTrackedNode;
-    sentinel->next = sentinel;
-    sentinel->prev = sentinel;
-    head = sentinel;
-    size = 0;
+    sentinel->Next = sentinel;
+    sentinel->Prev = sentinel;
+    Head = sentinel;
+    Size = 0;
 }
 
 // FUN_06cf51e0 -- Observer's constructor; members in retail's order. +0x04 and +0x2C are
@@ -82,23 +82,23 @@ CObserver::CObserver(unsigned int inPlayerID)
 // Inside FUN_06d0f6d0.
 ObserverTrackedList::ObserverTrackedList(ObserverTrackedList const& source)
 {
-    alloc = source.alloc;
+    Alloc = source.Alloc;
     SystemTrackedNode* const sentinel = new SystemTrackedNode;
-    sentinel->next = sentinel;
-    sentinel->prev = sentinel;
-    head = sentinel;
-    size = 0;
+    sentinel->Next = sentinel;
+    sentinel->Prev = sentinel;
+    Head = sentinel;
+    Size = 0;
 
     // The record pointers are copied: the RECORD is shared, not duplicated.
-    SystemTrackedNode* const srcSentinel = source.head;
-    for (SystemTrackedNode* src = srcSentinel->next; src != srcSentinel; src = src->next) {
+    SystemTrackedNode* const srcSentinel = source.Head;
+    for (SystemTrackedNode* src = srcSentinel->Next; src != srcSentinel; src = src->Next) {
         SystemTrackedNode* const node = new SystemTrackedNode;
-        node->next = sentinel;
-        node->prev = sentinel->prev;
-        sentinel->prev = node;
-        node->prev->next = node;
-        node->data = src->data;
-        ++size;
+        node->Next = sentinel;
+        node->Prev = sentinel->Prev;
+        sentinel->Prev = node;
+        node->Prev->Next = node;
+        node->Data = src->Data;
+        ++Size;
     }
 }
 
@@ -119,19 +119,19 @@ CObserver::CObserver(CObserver const& source)
 // list, so the walk finds nothing, in retail as here.
 ObserverTrackedList::~ObserverTrackedList()
 {
-    SystemTrackedNode* const sentinel = head;
-    SystemTrackedNode* node = sentinel->next;
+    SystemTrackedNode* const sentinel = Head;
+    SystemTrackedNode* node = sentinel->Next;
     while (node != sentinel) {
-        SystemTrackedNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        SystemTrackedNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
-        --size;
+        --Size;
         node = next;
     }
     delete sentinel;
-    head = nullptr;
-    size = 0;
+    Head = nullptr;
+    Size = 0;
 }
 
 // FUN_06cf52d0 -- ~Observer. Its scalar deleting destructor (FUN_06cf52b0) is vtable slot
@@ -139,20 +139,20 @@ ObserverTrackedList::~ObserverTrackedList()
 CObserver::~CObserver()
 {
     // No null test on the list head; both constructors always allocate the sentinel.
-    SystemTrackedNode* const sentinel = m_Tracked.head;
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
     SystemTrackedNode* node;
     // Pass 1: every RECORD (its CRemotePhysicsSimulation destroyed with it).
-    for (node = sentinel->next; node != sentinel; node = node->next) {
-        delete node->data;
+    for (node = sentinel->Next; node != sentinel; node = node->Next) {
+        delete node->Data;
     }
     // Pass 2: every node erased.
-    node = sentinel->next;
+    node = sentinel->Next;
     while (node != sentinel) {
-        SystemTrackedNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        SystemTrackedNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
-        --m_Tracked.size;
+        --m_Tracked.Size;
         node = next;
     }
     // ~m_PendingDamageIDs, then ~Tracked, follow.
@@ -192,11 +192,11 @@ namespace
         unsigned short const subTarget = ship->GetSubTarget();
         if (target != nullptr) {
             SetTargetInfo msg;
-            msg.objectID = ship->GetID();                 // CShip+0xb0
-            msg.subObjID = SUBOBJ_ID_NONE;
+            msg.ObjectID = ship->GetID();                 // CShip+0xb0
+            msg.SubObjID = SUBOBJ_ID_NONE;
             msg.Pad_0x06 = 0;
-            msg.targetObjectID = target->GetID();
-            msg.targetSubObjID = subTarget;
+            msg.TargetObjectID = target->GetID();
+            msg.TargetSubObjID = subTarget;
             msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
@@ -219,11 +219,11 @@ namespace
             SetTargetInfo msg;
             // Retail reads the CREATESHIP record's +0x04, which FUN_06d07690 fills from
             // CShip+0xb0 -- the same ship id.
-            msg.objectID = ship->GetID();
-            msg.subObjID = gun->GetID();                  // CEquip+0x08
+            msg.ObjectID = ship->GetID();
+            msg.SubObjID = gun->GetID();                  // CEquip+0x08
             msg.Pad_0x06 = 0;
-            msg.targetObjectID = gunTarget->GetID();
-            msg.targetSubObjID = gunSub;
+            msg.TargetObjectID = gunTarget->GetID();
+            msg.TargetSubObjID = gunSub;
             msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
@@ -267,13 +267,13 @@ void CObserver::Update(double dt)
     // -----------------------------------------------------------------------
     {
         // Neither a node nor its record is null-tested.
-        SystemTrackedNode* const sentinel = m_Tracked.head;
-        for (SystemTrackedNode* node = sentinel->next; node != sentinel;
-             node = node->next) {
-            SystemTrackedObject* const record = node->data;
-            if (record->createdOnClient) {
+        SystemTrackedNode* const sentinel = m_Tracked.Head;
+        for (SystemTrackedNode* node = sentinel->Next; node != sentinel;
+             node = node->Next) {
+            SystemTrackedObject* const record = node->Data;
+            if (record->CreatedOnClient) {
                 created.push_back(record);
-                record->simulation.Doit(dt);
+                record->Simulation.Doit(dt);
             } else {
                 uncreated.push_back(record);
             }
@@ -291,7 +291,7 @@ void CObserver::Update(double dt)
          it != uncreated.end(); ++it) {
         // No null test on the record.
         SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->object;
+        CSrvGameObject* const obj = record->Object;
 
         // FUN_06cf7260.
         if (!ShouldBeVisible(obj))
@@ -322,36 +322,36 @@ void CObserver::Update(double dt)
             // overwrites +0x45 and the caller +0x46.
             CLoot* const loot = static_cast<CLoot*>(raw);
             ServerLootDesc desc;
-            desc.m_LootID = 0;
-            desc.m_ContentsNickname = 0;
-            desc.m_ContentsHitPts = 0.0f;
-            desc.m_Units = 0;
-            desc.m_ContainerNickname = 0;
-            desc.m_HitPts = 0.0f;
-            desc.m_NameOverride = 0;
+            desc.LootID = 0;
+            desc.ContentsNickname = 0;
+            desc.ContentsHitPts = 0.0f;
+            desc.Units = 0;
+            desc.ContainerNickname = 0;
+            desc.HitPts = 0.0f;
+            desc.NameOverride = 0;
             desc.Field_0x44 = 1;
-            desc.m_Temporary = 0;
-            desc.m_MarkedBy = 0;
+            desc.Temporary = 0;
+            desc.MarkedBy = 0;
             desc.Pad47 = 0;
             ServerLootDescFill(&desc, loot);
             // The first of two IsMarkedBy calls lands in the record.
-            desc.m_MarkedBy =
+            desc.MarkedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
 
             ServerCreateLootRequest req;
-            req.ownerID = loot->GetOwner();    // CLoot+0xe4
-            req.kind = 5;
-            req.items = &desc;
-            req.count = 1;
+            req.OwnerID = loot->GetOwner();    // CLoot+0xe4
+            req.Kind = 5;
+            req.Items = &desc;
+            req.Count = 1;
             req.Pad0a[0] = 0;
             req.Pad0a[1] = 0;
             req.Pad11[0] = 0;
             req.Pad11[1] = 0;
             req.Pad11[2] = 0;
             // Retail calls IsMarkedBy a second time with the same argument.
-            req.markedBy =
+            req.MarkedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
-            req.temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
+            req.Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 
             g_ClientInterface->SendServerCreateLoot(playerID, req);
         } else if (isShip) {
@@ -363,9 +363,9 @@ void CObserver::Update(double dt)
 
             // Record +0xd4 = PlayerData::m_RepVibe (Players + id*0x418 - 0x100), indexed
             // raw without PlayerDB::is_valid.
-            info.m_VibeOtherGroupID = g_Players[playerID].GetRepVibe();
+            info.VibeOtherGroupID = g_Players[playerID].GetRepVibe();
             // Record +0xa8 (FUN_06cef450).
-            info.m_MarkedBy =
+            info.MarkedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
 
             g_ClientInterface->SendServerCreateShip(playerID, info);
@@ -377,15 +377,15 @@ void CObserver::Update(double dt)
             // +0x00..+0x08, writes SUBOBJ_ID_NONE at +0x0c and zero-constructs Vectors at
             // +0x10, +0x2c and +0x38 (the last is how +0x38 is known to be a Vector).
             ServerCreateProjectileInfo info;
-            info.objID = 0;
-            info.archetypeNickname = 0;
-            info.ownerID = 0;
-            info.subObjID = SUBOBJ_ID_NONE;
+            info.ObjID = 0;
+            info.ArchetypeNickname = 0;
+            info.OwnerID = 0;
+            info.SubObjID = SUBOBJ_ID_NONE;
             info.Pad0e = 0;
-            info.position = {0.0f, 0.0f, 0.0f};
-            info.velocity = {0.0f, 0.0f, 0.0f};
-            info.angularVelocity = {0.0f, 0.0f, 0.0f};
-            info.ownerPlayer = 0;
+            info.Position = {0.0f, 0.0f, 0.0f};
+            info.Velocity = {0.0f, 0.0f, 0.0f};
+            info.AngularVelocity = {0.0f, 0.0f, 0.0f};
+            info.OwnerPlayer = 0;
             ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
 
             // SendServerCreateCounter and SendServerCreateGuided take the player id by
@@ -396,15 +396,15 @@ void CObserver::Update(double dt)
             // CREATEMINE, IClient +0x0c4: the same preparation and builder (FUN_06d07c80)
             // as the countermeasure, but a by-value player id.
             ServerCreateProjectileInfo info;
-            info.objID = 0;
-            info.archetypeNickname = 0;
-            info.ownerID = 0;
-            info.subObjID = SUBOBJ_ID_NONE;
+            info.ObjID = 0;
+            info.ArchetypeNickname = 0;
+            info.OwnerID = 0;
+            info.SubObjID = SUBOBJ_ID_NONE;
             info.Pad0e = 0;
-            info.position = {0.0f, 0.0f, 0.0f};
-            info.velocity = {0.0f, 0.0f, 0.0f};
-            info.angularVelocity = {0.0f, 0.0f, 0.0f};
-            info.ownerPlayer = 0;
+            info.Position = {0.0f, 0.0f, 0.0f};
+            info.Velocity = {0.0f, 0.0f, 0.0f};
+            info.AngularVelocity = {0.0f, 0.0f, 0.0f};
+            info.OwnerPlayer = 0;
             ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
 
             g_ClientInterface->SendServerCreateMine(playerID, info);
@@ -426,11 +426,11 @@ void CObserver::Update(double dt)
             IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
             if (target != nullptr) {
                 SetTargetInfo msg;
-                msg.objectID = guided->GetID();
-                msg.subObjID = SUBOBJ_ID_NONE;
+                msg.ObjectID = guided->GetID();
+                msg.SubObjID = SUBOBJ_ID_NONE;
                 msg.Pad_0x06 = 0;
-                msg.targetObjectID = target->GetID();
-                msg.targetSubObjID = guided->GetSubTarget();
+                msg.TargetObjectID = target->GetID();
+                msg.TargetSubObjID = guided->GetSubTarget();
                 msg.Pad_0x0e = 0;
                 // By-value player id here.
                 g_ClientInterface->SendCommonSetTarget(playerID, msg);
@@ -439,9 +439,9 @@ void CObserver::Update(double dt)
 
         // Whatever branch ran, including none matching (LAB_06cf5bff), the record
         // is marked created and its simulation reset.
-        record->createdOnClient = true;
+        record->CreatedOnClient = true;
         created.push_back(record);
-        record->simulation.Reset();
+        record->Simulation.Reset();
     }
 
     // -----------------------------------------------------------------------
@@ -455,18 +455,18 @@ void CObserver::Update(double dt)
 
         // No null test on the record or its object anywhere in this phase.
         SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->object;
+        CSrvGameObject* const obj = record->Object;
 
         if (!ShouldBeVisible(obj)) {
             // Clearing the flag lets the next frame's phase 2 create it again.
             ServerDestroyObjectInfo msg;
-            msg.objectID = obj->GetID();
-            msg.destroyType = 0;               // retail stores a dword 0 at +0x04
+            msg.ObjectID = obj->GetID();
+            msg.DestroyType = 0;               // retail stores a dword 0 at +0x04
             msg.Pad_0x05[0] = 0;
             msg.Pad_0x05[1] = 0;
             msg.Pad_0x05[2] = 0;
             g_ClientInterface->SendServerDestroyObject(playerID, msg);
-            record->createdOnClient = false;
+            record->CreatedOnClient = false;
             continue;
         }
 
@@ -481,18 +481,18 @@ void CObserver::Update(double dt)
             continue;
 
         // Retail tests for exactly 1.
-        if (!record->simulation.CheckForSync(this->m_Position, position, orient))
+        if (!record->Simulation.CheckForSync(this->m_Position, position, orient))
             continue;
 
         // Insert into Pending in descending GetSimulationTime() order (simulation
         // +0x2c0, record +0x2c8), so the record longest without an update is served
         // first from the remaining bandwidth. No slot found appends.
-        double const ours = record->simulation.GetSimulationTime();
+        double const ours = record->Simulation.GetSimulationTime();
         std::list<SystemTrackedObject*>::iterator where = pending.begin();
         while (where != pending.end()) {
             // The neighbour record is read unguarded.
             SystemTrackedObject* const other = *where;
-            if (other->simulation.GetSimulationTime() <= ours)
+            if (other->Simulation.GetSimulationTime() <= ours)
                 break;
             ++where;
         }
@@ -509,31 +509,31 @@ void CObserver::Update(double dt)
 
         // Record and object read unguarded.
         SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->object;
+        CSrvGameObject* const obj = record->Object;
 
         Vector const& position = obj->GetPosition();
         Quaternion orient;
         Server_MatrixToQuat(orient, obj->GetOrientation());
 
         CommonUpdateObjectInfo msg;
-        msg.objectID = obj->GetID();
-        msg.throttle = 0.0f;         // the non-ship default
+        msg.ObjectID = obj->GetID();
+        msg.Throttle = 0.0f;         // the non-ship default
         msg.Pad_0x29[0] = 0;
         msg.Pad_0x29[1] = 0;
         msg.Pad_0x29[2] = 0;
-        msg.orientation = orient;
-        msg.position = position;
+        msg.Orientation = orient;
+        msg.Position = position;
         // The observer clock crosses the wire narrowed to a float.
-        msg.timestamp = (float)m_ElapsedTime;
+        msg.Timestamp = (float)m_ElapsedTime;
         // Only the ship path replaces this.
-        msg.state = 0xff;
+        msg.State = 0xff;
 
         CObject* const raw = obj->Cobj();
         CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
         if (ship != nullptr) {
-            msg.throttle = ship->GetThrottle();   // retail CShip+0x29c
+            msg.Throttle = ship->GetThrottle();   // retail CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
-            msg.state =
+            msg.State =
                 (unsigned char)obj->GetBehaviorID();
         }
 
@@ -544,7 +544,7 @@ void CObserver::Update(double dt)
         // .text:06cf5fdf makes arg 0 the
         // position. The quaternion is the one the packet carries; the clock goes as a
         // double here, unlike the float on the wire.
-        record->simulation.RemoteUpdate(position, orient, m_ElapsedTime);
+        record->Simulation.RemoteUpdate(position, orient, m_ElapsedTime);
     }
 
     // -----------------------------------------------------------------------
@@ -589,7 +589,7 @@ void CObserver::Update(double dt)
         // GameObject::GetDamageList in SrvGameObject.h).
         obj->GetDamageList(damage, 2.0f);
 
-        if (!damage.m_Entries.empty()) {
+        if (!damage.Entries.empty()) {
             g_ClientInterface->SendServerDamageObject(playerID, obj->GetID(), damage);
         }
 
@@ -616,17 +616,17 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
     if (SinglePlayer())
         return;
 
-    for (SystemTrackedNode* node = this->m_Tracked.head->next; node != this->m_Tracked.head; node = node->next)
+    for (SystemTrackedNode* node = this->m_Tracked.Head->Next; node != this->m_Tracked.Head; node = node->Next)
     {
-        SystemTrackedObject* const tracked = node->data;
-        if (tracked->object->GetID() != rec->objectID)
+        SystemTrackedObject* const tracked = node->Data;
+        if (tracked->Object->GetID() != rec->ObjectID)
             continue;
 
-        if (tracked->createdOnClient)
+        if (tracked->CreatedOnClient)
             ::g_ClientInterface->SendCommonUpdateObject(m_PlayerID, *rec);
 
-        tracked->simulation.RemoteUpdate(rec->position, rec->orientation,
-                                         (double)rec->timestamp);
+        tracked->Simulation.RemoteUpdate(rec->Position, rec->Orientation,
+                                         (double)rec->Timestamp);
         return;
     }
 }
@@ -673,7 +673,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
         return;
 
     // Raw slot, no is_valid; the same value goes into CREATESOLAR's payload.
-    info->m_VibeOtherGroupID = g_Players[m_PlayerID].GetRepVibe();
+    info->VibeOtherGroupID = g_Players[m_PlayerID].GetRepVibe();
 
     // The player id goes by VALUE.
     g_ClientInterface->SendServerCreateShip(m_PlayerID, *info);
@@ -685,7 +685,7 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
 {
     if (m_ShipGone != 0)
         return;
-    if (!ShouldBeVisible(obj) && info->m_Dynamic == 0)
+    if (!ShouldBeVisible(obj) && info->Dynamic == 0)
         return;
     g_ClientInterface->SendServerCreateSolar(m_PlayerID, *info);
 }
@@ -695,16 +695,16 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
 // through it.
 void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
 {
-    SystemTrackedNode* const head = m_Tracked.head;
-    SystemTrackedNode* node = head->next;
-    for (; node != head; node = node->next)
+    SystemTrackedNode* const head = m_Tracked.Head;
+    SystemTrackedNode* node = head->Next;
+    for (; node != head; node = node->Next)
     {
-        if (node->data->object == obj)
+        if (node->Data->Object == obj)
             break;
     }
     if (node == head)
         return;
-    if (!node->data->createdOnClient)
+    if (!node->Data->CreatedOnClient)
         return;
 
     EquipDescVector items;
@@ -735,14 +735,14 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     // Built BEFORE the search and reused on every exit. Retail stores Kind as a whole
     // dword, so its upper three bytes land in the pad.
     ServerDestroyObjectInfo wire;
-    wire.objectID = obj->GetID();
+    wire.ObjectID = obj->GetID();
     unsigned int const kindDword = (unsigned int)kind;
-    wire.destroyType = (unsigned char)(kindDword & 0xff);
+    wire.DestroyType = (unsigned char)(kindDword & 0xff);
     wire.Pad_0x05[0] = (unsigned char)((kindDword >> 8) & 0xff);
     wire.Pad_0x05[1] = (unsigned char)((kindDword >> 16) & 0xff);
     wire.Pad_0x05[2] = (unsigned char)((kindDword >> 24) & 0xff);
 
-    SystemTrackedNode* const node = FindByID(wire.objectID);
+    SystemTrackedNode* const node = FindByID(wire.ObjectID);
 
     if (node == nullptr) {
         // Not tracked. Retail still tells the client when the object belonged to this very
@@ -763,8 +763,8 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     // Tracked: notify only when the client was ever told the object exists. The record is
     // read with no null test here; the only null test is the one before the free below.
-    SystemTrackedObject* const record = node->data;
-    if (record->createdOnClient) {
+    SystemTrackedObject* const record = node->Data;
+    if (record->CreatedOnClient) {
         g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
     }
 
@@ -772,13 +772,13 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     // record.
     if (record != nullptr) {
         delete record;
-        node->data = nullptr;
+        node->Data = nullptr;
     }
 
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
+    node->Prev->Next = node->Next;
+    node->Next->Prev = node->Prev;
     delete node;
-    m_Tracked.size--;
+    m_Tracked.Size--;
     return true;
 }
 
@@ -815,7 +815,7 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
         // A non-solar is dropped outright.
         if (solar == nullptr)
             return;
-        if (deferredRecord->m_Count != 0) {
+        if (deferredRecord->Count != 0) {
             // The caller's second record is already populated, so send that one instead of
             // remembering the id.
             record = deferredRecord;
@@ -883,7 +883,7 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
     if (!SinglePlayer() && !ShouldBeVisible(obj))
         return;
 
-    record->createdOnClient = true;
+    record->CreatedOnClient = true;
 
     // This slot takes the ADDRESS of the player id (const unsigned int&), unlike the
     // ship / loot / mine slots.
@@ -914,7 +914,7 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
 
         // Stored INSIDE the loop, so the last element wins -- retail's own behaviour; do
         // not hoist it.
-        payload->markedBy = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
+        payload->MarkedBy = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
 
         AddTrackedObject(obj);
     }
@@ -949,7 +949,7 @@ void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSr
     if (!SinglePlayer() && !ShouldBeVisible(obj))
         return;
 
-    record->createdOnClient = true;
+    record->CreatedOnClient = true;
 
     // Like the countermeasure slot, this one takes the ADDRESS of the player id.
     g_ClientInterface->SendServerCreateGuided(
@@ -975,7 +975,7 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
     if (!SinglePlayer() && !ShouldBeVisible(obj))
         return;
 
-    record->createdOnClient = true;
+    record->CreatedOnClient = true;
 
     g_ClientInterface->SendServerCreateMine(
         m_PlayerID, *payload);
@@ -985,7 +985,7 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
 // Neither the IClient pointer nor the record is tested.
 void CObserver::SendMineExplosion(MineExplosion* rec)
 {
-    unsigned int const mineID = rec->mineID;
+    unsigned int const mineID = rec->MineID;
     if (!SinglePlayer()) {
         CSrvGameObject* const obj = Server_LookupGameObject(mineID);
         if (!IsObjectVisible(obj))
@@ -1002,17 +1002,17 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
     // their objects. The first hit ends the walk; +0x2f0 is read before the record's null
     // test, and size-- is unconditional.
     bool wasCreatedOnClient = false;
-    SystemTrackedNode* const sentinel = m_Tracked.head;
-    for (SystemTrackedNode* node = sentinel->next; node != sentinel; node = node->next) {
-        SystemTrackedObject* const record = node->data;
-        if (record->object->GetID() != *objID)
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
+    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+        SystemTrackedObject* const record = node->Data;
+        if (record->Object->GetID() != *objID)
             continue;
-        wasCreatedOnClient = (record->createdOnClient != false);
+        wasCreatedOnClient = (record->CreatedOnClient != false);
         delete record;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
-        --m_Tracked.size;
+        --m_Tracked.Size;
         break;
     }
 
@@ -1026,8 +1026,8 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
     if (!wasCreatedOnClient && m_ShipGone == 0)
         return;
     ServerSystemSwitchOutInfo wire;
-    wire.shipID = *objID;
-    wire.gateID = *destination;
+    wire.ShipID = *objID;
+    wire.GateID = *destination;
     g_ClientInterface->SendServerSystemSwitchOut(m_PlayerID, wire);
 }
 
@@ -1038,29 +1038,29 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* ar
 {
     // As above: one hit at most, +0x2f0 read before the null test, size-- unguarded.
     bool wasCreatedOnClient = false;
-    SystemTrackedNode* const sentinel = m_Tracked.head;
-    for (SystemTrackedNode* node = sentinel->next; node != sentinel; node = node->next) {
-        SystemTrackedObject* const record = node->data;
-        if (record->object->GetID() != *objID)
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
+    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+        SystemTrackedObject* const record = node->Data;
+        if (record->Object->GetID() != *objID)
             continue;
-        wasCreatedOnClient = (record->createdOnClient != false);
+        wasCreatedOnClient = (record->CreatedOnClient != false);
         delete record;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
-        --m_Tracked.size;
+        --m_Tracked.Size;
         break;
     }
 
     // Built before either test.
     ServerLandInfo wire;
-    wire.shipID = *objID;
-    wire.dockID = *arg2;
-    wire.baseID = *arg3;
+    wire.ShipID = *objID;
+    wire.DockID = *arg2;
+    wire.BaseID = *arg3;
 
     // A record never created on the client only goes out for this player's own ship.
     PlayerData& owner = g_Players[m_PlayerID];
-    if (!wasCreatedOnClient && wire.shipID != owner.GetShipObjectID())
+    if (!wasCreatedOnClient && wire.ShipID != owner.GetShipObjectID())
         return;
 
     // Outside single player, the player's own ship landing autosaves the slot.
@@ -1096,24 +1096,24 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 
     // +0x04 is never written (see SystemTrackedObject in StarSystem.h).
     SystemTrackedObject* const record = new SystemTrackedObject;
-    record->object = nullptr;
-    record->createdOnClient = false;
+    record->Object = nullptr;
+    record->CreatedOnClient = false;
 
-    record->object = obj;
+    record->Object = obj;
 
     // Seeded from SinglePlayer(): in single player the client already has everything, so
     // the record counts as created the moment it exists.
-    record->createdOnClient = SinglePlayer();
+    record->CreatedOnClient = SinglePlayer();
 
-    SystemTrackedNode* const sentinel = m_Tracked.head;
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
     SystemTrackedNode* const node = new SystemTrackedNode;
-    node->next = sentinel;
-    node->prev = sentinel->prev;
-    node->data = record;
-    sentinel->prev->next = node;
-    sentinel->prev = node;
+    node->Next = sentinel;
+    node->Prev = sentinel->Prev;
+    node->Data = record;
+    sentinel->Prev->Next = node;
+    sentinel->Prev = node;
 
-    ++m_Tracked.size;
+    ++m_Tracked.Size;
 
     // Outside single player, prime the simulation with the object's current state.
     // SinglePlayer() is called a SECOND time, not reused from the flag above. The math
@@ -1125,7 +1125,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
     Transform const& xform = obj->GetTransform();         // slot 3
     Quaternion orientation;
     Server_MatrixToQuat(orientation, xform.rotation);
-    record->simulation.RemoteUpdate(position, orientation, m_ElapsedTime);
+    record->Simulation.RemoteUpdate(position, orientation, m_ElapsedTime);
 
     return record;
 }
@@ -1199,9 +1199,9 @@ bool CObserver::IsObjectIDVisible(unsigned int objID)
 
 SystemTrackedNode* CObserver::FindByID(unsigned int objID)
 {
-    SystemTrackedNode* const sentinel = m_Tracked.head;
-    for (SystemTrackedNode* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->data->object->GetID() == objID)
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
+    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+        if (node->Data->Object->GetID() == objID)
             return node;
     }
     return nullptr;
@@ -1213,9 +1213,9 @@ SystemTrackedNode* CObserver::FindByID(unsigned int objID)
 // sentinel or the records.
 SystemTrackedNode* CObserver::FindByPointer(CSrvGameObject* obj)
 {
-    SystemTrackedNode* const sentinel = m_Tracked.head;
-    for (SystemTrackedNode* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->data->object == obj)
+    SystemTrackedNode* const sentinel = m_Tracked.Head;
+    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+        if (node->Data->Object == obj)
             return node;
     }
     return nullptr;
@@ -1236,7 +1236,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
     // Already tracked: the record's "created on the client" byte, verbatim.
     SystemTrackedNode* const node = FindByPointer(obj);
     if (node != nullptr)
-        return node->data->createdOnClient;
+        return node->Data->CreatedOnClient;
 
     return ShouldBeVisible(obj);
 }
@@ -1244,17 +1244,17 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 // FUN_06cf7440. Only caller FUN_06d0f190 below (IServerImpl::SubmitChat's local chat).
 void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
 {
-    for (SystemTrackedNode* node = m_Tracked.head->next; node != m_Tracked.head;
-         node = node->next) {
-        SystemTrackedObject* const record = node->data;
-        CSrvGameObject* const obj = record->object;
+    for (SystemTrackedNode* node = m_Tracked.Head->Next; node != m_Tracked.Head;
+         node = node->Next) {
+        SystemTrackedObject* const record = node->Data;
+        CSrvGameObject* const obj = record->Object;
         if (obj == nullptr)
             continue;
         // OwnerPlayer read with NO null check on the (& 3) narrowing, as in retail.
         unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == 0)
             continue;
-        if (!record->createdOnClient)
+        if (!record->CreatedOnClient)
             continue;
         owners->insert(owner);
     }

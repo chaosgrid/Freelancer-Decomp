@@ -63,13 +63,13 @@ namespace
 
 DebrisArch::DebrisArch()
 {
-    lifetimeMin = 0.0f;
-    lifetimeMax = FLT_MAX; // 0x7f7fffff
-    deathMethod = 1;
-    explosion.Clear();
-    trail.Clear();
-    linearDrag = 0.0f;
-    angularDrag = {0.0f, 0.0f, 0.0f};
+    LifetimeMin = 0.0f;
+    LifetimeMax = FLT_MAX; // 0x7f7fffff
+    DeathMethod = 1;
+    Explosion.Clear();
+    Trail.Clear();
+    LinearDrag = 0.0f;
+    AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
 bool ReadDebrisArch(INIReader* reader, bool quiet)
@@ -83,26 +83,26 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     {
         if (reader->IsValue("nickname"))
         {
-            nickname.m_ID = CreateID(reader->GetValueString());
+            nickname.ID = CreateID(reader->GetValueString());
         }
         else if (reader->IsValue("trail"))
         {
-            arch.trail.m_ID = CreateID(reader->GetValueString());
+            arch.Trail.ID = CreateID(reader->GetValueString());
         }
         else if (reader->IsValue("lifetime"))
         {
             // The second value is read again for the store.
-            arch.lifetimeMin = reader->GetValueFloat(0);
+            arch.LifetimeMin = reader->GetValueFloat(0);
             if (reader->IsValueEmpty(1))
-                arch.lifetimeMax = arch.lifetimeMin;
-            else if (reader->GetValueFloat(1) < arch.lifetimeMin)
-                arch.lifetimeMax = arch.lifetimeMin;
+                arch.LifetimeMax = arch.LifetimeMin;
+            else if (reader->GetValueFloat(1) < arch.LifetimeMin)
+                arch.LifetimeMax = arch.LifetimeMin;
             else
-                arch.lifetimeMax = reader->GetValueFloat(1);
+                arch.LifetimeMax = reader->GetValueFloat(1);
         }
         else if (reader->IsValue("explosion"))
         {
-            arch.explosion.m_ID = CreateID(reader->GetValueString());
+            arch.Explosion.ID = CreateID(reader->GetValueString());
         }
         else if (reader->IsValue("death_method"))
         {
@@ -113,14 +113,14 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
             if (method != nullptr)
             {
                 if (_stricmp(method, "exploding") == 0)
-                    arch.deathMethod = 0;
+                    arch.DeathMethod = 0;
                 else if (_stricmp(method, "vanishing") == 0)
-                    arch.deathMethod = 1;
+                    arch.DeathMethod = 1;
             }
         }
         else if (reader->IsValue("linear_drag"))
         {
-            arch.linearDrag = reader->GetValueFloat(0);
+            arch.LinearDrag = reader->GetValueFloat(0);
         }
         else if (reader->IsValue("angular_drag"))
         {
@@ -128,7 +128,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
             float const z = reader->GetValueFloat(2);
             float const y = reader->GetValueFloat(1);
             float const x = reader->GetValueFloat(0);
-            arch.angularDrag = {x, y, z};
+            arch.AngularDrag = {x, y, z};
         }
     }
 
@@ -137,7 +137,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     if (nickname.IsEmpty())
         return false;
     std::pair<std::map<unsigned, DebrisArch>::iterator, bool> const inserted =
-        g_DebrisArchDB.insert(std::make_pair(nickname.m_ID, arch));
+        g_DebrisArchDB.insert(std::make_pair(nickname.ID, arch));
     if (inserted.second)
         return true;
     if (!quiet)
@@ -179,7 +179,7 @@ void ShutdownDebrisArchDB()
 DebrisArch* FindDebrisArch(IDString const* nickname)
 {
     // FUN_005309c0
-    std::map<unsigned, DebrisArch>::iterator const it = g_DebrisArchDB.find(nickname->m_ID);
+    std::map<unsigned, DebrisArch>::iterator const it = g_DebrisArchDB.find(nickname->ID);
     if (it == g_DebrisArchDB.end())
         return nullptr;
     return &it->second;
@@ -302,14 +302,14 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     CClientGameobj::PostCreateInit();
 
     // The retail dword store at +0xa8 overwrites the bWatchListed byte too.
-    m_DeathMethod = arch->deathMethod;
+    m_DeathMethod = arch->DeathMethod;
     m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
-    m_LifetimeMin = arch->lifetimeMin;
-    m_LifetimeMax = arch->lifetimeMax;
+    m_LifetimeMin = arch->LifetimeMin;
+    m_LifetimeMax = arch->LifetimeMax;
 
-    if (!arch->explosion.IsEmpty())
+    if (!arch->Explosion.IsEmpty())
     {
-        m_Explosion = Archetype::GetExplosion(arch->explosion);
+        m_Explosion = Archetype::GetExplosion(arch->Explosion);
         if (m_Explosion != nullptr)
             ExplosionArchAddRef(m_Explosion);
     }
@@ -324,7 +324,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
     // The trail -- a one-shot on this Gameobj, pointing along the velocity at the centre of
     // mass (get_position() without a body), expressed in the object's frame.
-    if (!arch->trail.IsEmpty())
+    if (!arch->Trail.IsEmpty())
     {
         Vector where;
         if (m_Object->GetBodyPtr() != nullptr)
@@ -364,15 +364,15 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
         // The trail id is tested again (retail).
         int const index = (int)GetIndex();
-        if (!arch->trail.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&arch->trail.m_ID), this, index, &local, nullptr);
+        if (!arch->Trail.IsEmpty())
+            CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
     }
 
     // Drag divided by the mass and by the moment of inertia (zero when the body is gone by the
     // second test).
     if (m_Object->GetBodyPtr() != nullptr)
     {
-        float const linear = arch->linearDrag / m_Object->GetMass();
+        float const linear = arch->LinearDrag / m_Object->GetMass();
         Vector inertia;
         if (m_Object->GetBodyPtr() != nullptr)
         {
@@ -383,9 +383,9 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
             inertia = {0.0f, 0.0f, 0.0f};
         }
         Vector angular;
-        angular.x = arch->angularDrag.x / inertia.x;
-        angular.y = arch->angularDrag.y / inertia.y;
-        angular.z = arch->angularDrag.z / inertia.z;
+        angular.x = arch->AngularDrag.x / inertia.x;
+        angular.y = arch->AngularDrag.y / inertia.y;
+        angular.z = arch->AngularDrag.z / inertia.z;
         PhySys::SetDamping(m_Object, linear, angular);
     }
 
@@ -413,7 +413,7 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
     // FUN_005306e0
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     arch->Load();
-    arch->m_Companion->Load(1);
+    arch->Companion->Load(1);
     debris->Create(arch);
     arch->Release();
 
@@ -424,19 +424,19 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
     // The current system (FUN_00554e90) is read last.
     PhySys::CreateParms parms;
     std::memset(&parms, 0, sizeof(parms));
-    parms.mass = 1.0f;
-    parms.linearDamping = PhySys::g_DefaultLinearDamping;
-    parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.systemID = 0;
-    parms.type = 2;
-    parms.physicalUnmoveable = 0;
-    parms.enableCollisions = 1;
-    parms.hasInertia = 0;
-    parms.inertia = {0.0f, 0.0f, 0.0f};
-    parms.name[0] = '\0';
-    parms.systemID = StarSysGetActiveSystemID();
+    parms.Mass = 1.0f;
+    parms.LinearDamping = PhySys::g_DefaultLinearDamping;
+    parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    parms.SystemID = 0;
+    parms.Type = 2;
+    parms.PhysicalUnmoveable = 0;
+    parms.EnableCollisions = 1;
+    parms.HasInertia = 0;
+    parms.Inertia = {0.0f, 0.0f, 0.0f};
+    parms.Name[0] = '\0';
+    parms.SystemID = StarSysGetActiveSystemID();
     PhySys::BuildIVPReal(simple, parms);
 
     debris->Init(debrisArch);

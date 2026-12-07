@@ -20,9 +20,9 @@ class INIReader;
 // Retail size 0xc.
 struct VoiceLine
 {
-    unsigned int voiceID;                                    // +0x00 pub::GetVoiceID of [Voice] nickname
-    unsigned int msgID;                                      // +0x04 pub::GetNicknameId of msg
-    float duration;                                          // +0x08
+    unsigned int VoiceID;                                    // +0x00 pub::GetVoiceID of [Voice] nickname
+    unsigned int MsgID;                                      // +0x04 pub::GetNicknameId of msg
+    float Duration;                                          // +0x08
 };
 
 // DAT_06fd1ba8: constructed by LAB_06f5cbf0, freed by the atexit FUN_06f5cc20.
@@ -48,8 +48,8 @@ enum VoiceGender : unsigned int
 
 struct VoiceProperties                             // retail 0x1c bytes
 {
-    unsigned int m_VoiceID;                           // +0x00 pub::GetVoiceID("voice")
-    unsigned int m_Flags;                             // +0x04 gender: male 1, female 2;
+    unsigned int VoiceID;                           // +0x00 pub::GetVoiceID("voice")
+    unsigned int Flags;                             // +0x04 gender: male 1, female 2;
                                                     //       supports_roles: combat_lev_1 0x4000,
                                                     //       combat_lev_2 0x4, combat_lev_3 0xc004,
                                                     //       scan 0x8, hail_hailee 0x10,
@@ -59,7 +59,7 @@ struct VoiceProperties                             // retail 0x1c bytes
                                                     //       combat_dock 0x800,
                                                     //       random_mission_ship 0x1000,
                                                     //       mission_commission 0x2000
-    std::map<unsigned int, int> m_PermutationCounts;  // +0x08 nickname id -> permutation count
+    std::map<unsigned int, int> PermutationCounts;  // +0x08 nickname id -> permutation count
 
     int GetPermutationCount(unsigned int const* nicknameID) const;              // FUN_06fa6de0
     bool SupportsRoles(unsigned int mask) const;                                // FUN_06fa6e30

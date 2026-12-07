@@ -42,9 +42,9 @@ CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
     , m_BaselineState(0)
 {
     // FUN_06294460. The pad bytes +0x52/+0x53 are not written; the timer is set only by
-    // Activate and then overwritten with m_CloakOutTime.
+    // Activate and then overwritten with cloakOutTime.
     CECloakingDevice::Activate(true);
-    m_CloakTimer = CloakArch()->m_CloakOutTime;
+    m_CloakTimer = CloakArch()->CloakOutTime;
 }
 
 CECloakingDevice::CECloakingDevice(CECloakingDevice const& other)
@@ -69,7 +69,7 @@ bool CECloakingDevice::Update(float dt, unsigned flags)
     if (!IsDestroyed() && m_FadeTarget != m_BaselineState)
     {
         Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
-        float const total = (m_FadeTarget != 0) ? cloakingArch->m_CloakOutTime : cloakingArch->m_CloakInTime;
+        float const total = (m_FadeTarget != 0) ? cloakingArch->CloakOutTime : cloakingArch->CloakInTime;
         double const elapsed = (double)dt + (double)m_CloakTimer;
         m_CloakTimer = (float)elapsed;
         if (elapsed > total)
@@ -105,9 +105,9 @@ bool CECloakingDevice::Activate(bool active)
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
     double const frac = CloakPercent();
     if (oldFadeTarget != 0)
-        m_CloakTimer = (float)((1.0 - frac) * (double)cloakingArch->m_CloakInTime);
+        m_CloakTimer = (float)((1.0 - frac) * (double)cloakingArch->CloakInTime);
     else
-        m_CloakTimer = (float)(frac * (double)cloakingArch->m_CloakOutTime);
+        m_CloakTimer = (float)(frac * (double)cloakingArch->CloakOutTime);
     m_FadeTarget = newFadeTarget;
     return result;
 }
@@ -121,13 +121,13 @@ double CECloakingDevice::CloakPercent() const
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
     if (m_FadeTarget != 0)
     {
-        if (cloakingArch->m_CloakOutTime > 0.001)
-            return (double)m_CloakTimer / (double)cloakingArch->m_CloakOutTime;
+        if (cloakingArch->CloakOutTime > 0.001)
+            return (double)m_CloakTimer / (double)cloakingArch->CloakOutTime;
         return 1.0f;
     }
     double frac = 0.0f;
-    if (cloakingArch->m_CloakInTime > 0.001)
-        frac = (double)m_CloakTimer / (double)cloakingArch->m_CloakInTime;
+    if (cloakingArch->CloakInTime > 0.001)
+        frac = (double)m_CloakTimer / (double)cloakingArch->CloakInTime;
     return 1.0 - frac;
 }
 

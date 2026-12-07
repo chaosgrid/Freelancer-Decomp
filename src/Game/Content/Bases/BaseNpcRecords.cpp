@@ -24,12 +24,12 @@ float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
 // FUN_06ed41c0 (06ed41c0-06ed4215).
 bool BaseNpcBribe::Parse(INIReader* reader)
 {
-    if (pub::Reputation::GetReputationGroup(m_Group, reader->GetValueString(0)) != 0)
+    if (pub::Reputation::GetReputationGroup(Group, reader->GetValueString(0)) != 0)
         return false;
-    m_Cost = reader->GetValueInt(1);
-    if (m_Cost == 0)
+    Cost = reader->GetValueInt(1);
+    if (Cost == 0)
         return false;
-    m_TextIDs = reader->GetValueInt(2);
+    TextIDs = reader->GetValueInt(2);
     return true;
 }
 
@@ -39,26 +39,26 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 {
     float feeling = 0.0f;
     int reputation = player->GetReputation();
-    pub::Reputation::GetReputation(reputation, m_Group, feeling);
+    pub::Reputation::GetReputation(reputation, Group, feeling);
     return feeling < 0.6f;
 }
 
 // FUN_06ed3f90 (06ed3f90-06ed3fc0). An unordered feeling is not offered.
 bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
-    if (!(feeling >= g_BaseNpcRepThresholds[m_RepLevel]))
+    if (!(feeling >= g_BaseNpcRepThresholds[RepLevel]))
         return false;
-    return player->FindRumor((unsigned int)m_InfoIDs) == 0;
+    return player->FindRumor((unsigned int)InfoIDs) == 0;
 }
 
 // FUN_06ed3fd0 (06ed3fd0-06ed400b).
 bool BaseNpcKnow::Parse(INIReader* reader)
 {
-    m_OfferIDs = reader->GetValueInt(0);
-    m_InfoIDs = reader->GetValueInt(1);
-    m_Price = reader->GetValueInt(2);
-    m_RepLevel = (unsigned int)reader->GetValueInt(3);
-    return m_RepLevel < 4;
+    OfferIDs = reader->GetValueInt(0);
+    InfoIDs = reader->GetValueInt(1);
+    Price = reader->GetValueInt(2);
+    RepLevel = (unsigned int)reader->GetValueInt(3);
+    return RepLevel < 4;
 }
 
 // FUN_06ed4010 (06ed4010-06ed40f5).
@@ -69,16 +69,16 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     // missing second name repeats the first result.
     int stage = (int)reinterpret_cast<intptr_t>(reader);
     stage = FindContentStageValue(reader->GetValueString(0), stage);
-    m_FromStage = stage;
+    FromStage = stage;
     stage = FindContentStageValue(reader->GetValueString(1), stage);
-    m_ToStage = stage;
-    m_RepLevel = reader->GetValueInt(2);
+    ToStage = stage;
+    RepLevel = reader->GetValueInt(2);
 
     // Retail has no bound on the 8 slots; missions\mbases.ini never gives more than one id.
     unsigned int index = 3;
     while (!reader->IsValueEmpty(index))
     {
-        m_IDs[index - 3] = reader->GetValueInt(index);
+        IDs[index - 3] = reader->GetValueInt(index);
         ++index;
     }
     return true;
@@ -88,13 +88,13 @@ bool BaseNpcRumor::Parse(INIReader* reader)
 int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
 {
     int stage = (int)player->GetMissionNumber();
-    if (stage < m_FromStage || stage > m_ToStage)
+    if (stage < FromStage || stage > ToStage)
         return 0;
-    if (!(feeling >= g_BaseNpcRepThresholds[m_RepLevel]))
+    if (!(feeling >= g_BaseNpcRepThresholds[RepLevel]))
         return 0;
-    if (player->FindRumor((unsigned int)m_IDs[0]) >= 1)
+    if (player->FindRumor((unsigned int)IDs[0]) >= 1)
         return 0;
-    if (m_FromStage > 0 && m_ToStage < 0x2a)
+    if (FromStage > 0 && ToStage < 0x2a)
         return 0x40;
-    return (m_RepLevel + 1) * 5;
+    return (RepLevel + 1) * 5;
 }

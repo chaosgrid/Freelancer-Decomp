@@ -93,8 +93,8 @@ void CSrvCounterMeasure::DivertMissiles()
     // The archetype's Range, read through the raw CBase::Object.
     Archetype::CCounterMeasureArchetype const* const arch =
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-    int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->m_NicknameID,
-                                                   GetPosition(), arch->m_Range,
+    int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
+                                                   GetPosition(), arch->Range,
                                                    g_CounterMeasureHits, 0x1e);
 
     for (int index = 0; index < count; ++index)
@@ -117,10 +117,10 @@ void CSrvCounterMeasure::DivertMissiles()
         // 0..99, with MSVC's signed-division rounding.
         int const roll = (std::rand() * 100) / 0x8000;
 
-        // A roll above m_DiversionPctg keeps the target (the archetype fetched again).
+        // A roll above diversionPctg keeps the target (the archetype fetched again).
         Archetype::CCounterMeasureArchetype const* const rollArch =
             static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-        if (roll > rollArch->m_DiversionPctg)
+        if (roll > rollArch->DiversionPctg)
             continue;
 
         static_cast<IObjAffect*>(missile)->SetTarget(static_cast<IObjRW*>(this),
@@ -139,26 +139,26 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
     if (kind != DESTROY_FUSE)
         return true;
 
-    if (m_Object->GetArchetype()->m_ExplosionArch.IsEmpty())
+    if (m_Object->GetArchetype()->ExplosionArch.IsEmpty())
         return true;
 
     Archetype::Explosion* const explosion =
-        Archetype::GetExplosion(m_Object->GetArchetype()->m_ExplosionArch);
+        Archetype::GetExplosion(m_Object->GetArchetype()->ExplosionArch);
     double const epsilon = 0.0001;
     if (explosion != nullptr &&
-        (double)explosion->m_Radius > epsilon &&
-        ((double)explosion->m_Impulse > epsilon ||
-         (double)explosion->m_HullDamage > epsilon ||
-         (double)explosion->m_EnergyDamage > epsilon))
+        (double)explosion->Radius > epsilon &&
+        ((double)explosion->Impulse > epsilon ||
+         (double)explosion->HullDamage > epsilon ||
+         (double)explosion->EnergyDamage > epsilon))
     {
         // The owner read off the raw object with no narrowing; cause 4.
         ExplosionDamageEvent blast;
-        blast.explodingObjID = GetID();
-        blast.inflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
-        blast.cause = DamageCause::EXPLOSION;
-        blast.position = GetPosition();
-        blast.explosion = explosion;
-        blast.skipCollisionGroup = nullptr;
+        blast.ExplodingObjID = GetID();
+        blast.InflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
+        blast.Cause = DamageCause::EXPLOSION;
+        blast.Position = GetPosition();
+        blast.ExplosionArch = explosion;
+        blast.SkipCollisionGroup = nullptr;
         GetOwnerSystem()->Explode(blast);
     }
 
@@ -169,11 +169,11 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
 void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
-    damage.m_Destroyed = true;
+    damage.Destroyed = true;
 }
 
 void CSrvCounterMeasure::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     (void)hit;
-    damage.m_Destroyed = true;
+    damage.Destroyed = true;
 }

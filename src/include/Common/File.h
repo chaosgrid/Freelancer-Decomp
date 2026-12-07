@@ -12,8 +12,8 @@
 
 // Retail layout, sizeof 0x8C: operator= (06262e10) copies 0x23 dwords; File::File
 // (0630b270) zeroes Name[0], +0x80, +0x84, +0x88. The ErrorHandler log node embeds one at
-// +0x14 (ErrorHandler.cpp). The members are public because the ErrorHandler code in the
-// same module reads Handle (+0x80 of the File, node +0x94) directly.
+// +0x14 (ErrorHandler.cpp), whose code reads and writes Handle (+0x80 of the File, node
+// +0x94) through GetHandle / SetHandle.
 class COMMON_API File
 {
 public:
@@ -51,6 +51,10 @@ public:
     // retail: get_name
     char const* GetName() const;                         // 06261260: returns this (Name)
 
+    FILE* GetHandle() const { return m_Handle; }
+    void SetHandle(FILE* value) { m_Handle = value; }
+
+private:
     char m_Name[0x80];    // +0x00  path; open() fopen()s this buffer
     FILE* m_Handle;       // +0x80
     int m_Offset;         // +0x84  cached position (seek / set_offset / read_line / get_info)

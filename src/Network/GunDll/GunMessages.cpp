@@ -34,7 +34,7 @@ namespace
     const char* ElementOf(unsigned long type)
     {
         const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
-        return gunMessageClass != nullptr ? gunMessageClass->element : "";
+        return gunMessageClass != nullptr ? gunMessageClass->Element : "";
     }
 } // namespace
 

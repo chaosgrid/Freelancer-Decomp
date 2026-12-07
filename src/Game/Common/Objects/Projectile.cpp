@@ -47,11 +47,11 @@ void CProjectile::Init(CreateParms const& parms)
 {
     // FUN_062afac0. OwnerId +0xe4 is set before CSimple::init; Lifetime / m_OwnerSafeTime
     // (+0xe8 / +0xec) come from the archetype with no null test.
-    m_OwnerID = parms.ownerID;
+    m_OwnerID = parms.OwnerID;
     CSimple::Init(parms);
     Archetype::CProjectileArchetype const* const proj = Projarch();
-    m_Lifetime = proj->m_Lifetime;
-    m_OwnerSafeTime = proj->m_OwnerSafeTime;
+    m_Lifetime = proj->Lifetime;
+    m_OwnerSafeTime = proj->OwnerSafeTime;
 }
 
 int CProjectile::Update(float dt, unsigned flags)
@@ -141,16 +141,16 @@ void CGuided::Init(CreateParms const& parms)
 {
     // FUN_062accb0. Parms.Target converts IObjRW -> Watchable (+8, null stays null).
     CProjectile::Init(parms);
-    CWatchable const* newTarget = parms.target;
+    CWatchable const* newTarget = parms.Target;
     m_TargetWatch.Set(newTarget);
-    m_SubTarget = parms.subTarget;
+    m_SubTarget = parms.SubTarget;
     m_SeekerElapsed = 0.0f;
     // No null test on the archetype.
     Archetype::CMunitionArchetype const* const mun = Munitionarch();
-    if (mun->m_Motor.IsEmpty())
+    if (mun->Motor.IsEmpty())
         m_MotorArch = nullptr;
     else
-        m_MotorArch = Archetype::GetMotor(mun->m_Motor.m_ID);
+        m_MotorArch = Archetype::GetMotor(mun->Motor.ID);
 }
 
 int CGuided::Update(float dt, unsigned flags)
@@ -168,12 +168,12 @@ bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vec
     float const dy = target.y - from.y;
     float const dz = target.z - from.z;
     double const distSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
-    double const range = arch->m_SeekerRange;
+    double const range = arch->SeekerRange;
     if (!(range * range > distSq))
         return false;
     double const invDist = 1.0 / sqrt(distSq);
     double const dot = (dz * invDist * forward.z + dy * invDist * forward.y) + dx * invDist * forward.x;
-    return dot >= arch->m_SeekerFovCos;   // +0x9c
+    return dot >= arch->SeekerFovCos;   // +0x9c
 }
 
 bool CGuided::SeekerCanSee(Vector const& pos) const
@@ -192,13 +192,13 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
 
     // No null test on the archetype.
     Archetype::CMunitionArchetype const* const mun = Munitionarch();
-    double const range = mun->m_SeekerRange;
+    double const range = mun->SeekerRange;
     if (!(distSq < range * range))
         return false;
 
     double const invDist = 1.0 / sqrt(distSq);
     double const dot = (dz * invDist * forwardZ + dy * invDist * forwardY) + dx * invDist * forwardX;
-    return dot >= mun->m_SeekerFovCos;
+    return dot >= mun->SeekerFovCos;
 }
 
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
@@ -207,11 +207,11 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // _itoa(OwnerId, radix 24). The bytes retail leaves unwritten are zero here.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.enableCollisions = 1;
-    _itoa((int)GetOwner(), phy.name, 0x18);
-    phy.mass = GetArchetype()->m_Mass;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.EnableCollisions = 1;
+    _itoa((int)GetOwner(), phy.Name, 0x18);
+    phy.Mass = GetArchetype()->Mass;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
@@ -258,9 +258,9 @@ bool CGuided::MotorOn() const
     // FUN_06286920. On between Delay and Delay + Lifetime (sum unrounded); unordered is off.
     if (m_MotorArch == nullptr)
         return false;
-    if (!(m_SeekerElapsed >= m_MotorArch->m_Delay))
+    if (!(m_SeekerElapsed >= m_MotorArch->Delay))
         return false;
-    if (!((double)m_MotorArch->m_Lifetime + m_MotorArch->m_Delay >= m_SeekerElapsed))
+    if (!((double)m_MotorArch->Lifetime + m_MotorArch->Delay >= m_SeekerElapsed))
         return false;
     return true;
 }

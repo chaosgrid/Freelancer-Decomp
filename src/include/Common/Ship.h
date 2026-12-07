@@ -12,9 +12,9 @@
 // CShip::get_gun_stats return structure (code at 0x514f0/0x514b0/0x51290).
 // Retail traverses EQUIP_TYPE_GUN equips and reads each Archetype::Gun through an ICF-folded
 // "return this->Arch" accessor (shared with CEArmor::ArmorArch and
-// CECounterMeasureDropper::CounterMeasureArch). Guns whose munition Seeker == 0 accumulate into m_ActiveGunCount / m_AvgMuzzleVelocity /
-// m_MaxMunitionRange below; seeker guns (missiles/torpedoes, Munition::Seeker != 0) accumulate
-// into m_ActiveMissileCount / m_MaxActiveMissileRange instead.
+// CECounterMeasureDropper::CounterMeasureArch). Guns whose munition Seeker == 0 accumulate into activeGunCount / avgMuzzleVelocity /
+// maxMunitionRange below; seeker guns (missiles/torpedoes, Munition::Seeker != 0) accumulate
+// into activeMissileCount / maxActiveMissileRange instead.
 // Retail size 0x14.
 struct COMMON_API ShipGunStats
 {
@@ -22,11 +22,11 @@ struct COMMON_API ShipGunStats
     // inlines it into CShip's ctor as the m_GunStats member construction (.text:062b07c9-062b07d8,
     // EH state 0xf).
     ShipGunStats()
-        : m_ActiveGunCount(0)
-        , m_AvgMuzzleVelocity(0.0f)
-        , m_MaxMunitionRange(0.0f)
-        , m_ActiveMissileCount(0)
-        , m_MaxActiveMissileRange(0.0f)
+        : ActiveGunCount(0)
+        , AvgMuzzleVelocity(0.0f)
+        , MaxMunitionRange(0.0f)
+        , ActiveMissileCount(0)
+        , MaxActiveMissileRange(0.0f)
     {
     }
 
@@ -34,20 +34,20 @@ struct COMMON_API ShipGunStats
     // VC6 had none, and retail exports exactly the copy assignment.
     ShipGunStats& operator=(ShipGunStats const&) = default;
 
-    int m_ActiveGunCount;           // +0x00
-    float m_AvgMuzzleVelocity;      // +0x04  sum of Launcher::m_MuzzleVelocity over active guns, averaged
-    float m_MaxMunitionRange;       // +0x08  farthest active non-seeker gun's CEGun::GetMunitionRange()
-    int m_ActiveMissileCount;       // +0x0c  active seeker (missile/torpedo) guns
-    float m_MaxActiveMissileRange;  // +0x10  farthest active seeker gun's CEGun::GetMunitionRange()
+    int ActiveGunCount;           // +0x00
+    float AvgMuzzleVelocity;      // +0x04  sum of Launcher::muzzleVelocity over active guns, averaged
+    float MaxMunitionRange;       // +0x08  farthest active non-seeker gun's CEGun::GetMunitionRange()
+    int ActiveMissileCount;       // +0x0c  active seeker (missile/torpedo) guns
+    float MaxActiveMissileRange;  // +0x10  farthest active seeker gun's CEGun::GetMunitionRange()
 
     // Listing 0x27b00: zeroes all five fields (same body as the default ctor at 0x27ae0).
     void Clear()  // retail: clear
     {
-        m_ActiveGunCount = 0;
-        m_AvgMuzzleVelocity = 0.0f;
-        m_MaxMunitionRange = 0.0f;
-        m_ActiveMissileCount = 0;
-        m_MaxActiveMissileRange = 0.0f;
+        ActiveGunCount = 0;
+        AvgMuzzleVelocity = 0.0f;
+        MaxMunitionRange = 0.0f;
+        ActiveMissileCount = 0;
+        MaxActiveMissileRange = 0.0f;
     }
 };
 
@@ -63,10 +63,10 @@ public:
     {
         // Retail offsets; the base's std::list makes the port's own offsets differ.
         // Retail +0xe4 is neither written by Server's CreateShip nor read by CShip::init.
-        unsigned fieldE8;        // retail +0xe8  zeroed by CreateShip (.text:06d0aa50), read by nothing known
-        unsigned groupNameID;    // retail +0xec → m_GroupNameID
-        unsigned rank;           // retail +0xf0  Vibe::SetRank
-        unsigned char usingTradelane; // retail +0xf4 → m_UsingTradelane
+        unsigned FieldE8;        // retail +0xe8  zeroed by CreateShip (.text:06d0aa50), read by nothing known
+        unsigned GroupNameID;    // retail +0xec → m_GroupNameID
+        unsigned Rank;           // retail +0xf0  Vibe::SetRank
+        unsigned char UsingTradelane; // retail +0xf4 → m_UsingTradelane
     };
 
     CShip();
@@ -414,7 +414,7 @@ private:
     CStrafeEngine m_StrafeEngine;       // +0x274 (0x18 bytes, 0x274..0x28b)
     float m_Throttle;                   // +0x28c  get_throttle / airlock_in (=1.0f)
     float m_ThrustPower;                // +0x290  get/set_thrust_power; drained by thrusters and strafe
-    float m_MaxThrustPower;             // +0x294  get_max_thrust_power: sum of power plants' m_ThrustCapacity
+    float m_MaxThrustPower;             // +0x294  get_max_thrust_power: sum of power plants' thrustCapacity
     int m_BayDoorCounter;               // +0x298  close_bay (DEC)
     int m_BayState;                     // +0x29c  close_bay (CMP 2,3)
     ActionDB m_Actions;                 // +0x2a0  (0x08 bytes, 0x2a0..0x2a7)

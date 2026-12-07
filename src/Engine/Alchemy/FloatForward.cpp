@@ -90,7 +90,7 @@ namespace AlchemyImpl
         FXEffectNodeRec* record = m_Nodes;
         for (unsigned long index = 0; index < count; ++index, ++record)
         {
-            (static_cast<IGenericFx*>(record->node)->*method)(value);
+            (static_cast<IGenericFx*>(record->Node)->*method)(value);
         }
         return GR_OK;
     }
@@ -112,11 +112,11 @@ namespace AlchemyImpl
         while (record != nullptr)
         {
             ParticleAppRecord* const r = static_cast<ParticleAppRecord*>(record);
-            if (r->lifeEffect != nullptr)
-                (r->lifeEffect->*method)(value);
-            if (r->deathEffect != nullptr)
-                (r->deathEffect->*method)(value);
-            record = record->next;
+            if (r->LifeEffect != nullptr)
+                (r->LifeEffect->*method)(value);
+            if (r->DeathEffect != nullptr)
+                (r->DeathEffect->*method)(value);
+            record = record->Next;
         }
     }
 }

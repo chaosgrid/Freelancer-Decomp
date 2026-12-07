@@ -37,8 +37,8 @@ namespace
     // One ptough_graph_pt element of DAT_06fd0bd0 (8 bytes): +0 experience (worth), +4 rank.
     struct PlayerToughPt
     {
-        int experience;
-        int toughness;
+        int Experience;
+        int Toughness;
     };
 
     // Retail DAT_06fd0bd0 vector<{exp, rank}> — filled by FUN_06f49c50, read by FUN_06f49440.
@@ -52,53 +52,53 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     {
         int count = reader->GetValueInt(1);
         unsigned int shipType = (unsigned int)reader->GetValueInt(0);
-        m_ShipTypesKilled.emplace(shipType, count);
+        ShipTypesKilled.emplace(shipType, count);
         return;
     }
     if (reader->IsValue("rm_completed"))
     {
         int count = reader->GetValueInt(1);
         unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-        m_RandomMissionsCompleted.emplace(missionType, count);
+        RandomMissionsCompleted.emplace(missionType, count);
         return;
     }
     if (reader->IsValue("rm_aborted"))
     {
         int count = reader->GetValueInt(1);
         unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-        m_RandomMissionsAborted.emplace(missionType, count);
+        RandomMissionsAborted.emplace(missionType, count);
         return;
     }
     if (reader->IsValue("rm_failed"))
     {
         int count = reader->GetValueInt(1);
         unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-        m_RandomMissionsFailed.emplace(missionType, count);
+        RandomMissionsFailed.emplace(missionType, count);
         return;
     }
     if (reader->IsValue("total_cash_earned"))
     {
-        m_TotalCashEarned = reader->GetValueFloat(0);
+        TotalCashEarned = reader->GetValueFloat(0);
         return;
     }
     if (reader->IsValue("total_time_played"))
     {
-        m_TotalTimePlayed = reader->GetValueFloat(0);
+        TotalTimePlayed = reader->GetValueFloat(0);
         return;
     }
     if (reader->IsValue("sys_visited"))
     {
-        AppendUnique(&m_SystemsVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&SystemsVisited, (unsigned int)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("base_visited"))
     {
-        AppendUnique(&m_BasesVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&BasesVisited, (unsigned int)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("holes_visited"))
     {
-        AppendUnique(&m_HolesVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&HolesVisited, (unsigned int)reader->GetValueInt(0));
     }
 }
 
@@ -135,8 +135,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
                         toughness = 1;
 
                     PlayerToughPt point;
-                    point.experience = experience;
-                    point.toughness = toughness;
+                    point.Experience = experience;
+                    point.Toughness = toughness;
                     g_PlayerToughnessScale.push_back(point);
                 }
                 break;
@@ -156,8 +156,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
         maxExperience = maxExperience + (maxExperience / 8);
 
         PlayerToughPt point;
-        point.experience = maxExperience;
-        point.toughness = (int)g_PlayerToughnessScale.size();
+        point.Experience = maxExperience;
+        point.Toughness = (int)g_PlayerToughnessScale.size();
         g_PlayerToughnessScale.push_back(point);
     }
 }
@@ -185,10 +185,10 @@ void CContentPlayerState::RecalculateRank()
     {
         while (cursor != end)
         {
-            if ((unsigned int)cursor->experience > worth)
+            if ((unsigned int)cursor->Experience > worth)
             {
                 nextThreshold =
-                    (float)(unsigned int)cursor->experience;
+                    (float)(unsigned int)cursor->Experience;
                 break;
             }
             lastAtOrBelow = cursor;
@@ -196,7 +196,7 @@ void CContentPlayerState::RecalculateRank()
         }
 
         if (lastAtOrBelow != cursor)
-            tableRank = (unsigned int)lastAtOrBelow->toughness;
+            tableRank = (unsigned int)lastAtOrBelow->Toughness;
         else
             tableRank = 0;
     }
@@ -218,7 +218,7 @@ void CContentPlayerState::RecalculateRank()
         PlayerToughPt const* found = nullptr;
         for (PlayerToughPt const* entry = begin; entry != end; ++entry)
         {
-            if ((unsigned int)entry->toughness == wantedRank)
+            if ((unsigned int)entry->Toughness == wantedRank)
             {
                 found = entry;
                 break;
@@ -227,7 +227,7 @@ void CContentPlayerState::RecalculateRank()
         if (found != nullptr)
         {
             nextThreshold =
-                (float)(unsigned int)found->experience;
+                (float)(unsigned int)found->Experience;
             if (nextThreshold != 0.0f)
             {
                 // The difference stays on the x87 stack (double, not float).
@@ -274,10 +274,10 @@ void CContentPlayerState::Load(INIReader* reader)
                 else if (reader->IsValue("vnpc"))
                 {
                     VnpcRecord record;
-                    record.npcID = (unsigned int)reader->GetValueInt(1);
-                    record.missionState = (unsigned int)reader->GetValueInt(3);
-                    record.talkCount = (unsigned int)reader->GetValueInt(2);
-                    record.baseID = (unsigned int)reader->GetValueInt(0);
+                    record.NpcID = (unsigned int)reader->GetValueInt(1);
+                    record.MissionState = (unsigned int)reader->GetValueInt(3);
+                    record.TalkCount = (unsigned int)reader->GetValueInt(2);
+                    record.BaseID = (unsigned int)reader->GetValueInt(0);
                     m_Vnpcs.push_back(record);
                 }
                 else if (reader->IsValue("can_dock"))
@@ -296,15 +296,15 @@ void CContentPlayerState::Load(INIReader* reader)
                 else if (reader->IsValue("tlr_exception"))
                 {
                     TlrException record = {};
-                    record.firstRingID = (unsigned int)reader->GetValueInt(0);
-                    record.secondRingID = (unsigned int)reader->GetValueInt(1);
+                    record.FirstRingID = (unsigned int)reader->GetValueInt(0);
+                    record.SecondRingID = (unsigned int)reader->GetValueInt(1);
                     m_TradelaneExceptions.push_back(record);
                 }
                 else if (reader->IsValue("rumor"))
                 {
                     RumorRecord record;
-                    record.count = (unsigned int)reader->GetValueInt(1);
-                    record.rumorID = (unsigned int)reader->GetValueInt(0);
+                    record.Count = (unsigned int)reader->GetValueInt(1);
+                    record.RumorID = (unsigned int)reader->GetValueInt(0);
                     m_Rumors.push_back(record);
                 }
                 else
@@ -337,8 +337,8 @@ void CContentPlayerState::Load(INIReader* reader)
                     m_LiveMissionID = controllerID;
 
                     pub::Controller::PlayerMissionChangedMessage attachMessage;
-                    attachMessage.missionControllerID = controllerID;
-                    attachMessage.playerID = m_PlayerID;
+                    attachMessage.MissionControllerID = controllerID;
+                    attachMessage.PlayerID = m_PlayerID;
                     unsigned int broadcastFlid = 0;
                     pub::Controller::_SendMessage(broadcastFlid,
                                                   pub::Controller::Message::PLAYER_MISSION_CHANGED,

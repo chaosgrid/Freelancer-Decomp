@@ -81,7 +81,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     m_DPConnect = newDPConnect;
     if (m_ShipView != nullptr)
     {
-        m_ShipView->LoadShip(&shipArch->m_Nickname, true, newDPConnect != 0); // FUN_00585a90
+        m_ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0); // FUN_00585a90
         m_ShipView->LoadEquipment(source);                          // FUN_005850f0
     }
 
@@ -90,12 +90,12 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     for (std::list<EquipDesc>::iterator it = m_Loadout.begin(); it != m_Loadout.end(); ++it)
     {
         EquipDesc& item = *it;
-        if (GoodList::FindByArchetype(item.m_ArchID) != nullptr)
+        if (GoodList::FindByArchetype(item.ArchID) != nullptr)
             item.SetOwner((int)reinterpret_cast<intptr_t>(this));
     }
 
     if (m_NameText != nullptr)
-        m_NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->m_IDsName, 0);
+        m_NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->IDsName, 0);
 
     // The x87 product of two floats is exact in double, as it is in extended precision.
     if (m_DamageBar == nullptr)
@@ -114,7 +114,7 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
     *outUsed = 0.0f;
     if (m_ShipArchID == 0)
         return;
-    *outCapacity = Archetype::GetShip(m_ShipArchID)->m_HoldSize;
+    *outCapacity = Archetype::GetShip(m_ShipArchID)->HoldSize;
     *outUsed = m_Loadout.GetCargoSpaceOccupied();
 }
 
@@ -123,7 +123,7 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     // FUN_004c6430 (RET 8). Count 0 takes Desc's own count (read before the search).
     unsigned take = (unsigned)count;
     if (take == 0)
-        take = (unsigned)desc->m_Count;
+        take = (unsigned)desc->Count;
 
     std::list<EquipDesc>::iterator found = m_Loadout.begin();
     for (; found != m_Loadout.end(); ++found)
@@ -136,7 +136,7 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
 
     // Unsigned compare.
     EquipDesc& item = *found;
-    unsigned const have = (unsigned)item.m_Count;
+    unsigned const have = (unsigned)item.Count;
     if (take >= have)
         m_Loadout.Erase(found);
     else
@@ -154,11 +154,11 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
         return false;
     int add = count;
     if (add == 0)
-        add = desc->m_Count;
-    int const saved = desc->m_Count;
+        add = desc->Count;
+    int const saved = desc->Count;
     desc->SetCount(add);
     desc->SetEquipped(false);
-    m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+    m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
     if (playSound)
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO); // FUN_005645c0
     desc->SetCount(saved);
@@ -177,13 +177,13 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     bool noRoom = false;
     int mount = count;
     if (mount == 0)
-        mount = desc->m_Count;
+        mount = desc->Count;
     float volume = 0.0f;
-    if (desc->m_ArchID != 0)
+    if (desc->ArchID != 0)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->m_ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
         if (arch != nullptr)
-            volume = arch->m_Volume;
+            volume = arch->Volume;
     }
     int const units = mount < 1 ? 1 : mount;
     unsigned const need =
@@ -192,17 +192,17 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     double used = 0.0;
     if (m_ShipArchID != 0)
     {
-        capacity = Archetype::GetShip(m_ShipArchID)->m_HoldSize; // not null-tested
+        capacity = Archetype::GetShip(m_ShipArchID)->HoldSize; // not null-tested
         used = m_Loadout.GetCargoSpaceOccupied();
     }
     unsigned const free = (unsigned)(int)(capacity - used);
     if (need > free)
         noRoom = true;
 
-    int const saved = desc->m_Count;
+    int const saved = desc->Count;
     desc->SetCount(mount);
 
-    if (desc->IsInternal() && hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+    if (desc->IsInternal() && hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
     {
         // Cargo into the cargo bay.
         if (noRoom)
@@ -216,7 +216,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             return false;
         }
         desc->SetEquipped(false);
-        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
         if (playSound)
             PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
     }
@@ -225,7 +225,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         CHardpointSummary summary;
         summary.AnalyzeInstance(m_ShipView->GetInstance());
 
-        if (hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+        if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         {
             // Equipment into the cargo bay.
             if (noRoom)
@@ -243,7 +243,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         else
         {
             // Onto a hardpoint; a missing hardpoint also plays the cargo-space line.
-            if (summary.FindName(hardpoint->m_Value) == -1)
+            if (summary.FindName(hardpoint->Value) == -1)
             {
                 desc->SetCount(saved);
                 if (playSound)
@@ -253,17 +253,17 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
                 return false;
             }
             desc->SetHardpoint(*hardpoint);
-            if (hardpoint->m_Value != EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+            if (hardpoint->Value != EquipDesc::CARGO_BAY_HP_NAME.Value)
                 desc->SetEquipped(true);
         }
 
-        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
         if (playSound)
         {
             if (desc->IsInternal())
                 PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
             else
-                PlayMountSound(desc->m_ArchID); // the same switch, inlined in retail
+                PlayMountSound(desc->ArchID); // the same switch, inlined in retail
         }
     }
 
@@ -319,13 +319,13 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     // FUN_004c6910 (RET 8).
     if (desc == nullptr || m_ShipView == nullptr)
         return;
-    if (_stricmp(desc->m_Hardpoint, hardpoint) == 0) // DACOM stricmp
+    if (_stricmp(desc->Hardpoint, hardpoint) == 0) // DACOM stricmp
         return;
     CacheString newHardpoint;
-    newHardpoint.m_Value = StringAlloc(hardpoint, false);
+    newHardpoint.Value = StringAlloc(hardpoint, false);
     desc->SetHardpoint(newHardpoint);
     // Retail compares the caller's pointer, not the allocated one.
-    if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+    if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
         desc->SetEquipped(true);
     m_ShipView->LoadEquipment(&m_Loadout);
     if (desc->IsInternal())
@@ -333,7 +333,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
         return;
     }
-    PlayMountSound(desc->m_ArchID); // the same switch, inlined in retail
+    PlayMountSound(desc->ArchID); // the same switch, inlined in retail
 }
 
 bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
@@ -367,7 +367,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
     }
 
     m_ShipView->SelectEquipDesc(item, flag);
-    m_ShipView->SelectInstance(m_ShipView->GetInstanceOnHardpoint(item->m_Hardpoint), true, 0);
+    m_ShipView->SelectInstance(m_ShipView->GetInstanceOnHardpoint(item->Hardpoint), true, 0);
     return true;
 }
 
@@ -378,12 +378,12 @@ namespace
     // Retail size 0x90.
     struct InventorySortRecord
     {
-        EquipDesc const* desc;             // +0x00
-        CGoodInfo const* good;              // +0x04
-        Archetype::CEquipmentArchetype* arch;        // +0x08
-        unsigned char usable;             // +0x0c
-        unsigned char hasName;            // +0x0d
-        wchar_t name[0x40];                // +0x0e
+        EquipDesc const* Desc;             // +0x00
+        CGoodInfo const* Good;              // +0x04
+        Archetype::CEquipmentArchetype* Arch;        // +0x08
+        unsigned char Usable;             // +0x0c
+        unsigned char HasName;            // +0x0d
+        wchar_t Name[0x40];                // +0x0e
     };
 } // namespace
 
@@ -399,33 +399,33 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
     {
         EquipDesc const& item = *sourceIt;
         InventorySortRecord& record = records[(size_t)index];
-        CGoodInfo const* const good = GoodList::FindByArchetype(item.m_ArchID);
-        record.desc = &item;
-        record.good = good;
-        record.arch = Archetype::GetEquipment(item.m_ArchID);
-        record.usable = 1;
-        record.hasName = 0;
-        int const filter = NNItemFilterMode(item.m_ArchID); // FUN_0047e460
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
+        record.Desc = &item;
+        record.Good = good;
+        record.Arch = Archetype::GetEquipment(item.ArchID);
+        record.Usable = 1;
+        record.HasName = 0;
+        int const filter = NNItemFilterMode(item.ArchID); // FUN_0047e460
 
         // Usable: weapons / equipment need a free-able hardpoint, ammo a launcher in Source.
         if (good != nullptr && m_ShipView != nullptr)
         {
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
             {
-                if (m_ShipView->FindHardpointForGood(good->m_ID, true) == nullptr) // FUN_00585f20
-                    record.usable = 0;
+                if (m_ShipView->FindHardpointForGood(good->ID, true) == nullptr) // FUN_00585f20
+                    record.Usable = 0;
             }
             else if (filter == NN_FILTER_AMMO)
             {
-                record.usable = NNListHasLauncherFor(source, item.m_ArchID) ? 1 : 0;
+                record.Usable = NNListHasLauncherFor(source, item.ArchID) ? 1 : 0;
             }
         }
 
         // Commodities sort by their name.
-        if (m_ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.arch != nullptr && !item.m_Mission)
+        if (m_ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
         {
-            record.hasName = 1;
-            GetIDsStringWWithRawFallback((unsigned)record.arch->m_IDsName, record.name,
+            record.HasName = 1;
+            GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
                                          0x40); // FUN_004347e0(DAT_0067eca8, ...)
         }
     }
@@ -442,36 +442,36 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
             InventorySortRecord& a = records[(size_t)index];
             InventorySortRecord& b = records[(size_t)index + 1];
             bool swap = false;
-            if (a.hasName != 0)
+            if (a.HasName != 0)
             {
-                if (b.hasName == 0)
+                if (b.HasName == 0)
                     swap = true;
-                else if (_wcsicmp(a.name, b.name) > 0)
+                else if (_wcsicmp(a.Name, b.Name) > 0)
                     swap = true;
             }
-            else if (b.hasName == 0)
+            else if (b.HasName == 0)
             {
                 // Unusable ones last, then mission ones, then by class, then by archetype id
                 // (unsigned).
-                if (a.usable == 0 && b.usable != 0)
+                if (a.Usable == 0 && b.Usable != 0)
                     swap = true;
-                else if (a.usable == b.usable)
+                else if (a.Usable == b.Usable)
                 {
-                    unsigned char const missionA = a.desc->m_Mission ? 1 : 0;
-                    unsigned char const missionB = b.desc->m_Mission ? 1 : 0;
+                    unsigned char const missionA = a.Desc->Mission ? 1 : 0;
+                    unsigned char const missionB = b.Desc->Mission ? 1 : 0;
                     if (missionA == 0 && missionB != 0)
                         swap = true;
                     else if (missionA == missionB)
                     {
                         int classA = 0;
                         int classB = 0;
-                        if (a.arch != nullptr)
-                            classA = (int)a.arch->GetClassType();
-                        if (b.arch != nullptr)
-                            classB = (int)b.arch->GetClassType();
+                        if (a.Arch != nullptr)
+                            classA = (int)a.Arch->GetClassType();
+                        if (b.Arch != nullptr)
+                            classB = (int)b.Arch->GetClassType();
                         if (classA > classB)
                             swap = true;
-                        else if (classA == classB && a.desc->m_ArchID > b.desc->m_ArchID)
+                        else if (classA == classB && a.Desc->ArchID > b.Desc->ArchID)
                             swap = true;
                     }
                 }
@@ -487,7 +487,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
     } while (!sorted);
 
     for (int index = 0; index < count; ++index)
-        m_Loadout.Add(*records[(size_t)index].desc);
+        m_Loadout.Add(*records[(size_t)index].Desc);
 }
 
 void InventoryShipModel::RefreshView()
@@ -516,28 +516,28 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
          ++it)
     {
         EquipDesc const& item = *it;
-        CGoodInfo const* const good = GoodList::FindByArchetype(item.m_ArchID); // node +0xc
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID); // node +0xc
         if (good == nullptr)
             continue;
-        if (owner != nullptr && item.m_Owner != ownerTag)
+        if (owner != nullptr && item.Owner != ownerTag)
             continue;
 
         bool held = true;
-        if (saved != nullptr && saved->FindEquipmentItem(item.m_ID) == nullptr)
+        if (saved != nullptr && saved->FindEquipmentItem(item.ID) == nullptr)
             held = false;
 
-        if (NNItemFilterMode(item.m_ArchID) != NN_FILTER_COMMODITY && !good->m_Combinable && held) // +0x70
+        if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held) // +0x70
         {
             // Used goods (DAT_005d6d3c / DAT_005d1914).
             int const unit = (int)(
-                (double)ClientMarketGetPrice(market, good->m_ID) * 0.30000001192092896 +
+                (double)ClientMarketGetPrice(market, good->ID) * 0.30000001192092896 +
                 0.4999989867210388);
-            total += (int)((double)item.m_Count *
-                                      (double)item.m_Health * (double)unit);
+            total += (int)((double)item.Count *
+                                      (double)item.Health * (double)unit);
         }
         else
         {
-            total += (int)ClientMarketGetPrice(market, good->m_ID) * item.m_Count;
+            total += (int)ClientMarketGetPrice(market, good->ID) * item.Count;
         }
     }
     return total;
@@ -558,7 +558,7 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     CGoodInfo const* const good = GoodListGet()->FindByShipArch(shipArchID);
     if (good == nullptr)
         return 0;
-    int const price = (int)ClientMarketGetPrice(market, good->m_ID); // +0x48
+    int const price = (int)ClientMarketGetPrice(market, good->ID); // +0x48
     if (!applyCondition)
         return price;
 
@@ -571,7 +571,7 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end();
          ++it)
     {
-        mean += (double)it->health;
+        mean += (double)it->Health;
         ++count;
     }
     if (count > 0)

@@ -42,7 +42,7 @@ struct ServerCharSelectVerifiedInfo;
 // PageServerSelect column tables at .data:00614aa0 (ascending) / 00614ac0 (descending).
 typedef bool (*ServerCompareFn)(ServerInfo const* a, ServerInfo const* b);
 
-// The values ServerInfo::ping holds before a round trip is known.
+// The values ServerInfo::Ping holds before a round trip is known.
 enum ServerPing : int
 {
     SERVER_PING_NO_ANSWER = -1,   // the enum request timed out: "-"
@@ -57,36 +57,36 @@ struct ServerInfo
 {
     ServerInfo();
 
-    std::wstring address;           // +0x00 host/IP; L"localpass" in single player (005aa226)
-    int ipAddress;                  // +0x10 IPv4 in host order, ntohl(inet_addr(host)) (005acf78,
+    std::wstring Address;           // +0x00 host/IP; L"localpass" in single player (005aa226)
+    int IpAddress;                  // +0x10 IPv4 in host order, ntohl(inet_addr(host)) (005acf78,
                                     //       005ac8f3); -1 (INADDR_NONE) by default (005a8c3c,
                                     //       005aa282); PageServerSelect's address column key
-    unsigned int port;              // +0x14 0 = use Ports (005a9b3c)
-    std::vector<unsigned int> ports; // +0x18 ports joined with ',' by Connect (005a9b49..)
-    int addressValid;              // +0x28 0; 1 when host/port populated (checked by FUN_005accb0)
-    int ping;                       // +0x2c a ServerPing at first; 0 in single player; DirectPlay round-trip ms,
+    unsigned int Port;              // +0x14 0 = use Ports (005a9b3c)
+    std::vector<unsigned int> Ports; // +0x18 ports joined with ',' by Connect (005a9b49..)
+    int AddressValid;              // +0x28 0; 1 when host/port populated (checked by FUN_005accb0)
+    int Ping;                       // +0x2c a ServerPing at first; 0 in single player; DirectPlay round-trip ms,
                                     //       kept as the unsigned minimum (OnAddHost 005ad301);
                                     //       ServerFilter range key
-    int lastResponseTime;           // +0x30 timeGetTime of the last enum reply (005ace46)
-    int enumAttempts;                 // +0x34
-    int responseCount;              // +0x38 raised by every enum reply for a known server (005ad2f7)
+    int LastResponseTime;           // +0x30 timeGetTime of the last enum reply (005ace46)
+    int EnumAttempts;                 // +0x34
+    int ResponseCount;              // +0x38 raised by every enum reply for a known server (005ad2f7)
     unsigned char Field_0x3c;       // +0x3c 0 from the ctor (005a8c6b); copied by the copy ctor / operator=, never read
-    unsigned char enumInFlight;       // +0x3d cleared on every copy into +0x160 (005abd81)
-    unsigned char lan;       // +0x3e ServerFilter key (562990)
-    int missedPingCount;                 // +0x40
-    std::wstring name;              // +0x44 "MP Connect: Server %S" (005a9adc)
-    std::wstring description;        // +0x54 L"" in single player (005aa30b)
-    std::string serverSig;         // +0x64
+    unsigned char EnumInFlight;       // +0x3d cleared on every copy into +0x160 (005abd81)
+    unsigned char Lan;       // +0x3e ServerFilter key (562990)
+    int MissedPingCount;                 // +0x40
+    std::wstring Name;              // +0x44 "MP Connect: Server %S" (005a9adc)
+    std::wstring Description;        // +0x54 L"" in single player (005aa30b)
+    std::string ServerSig;         // +0x64
     std::string Field_0x74;         // +0x74 "" from the ctor (005a8ca8) and in single player (005aa35b); copied,
                                     // destroyed, never read
-    int playerCount;                // +0x84 0 in single player; dwCurrentPlayers - 1 (005ace1f)
-    int maxPlayers;                 // +0x88 1 in single player; dwMaxPlayers - 1 (005ace33)
-    unsigned int version;           // +0x8c DAT_0067ecb8 in single player (005aa2ae)
-    unsigned int id;                // +0x90 key of FindServer (005abdc4) / the login history
-    unsigned char password;        // +0x94 PageServerSelect asks for a password (00572184)
-    unsigned char allowNewPlayers;       // +0x95 1
-    unsigned char allowPvp;       // +0x96 1
-    int sessionValid;              // +0x98 0; 2 when session description populated (checked by FUN_005accb0)
+    int PlayerCount;                // +0x84 0 in single player; dwCurrentPlayers - 1 (005ace1f)
+    int MaxPlayers;                 // +0x88 1 in single player; dwMaxPlayers - 1 (005ace33)
+    unsigned int Version;           // +0x8c DAT_0067ecb8 in single player (005aa2ae)
+    unsigned int ID;                // +0x90 key of FindServer (005abdc4) / the login history
+    unsigned char Password;        // +0x94 PageServerSelect asks for a password (00572184)
+    unsigned char AllowNewPlayers;       // +0x95 1
+    unsigned char AllowPvp;       // +0x96 1
+    int SessionValid;              // +0x98 0; 2 when session description populated (checked by FUN_005accb0)
 };
 
 // One account the player logged in with before, loaded from
@@ -95,9 +95,9 @@ struct ServerInfo
 // FUN_005b6600 (two empty wide strings, time 0); destructor FUN_005ad620.
 struct FLoginRecord
 {
-    std::wstring account;           // +0x00 "account" (hex-encoded in the registry)
-    std::wstring password;          // +0x10 "password" (hex-encoded in the registry)
-    unsigned int time = 0;          // +0x20 "time"
+    std::wstring Account;           // +0x00 "account" (hex-encoded in the registry)
+    std::wstring Password;          // +0x10 "password" (hex-encoded in the registry)
+    unsigned int Time = 0;          // +0x20 "time"
 };
 
 // CLoginMgr+0x244. +0x04 the map (FUN_00531050 constructs it, FUN_005ad4b0 destroys it).
@@ -115,15 +115,15 @@ struct FLoginHistory
     bool Contains(unsigned int id) const;
     // FUN_005b6bd0 (RET 4): operator[](Id) -- inserts a default record when Id is absent.
     FLoginRecord& GetRecord(unsigned int id);
-    // FUN_005b6c40 (RET 4): operator[](m_CurrentID).Time = Time.
+    // FUN_005b6c40 (RET 4): operator[](currentID).Time = Time.
     void SetTime(unsigned int time);
-    // FUN_005b6c60 (RET 4): operator[](m_CurrentID).Time. Retail quirk: the argument is not read;
+    // FUN_005b6c60 (RET 4): operator[](currentID).Time. Retail quirk: the argument is not read;
     // the history object itself is pushed as operator[]'s key pointer, so the key is the dword
     // at +0x00 whatever Id the caller passed.
     unsigned int GetTime(unsigned int ignoredID);
 
-    unsigned int m_CurrentID;         // +0x00 the last login's server Id (FUN_005a9440, 005a95c5)
-    std::map<unsigned int, FLoginRecord> m_Records; // +0x04
+    unsigned int CurrentID;         // +0x00 the last login's server Id (FUN_005a9440, 005a95c5)
+    std::map<unsigned int, FLoginRecord> Records; // +0x04
 };
 
 
@@ -151,7 +151,7 @@ public:
     bool Logout();                                  // .text:005aa440
     int Login();                                    // .text:005aa510
     // .text:005a9440 -- after a multiplayer login (Login 0x005aa5e2): the current server's Id
-    // becomes the history's m_CurrentID, its record gets the login name and time(nullptr), and
+    // becomes the history's currentID, its record gets the login name and time(nullptr), and
     // the history is saved. Returns Save's result (Login ignores it).
     bool SaveLogin();
     std::wstring GetLoginName() const;              // .text:005a96b0 -- a copy of +0x188

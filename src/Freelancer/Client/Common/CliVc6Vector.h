@@ -14,10 +14,10 @@ namespace Archetype
     template <typename T>
     struct CliVc6Vector
     {
-        unsigned char cookie;
-        T* begin;
-        T* end;
-        T* capacity;
+        unsigned char Cookie;
+        T* Begin;
+        T* End;
+        T* Capacity;
     };
 
     static_assert(sizeof(CliVc6Vector<void*>) == 0x10, "VC6 vector header 0x10");

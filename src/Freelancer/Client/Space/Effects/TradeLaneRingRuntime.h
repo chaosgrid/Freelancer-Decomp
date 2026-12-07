@@ -32,9 +32,9 @@ struct GoTradelaneInfo;
 // FUN_0042a7e0 list node -- {Next, Prev, ship id}, 0xc bytes.
 struct TlShipListNode
 {
-    TlShipListNode* next;
-    TlShipListNode* prev;
-    unsigned shipID;
+    TlShipListNode* Next;
+    TlShipListNode* Prev;
+    unsigned ShipID;
 };
 
 // Retail size 0x40.

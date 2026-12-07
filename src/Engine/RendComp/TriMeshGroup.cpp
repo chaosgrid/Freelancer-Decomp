@@ -19,48 +19,48 @@
 // FUN_06c23dc0 (cdecl): delete the element and index arrays, zero all five dwords.
 void TriMeshStreamFree(RpVertexStream* stream)
 {
-    delete[] stream->base;
-    delete[] (const unsigned char*)stream->indexArray;
-    stream->base = nullptr;
-    stream->byteSize = 0;
-    stream->stride = 0;
-    stream->indexArray = nullptr;
-    stream->count = 0;
+    delete[] stream->Base;
+    delete[] (const unsigned char*)stream->IndexArray;
+    stream->Base = nullptr;
+    stream->ByteSize = 0;
+    stream->Stride = 0;
+    stream->IndexArray = nullptr;
+    stream->Count = 0;
 }
 
 // FUN_06c24c60 (cdecl; source, dest, index count): byteSize / Stride / Count copied; the elements
 // (Count * Stride bytes) and the index array (IndexCount dwords) duplicated when present.
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsigned long indexCount)
 {
-    dest->byteSize = source->byteSize;
-    dest->stride = source->stride;
-    dest->count = source->count;
-    if (source->base != nullptr)
+    dest->ByteSize = source->ByteSize;
+    dest->Stride = source->Stride;
+    dest->Count = source->Count;
+    if (source->Base != nullptr)
     {
-        unsigned char* elements = new unsigned char[source->count * source->stride];
-        dest->base = elements;
-        std::memcpy(elements, source->base, source->count * source->stride);
+        unsigned char* elements = new unsigned char[source->Count * source->Stride];
+        dest->Base = elements;
+        std::memcpy(elements, source->Base, source->Count * source->Stride);
     }
     else
-        dest->base = nullptr;
-    if (source->indexArray != nullptr)
+        dest->Base = nullptr;
+    if (source->IndexArray != nullptr)
     {
         void* indices = new unsigned char[indexCount * 4];
-        dest->indexArray = (unsigned long*)indices;
-        std::memcpy(indices, source->indexArray, indexCount * 4);
+        dest->IndexArray = (unsigned long*)indices;
+        std::memcpy(indices, source->IndexArray, indexCount * 4);
     }
     else
-        dest->indexArray = nullptr;
+        dest->IndexArray = nullptr;
 }
 
 // FUN_06c23f90 (cdecl): free the five streams, then zero the whole 0x70 descriptor.
 void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
-    TriMeshStreamFree(&desc->position);
-    TriMeshStreamFree(&desc->normal);
-    TriMeshStreamFree(&desc->diffuse);
-    TriMeshStreamFree(&desc->tex[0]);
-    TriMeshStreamFree(&desc->tex[1]);
+    TriMeshStreamFree(&desc->Position);
+    TriMeshStreamFree(&desc->Normal);
+    TriMeshStreamFree(&desc->Diffuse);
+    TriMeshStreamFree(&desc->Tex[0]);
+    TriMeshStreamFree(&desc->Tex[1]);
     std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
@@ -68,14 +68,14 @@ void TriMeshDescFree(RpVertexSrcDesc* desc)
 // srcCount copied, each stream duplicated with srcCount indices.
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
 {
-    dest->flags = source->flags;
-    dest->srcFvf = source->srcFvf;
-    dest->srcCount = source->srcCount;
-    TriMeshStreamCopy(&source->position, &dest->position, source->srcCount);
-    TriMeshStreamCopy(&source->normal, &dest->normal, source->srcCount);
-    TriMeshStreamCopy(&source->diffuse, &dest->diffuse, source->srcCount);
-    TriMeshStreamCopy(&source->tex[0], &dest->tex[0], source->srcCount);
-    TriMeshStreamCopy(&source->tex[1], &dest->tex[1], source->srcCount);
+    dest->Flags = source->Flags;
+    dest->SrcFvf = source->SrcFvf;
+    dest->SrcCount = source->SrcCount;
+    TriMeshStreamCopy(&source->Position, &dest->Position, source->SrcCount);
+    TriMeshStreamCopy(&source->Normal, &dest->Normal, source->SrcCount);
+    TriMeshStreamCopy(&source->Diffuse, &dest->Diffuse, source->SrcCount);
+    TriMeshStreamCopy(&source->Tex[0], &dest->Tex[0], source->SrcCount);
+    TriMeshStreamCopy(&source->Tex[1], &dest->Tex[1], source->SrcCount);
 }
 
 RpVertexSrcDesc* TriMeshDescNew()
@@ -90,15 +90,15 @@ namespace
     // (1 position +0x10, 8 normal +0x24, 2 tex0 +0x4C, 4 tex1 +0x60, 0x10 diffuse +0x38).
     bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
     {
-        if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->position.indexArray == nullptr)
+        if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->Position.IndexArray == nullptr)
             return false;
-        if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->normal.indexArray == nullptr)
+        if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->Normal.IndexArray == nullptr)
             return false;
-        if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->tex[0].indexArray == nullptr)
+        if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->Tex[0].IndexArray == nullptr)
             return false;
-        if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->tex[1].indexArray == nullptr)
+        if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->Tex[1].IndexArray == nullptr)
             return false;
-        if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->diffuse.indexArray == nullptr)
+        if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->Diffuse.IndexArray == nullptr)
             return false;
         return true;
     }
@@ -334,16 +334,16 @@ bool TriMeshGroup::HasChannels(unsigned long channels) const
     if ((channels & MESH_CHANNEL_EDGE_ANGLES) != 0 && m_EdgeAngles == nullptr)
         return false;
     if ((channels & MESH_CHANNEL_EXTRA0) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[0].indexArray == nullptr))
+        (m_ExtraStreams == nullptr || m_ExtraStreams[0].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA1) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[1].indexArray == nullptr))
+        (m_ExtraStreams == nullptr || m_ExtraStreams[1].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA2) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[2].indexArray == nullptr))
+        (m_ExtraStreams == nullptr || m_ExtraStreams[2].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA3) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[3].indexArray == nullptr))
+        (m_ExtraStreams == nullptr || m_ExtraStreams[3].IndexArray == nullptr))
         return false;
     return TriMeshDescHasIndexArrays(m_Vertices, (unsigned char)channels);
 }

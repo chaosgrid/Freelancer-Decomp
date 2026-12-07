@@ -300,7 +300,7 @@ void CBehavior::SetAvoidanceAllowed(int value, int mask)
 // IBehaviorManager and every subclass.
 void CBehavior::SetAfterburner(bool on)
 {
-    CWatchable* const head = const_cast<CWatchable*>(m_SysMgr->m_Watcher.Target());
+    CWatchable* const head = const_cast<CWatchable*>(m_SysMgr->Watcher.Target());
     bool cruise = false;
     bool tradeLane = false;
     (void)ObjRwFromWatchable(head)->IsCruiseActive(cruise, tradeLane);
@@ -308,7 +308,7 @@ void CBehavior::SetAfterburner(bool on)
     if (cruise && !tradeLane)
         return;
 
-    ThrustManager* const thrust = &m_SysMgr->m_Thrust;
+    ThrustManager* const thrust = &m_SysMgr->Thrust;
 
     if (!on)
     {
@@ -326,5 +326,5 @@ void CBehavior::SetAfterburner(bool on)
 // ThrustManager::SetStrafeDir, on m_SysMgr+0x18. The argument is one dword.
 void CBehavior::SlideStrafeBurst(StrafeDir dir)
 {
-    m_SysMgr->m_Thrust.SetStrafeDir(dir);
+    m_SysMgr->Thrust.SetStrafeDir(dir);
 }

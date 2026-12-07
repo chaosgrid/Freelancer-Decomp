@@ -45,32 +45,32 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     // the rest.
     CSolar::CreateParms parms{};
     InitCreateParmsScratchRetail(&parms);
-    parms.dockingBaseID = 0;
-    parms.vibeID = 0xffffffff;
-    parms.spaceCostume.m_PartIDs[0] = 0;
-    parms.spaceCostume.m_PartIDs[1] = 0;
-    parms.spaceCostume.m_PartIDs[2] = 0;
-    parms.spaceCostume.m_PartIDs[3] = 0;
-    parms.spaceCostume.m_AccessoryCount = 0;
-    parms.voiceID = 0;
-    parms.nicknameSrc.Clear();
-    parms.visitValue = 0;
-    parms.parentNicknameID = 0;                    // ID_String::clear
-    parms.destructible = 0;
-    parms.dynamic = 0;
-    parms.destSystem = 0;
-    parms.destGateID = 0;                          // ID_String::clear
-    parms.prevRing = 0;
-    parms.nextRing = 0;
-    parms.tradelaneSpaceNameID = 0;
-    parms.atmosphereRange = 0.0f;
-    parms.dockWithBaseID = 0;
+    parms.DockingBaseID = 0;
+    parms.VibeID = 0xffffffff;
+    parms.SpaceCostume.PartIDs[0] = 0;
+    parms.SpaceCostume.PartIDs[1] = 0;
+    parms.SpaceCostume.PartIDs[2] = 0;
+    parms.SpaceCostume.PartIDs[3] = 0;
+    parms.SpaceCostume.AccessoryCount = 0;
+    parms.VoiceID = 0;
+    parms.NicknameSrc.Clear();
+    parms.VisitValue = 0;
+    parms.ParentNicknameID = 0;                    // ID_String::clear
+    parms.Destructible = 0;
+    parms.Dynamic = 0;
+    parms.DestSystem = 0;
+    parms.DestGateID = 0;                          // ID_String::clear
+    parms.PrevRing = 0;
+    parms.NextRing = 0;
+    parms.TradelaneSpaceNameID = 0;
+    parms.AtmosphereRange = 0.0f;
+    parms.DockWithBaseID = 0;
 
-    // ReadObj's bool is not looked at -- the archetype it returned is. Parms.objDB is set
+    // ReadObj's bool is not looked at -- the archetype it returned is. Parms.ObjDB is set
     // before that test.
     Archetype::CSolarArchetype* outArch = nullptr;
     CSolar::ReadObj(reader, outArch, parms);
-    parms.objDB = GetClientObjDB();
+    parms.ObjDB = GetClientObjDB();
     if (outArch == nullptr)
     {
         return false;
@@ -90,9 +90,9 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     solar->Init(parms);
 
     // No null test on the companion.
-    outArch->m_Companion->Load(1);
+    outArch->Companion->Load(1);
 
-    Archetype::LoadMountedEquipmentCompanions(&parms.equipment, 1);
+    Archetype::LoadMountedEquipmentCompanions(&parms.Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
     // The client half FUN_005485c0 (ring / burn_color / dock_script / voice / m_JumpEffect /

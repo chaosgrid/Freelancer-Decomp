@@ -13,7 +13,7 @@ namespace AlchemyImpl
     // List-driven (see FXBillboardAppearance.h). GetBoundingSphere is FUN_06238280, the side-length
     // member of the billboard bounds family (see CFXBasicAppearance::GetBoundingSphere): the
     // radius is the larger side ramp (+0x7c / +0x80, B > C ? B : C) times the
-    // +0x78 ramp times the m_EffectScaleRamp value.
+    // +0x78 ramp times the effectScaleRamp value.
     class CFXRectAppearance final : public CFXBillboardAppearance
     {
     public:

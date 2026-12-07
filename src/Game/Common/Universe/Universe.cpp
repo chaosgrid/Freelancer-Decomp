@@ -88,8 +88,8 @@ namespace
     // (undefined behaviour in retail); the port starts both at zero.
     struct UniverseLoadCarry
     {
-        Vector systemPos;
-        unsigned objectNickname;
+        Vector SystemPos;
+        unsigned ObjectNickname;
     };
 
     void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry);
@@ -122,7 +122,7 @@ namespace
     {
         FileSystemDesc desc;
         desc.Init(directory, "FileSystem");
-        desc.m_Implementation = "DOS";
+        desc.Implementation = "DOS";
 
         void* object = nullptr;
         Genresult result = DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &object);
@@ -163,8 +163,8 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record.m_NicknameID = CreateID(text);
-                record.m_Nickname = StringAlloc(text, false);
+                record.NicknameID = CreateID(text);
+                record.Nickname = StringAlloc(text, false);
             }
             else if (record.ReadCommINIData(reader))
             {
@@ -173,24 +173,24 @@ namespace
             else if (reader.IsValue("file"))
             {
                 // +0x70
-                record.m_File = StringAlloc(reader.GetValueString(), false);
-                LoadSystemFile(record, record.m_File, carry);
+                record.File = StringAlloc(reader.GetValueString(), false);
+                LoadSystemFile(record, record.File, carry);
             }
             else if (reader.IsValue("strid_name"))
             {
-                record.m_StridName = reader.GetValueInt(0);
+                record.StridName = reader.GetValueInt(0);
             }
             else if (reader.IsValue("ids_info"))
             {
-                record.m_IDsInfo = reader.GetValueInt(0);
+                record.IDsInfo = reader.GetValueInt(0);
             }
             else if (reader.IsValue("visit"))
             {
-                record.m_Visit = (unsigned char)reader.GetValueInt(0);
+                record.Visit = (unsigned char)reader.GetValueInt(0);
             }
             else if (reader.IsValue("NavMapScale"))
             {
-                record.m_NavMapScale = reader.GetValueFloat(0);
+                record.NavMapScale = reader.GetValueFloat(0);
             }
             else if (reader.IsValue("links"))
             {
@@ -199,18 +199,18 @@ namespace
             else if (reader.IsValue("pos"))
             {
                 // z is 0.0 (DAT_0639c430) when value 2 is empty.
-                record.m_Pos.x = reader.GetValueFloat(0);
-                record.m_Pos.y = reader.GetValueFloat(1);
+                record.Pos.x = reader.GetValueFloat(0);
+                record.Pos.y = reader.GetValueFloat(1);
                 if (reader.IsValueEmpty(2))
-                    record.m_Pos.z = 0.0f;
+                    record.Pos.z = 0.0f;
                 else
-                    record.m_Pos.z = reader.GetValueFloat(2);
+                    record.Pos.z = reader.GetValueFloat(2);
             }
             else if (reader.IsValue("real_pos"))
             {
-                record.m_Pos.x = reader.GetValueFloat(0);
-                record.m_Pos.y = reader.GetValueFloat(1);
-                record.m_Pos.z = reader.GetValueFloat(2);
+                record.Pos.x = reader.GetValueFloat(0);
+                record.Pos.y = reader.GetValueFloat(1);
+                record.Pos.z = reader.GetValueFloat(2);
             }
         } while (reader.ReadValue());
     }
@@ -220,11 +220,11 @@ namespace
     // way.
     void InsertSystem(CSystem& record)
     {
-        if (!IDIsValid(record.m_NicknameID))
+        if (!IDIsValid(record.NicknameID))
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert system \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xb39, record.m_Nickname);
+                  g_SystemsSource, 0xb39, record.Nickname);
         }
         else
         {
@@ -243,14 +243,14 @@ namespace
         // A system without msg_id_prefix is an error unless it is one of the listed
         // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice in
         // retail.
-        if (record.GetMsgIDPrefix().length != 0)
+        if (record.GetMsgIDPrefix().Length != 0)
             return;
 
         static char const* const SYSTEMS_WITHOUT_PREFIX[] = {
             "St01", "St02", "St03", "St02b", "St02c", "St03", "St03b", "Tut", "Ew05",
             "FP7_system", "Ew06",
         };
-        char const* name = record.m_Nickname;
+        char const* name = record.Nickname;
         bool listed = false;
         unsigned index = 0;
         for (; index < sizeof(SYSTEMS_WITHOUT_PREFIX) / sizeof(SYSTEMS_WITHOUT_PREFIX[0]); ++index)
@@ -272,8 +272,8 @@ namespace
 
     struct ZoneShapeName
     {
-        char const* name;
-        unsigned value;
+        char const* Name;
+        unsigned Value;
     };
 
     unsigned ParseZoneShape(char const* text)
@@ -298,8 +298,8 @@ namespace
         unsigned index = 0;
         for (; index < 6; ++index)
         {
-            if (_stricmp(text, SHAPES[index].name) == 0)
-                return SHAPES[index].value;
+            if (_stricmp(text, SHAPES[index].Name) == 0)
+                return SHAPES[index].Value;
         }
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", g_SystemsSource, 0x24c,
@@ -411,7 +411,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             {
                 char const* const fileName = reader.GetFileName();
                 IDString zoneID;
-                zoneID.m_ID = m_NicknameID;
+                zoneID.ID = m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
                       g_SystemsSource, 0x9cd, zoneID.GetString(), fileName);
@@ -458,7 +458,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         {
             unsigned int const factionID = MakeID(reader.GetValueString(0));
             float const weight = reader.GetValueFloat(1);
-            m_Population.m_Items.push_back(std::pair<unsigned int, float>(factionID, weight));
+            m_Population.Items.push_back(std::pair<unsigned int, float>(factionID, weight));
         }
         else if (reader.IsValue("path_label"))
         {
@@ -532,7 +532,7 @@ namespace
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {
         memset(&record, 0, sizeof(record));
-        record.visit = 0;
+        record.Visit = 0;
         bool star = false;
         if (!reader.ReadValue())
             return;
@@ -542,15 +542,15 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 // TString assignment FUN_06306020 (null -> empty).
-                record.nickname = reader.GetValueString();
+                record.Nickname = reader.GetValueString();
             }
             else if (reader.IsValue("next_ring"))
             {
-                record.nextRing = reader.GetValueString();
+                record.NextRing = reader.GetValueString();
             }
             else if (reader.IsValue("prev_ring"))
             {
-                record.prevRing = reader.GetValueString();
+                record.PrevRing = reader.GetValueString();
             }
             else if (reader.IsValue("pos"))
             {
@@ -558,44 +558,44 @@ namespace
                 float y = reader.GetValueFloat(1);
                 float x = reader.GetValueFloat(0);
                 float z = reader.GetValueFloat(2);
-                record.pos.x = x;
-                record.pos.y = y;
-                record.pos.z = z;
+                record.Pos.x = x;
+                record.Pos.y = y;
+                record.Pos.z = z;
             }
             else if (reader.IsValue("archetype"))
             {
                 IDString name;
-                name.m_ID = CreateID(reader.GetValueString());
-                record.archetypeID = Archetype::GetAsteroidID(name);
+                name.ID = CreateID(reader.GetValueString());
+                record.ArchetypeID = Archetype::GetAsteroidID(name);
             }
             else if (reader.IsValue("ids_name"))
             {
-                record.idsName = reader.GetValueInt(0);
+                record.IDsName = reader.GetValueInt(0);
             }
             else if (reader.IsValue("ids_info") || reader.IsValue("ids_info_card") ||
                      reader.IsValue("infocard_ids"))
             {
-                record.idsInfo = reader.GetValueInt(0);
+                record.IDsInfo = reader.GetValueInt(0);
             }
             else if (reader.IsValue("goto"))
             {
-                record.gotoValue = CreateID(reader.GetValueString(0));
+                record.GotoValue = CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("dock_with"))
             {
-                record.dockWith = CreateID(reader.GetValueString(0));
+                record.DockWith = CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("reputation"))
             {
-                record.reputation = reader.GetValueString(0);
+                record.Reputation = reader.GetValueString(0);
             }
             else if (reader.IsValue("visit"))
             {
-                record.visit = (unsigned char)reader.GetValueInt(0);
+                record.Visit = (unsigned char)reader.GetValueInt(0);
             }
             else if (reader.IsValue("base"))
             {
-                record.baseID = LookupObjectBaseID(reader.GetValueString());
+                record.BaseID = LookupObjectBaseID(reader.GetValueString());
             }
             else if (reader.IsValue("star"))
             {
@@ -604,7 +604,7 @@ namespace
         } while (reader.ReadValue());
 
         if (star)
-            record.visit = 1;
+            record.Visit = 1;
     }
 
     void BuildSystemFilePath(char* fullPath, char const* relFile)
@@ -679,7 +679,7 @@ namespace
             return;
 
         // The nickname the previous [Object] left behind.
-        unsigned carriedNickname = carry.objectNickname;
+        unsigned carriedNickname = carry.ObjectNickname;
         do
         {
             if (reader.IsValue("nickname"))
@@ -719,25 +719,25 @@ namespace
             }
         } while (reader.ReadValue());
 
-        carry.objectNickname = carriedNickname;
+        carry.ObjectNickname = carriedNickname;
 
         if (sawGoto)
         {
             // Connection record onto CSystem+0x54 (FUN_0633e770).
             IDString archName;
-            archName.m_ID = archetypeID;
+            archName.ID = archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
             Archetype::CSolarArchetype* solarArch = Archetype::GetSolarByName(archName);
             if (solarArch != nullptr)
-                gateType = SolarGateTypeFromObjectType(solarArch->m_ObjectType);
+                gateType = SolarGateTypeFromObjectType(solarArch->ObjectType);
 
             Universe::SystemConnection connection;
-            connection.gotoSystemID = gotoID;
-            connection.object.m_ID = nicknameID;
-            connection.objectID = carriedNickname;
-            connection.pos = pos;
-            connection.visit = visit;
-            connection.gateType = gateType;
+            connection.GotoSystemID = gotoID;
+            connection.Object.ID = nicknameID;
+            connection.ObjectID = carriedNickname;
+            connection.Pos = pos;
+            connection.Visit = visit;
+            connection.GateType = gateType;
             system.AddConnection(connection);
         }
 
@@ -780,16 +780,16 @@ namespace
             {
                 // The reader state is taken at the header, before any value is read.
                 Universe::SystemZone entry;
-                reader.GetState(entry.state);
+                reader.GetState(entry.ReaderState);
 
                 // The system id is the CSystem's nickname id so far (+0x4c).
                 CZone stack;
-                stack.SetSystemID(system.m_NicknameID);
+                stack.SetSystemID(system.NicknameID);
                 stack.ReadZoneValues(reader);
                 Universe::IZone* const inserted = InsertZone(stack);
                 if (inserted != nullptr)
                 {
-                    entry.zone = inserted;
+                    entry.Zone = inserted;
                     system.AddZone(entry);      // FUN_0633e920
                 }
             }
@@ -820,88 +820,88 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record->m_NicknameID = CreateID(text);
-                record->m_Nickname = StringAlloc(text, false);
+                record->NicknameID = CreateID(text);
+                record->Nickname = StringAlloc(text, false);
             }
             else if (reader.IsValue("strid_name"))
             {
-                record->m_StridName = reader.GetValueInt(0);
+                record->StridName = reader.GetValueInt(0);
             }
             else if (reader.IsValue("file"))
             {
-                record->m_File = StringAlloc(reader.GetValueString(), false);
+                record->File = StringAlloc(reader.GetValueString(), false);
             }
             else if (reader.IsValue("system"))
             {
-                record->m_SystemID = CreateID(reader.GetValueString());
+                record->SystemID = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("BGCS_base_run_by"))
             {
-                record->m_BgcsBaseRunBy = reader.GetValueString();
+                record->BgcsBaseRunBy = reader.GetValueString();
             }
             else if (reader.IsValue("ship_sml_01"))
             {
-                record->m_ShipSml[0] = CreateID(reader.GetValueString());
+                record->ShipSml[0] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_02"))
             {
-                record->m_ShipSml[1] = CreateID(reader.GetValueString());
+                record->ShipSml[1] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_03"))
             {
-                record->m_ShipSml[2] = CreateID(reader.GetValueString());
+                record->ShipSml[2] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_01"))
             {
-                record->m_ShipMdm[0] = CreateID(reader.GetValueString());
+                record->ShipMdm[0] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_02"))
             {
-                record->m_ShipMdm[1] = CreateID(reader.GetValueString());
+                record->ShipMdm[1] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_03"))
             {
-                record->m_ShipMdm[2] = CreateID(reader.GetValueString());
+                record->ShipMdm[2] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_01"))
             {
-                record->m_ShipLrg[0] = CreateID(reader.GetValueString());
+                record->ShipLrg[0] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_02"))
             {
-                record->m_ShipLrg[1] = CreateID(reader.GetValueString());
+                record->ShipLrg[1] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_03"))
             {
-                record->m_ShipLrg[2] = CreateID(reader.GetValueString());
+                record->ShipLrg[2] = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_tiny"))
             {
-                record->m_TerrainTiny = CreateID(reader.GetValueString());
+                record->TerrainTiny = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_sml"))
             {
-                record->m_TerrainSml = CreateID(reader.GetValueString());
+                record->TerrainSml = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_mdm"))
             {
-                record->m_TerrainMdm = CreateID(reader.GetValueString());
+                record->TerrainMdm = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_lrg"))
             {
-                record->m_TerrainLrg = CreateID(reader.GetValueString());
+                record->TerrainLrg = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_01"))
             {
-                record->m_TerrainDyna01 = CreateID(reader.GetValueString());
+                record->TerrainDyna01 = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_02"))
             {
-                record->m_TerrainDyna02 = CreateID(reader.GetValueString());
+                record->TerrainDyna02 = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("autosave_forbidden"))
             {
-                record->m_AutosaveForbidden = reader.GetValueBool(0);
+                record->AutosaveForbidden = reader.GetValueBool(0);
             }
         } while (reader.ReadValue());
     }
@@ -909,11 +909,11 @@ namespace
     // FUN_06337250 after the [Base] value loop: a unique insert (FUN_0633ead0, no overwrite).
     void InsertBase(CBase const& record)
     {
-        if (!IDIsValid(record.m_NicknameID))
+        if (!IDIsValid(record.NicknameID))
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert base \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xbc0, record.m_Nickname);
+                  g_SystemsSource, 0xbc0, record.Nickname);
             return;
         }
 
@@ -938,10 +938,10 @@ namespace
         Reputation::Vibe::FreeStatic();          // thunk_FUN_06320550
 
         UniverseLoadCarry carry;
-        carry.systemPos.x = 0.0f;
-        carry.systemPos.y = 0.0f;
-        carry.systemPos.z = 0.0f;
-        carry.objectNickname = 0;
+        carry.SystemPos.x = 0.0f;
+        carry.SystemPos.y = 0.0f;
+        carry.SystemPos.z = 0.0f;
+        carry.ObjectNickname = 0;
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
@@ -960,10 +960,10 @@ namespace
                 // The stack CSystem's +0x74 position still holds the previous block's (see
                 // UniverseLoadCarry).
                 CSystem stack;
-                stack.m_Pos = carry.systemPos;
+                stack.Pos = carry.SystemPos;
                 ReadSystemValues(reader, stack, carry);
                 InsertSystem(stack);
-                carry.systemPos = stack.m_Pos;
+                carry.SystemPos = stack.Pos;
             }
             else if (reader.IsHeader("Base"))
             {
@@ -984,32 +984,32 @@ namespace Archetype
 {
     unsigned __cdecl GetAsteroidID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
     unsigned __cdecl GetDynamicAsteroidID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
     unsigned __cdecl GetEquipmentID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
     unsigned __cdecl GetShipID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
     unsigned __cdecl GetSimpleID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
     unsigned __cdecl GetSolarID(IDString const& name)
     {
-        return name.m_ID;
+        return name.ID;
     }
 
 }
@@ -1243,7 +1243,7 @@ namespace Universe
             return nullptr;
         if (found->second.GetZoneList().size() == 0)
             return nullptr;
-        return found->second.GetZoneList().front().zone;
+        return found->second.GetZoneList().front().Zone;
     }
 
     IZone const* __cdecl NextZone(IZone const* current)
@@ -1261,14 +1261,14 @@ namespace Universe
         std::list<SystemZone>::const_iterator end = zones.end();
         for (; it != end; ++it)
         {
-            if (it->zone == nullptr)
+            if (it->Zone == nullptr)
                 continue;
-            if (it->zone->GetID() != current->GetID())
+            if (it->Zone->GetID() != current->GetID())
                 continue;
             ++it;
             if (it == end)
                 return nullptr;
-            return it->zone;
+            return it->Zone;
         }
         return nullptr;
     }

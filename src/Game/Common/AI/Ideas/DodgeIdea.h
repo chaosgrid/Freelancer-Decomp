@@ -69,7 +69,7 @@ public:
     void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
 
     // The picker's watcher, weights and watched object.
-    void ClearWatcher() { m_Picker.m_Watcher.Set(nullptr); }
+    void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
@@ -77,7 +77,7 @@ private:
     // ---- Confirmed own-data fields, ascending offset order. Every constant is
     // ---- the raw IEEE-754 dword the ctor stores, decoded from .text bytes. ----
     DirectionPicker m_Picker;         // +0x14, ends +0x34. The second base; see
-                                      // DirectionPicker (Idea.h). m_AlongWatchedHeading gets 0.
+                                      // DirectionPicker (Idea.h). alongWatchedHeading gets 0.
     // Field names from +0x34 on follow the personality keys both owners copy in, raw dword
     // for raw dword: EvadeBehavior::Slot3 (.text:062c8308-062c83f7, [EvadeDodgeBlock]) and
     // BuzzBehavior::RecomputeApproach (.text:062c5fa7-062c605b, [BuzzHeadTowardBlock]) store

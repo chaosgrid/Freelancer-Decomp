@@ -25,7 +25,7 @@ __declspec(noinline) void CObjectShip::SetEngineSparam(float sparam)
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
-        IFxEffect* const effect = m_EngineFX[index].m_Particles.GetEffect();
+        IFxEffect* const effect = m_EngineFX[index].Particles.GetEffect();
         if (effect != nullptr)
             effect->SetOuterTime(sparam);
     }

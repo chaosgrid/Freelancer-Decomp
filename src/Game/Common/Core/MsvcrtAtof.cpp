@@ -19,8 +19,8 @@ namespace
 {
     struct ExtendedDecimal
     {
-        unsigned short mantissa[5]; // Explicit 80-bit significand, least significant word first.
-        int exponent;              // Bias 0x3fff; sign is applied after conversion.
+        unsigned short Mantissa[5]; // Explicit 80-bit significand, least significant word first.
+        int Exponent;              // Bias 0x3fff; sign is applied after conversion.
     };
 
     // MSVCRT's 12-byte decimal power tables (SysWOW64 file RVAs 0xb5410/0xb5570).
@@ -103,17 +103,17 @@ namespace
 
     void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
     {
-        int exponent = left.exponent + right.exponent - 0x3ffe;
-        if (left.exponent >= 0x7fff || right.exponent >= 0x7fff || exponent >= 0x7fff)
+        int exponent = left.Exponent + right.Exponent - 0x3ffe;
+        if (left.Exponent >= 0x7fff || right.Exponent >= 0x7fff || exponent >= 0x7fff)
         {
-            memset(left.mantissa, 0, sizeof(left.mantissa));
-            left.exponent = 0x7fff;
+            memset(left.Mantissa, 0, sizeof(left.Mantissa));
+            left.Exponent = 0x7fff;
             return;
         }
         if (exponent <= -63)
         {
-            memset(left.mantissa, 0, sizeof(left.mantissa));
-            left.exponent = 0;
+            memset(left.Mantissa, 0, sizeof(left.Mantissa));
+            left.Exponent = 0;
             return;
         }
 
@@ -126,7 +126,7 @@ namespace
             {
                 // 16x16 -> 32-bit unsigned product (as int it could overflow).
                 unsigned int term =
-                    (unsigned int)left.mantissa[index] * right.mantissa[column + 4 - index];
+                    (unsigned int)left.Mantissa[index] * right.Mantissa[column + 4 - index];
                 // Word pair as one dword; the high word is widened before the shift.
                 unsigned int previous = product[column] | ((unsigned int)product[column + 1] << 16);
                 unsigned int sum = previous + term;
@@ -144,8 +144,8 @@ namespace
         if (exponent <= 0)
         {
             // Such extended subnormals are already below the double range.
-            memset(left.mantissa, 0, sizeof(left.mantissa));
-            left.exponent = 0;
+            memset(left.Mantissa, 0, sizeof(left.Mantissa));
+            left.Exponent = 0;
             return;
         }
         if (product[0] > 0x8000u || (product[0] == 0x8000 && (product[1] & 1)))
@@ -160,8 +160,8 @@ namespace
             }
         }
         for (unsigned int index = 0; index < 5; ++index)
-            left.mantissa[index] = product[index + 1];
-        left.exponent = exponent;
+            left.Mantissa[index] = product[index + 1];
+        left.Exponent = exponent;
     }
 
     void MultiplyPower(ExtendedDecimal& value, int power)
@@ -178,16 +178,16 @@ namespace
                 unsigned short const* row = negative ? g_NegativePowers[group + digit - 1] :
                     g_PositivePowers[group + digit - 1];
                 ExtendedDecimal factor;
-                memcpy(factor.mantissa, row, sizeof(factor.mantissa));
-                factor.exponent = row[5];
-                if (factor.mantissa[0] >= 0x8000u)
+                memcpy(factor.Mantissa, row, sizeof(factor.Mantissa));
+                factor.Exponent = row[5];
+                if (factor.Mantissa[0] >= 0x8000u)
                 {
                     // Words 1..2 as one dword (high word widened before the shift), minus 1.
                     unsigned int low =
-                        factor.mantissa[1] | ((unsigned int)factor.mantissa[2] << 16);
+                        factor.Mantissa[1] | ((unsigned int)factor.Mantissa[2] << 16);
                     --low;
-                    factor.mantissa[1] = (unsigned short)low; // low word
-                    factor.mantissa[2] = low >> 16;
+                    factor.Mantissa[1] = (unsigned short)low; // low word
+                    factor.Mantissa[2] = low >> 16;
                 }
                 Multiply(value, factor);
             }
@@ -199,12 +199,12 @@ namespace
     {
         uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
         // Words 1..4 as one qword; each word is widened to 64 bits before its shift.
-        uint64_t high = value.mantissa[1] |
-            ((uint64_t)value.mantissa[2] << 16) |
-            ((uint64_t)value.mantissa[3] << 32) |
-            ((uint64_t)value.mantissa[4] << 48);
-        int exponent = value.exponent - 0x3fff;
-        if (value.exponent >= 0x7fff)
+        uint64_t high = value.Mantissa[1] |
+            ((uint64_t)value.Mantissa[2] << 16) |
+            ((uint64_t)value.Mantissa[3] << 32) |
+            ((uint64_t)value.Mantissa[4] << 48);
+        int exponent = value.Exponent - 0x3fff;
+        if (value.Exponent >= 0x7fff)
         {
             bits |= UINT64_C(0x7ff0000000000000);
         }
@@ -214,7 +214,7 @@ namespace
             uint64_t const tail = high & 0x7ff;
             // _ld12tod rounds strictly greater than halfway; an exact midpoint
             // is truncated even when its retained low bit is odd.
-            if (tail > 0x400 || (tail == 0x400 && value.mantissa[0] != 0))
+            if (tail > 0x400 || (tail == 0x400 && value.Mantissa[0] != 0))
                 ++significand;
             if (significand == (UINT64_C(1) << 53))
             {
@@ -233,15 +233,15 @@ namespace
                 // 10162f37 restores the original mantissa, shifts relative to
                 // -1023, rounds to 53 bits, then packs with a 12-bit shift. The
                 // final extra bit is discarded rather than rounded again.
-                unsigned int shift = -1023 - (value.exponent - 0x3fff);
+                unsigned int shift = -1023 - (value.Exponent - 0x3fff);
                 uint64_t fraction = 0;
                 if (shift < 64)
                 {
                     uint64_t shifted = high >> shift;
                     // The word shifted out below the 64 kept bits (only its low 16 bits).
-                    unsigned short extra = shift == 0 ? value.mantissa[0] :
+                    unsigned short extra = shift == 0 ? value.Mantissa[0] :
                         (shift < 16 ? (unsigned short)((high << (16 - shift)) |
-                            (value.mantissa[0] >> shift)) :
+                            (value.Mantissa[0] >> shift)) :
                             (unsigned short)(high >> (shift - 16)));
                     uint64_t rounded = shifted >> 11;
                     uint64_t const remainder = shifted & 0x7ff;
@@ -328,39 +328,39 @@ double MsvcrtAtof(char const* text)
         unsigned int carry = digits[index];
         for (unsigned int word = 0; word < 5; ++word)
         {
-            unsigned int product = value.mantissa[word] * 10u + carry;
-            value.mantissa[word] = (unsigned short)product; // low word; the rest carries on
+            unsigned int product = value.Mantissa[word] * 10u + carry;
+            value.Mantissa[word] = (unsigned short)product; // low word; the rest carries on
             carry = product >> 16;
         }
     }
-    value.exponent = 0x3fff + 79;
-    while ((value.mantissa[4] & 0x8000) == 0)
+    value.Exponent = 0x3fff + 79;
+    while ((value.Mantissa[4] & 0x8000) == 0)
     {
-        ShiftLeft(value.mantissa, 5);
-        --value.exponent;
+        ShiftLeft(value.Mantissa, 5);
+        --value.Exponent;
     }
     if (power > 5200)
-        value.exponent = 0x7fff;
+        value.Exponent = 0x7fff;
     else if (power < -5200)
     {
-        memset(value.mantissa, 0, sizeof(value.mantissa));
-        value.exponent = 0;
+        memset(value.Mantissa, 0, sizeof(value.Mantissa));
+        value.Exponent = 0;
     }
     else
         MultiplyPower(value, power);
     // The default (non-12-byte) parser path rounds the temporary to 64 bits
     // before _ld12tod. Exact halfway values are truncated at this stage too.
-    if (value.mantissa[0] > 0x8000u)
+    if (value.Mantissa[0] > 0x8000u)
     {
         unsigned int word = 1;
-        while (word < 5 && ++value.mantissa[word] == 0)
+        while (word < 5 && ++value.Mantissa[word] == 0)
             ++word;
         if (word == 5)
         {
-            value.mantissa[4] = 0x8000;
-            ++value.exponent;
+            value.Mantissa[4] = 0x8000;
+            ++value.Exponent;
         }
     }
-    value.mantissa[0] = 0;
+    value.Mantissa[0] = 0;
     return ToDouble(value, negative);
 }

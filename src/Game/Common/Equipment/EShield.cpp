@@ -98,9 +98,9 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
         Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
         // Kept on the x87 stack in retail.
-        double draw = (double)(realDt) * genArch->m_ConstantPowerDraw;
+        double draw = (double)(realDt) * genArch->ConstantPowerDraw;
         if (recharging)
-            draw += (double)(realDt) * genArch->m_RebuildPowerDraw;
+            draw += (double)(realDt) * genArch->RebuildPowerDraw;
         // Not enough power (or NaN) skips both the draw and the regeneration.
         double power = m_Owner->GetPower();
         if (draw <= power)
@@ -109,7 +109,7 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
             if (recharging)
             {
                 float newHitPoints = (float)(
-                    (double)(realDt) * genArch->m_RegenerationRate + m_LinkedShield->GetHitPoints());
+                    (double)(realDt) * genArch->RegenerationRate + m_LinkedShield->GetHitPoints());
                 m_LinkedShield->SetHitPoints(newHitPoints);
             }
         }
@@ -427,29 +427,29 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
         return;
 
     PhySys::PhantomParms parms;
-    parms.systemID = 0;
-    parms.physicalUnmoveable = 0;
-    parms.resolveCompoundMindists = 0;
-    parms.position.x = 0.0f;
-    parms.position.y = 0.0f;
-    parms.position.z = 0.0f;
-    MatrixSetIdentity(parms.orientation);
-    parms.listener = nullptr;
+    parms.SystemID = 0;
+    parms.PhysicalUnmoveable = 0;
+    parms.ResolveCompoundMindists = 0;
+    parms.Position.x = 0.0f;
+    parms.Position.y = 0.0f;
+    parms.Position.z = 0.0f;
+    MatrixSetIdentity(parms.Orientation);
+    parms.Listener = nullptr;
     char const* group = PhySys::GetCollisionGroup(body);
     unsigned byte = 0;
     do
     {
-        parms.name[byte] = group[byte];   // inline strcpy, unbounded as in retail
+        parms.Name[byte] = group[byte];   // inline strcpy, unbounded as in retail
     } while (group[byte++] != '\0');
-    parms.systemID = body->GetPhysicsSystemID();
-    shield->GetConnectionPosition(&parms.position, &parms.orientation);
-    parms.listener = this;
-    parms.resolveCompoundMindists = 1;
+    parms.SystemID = body->GetPhysicsSystemID();
+    shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
+    parms.Listener = this;
+    parms.ResolveCompoundMindists = 1;
 
     // The part is looked up by the CRC half of the root instance's name.
     NameKey name;
     DALib::g_Engine->GetInstanceName(&name, shield->GetRootIndex());
-    PhyArch::Part const* part = shield->EquipArch()->GetPhyPart(name.crc);
+    PhyArch::Part const* part = shield->EquipArch()->GetPhyPart(name.CRC);
     if (part != nullptr)
     {
         PhySys::CreatePhantom(parms, *part, m_Phantom);
@@ -459,7 +459,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     }
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: Couldn't find shield geometry for shield intruder-checker: %s.",
-          g_CEShieldSource, 0x1e9, body->GetArchetype()->m_Nickname.GetString());
+          g_CEShieldSource, 0x1e9, body->GetArchetype()->Nickname.GetString());
 }
 
 void CEShield::ShieldBatteryBoost(float amount)
@@ -478,20 +478,20 @@ void CEShield::AddGen(CEShieldGenerator* gen)
     Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->GetArch());
 
     // The toughest generator's archetype dominates (signed compare).
-    if (m_DominantGenArch == nullptr || m_DominantGenArch->m_Toughness < genArch->m_Toughness)
+    if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < genArch->Toughness)
         m_DominantGenArch = genArch;
 
     // A running average in one x87 expression, rounded once.
     int const existingCount = (int)m_Gens->size();
     m_OfflineThreshold = (float)(((double)existingCount * (double)m_OfflineThreshold +
-                                (double)genArch->m_OfflineThreshold) /
+                                (double)genArch->OfflineThreshold) /
                                (double)(existingCount + 1));
-    if (m_OfflineRebuildTime < genArch->m_OfflineRebuildTime)
-        m_OfflineRebuildTime = genArch->m_OfflineRebuildTime;
-    m_MaxHitPoints = genArch->m_MaxCapacity + m_MaxHitPoints;
+    if (m_OfflineRebuildTime < genArch->OfflineRebuildTime)
+        m_OfflineRebuildTime = genArch->OfflineRebuildTime;
+    m_MaxHitPoints = genArch->MaxCapacity + m_MaxHitPoints;
 
     // CEShield's own overrides (may bring the shield back online).
-    SetHitPoints(GetHitPoints() + genArch->m_MaxCapacity);
+    SetHitPoints(GetHitPoints() + genArch->MaxCapacity);
 
     m_Gens->push_back(gen);
 
@@ -521,18 +521,18 @@ void CEShield::RemGen(CEShieldGenerator* gen)
 
         // Each float sum is rounded by its own store.
         Archetype::CShieldGeneratorArchetype* remArch = static_cast<Archetype::CShieldGeneratorArchetype*>((*it)->GetArch());
-        if (m_DominantGenArch == nullptr || m_DominantGenArch->m_Toughness < remArch->m_Toughness)
+        if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < remArch->Toughness)
             m_DominantGenArch = remArch;
-        m_OfflineThreshold = remArch->m_OfflineThreshold + m_OfflineThreshold;  // running sum; averaged below
-        if (m_OfflineRebuildTime < remArch->m_OfflineRebuildTime)
-            m_OfflineRebuildTime = remArch->m_OfflineRebuildTime;
-        m_MaxHitPoints = remArch->m_MaxCapacity + m_MaxHitPoints;
+        m_OfflineThreshold = remArch->OfflineThreshold + m_OfflineThreshold;  // running sum; averaged below
+        if (m_OfflineRebuildTime < remArch->OfflineRebuildTime)
+            m_OfflineRebuildTime = remArch->OfflineRebuildTime;
+        m_MaxHitPoints = remArch->MaxCapacity + m_MaxHitPoints;
         ++it;
     }
 
     // Notify when the dominant archetype's nickname changed. The old one is dereferenced with
     // no null test (it cannot be null while a generator remains).
-    if (m_DominantGenArch != nullptr && m_DominantGenArch->m_Nickname.m_ID != oldDominantGenArch->m_Nickname.m_ID)
+    if (m_DominantGenArch != nullptr && m_DominantGenArch->Nickname.ID != oldDominantGenArch->Nickname.ID)
     {
         Notify(INotify::SHIELD_GENERATOR_SET_CHANGED, nullptr);
     }
@@ -594,7 +594,7 @@ double CEShield::GetWeaponModifier(IDString const& weaponType) const
     for (unsigned index = 0; index < count; ++index)
     {
         Archetype::CShieldGeneratorArchetype const* genArch = (*m_Gens)[index]->ShieldGenArch();
-        sum = WeaponModDBGetShieldMod(weaponType.m_ID, genArch->m_ShieldType.m_ID) + sum;
+        sum = WeaponModDBGetShieldMod(weaponType.ID, genArch->ShieldType.ID) + sum;
     }
     if (count == 0)
         return 1.0f;

@@ -72,7 +72,7 @@ float CCliTractorBeam::GetWorldPos(Vector* out)
     CETractor* const tractor = BeamTractor(self);
     Vector const source = tractor->GetSourcePos();
     *out = source;
-    return tractor->TractorArch()->m_MaxLength;
+    return tractor->TractorArch()->MaxLength;
 }
 
 unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
@@ -95,14 +95,14 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     // value-initialises it (no field is read before it is written).
     Vector const source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
-    line.color.r = self->m_Color.r;
-    line.color.g = self->m_Color.g;
-    line.color.b = self->m_Color.b;
-    line.texture = self->m_LineShape->m_Texture;
-    line.jitterScale = LINE_JITTER_SCALE;
+    line.Color.r = self->m_Color.r;
+    line.Color.g = self->m_Color.g;
+    line.Color.b = self->m_Color.b;
+    line.Texture = self->m_LineShape->Texture;
+    line.JitterScale = LINE_JITTER_SCALE;
     const Vector* const eye = AsCamera(cam)->GetPosition();
-    line.eyePos = *eye;
-    line.sideScale = 1.0f;
+    line.EyePos = *eye;
+    line.SideScale = 1.0f;
 
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -119,7 +119,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 
         // The watcher's Watchable and the CLoot 0x9c before it (GetTarget inlined); either null
         // skips the arm without counting it.
-        if (arm.m_TargetWatch.Target() == nullptr)
+        if (arm.TargetWatch.Target() == nullptr)
             continue;
         CLoot* const loot = arm.GetTarget();
         if (loot == nullptr)
@@ -183,10 +183,10 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         endPoint.y = endPoint.y + jitterY;
 
         // The straight beam, source -> end.
-        line.curved = 0;
-        line.start = source;
-        line.end = endPoint;
-        line.width = BEAM_WIDTH;
+        line.Curved = 0;
+        line.Start = source;
+        line.End = endPoint;
+        line.Width = BEAM_WIDTH;
         Win3DDrawFuzzyLine(&line);
 
         // The same Excess test again for the sparks.
@@ -231,13 +231,13 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 g_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
 
                 // The arc from the beam end to Centre + Local, bent about Centre.
-                line.end.x = local.x + centre[0];
-                line.end.y = local.y + centre[1];
-                line.end.z = local.z + centre[2];
-                line.control = {centre[0], centre[1], centre[2]};
-                line.start = endPoint;
-                line.width = 1.0f;
-                line.curved = 1;
+                line.End.x = local.x + centre[0];
+                line.End.y = local.y + centre[1];
+                line.End.z = local.z + centre[2];
+                line.Control = {centre[0], centre[1], centre[2]};
+                line.Start = endPoint;
+                line.Width = 1.0f;
+                line.Curved = 1;
                 Win3DDrawFuzzyLine(&line);
             }
         }
@@ -278,7 +278,7 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
     unsigned char const* const comp =
-        reinterpret_cast<unsigned char const*>(owner->GetEquip()->EquipArch()->m_Companion);
+        reinterpret_cast<unsigned char const*>(owner->GetEquip()->EquipArch()->Companion);
     m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
     m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
     m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;

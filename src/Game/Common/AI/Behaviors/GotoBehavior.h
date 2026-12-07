@@ -130,7 +130,7 @@ protected:
                                        // clears it
 private:
     unsigned char m_FlyThrough;          // +0x366. Zeroed by ctor. OnApplyDirective: m_GotoOp.m_FlyThrough.
-    unsigned char m_Flag367;          // +0x367. SetContext 1, OnApplyDirective m_GotoOp.m_Field59; only forwarded to
+    unsigned char m_Flag367;          // +0x367. SetContext 1, OnApplyDirective m_GotoOp.field59; only forwarded to
                                     // MoveIdea::m_Field58 (no reader)
     unsigned char m_Cruising;       // +0x368. Move runs in cruise mode; Update switches MoveIdea mode when bCruise
                                    // differs

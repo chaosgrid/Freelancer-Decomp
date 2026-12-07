@@ -212,11 +212,11 @@ public:
 // Retail size 0x3c.
 struct EngineChildNode
 {
-    EngineChildNode* m_Next;
-    EngineChildNode* m_Prev;
-    char m_Name[0x30];
+    EngineChildNode* Next;
+    EngineChildNode* Prev;
+    char Name[0x30];
     // +0x38: an inner unknown (component list) or an IEngineComponent facet (engine-component list).
-    IDAComponent* m_Object;
+    IDAComponent* Object;
 
     // FUN_066235d0. Defined in EngineObject.cpp.
     void Insert(unsigned long* count, const char* name, IDAComponent* object);
@@ -241,8 +241,8 @@ struct IFileSystem;
 
 struct AnimHandleNode
 {
-    AnimHandleNode* next;
-    unsigned long key;
+    AnimHandleNode* Next;
+    unsigned long Key;
 };
 
 // EngBase.cpp

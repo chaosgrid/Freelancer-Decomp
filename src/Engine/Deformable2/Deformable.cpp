@@ -64,7 +64,7 @@ void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
     AcquireMathEngine()->MulTransform(
         local,
         m_LocalTransform,
-        m_Source->boneToRoot); // +0x1C
+        m_Source->BoneToRoot); // +0x1C
     Transform localCopy = local;
     Transform world;
     AcquireMathEngine()->MulTransform(world,
@@ -82,13 +82,13 @@ IEngine* g_Engine = nullptr;
 void Skeleton::DestroyHandles()
 {
     int index = 0;
-    while (index < m_BoneCount)
+    while (index < BoneCount)
     {
         g_Engine->ReleaseHandle(
-            m_Bones[index].parent);
+            Bones[index].Parent);
         index += 1;
     }
-    g_Engine->ReleaseHandle(m_EngineHandle);
+    g_Engine->ReleaseHandle(EngineHandle);
 }
 
 // Variables local to this file.
@@ -109,13 +109,13 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
         {
             FileSystemDesc childDesc;
             childDesc.Init(findData.cFileName, g_FileSystemName);
-            childDesc.m_FindHandle = (unsigned long)finder;
+            childDesc.FindHandle = (unsigned long)finder;
             IFileSystem* child = nullptr;
             if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
                                    (void**)(&child)) >= 0)
             {
                 const int skeletonNode = child->OpenNode("DFMSkeleton");
-                BoneSlot* bone = &m_Bones[m_BoneCount];
+                BoneSlot* bone = &Bones[BoneCount];
                 // FUN_065f13e0 (an identity 3x4) on the buffer before the read.
                 Transform buffer;
                 TransformSetIdentity(buffer);
@@ -129,7 +129,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     if (child->Read((unsigned long)handle, &buffer, sizeof(buffer), &got, 0) != 0 &&
                         got == sizeof(buffer))
                     {
-                        BitCopy(bone->boneToRoot, buffer);   // file data, copied bit for bit
+                        BitCopy(bone->BoneToRoot, buffer);   // file data, copied bit for bit
                         read = true;
                     }
                     child->CloseFile((unsigned long)handle);
@@ -141,11 +141,11 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 if (result >= 0)
                 {
                     NameKey boneName;
-                    boneName.name = findData.cFileName;
-                    boneName.crc = DACOM_CRC::GetCRC32(findData.cFileName);
-                    bone->parent = (int)((ptrdiff_t)(
+                    boneName.Name = findData.cFileName;
+                    boneName.CRC = DACOM_CRC::GetCRC32(findData.cFileName);
+                    bone->Parent = (int)((ptrdiff_t)(
                         g_Engine->CreateArchetypeHandle(&boneName, child)));
-                    m_BoneCount += 1;
+                    BoneCount += 1;
                 }
             }
             if (child != nullptr)
@@ -158,25 +158,25 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     g_Engine->GetSearchPath(&saved);
     g_Engine->SetFilesystem(fs);
     NameKey skelName;
-    skelName.name = name;
-    skelName.crc = DACOM_CRC::GetCRC32(name);
-    m_EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
+    skelName.Name = name;
+    skelName.CRC = DACOM_CRC::GetCRC32(name);
+    EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
     g_Engine->SetFilesystem(saved);
     saved->Release();
-    return m_EngineHandle != INVALID_ARCHETYPE_INDEX;
+    return EngineHandle != INVALID_ARCHETYPE_INDEX;
 }
 
 // FUN_065f1410 (thiscall).
 void Skeleton::AddRef()
 {
-    m_RefCount += 1;
+    RefCount += 1;
 }
 
 // FUN_065f1420 (thiscall).
 int Skeleton::Release()
 {
-    m_RefCount -= 1;
-    const int remaining = m_RefCount;
+    RefCount -= 1;
+    const int remaining = RefCount;
     if (remaining <= 0)
     {
         DestroyHandles();
@@ -217,7 +217,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
     unsigned char flags = slot->GetFlags();
     flags = (unsigned char)(((index == 0) ^ flags) & 1 ^ flags);
     slot->SetFlags(flags);
-    slot->SetSource(&m_Skeleton->m_Bones[index]);
+    slot->SetSource(&m_Skeleton->Bones[index]);
     g_Engine->SetInstanceTransform(boneInst, slot);
     return slot;
 }
@@ -227,13 +227,13 @@ bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
 {
     Skeleton* skel = m_Skeleton;
     int cursor = m_BindCursor;
-    if (cursor >= skel->m_BoneCount)
+    if (cursor >= skel->BoneCount)
         return false;
 
-    while (skel->m_Bones[cursor].parent != parent)
+    while (skel->Bones[cursor].Parent != parent)
     {
         cursor += 1;
-        if (cursor >= skel->m_BoneCount)
+        if (cursor >= skel->BoneCount)
             return false;
     }
 
@@ -289,7 +289,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     }
 
     skel = m_Skeleton;
-    const int count = skel->m_BoneCount;
+    const int count = skel->BoneCount;
     CBoneRuntime* slots =
         reinterpret_cast<CBoneRuntime*>(new unsigned char[(size_t)count * sizeof(CBoneRuntime)]);
     int index = 0;
@@ -300,17 +300,17 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     }
     m_BoneSlots = slots;
     RegisterBoneLinkCallback(&BoneLinkCallbackThunk, this);
-    InstanceIndex rootInst = g_Engine->CreateInstance(skel->m_EngineHandle, nullptr);
+    InstanceIndex rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
     RegisterBoneLinkCallback(nullptr, nullptr);
     if (rootInst == INVALID_INSTANCE_INDEX)
         return 1;
 
     int boneIndex = 0;
-    while (boneIndex < m_Skeleton->m_BoneCount)
+    while (boneIndex < m_Skeleton->BoneCount)
     {
         if (m_BoneSlots[boneIndex].GetInstance() == INVALID_INSTANCE_INDEX)
         {
-            ArchetypeIndex archHandle = m_Skeleton->m_Bones[boneIndex].parent;
+            ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Parent;
             InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
             slot->SetFlags((unsigned char)(slot->GetFlags() | 1u));
@@ -500,7 +500,7 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
                                         void* /*Arg5*/)
 {
     // An empty parts table is rejected before an instance is built (retail).
-    if (parts->count <= 0)
+    if (parts->Count <= 0)
         return GR_INVALID_PARMS;
 
     // `new CDeformInstance` sets the vtable FUN_065f3650 stores first (PTR_FUN_06601308 --
@@ -673,7 +673,7 @@ namespace
 // FUN_065f1900 (thiscall on the component: Desc).
 Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
 {
-    g_System = desc->systemContainer;
+    g_System = desc->SystemContainer;
     if (g_System == nullptr)
         return GR_GENERIC;
 
@@ -976,10 +976,10 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     IkListNode* node = deformInstance->GetListHead();
     while (node != nullptr)
     {
-        if (node->active == 0)
+        if (node->Active == 0)
         {
             const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->event);
+                (unsigned long)((ptrdiff_t)node->Event);
             float duration;
             Vector mappedA;
             Vector mappedB;
@@ -1002,7 +1002,7 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
             g_Animation->SetOverlayPos(handle, &overlayPos);
             hit = 1;
         }
-        node = node->next;
+        node = node->Next;
     }
     if (hit == 0)
         vec.y = deformInstance->GetRootHeightOffset() + deformInstance->GetBaseHeight();
@@ -1020,11 +1020,11 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     IkListNode* node = deformInstance->GetListHead();
     while (node != nullptr)
     {
-        if (node->active == 0)
+        if (node->Active == 0)
             g_Animation->SetOverlayExtra(
-                (unsigned long)((ptrdiff_t)node->event),
+                (unsigned long)((ptrdiff_t)node->Event),
                 ori);
-        node = node->next;
+        node = node->Next;
     }
     g_Engine->SetInstanceOrientation(FirstBoneInstance(deformInstance), ori);
     return GR_OK;
@@ -1051,10 +1051,10 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     IkListNode* node = deformInstance->GetListHead();
     while (node != nullptr)
     {
-        if (node->active == 0)
+        if (node->Active == 0)
         {
             const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->event);
+                (unsigned long)((ptrdiff_t)node->Event);
             float duration = 0.0f;
             float base = 0.0f;
             float add = 0.0f;
@@ -1085,7 +1085,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
                 g_Animation->AddOverlayPos(handle, &vec);
             }
         }
-        node = node->next;
+        node = node->Next;
     }
     return GR_OK;
 }
@@ -1114,9 +1114,9 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
     int* cursor = out;
     while (node != nullptr)
     {
-        *cursor = (int)((ptrdiff_t)node->event);
+        *cursor = (int)((ptrdiff_t)node->Event);
         cursor += 1;
-        node = node->next;
+        node = node->Next;
     }
     return GR_OK;
 }
@@ -1294,7 +1294,7 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->interfaceName, m_Name) != 0)
+    if (extended->Size != sizeof(AggDesc18) || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -1312,20 +1312,20 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
     object->m_Inner.Init(object);
     IDAComponent* const innerUnknown = &object->m_Inner;
 
-    if (extended->outer == nullptr)
+    if (extended->Outer == nullptr)
         object->m_Controlling = innerUnknown;
     else
     {
         // innerOut is not tested here (only the failure path tests it).
-        object->m_Controlling = extended->outer;
-        *extended->innerOut = innerUnknown;
+        object->m_Controlling = extended->Outer;
+        *extended->InnerOut = innerUnknown;
     }
 
     const Genresult initResult = object->ApplyCreateInstanceInit(extended);
     if (initResult != GR_OK)
     {
-        if (extended->innerOut != nullptr)
-            *extended->innerOut = nullptr;
+        if (extended->InnerOut != nullptr)
+            *extended->InnerOut = nullptr;
         delete object;
         *out = nullptr;
         return initResult;

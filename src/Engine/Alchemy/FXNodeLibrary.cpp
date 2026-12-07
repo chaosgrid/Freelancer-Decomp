@@ -26,23 +26,23 @@ namespace AlchemyImpl
         template <typename InterfaceType>
         struct FLoadedInterfaceReference
         {
-            FLoadedInterfaceReference() : value(nullptr) {}
+            FLoadedInterfaceReference() : Value(nullptr) {}
             ~FLoadedInterfaceReference()
             {
-                if (value != nullptr)
-                    value->Release();
+                if (Value != nullptr)
+                    Value->Release();
             }
             FLoadedInterfaceReference(const FLoadedInterfaceReference&) = delete;
             FLoadedInterfaceReference& operator=(const FLoadedInterfaceReference&) = delete;
 
-            InterfaceType* value;
+            InterfaceType* Value;
         };
     } // namespace
 
     IDAComponent* NodePrototypeRegistry::Find(unsigned long hash)
     {
         PrototypeMap::iterator entry = m_Entries->find(hash);
-        return entry == m_Entries->end() ? nullptr : entry->second.m_Interface;
+        return entry == m_Entries->end() ? nullptr : entry->second.Pointer;
     }
 
     Genresult NodePrototypeRegistry::Save(IFileSystem* filesys)
@@ -115,8 +115,8 @@ namespace AlchemyImpl
         PrototypeMap::iterator entry = m_Entries->find(hash);
         if (entry == m_Entries->end())
             return GR_ALE_CREATE_FAIL;
-        *out = entry->second.m_Interface;
-        entry->second.m_Interface->AddRef();
+        *out = entry->second.Pointer;
+        entry->second.Pointer->AddRef();
         return GR_OK;
     }
 
@@ -125,11 +125,11 @@ namespace AlchemyImpl
     {
         const unsigned long hash = library->HashNodeName(name);
         ComReference<IDAComponent> existing;
-        library->FindNodeByHash(hash, &existing.m_Interface);
-        if (existing.m_Interface != nullptr)
+        library->FindNodeByHash(hash, &existing.Pointer);
+        if (existing.Pointer != nullptr)
         {
             const char* existingName;
-            AsFXNode(existing.m_Interface)->GetInstanceName(&existingName);
+            AsFXNode(existing.Pointer)->GetInstanceName(&existingName);
             if (std::strcmp(existingName, name) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -196,7 +196,7 @@ namespace AlchemyImpl
         PrototypeMap::iterator entry = m_Entries->find(hash);
         if (entry == m_Entries->end() || entry->first == 0)
             return GR_GENERIC;
-        UnlinkPrototype(entry->second.m_Interface);
+        UnlinkPrototype(entry->second.Pointer);
         {
             PrototypeMap::node_type removed = m_Entries->extract(entry);
             removed.mapped().Reset();
@@ -219,7 +219,7 @@ namespace AlchemyImpl
 
     NodePrototypeRegistry::~NodePrototypeRegistry() noexcept(false)
     {
-        if (m_MapOwner.storage != nullptr)
+        if (m_MapOwner.Storage != nullptr)
             Destroy();
     }
 
@@ -227,8 +227,8 @@ namespace AlchemyImpl
     {
         // Map-only ownership is consumed before the detachment callbacks.
         // Entries_ remains published until all releases and deletion succeed.
-        MapStorageOwner<NodePrototypeRegistry, PrototypeMap> storage(this, m_MapOwner.storage);
-        m_MapOwner.storage = nullptr;
+        MapStorageOwner<NodePrototypeRegistry, PrototypeMap> storage(this, m_MapOwner.Storage);
+        m_MapOwner.Storage = nullptr;
         DetachPrototypes();
     }
 
@@ -304,10 +304,10 @@ namespace AlchemyImpl
             FLoadedInterfaceReference<IDAComponent> created;
             FLoadedInterfaceReference<IGenericFx> fx;
             Aggdesc desc;
-            desc.size = sizeof(desc);
-            desc.interfaceName = name;
+            desc.Size = sizeof(desc);
+            desc.InterfaceName = name;
             result = DACOM_Acquire()->CreateInstance(
-                &desc, reinterpret_cast<void**>(&created.value));
+                &desc, reinterpret_cast<void**>(&created.Value));
             if (result < 0)
             {
                 const std::string message = std::string("Unable to create instance of node \"") +
@@ -318,8 +318,8 @@ namespace AlchemyImpl
                 break;
             }
 
-            result = created.value->QueryInterface(
-                Iids::g_FXNode, reinterpret_cast<void**>(&fx.value));
+            result = created.Value->QueryInterface(
+                Iids::g_FXNode, reinterpret_cast<void**>(&fx.Value));
             if (result < 0)
             {
                 const std::string message = std::string("DACOM class \"") + name +
@@ -331,10 +331,10 @@ namespace AlchemyImpl
             }
 
             FLoadedInterfaceReference<IFxNodePropertySet> set;
-            fx.value->GetPropertySet(&set.value);
-            ReadNodeLibProperties(&chunk, set.value, versionBits);
+            fx.Value->GetPropertySet(&set.Value);
+            ReadNodeLibProperties(&chunk, set.Value, versionBits);
             const char* currentName = nullptr;
-            set.value->GetPropName(0xefa8ce01, &currentName);
+            set.Value->GetPropName(0xefa8ce01, &currentName);
             if (currentName == nullptr || currentName[0] == '\0')
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
@@ -351,10 +351,10 @@ namespace AlchemyImpl
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;
                 }
-                set.value->SetPropName(0xefa8ce01, currentName);
-                set.value->GetPropName(0xefa8ce01, &currentName);
+                set.Value->SetPropName(0xefa8ce01, currentName);
+                set.Value->GetPropName(0xefa8ce01, &currentName);
             }
-            result = library->InsertNode(currentName, fx.value, nullptr);
+            result = library->InsertNode(currentName, fx.Value, nullptr);
         }
         filesys->OpenNode(g_ALELeaveNode);
         chunk.CloseChunk();

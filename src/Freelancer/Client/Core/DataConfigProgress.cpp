@@ -48,11 +48,11 @@ namespace
         char const* const value = reader.GetValueString();
         if (value == nullptr)
         {
-            field.length = 0;
-            field.text[0] = '\0';
+            field.Length = 0;
+            field.Text[0] = '\0';
             return;
         }
-        field.length = CopyBoundedString(field.text, 0x40, value);
+        field.Length = CopyBoundedString(field.Text, 0x40, value);
     }
 
     // FUN_00564b30 (through a thunk from FUN_005b0c30). No reset on entry: a key the file does
@@ -76,32 +76,32 @@ namespace
             do
             {
                 if (reader.IsValue("TgaPath"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.tgaPath);
+                    ReadIntroPathValue(reader, g_IntroConfigState.TGAPath);
                 else if (reader.IsValue("ScreenType"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screenType);
+                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenType);
                 else if (reader.IsValue("ScreenExit"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screenExit);
+                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenExit);
                 else if (reader.IsValue("ScreenReset"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screenReset);
+                    ReadIntroPathValue(reader, g_IntroConfigState.ScreenReset);
                 else if (reader.IsValue("Screen1"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screen[0]);
+                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[0]);
                 else if (reader.IsValue("Screen2"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screen[1]);
+                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[1]);
                 else if (reader.IsValue("Screen3"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screen[2]);
+                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[2]);
                 else if (reader.IsValue("Screen4"))
-                    ReadIntroPathValue(reader, g_IntroConfigState.screen[3]);
+                    ReadIntroPathValue(reader, g_IntroConfigState.Screen[3]);
                 else if (reader.IsValue("bDrawScripts"))
-                    g_IntroConfigState.drawScripts = reader.GetValueBool(0);
+                    g_IntroConfigState.DrawScripts = reader.GetValueBool(0);
                 else
                     reader.LogLink("unknown ini parameter");
             } while (reader.ReadValue());
         }
 
-        g_IntroConfigState.logo.length =
-            CopyBoundedString(g_IntroConfigState.logo.text, 0x40, "FRONT_freelancerlogo.tga");
+        g_IntroConfigState.Logo.Length =
+            CopyBoundedString(g_IntroConfigState.Logo.Text, 0x40, "FRONT_freelancerlogo.tga");
         // (rand() * 3) >> 15, i.e. 0, 1 or 2.
-        g_IntroConfigState.introBasePick = (rand() * 3) / 0x8000;
+        g_IntroConfigState.IntroBasePick = (rand() * 3) / 0x8000;
     }
 
     // One [Data] value of FUN_005b0c30: an is_value chain in retail order. Every key but fonts /

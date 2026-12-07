@@ -34,13 +34,13 @@
 void PathfindManager::ObstacleReaction::ResetState()
 {
     // FUN_062db7a0, in retail's store order.
-    m_State = 3;
-    m_LastObstacleTag = 0;
-    m_Heading.z = 0.0f;
-    m_Heading.y = 0.0f;
-    m_Heading.x = 0.0f;
-    m_InReaction = false;
-    m_CloseEncounter = false;
+    State = 3;
+    LastObstacleTag = 0;
+    Heading.z = 0.0f;
+    Heading.y = 0.0f;
+    Heading.x = 0.0f;
+    InReaction = false;
+    CloseEncounter = false;
 }
 
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
@@ -103,7 +103,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 
     m_Avoidance.AttachOwner(m_Owner);
 
-    m_Avoidance.m_PhysSystemID = 0;
+    m_Avoidance.PhysSystemID = 0;
     m_CachedTargetPosition.z = 0.0f;
     m_CachedTargetPosition.y = 0.0f;
     m_CachedTargetPosition.x = 0.0f;
@@ -152,7 +152,7 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
 {
     if (objectDB == nullptr)
     {
-        m_Avoidance.m_PhysSystemID = 0;
+        m_Avoidance.PhysSystemID = 0;
         return;
     }
 
@@ -162,7 +162,7 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
     Universe::ISystem const* zoneDB = objectDB->GetZoneDB();
     (void)zoneDB->GetID();
     zoneDB = objectDB->GetZoneDB();
-    m_Avoidance.m_PhysSystemID = zoneDB->GetID();
+    m_Avoidance.PhysSystemID = zoneDB->GetID();
 }
 
 void PathfindManager::ClearUserZone()
@@ -208,7 +208,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
-        m_Owner->GetSys()->m_Thrust.SetNudgeDirection(zero);
+        m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
     // Retail assigns the +0x214 record from a default-constructed temporary; field by field
@@ -260,7 +260,7 @@ void PathfindManager::Update(float dt)
         {
             m_ZoneStatusFlags = 1;
         }
-        if (m_Avoidance.m_HasContact == 1)
+        if (m_Avoidance.HasContact == 1)
         {
             m_ZoneStatusFlags |= 8;
         }
@@ -292,7 +292,7 @@ void PathfindManager::Update(float dt)
     {
         if (m_BlendAvoidNudge)
         {
-            m_Owner->GetSys()->m_Thrust.BlendNudgeDirection(m_AvoidNudgeDirection, dt);
+            m_Owner->GetSys()->Thrust.BlendNudgeDirection(m_AvoidNudgeDirection, dt);
         }
     }
     else if ((previousRecord & AVOID_RECORD_NUDGE) != 0)
@@ -301,7 +301,7 @@ void PathfindManager::Update(float dt)
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
-        m_Owner->GetSys()->m_Thrust.SetNudgeDirection(zero);
+        m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
     if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
@@ -321,7 +321,7 @@ void PathfindManager::Update(float dt)
         m_AvoidanceTickTimer = (float)std::fmod((double)avoidClockStored,
                                                 (double)m_AvoidanceTickPeriod);
         m_Avoidance.Update(m_AvoidanceTickPeriod);
-        if (m_Avoidance.m_Active != 0 || m_Avoidance.m_HasContact != 0)
+        if (m_Avoidance.Active != 0 || m_Avoidance.HasContact != 0)
         {
             m_AvoidanceTickPeriod = 0.1f;
         }
@@ -352,7 +352,7 @@ void PathfindManager::RefreshAvoidance()
     if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == 0)
     {
         // A point record.
-        m_AvoidPointContact = m_Avoidance.m_HasContact;
+        m_AvoidPointContact = m_Avoidance.HasContact;
         m_AvoidObstacleWatcher.Set(nullptr);
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
@@ -392,7 +392,7 @@ void PathfindManager::RefreshAvoidance()
     m_BlendAvoidNudge = blend;
     if (!blend)
     {
-        sys->m_Thrust.SetNudgeDirection(direction);
+        sys->Thrust.SetNudgeDirection(direction);
     }
     m_AvoidNudgeDirection = direction;
     m_AvoidRecordKind = AVOID_RECORD_NUDGE;
@@ -421,14 +421,14 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
         return 0;
     }
 
-    if (m_Reaction.m_State != 3)
+    if (m_Reaction.State != 3)
     {
         // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
-        double const reachX = static_cast<double>(m_Reaction.m_Heading.x) * 100.0f;
-        double const reachY = static_cast<double>(m_Reaction.m_Heading.y) * 100.0f;
-        float const reachZ = static_cast<float>(static_cast<double>(m_Reaction.m_Heading.z) * 100.0f);
+        double const reachX = static_cast<double>(m_Reaction.Heading.x) * 100.0f;
+        double const reachY = static_cast<double>(m_Reaction.Heading.y) * 100.0f;
+        float const reachZ = static_cast<float>(static_cast<double>(m_Reaction.Heading.z) * 100.0f);
         outPoint->x = static_cast<float>(reachX + xform.translation.x);
         outPoint->y = static_cast<float>(reachY + xform.translation.y);
         outPoint->z = reachZ + xform.translation.z;
@@ -438,12 +438,12 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
 
         // In a close encounter, a heading off the owner's forward by more than the 0.93f
         // (DAT_063a05d0) dot zeroes the scale.
-        if (m_Reaction.m_CloseEncounter)
+        if (m_Reaction.CloseEncounter)
         {
             float const forwardX = -xform.rotation.e[0][2];
-            double const dot = (static_cast<double>(-xform.rotation.e[2][2]) * m_Reaction.m_Heading.z
-                                + static_cast<double>(-xform.rotation.e[1][2]) * m_Reaction.m_Heading.y)
-                               + static_cast<double>(forwardX) * m_Reaction.m_Heading.x;
+            double const dot = (static_cast<double>(-xform.rotation.e[2][2]) * m_Reaction.Heading.z
+                                + static_cast<double>(-xform.rotation.e[1][2]) * m_Reaction.Heading.y)
+                               + static_cast<double>(forwardX) * m_Reaction.Heading.x;
             if (dot < 0.93f)
             {
                 *outScale = 0.0f;
@@ -494,12 +494,12 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
     outDirection->x = 0.0f;
     m_NudgeObstacleFound = false;
     IObjInspect* const obstacle =
-        sys->m_Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
+        sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
     {
         // The shape-biased direction around it (FUN_062e55b0).
         Vector direction;
-        *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->m_SelfTarget, obstacle);
+        *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->SelfTarget, obstacle);
         *outObstacle = static_cast<IObjRW*>(obstacle);
         m_NudgeObstacleFound = true;
         m_NudgeObstacleID = (int)obstacle->GetID();
@@ -531,7 +531,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 //   +0x024 ZoneFrame box        -- rotation, centre +0x048, half extents +0x054:
 //                                  a 0x3C-byte oriented box in matrix-first order (not
 //                                  VectorOps.h's OrientedBox, which puts Center first)
-//   +0x060 Zone.targetKey       -- an object id; its address goes to IObjDB::FindByID
+//   +0x060 Zone.TargetKey       -- an object id; its address goes to IObjDB::FindByID
 //   +0x1C0 IBehaviorManager* Owner
 // FUN_06288800 (Vec3Sub) and FUN_0628b030 (Vec3Assign) are written out inline.
 // ============================================================================
@@ -550,7 +550,7 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 }
 
 // FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at
-// PathfindManager+0x24 (m_Zone.box, UserZone+0x18; half extents at Box+0x30). Each axis
+// PathfindManager+0x24 (m_Zone.Box, UserZone+0x18; half extents at Box+0x30). Each axis
 // with |Src| - HalfExtent >= 0 (equality included) is clamped to the face and latches
 // "outside". A point strictly inside still has its nearest
 // face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
@@ -598,7 +598,7 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 }
 
 // Both user-zone probes start by fetching the owner position (GetIfacePositionOrZero,
-// FUN_062e60e0) on every mode. Mode 2 resolves Zone.targetKey through
+// FUN_062e60e0) on every mode. Mode 2 resolves Zone.TargetKey through
 // IBehaviorManager::ObjectDb->FindByID and takes the found object's position.
 
 // FUN_062db830: is ProbePoint inside the volume? Retail is thiscall(This, ProbePoint, float*)
@@ -625,15 +625,15 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     Vector sphereTarget;
     bool haveSphereTarget = false;
 
-    if (m_Zone.mode == pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE)
+    if (m_Zone.Mode == pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE)
     {
-        sphereTarget = m_Zone.targetPoint;
+        sphereTarget = m_Zone.TargetPoint;
         haveSphereTarget = true;
     }
-    else if (m_Zone.mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
+    else if (m_Zone.Mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        ZoneFrame const* const box = &m_Zone.box;
-        Vector const* const boxCenter = &m_Zone.box.xform.translation;
+        ZoneFrame const* const box = &m_Zone.Box;
+        Vector const* const boxCenter = &m_Zone.Box.xform.translation;
 
         Vector delta;
         delta.x = probePoint->x - boxCenter->x;
@@ -641,7 +641,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         delta.z = probePoint->z - boxCenter->z;
 
         Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.box.xform.rotation, &delta);
+        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.Box.xform.rotation, &delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
@@ -656,13 +656,13 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 
         inside = (signedSq < 0.0f);
     }
-    else if (m_Zone.mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
+    else if (m_Zone.Mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
         IObjDB* const objectDB = m_Owner->GetObjectDB();
         if (objectDB == nullptr)
             return false;
 
-        IObjRW* const found = objectDB->FindByID(&m_Zone.targetKey);
+        IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return false;
 
@@ -676,11 +676,11 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         double const dx = (double)ownerPos.x - sphereTarget.x;
         double const dy = (double)ownerPos.y - sphereTarget.y;
         double const dz = (double)ownerPos.z - sphereTarget.z;
-        double const radius = m_Zone.radius;
+        double const radius = m_Zone.Radius;
         inside = (radius * radius > (dz * dz + dy * dy) + dx * dx);
     }
 
-    if (m_Zone.invert != 0)
+    if (m_Zone.Invert != 0)
         return !inside;
     return inside;
 }
@@ -707,7 +707,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     Vector ownerPos;
     GetIfacePositionOrZero(&ownerPos, m_Owner->OwnerObject());
 
-    int const mode = m_Zone.mode;
+    int const mode = m_Zone.Mode;
 
     // The gate value lives on the x87 stack (double here) until the final compare.
     double gateValue = 0.0f;
@@ -722,22 +722,22 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (objectDB == nullptr)
             return 2;
 
-        IObjRW* const found = objectDB->FindByID(&m_Zone.targetKey);
+        IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return 2;
 
-        m_Zone.targetPoint = found->GetPosition();
+        m_Zone.TargetPoint = found->GetPosition();
     }
 
     if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE || mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
-        Vector const* const target = &m_Zone.targetPoint;
+        Vector const* const target = &m_Zone.TargetPoint;
 
         // The gate is left unrounded.
         float const bx = ownerPos.x - target->x;
         float const by = ownerPos.y - target->y;
         float const bz = ownerPos.z - target->z;
-        float const radius = m_Zone.radius;
+        float const radius = m_Zone.Radius;
         gateValue = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
         // No zero-length guard, as in retail.
@@ -751,8 +751,8 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     }
     else if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        ZoneFrame const* const box = &m_Zone.box;
-        Vector const* const boxCenter = &m_Zone.box.xform.translation;
+        ZoneFrame const* const box = &m_Zone.Box;
+        Vector const* const boxCenter = &m_Zone.Box.xform.translation;
 
         Vector delta;
         delta.x = ownerPos.x - boxCenter->x;
@@ -760,7 +760,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         delta.z = ownerPos.z - boxCenter->z;
 
         Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.box.xform.rotation, &delta);
+        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.Box.xform.rotation, &delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
@@ -787,7 +787,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         dir.z = (float)(dir.z * invLen);
     }
 
-    if (m_Zone.invert == 0)
+    if (m_Zone.Invert == 0)
     {
         if (!(gateValue > 0.0f))
             return 2;

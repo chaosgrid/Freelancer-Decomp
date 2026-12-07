@@ -37,8 +37,8 @@ namespace
 
     void EmptyName(FixedString<0x80>& name)
     {
-        name.length = 0;
-        name.data[0] = '\0';
+        name.Length = 0;
+        name.Data[0] = '\0';
     }
 } // namespace
 
@@ -51,30 +51,30 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     // FUN_004c9f00.
     for (int index = 0; index < 8; ++index)
     {
-        m_Entry[index].lodCount = 0;
-        m_Entry[index].lods = nullptr;
-        m_Entry[index].field08 = 0;
-        m_Entry[index].path = nullptr;
-        m_Entry[index].flags = 0;
-        m_Entry[index].lodLimit = 0xFFFFFFFF;
+        m_Entry[index].LODCount = 0;
+        m_Entry[index].LODs = nullptr;
+        m_Entry[index].Field08 = 0;
+        m_Entry[index].Path = nullptr;
+        m_Entry[index].Flags = 0;
+        m_Entry[index].LODLimit = 0xFFFFFFFF;
     }
     for (int index = 0; index < 8; ++index)
     {
-        m_Part[index].path.length = 0;
-        m_Part[index].path.data[0] = '\0';
+        m_Part[index].Path.Length = 0;
+        m_Part[index].Path.Data[0] = '\0';
     }
     m_Count = 0;
     m_Entries = &m_Entry[0];
 
-    // m_PartIDs[1] as type 0, in front of whatever is there.
-    unsigned long const id1 = source.m_PartIDs[1];
+    // partIDs[1] as type 0, in front of whatever is there.
+    unsigned long const id1 = source.PartIDs[1];
     CostumeDescriptions const* descs = GetCostumeDescriptions();
     if (id1 != 0)
     {
         char const* path = nullptr;
         Bodypart const* const found = descs->FindBodypart(0, id1);
         if (found != nullptr)
-            path = CStrOrEmpty(found->m_Mesh);
+            path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
         if (old < 8)
         {
@@ -89,15 +89,15 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         }
     }
 
-    // m_PartIDs[0] as type 1, appended.
-    unsigned long const id0 = source.m_PartIDs[0];
+    // partIDs[0] as type 1, appended.
+    unsigned long const id0 = source.PartIDs[0];
     descs = GetCostumeDescriptions();
     if (id0 != 0)
     {
         char const* path = nullptr;
         Bodypart const* const found = descs->FindBodypart(1, id0);
         if (found != nullptr)
-            path = CStrOrEmpty(found->m_Mesh);
+            path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
         if (old < 8)
         {
@@ -106,20 +106,20 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         }
     }
 
-    // m_PartIDs[2] as type 2 through AddPart.
-    unsigned long const id2 = source.m_PartIDs[2];
+    // partIDs[2] as type 2 through AddPart.
+    unsigned long const id2 = source.PartIDs[2];
     descs = GetCostumeDescriptions();
     if (id2 != 0)
     {
         char const* path = nullptr;
         Bodypart const* const found = descs->FindBodypart(2, id2);
         if (found != nullptr)
-            path = CStrOrEmpty(found->m_Mesh);
+            path = CStrOrEmpty(found->Mesh);
         AddPart(2, path);
     }
 
-    // m_PartIDs[3] as type 3, appended.
-    unsigned long const id3 = source.m_PartIDs[3];
+    // partIDs[3] as type 3, appended.
+    unsigned long const id3 = source.PartIDs[3];
     descs = GetCostumeDescriptions();
     if (id3 == 0)
         return;
@@ -127,7 +127,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     char const* path = nullptr;
     Bodypart const* const found = descs->FindBodypart(3, id3);
     if (found != nullptr)
-        path = CStrOrEmpty(found->m_Mesh);
+        path = CStrOrEmpty(found->Mesh);
     int const old = m_Count;
     if (old < 8)
     {
@@ -157,16 +157,16 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
 {
     // FUN_004ca220.
     EngineCharacterPartPath& record = m_Part[index];
-    record.path = path; // null -> "", else <= 0x7f chars
-    record.source.fileSystem = DALib::g_Data;
-    record.source.name = record.path.data;
+    record.Path = path; // null -> "", else <= 0x7f chars
+    record.Source.FileSystem = DALib::g_Data;
+    record.Source.Name = record.Path.Data;
     DeformPartDesc& slot = m_Entry[index];
-    slot.lods = &record.source;
-    slot.field08 = 0;
-    slot.path = nullptr;
-    slot.lodCount = 1;
-    slot.flags = 1;
-    record.typeID = typeID;
+    slot.LODs = &record.Source;
+    slot.Field08 = 0;
+    slot.Path = nullptr;
+    slot.LODCount = 1;
+    slot.Flags = 1;
+    record.TypeID = typeID;
 }
 
 void EngineCharacterBodyDesc::ShiftPartsUp()
@@ -176,12 +176,12 @@ void EngineCharacterBodyDesc::ShiftPartsUp()
     {
         EngineCharacterPartPath& to = m_Part[index];
         EngineCharacterPartPath const& from = m_Part[index - 1];
-        to.path = from.path.data;                    // strlen, <= 0x7f
-        to.typeID = from.typeID;                     // +0x90
-        to.source = from.source;                     // +0x84..+0x8c
+        to.Path = from.Path.Data;                    // strlen, <= 0x7f
+        to.TypeID = from.TypeID;                     // +0x90
+        to.Source = from.Source;                     // +0x84..+0x8c
         m_Entry[index] = m_Entry[index - 1];             // six dwords
-        m_Entry[index].lods = &to.source;
-        to.source.name = to.path.data;
+        m_Entry[index].LODs = &to.Source;
+        to.Source.Name = to.Path.Data;
     }
 }
 
@@ -195,7 +195,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     Archetype::CliMaterialEntry* materials[8];
     for (int index = 0; index < m_Count; ++index)
     {
-        char const* const pathText = m_Entries[index].lods->name;
+        char const* const pathText = m_Entries[index].LODs->Name;
         materials[index] = Archetype::ResolveMaterialEntry(pathText, true, 0xffffffff);
     }
 
@@ -220,42 +220,42 @@ void* EngineCharacterBodyDesc::CreateDeformable()
 EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
 {
     // FUN_004c9de0.
-    m_Mesh.length = 0;
-    m_Mesh.data[0] = '\0';
-    m_AccessoryHardpoint.length = 0;
-    m_AccessoryHardpoint.data[0] = '\0';
-    m_CharacterHardpoint.length = 0;
-    m_CharacterHardpoint.data[0] = '\0';
-    m_MaterialPaths.cookie = 0;
-    m_MaterialPaths.begin = nullptr;
-    m_MaterialPaths.end = nullptr;
-    m_MaterialPaths.capacity = nullptr;
+    Mesh.Length = 0;
+    Mesh.Data[0] = '\0';
+    AccessoryHardpoint.Length = 0;
+    AccessoryHardpoint.Data[0] = '\0';
+    CharacterHardpoint.Length = 0;
+    CharacterHardpoint.Data[0] = '\0';
+    MaterialPaths.Cookie = 0;
+    MaterialPaths.Begin = nullptr;
+    MaterialPaths.End = nullptr;
+    MaterialPaths.Capacity = nullptr;
 }
 
 EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
 {
     // FUN_004de730 / FUN_004ca610: free the buffer, zero the three pointers.
-    delete[] m_MaterialPaths.begin;
-    m_MaterialPaths.begin = nullptr;
-    m_MaterialPaths.end = nullptr;
-    m_MaterialPaths.capacity = nullptr;
+    delete[] MaterialPaths.Begin;
+    MaterialPaths.Begin = nullptr;
+    MaterialPaths.End = nullptr;
+    MaterialPaths.Capacity = nullptr;
 }
 
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
     // FUN_004c9e20.
-    const InstanceIndex instance = MiscUtilLoadEngineInstance(m_Mesh.data, DALib::g_Data, nullptr, nullptr,
-                                                      &m_MaterialPaths, nullptr, nullptr);
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_Data, nullptr, nullptr,
+                                                      &MaterialPaths, nullptr, nullptr);
     long hardpoint = -1;
     bool failed = true;
-    if (FindHardpoint(bone, m_CharacterHardpoint.data, hardpoint))
+    if (FindHardpoint(bone, CharacterHardpoint.Data, hardpoint))
     {
         NameKey accessoryKey;
-        accessoryKey.name = m_AccessoryHardpoint.data;
-        accessoryKey.crc = DACOM_CRC::GetCRC32(m_AccessoryHardpoint.data);
+        accessoryKey.Name = AccessoryHardpoint.Data;
+        accessoryKey.CRC = DACOM_CRC::GetCRC32(AccessoryHardpoint.Data);
         NameKey characterKey;
-        characterKey.name = m_CharacterHardpoint.data;
-        characterKey.crc = DACOM_CRC::GetCRC32(m_CharacterHardpoint.data);
+        characterKey.Name = CharacterHardpoint.Data;
+        characterKey.CRC = DACOM_CRC::GetCRC32(CharacterHardpoint.Data);
         failed = DALib::g_Hardpoint->ConnectHardpoints(hardpoint,
                                                      &characterKey, instance,
                                                      &accessoryKey) != 0;
@@ -266,8 +266,8 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Accessory - connection failed! (%s)  acc_hp='%s'  "
           "obj_hp='%s'\n",
-          g_EngineCharacterH, 0x4e, m_Mesh.data, m_AccessoryHardpoint.data,
-          m_CharacterHardpoint.data);
+          g_EngineCharacterH, 0x4e, Mesh.Data, AccessoryHardpoint.Data,
+          CharacterHardpoint.Data);
     return instance;
 }
 
@@ -395,29 +395,29 @@ bool EngineCharacterBody::Build(Costume const& key)
     // advanced for every index); FUN_004c9e20's body is inlined here.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &m_Accessories[0];
-    for (int index = 0; index < (int)key.m_AccessoryCount; ++index, ++holder)
+    for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
         if ((unsigned)index > 4)
             break;
-        Accessory const* const found = descs->FindAccessory(key.m_AccessoryIDs[index]);
+        Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
             continue;
 
         EngineCharacterAccessoryLink link; // FUN_005a6900 + the three TString clears
-        link.m_Mesh = CStrOrEmpty(found->m_Mesh);                              // FUN_004cec20
-        link.m_CharacterHardpoint = CStrOrEmpty(found->m_CharacterHardpoint);  // FUN_004cebc0
-        link.m_AccessoryHardpoint = CStrOrEmpty(found->m_AccessoryHardpoint);  // FUN_004cebc0
+        link.Mesh = CStrOrEmpty(found->Mesh);                              // FUN_004cec20
+        link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);  // FUN_004cebc0
+        link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);  // FUN_004cebc0
         holder->SetEngineInstance(link.Connect(GetRootBone()));
 
         // With a material library, the first one into the holder (FUN_00420f30).
-        if (found->m_Materials.empty())
+        if (found->Materials.empty())
             continue;
 
-        char const* const first = CStrOrEmpty(found->m_Materials.front());
+        char const* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
         material.Clear();
-        material.m_Value = StringAlloc(first, true);
-        holder->SetMaterials(material.m_Value, nullptr);
+        material.Value = StringAlloc(first, true);
+        holder->SetMaterials(material.Value, nullptr);
     } // Link destroyed (FUN_004de730)
 
     return m_Deformable != nullptr;
@@ -459,7 +459,7 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned arg2, float a
         return false;
     m_AnimNames[slot] = name;
 
-    void* const script = GetCharacterInfoDB()->AcquireScriptByName(m_AnimNames[slot].data);
+    void* const script = GetCharacterInfoDB()->AcquireScriptByName(m_AnimNames[slot].Data);
 
     // IDeformable::Play takes every trailing argument as a dword; a float goes through as its
     // bit pattern.
@@ -494,13 +494,13 @@ EngineCharacterCache::~EngineCharacterCache()
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
-        EngineCharacterBody* const body = it->body;
+        EngineCharacterBody* const body = it->Body;
         if (body != nullptr)
         {
             // FUN_004ca530 + free, inlined in retail.
             delete body;
         }
-        it->body = nullptr;
+        it->Body = nullptr;
         it = m_Nodes.erase(it);
     }
 }
@@ -511,23 +511,23 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     for (std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin(); it != m_Nodes.end();
          ++it)
     {
-        if (CostumeIsEqual(it->costumeKey, key))
+        if (CostumeIsEqual(it->CostumeKey, key))
         {
-            ++it->refCount;
-            return it->body;
+            ++it->RefCount;
+            return it->Body;
         }
     }
 
     // Only the first Count accessory ids are copied.
     EngineCharacterCacheNode node;
-    node.costumeKey.m_PartIDs[0] = key.m_PartIDs[0];
-    node.costumeKey.m_PartIDs[1] = key.m_PartIDs[1];
-    node.costumeKey.m_PartIDs[2] = key.m_PartIDs[2];
-    node.costumeKey.m_PartIDs[3] = key.m_PartIDs[3];
-    node.costumeKey.m_AccessoryCount = key.m_AccessoryCount;
-    for (unsigned index = 0; (int)index < (int)key.m_AccessoryCount;
+    node.CostumeKey.PartIDs[0] = key.PartIDs[0];
+    node.CostumeKey.PartIDs[1] = key.PartIDs[1];
+    node.CostumeKey.PartIDs[2] = key.PartIDs[2];
+    node.CostumeKey.PartIDs[3] = key.PartIDs[3];
+    node.CostumeKey.AccessoryCount = key.AccessoryCount;
+    for (unsigned index = 0; (int)index < (int)key.AccessoryCount;
          ++index)
-        node.costumeKey.m_AccessoryIDs[index] = key.m_AccessoryIDs[index];
+        node.CostumeKey.AccessoryIDs[index] = key.AccessoryIDs[index];
 
     EngineCharacterBody* body = new EngineCharacterBody();
 
@@ -542,30 +542,30 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     // costume tables never have that many.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &body->m_Accessories[0];
-    for (int index = 0; index < (int)key.m_AccessoryCount; ++index, ++holder)
+    for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
         if ((unsigned)index > 4)
             break;
-        Accessory const* const found = descs->FindAccessory(key.m_AccessoryIDs[index]);
+        Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
             continue;
 
         EngineCharacterAccessoryLink link;
-        link.m_Mesh = CStrOrEmpty(found->m_Mesh);
-        link.m_CharacterHardpoint = CStrOrEmpty(found->m_CharacterHardpoint);
-        link.m_AccessoryHardpoint = CStrOrEmpty(found->m_AccessoryHardpoint);
+        link.Mesh = CStrOrEmpty(found->Mesh);
+        link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
+        link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
         holder->SetEngineInstance(link.Connect(body->GetRootBone()));
 
         // With a material library, the first one (the local is never cleared again) into the
         // holder's first material slot.
-        if (found->m_Materials.empty())
+        if (found->Materials.empty())
             continue;
 
-        char const* const first = CStrOrEmpty(found->m_Materials.front());
+        char const* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
         material.Clear();
-        material.m_Value = StringAlloc(first, true);
-        holder->SetMaterials(material.m_Value, nullptr);
+        material.Value = StringAlloc(first, true);
+        holder->SetMaterials(material.Value, nullptr);
     }
 
     if (body->m_Deformable == nullptr)
@@ -575,8 +575,8 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     }
 
     // Appended with count 1, the null body included.
-    node.body = body;
-    node.refCount = 1;
+    node.Body = body;
+    node.RefCount = 1;
     m_Nodes.push_back(node);
     return body;
 }
@@ -587,9 +587,9 @@ void EngineCharacterCache::DeleteAll()
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
-        if (it->body != nullptr)
-            delete it->body; // FUN_004ceb30(1): FUN_004ca530 + free
-        it->body = nullptr;
+        if (it->Body != nullptr)
+            delete it->Body; // FUN_004ceb30(1): FUN_004ca530 + free
+        it->Body = nullptr;
         it = m_Nodes.erase(it);
     }
 }

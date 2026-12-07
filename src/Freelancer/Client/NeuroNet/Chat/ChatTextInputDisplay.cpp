@@ -61,22 +61,22 @@ namespace
 
 ChatBackground::ChatBackground()
     // Inlined in FUN_0046be40.
-    : m_Loaded(0)
-    , m_LibraryHandle(-1)
-    , m_TextureID(nullptr)
-    , m_TileWidth(0.0f)
-    , m_TileHeight(0.0f)
+    : Loaded(0)
+    , LibraryHandle(-1)
+    , TextureID(nullptr)
+    , TileWidth(0.0f)
+    , TileHeight(0.0f)
 {
 }
 
 ChatBackground::~ChatBackground()
 {
     // FUN_0045e3e0
-    if (m_Loaded != 0)
+    if (Loaded != 0)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(m_TextureID);        // slot 14 (+0x38)
-        MiscUtilReleaseTextureLibrary(m_LibraryHandle);    // FUN_0041c830
-        m_Loaded = 0;
+        DALib::g_TextureLib->ReleaseTextureRecord(TextureID);        // slot 14 (+0x38)
+        MiscUtilReleaseTextureLibrary(LibraryHandle);    // FUN_0041c830
+        Loaded = 0;
     }
 }
 
@@ -89,8 +89,8 @@ namespace
     // TEXTURE / CURRENT).
     struct ChatBgStageState
     {
-        int type;
-        int value;
+        int Type;
+        int Value;
     };
     ChatBgStageState const g_ChatBgStage0[] = {{D3DTSS_COLOROP, D3DTOP_MODULATE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
                                                  {D3DTSS_COLORARG2, D3DTA_DIFFUSE}, {D3DTSS_ALPHAOP, D3DTOP_MODULATE},
@@ -107,10 +107,10 @@ namespace
     // The vertex batch FUN_0045e470 builds on its stack; its destructor is FUN_0046e9c0.
     struct ChatBgBatch
     {
-        ChatBgBatch() { batch.InitChatBackground(); }
-        ~ChatBgBatch() { batch.Destroy(); } // FUN_0046e9c0
+        ChatBgBatch() { Batch.InitChatBackground(); }
+        ~ChatBgBatch() { Batch.Destroy(); } // FUN_0046e9c0
 
-        EffectVertexBatch batch;
+        EffectVertexBatch Batch;
 
     private:
         ChatBgBatch(ChatBgBatch const&) = delete;
@@ -147,11 +147,11 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 {
     // FUN_0045e470. x87: only an equal compare with 0.0f (DAT_005c7474) leaves; unordered goes
     // on.
-    if (m_TileWidth == 0.0f)
+    if (TileWidth == 0.0f)
         return false;
-    if (m_TileHeight == 0.0f)
+    if (TileHeight == 0.0f)
         return false;
-    if (m_Loaded == 0)
+    if (Loaded == 0)
         return false;
 
     // Retail re-reads DALib::g_Pipeline for every call.
@@ -171,8 +171,8 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
         int type = D3DTSS_COLOROP;
         for (;;)
         {
-            pipe->SetTextureStageState(0, type, entry->value);
-            type = entry[1].type;
+            pipe->SetTextureStageState(0, type, entry->Value);
+            type = entry[1].Type;
             ++entry;
             if (type == 0)
                 break;
@@ -184,8 +184,8 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
         int type = D3DTSS_COLOROP;
         for (;;)
         {
-            pipe->SetTextureStageState(1, type, entry->value);
-            type = entry[1].type;
+            pipe->SetTextureStageState(1, type, entry->Value);
+            type = entry[1].Type;
             ++entry;
             if (type == 0)
                 break;
@@ -196,18 +196,18 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     DALib::g_Pipeline->SetTextureStageState(0, 0xe, 1);
 
     unsigned long frame[5];
-    if (DALib::g_TextureLib->GetTextureFrame(m_TextureID, 0, frame) == 0)
+    if (DALib::g_TextureLib->GetTextureFrame(TextureID, 0, frame) == 0)
         DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(frame[0]));
 
     DALib::g_Pipeline->SetModelview(placement);
 
     ChatBgBatch local;
-    EffectVertexBatch* const batch = &local.batch;
+    EffectVertexBatch* const batch = &local.Batch;
     batch->Reset();                                  // FUN_0046ebc0
 
     // A triangle list (type 4) in quad mode -- FUN_0046eab0 turns the fourth vertex into two
     // triangles. UV repeats the tile over the box from (0, 0) to (Width, -Height).
-    float const v1 = height / m_TileHeight;
+    float const v1 = height / TileHeight;
     batch->SetType(D3DPT_TRIANGLELIST);
     batch->SetCloseLoop(0);
     batch->SetStripMode(1);
@@ -215,12 +215,12 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     batch->SetV(v1);
     batch->Append(0.0f, 0.0f, 0.0f);
 
-    batch->SetU(width / m_TileWidth);
+    batch->SetU(width / TileWidth);
     batch->SetV(v1);
     batch->Append(width, 0.0f, 0.0f);
 
     batch->SetV(0.0f);
-    batch->SetU(width / m_TileWidth);
+    batch->SetU(width / TileWidth);
     float const bottom = -height;
     batch->Append(width, bottom, 0.0f);
 
@@ -260,9 +260,9 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     m_DrawFrame = 1;                              // +0x402
     m_DrawBackground = 1;                         // +0x538
     m_CloseAfterSend = 0;                         // +0x539
-    m_Background.m_TileWidth = 0.08f;                // +0x55c = 0x3da3d70a
-    m_Background.m_TileHeight = 0.0533f;             // +0x560 = 0x3d5a740d
-    m_Background.m_Name.assign("ChatBackground");    // +0x540 (s_ChatBackground_005cf030)
+    m_Background.TileWidth = 0.08f;                // +0x55c = 0x3da3d70a
+    m_Background.TileHeight = 0.0533f;             // +0x560 = 0x3d5a740d
+    m_Background.Name.assign("ChatBackground");    // +0x540 (s_ChatBackground_005cf030)
 
     m_NormWidth = 0.46f;                           // DAT_005ceedc
     m_NormHeight = 0.065f;                         // DAT_005ceee0
@@ -299,31 +299,31 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     unsigned short style = 0;
     RenderDisplayList const* name = nullptr;
     unsigned char const* color = nullptr;
-    if (id.m_ID == CHAT_ID_CHANNEL1.m_ID)
+    if (id.ID == CHAT_ID_CHANNEL1.ID)
     {
         style = TEXT_STYLE_CHAT_SYSTEM;
         name = &m_PrefixSystem;
         color = g_ColorSystem;
     }
-    else if (id.m_ID == CHAT_ID_CHANNEL2.m_ID)
+    else if (id.ID == CHAT_ID_CHANNEL2.ID)
     {
         style = TEXT_STYLE_CHAT_LOCAL;
         name = &m_PrefixLocal;
         color = g_ColorLocal;
     }
-    else if (id.m_ID == CHAT_ID_CHANNEL3.m_ID)
+    else if (id.ID == CHAT_ID_CHANNEL3.ID)
     {
         style = TEXT_STYLE_CHAT_GROUP;
         name = &m_PrefixGroup;
         color = g_ColorGroup;
     }
-    else if (id.m_ID == CHAT_ID_CHANNEL0.m_ID)
+    else if (id.ID == CHAT_ID_CHANNEL0.ID)
     {
         style = TEXT_STYLE_CHAT_UNIVERSE;
         name = &m_PrefixUniverse;
         color = g_ColorUniverse;
     }
-    else if (id.m_ID == CHAT_ID_NONE.m_ID)
+    else if (id.ID == CHAT_ID_NONE.ID)
     {
         style = TEXT_STYLE_CHAT_CONSOLE;
         name = &m_PrefixConsole;
@@ -375,24 +375,24 @@ void CChatTextInputDisplay::NextTarget()
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 
-    if (m_Target.m_ID == CHAT_ID_CHANNEL1.m_ID)
+    if (m_Target.ID == CHAT_ID_CHANNEL1.ID)
     {
         // From the first entry, the first player that is not us; the system channel when there
         // is none.
         result = CHAT_ID_CHANNEL1;
-        for (ChatChannelTable::NameMap::iterator it = m_Table->m_Names.begin();
-             it != m_Table->m_Names.end(); ++it)
+        for (ChatChannelTable::NameMap::iterator it = m_Table->Names.begin();
+             it != m_Table->Names.end(); ++it)
         {
             unsigned const key = it->first;
             if (((key >> 16) & 0xff) != 0)
                 continue;
-            if (key == own.m_ID)
+            if (key == own.ID)
                 continue;
             result = ChatID(key);
             break;
         }
     }
-    else if (m_Target.m_ID == CHAT_ID_CHANNEL3.m_ID)
+    else if (m_Target.ID == CHAT_ID_CHANNEL3.ID)
     {
         result = CHAT_ID_CHANNEL1;
     }
@@ -400,18 +400,18 @@ void CChatTextInputDisplay::NextTarget()
     {
         // From the current target onwards, the next entry that is not us (a channel counts);
         // past the last one, the group channel. An unknown target leaves {0, 0, 0}.
-        ChatChannelTable::NameMap::iterator it = m_Table->m_Names.find(m_Target.m_ID);
-        if (it != m_Table->m_Names.end())
+        ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
+        if (it != m_Table->Names.end())
         {
             for (;;)
             {
                 ++it;
-                if (it == m_Table->m_Names.end())
+                if (it == m_Table->Names.end())
                 {
                     result = CHAT_ID_CHANNEL3;
                     break;
                 }
-                if (it->first == own.m_ID)
+                if (it->first == own.ID)
                     continue;
                 result = ChatID(it->first);
                 break;
@@ -420,7 +420,7 @@ void CChatTextInputDisplay::NextTarget()
     }
 
     // The group channel only with a non-empty group.
-    if (result.m_ID == CHAT_ID_CHANNEL3.m_ID && ChatGroupIsEmpty())
+    if (result.ID == CHAT_ID_CHANNEL3.ID && ChatGroupIsEmpty())
         result = CHAT_ID_CHANNEL1;
     SetTarget(result);
 }
@@ -431,23 +431,23 @@ void CChatTextInputDisplay::PrevTarget()
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 
-    if (m_Target.m_ID == CHAT_ID_CHANNEL1.m_ID && !ChatGroupIsEmpty())
+    if (m_Target.ID == CHAT_ID_CHANNEL1.ID && !ChatGroupIsEmpty())
     {
         result = CHAT_ID_CHANNEL3;
     }
-    else if (m_Target.m_ID == CHAT_ID_CHANNEL3.m_ID || m_Target.m_ID == CHAT_ID_CHANNEL1.m_ID)
+    else if (m_Target.ID == CHAT_ID_CHANNEL3.ID || m_Target.ID == CHAT_ID_CHANNEL1.ID)
     {
         // From the last entry backwards; a channel stops the walk, the first player that is
         // not us wins; the system channel otherwise.
         result = CHAT_ID_CHANNEL1;
-        ChatChannelTable::NameMap::iterator it = m_Table->m_Names.end();
-        while (it != m_Table->m_Names.begin())
+        ChatChannelTable::NameMap::iterator it = m_Table->Names.end();
+        while (it != m_Table->Names.begin())
         {
             --it;
             unsigned const key = it->first;
             if (((key >> 16) & 0xff) != 0)
                 break;
-            if (key != own.m_ID)
+            if (key != own.ID)
             {
                 result = ChatID(key);
                 break;
@@ -459,16 +459,16 @@ void CChatTextInputDisplay::PrevTarget()
         // From the current target backwards, the same rules. Stepping back from the first
         // entry lands on the head (end) and stops.
         result = CHAT_ID_CHANNEL1;
-        ChatChannelTable::NameMap::iterator it = m_Table->m_Names.find(m_Target.m_ID);
-        if (it != m_Table->m_Names.end())
+        ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
+        if (it != m_Table->Names.end())
         {
-            while (it != m_Table->m_Names.begin())
+            while (it != m_Table->Names.begin())
             {
                 --it;
                 unsigned const key = it->first;
                 if (((key >> 16) & 0xff) != 0)
                     break;
-                if (key != own.m_ID)
+                if (key != own.ID)
                 {
                     result = ChatID(key);
                     break;
@@ -477,7 +477,7 @@ void CChatTextInputDisplay::PrevTarget()
         }
     }
 
-    if (result.m_ID == CHAT_ID_CHANNEL3.m_ID && ChatGroupIsEmpty())
+    if (result.ID == CHAT_ID_CHANNEL3.ID && ChatGroupIsEmpty())
         result = CHAT_ID_CHANNEL1;
     SetTarget(result);
 }
@@ -488,9 +488,9 @@ void CChatTextInputDisplay::Update()
     // is no longer in it, fall back to the system channel -- on the "CTID" line as well as on
     // this one (they are the same object in practice) -- and rebuild.
     ChatChannelTable* const current = m_Table;
-    if (current != nullptr && m_TableGeneration != current->m_Generation)
+    if (current != nullptr && m_TableGeneration != current->Generation)
     {
-        if (current->m_Names.find(m_Target.m_ID) == current->m_Names.end())
+        if (current->Names.find(m_Target.ID) == current->Names.end())
         {
             ChatID const fallback = CHAT_ID_CHANNEL1;
             g_ChatInputTarget = fallback;    // DAT_0066d3fc
@@ -503,7 +503,7 @@ void CChatTextInputDisplay::Update()
             }
             RebuildDisplay();
         }
-        m_TableGeneration = m_Table->m_Generation;
+        m_TableGeneration = m_Table->Generation;
     }
     CRichTextEditWin::Update();   // FUN_0057c360
 }
@@ -514,18 +514,18 @@ void CChatTextInputDisplay::Draw()
     Win3DFlushBeforeOverlayDraw();   // FUN_0045a9f0
     if (m_DrawBackground != 0)
     {
-        if (m_Background.m_Loaded == 0)
+        if (m_Background.Loaded == 0)
         {
             // FUN_0041c7e0 loads the library; the texture is looked up by the CRC of the
             // background's name.
             std::string path = g_ChatImageRoot;
             path.append("chat.txm");
-            m_Background.m_LibraryHandle = MiscUtilLoadTextureLibrary(path.c_str());
+            m_Background.LibraryHandle = MiscUtilLoadTextureLibrary(path.c_str());
             NameKey query;
-            query.name = m_Background.m_Name.c_str();
-            query.crc = DACOM_CRC::GetCRC32(query.name);
-            if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.m_TextureID) == 0)
-                m_Background.m_Loaded = 1;
+            query.Name = m_Background.Name.c_str();
+            query.CRC = DACOM_CRC::GetCRC32(query.Name);
+            if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.TextureID) == 0)
+                m_Background.Loaded = 1;
         }
         // Drawn whether or not the load succeeded.
         m_Background.Draw(&m_Placement, m_NormWidth, m_NormHeight);   // FUN_0045e470
@@ -536,9 +536,9 @@ void CChatTextInputDisplay::Draw()
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 {
     // FUN_0045f700: key-downs of an active line only.
-    if (record->keyDown != 0 && HasFlag(WIN3D_ACTIVE))
+    if (record->KeyDown != 0 && HasFlag(WIN3D_ACTIVE))
     {
-        switch (record->key)
+        switch (record->Key)
         {
         case VK_RETURN:
         {

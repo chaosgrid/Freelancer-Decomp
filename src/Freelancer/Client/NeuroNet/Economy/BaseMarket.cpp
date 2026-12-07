@@ -32,34 +32,34 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         CGoodInfo const* const good = *it; // node +0x08
 
         ClientMarketGood entry;
-        entry.stock = 0;
-        entry.priceScale = 0.0f;
-        entry.canBuyFlags = 0;
-        unsigned const key = good->m_ID; // +0x48
+        entry.Stock = 0;
+        entry.PriceScale = 0.0f;
+        entry.CanBuyFlags = 0;
+        unsigned const key = good->ID; // +0x48
 
         std::map<unsigned, MarketGoodInfo> const* const source =
-            base != nullptr ? &base->m_Market : &GetClientCurrentLocationBaseData()->m_Market;
+            base != nullptr ? &base->Market : &GetClientCurrentLocationBaseData()->Market;
 
         std::map<unsigned, MarketGoodInfo>::const_iterator found = source->find(key);
         if (found != source->end())
         {
-            entry.info = found->second;
+            entry.Info = found->second;
         }
         else
         {
-            entry.info.goodID = good->m_ID;   // +0x48
-            entry.info.price = good->m_Price; // +0x58
-            entry.info.minInventory = 0;
-            entry.info.maxInventory = 0;
-            entry.info.type = TRANSACTION_BUY_AND_SELL;
+            entry.Info.GoodID = good->ID;   // +0x48
+            entry.Info.Price = good->Price; // +0x58
+            entry.Info.MinInventory = 0;
+            entry.Info.MaxInventory = 0;
+            entry.Info.Type = TRANSACTION_BUY_AND_SELL;
         }
 
-        if (entry.info.minInventory != 0 && entry.info.maxInventory > 0)
-            entry.stock = 0x7f000000;
+        if (entry.Info.MinInventory != 0 && entry.Info.MaxInventory > 0)
+            entry.Stock = 0x7f000000;
 
         // 2^-15 is DAT_005caeec; the sum is kept in double until the final store.
         int const roll = rand();
-        entry.priceScale = (float)((double)roll * (1.0 / 32768.0) *
+        entry.PriceScale = (float)((double)roll * (1.0 / 32768.0) *
                                                   (double)range +
                                               (double)low);
 
@@ -75,12 +75,12 @@ int ClientMarketCollectCategory(ClientMarket const* market,
     for (ClientMarket::const_iterator it = market->begin(); it != market->end(); ++it)
     {
         ClientMarketGood const& entry = it->second; // node +0x10
-        if (entry.stock <= 0)                        // signed
+        if (entry.Stock <= 0)                        // signed
             continue;
-        CGoodInfo const* const good = GoodList::FindByID(entry.info.goodID);
+        CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);
         if (good == nullptr)
             continue;
-        if (good->m_Category != category) // +0x4c
+        if (good->Category != category) // +0x4c
             continue;
         out->push_back(&entry);
         ++count;
@@ -98,7 +98,7 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
     // The product is truncated (ftol) before the clamps.
     ClientMarketGood const& entry = it->second;
     int const truncated =
-        (int)((double)entry.info.price * (double)entry.priceScale);
+        (int)((double)entry.Info.Price * (double)entry.PriceScale);
     float price = (float)truncated;
 
     if ((double)truncated > 9999999.0) // DAT_005caee8
@@ -115,7 +115,7 @@ int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID)
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return -1;
-    return (int)it->second.info.type; // +0x10
+    return (int)it->second.Info.Type; // +0x10
 }
 
 float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID)
@@ -124,7 +124,7 @@ float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID)
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return 0.0f; // DAT_005c7474
-    return it->second.info.minLevel; // +0x14
+    return it->second.Info.MinLevel; // +0x14
 }
 
 float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID)
@@ -133,7 +133,7 @@ float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID)
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return -1.0f; // DAT_005c7500
-    return it->second.info.minRep; // +0x18
+    return it->second.Info.MinRep; // +0x18
 }
 
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
@@ -150,10 +150,10 @@ void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigne
     // FUN_00438220 (thiscall, RET 0xc). Retail does not test g_Server for null.
     (void)market;
     GFGoodBuyInfo info;
-    info.baseID = baseID;
-    info.null04 = 0;
-    info.goodID = goodID;
-    info.count = (unsigned)count;
+    info.BaseID = baseID;
+    info.Null04 = 0;
+    info.GoodID = goodID;
+    info.Count = (unsigned)count;
     g_Server->GFGoodBuy(info, GetPlayerConnectionID());
 }
 
@@ -162,8 +162,8 @@ void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsign
     // FUN_00438270 (thiscall, RET 0xc).
     (void)market;
     GFGoodSellInfo info;
-    info.baseID = baseID;
-    info.goodID = goodID;
-    info.count = (unsigned)count;
+    info.BaseID = baseID;
+    info.GoodID = goodID;
+    info.Count = (unsigned)count;
     g_Server->GFGoodSell(info, GetPlayerConnectionID());
 }

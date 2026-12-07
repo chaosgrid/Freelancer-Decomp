@@ -22,7 +22,7 @@
 #include <intrin.h>     // _ReturnAddress, the SENDCOMM frame image
 
 // The outgoing half of the server -> client direction. Retail Server.dll does
-// LoadLibraryA(SStartupInfo.modulePath) + GetProcAddress("GetClientInterface") and gets THIS
+// LoadLibraryA(SStartupInfo.ModulePath) + GetProcAddress("GetClientInterface") and gets THIS
 // object, because IServerImpl::Startup (0x06d8f1e0) overwrote the first 0x104 bytes of the
 // SStartupInfo copy it forwards with rpclocal's own module path. The caller's original path
 // (freelancer.exe) is kept in g_CallerModulePath, and Startup (slot 10) loads that one to reach
@@ -144,7 +144,7 @@ public:
         if (m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
             return;
         }
-        if (!RPCFindPayloadCodec(channel, opcode)->marshal(packet, args, argCount)) {
+        if (!RPCFindPayloadCodec(channel, opcode)->Marshal(packet, args, argCount)) {
             packet->Release();
             return;
         }
@@ -1084,7 +1084,7 @@ public:
     // -----------------------------------------------------------------------
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override {
-        const unsigned int args[4] = { targetID.m_ID, senderID.m_ID, (unsigned int)size,
+        const unsigned int args[4] = { targetID.ID, senderID.ID, (unsigned int)size,
                                        RPCArgPointer(data) };
         SendPacketEx(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), (unsigned int)targetID.GetPlayerID(), args, 4);
     }

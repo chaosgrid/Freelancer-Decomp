@@ -45,9 +45,9 @@ namespace
 CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int inCookie, bool inFinal,
                                                unsigned int inActivator)
     : CStateMachineMessage(RM_MSG_TRIGGER_FIRED)
-    , m_Cookie(inCookie)
-    , m_Final(inFinal)
-    , m_Activator(inActivator)
+    , Cookie(inCookie)
+    , Final(inFinal)
+    , Activator(inActivator)
 {
 }
 

@@ -16,16 +16,16 @@ class IFont;
 // Atlas page — retail operator_new(0x28) from FUN_00412cc0.
 struct FontAtlasPage
 {
-    void* texture;          // +0x00 Pipeline texture handle
-    unsigned pageW;         // +0x04 power-of-two
-    unsigned pageH;         // +0x08 power-of-two
-    unsigned contentH;      // +0x0c measured string height (cache key)
-    int srcX;               // +0x10 offset into string bitmap
-    int srcY;               // +0x14
-    unsigned usedW;         // +0x18 tile used width
-    unsigned usedH;         // +0x1c tile used height
-    FontAtlasPage* nextX;  // +0x20 horizontal sibling
-    FontAtlasPage* nextY;  // +0x24 next row
+    void* Texture;          // +0x00 Pipeline texture handle
+    unsigned PageW;         // +0x04 power-of-two
+    unsigned PageH;         // +0x08 power-of-two
+    unsigned ContentH;      // +0x0c measured string height (cache key)
+    int SrcX;               // +0x10 offset into string bitmap
+    int SrcY;               // +0x14
+    unsigned UsedW;         // +0x18 tile used width
+    unsigned UsedH;         // +0x1c tile used height
+    FontAtlasPage* NextX;  // +0x20 horizontal sibling
+    FontAtlasPage* NextY;  // +0x24 next row
 };
 
 // FUN_00412670 — (re)build the shared HDC / 256×256 DIB scratch (DAT_00616654..6c).

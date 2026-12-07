@@ -25,12 +25,12 @@ CRPCRefObject::~CRPCRefObject() {
 // FUN_06d8f4a0. Only the decrement that reaches zero destroys; a count already at zero is
 // returned untouched.
 unsigned int CRPCRefObject::Release() {
-    if (m_UsageCount == 0) {
-        return m_UsageCount;
+    if (UsageCount == 0) {
+        return UsageCount;
     }
-    --m_UsageCount;
-    if (m_UsageCount != 0) {
-        return m_UsageCount;
+    --UsageCount;
+    if (UsageCount != 0) {
+        return UsageCount;
     }
     delete this;                                         // scalar deleting dtor, arg 1
     return 0;
@@ -44,7 +44,7 @@ unsigned int CRPCRefObject::Release() {
 // +0x04 = 1 (CRPCRefObject's), +0x08 = 0, +0x10 = 0, +0x1c = 0, +0x0c = the packet id.
 // +0x14 and +0x18 are left alone.
 CDAPacket::CDAPacket(unsigned int inPacketID)
-    : Field_0x08(nullptr), m_PacketID(inPacketID), m_MarshalCursor(0), m_MarshalError(0) {
+    : Field_0x08(nullptr), PacketID(inPacketID), MarshalCursor(0), MarshalError(0) {
 }
 
 // FUN_06da1370.
@@ -65,9 +65,9 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID) {
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
                                  unsigned int* outLength) {
     RPCMarshalStream stream(*this, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(PacketID));
     *outLength = stream.Length();                                  // always 2
-    RPCRecordEncodedPacket(m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(PacketID, stream.Length());
     return 0;
 }
 
@@ -76,7 +76,7 @@ unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size,
                                  unsigned int* outLength) {
     RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     *outLength = stream.Length();                                  // always 0
-    RPCRecordDecodedPacket(m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(PacketID, stream.Length());
     return 0;
 }
 
@@ -86,17 +86,17 @@ void CDAPacket::Dump(std::ostream&) const {
 
 // The two links every node starts with.
 struct RPCEmbeddedListNode {
-    RPCEmbeddedListNode* next;     // +0x00
-    RPCEmbeddedListNode* prev;     // +0x04
+    RPCEmbeddedListNode* Next;     // +0x00
+    RPCEmbeddedListNode* Prev;     // +0x04
 };
 
 // The 0x0c MSVCP60 std::list header, as every embedded list in this module wears it.
 // Type-agnostic on purpose: the node size comes from the caller, so one body covers
 // node sizes 0x0c, 0x10, 0x14 and 0x50 alike.
 struct RPCEmbeddedListHeader {
-    unsigned char allocator;        // +0x00
-    RPCEmbeddedListNode* head;     // +0x04  the sentinel node
-    unsigned int size;              // +0x08
+    unsigned char Allocator;        // +0x00
+    RPCEmbeddedListNode* Head;     // +0x04  the sentinel node
+    unsigned int Size;              // +0x08
 };
 
 // As in FUN_06d9d4f0 (the CHARACTERINFO ctor; the other list-building ctors differ only in
@@ -104,31 +104,31 @@ struct RPCEmbeddedListHeader {
 // sentinel's value bytes are left as operator new returned them.
 void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize) {
     RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
-    header->allocator = 0;
+    header->Allocator = 0;
     RPCEmbeddedListNode* sentinel =
         static_cast<RPCEmbeddedListNode*>(::operator new(nodeSize));
-    sentinel->next = sentinel;
-    sentinel->prev = sentinel;
-    header->size = 0;
-    header->head = sentinel;
+    sentinel->Next = sentinel;
+    sentinel->Prev = sentinel;
+    header->Size = 0;
+    header->Head = sentinel;
 }
 
 // FUN_06d9d1f0's list half: FUN_06d901f0 (list::erase) in a loop, then the sentinel.
 void RPCPacketDestroyEmbeddedList(void* listHeader) {
     RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
-    RPCEmbeddedListNode* sentinel = header->head;
-    RPCEmbeddedListNode* node = sentinel->next;
+    RPCEmbeddedListNode* sentinel = header->Head;
+    RPCEmbeddedListNode* node = sentinel->Next;
     while (node != sentinel) {
         RPCEmbeddedListNode* erased = node;
-        node = node->next;
-        erased->prev->next = erased->next;
-        erased->next->prev = erased->prev;
+        node = node->Next;
+        erased->Prev->Next = erased->Next;
+        erased->Next->Prev = erased->Prev;
         ::operator delete(erased);
-        --header->size;
+        --header->Size;
     }
-    ::operator delete(header->head);
-    header->head = nullptr;
-    header->size = 0;
+    ::operator delete(header->Head);
+    header->Head = nullptr;
+    header->Size = 0;
 }
 
 // ===========================================================================
@@ -138,10 +138,10 @@ void RPCPacketDestroyEmbeddedList(void* listHeader) {
 RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
                                      unsigned int inCapacity)
     : m_Packet(inPacket) {
-    m_Packet.m_MarshalCursor = 0;
-    m_Packet.m_MarshalLimit = inCapacity;
+    m_Packet.MarshalCursor = 0;
+    m_Packet.MarshalLimit = inCapacity;
     m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(inBuffer));
-    m_Packet.m_MarshalError = 0;
+    m_Packet.MarshalError = 0;
 }
 
 // See the note on the declaration. No bounds check; covers both the inlined LAB_06da13d0
@@ -149,12 +149,12 @@ RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
 void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 2;
+    m_Packet.MarshalPtr += 2;
     // Set, not advanced -- the same only because the cursor is 0 at every site.
-    m_Packet.m_MarshalCursor = 2;
+    m_Packet.MarshalCursor = 2;
     // FUN_06da1380 itself never touches this field; its callers store its always-zero
     // return value here.
-    m_Packet.m_MarshalError = 0;
+    m_Packet.MarshalError = 0;
 }
 
 // ===========================================================================
@@ -208,8 +208,8 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name,
         return PACKET_REGISTER_DUPLICATE;
     }
     PacketTypeInfo* info = new PacketTypeInfo();
-    info->factory = factory;
-    info->name = name;
+    info->Factory = factory;
+    info->Name = name;
     m_Types[packetID] = info;
     return 0;
 }
@@ -227,7 +227,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode,
     if (it == m_Types.end()) {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;
     }
-    return it->second->factory(outPacket);
+    return it->second->Factory(outPacket);
 }
 
 // FUN_06d961b0 -- IServerImpl::DumpPacketStats (0x06d8f480) and IClient slot 125 both land
@@ -248,16 +248,16 @@ void CPacketFactory::DumpStats(const char* name) const {
          it != m_Types.end(); ++it) {
         const PacketTypeInfo* info = it->second;
         const PacketWireStats* stats = RPCFindWireStats(it->first);
-        if (stats->outCount == 0 && stats->inCount == 0) {
+        if (stats->OutCount == 0 && stats->InCount == 0) {
             continue;
         }
         // The format at .rdata:06db3e3c includes the comma.
-        fprintf(file, "%s,", info->name.c_str());
+        fprintf(file, "%s,", info->Name.c_str());
         fprintf(file, "%u,%u,%u,%u,%f,%f,",
-                stats->inCount, stats->inMaxSize, stats->inAvgSize, stats->inTotalBytes,
-                stats->execTimeTotal, stats->execTimeAvg);
+                stats->InCount, stats->InMaxSize, stats->InAvgSize, stats->InTotalBytes,
+                stats->ExecTimeTotal, stats->ExecTimeAvg);
         fprintf(file, "%u,%u,%u,%u",
-                stats->outCount, stats->outMaxSize, stats->outAvgSize, stats->outTotalBytes);
+                stats->OutCount, stats->OutMaxSize, stats->OutAvgSize, stats->OutTotalBytes);
         fprintf(file, "\n");
     }
     fclose(file);
@@ -279,27 +279,27 @@ PacketWireStats* RPCFindWireStats(unsigned int packetID) {
 
 void RPCRecordEncodedPacket(unsigned int packetID, unsigned int length) {
     PacketWireStats* stats = RPCFindWireStats(packetID);
-    ++stats->outCount;
-    stats->outTotalBytes += length;
-    if (length > stats->outMaxSize) {
-        stats->outMaxSize = length;
+    ++stats->OutCount;
+    stats->OutTotalBytes += length;
+    if (length > stats->OutMaxSize) {
+        stats->OutMaxSize = length;
     }
-    stats->outAvgSize = stats->outTotalBytes / stats->outCount;
+    stats->OutAvgSize = stats->OutTotalBytes / stats->OutCount;
 }
 
 void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
     PacketWireStats* stats = RPCFindWireStats(packetID);
     // The decoder's own length excludes the two header bytes, so every term gets +2.
     const unsigned int accounted = length + 2;
-    ++stats->inCount;
-    stats->inTotalBytes += accounted;
+    ++stats->InCount;
+    stats->InTotalBytes += accounted;
     // Retail quirk: compares the unadjusted length against inMaxSize + 2, then stores length + 2,
     // so a new maximum has to beat the old one by more than four. Same in the CREATELOOT
     // decoder (06d9313b). Kept as written.
-    if (length > stats->inMaxSize + 2) {
-        stats->inMaxSize = accounted;
+    if (length > stats->InMaxSize + 2) {
+        stats->InMaxSize = accounted;
     }
-    stats->inAvgSize = stats->inTotalBytes / stats->inCount;
+    stats->InAvgSize = stats->InTotalBytes / stats->InCount;
 }
 
 // The three per-channel registrators live in PacketRegistry.cpp.

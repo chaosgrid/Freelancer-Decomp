@@ -1164,15 +1164,15 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     INIReader reader;
 
     bool loaded = false;
-    buffer.m_File = fopen(filePath, "rt");
-    if (buffer.m_File != nullptr) {
+    buffer.File = fopen(filePath, "rt");
+    if (buffer.File != nullptr) {
         char magic[4] = { 0, 0, 0, 0 };
-        fread(magic, 1, 4, buffer.m_File);
+        fread(magic, 1, 4, buffer.File);
         if (memcmp(magic, g_Server_FLS1Magic, 4) == 0) {
-            fclose(buffer.m_File);
-            buffer.m_File = nullptr;
-            buffer.m_File = fopen(filePath, "rb");
-            if (buffer.m_File != nullptr) {
+            fclose(buffer.File);
+            buffer.File = nullptr;
+            buffer.File = fopen(filePath, "rb");
+            if (buffer.File != nullptr) {
                 buffer.ReadTail(4);
                 buffer.Encode();
                 loaded = true;
@@ -1184,8 +1184,8 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     }
 
     if (loaded) {
-        reader.OpenMemory(buffer.m_Contents.c_str(),
-                           (unsigned int)buffer.m_Contents.size());
+        reader.OpenMemory(buffer.Contents.c_str(),
+                           (unsigned int)buffer.Contents.size());
         if (reader.ReadHeader()) {
             do {
                 int commentDepth = 0;
@@ -1213,7 +1213,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
 // PlayerDB::login -- retail RVA 0x732F0, ordinal 501: 1 when the account is already logged
 // in (wcsicmp on AccountName at slot+0x00), else load_user_data.
 unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
-    const wchar_t* loginName = info.accountName;
+    const wchar_t* loginName = info.AccountName;
     if (!m_PlayerArray) return LOGIN_NO_ACCOUNT;
 
     PlayerData* current = TraverseActive(nullptr);
@@ -1248,16 +1248,16 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
     char dirName[260];
     char accountDir[260];
     if (IsMPServer()) {
-        Server_AccountDirName(dirName, info.accountName);
+        Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     } else {
-        wcstombs(dirName, info.accountName, 0x104);
+        wcstombs(dirName, info.AccountName, 0x104);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     }
 
     if (_access(accountDir, 6) != 0) {
         // Retail tests the low BYTE only.
-        if ((unsigned char)info.createFlag == 0)
+        if ((unsigned char)info.CreateFlag == 0)
             return LOGIN_NO_ACCOUNT;
         if (CreateAccount(info) != 0)
             return LOGIN_NO_ACCOUNT;
@@ -1276,9 +1276,9 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
         unsigned short decoded[0x400];
         for (size_t i = 0; i < charsRead; ++i)
             decoded[i] = (unsigned short)(encoded[i] ^ xorKey);
-        if (charsRead != wcslen(info.accountName))
+        if (charsRead != wcslen(info.AccountName))
             return LOGIN_NO_ACCOUNT;
-        if (memcmp(info.accountName, decoded, charsRead * sizeof(decoded[0])) != 0)
+        if (memcmp(info.AccountName, decoded, charsRead * sizeof(decoded[0])) != 0)
             return LOGIN_NO_ACCOUNT;
     }
 
@@ -1326,16 +1326,16 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
     _makepath(templatePath, drive, dir, "NewPlayer.fl", nullptr);
 
     CSaveFileBuffer templateObject;
-    templateObject.m_File = fopen(templatePath, "rt");
-    if (templateObject.m_File != nullptr) {
+    templateObject.File = fopen(templatePath, "rt");
+    if (templateObject.File != nullptr) {
         // Retail reads into an uninitialised dword; zero here only so that a file shorter
         // than four bytes compares as neither magic.
         unsigned int magic = 0;
-        fread(&magic, 1, 4, templateObject.m_File);
+        fread(&magic, 1, 4, templateObject.File);
         if (magic == 0x31534c46) {                                         // "FLS1"
             templateObject.CloseFile();
-            templateObject.m_File = fopen(templatePath, "rb");
-            if (templateObject.m_File != nullptr) {
+            templateObject.File = fopen(templatePath, "rb");
+            if (templateObject.File != nullptr) {
                 templateObject.ReadTail(4);                                       // FUN_06d48960
                 templateObject.Encode();                                          // FUN_06d48b60
             }
@@ -1345,14 +1345,14 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             templateObject.ReadTail(0);
         }
     }
-    if (templateObject.m_File == nullptr)
+    if (templateObject.File == nullptr)
         goto TemplateFailed;
 
     {
-        fprintf(save.m_File, templateObject.m_Contents.c_str());
-        if (templateObject.m_File != nullptr) {
-            fclose(templateObject.m_File);
-            templateObject.m_File = nullptr;
+        fprintf(save.File, templateObject.Contents.c_str());
+        if (templateObject.File != nullptr) {
+            fclose(templateObject.File);
+            templateObject.File = nullptr;
         }
 
         // Retail builds the world path in place; the data directory gets its own buffer
@@ -1370,11 +1370,11 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             do {
                 got = fread(block, 1, 0x200, world);
                 if (got != 0)
-                    fwrite(block, 1, got, save.m_File);
+                    fwrite(block, 1, got, save.File);
             } while (got >= 0x200);
             fclose(world);
             result = true;
-            if (save.m_File != nullptr) {
+            if (save.File != nullptr) {
                 save.ReadBackAndEncode();
                 save.CloseFile();
                 save.RewriteEncoded();
@@ -1386,7 +1386,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
               sourceFile, 0x155e, worldPath);
-        if (save.m_File != nullptr) {
+        if (save.File != nullptr) {
             save.ReadBackAndEncode();
             save.CloseFile();
             save.RewriteEncoded();
@@ -1411,10 +1411,10 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
     char dirName[260];
     char accountDir[260];
     if (IsMPServer()) {
-        Server_AccountDirName(dirName, info.accountName);
+        Server_AccountDirName(dirName, info.AccountName);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     } else {
-        wcstombs(dirName, info.accountName, 0x104);
+        wcstombs(dirName, info.AccountName, 0x104);
         _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
     }
 
@@ -1429,7 +1429,7 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
     // FLServer's "Allow New Players" (+0x0c) gates account creation.
     if (!m_AllowNewPlayers)
         return result;
-    CaseInsensitiveWString name(info.accountName, wcslen(info.accountName));
+    CaseInsensitiveWString name(info.AccountName, wcslen(info.AccountName));
     if (CreateAccount(name))
         result = 0;
     return result;
@@ -1441,7 +1441,7 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
 // anything, as retail does. The save file is written FIRST (FUN_06d4b790); its result
 // gates the registration and is returned.
 bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
-    std::string hashedID = ComputeHashedCharacterID(std::wstring(info.name));
+    std::string hashedID = ComputeHashedCharacterID(std::wstring(info.Name));
     char fileName[260];
     _makepath(fileName, nullptr, nullptr, hashedID.c_str(), "fl");
 
@@ -1470,7 +1470,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // The NAME, onto the account's list.
-    account->AddCharacter(CaseInsensitiveWString(info.name));
+    account->AddCharacter(CaseInsensitiveWString(info.Name));
 
     m_CharacterIDMap[charKey] = account;
 
@@ -1534,7 +1534,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
 
     // (6) .data:DAT_06d8f9a0.
-    ++g_ServerStats.logoutCount;
+    ++g_ServerStats.LogoutCount;
 
     // (7) Tell the player's group, if any (+0x404).
     if (slot.GetGroup() != nullptr) {

@@ -177,13 +177,13 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // A live hover anchors at its world box's corner instead. The reciprocal rounded to a float
     // scales Y and Z; X uses the unrounded one.
-    if (info->m_Live != 0)
+    if (info->Live != 0)
     {
-        double const scale = -1.0 / info->m_WorldPos[2];
+        double const scale = -1.0 / info->WorldPos[2];
         float const storedScale = (float)scale;
-        posX = (float)(((double)info->m_WorldPos[0] - info->m_HalfExtents[0]) * scale);
-        posY = (float)(((double)info->m_WorldPos[1] - info->m_HalfExtents[1]) * storedScale);
-        posZ = (float)((double)info->m_WorldPos[2] * storedScale);
+        posX = (float)(((double)info->WorldPos[0] - info->HalfExtents[0]) * scale);
+        posY = (float)(((double)info->WorldPos[1] - info->HalfExtents[1]) * storedScale);
+        posZ = (float)((double)info->WorldPos[2] * storedScale);
         posX = (float)((double)posX + 0.004f);
         posY = (float)((double)posY - 0.03f);
     }
@@ -288,12 +288,12 @@ void CNNToolTipControl::Draw()
     FontAtlasSetDrawColor(m_ColorIdle); // FUN_00417780
 
     FontStringDrawOrigin origin;
-    origin.m_X = screen.x + 1.0f;
-    origin.m_Y = screen.y;
-    origin.m_Scale = m_Width;
-    origin.m_Height = m_Height;
-    origin.m_HAlign = FONT_ALIGN_CENTER;
-    origin.m_VAlign = FONT_ALIGN_START;
+    origin.x = screen.x + 1.0f;
+    origin.y = screen.y;
+    origin.Scale = m_Width;
+    origin.Height = m_Height;
+    origin.HAlign = FONT_ALIGN_CENTER;
+    origin.VAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST);
@@ -303,16 +303,16 @@ void CNNToolTipControl::Draw()
 void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 {
     // FUN_004bd880 (thiscall, RET 4). No test of Info. Only the record's live fields; the
-    // caption, Font::String and m_AuxField of Hover_ stay untouched.
-    m_Hover.m_IDs = info->m_IDs;
-    m_Hover.m_IDsAlt = info->m_IDsAlt;
-    m_Hover.m_WorldPos[0] = info->m_WorldPos[0];
-    m_Hover.m_WorldPos[1] = info->m_WorldPos[1];
-    m_Hover.m_WorldPos[2] = info->m_WorldPos[2];
-    m_Hover.m_HalfExtents[0] = info->m_HalfExtents[0];
-    m_Hover.m_HalfExtents[1] = info->m_HalfExtents[1];
-    m_Hover.m_HalfExtents[2] = info->m_HalfExtents[2];
-    m_Hover.m_Live = info->m_Live;
+    // caption, Font::String and auxField of Hover_ stay untouched.
+    m_Hover.IDs = info->IDs;
+    m_Hover.IDsAlt = info->IDsAlt;
+    m_Hover.WorldPos[0] = info->WorldPos[0];
+    m_Hover.WorldPos[1] = info->WorldPos[1];
+    m_Hover.WorldPos[2] = info->WorldPos[2];
+    m_Hover.HalfExtents[0] = info->HalfExtents[0];
+    m_Hover.HalfExtents[1] = info->HalfExtents[1];
+    m_Hover.HalfExtents[2] = info->HalfExtents[2];
+    m_Hover.Live = info->Live;
 
     // 0x004bd8dc..0x004bd949: three byte-built colour dwords into +0xd8 / +0xd4 / +0xcc, the
     // two flag bytes +0xe1 / +0xe0 = 1 and the text scale +0xb0.
@@ -325,19 +325,19 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 
     wchar_t scratch[0x100];
     wchar_t resolved[0x800];
-    if (info->m_CaptionW == nullptr)
+    if (info->CaptionW == nullptr)
     {
-        // The stored m_IDsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
+        // The stored idsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
         // blanked.
         unsigned const n =
-            GetIDsStringWWithRawFallback((unsigned)m_Hover.m_IDsAlt, scratch, 0x80);
+            GetIDsStringWWithRawFallback((unsigned)m_Hover.IDsAlt, scratch, 0x80);
         if (n == 0)
             scratch[0] = L'\0';
         wcscpy(resolved, scratch);
     }
     else
     {
-        wcscpy(resolved, info->m_CaptionW);
+        wcscpy(resolved, info->CaptionW);
     }
 
     // A caption of exactly " " (DAT_005cef90) hides the tip.
@@ -348,13 +348,13 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         return;
     }
 
-    // m_AuxField is a KeyCmd NicknameId: FUN_00577dd0 finds the binding, FUN_00577f50 formats
+    // auxField is a KeyCmd NicknameId: FUN_00577dd0 finds the binding, FUN_00577f50 formats
     // it, and " (" / name / ")" (DAT_005d5ff4 / DAT_005d5ff0) are appended.
-    if (info->m_AuxField != 0)
+    if (info->AuxField != 0)
     {
         KeyBindingLookup lookup = {};
-        if (KeyMapFindActiveBinding((unsigned)info->m_AuxField, &lookup)
-            && lookup.virtualKey != 0)
+        if (KeyMapFindActiveBinding((unsigned)info->AuxField, &lookup)
+            && lookup.VirtualKey != 0)
         {
             KeyMapFormatBindingName(&lookup, scratch, 0x100);
             wcscat(resolved, L" (");
@@ -383,17 +383,17 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     // The applied value of "enable_tooltips" against 0.999 (DAT_005c8b68, a double): only a
     // value below it bails. No null test.
     PerfOption* opt = FindPerfOption("enable_tooltips");
-    if ((double)opt->applied < 0.999)
+    if ((double)opt->Applied < 0.999)
         return;
 
     if (m_HasText != 0)
     {
-        bool const sameIDs = (m_Hover.m_IDs == info->m_IDs);
-        bool const sameLive = (m_Hover.m_Live == info->m_Live);
+        bool const sameIDs = (m_Hover.IDs == info->IDs);
+        bool const sameLive = (m_Hover.Live == info->Live);
         bool samePos = true;
-        if (m_Hover.m_Live != 0)
-            samePos = (m_Hover.m_WorldPos[0] == info->m_WorldPos[0]
-                        && m_Hover.m_WorldPos[1] == info->m_WorldPos[1]);
+        if (m_Hover.Live != 0)
+            samePos = (m_Hover.WorldPos[0] == info->WorldPos[0]
+                        && m_Hover.WorldPos[1] == info->WorldPos[1]);
         if (sameIDs && sameLive && samePos)
         {
             ClearFlags(WIN3D_VISIBLE);
@@ -405,10 +405,10 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     }
 
     bool const needRebuild =
-        (m_Hover.m_IDs != info->m_IDs) || (m_Hover.m_Live != info->m_Live)
-        || (m_Hover.m_Live != 0
-            && (m_Hover.m_WorldPos[0] != info->m_WorldPos[0]
-                || m_Hover.m_WorldPos[1] != info->m_WorldPos[1]))
+        (m_Hover.IDs != info->IDs) || (m_Hover.Live != info->Live)
+        || (m_Hover.Live != 0
+            && (m_Hover.WorldPos[0] != info->WorldPos[0]
+                || m_Hover.WorldPos[1] != info->WorldPos[1]))
         || (m_Built == 0);
     if (needRebuild)
     {
@@ -492,15 +492,15 @@ void NNToolTipFeedHover(ToolTipHoverInfo const* info)
 void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
 {
     // FUN_004be2f0's body (0x004be2f9).
-    out->m_IDs = m_Hover.m_IDs;
-    out->m_IDsAlt = m_Hover.m_IDsAlt;
-    out->m_WorldPos[0] = m_Hover.m_WorldPos[0];
-    out->m_WorldPos[1] = m_Hover.m_WorldPos[1];
-    out->m_WorldPos[2] = m_Hover.m_WorldPos[2];
-    out->m_HalfExtents[0] = m_Hover.m_HalfExtents[0];
-    out->m_HalfExtents[1] = m_Hover.m_HalfExtents[1];
-    out->m_HalfExtents[2] = m_Hover.m_HalfExtents[2];
-    out->m_Live = m_Hover.m_Live;
+    out->IDs = m_Hover.IDs;
+    out->IDsAlt = m_Hover.IDsAlt;
+    out->WorldPos[0] = m_Hover.WorldPos[0];
+    out->WorldPos[1] = m_Hover.WorldPos[1];
+    out->WorldPos[2] = m_Hover.WorldPos[2];
+    out->HalfExtents[0] = m_Hover.HalfExtents[0];
+    out->HalfExtents[1] = m_Hover.HalfExtents[1];
+    out->HalfExtents[2] = m_Hover.HalfExtents[2];
+    out->Live = m_Hover.Live;
 }
 
 bool NNToolTipReadHover(ToolTipHoverInfo* out)
@@ -515,12 +515,12 @@ bool NNToolTipReadHover(ToolTipHoverInfo* out)
 void ToolTipHoverInfo::Reset()
 {
     // FUN_004963a0. No null test on Info.
-    m_IDsAlt = 0;
-    m_IDs = -1;
-    m_AuxField = 0;
-    if (m_CaptionW != nullptr && m_CaptionW[0] != L'\0')
-        m_CaptionW[0] = L'\0';
-    m_Live = 0;
+    IDsAlt = 0;
+    IDs = -1;
+    AuxField = 0;
+    if (CaptionW != nullptr && CaptionW[0] != L'\0')
+        CaptionW[0] = L'\0';
+    Live = 0;
 }
 
 void NNToolTipTickGlobal(double deltaSeconds)
@@ -560,7 +560,7 @@ CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
     CNNToolTipControl* const tip = new CNNToolTipControl();
     tip->ClearFlags(WIN3D_VISIBLE);
     g_ToolTipSingleton = tip;
-    tip->SetWinClassName(m_ClassName);
+    tip->SetWinClassName(ClassName);
     if (!tip->Create(parent, payload))
     {
         delete tip;

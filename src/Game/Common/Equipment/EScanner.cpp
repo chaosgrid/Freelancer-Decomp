@@ -152,15 +152,15 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
             sphere.center = pos;
             sphere.radius = range;
             SpatialQueryResult query;
-            query.capacity = 0x800;
-            query.count = 0;
+            query.Capacity = 0x800;
+            query.Count = 0;
 
             int result = bucket->QuerySphere(&sphere, &query);
-            if (result != 0 && query.count != 0)
+            if (result != 0 && query.Count != 0)
             {
-                for (unsigned index = 0; index < query.count; ++index)
+                for (unsigned index = 0; index < query.Count; ++index)
                 {
-                    IObjRW* candidate = static_cast<IObjRW*>(query.items[index]);
+                    IObjRW* candidate = static_cast<IObjRW*>(query.Items[index]);
                     if (m_Count >= m_Capacity)
                         break;
                     if (filt->AddObj(candidate))
@@ -277,7 +277,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     // Unrounded until the float range. Even a zero type mask queries Db.
     double const interference = m_Owner->GetScannerInterference();
-    float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
+    float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 
     Vector const& ownerPos = m_Owner->GetPosition();
 
@@ -322,7 +322,7 @@ bool CEScanner::Update(float dt, unsigned flags)
         unsigned newTypes = effectiveMask & ~m_CachedTypeMask;
 
         double const interference = m_Owner->GetScannerInterference();
-        float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
+        float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 
         Vector const& ownerPos = m_Owner->GetPosition();
 
@@ -351,7 +351,7 @@ bool CEScanner::AddObj(IObjRW* obj)
         return true;
 
     float const range = (float)(((double)(SCANNER_ONE) - targetInterference) *
-                                          ScannerArch()->m_RadarRange);
+                                          ScannerArch()->RadarRange);
     Vector const& objPos = obj->GetPosition();
     Vector const& ownerPos = m_Owner->GetPosition();
     double const dx = (double)(objPos.x) - ownerPos.x;
@@ -366,14 +366,14 @@ bool CEScanner::AddObj(IObjRW* obj)
 float CEScanner::GetRadarRange() const
 {
     double const interference = m_Owner->GetScannerInterference();
-    return (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
+    return (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 }
 
 // FUN_0629f8a0
 float CEScanner::GetCargoScanRange() const
 {
     double const interference = m_Owner->GetScannerInterference();
-    return (float)((SCANNER_ONE - interference) * ScannerArch()->m_CargoScanRange);
+    return (float)((SCANNER_ONE - interference) * ScannerArch()->CargoScanRange);
 }
 
 // FUN_0629f8c0: the target's equipment descriptors, verbatim.
@@ -391,7 +391,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         interference = targetInterference;
 
     Archetype::CScannerArchetype const* const scanner = ScannerArch();
-    double const range = (SCANNER_ONE - interference) * scanner->m_CargoScanRange;
+    double const range = (SCANNER_ONE - interference) * scanner->CargoScanRange;
     Vector const& targetPos = target->GetPosition();
     Vector const& ownerPos = m_Owner->GetPosition();
     double const dx = (double)(targetPos.x) - ownerPos.x;
@@ -403,7 +403,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         return SCAN_TOO_FAR;
 
     // NaN fails.
-    float const threshold = scanner->m_PowerThreshold;
+    float const threshold = scanner->PowerThreshold;
     if (!(threshold <= m_Owner->GetPower()))
         return SCAN_NOT_ENOUGH_POWER;
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));

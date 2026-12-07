@@ -44,19 +44,19 @@ enum EngineLightType : int
 // D3DLIGHT8 as the exe lays it out: 0x68 bytes at light +0x0C.
 struct D3DLight8
 {
-    unsigned long type;   // +0x00 (light +0x0C) 1 point, 2 spot, 3 directional
-    float diffuse[4];     // +0x04
-    float specular[4];    // +0x14
-    float ambient[4];     // +0x24
-    Vector position;      // +0x34 (light +0x40)
-    Vector direction;   // +0x40 (light +0x4C)
-    float range;          // +0x4C (light +0x58)
-    float falloff;        // +0x50 (light +0x5C)
-    float attenuation0;   // +0x54 (light +0x60)
-    float attenuation1;   // +0x58 (light +0x64)
-    float attenuation2;   // +0x5C (light +0x68)
-    float theta;          // +0x60 (light +0x6C)
-    float phi;            // +0x64 (light +0x70)
+    unsigned long Type;   // +0x00 (light +0x0C) 1 point, 2 spot, 3 directional
+    float Diffuse[4];     // +0x04
+    float Specular[4];    // +0x14
+    float Ambient[4];     // +0x24
+    Vector Position;      // +0x34 (light +0x40)
+    Vector Direction;   // +0x40 (light +0x4C)
+    float Range;          // +0x4C (light +0x58)
+    float Falloff;        // +0x50 (light +0x5C)
+    float Attenuation0;   // +0x54 (light +0x60)
+    float Attenuation1;   // +0x58 (light +0x64)
+    float Attenuation2;   // +0x5C (light +0x68)
+    float Theta;          // +0x60 (light +0x6C)
+    float Phi;            // +0x64 (light +0x70)
 };
 
 // Flag bits of CEngineLight::Flags (+0xB4).
@@ -227,8 +227,8 @@ private:
 #include <stddef.h>
 
 static_assert(sizeof(D3DLight8) == 0x68, "D3DLIGHT8 is 0x68 bytes");
-static_assert(offsetof(D3DLight8, position) == 0x34, "D3DLIGHT8 Position at +0x34");
-static_assert(offsetof(D3DLight8, phi) == 0x64, "D3DLIGHT8 Phi at +0x64");
+static_assert(offsetof(D3DLight8, Position) == 0x34, "D3DLIGHT8 Position at +0x34");
+static_assert(offsetof(D3DLight8, Phi) == 0x64, "D3DLIGHT8 Phi at +0x64");
 struct CEngineLight::LayoutCheck
 {
     static_assert(offsetof(CEngineLight, m_D3d) == 0x0C, "light D3DLIGHT8 at +0x0C");
@@ -255,8 +255,8 @@ int EngineLightParseType(char const* text);
 // The {length, text} buffer FUN_00411f00 fills from a C string (at most 0x7F characters).
 struct FLightCurveName
 {
-    unsigned m_Len;
-    char m_Text[0x80];
+    unsigned Len;
+    char Text[0x80];
 
     // FUN_00411f00.
     FLightCurveName* Init(char const* source);

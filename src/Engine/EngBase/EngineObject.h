@@ -18,28 +18,28 @@ using ArchetypeName = NameKey;
 // Retail size 0x48.
 struct ArchetypeChild
 {
-    char name[0x40];
-    unsigned long crc;
-    struct ArchetypeHandle* handle;
+    char Name[0x40];
+    unsigned long CRC;
+    struct ArchetypeHandle* Handle;
 };
 
 // Handle +0x2C vector element, stride 0x64, appended by insert(end, 1, record) (FUN_066237a0).
 // The payload starts with the joint type; the rest is remapped from the UTF record (not linear).
 struct ConstraintRecord
 {
-    ArchetypeChild* childPart;
-    ArchetypeChild* parentPart;
-    unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];  // 0x17, EngBase/EngBase.h
+    ArchetypeChild* ChildPart;
+    ArchetypeChild* ParentPart;
+    unsigned long Payload[ENGINE_JOINT_PAYLOAD_DWORDS];  // 0x17, EngBase/EngBase.h
 };
 
 // Pooled archetype handle; destroy members before returning storage.
 struct ArchetypeHandle
 {
-    std::string m_Name;                          // +0x00
-    unsigned long m_CRC;                         // +0x10
-    unsigned long m_RefCount;                    // +0x14
-    std::vector<ArchetypeChild> m_Children;     // +0x18
-    std::vector<ConstraintRecord> m_Constraints; // +0x28
+    std::string Name;                          // +0x00
+    unsigned long CRC;                         // +0x10
+    unsigned long RefCount;                    // +0x14
+    std::vector<ArchetypeChild> Children;     // +0x18
+    std::vector<ConstraintRecord> Constraints; // +0x28
 
     explicit ArchetypeHandle(const ArchetypeName* source); // FUN_0661ea00
 
@@ -59,10 +59,10 @@ typedef std::map<unsigned long, ArchetypeHandle*> ArchetypeMap;
 // Cached blocks are uninitialized; the first word links free entries.
 struct EngBaseFreeList
 {
-    unsigned long m_ElementSize;
-    void* m_FreeHead;
-    long m_FreeLimit;
-    long m_FreeCount;
+    unsigned long ElementSize;
+    void* FreeHead;
+    long FreeLimit;
+    long FreeCount;
 
     // FUN_06625bd0. Defined in EngineObject.cpp.
     void* Alloc();
@@ -83,9 +83,9 @@ typedef std::map<long, EngineInstance*> EngineInstanceMap;
 // Retail size 0x50.
 struct HardpointRecord
 {
-    unsigned long crc;
-    char* name;
-    HardpointInfo data;
+    unsigned long CRC;
+    char* Name;
+    HardpointInfo Data;
 
     HardpointRecord(unsigned long inCRC, char const* inName);
     HardpointRecord(HardpointRecord const& other);

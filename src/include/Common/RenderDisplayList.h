@@ -477,9 +477,9 @@ private:
 // sentinel is a cell too; its Node is never read.
 struct RdlListNode
 {
-    RdlListNode* next;         // +0x00
-    RdlListNode* prev;         // +0x04
-    CRDLNode* node;              // +0x08
+    RdlListNode* Next;         // +0x00
+    RdlListNode* Prev;         // +0x04
+    CRDLNode* Node;              // +0x08
 };
 
 class COMMON_API RenderDisplayList

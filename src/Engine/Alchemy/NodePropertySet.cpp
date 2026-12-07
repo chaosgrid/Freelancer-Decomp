@@ -35,16 +35,16 @@ namespace AlchemyImpl
         template <typename InterfaceType>
         struct PointerCleanup
         {
-            InterfaceType*& m_Slot;
-            bool m_Active;
+            InterfaceType*& Slot;
+            bool Active;
 
-            explicit PointerCleanup(InterfaceType*& inSlot) : m_Slot(inSlot), m_Active(true) {}
+            explicit PointerCleanup(InterfaceType*& inSlot) : Slot(inSlot), Active(true) {}
             ~PointerCleanup() noexcept(false)
             {
-                if (m_Active)
-                    ReleaseDescriptorSlot(m_Slot);
+                if (Active)
+                    ReleaseDescriptorSlot(Slot);
             }
-            void Dismiss() { m_Active = false; }
+            void Dismiss() { Active = false; }
             PointerCleanup(const PointerCleanup&) = delete;
             PointerCleanup& operator=(const PointerCleanup&) = delete;
         };
@@ -52,7 +52,7 @@ namespace AlchemyImpl
 
     // ---- FXHashedName ----
 
-    FXHashedName::FXHashedName() : m_Hash(HashNameCRC(nullptr)), m_Buffer(nullptr), m_Length(0), m_Capacity(0)
+    FXHashedName::FXHashedName() : Hash(HashNameCRC(nullptr)), Buffer(nullptr), Length(0), Capacity(0)
     {
     }
 
@@ -67,7 +67,7 @@ namespace AlchemyImpl
         // Transform::Release. Only disarm the later automatic member destructor.
         if (!m_BufferReleased)
         {
-            delete[] m_Buffer;
+            delete[] Buffer;
             m_BufferReleased = true;
         }
     }
@@ -78,24 +78,24 @@ namespace AlchemyImpl
     {
         if (text == nullptr)
         {
-            delete[] m_Buffer;
-            m_Buffer = nullptr;
-            m_Capacity = 0;
-            m_Length = 0;
+            delete[] Buffer;
+            Buffer = nullptr;
+            Capacity = 0;
+            Length = 0;
         }
-        else if (text != m_Buffer)
+        else if (text != Buffer)
         {
             // Reuse only when length < capacity (signed compare).
-            m_Length = (unsigned long)std::strlen(text);
-            if (!((long)m_Length < (long)m_Capacity))
+            Length = (unsigned long)std::strlen(text);
+            if (!((long)Length < (long)Capacity))
             {
-                delete[] m_Buffer;
-                m_Buffer = new char[m_Length + 1];
-                m_Capacity = m_Length;
+                delete[] Buffer;
+                Buffer = new char[Length + 1];
+                Capacity = Length;
             }
-            std::memcpy(m_Buffer, text, m_Length + 1);
+            std::memcpy(Buffer, text, Length + 1);
         }
-        m_Hash = HashNameCRC(m_Buffer);
+        Hash = HashNameCRC(Buffer);
     }
 
     // ---- Property sets ----
@@ -181,9 +181,9 @@ namespace AlchemyImpl
     // +0x50 a new self-linked 0xc head, +0x54 = 0, then +0x58 an FxRampSingleRamp holding
     // one FxRampSingle key 1.0 at time 0.
     CFXAppearancePropertySet::CFXAppearancePropertySet()
-        : m_EffectScaleRamp(nullptr)
+        : EffectScaleRamp(nullptr)
     {
-        PointerCleanup<INestedSingleRamp> publishedScope(m_EffectScaleRamp);
+        PointerCleanup<INestedSingleRamp> publishedScope(EffectScaleRamp);
         CRampSingleRamp* const ramp = new CRampSingleRamp();
         IRampSingle* temporaryChild = nullptr;
         PointerCleanup<IRampSingle> childScope(temporaryChild);
@@ -193,7 +193,7 @@ namespace AlchemyImpl
         child->AddKey(0.0f, &value);
         temporaryChild = child;
         ramp->AddKey(0.0f, child);
-        m_EffectScaleRamp = ramp;
+        EffectScaleRamp = ramp;
         childScope.Dismiss();
         child->Release();
         publishedScope.Dismiss();
@@ -201,32 +201,32 @@ namespace AlchemyImpl
 
     CFXAppearancePropertySet::~CFXAppearancePropertySet()
     {
-        ReleaseDescriptorSlot(m_EffectScaleRamp);
+        ReleaseDescriptorSlot(EffectScaleRamp);
     }
 
-    // The billboard builders zero +0x60 (Flags) and +0x64 (m_TextureCRC) and seed the blend
+    // The billboard builders zero +0x60 (Flags) and +0x64 (textureCRC) and seed the blend
     // pair {5, 2}; each class's builder in FXBillboardAppearance.cpp then builds its ramps.
     CAppearanceRampDescriptor::CAppearanceRampDescriptor()
-        : m_Flags(0), m_TextureCRC(0), m_SizeRamp(nullptr), m_ColorRamp(nullptr),
-          m_PrimarySizeRamp(nullptr), m_TexFrameRamp(nullptr), m_AxisOverrideRamp(nullptr),
-          m_FrameRamp(nullptr), m_CommonTexFrameRamp(nullptr), m_LocalTransform(nullptr)
+        : Flags(0), TextureCRC(0), SizeRamp(nullptr), ColorRamp(nullptr),
+          PrimarySizeRamp(nullptr), TexFrameRamp(nullptr), AxisOverrideRamp(nullptr),
+          FrameRamp(nullptr), CommonTexFrameRamp(nullptr), LocalTransform(nullptr)
     {
-        m_BlendInfo[0] = D3DBLEND_SRCALPHA;
-        m_BlendInfo[1] = D3DBLEND_ONE;
+        BlendInfo[0] = D3DBLEND_SRCALPHA;
+        BlendInfo[1] = D3DBLEND_ONE;
     }
 
     // The ramps and the transform are smart-pointer members in retail; their teardown
     // releases each one (FUN_0620a010 / FUN_06209ff0 / FUN_0620a030 / FUN_0620a0d0).
     CAppearanceRampDescriptor::~CAppearanceRampDescriptor()
     {
-        ReleaseDescriptorSlot(m_SizeRamp);
-        ReleaseDescriptorSlot(m_ColorRamp);
-        ReleaseDescriptorSlot(m_PrimarySizeRamp);
-        ReleaseDescriptorSlot(m_TexFrameRamp);
-        ReleaseDescriptorSlot(m_AxisOverrideRamp);
-        ReleaseDescriptorSlot(m_FrameRamp);
-        ReleaseDescriptorSlot(m_CommonTexFrameRamp);
-        ReleaseDescriptorSlot(m_LocalTransform);
+        ReleaseDescriptorSlot(SizeRamp);
+        ReleaseDescriptorSlot(ColorRamp);
+        ReleaseDescriptorSlot(PrimarySizeRamp);
+        ReleaseDescriptorSlot(TexFrameRamp);
+        ReleaseDescriptorSlot(AxisOverrideRamp);
+        ReleaseDescriptorSlot(FrameRamp);
+        ReleaseDescriptorSlot(CommonTexFrameRamp);
+        ReleaseDescriptorSlot(LocalTransform);
     }
 
     // FUN_0622f550: both names assigned "" (DAT_06257a70) and hashed, +0x9c = 0.
@@ -330,12 +330,12 @@ namespace AlchemyImpl
     {
         if (hash == NODE_NAME_HASH)
         {
-            *out = m_Name.m_Buffer;
+            *out = m_Name.Buffer;
             return GR_OK;
         }
         if (hash == NODE_CLASS_NAME_HASH)
         {
-            *out = m_ClassName.m_Buffer;
+            *out = m_ClassName.Buffer;
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
@@ -404,13 +404,13 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CFXNodePropertySet::GetInstanceName(const char** out)
     {
-        *out = m_Name.m_Buffer;
+        *out = m_Name.Buffer;
         return GR_OK;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetInstanceNameHash(unsigned long* out)
     {
-        *out = m_Name.m_Hash;
+        *out = m_Name.Hash;
         return GR_OK;
     }
 
@@ -419,7 +419,7 @@ namespace AlchemyImpl
                                                NodePropertyRowCallback callback, void* context)
     {
         const NodePropertyRow* row = rows;
-        while (row->hash != 0)
+        while (row->Hash != 0)
         {
             const int result = callback(row, context);
             if (result != 0)
@@ -435,7 +435,7 @@ namespace AlchemyImpl
     {
         if (hash != APPEARANCE_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_EffectScaleRamp;
+        *out = EffectScaleRamp;
         (*out)->AddRef();
         return GR_OK;
     }

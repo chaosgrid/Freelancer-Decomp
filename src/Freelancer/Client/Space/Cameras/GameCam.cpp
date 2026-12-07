@@ -376,36 +376,36 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     // +0x00, which is what the send test below reads.
     SpaceCommand record;
     memset(&record, 0, sizeof(record));
-    record.postedFlag = 1;
+    record.PostedFlag = 1;
 
     switch (msgID)
     {
     case USER_RADIO:
-        record.id = (int)msgID;
+        record.ID = (int)msgID;
         break;
     case USER_X_ROTATE:
-        g_HUDKeySteerPosX = (HUDCommandRecord()->keyDown != 0) ? 1.0f : 0.0f;
+        g_HUDKeySteerPosX = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_X_UNROTATE:
-        g_HUDKeySteerNegX = (HUDCommandRecord()->keyDown != 0) ? -1.0f : 0.0f;
+        g_HUDKeySteerNegX = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_Y_ROTATE:
-        g_HUDKeySteerPosY = (HUDCommandRecord()->keyDown != 0) ? 1.0f : 0.0f;
+        g_HUDKeySteerPosY = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_Y_UNROTATE:
-        g_HUDKeySteerNegY = (HUDCommandRecord()->keyDown != 0) ? -1.0f : 0.0f;
+        g_HUDKeySteerNegY = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_Z_ROTATE:
-        g_HUDKeySteerPosZ = (HUDCommandRecord()->keyDown != 0) ? 1.0f : 0.0f;
+        g_HUDKeySteerPosZ = (HUDCommandRecord()->KeyDown != 0) ? 1.0f : 0.0f;
         break;
     case USER_Z_UNROTATE:
-        g_HUDKeySteerNegZ = (HUDCommandRecord()->keyDown != 0) ? -1.0f : 0.0f;
+        g_HUDKeySteerNegZ = (HUDCommandRecord()->KeyDown != 0) ? -1.0f : 0.0f;
         break;
     case USER_FIRE_WEAPONS:
         // Ignored while the arrow cursor is up.
         if (!MouseIsArrowCursor())
         {
-            g_HUDFireHeld = (HUDCommandRecord()->keyDown != 0) ? 1 : 0;
+            g_HUDFireHeld = (HUDCommandRecord()->KeyDown != 0) ? 1 : 0;
             g_HUDFireChanged = 1;
         }
         break;
@@ -417,7 +417,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     }
 
     // Nothing to send unless +0x00 was stored (event 0x5c only).
-    if (record.id == 0)
+    if (record.ID == 0)
         return false;
 
     // The watched client object when it is a ship (+0x1c == 1), else null -- which retail then
@@ -482,15 +482,15 @@ namespace
             query.center = playerPos;
             query.radius = SOLAR_QUERY_RADIUS;
             SpatialQueryResult result;   // retail: 0x2008 bytes of its 0x4040 stack frame
-            result.capacity = 0x800;
-            result.count = 0;
+            result.Capacity = 0x800;
+            result.Count = 0;
             if (SpatialFill(bucket, &query, &result) != 0)
             {
-                for (unsigned index = 0; index < result.count; ++index)
+                for (unsigned index = 0; index < result.Count; ++index)
                 {
                     // The entry's CObject when it is a solar (mask 0x303), else null -- and
                     // GetVisitValue is called either way.
-                    CClientGameobj* const entry = static_cast<CClientGameobj*>(result.items[index]);
+                    CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
                     CObject const* const obj = entry->Cobject();
                     CSolar const* solar = nullptr;
                     if (obj != nullptr &&
@@ -538,16 +538,16 @@ namespace
                 query.center = playerPos;
                 query.radius = ZONE_QUERY_RADIUS;
                 SpatialQueryResult result;
-                result.capacity = 0x800;
-                result.count = 0;
+                result.Capacity = 0x800;
+                result.Count = 0;
                 if (SpatialFill(zones, &query, &result) != 0)
                 {
-                    for (unsigned index = 0; index < result.count; ++index)
+                    for (unsigned index = 0; index < result.Count; ++index)
                     {
                         // Unless bit 0 or 7 is set, a player inside the zone grown by 7500 marks
                         // it with the byte | 0x29.
                         Universe::IZone const* const zone =
-                            static_cast<Universe::IZone const*>(result.items[index]);
+                            static_cast<Universe::IZone const*>(result.Items[index]);
                         const unsigned char visit = zone->GetVisit();
                         if ((visit & 0x81) != 0)
                             continue;
@@ -690,7 +690,7 @@ void CHUDCamera::Update(float deltaSeconds)
             CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
             while (gun != nullptr)
             {
-                if (gun->MunitionArch()->m_Seeker == 0 && gun->IsActive())
+                if (gun->MunitionArch()->Seeker == 0 && gun->IsActive())
                 {
                     hardpointIDs[count] = gun->GetID();
                     ++count;

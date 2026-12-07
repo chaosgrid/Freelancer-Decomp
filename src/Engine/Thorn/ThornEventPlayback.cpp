@@ -450,46 +450,46 @@ namespace
     {
         int mask = *maskOwner;
         if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
-            FogLerpFloat(&capture->range, &target->range, u, &out->range);
+            FogLerpFloat(&capture->Range, &target->Range, u, &out->Range);
         if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
-            FogLerpFloat(&capture->cutoff, &target->cutoff, u, &out->cutoff);
+            FogLerpFloat(&capture->Cutoff, &target->Cutoff, u, &out->Cutoff);
         if ((mask & THORN_LIGHT_BIT_TYPE) != 0 && IsLightInterpolationComplete(u))
-            out->type = target->type;
+            out->Type = target->Type;
         if ((mask & THORN_LIGHT_BIT_THETA) != 0)
-            FogLerpFloat(&capture->theta, &target->theta, u, &out->theta);
+            FogLerpFloat(&capture->Theta, &target->Theta, u, &out->Theta);
         if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->specular + index, target->specular + index, u, out->specular + index);
+                FogLerpFloat(capture->Specular + index, target->Specular + index, u, out->Specular + index);
         }
         if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->ambient + index, target->ambient + index, u, out->ambient + index);
+                FogLerpFloat(capture->Ambient + index, target->Ambient + index, u, out->Ambient + index);
         }
         if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->diffuse + index, target->diffuse + index, u, out->diffuse + index);
+                FogLerpFloat(capture->Diffuse + index, target->Diffuse + index, u, out->Diffuse + index);
         }
         if ((mask & THORN_LIGHT_BIT_ATTEN) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->atten + index, target->atten + index, u, out->atten + index);
+                FogLerpFloat(capture->Atten + index, target->Atten + index, u, out->Atten + index);
         }
         if ((mask & THORN_LIGHT_BIT_COLOR) != 0)
         {
-            out->color[0] = FogLerpInteger(capture->color[0], target->color[0], u);
-            out->color[1] = FogLerpInteger(capture->color[1], target->color[1], u);
-            out->color[2] = FogLerpInteger(capture->color[2], target->color[2], u);
+            out->Color[0] = FogLerpInteger(capture->Color[0], target->Color[0], u);
+            out->Color[1] = FogLerpInteger(capture->Color[1], target->Color[1], u);
+            out->Color[2] = FogLerpInteger(capture->Color[2], target->Color[2], u);
         }
         mask = *maskOwner; // Retail rereads the mask after the color conversions.
         if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && IsLightInterpolationComplete(u))
-            out->infinite = target->infinite;
+            out->Infinite = target->Infinite;
         if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
-            InterpolateLightDirection(&out->direction, &capture->direction, &target->direction, u);
+            InterpolateLightDirection(&out->Direction, &capture->Direction, &target->Direction, u);
         if ((mask & THORN_LIGHT_BIT_ON) != 0 && IsLightInterpolationComplete(u))
-            out->on = target->on;
+            out->On = target->On;
     }
 
     // Control calls go through the typed interfaces in src/include/Thorn/Controls.h.
@@ -783,12 +783,12 @@ namespace
 
 void CThornEvent::ApplyEndTime()
 {
-    if ((m_Desc.flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+    if ((m_Desc.Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
         m_EndTimeMs = -1;
     else
     {
-        const unsigned int endBits = (unsigned int)m_Desc.durationMs +
-                                     (unsigned int)m_Desc.startMs;
+        const unsigned int endBits = (unsigned int)m_Desc.DurationMs +
+                                     (unsigned int)m_Desc.StartMs;
         m_EndTimeMs = (int)endBits;
     }
 }
@@ -996,32 +996,32 @@ namespace
 void CThornEntity::PackLightProps(ThornLightProps* out) const
 {
     std::memset(out, 0, sizeof(*out));
-    if (m_Snap.type == THORN_ENTITY_SCENE || m_Snap.type == THORN_ENTITY_SUB_SCENE)
+    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
     {
-        out->color[0] = m_SceneAmbient[0];
-        out->color[1] = m_SceneAmbient[1];
-        out->color[2] = m_SceneAmbient[2];
+        out->Color[0] = m_SceneAmbient[0];
+        out->Color[1] = m_SceneAmbient[1];
+        out->Color[2] = m_SceneAmbient[2];
         return;
     }
-    out->color[0] = (int)m_LightColor[0];
-    out->color[1] = (int)m_LightColor[1];
-    out->color[2] = (int)m_LightColor[2];
-    Copy3(&out->direction, &m_LightDirection);
-    out->rangeTemp = m_LightRange;
-    out->range = m_LightRange;
-    out->cutoffTemp = m_LightCutoff;
-    out->cutoff = m_LightCutoff;
-    out->on = m_LightOn;
-    out->infinite = m_LightInfinite;
-    out->type = m_LightType;
-    Copy3(out->diffuse, m_LightDiffuse);
-    out->diffuse[3] = 1.0f;
-    Copy3(out->specular, m_LightSpecular);
-    out->specular[3] = 1.0f;
-    Copy3(out->ambient, m_LightAmbient);
-    out->ambient[3] = 1.0f;
-    Copy3(out->atten, m_LightAtten);
-    out->theta = m_LightTheta;
+    out->Color[0] = (int)m_LightColor[0];
+    out->Color[1] = (int)m_LightColor[1];
+    out->Color[2] = (int)m_LightColor[2];
+    Copy3(&out->Direction, &m_LightDirection);
+    out->RangeTemp = m_LightRange;
+    out->Range = m_LightRange;
+    out->CutoffTemp = m_LightCutoff;
+    out->Cutoff = m_LightCutoff;
+    out->On = m_LightOn;
+    out->Infinite = m_LightInfinite;
+    out->Type = m_LightType;
+    Copy3(out->Diffuse, m_LightDiffuse);
+    out->Diffuse[3] = 1.0f;
+    Copy3(out->Specular, m_LightSpecular);
+    out->Specular[3] = 1.0f;
+    Copy3(out->Ambient, m_LightAmbient);
+    out->Ambient[3] = 1.0f;
+    Copy3(out->Atten, m_LightAtten);
+    out->Theta = m_LightTheta;
 }
 
 // LAB_06f456e0 / LAB_06f45890 GET into the 0x24-dword blob, then copy.
@@ -1029,7 +1029,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
 {
     if (out == nullptr)
         return;
-    if (m_Snap.type == THORN_ENTITY_LIGHT)
+    if (m_Snap.Type == THORN_ENTITY_LIGHT)
     {
         // Retail GETs in place into the entity's persistent +0x160 blob and
         // copies all 0x24 dwords out; with no control bound the blob is
@@ -1039,24 +1039,24 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         if (m_D3DLightControl != nullptr)
         {
             // The D3DLIGHT8 that starts at Type (+0x28).
-            m_D3DLightControl->GetLight(&out->type);
-            m_D3DLightControl->GetOn(&out->on);
-            m_D3DLightControl->GetDirection(&out->direction);
+            m_D3DLightControl->GetLight(&out->Type);
+            m_D3DLightControl->GetOn(&out->On);
+            m_D3DLightControl->GetDirection(&out->Direction);
         }
         else if (m_LightControl != nullptr)
         {
-            m_LightControl->GetColor(out->color);
-            m_LightControl->GetDirection(&out->direction);
-            m_LightControl->GetRange(&out->rangeTemp);
-            m_LightControl->GetCutoff(&out->cutoffTemp);
-            m_LightControl->GetInfinite(&out->infinite);
-            m_LightControl->GetOn(&out->on);
+            m_LightControl->GetColor(out->Color);
+            m_LightControl->GetDirection(&out->Direction);
+            m_LightControl->GetRange(&out->RangeTemp);
+            m_LightControl->GetCutoff(&out->CutoffTemp);
+            m_LightControl->GetInfinite(&out->Infinite);
+            m_LightControl->GetOn(&out->On);
             ConvertCompactLight(out);
         }
         m_LightEntityDescriptor = *out;
         return;
     }
-    if (m_Snap.type == THORN_ENTITY_SCENE)
+    if (m_Snap.Type == THORN_ENTITY_SCENE)
     {
         // Retail GETs the ambient (ILightControl slot 9) in place at scene
         // +0x11c and stages only those three dwords; the rest of its 0x24-
@@ -1068,13 +1068,13 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
 
         ThornLightProps live;
         CopyLightProps(&live, out);
-        m_LightControl->GetColor(live.color);
-        m_SceneAmbient[0] = live.color[0];
-        m_SceneAmbient[1] = live.color[1];
-        m_SceneAmbient[2] = live.color[2];
-        out->color[0] = live.color[0];
-        out->color[1] = live.color[1];
-        out->color[2] = live.color[2];
+        m_LightControl->GetColor(live.Color);
+        m_SceneAmbient[0] = live.Color[0];
+        m_SceneAmbient[1] = live.Color[1];
+        m_SceneAmbient[2] = live.Color[2];
+        out->Color[0] = live.Color[0];
+        out->Color[1] = live.Color[1];
+        out->Color[2] = live.Color[2];
         return;
     }
     // Other entity types: retail copies nothing. Deviation: the output is
@@ -1090,28 +1090,28 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
     if (m_D3DLightControl != nullptr)
     {
         // The control is reread before each call.
-        m_D3DLightControl->GetLight(&live.type);
-        m_D3DLightControl->GetOn(&live.on);
-        m_D3DLightControl->GetDirection(&live.direction);
+        m_D3DLightControl->GetLight(&live.Type);
+        m_D3DLightControl->GetOn(&live.On);
+        m_D3DLightControl->GetDirection(&live.Direction);
     }
     else if (m_LightControl != nullptr)
     {
-        m_LightControl->GetColor(live.color);
-        m_LightControl->GetDirection(&live.direction);
-        m_LightControl->GetRange(&live.rangeTemp);
-        m_LightControl->GetCutoff(&live.cutoffTemp);
-        m_LightControl->GetInfinite(&live.infinite);
-        m_LightControl->GetOn(&live.on);
+        m_LightControl->GetColor(live.Color);
+        m_LightControl->GetDirection(&live.Direction);
+        m_LightControl->GetRange(&live.RangeTemp);
+        m_LightControl->GetCutoff(&live.CutoffTemp);
+        m_LightControl->GetInfinite(&live.Infinite);
+        m_LightControl->GetOn(&live.On);
         ConvertCompactLightRetail(reinterpret_cast<const unsigned char*>(&live),
-                                  reinterpret_cast<unsigned char*>(&live.type));
+                                  reinterpret_cast<unsigned char*>(&live.Type));
     }
     return live;
 }
 
 void CThornEntity::GetLivePose(Vector* pos, Matrix* orient)
 {
-    Copy3(pos, &m_Snap.pos);
-    Copy9(orient, &m_Snap.orient);
+    Copy3(pos, &m_Snap.Pos);
+    Copy9(orient, &m_Snap.Orient);
     if (m_GeoControl != nullptr)
     {
         m_GeoControl->GetPosition(pos);
@@ -1162,11 +1162,11 @@ float CThornEvent::EvaluateControlBackedCurve(float scale, int timeMs)
     if (scale <= 0.0f && scale >= 0.0f)
         return 1.0f;
     const unsigned int elapsedBits = (unsigned int)timeMs -
-                                     (unsigned int)m_Desc.startMs;
+                                     (unsigned int)m_Desc.StartMs;
     // Volatile keeps the 64-bit integer load: converting a known 32-bit unsigned value adds 2^32
     // with an FADD, which rounds under a 24-bit precision control.
     const volatile long long extendedElapsed = elapsedBits;
-    const int duration = m_Desc.durationMs;
+    const int duration = m_Desc.DurationMs;
     IParamCurve* curve = m_ParamCurve;
     const float ratio = (float)(extendedElapsed / (double)duration);
     if (curve == nullptr)
@@ -1190,7 +1190,7 @@ float CThornEvent::EvaluateProgress(int timeMs) const
     if (&m_Desc == &m_SetCameraDesc)
         return 0.0f;
     // FUN_06f49b90: the unbound quotient stays extended.
-    const int duration = m_Desc.durationMs;
+    const int duration = m_Desc.DurationMs;
     const float one = 1.0f;
     if (duration == 0)
     {
@@ -1199,7 +1199,7 @@ float CThornEvent::EvaluateProgress(int timeMs) const
     else
     {
         const unsigned int elapsedBits = (unsigned int)timeMs -
-                                          (unsigned int)m_Desc.startMs;
+                                          (unsigned int)m_Desc.StartMs;
         const long long extendedElapsed = elapsedBits;
         IParamCurve* curve = m_ParamCurve;
         if (curve != nullptr)
@@ -1236,11 +1236,11 @@ float CThornEvent::EvaluateProgressNoPeriodWrap(int timeMs) const
 {
     // FUN_06f493e0: unlike EvaluateProgress, this copy always rounds the quotient to float, also
     // on the unbound path.
-    const int duration = m_Desc.durationMs;
+    const int duration = m_Desc.DurationMs;
     if (duration == 0)
         return 1.0f;
     const unsigned int elapsedBits = (unsigned int)timeMs -
-                                     (unsigned int)m_Desc.startMs;
+                                     (unsigned int)m_Desc.StartMs;
     // Volatile keeps the 64-bit integer load (see EvaluateControlBackedCurve).
     const volatile long long extendedElapsed = elapsedBits;
     IParamCurve* curve = m_ParamCurve;
@@ -1253,7 +1253,7 @@ float CThornEvent::EvaluateProgressNoPeriodWrap(int timeMs) const
 void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
                                            bool noPeriodWrap) const
 {
-    const int duration = m_Desc.durationMs;
+    const int duration = m_Desc.DurationMs;
     if (duration == 0)
     {
         const float one = 1.0f;
@@ -1267,7 +1267,7 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
     }
     IParamCurve* curve = m_ParamCurve;
     const unsigned int elapsedBits = (unsigned int)timeMs -
-                                      (unsigned int)m_Desc.startMs;
+                                      (unsigned int)m_Desc.StartMs;
     const long long extendedElapsed = elapsedBits;
     if (!noPeriodWrap && curve != nullptr)
     {
@@ -1540,27 +1540,27 @@ unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
                 CThornEntity* primary = *primaryEntry;
                 ThornSceneFogSnapshot out;
                 std::memcpy(&out, primary->GetLiveSceneBlob(), sizeof(out));
-                ThornFog8* resultFog = &out.fog;
+                ThornFog8* resultFog = &out.Fog;
                 const ThornFog8* capture = &m_FogCapturePacked;
                 if (snapDiscrete)
                 {
                     const unsigned int snapMask = m_FogMask;
-                    if ((snapMask & THORN_FOG_BIT_ON) != 0) resultFog->on = target.on;
-                    if ((snapMask & THORN_FOG_BIT_TABLE) != 0) resultFog->table = target.table;
-                    if ((snapMask & THORN_FOG_BIT_MODE) != 0) resultFog->mode = target.mode;
+                    if ((snapMask & THORN_FOG_BIT_ON) != 0) resultFog->On = target.On;
+                    if ((snapMask & THORN_FOG_BIT_TABLE) != 0) resultFog->Table = target.Table;
+                    if ((snapMask & THORN_FOG_BIT_MODE) != 0) resultFog->Mode = target.Mode;
                 }
                 const unsigned int interpolationMask = m_FogMask;
                 if ((interpolationMask & THORN_FOG_BIT_START) != 0)
-                    FogLerpFloat(&capture->start, &target.start, &u, &resultFog->start);
+                    FogLerpFloat(&capture->Start, &target.Start, &u, &resultFog->Start);
                 if ((interpolationMask & THORN_FOG_BIT_END) != 0)
-                    FogLerpFloat(&capture->end, &target.end, &u, &resultFog->end);
+                    FogLerpFloat(&capture->End, &target.End, &u, &resultFog->End);
                 if ((interpolationMask & THORN_FOG_BIT_DENSITY) != 0)
-                    FogLerpFloat(&capture->density, &target.density, &u, &resultFog->density);
+                    FogLerpFloat(&capture->Density, &target.Density, &u, &resultFog->Density);
                 if ((interpolationMask & THORN_FOG_BIT_COLOR) != 0)
                 {
-                    resultFog->color[0] = FogLerpInteger(capture->color[0], target.color[0], &u);
-                    resultFog->color[1] = FogLerpInteger(capture->color[1], target.color[1], &u);
-                    resultFog->color[2] = FogLerpInteger(capture->color[2], target.color[2], &u);
+                    resultFog->Color[0] = FogLerpInteger(capture->Color[0], target.Color[0], &u);
+                    resultFog->Color[1] = FogLerpInteger(capture->Color[1], target.Color[1], &u);
+                    resultFog->Color[2] = FogLerpInteger(capture->Color[2], target.Color[2], &u);
                 }
                 // Mask 0; retail pushes a third argument that is unused.
                 primary->ApplySceneBlob(&out, 0);
@@ -1631,15 +1631,15 @@ unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
                 {
                     // Only U >= 1 (ordered) replaces the environment.
                     if (u >= 1.0f && (m_ReverbMask & THORN_REVERB_BIT_ENVIRONMENT) != 0)
-                        output.environment = target.environment;
+                        output.Environment = target.Environment;
                     const int mask = m_ReverbMask;
                     // Same x87 kernel as the FOG floats.
                     if ((mask & THORN_REVERB_BIT_VOLUME) != 0)
-                        FogLerpFloat(&m_ReverbCapture[1], &target.volume, &u, &output.volume);
+                        FogLerpFloat(&m_ReverbCapture[1], &target.Volume, &u, &output.Volume);
                     if ((mask & THORN_REVERB_BIT_DECAY) != 0)
-                        FogLerpFloat(&m_ReverbCapture[2], &target.decay, &u, &output.decay);
+                        FogLerpFloat(&m_ReverbCapture[2], &target.Decay, &u, &output.Decay);
                     if ((mask & THORN_REVERB_BIT_DAMPING) != 0)
-                        FogLerpFloat(&m_ReverbCapture[3], &target.damping, &u, &output.damping);
+                        FogLerpFloat(&m_ReverbCapture[3], &target.Damping, &u, &output.Damping);
                     ThornSetReverbProperties(control, &output);
                 }
             }
@@ -1693,28 +1693,28 @@ unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
             ThornAudio8 out;
             std::memcpy(&out, primary->GetAudio(), sizeof(out));
             if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-                AudioLerpFloat(&m_AudioCapture.attenuation, &to.attenuation, &out.attenuation);
+                AudioLerpFloat(&m_AudioCapture.Attenuation, &to.Attenuation, &out.Attenuation);
             if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-                AudioLerpFloat(&m_AudioCapture.pan, &to.pan, &out.pan);
+                AudioLerpFloat(&m_AudioCapture.Pan, &to.Pan, &out.Pan);
             // Retail repeats these two, FP exception effects included.
             if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-                AudioLerpFloat(&m_AudioCapture.attenuation, &to.attenuation, &out.attenuation);
+                AudioLerpFloat(&m_AudioCapture.Attenuation, &to.Attenuation, &out.Attenuation);
             if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-                AudioLerpFloat(&m_AudioCapture.pan, &to.pan, &out.pan);
+                AudioLerpFloat(&m_AudioCapture.Pan, &to.Pan, &out.Pan);
             if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
-                AudioLerpFloat(&m_AudioCapture.dmin, &to.dmin, &out.dmin);
+                AudioLerpFloat(&m_AudioCapture.Dmin, &to.Dmin, &out.Dmin);
             if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
-                AudioLerpFloat(&m_AudioCapture.dmax, &to.dmax, &out.dmax);
+                AudioLerpFloat(&m_AudioCapture.Dmax, &to.Dmax, &out.Dmax);
             if ((mask & THORN_AUDIO_BIT_AIN) != 0)
-                out.ain = (int)(unsigned int)(__int64)(
-                    ComputeAudioLerpInteger(m_AudioCapture.ain, to.ain));
+                out.Ain = (int)(unsigned int)(__int64)(
+                    ComputeAudioLerpInteger(m_AudioCapture.Ain, to.Ain));
             if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
-                out.aout = (int)(unsigned int)(__int64)(
-                    ComputeAudioLerpInteger(m_AudioCapture.aout, to.aout));
+                out.Aout = (int)(unsigned int)(__int64)(
+                    ComputeAudioLerpInteger(m_AudioCapture.Aout, to.Aout));
             if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
-                AudioLerpFloat(&m_AudioCapture.atout, &to.atout, &out.atout);
+                AudioLerpFloat(&m_AudioCapture.Atout, &to.Atout, &out.Atout);
             if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
-                AudioLerpFloat(&m_AudioCapture.rmix, &to.rmix, &out.rmix);
+                AudioLerpFloat(&m_AudioCapture.Rmix, &to.Rmix, &out.Rmix);
             // Pop the progress before the output callback.
             __asm { fstp st(0) }
             float outWords[8];
@@ -1739,7 +1739,7 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
         {
             // One widened load feeds both stores; reloading would add a
             // denormal exception between them.
-            const double height = (double)primary->GetSnap().floorHeight;
+            const double height = (double)primary->GetSnap().FloorHeight;
             primary->SetFloorHeight((float)height);
             m_FloorCapture = (float)height;
         }
@@ -1772,7 +1772,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         Matrix orient;
         BuildIkPose(primary, secondaryEntry, &pos, &orient);
         PackIkDesc();
-        return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc.common, &pos, &orient));
+        return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc.Common, &pos, &orient));
     }
     if (m_NativeEventType == THORN_TYPE_START_SUB_SCENE)
     {
@@ -1794,15 +1794,15 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         return HrToAl(primary->GetPsysControl()->Start());
     }
-    if (&m_Desc == &m_FloorDesc.common)
+    if (&m_Desc == &m_FloorDesc.Common)
         return StartFloorHeightAnim(scene);
-    if (&m_Desc == &m_ReverbDesc.common)
+    if (&m_Desc == &m_ReverbDesc.Common)
         return StartReverbPropAnim(scene);
-    if (&m_Desc == &m_FogDesc.common)
+    if (&m_Desc == &m_FogDesc.Common)
         return StartFogPropAnim(scene);
-    if (&m_Desc == &m_PsysPropDesc.common)
+    if (&m_Desc == &m_PsysPropDesc.Common)
         return StartPsysPropAnim(scene);
-    if (&m_Desc == &m_AudioPropDesc.common)
+    if (&m_Desc == &m_AudioPropDesc.Common)
         return StartAudioPropAnim(scene);
     // Port-only check: the original has no such report, and the scene loop rejects event types
     // outside 1..19 before it calls Start, so the scene loop never reaches this branch.
@@ -1978,7 +1978,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 ICompoundControl* control = primary->GetCompoundControl();
                 PackMotionDesc();
-                control->StopMotion(&m_MotionDesc.common);
+                control->StopMotion(&m_MotionDesc.Common);
             }
             break;
         case THORN_TYPE_START_SOUND:
@@ -1991,7 +1991,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 IIKControl* control = primary->GetIkControl();
                 PackIkDesc();
-                control->StopIk(&m_IkDesc.common);
+                control->StopIk(&m_IkDesc.Common);
             }
             break;
         case THORN_TYPE_CONNECT_HARDPOINTS:
@@ -1999,7 +1999,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 ICompoundControl* control = primary->GetCompoundControl();
                 PackConnectDesc();
-                control->DisconnectHardpoints(&m_ConnectDesc.common);
+                control->DisconnectHardpoints(&m_ConnectDesc.Common);
             }
             break;
         case THORN_TYPE_START_SUB_SCENE:
@@ -2021,17 +2021,17 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
     // These Stop slots return 0 without touching the scene: FOG LAB_06f4a6b0,
     // REVERB LAB_06f4a6e0, CAMERA LAB_06f4a520, LIGHT LAB_06f4a4f0, SET
     // MONITOR LAB_06f4a480.
-    if (&m_Desc == &m_FogDesc.common)
+    if (&m_Desc == &m_FogDesc.Common)
         return 0;
-    if (&m_Desc == &m_ReverbDesc.common)
+    if (&m_Desc == &m_ReverbDesc.Common)
         return 0;
-    if (&m_Desc == &m_CameraDesc.common)
+    if (&m_Desc == &m_CameraDesc.Common)
         return 0;
-    if (&m_Desc == &m_LightDesc.common)
+    if (&m_Desc == &m_LightDesc.Common)
         return 0;
     if (&m_Desc == &m_SetCameraDesc)
         return 0;
-    if (&m_Desc == &m_AudioPropDesc.common)
+    if (&m_Desc == &m_AudioPropDesc.Common)
         return 0;
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
@@ -2171,7 +2171,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
                 secondary->RefreshSceneAmbient();
                 // Retail keeps color 2 in EBX rather than in the target copy;
                 // all three feed the colour interpolation either way.
-                std::memcpy(target.color, secondary->GetLiveSceneBlob(), sizeof(target.color));
+                std::memcpy(target.Color, secondary->GetLiveSceneBlob(), sizeof(target.Color));
             }
         }
     }
@@ -2191,7 +2191,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
         {
             // Only the three colour words reach the scene sink; the rest is
             // zeroed here instead of retail's stack garbage.
-            std::memcpy(output.color, (*primaryEntry)->GetLiveSceneBlob(), sizeof(output.color));
+            std::memcpy(output.Color, (*primaryEntry)->GetLiveSceneBlob(), sizeof(output.Color));
         }
         EvalLightProps(&output, &m_LightCapture, &target, &m_LightMask, &u);
         if ((*primaryEntry)->GetType() == THORN_ENTITY_LIGHT)
@@ -2200,7 +2200,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
         {
             unsigned int sceneSnapshot[15];
             std::memcpy(sceneSnapshot, (*primaryEntry)->GetLiveSceneBlob(), sizeof(sceneSnapshot));
-            std::memcpy(sceneSnapshot, output.color, sizeof(output.color));
+            std::memcpy(sceneSnapshot, output.Color, sizeof(output.Color));
             // Retail passes -1 for both remaining arguments; the third is unused.
             (*primaryEntry)->ApplySceneBlob(sceneSnapshot, 0xff);
         }
@@ -2331,22 +2331,22 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             }
         }
     }
-    if ((m_Desc.flags & THORN_FLAG_PARENT_CHILD) != 0)
+    if ((m_Desc.Flags & THORN_FLAG_PARENT_CHILD) != 0)
     {
         Transform result;
         SceneMathMulTransform(AcquireSceneEventMathEngine(), &result, &child, &m_AttachXform);
-        if ((m_Desc.flags & THORN_FLAG_POSITION) != 0)
+        if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
             (*primaryEntry)->InnerSetPos(&result.translation);
-        if ((m_Desc.flags & THORN_FLAG_ORIENTATION) != 0)
+        if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
             (*primaryEntry)->InnerSetOrient(&result.rotation);
     }
     else
     {
-        if ((m_Desc.flags & THORN_FLAG_POSITION) != 0)
+        if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
         {
             Vector offset;
             Copy3(&offset, &m_PathOffset);
-            if ((m_Desc.flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
+            if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
             {
                 Vector rotated;
                 SceneMathRotate(AcquireSceneEventMathEngine(), &rotated, &child, &offset);
@@ -2356,9 +2356,9 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             AddAttachOffset(&position, &child.translation, &offset, true);
             (*primaryEntry)->InnerSetPos(&position);
         }
-        if ((m_Desc.flags & THORN_FLAG_ORIENTATION) != 0)
+        if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
         {
-            if ((m_Desc.flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
+            if ((m_Desc.Flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
             {
                 Transform result;
                 SceneMathMulTransform(AcquireSceneEventMathEngine(), &result, &child, &m_AttachXform);
@@ -2367,11 +2367,11 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             else
                 (*primaryEntry)->InnerSetOrient(&child.rotation);
         }
-        else if ((m_Desc.flags & THORN_FLAG_LOOK_AT) != 0)
+        else if ((m_Desc.Flags & THORN_FLAG_LOOK_AT) != 0)
         {
             Vector offset;
             Copy3(&offset, &m_PathOffset);
-            if ((m_Desc.flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
+            if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
             {
                 Vector rotated;
                 SceneMathRotate(AcquireSceneEventMathEngine(), &rotated, &child, &offset);
@@ -2419,7 +2419,7 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
     Copy9(&orientation, primary->InnerGetOrient());
 
     Vector pathVector;
-    if ((m_Desc.flags & THORN_FLAG_POSITION) != 0 &&
+    if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0 &&
         secondary->GetMotionPath()->GetPositionAt(percent, &pathVector) == GR_OK)
     {
         Transform pathXform;
@@ -2434,9 +2434,9 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
         SceneMathTransform(math, &worldPosition, &pathXform, &offsetPosition);
         Copy3(&position, &worldPosition);
     }
-    if ((m_Desc.flags & THORN_FLAG_ORIENTATION) != 0)
+    if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
     {
-        if ((m_Desc.flags & THORN_FLAG_LOOK_AT) != 0)
+        if ((m_Desc.Flags & THORN_FLAG_LOOK_AT) != 0)
         {
             if (secondary->GetMotionPath()->GetTangentAt(percent, &pathVector) == GR_OK)
             {
@@ -2552,7 +2552,7 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
                 Matrix orient;
                 BuildIkPose(primary, secondaryEntry, &pos, &orient);
                 PackIkDesc();
-                primary->GetIkControl()->UpdateIk(&m_IkDesc.common, &pos, &orient);
+                primary->GetIkControl()->UpdateIk(&m_IkDesc.Common, &pos, &orient);
             }
         }
         return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
@@ -2571,13 +2571,13 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         return 0;
     if (m_FloorEventOwner)
         return TickFloorHeightAnim(timeMs, scene);
-    if (&m_Desc == &m_ReverbDesc.common)
+    if (&m_Desc == &m_ReverbDesc.Common)
         return TickReverbPropAnim(timeMs, scene);
-    if (&m_Desc == &m_FogDesc.common)
+    if (&m_Desc == &m_FogDesc.Common)
         return TickFogPropAnim(timeMs, scene);
-    if (&m_Desc == &m_PsysPropDesc.common)
+    if (&m_Desc == &m_PsysPropDesc.Common)
         return TickPsysPropAnim(timeMs, scene);
-    if (&m_Desc == &m_AudioPropDesc.common)
+    if (&m_Desc == &m_AudioPropDesc.Common)
         return TickAudioPropAnim(timeMs, scene);
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
         return TickCameraPropAnim(timeMs, scene);

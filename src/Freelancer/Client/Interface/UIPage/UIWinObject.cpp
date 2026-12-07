@@ -100,12 +100,12 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
         return false;
 
     UIPayloadWinObject const* objPayload = static_cast<UIPayloadWinObject const*>(payload);
-    m_Width = objPayload->right;
-    m_Height = objPayload->bottom;
-    m_Depth = objPayload->extraFloat;
+    m_Width = objPayload->Right;
+    m_Height = objPayload->Bottom;
+    m_Depth = objPayload->ExtraFloat;
 
     // Retail goes through a std::string copy; the loader always stores a non-null path.
-    char const* meshPath = objPayload->extraName;
+    char const* meshPath = objPayload->ExtraName;
 
     if (!m_MeshHolder.LoadFromPath(meshPath, 0, false))
         return false;

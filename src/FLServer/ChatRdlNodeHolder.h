@@ -18,23 +18,23 @@
 struct ChatRdlNodeHolder
 {
 	explicit ChatRdlNodeHolder(CRDLNode* inNode)
-		: node(inNode)
+		: Node(inNode)
 	{
 	}
 
 	~ChatRdlNodeHolder()
 	{
-		if (node != nullptr)
+		if (Node != nullptr)
 		{
-			delete node;
-			node = nullptr;
+			delete Node;
+			Node = nullptr;
 		}
 	}
 
 	ChatRdlNodeHolder(const ChatRdlNodeHolder&) = delete;
 	ChatRdlNodeHolder& operator=(const ChatRdlNodeHolder&) = delete;
 
-	CRDLNode* node;
+	CRDLNode* Node;
 };
 
 // Appends a new cell at the tail of Rdl's node list whose node is a Clone() of Value's node

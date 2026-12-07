@@ -35,8 +35,8 @@ public:
 
 protected:
     // .text:0629d2d0 (ordinal 2443, protected virtual; slot 4 of the CPhysControllerEquip
-    // table at +0x4c). Clears m_CouldThrust; when functioning, drains Arch->m_PowerUsage * dt from
-    // the ship's CShip::m_ThrustPower pool and pushes m_MaxThrust * dt along the owner's -Z, then sets
+    // table at +0x4c). Clears m_CouldThrust; when functioning, drains Arch->PowerUsage * dt from
+    // the ship's CShip::m_ThrustPower pool and pushes maxThrust * dt along the owner's -Z, then sets
     // m_CouldThrust -- or, when the pool cannot cover it, fires Notify(NOT_ENOUGH_POWER, 0).
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
@@ -144,11 +144,11 @@ public:
     TractorArm& operator=(TractorArm const& other);
     ~TractorArm();
 
-    Mode GetMode() const { return (Mode)m_State; }
+    Mode GetMode() const { return (Mode)State; }
     // 0x0629d860 (ordinal 1778): on while State (+0x04) is anything but MODE_OFF.
-    bool IsOn() const { return m_State != MODE_OFF; }
+    bool IsOn() const { return State != MODE_OFF; }
     // 0x0629d880 (ordinal 1577, ICF-folded with CECargo::GetContainer): the stored ErrorCode.
-    TractorFailureCode GetErrorCode() const { return m_ErrorCode; }
+    TractorFailureCode GetErrorCode() const { return ErrorCode; }
     // 0x3d870: the watched Watchable* minus CSimple::m_SelfWatchable's offset (0x9c), as in
     // CGuided::get_target.
     CLoot* GetTarget() const;
@@ -157,12 +157,12 @@ public:
     void Update(float dt);          // 0x3dc40
     Vector GetTipPos() const;       // 0x3df10
 
-    CETractor* m_Owner;             // +0x00
-    unsigned m_State;               // +0x04  Mode
-    BaseWatcher m_TargetWatch;      // +0x08  watches Target's CSimple::m_SelfWatchable
-    Vector m_PullOffset;            // +0x10  accumulated pull toward beam tip (State == MODE_REACHING)
-    float m_Timer;                  // +0x1c  countdown after reaching the tip (State == MODE_HOLDING)
-    TractorFailureCode m_ErrorCode; // +0x20
+    CETractor* Owner;             // +0x00
+    unsigned State;               // +0x04  Mode
+    BaseWatcher TargetWatch;      // +0x08  watches Target's CSimple::m_SelfWatchable
+    Vector PullOffset;            // +0x10  accumulated pull toward beam tip (State == MODE_REACHING)
+    float Timer;                  // +0x1c  countdown after reaching the tip (State == MODE_HOLDING)
+    TractorFailureCode ErrorCode; // +0x20
 
 protected:
     // Retail `protected: static float const` exports (defined in TractorArm.cpp).
@@ -463,8 +463,8 @@ private:
     // the state (0/1) Activate()'s most recent call is driving toward; m_BaselineState is the
     // last state the fade fully reached (== m_FadeTarget once the transition completes). While
     // they differ, a fade is in progress and cloak_percent()/Update() derive the 0..1 fraction
-    // from m_CloakTimer against the archetype's m_CloakInTime (m_FadeTarget == 0 branch) or
-    // m_CloakOutTime (m_FadeTarget != 0 branch). The meaning of state 0 vs 1 relative to
+    // from m_CloakTimer against the archetype's cloakInTime (m_FadeTarget == 0 branch) or
+    // cloakOutTime (m_FadeTarget != 0 branch). The meaning of state 0 vs 1 relative to
     // CEquip::bActive is not established beyond the branch structure.
     float m_CloakTimer;                 // +0x4c  elapsed time in the current fade
     unsigned char m_FadeTarget;         // +0x50  state Activate() is currently driving toward

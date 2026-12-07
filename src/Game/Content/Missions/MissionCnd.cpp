@@ -56,8 +56,8 @@ namespace
         FixedString<0x20> name;
         name.Clear();
         name = reader.GetValueString(0);
-        if (strcmp(name.data, "ANY") != 0)
-            pub::GetBaseID(baseID, name.data);
+        if (strcmp(name.Data, "ANY") != 0)
+            pub::GetBaseID(baseID, name.Data);
     }
 
     // Shared Matches LAB_06ebf750 (Cnd_BaseEnter/Exit, Cnd_SpaceEnter/Exit): an unset id
@@ -92,7 +92,7 @@ namespace
         if (base->GetBaseID() != baseID)
             return false;
         return locationID ==
-            static_cast<pub::Controller::LocationMessage const*>(eventParms)->locationID;
+            static_cast<pub::Controller::LocationMessage const*>(eventParms)->LocationID;
     }
 
     // Shared Parse of Cnd_CharSelect/Cnd_RumorHeard (FUN_06ebfa20).
@@ -109,11 +109,11 @@ namespace
     void ParseSpaceCondition(INIReader& reader, unsigned int& systemID)
     {
         FixedString<0x40> name;
-        name.data[0] = '\0';
+        name.Data[0] = '\0';
         name = reader.GetValueString(0);
         if (reader.IsValueEmpty(0))
             return;
-        if (strcmp(name.data, "no_params") == 0)
+        if (strcmp(name.Data, "no_params") == 0)
             return;
         pub::GetSystemID(systemID, reader.GetValueString(0));
     }
@@ -326,13 +326,13 @@ bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const*
     if (eventParms == nullptr)
         return false;
     bool scannerMissing = false;
-    if (strcmp(m_ScannerLabel.data, "none") != 0 && (m_ScannerID & ID_VALUE_MASK) == 0)
+    if (strcmp(m_ScannerLabel.Data, "none") != 0 && (m_ScannerID & ID_VALUE_MASK) == 0)
     {
         m_ScannerID = m_Mission->GetLabelShipID(&m_ScannerLabel);
         if ((m_ScannerID & ID_VALUE_MASK) == 0)
             scannerMissing = true;
     }
-    if (strcmp(m_ScannedLabel.data, "none") != 0 && (m_ScannedID & ID_VALUE_MASK) == 0)
+    if (strcmp(m_ScannedLabel.Data, "none") != 0 && (m_ScannedID & ID_VALUE_MASK) == 0)
     {
         m_ScannedID = m_Mission->GetLabelShipID(&m_ScannedLabel);
         if ((m_ScannedID & ID_VALUE_MASK) == 0)
@@ -342,8 +342,8 @@ bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const*
         return false;
     pub::Controller::CargoScannedMessage const* scan =
         static_cast<pub::Controller::CargoScannedMessage const*>(eventParms);
-    bool const scannerMatch = m_ScannerID == scan->scannerID;
-    bool const scannedMatch = m_ScannedID == scan->scannedID;
+    bool const scannerMatch = m_ScannerID == scan->ScannerID;
+    bool const scannedMatch = m_ScannedID == scan->ScannedID;
     if ((m_ScannerID & ID_VALUE_MASK) != 0 && (m_ScannedID & ID_VALUE_MASK) != 0)
         return scannerMatch && scannedMatch;
     if ((m_ScannerID & ID_VALUE_MASK) == 0)
@@ -354,9 +354,9 @@ bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const*
 // LAB_06ebf8f0.
 void CCndCargoScanned::OnActivate()
 {
-    if (strcmp(m_ScannerLabel.data, "none") != 0)
+    if (strcmp(m_ScannerLabel.Data, "none") != 0)
         m_ScannerID = m_Mission->GetLabelShipID(&m_ScannerLabel);
-    if (strcmp(m_ScannedLabel.data, "none") != 0)
+    if (strcmp(m_ScannedLabel.Data, "none") != 0)
         m_ScannedID = m_Mission->GetLabelShipID(&m_ScannedLabel);
 }
 
@@ -403,8 +403,8 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*EventId*/, void const* e
     BarCharacterList::iterator found;
     if (!room->FindCharacter(&m_Character, m_Mission->GetPlayerID(), &found))
         return false;
-    return found->m_CharacterID ==
-        static_cast<pub::Controller::BarCharacterSelectMessage const*>(eventParms)->characterID;
+    return found->CharacterID ==
+        static_cast<pub::Controller::BarCharacterSelectMessage const*>(eventParms)->CharacterID;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -435,20 +435,20 @@ bool CCndCommComplete::Matches(pub::Controller::Message /*EventId*/, void const*
         return false;
     pub::Controller::CommCompleteMessage const* done =
         static_cast<pub::Controller::CommCompleteMessage const*>(eventParms);
-    if (m_SourceLabel.length == 0)
-        return done->lastTextID == m_CommID;
+    if (m_SourceLabel.Length == 0)
+        return done->LastTextID == m_CommID;
     m_SourceObjID = m_Mission->GetLabelShipID(&m_SourceLabel);
     if ((m_SourceObjID & ID_VALUE_MASK) == 0)
         return false;
-    if (done->lastTextID != m_CommID)
+    if (done->LastTextID != m_CommID)
         return false;
-    return done->speakerID == m_SourceObjID;
+    return done->SpeakerID == m_SourceObjID;
 }
 
 // FUN_06ec0f70.
 void CCndCommComplete::OnActivate()
 {
-    if (m_SourceLabel.length != 0)
+    if (m_SourceLabel.Length != 0)
         m_SourceObjID = m_Mission->GetLabelShipID(&m_SourceLabel);
 }
 
@@ -566,18 +566,18 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
         static_cast<ObjectDestroyedMessage const*>(eventParms);
     // A different destroy type only passes for ALL, or for ALL_IGNORE_LANDING while the
     // player has a ship.
-    if (destroyed->kind != m_Mode && m_Mode != CND_DESTROYED_ALL)
+    if (destroyed->Kind != m_Mode && m_Mode != CND_DESTROYED_ALL)
     {
         if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
             return false;
         if (m_Mode != CND_DESTROYED_ALL_IGNORE_LANDING)
             return false;
     }
-    if (!m_Mission->HasObjectLabel(destroyed->objID, &m_Label))
+    if (!m_Mission->HasObjectLabel(destroyed->ObjID, &m_Label))
         return false;
-    if (m_KillerLabel.length != 0 && (m_KillerObjID & ID_VALUE_MASK) == 0)
+    if (m_KillerLabel.Length != 0 && (m_KillerObjID & ID_VALUE_MASK) == 0)
         m_KillerObjID = m_Mission->GetLabelShipID(&m_KillerLabel);
-    if ((m_KillerObjID & ID_VALUE_MASK) != 0 && m_KillerObjID != destroyed->killerID)
+    if ((m_KillerObjID & ID_VALUE_MASK) != 0 && m_KillerObjID != destroyed->KillerID)
         return false;
     if (m_Needed == -1)
     {
@@ -593,7 +593,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
 void CCndDestroyed::OnActivate()
 {
     m_Count = 0;
-    if (m_KillerLabel.length != 0)
+    if (m_KillerLabel.Length != 0)
         m_KillerObjID = m_Mission->GetLabelShipID(&m_KillerLabel);
 }
 
@@ -700,7 +700,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*EventId*/, void const* /
 // FUN_06ec0410.
 void CCndDistCircle::OnActivate()
 {
-    m_CircleObjID = pub::GetNicknameID(m_CircleObj.data);
+    m_CircleObjID = pub::GetNicknameID(m_CircleObj.Data);
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_CircleObjID, m_CircleCenter, orientation);
     Vector forward;
@@ -810,9 +810,9 @@ bool CCndDistShip::Matches(pub::Controller::Message /*EventId*/, void const* eve
 // FUN_06ec08e0.
 void CCndDistShip::OnActivate()
 {
-    if (m_ObjectA.length != 0)
+    if (m_ObjectA.Length != 0)
         m_ObjectAID = m_Mission->GetLabelObjectID(&m_ObjectA);
-    if (m_ObjectB.length != 0)
+    if (m_ObjectB.Length != 0)
         m_ObjectBID = m_Mission->GetLabelObjectID(&m_ObjectB);
     m_TickTimer = m_TickInterval;
     m_LastDistanceSq = 0.0f;
@@ -909,7 +909,7 @@ bool CCndDistVec::Matches(pub::Controller::Message /*EventId*/, void const* even
 // FUN_06ebfcf0.
 void CCndDistVec::OnActivate()
 {
-    if (m_ObjectLabel.length != 0)
+    if (m_ObjectLabel.Length != 0)
         m_ObjectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
     m_TickTimer = m_TickInterval;
     m_LastDistanceSq = 0.0f;
@@ -1126,14 +1126,14 @@ CCndHasMsn::CCndHasMsn(CMissionScript* inMission)
 void CCndHasMsn::Parse(INIReader& reader)
 {
     FixedString<0x40> answer;
-    answer.data[0] = '\0';
+    answer.Data[0] = '\0';
     answer = reader.GetValueString(0);
-    if (strcmp(answer.data, "yes") == 0)
+    if (strcmp(answer.Data, "yes") == 0)
     {
         m_Wanted = 0;
         return;
     }
-    if (strcmp(answer.data, "no") == 0)
+    if (strcmp(answer.Data, "no") == 0)
         m_Wanted = 1;
 }
 
@@ -1179,9 +1179,9 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* ev
 {
     if (eventParms == nullptr)
     {
-        if (m_ObjectLabel.length == 0)
+        if (m_ObjectLabel.Length == 0)
             return false;
-        if (m_AttackerLabel.length != 0)
+        if (m_AttackerLabel.Length != 0)
             return false;
         CContentPlayerState* player = GetMissionPlayerState(m_Mission);
         if (player == nullptr)
@@ -1197,13 +1197,13 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* ev
     }
 
     bool objectMissing = false;
-    if ((m_ObjectID & ID_VALUE_MASK) == 0 && m_ObjectLabel.length != 0)
+    if ((m_ObjectID & ID_VALUE_MASK) == 0 && m_ObjectLabel.Length != 0)
     {
         m_ObjectID = m_Mission->GetLabelObjectID(&m_ObjectLabel);
         if ((m_ObjectID & ID_VALUE_MASK) == 0)
             objectMissing = true;
     }
-    if ((m_AttackerID & ID_VALUE_MASK) == 0 && m_AttackerLabel.length != 0)
+    if ((m_AttackerID & ID_VALUE_MASK) == 0 && m_AttackerLabel.Length != 0)
     {
         m_AttackerID = m_Mission->GetLabelObjectID(&m_AttackerLabel);
         if ((m_AttackerID & ID_VALUE_MASK) == 0)
@@ -1212,26 +1212,26 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* ev
     if (objectMissing)
         return false;
     ObjectDamagedMessage const* parms = static_cast<ObjectDamagedMessage const*>(eventParms);
-    if (m_ObjectID != parms->objID)
+    if (m_ObjectID != parms->ObjID)
         return false;
-    if (parms->equipType != EQUIP_TYPE_NONE)
+    if (parms->DamagedEquipType != EQUIP_TYPE_NONE)
         return false;
-    if (parms->collisionGroupType != Archetype::CollisionGroup::GROUP_TYPE_NONE)
+    if (parms->CollisionGroupType != Archetype::CollisionGroup::GROUP_TYPE_NONE)
         return false;
-    float const newHealth = parms->relativeHealth;
+    float const newHealth = parms->RelativeHealth;
     if (!(newHealth < m_Health || newHealth == m_Health))
         return false;
-    if (m_AttackerLabel.length == 0)
+    if (m_AttackerLabel.Length == 0)
         return true;
-    return m_AttackerID == parms->inflictorID;
+    return m_AttackerID == parms->InflictorID;
 }
 
 // FUN_06ec2b60.
 void CCndHealthDec::OnActivate()
 {
-    if (m_ObjectLabel.length != 0)
+    if (m_ObjectLabel.Length != 0)
         m_ObjectID = m_Mission->GetLabelObjectID(&m_ObjectLabel);
-    if (m_AttackerLabel.length != 0)
+    if (m_AttackerLabel.Length != 0)
         m_AttackerID = m_Mission->GetLabelObjectID(&m_AttackerLabel);
 }
 
@@ -1291,7 +1291,7 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*EventId*/, void const* 
     if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
     CContentShipBase* object = nullptr;
-    if (_stricmp("Player", m_ObjectLabel.data) == 0)
+    if (_stricmp("Player", m_ObjectLabel.Data) == 0)
         object = m_Mission->GetPlayerState()->GetShipObject();
     else
         object = m_Mission->FindNpcByName(&m_ObjectLabel);
@@ -1403,7 +1403,7 @@ CCndJumpgateAct::CCndJumpgateAct(CMissionScript* inMission)
 void CCndJumpgateAct::Parse(INIReader& reader)
 {
     m_Jumpgate = reader.GetValueString(0);
-    m_GateID = pub::GetNicknameID(m_Jumpgate.data);
+    m_GateID = pub::GetNicknameID(m_Jumpgate.Data);
 }
 
 // LAB_06ec2d60: parms = {gate id, ...}.
@@ -1439,12 +1439,12 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*EventId*/, void cons
         return false;
     pub::Controller::JumpInCompleteMessage const* jumpIn =
         static_cast<pub::Controller::JumpInCompleteMessage const*>(eventParms);
-    if (jumpIn->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    if (jumpIn->SystemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    return jumpIn->shipID == player->GetShipID();
+    return jumpIn->ShipID == player->GetShipID();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1468,7 +1468,7 @@ void CCndLaunchComplete::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_BaseNickname = reader.GetValueString(1);
-    m_BaseID = pub::GetNicknameID(m_BaseNickname.data);
+    m_BaseID = pub::GetNicknameID(m_BaseNickname.Data);
 }
 
 // FUN_06ec2f10: an unset base id matches any base.
@@ -1482,9 +1482,9 @@ bool CCndLaunchComplete::Matches(pub::Controller::Message /*EventId*/, void cons
         return false;
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(eventParms);
-    if (launch->shipID != m_ShipID)
+    if (launch->ShipID != m_ShipID)
         return false;
-    if ((m_BaseID & ID_VALUE_MASK) != 0 && launch->baseObjID != m_BaseID)
+    if ((m_BaseID & ID_VALUE_MASK) != 0 && launch->BaseObjID != m_BaseID)
         return false;
     return true;
 }
@@ -1569,11 +1569,11 @@ bool CCndLootAcquired::Matches(pub::Controller::Message /*EventId*/, void const*
         return false;
     LootAcquiredMessage const* acquired = static_cast<LootAcquiredMessage const*>(eventParms);
     unsigned int const shipID = m_Mission->GetLabelShipID(&m_ShipLabel);
-    if (m_Mission->HasObjectLabel(acquired->lootID, &m_LootLabel) && shipID == acquired->shipID)
+    if (m_Mission->HasObjectLabel(acquired->LootID, &m_LootLabel) && shipID == acquired->ShipID)
         ++m_Count;
     // With no explicit count, done once every entry of the label in the mission +0xec
     // multimap is picked up.
-    if (shipID == acquired->shipID && m_Needed == -1 &&
+    if (shipID == acquired->ShipID && m_Needed == -1 &&
         m_Count == (int)m_Mission->GetLabelObjects().count(m_LootLabel))
         return true;
     return m_Needed == m_Count;
@@ -1630,7 +1630,7 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*EventId*/, void const* 
     if (eventParms == nullptr)
         return false;
     unsigned char const accepted =
-        static_cast<pub::Controller::MissionResponseMessage const*>(eventParms)->accepted;
+        static_cast<pub::Controller::MissionResponseMessage const*>(eventParms)->Accepted;
     if (accepted != 0)
         return m_Response == CND_MSN_RESPONSE_ACCEPT;
     return m_Response == CND_MSN_RESPONSE_REJECT;
@@ -1668,23 +1668,23 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
         if (_stricmp(reader.GetValueString((unsigned int)slot), "Player") != 0)
         {
             NpcSystemEntry entry;
-            entry.label.data[0] = '\0';
-            entry.label = reader.GetValueString((unsigned int)slot);
-            entry.systemID = 0;
+            entry.Label.Data[0] = '\0';
+            entry.Label = reader.GetValueString((unsigned int)slot);
+            entry.SystemID = 0;
             m_Ships.push_back(entry);
         }
         ++slot;
     }
 
     NpcSystemEntry playerEntry;
-    playerEntry.label.data[0] = '\0';
-    playerEntry.label = "Player";
-    playerEntry.systemID = 0;
+    playerEntry.Label.Data[0] = '\0';
+    playerEntry.Label = "Player";
+    playerEntry.SystemID = 0;
     m_Ships.push_back(playerEntry);
 
     std::list<NpcSystemEntry>::iterator it = m_Ships.begin();
     for (; it != m_Ships.end(); ++it)
-        it->systemID = 0;
+        it->SystemID = 0;
 }
 
 // FUN_06ec3640. Events: 0x100f (parms: ship id, system id, +8 object entered), 0x1010 (NPC
@@ -1699,7 +1699,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
         while (it != m_Pending.end())
         {
-            unsigned int const shipID = m_Mission->GetLabelShipID(&it->label);
+            unsigned int const shipID = m_Mission->GetLabelShipID(&it->Label);
             if ((shipID & ID_VALUE_MASK) == 0)
             {
                 // No ship: forget the label unless loaded NPCs are awaited.
@@ -1712,16 +1712,16 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
                 it = m_Pending.erase(it);
                 continue;
             }
-            unsigned int const enteredSystem = msg->systemID;
-            if (shipID == msg->shipID)
+            unsigned int const enteredSystem = msg->SystemID;
+            if (shipID == msg->ShipID)
             {
                 if ((enteredSystem & ID_VALUE_MASK) != 0 &&
                     (enteredSystem == m_SystemID || m_AnySystem != 0))
-                    it->systemID = enteredSystem;
+                    it->SystemID = enteredSystem;
                 else
                     result = false;
             }
-            else if (it->systemID != enteredSystem)
+            else if (it->SystemID != enteredSystem)
             {
                 result = false;
             }
@@ -1736,12 +1736,12 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         CContentPlayerShip* const ship = m_Mission->GetPlayerState()->GetShipObject();
         if (ship == nullptr)
             return true;
-        if (ship->GetSpaceObjID() != msg->shipID)
+        if (ship->GetSpaceObjID() != msg->ShipID)
             return true;
-        if ((msg->arrivalObjID & ID_VALUE_MASK) == 0)
+        if ((msg->ArrivalObjID & ID_VALUE_MASK) == 0)
             return true;
         unsigned int type;
-        pub::SpaceObj::GetType(msg->arrivalObjID, type);
+        pub::SpaceObj::GetType(msg->ArrivalObjID, type);
         if ((type & OBJ_JUMP_HOLE) == 0 && (type & OBJ_JUMP_GATE) == 0)
             return true;
         m_DelayRunning = 1;
@@ -1761,7 +1761,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         std::list<NpcSystemEntry>::iterator it = m_Awaited.begin();
         for (; it != m_Awaited.end(); ++it)
         {
-            if (strcmp(it->label.data, npc->GetNickname().data) == 0)
+            if (strcmp(it->Label.Data, npc->GetNickname().Data) == 0)
             {
                 m_Awaited.erase(it);
                 break;
@@ -1776,7 +1776,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             return false;
         }
         // Once only "Player" is left (case-sensitive): drop it and start.
-        if (m_Awaited.size() != 1 || memcmp(m_Awaited.front().label.data, "Player", sizeof("Player")) != 0)
+        if (m_Awaited.size() != 1 || memcmp(m_Awaited.front().Label.Data, "Player", sizeof("Player")) != 0)
             return false;
 
         m_Awaited.clear();
@@ -1808,7 +1808,7 @@ void CCndNpcSystemEnter::Save(FILE* file)
     fprintf(file, "Cnd_NPCSystemEnter = ");
     std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
     for (; it != m_Pending.end(); ++it)
-        fprintf(file, "%s,%u, ", it->label.data, it->systemID);
+        fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
 }
 
 // LAB_06ec3970: at most 0x32 slots.
@@ -1827,9 +1827,9 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
             while (slot < 0x32)
             {
                 NpcSystemEntry entry;
-                entry.label.Clear();
-                entry.label = reader->GetValueString((unsigned int)slot);
-                entry.systemID =
+                entry.Label.Clear();
+                entry.Label = reader->GetValueString((unsigned int)slot);
+                entry.SystemID =
                     (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
                 m_Pending.push_back(entry);
                 if ((firstSystem & ID_VALUE_MASK) == 0)
@@ -1868,16 +1868,16 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
     while (!reader.IsValueEmpty((unsigned int)slot) && slot < 0x32)
     {
         NpcSystemEntry entry;
-        entry.label.data[0] = '\0';
-        entry.label = reader.GetValueString((unsigned int)slot);
-        entry.systemID = 0;
+        entry.Label.Data[0] = '\0';
+        entry.Label = reader.GetValueString((unsigned int)slot);
+        entry.SystemID = 0;
         m_Ships.push_back(entry);
         ++slot;
     }
 
     std::list<NpcSystemEntry>::iterator it = m_Ships.begin();
     for (; it != m_Ships.end(); ++it)
-        it->systemID = 0;
+        it->SystemID = 0;
 }
 
 // LAB_06ec3e20. Parms: +0 ship id, +4 system id.
@@ -1891,7 +1891,7 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*EventId*/, void const
     std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
     while (it != m_Pending.end())
     {
-        unsigned int const shipID = m_Mission->GetLabelShipID(&it->label);
+        unsigned int const shipID = m_Mission->GetLabelShipID(&it->Label);
         if ((shipID & ID_VALUE_MASK) == 0)
         {
             // No ship: forget the label unless loaded NPCs are awaited.
@@ -1908,19 +1908,19 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*EventId*/, void const
         std::list<NpcSystemEntry>::iterator awaitedIt = m_Awaited.begin();
         for (; awaitedIt != m_Awaited.end(); ++awaitedIt)
         {
-            if (strcmp(it->label.data, awaitedIt->label.data) == 0)
+            if (strcmp(it->Label.Data, awaitedIt->Label.Data) == 0)
             {
                 m_Awaited.erase(awaitedIt);
                 break;
             }
         }
-        unsigned int const leftSystem = msg->systemID;
-        if (shipID == msg->shipID)
+        unsigned int const leftSystem = msg->SystemID;
+        if (shipID == msg->ShipID)
         {
             if ((leftSystem & ID_VALUE_MASK) != 0 && (leftSystem == m_SystemID || m_AnySystem != 0))
-                it->systemID = leftSystem;
+                it->SystemID = leftSystem;
         }
-        else if (it->systemID != leftSystem)
+        else if (it->SystemID != leftSystem)
         {
             result = false;
         }
@@ -1941,7 +1941,7 @@ void CCndNpcSystemExit::Save(FILE* file)
     fprintf(file, "Cnd_NPCSystemExit = ");
     std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
     for (; it != m_Pending.end(); ++it)
-        fprintf(file, "%s,%u, ", it->label.data, it->systemID);
+        fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
 }
 
 // LAB_06ec3fd0: unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
@@ -1957,13 +1957,13 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         next.Clear();
         next = reader->GetValueString(0);
         int slot = 0;
-        while (next.length != 0 && slot < 0x32)
+        while (next.Length != 0 && slot < 0x32)
         {
             NpcSystemEntry entry;
-            entry.label.Clear();
-            entry.label = reader->GetValueString((unsigned int)slot);
+            entry.Label.Clear();
+            entry.Label = reader->GetValueString((unsigned int)slot);
             // ftol: 64-bit truncation, low dword kept.
-            entry.systemID = (unsigned int)(long long)(
+            entry.SystemID = (unsigned int)(long long)(
                 reader->GetValueFloat((unsigned int)(slot + 1)));
             m_Pending.push_back(entry);
             slot += 2;
@@ -1993,7 +1993,7 @@ bool CCndPlayerLaunch::Matches(pub::Controller::Message /*EventId*/, void const*
 {
     if (eventParms == nullptr)
         return false;
-    return static_cast<pub::Controller::PlayerLaunchMessage const*>(eventParms)->playerID ==
+    return static_cast<pub::Controller::PlayerLaunchMessage const*>(eventParms)->PlayerID ==
         m_Mission->GetPlayerID();
 }
 
@@ -2018,7 +2018,7 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_TargetLabel = reader.GetValueString(1);
-    if (strstr(m_TargetLabel.data, "inverse") != nullptr)
+    if (strstr(m_TargetLabel.Data, "inverse") != nullptr)
         m_Inverse = 1;
 }
 
@@ -2058,7 +2058,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void cons
 // FUN_06ec1ff0.
 void CCndPlayerManeuver::OnActivate()
 {
-    if (m_TargetLabel.length != 0)
+    if (m_TargetLabel.Length != 0)
         m_TargetID = m_Mission->GetLabelShipID(&m_TargetLabel);
 }
 
@@ -2077,24 +2077,24 @@ CCndPopUpDialog::CCndPopUpDialog(CMissionScript* inMission)
 void CCndPopUpDialog::Parse(INIReader& reader)
 {
     FixedString<0x40> button;
-    button.data[0] = '\0';
+    button.Data[0] = '\0';
     button = reader.GetValueString(0);
-    if (_stricmp(button.data, "YES") == 0)
+    if (_stricmp(button.Data, "YES") == 0)
     {
         m_ButtonMask = POP_UP_BUTTON_YES;
         return;
     }
-    if (_stricmp(button.data, "NO") == 0)
+    if (_stricmp(button.Data, "NO") == 0)
     {
         m_ButtonMask = POP_UP_BUTTON_NO;
         return;
     }
-    if (_stricmp(button.data, "LATER") == 0)
+    if (_stricmp(button.Data, "LATER") == 0)
     {
         m_ButtonMask = POP_UP_BUTTON_LATER;
         return;
     }
-    if (_stricmp(button.data, "CLOSE") == 0)
+    if (_stricmp(button.Data, "CLOSE") == 0)
         m_ButtonMask = POP_UP_BUTTON_CLOSE;
 }
 
@@ -2103,7 +2103,7 @@ bool CCndPopUpDialog::Matches(pub::Controller::Message /*EventId*/, void const* 
 {
     if (eventParms == nullptr)
         return false;
-    return (static_cast<pub::Controller::PopUpDialogMessage const*>(eventParms)->buttons &
+    return (static_cast<pub::Controller::PopUpDialogMessage const*>(eventParms)->Buttons &
             m_ButtonMask) != 0;
 }
 
@@ -2139,14 +2139,14 @@ bool CCndProjHit::Matches(pub::Controller::Message /*EventId*/, void const* even
         return false;
     if ((m_TargetID & ID_VALUE_MASK) == 0)
         m_TargetID = m_Mission->GetLabelObjectID(&m_TargetLabel);
-    if (m_ShooterLabel.length != 0 && (m_ShooterID & ID_VALUE_MASK) == 0)
+    if (m_ShooterLabel.Length != 0 && (m_ShooterID & ID_VALUE_MASK) == 0)
         m_ShooterID = m_Mission->GetLabelObjectID(&m_ShooterLabel);
     if ((m_TargetID & ID_VALUE_MASK) == 0)
         return false;
     ObjectDamagedMessage const* damaged = static_cast<ObjectDamagedMessage const*>(eventParms);
-    if (damaged->objID != m_TargetID)
+    if (damaged->ObjID != m_TargetID)
         return false;
-    if ((m_ShooterID & ID_VALUE_MASK) != 0 && damaged->inflictorID != m_ShooterID)
+    if ((m_ShooterID & ID_VALUE_MASK) != 0 && damaged->InflictorID != m_ShooterID)
         return false;
     ++m_Count;
     return m_Count >= m_Needed;
@@ -2156,7 +2156,7 @@ bool CCndProjHit::Matches(pub::Controller::Message /*EventId*/, void const* even
 void CCndProjHit::OnActivate()
 {
     m_TargetID = m_Mission->GetLabelObjectID(&m_TargetLabel);
-    if (m_ShooterLabel.length != 0)
+    if (m_ShooterLabel.Length != 0)
         m_ShooterID = m_Mission->GetLabelObjectID(&m_ShooterLabel);
     m_Count = 0;
 }
@@ -2207,13 +2207,13 @@ bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*EventId*/, void co
     if (eventParms == nullptr)
         return false;
     ObjectDamagedMessage const* damaged = static_cast<ObjectDamagedMessage const*>(eventParms);
-    if (m_ShooterLabel.length != 0)
+    if (m_ShooterLabel.Length != 0)
         m_ShooterID = m_Mission->GetLabelObjectID(&m_ShooterLabel);
-    if (!m_Mission->HasObjectLabel(damaged->objID, &m_TargetLabel))
+    if (!m_Mission->HasObjectLabel(damaged->ObjID, &m_TargetLabel))
         return false;
-    if (m_ShooterLabel.length != 0 && (m_ShooterID & ID_VALUE_MASK) == 0)
+    if (m_ShooterLabel.Length != 0 && (m_ShooterID & ID_VALUE_MASK) == 0)
         m_ShooterID = m_Mission->GetLabelObjectID(&m_ShooterLabel);
-    if ((m_ShooterID & ID_VALUE_MASK) != 0 && damaged->inflictorID != m_ShooterID)
+    if ((m_ShooterID & ID_VALUE_MASK) != 0 && damaged->InflictorID != m_ShooterID)
         return false;
     ++m_Count;
     return m_Count >= m_Needed;
@@ -2222,7 +2222,7 @@ bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*EventId*/, void co
 // FUN_06ec2530.
 void CCndProjHitShipToLbl::OnActivate()
 {
-    if (m_ShooterLabel.length != 0)
+    if (m_ShooterLabel.Length != 0)
         m_ShooterID = m_Mission->GetLabelObjectID(&m_ShooterLabel);
     m_Count = 0;
 }
@@ -2271,9 +2271,9 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*EventId*/, void const* even
     std::list<MissionRTC>::const_iterator it = m_Mission->GetRTCScripts().begin();
     while (it != m_Mission->GetRTCScripts().end())
     {
-        CharacterEncounter* script = it->encounter;
-        if (script != nullptr && rtcDone->rtcID == script->m_SequenceID &&
-            _stricmp(it->path.data, m_RTCFile.data) == 0)
+        CharacterEncounter* script = it->Encounter;
+        if (script != nullptr && rtcDone->RtcID == script->SequenceID &&
+            _stricmp(it->Path.Data, m_RTCFile.Data) == 0)
         {
             return true;
         }
@@ -2309,11 +2309,11 @@ bool CCndRumorHeard::Matches(pub::Controller::Message /*EventId*/, void const* e
         return false;
     pub::Controller::RumorHeardMessage const* const msg =
         static_cast<pub::Controller::RumorHeardMessage const*>(eventParms);
-    if (m_Mission->GetPlayerID() != msg->playerID)
+    if (m_Mission->GetPlayerID() != msg->PlayerID)
         return false;
     if (m_LocationID != m_Mission->GetCurrentLocationID())
         return false;
-    return _stricmp(m_Rumor.data, msg->role.data) == 0;
+    return _stricmp(m_Rumor.Data, msg->Role.Data) == 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2391,9 +2391,9 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*EventId*/, void const* 
         return m_Mission->GetPlayerState()->GetSystemID() == m_SystemID;
     pub::Controller::SystemEnterMessage const* systemEnter =
         static_cast<pub::Controller::SystemEnterMessage const*>(eventParms);
-    if (systemEnter->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    if (systemEnter->SystemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
-    if (systemEnter->otherSystemID != m_FromSystemID && (m_FromSystemID & ID_VALUE_MASK) != 0)
+    if (systemEnter->OtherSystemID != m_FromSystemID && (m_FromSystemID & ID_VALUE_MASK) != 0)
         return false;
     return true;
 }
@@ -2425,11 +2425,11 @@ bool CCndSystemExit::Matches(pub::Controller::Message /*EventId*/, void const* e
         return false;
     pub::Controller::SystemExitMessage const* systemExit =
         static_cast<pub::Controller::SystemExitMessage const*>(eventParms);
-    if (systemExit->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    if (systemExit->SystemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
     if ((m_ToSystemID & ID_VALUE_MASK) == 0)
         return true;
-    return systemExit->toSystemID == m_ToSystemID;
+    return systemExit->ToSystemID == m_ToSystemID;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2482,8 +2482,8 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* 
     {
         pub::Controller::TetherObjectMessage const* const msg =
             static_cast<pub::Controller::TetherObjectMessage const*>(eventParms);
-        if (msg->shipID == m_ShipAID && msg->watchedID == m_ShipBID)
-            m_Tethered = (msg->tetherReleased == 0) ? 1 : 0;
+        if (msg->ShipID == m_ShipAID && msg->WatchedID == m_ShipBID)
+            m_Tethered = (msg->TetherReleased == 0) ? 1 : 0;
     }
     if (m_Tethered == 0)
     {
@@ -2660,8 +2660,8 @@ void CCndTlEntered::Parse(INIReader& reader)
     m_ShipLabel = reader.GetValueString(0);
     m_RingA = reader.GetValueString(1);
     m_RingB = reader.GetValueString(2);
-    m_RingAID = pub::GetNicknameID(m_RingA.data);
-    m_RingBID = pub::GetNicknameID(m_RingB.data);
+    m_RingAID = pub::GetNicknameID(m_RingA.Data);
+    m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
 // FUN_06ec1900: ring A is the entrance ring, ring B the exit ring; the ship is re-resolved
@@ -2675,11 +2675,11 @@ bool CCndTlEntered::Matches(pub::Controller::Message /*EventId*/, void const* ev
         return false;
     pub::Controller::TradelaneMessage const* lane =
         static_cast<pub::Controller::TradelaneMessage const*>(eventParms);
-    if (lane->shipID != m_ShipID)
+    if (lane->ShipID != m_ShipID)
         return false;
-    if (lane->entranceRingID != m_RingAID)
+    if (lane->EntranceRingID != m_RingAID)
         return false;
-    return lane->exitRingID == m_RingBID;
+    return lane->ExitRingID == m_RingBID;
 }
 
 // FUN_06ec1b20.
@@ -2705,12 +2705,12 @@ void CCndTlExited::Parse(INIReader& reader)
 {
     m_ShipLabel = reader.GetValueString(0);
     m_RingA = reader.GetValueString(1);
-    if (_stricmp(m_RingA.data, "ANY") != 0)
-        m_RingAID = pub::GetNicknameID(m_RingA.data);
+    if (_stricmp(m_RingA.Data, "ANY") != 0)
+        m_RingAID = pub::GetNicknameID(m_RingA.Data);
     if (reader.IsValueEmpty(2))
         return;
     m_RingB = reader.GetValueString(2);
-    m_RingBID = pub::GetNicknameID(m_RingB.data);
+    m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
 // FUN_06ec1b40: the exit ring is tested against m_RingAID (+0xb0), the entrance ring against
@@ -2724,11 +2724,11 @@ bool CCndTlExited::Matches(pub::Controller::Message /*EventId*/, void const* eve
         return false;
     pub::Controller::TradelaneMessage const* lane =
         static_cast<pub::Controller::TradelaneMessage const*>(eventParms);
-    if (lane->shipID != m_ShipID)
+    if (lane->ShipID != m_ShipID)
         return false;
-    if ((m_RingAID & ID_VALUE_MASK) != 0 && lane->exitRingID != m_RingAID)
+    if ((m_RingAID & ID_VALUE_MASK) != 0 && lane->ExitRingID != m_RingAID)
         return false;
-    if ((m_RingBID & ID_VALUE_MASK) != 0 && lane->entranceRingID != m_RingBID)
+    if ((m_RingBID & ID_VALUE_MASK) != 0 && lane->EntranceRingID != m_RingBID)
         return false;
     return true;
 }
@@ -2786,7 +2786,7 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*EventId*/, void const*
     TriggerMap::const_iterator found = m_Mission->GetTriggerMap().find(m_WatchedTriggerID);
     if (found == m_Mission->GetTriggerMap().end())
         return false;
-    int const state = found->second.m_State;
+    int const state = found->second.State;
     if (m_WantedState == ID_STATE_ACTIVE && state == TRIGGER_STATE_ACTIVE)
         return true;
     if (m_WantedState == ID_STATE_INACTIVE && state == TRIGGER_STATE_INACTIVE)

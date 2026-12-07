@@ -294,16 +294,16 @@ bool CNNTextControl::HitTest(Vector const* ray)
     if (m_TextToolTipIDs != 0)
     {
         ToolTipHoverInfo info;
-        info.m_AuxField = 0;                              // +0x44
-        info.m_IDs = m_TextToolTipIDs;
-        info.m_IDsAlt = m_TextToolTipIDs;
-        info.m_Live = 1;
-        info.m_WorldPos[0] = centreX;
-        info.m_WorldPos[1] = centreY;
-        info.m_WorldPos[2] = centreZ;
-        info.m_HalfExtents[0] = halfWidth;
-        info.m_HalfExtents[1] = halfHeight;
-        info.m_HalfExtents[2] = 0.0f;
+        info.AuxField = 0;                              // +0x44
+        info.IDs = m_TextToolTipIDs;
+        info.IDsAlt = m_TextToolTipIDs;
+        info.Live = 1;
+        info.WorldPos[0] = centreX;
+        info.WorldPos[1] = centreY;
+        info.WorldPos[2] = centreZ;
+        info.HalfExtents[0] = halfWidth;
+        info.HalfExtents[1] = halfHeight;
+        info.HalfExtents[2] = 0.0f;
         NNToolTipFeedHover(&info);                      // FUN_004be370
     }
 
@@ -323,7 +323,7 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     if (m_Clickable == 0)
         return false;
 
-    if (event->button == WIN3D_MOUSE_LEFT && event->action == WIN3D_MOUSE_DOUBLE_CLICK &&
+    if (event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_DOUBLE_CLICK &&
         m_Parent != nullptr)
     {
         CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -335,9 +335,9 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     {
         m_InCaptureList = 0;
         CWin3D::RemoveCapture(this);
-        if (event->button != WIN3D_MOUSE_LEFT)
+        if (event->Button != WIN3D_MOUSE_LEFT)
             return false;
-        if (event->action == WIN3D_MOUSE_RELEASE)
+        if (event->Action == WIN3D_MOUSE_RELEASE)
         {
             // True with or without a parent.
             if (m_Parent == nullptr)
@@ -352,7 +352,7 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     }
 
     // Onto the capture stack (FUN_0059d8d0).
-    if (event->button != WIN3D_MOUSE_LEFT || event->action == WIN3D_MOUSE_RELEASE)
+    if (event->Button != WIN3D_MOUSE_LEFT || event->Action == WIN3D_MOUSE_RELEASE)
         return false;
     m_InCaptureList = 1;
     CWin3D::PushCapture(this);
@@ -414,8 +414,8 @@ void CNNTextControl::Update()
                 unsigned const len = (unsigned)wcslen(source);
                 HUDWideText pending = {m_PendingText, m_PendingCapacity};
                 pending.Reserve(len + 1);
-                m_PendingText = pending.m_Text;
-                m_PendingCapacity = pending.m_Capacity;
+                m_PendingText = pending.Text;
+                m_PendingCapacity = pending.Capacity;
                 wcsncpy(m_PendingText, source, len);
                 m_PendingText[len] = L'\0';
             }
@@ -616,8 +616,8 @@ void CNNTextControl::Draw()
         {
             HUDWideText pending = {m_PendingText, m_PendingCapacity};
             pending.Assign(m_FontString->GetText(), 0xffffffff);
-            m_PendingText = pending.m_Text;
-            m_PendingCapacity = pending.m_Capacity;
+            m_PendingText = pending.Text;
+            m_PendingCapacity = pending.Capacity;
         }
         if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
         {
@@ -730,15 +730,15 @@ void CNNTextControl::Draw()
     m_LineCount = m_FontString->ChildCount(); // the line count
     // Scale / Height from FUN_004176c0.
     FontStringDrawOrigin origin;
-    origin.m_X = 0.0f;
-    origin.m_Y = 0.0f;
-    origin.m_HAlign = FONT_ALIGN_START;
-    origin.m_VAlign = FONT_ALIGN_START;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    origin.HAlign = FONT_ALIGN_START;
+    origin.VAlign = FONT_ALIGN_START;
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
     TextWinProjectExtent(m_Width, m_Height, world.z, &screenWidth, &screenHeight);
-    origin.m_Scale = screenWidth;
-    origin.m_Height = screenHeight;
+    origin.Scale = screenWidth;
+    origin.Height = screenHeight;
     if (m_UseCachedPlacement != 0)
     {
         // A different surface width drops the cache.
@@ -760,15 +760,15 @@ void CNNTextControl::Draw()
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
         // Left-aligned at the cached point.
-        origin.m_HAlign = FONT_ALIGN_START;
-        origin.m_X = m_CachedX;
-        origin.m_Y = m_CachedY;
+        origin.HAlign = FONT_ALIGN_START;
+        origin.x = m_CachedX;
+        origin.y = m_CachedY;
     }
     else
     {
         // Aligned by Justification at FUN_00417730(World).
-        origin.m_HAlign = (unsigned)m_Justification;
-        TextWinProjectPoint(&world, &origin.m_X, &origin.m_Y);
+        origin.HAlign = (unsigned)m_Justification;
+        TextWinProjectPoint(&world, &origin.x, &origin.y);
     }
     origin.DrawChildren(m_FontString, m_TrimLeft, m_TrimRight);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -923,14 +923,14 @@ void CNNEditControl::RemoveCursor()
     // two calls, inlined).
     HUDWideText copy = {nullptr, 0};
     copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
-    if (copy.m_Text != nullptr)
+    if (copy.Text != nullptr)
     {
-        size_t const len = wcslen(copy.m_Text);
+        size_t const len = wcslen(copy.Text);
         if ((int)len > 0)
         {
-            if (copy.m_Capacity > (unsigned)(len - 1))
-                copy.m_Text[len - 1] = L'\0';
-            SetText(copy.m_Text);
+            if (copy.Capacity > (unsigned)(len - 1))
+                copy.Text[len - 1] = L'\0';
+            SetText(copy.Text);
         }
     }
     m_CursorShown = 0;
@@ -959,11 +959,11 @@ void CNNEditControl::Update()
                 HUDWideText copy = {nullptr, 0};
                 copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0, as at 0x0058bf3f
                 unsigned const len =
-                    copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
+                    copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
                 copy.Reserve(len + 2);
-                wcsncpy(&copy.m_Text[len], g_EditCursor, 1);
-                copy.m_Text[len + 1] = L'\0';
-                SetText(copy.m_Text);
+                wcsncpy(&copy.Text[len], g_EditCursor, 1);
+                copy.Text[len + 1] = L'\0';
+                SetText(copy.Text);
                 m_CursorShown = 1;
                 copy.Free();
             }
@@ -1008,14 +1008,14 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         HUDWideText copy = {nullptr, 0};
         copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0, as at 0x0058b80b
         int len = 0;
-        if (copy.m_Text != nullptr)
+        if (copy.Text != nullptr)
         {
-            len = (int)wcslen(copy.m_Text);
+            len = (int)wcslen(copy.Text);
             if (len > 0)
             {
-                if (copy.m_Capacity > (unsigned)(len - 1))
-                    copy.m_Text[len - 1] = L'\0';
-                SetText(copy.m_Text);
+                if (copy.Capacity > (unsigned)(len - 1))
+                    copy.Text[len - 1] = L'\0';
+                SetText(copy.Text);
             }
         }
         // Retail (0x0058b9b7) calls Parent->AsWinControl() without testing Parent, unlike Enter;
@@ -1051,7 +1051,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     {
         HUDWideText copy = {nullptr, 0};
         copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
-        int const len = (int)wcslen(copy.m_Text);
+        int const len = (int)wcslen(copy.Text);
         copy.Free();
         if (len + 1 > m_MaxLength)
             return true;
@@ -1069,14 +1069,14 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 
     HUDWideText copy = {nullptr, 0};
     copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
-    unsigned const len = copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
+    unsigned const len = copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
     copy.Reserve(len + 2);
-    wcsncpy(&copy.m_Text[len], wide, 1);
-    copy.m_Text[len + 1] = L'\0';
+    wcsncpy(&copy.Text[len], wide, 1);
+    copy.Text[len + 1] = L'\0';
 
     // Retail (0x0058bc5b) does not test Parent here either; the port handles a missing parent
     // as in the Backspace path.
-    SetText(copy.m_Text);
+    SetText(copy.Text);
     CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (owner != nullptr)
         owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);

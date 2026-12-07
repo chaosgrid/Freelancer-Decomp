@@ -34,7 +34,7 @@ CDPClientProxy::~CDPClientProxy()
     // list nodes; after a failed SendTo the queued copies are never sent. The port frees them.
     while (CDPMessage* const msg = m_SendQueue.GetNextMsg())
     {
-        free(msg->m_Data);
+        free(msg->Data);
         delete msg;
     }
     m_Owner = nullptr;
@@ -48,11 +48,11 @@ CDPClientProxy::~CDPClientProxy()
 bool CDPClientProxy::Send(void* data, unsigned long size)
 {
     CDPMessage* const message = new CDPMessage();
-    message->m_SenderID = m_PlayerID;
-    message->m_Size = size;
+    message->SenderID = m_PlayerID;
+    message->Size = size;
     unsigned char* const copy = (unsigned char*)(malloc(size));
     memcpy(copy, data, size);
-    message->m_Data = copy;
+    message->Data = copy;
 
     m_SendQueue.Lock();
     m_QueuedCount++;
@@ -99,12 +99,12 @@ bool CDPClientProxy::SendMsgs()
             if (msg == nullptr)
                 break;
 
-            if (msg->m_Size + batchSize <= BATCH_SIZE)
+            if (msg->Size + batchSize <= BATCH_SIZE)
             {
                 // .text:065c37ce: it fits -- append it to the batch.
-                memcpy(batch + batchSize, msg->m_Data, msg->m_Size);
-                batchSize += msg->m_Size;
-                m_QueuedBytes -= (int)(msg->m_Size);
+                memcpy(batch + batchSize, msg->Data, msg->Size);
+                batchSize += msg->Size;
+                m_QueuedBytes -= (int)(msg->Size);
                 m_QueuedCount--;
             }
             else if (batchSize != 0)
@@ -123,14 +123,14 @@ bool CDPClientProxy::SendMsgs()
             {
                 // .text:065c3862: larger than a whole batch -- the message goes out on its own. Its
                 // counters drop before anything is sent.
-                m_QueuedBytes -= (int)(msg->m_Size);
+                m_QueuedBytes -= (int)(msg->Size);
                 m_QueuedCount--;
 
-                if (msg->m_Size < MAX_COMPRESSED_MSG_SIZE)
+                if (msg->Size < MAX_COMPRESSED_MSG_SIZE)
                 {
                     // .text:065c3880: zlib asks for 0.1% + 12 bytes more than the input; retail
                     // allows 1% + 13.
-                    const unsigned long compressedMsgCapacity = msg->m_Size * 101 / 100 + 13;
+                    const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
                     unsigned char* const compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
 
                     // .text:065c389c: retail sends the batch here although it is empty (batchSize is 0
@@ -147,29 +147,29 @@ bool CDPClientProxy::SendMsgs()
                     if (compressedMsg != nullptr)
                     {
                         // .text:065c3900: deflated when that is not larger, raw otherwise.
-                        if (codec.Compress(msg->m_Data, msg->m_Size, compressedMsg, compressedMsgCapacity) &&
-                            codec.GetLastCompressedSize() <= msg->m_Size)
+                        if (codec.Compress(msg->Data, msg->Size, compressedMsg, compressedMsgCapacity) &&
+                            codec.GetLastCompressedSize() <= msg->Size)
                             m_Connected = m_Owner->SendTo(this, compressedMsg, codec.GetLastCompressedSize());
                         else
-                            m_Connected = m_Owner->SendTo(this, msg->m_Data, msg->m_Size);
+                            m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
                         free(compressedMsg);
                     }
                     else
                     {
                         // .text:065c393b: no buffer -- raw.
-                        m_Connected = m_Owner->SendTo(this, msg->m_Data, msg->m_Size);
+                        m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
                     }
                 }
                 else
                 {
                     // .text:065c394c: 0x7fff bytes or more -- raw, without the empty batch.
-                    m_Connected = m_Owner->SendTo(this, msg->m_Data, msg->m_Size);
+                    m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
                 }
             }
 
             // .text:065c395d: the message leaves the queue whether or not its send succeeded.
             m_SendQueue.GetNextMsg();
-            free(msg->m_Data);
+            free(msg->Data);
             delete msg;
         }
 

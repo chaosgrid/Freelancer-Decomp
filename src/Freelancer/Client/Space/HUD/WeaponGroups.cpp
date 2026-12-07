@@ -99,7 +99,7 @@ int WeaponGroups::FindGroupIndex(int id) const
     int const count = (int)m_Groups.size();
     for (int index = 0; index < count; ++index)
     {
-        if (m_Groups[index]->id == id)
+        if (m_Groups[index]->ID == id)
         {
             return index;
         }
@@ -114,7 +114,7 @@ void WeaponGroups::StoreActive(int id)
     int const count = (int)m_Groups.size();
     for (int index = 0; index < count; ++index)
     {
-        if (m_Groups[index]->id == id)
+        if (m_Groups[index]->ID == id)
         {
             group = m_Groups[index];
             break;
@@ -122,12 +122,12 @@ void WeaponGroups::StoreActive(int id)
     }
     if (group != nullptr)
     {
-        group->hardpoints.erase(group->hardpoints.begin(), group->hardpoints.end());
+        group->Hardpoints.erase(group->Hardpoints.begin(), group->Hardpoints.end());
     }
     else
     {
         group = new WeaponGroup;
-        group->id = id;
+        group->ID = id;
         m_Groups.insert(m_Groups.end(), group);
     }
 
@@ -142,10 +142,10 @@ void WeaponGroups::StoreActive(int id)
         while (equip != nullptr)
         {
             char const* const hardpoint =
-                static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
+                static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
             if (equip->IsActive())
             {
-                group->hardpoints.insert(group->hardpoints.end(), 1,
+                group->Hardpoints.insert(group->Hardpoints.end(), 1,
                                          std::string(hardpoint, std::strlen(hardpoint)));
             }
             equip = eqObj->GetEquipManager().Traverse(walk);
@@ -165,7 +165,7 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
         return 0;
     }
     WeaponGroup const* const group = m_Groups[index];
-    int const nameCount = (int)group->hardpoints.size();
+    int const nameCount = (int)group->Hardpoints.size();
 
     int found = 0;
     CObject* const object = GetShipObject();
@@ -179,12 +179,12 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     while (equip != nullptr)
     {
         char const* const hardpoint =
-            static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
+            static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
         // The first matching name stores the id; a mismatch with the output already full moves
         // on to the next launcher (the port also bounds a match; retail does not).
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
                 // Retail (0x004f58e8) stores a match without testing Found against MaxIds (only a
                 // mismatch tests it, 0x004f58c8); the port stores at most MaxIds.
@@ -235,17 +235,17 @@ void WeaponGroups::Activate(int id)
     }
 
     WeaponGroup const* const group = m_Groups[index];
-    int const nameCount = (int)group->hardpoints.size();
+    int const nameCount = (int)group->Hardpoints.size();
     CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         char const* const hardpoint =
-            static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
+            static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
         bool const wasActive = equip->IsActive();
         bool inGroup = false;
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
                 inGroup = true;
                 break;
@@ -292,11 +292,11 @@ void WeaponGroups::SendToServer()
     for (int index = 0; index < count; ++index)
     {
         WeaponGroup const* const group = m_Groups[index];
-        int const nameCount = (int)group->hardpoints.size();
+        int const nameCount = (int)group->Hardpoints.size();
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
             char line[WEAPON_GROUP_LINE_SIZE];
-            sprintf(line, "wg = %d, %s\n", group->id, group->hardpoints[nameIndex].c_str());
+            sprintf(line, "wg = %d, %s\n", group->ID, group->Hardpoints[nameIndex].c_str());
             m_Text.append(line, std::strlen(line));
         }
     }
@@ -424,7 +424,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
         int const count = (int)m_Groups.size();
         for (int index = 0; index < count; ++index)
         {
-            if (m_Groups[index]->id == id)
+            if (m_Groups[index]->ID == id)
             {
                 group = m_Groups[index];
                 break;
@@ -433,13 +433,13 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
         if (group == nullptr)
         {
             group = new WeaponGroup;
-            group->id = id;
+            group->ID = id;
             m_Groups.insert(m_Groups.end(), group);
         }
         if (WeaponGroupLineFits(id, name.size()))
         {
             char const* const nameText = name.c_str();
-            group->hardpoints.insert(group->hardpoints.end(), 1,
+            group->Hardpoints.insert(group->Hardpoints.end(), 1,
                                      std::string(nameText, std::strlen(nameText)));
         }
     }
@@ -473,15 +473,15 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
         return;
     }
     WeaponGroup* const group = m_Groups[index];
-    int const nameCount = (int)group->hardpoints.size();
+    int const nameCount = (int)group->Hardpoints.size();
     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
-        if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+        if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
         {
             return;
         }
     }
-    group->hardpoints.insert(group->hardpoints.end(), 1,
+    group->Hardpoints.insert(group->Hardpoints.end(), 1,
                              std::string(hardpoint, std::strlen(hardpoint)));
     SendToServer();
 }
@@ -498,14 +498,14 @@ void WeaponGroups::RemoveHardpoint(char const* hardpoint)
             continue;
         }
         WeaponGroup* const group = m_Groups[index];
-        int nameCount = (int)group->hardpoints.size();
+        int nameCount = (int)group->Hardpoints.size();
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) != 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) != 0) // DACOM stricmp
                 continue;
 
             // The same index is looked at again.
-            group->hardpoints.erase(group->hardpoints.begin() + nameIndex);
+            group->Hardpoints.erase(group->Hardpoints.begin() + nameIndex);
             --nameCount;
             --nameIndex;
         }

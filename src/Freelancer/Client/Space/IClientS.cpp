@@ -104,9 +104,9 @@ namespace
     IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, unsigned type)
     {
         IDirectiveInfo info;
-        info.m_Kind = kind;
-        info.m_Priority = pub::AI::DIR_PRI_NONE;
-        info.m_BehaviorID = type;
+        info.Kind = kind;
+        info.Priority = pub::AI::DIR_PRI_NONE;
+        info.BehaviorID = type;
         return info;
     }
 
@@ -114,21 +114,21 @@ namespace
     // every item of the create info. add_equipment_item(_, false) is the plain append.
     void BuildCreateEquipment(CEqObjCreateInfo const* info, EquipDescVector& out)
     {
-        if (info->m_LoadoutID != 0)
+        if (info->LoadoutID != 0)
         {
             // Retail reads the loadout's items with no null test (0053ac96..0053aca7); the port
             // treats a loadout the client does not have as an empty one.
-            Loadout::Map const* const map = Loadout::Get(info->m_LoadoutID);
+            Loadout::Map const* const map = Loadout::Get(info->LoadoutID);
             if (map != nullptr)
             {
-                for (std::vector<EquipDesc>::const_iterator it = map->items.begin();
-                     it != map->items.end(); ++it)
+                for (std::vector<EquipDesc>::const_iterator it = map->Items.begin();
+                     it != map->Items.end(); ++it)
                 {
                     out.AddEquipmentItem(*it, false);
                 }
             }
         }
-        for (EquipDesc const* it = info->m_Equipment.begin(); it != info->m_Equipment.end(); ++it)
+        for (EquipDesc const* it = info->Equipment.begin(); it != info->Equipment.end(); ++it)
         {
             out.AddEquipmentItem(*it, false);
         }
@@ -196,85 +196,85 @@ void IClientImpl::DumpPacketStats(const char* /*Name*/)
 // FUN_0053c2c0 -- ch1 FIREWEAPON: IObjAffect slot 13 on the gameobj (any bucket).
 void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const FireWeaponInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
-    go->FireWeapons(info.hardpoints.data(), (unsigned)info.hardpoints.size(),
-                &info.targetPos, 0);
+    go->FireWeapons(info.Hardpoints.data(), (unsigned)info.Hardpoints.size(),
+                &info.TargetPos, 0);
 }
 
 // FUN_0053c730 -- ch1 ACTIVATEEQUIP: IObjAffect slot 19.
 void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const ActivateEquipInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
-    go->ToggleItem(&info.equipID, info.activate, 0);
+    go->ToggleItem(&info.EquipID, info.Activate, 0);
 }
 
 // FUN_0053c940 -- ch1 ACTIVATECRUISE: the ship (bucket 1), IObjAffect slot 20.
 void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const ActivateCruiseInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
     if (go == nullptr)
     {
         return;
     }
-    go->ToggleCruise(info.activate, info.disruptCruise != 0, 0);
+    go->ToggleCruise(info.Activate, info.DisruptCruise != 0, 0);
 }
 
 // FUN_0053c980 -- ch1 ACTIVATETHRUSTERS: the ship (bucket 1), IObjAffect slot 21.
 void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const ActivateThrustersInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
     if (go == nullptr)
     {
         return;
     }
-    go->ToggleThrusters(info.activate, 0);
+    go->ToggleThrusters(info.Activate, 0);
 }
 
 // FUN_0053c9b0 -- ch1 SETTARGET. Outside single player slot 106 first; the target gameobj is
 // not tested. SUBOBJ_ID_NONE goes to set_target, a gun sub-object to slot 17.
 void IClientImpl::SendCommonSetTarget(unsigned int /*ClientId*/, const SetTargetInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
     if (!SinglePlayer())
     {
-        go->SetSubTarget(info.subObjID, info.targetObjectID, info.targetSubObjID);
+        go->SetSubTarget(info.SubObjID, info.TargetObjectID, info.TargetSubObjID);
     }
-    CClientGameobj* const targetGo = ClientObjDB_FindObject(info.targetObjectID, 0);
+    CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetObjectID, 0);
     IObjRW* const target = targetGo;
-    if (info.subObjID == SUBOBJ_ID_NONE)
+    if (info.SubObjID == SUBOBJ_ID_NONE)
     {
-        go->SetTarget(target, info.targetSubObjID, 0);
+        go->SetTarget(target, info.TargetSubObjID, 0);
         return;
     }
-    go->SetGunTarget(&info.subObjID, target, info.targetSubObjID, 0);
+    go->SetGunTarget(&info.SubObjID, target, info.TargetSubObjID, 0);
 }
 
 // FUN_0053c470 -- ch1 TRACTOROBJECTS: every target id that resolves, as a non-empty vector, to
 // IObjAffect slot 15. The count is taken once, before the loop.
 void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const TractorObjectsInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
     std::vector<IObjRW*> targets;
-    unsigned int const count = (unsigned int)info.targetIDs.size();
+    unsigned int const count = (unsigned int)info.TargetIDs.size();
     for (unsigned int index = 0; index < count; ++index)
     {
-        CClientGameobj* const found = ClientObjDB_FindObject(info.targetIDs[index], 0);
+        CClientGameobj* const found = ClientObjDB_FindObject(info.TargetIDs[index], 0);
         if (found != nullptr)
         {
             targets.push_back(found);
@@ -282,7 +282,7 @@ void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const Trac
     }
     if (!targets.empty())
     {
-        go->TractorAll(&info.tractorEquipID, targets, 0);
+        go->TractorAll(&info.TractorEquipID, targets, 0);
     }
 }
 
@@ -305,14 +305,14 @@ void IClientImpl::SendCommonStopTradeLane(unsigned int /*ClientId*/, unsigned in
 // player's ship whether or not it was found, FUN_004c4320.
 void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const JettisonCargoInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go != nullptr)
     {
-        go->JettisonCargo(info.itemID, (int)info.count, 0);
+        go->JettisonCargo(info.ItemID, (int)info.Count, 0);
     }
-    if (IsPlayerShipID(info.objectID))
+    if (IsPlayerShipID(info.ObjectID))
     {
-        RemovePlayerEquipRetail(0, info.itemID, (int)info.count);
+        RemovePlayerEquipRetail(0, info.ItemID, (int)info.Count);
     }
 }
 
@@ -338,7 +338,7 @@ namespace
         // Retail loads the archetype with no null test (0053ad48..0053ad57); the port makes no
         // solar for an archetype the client does not have, as the single-player arm makes none
         // for a missing CObject.
-        Archetype::CSolarArchetype* const arch = Archetype::GetSolar(info->m_ArchetypeNickname);
+        Archetype::CSolarArchetype* const arch = Archetype::GetSolar(info->ArchetypeNickname);
         if (arch == nullptr)
             return false;
         arch->Load();
@@ -350,51 +350,51 @@ namespace
         // FUN_004f4930 (the CEqObj part), then the CSolar tail.
         CSolar::CreateParms parms;
         parms.SetDefaults();
-        parms.nicknameSrc.Clear();
-        parms.visitValue = 0;
-        parms.parentNicknameID = 0;                    // ID_String::clear
-        parms.destructible = 0;
-        parms.dynamic = 0;
-        parms.destSystem = 0;
-        parms.destGateID = 0;                          // ID_String::clear
-        parms.prevRing = 0;
-        parms.nextRing = 0;
-        parms.tradelaneSpaceNameID = 0;
-        parms.atmosphereRange = 0.0f;
-        parms.dockWithBaseID = 0;
+        parms.NicknameSrc.Clear();
+        parms.VisitValue = 0;
+        parms.ParentNicknameID = 0;                    // ID_String::clear
+        parms.Destructible = 0;
+        parms.Dynamic = 0;
+        parms.DestSystem = 0;
+        parms.DestGateID = 0;                          // ID_String::clear
+        parms.PrevRing = 0;
+        parms.NextRing = 0;
+        parms.TradelaneSpaceNameID = 0;
+        parms.AtmosphereRange = 0.0f;
+        parms.DockWithBaseID = 0;
 
         // HitPts is an integer in the record; DockingBaseId goes into both the DockingBaseId and
         // dockWithBaseID.
-        parms.hitPts = (float)info->m_HitPts;
-        parms.id = info->m_ObjID;
-        parms.objDB = GetClientObjDB();
-        parms.dockingBaseID = info->m_DockingBaseID;
-        parms.dockWithBaseID = info->m_DockingBaseID;
-        parms.pos = info->m_Position;
-        parms.ownerPlayer = 0;
+        parms.HitPts = (float)info->HitPts;
+        parms.ID = info->ObjID;
+        parms.ObjDB = GetClientObjDB();
+        parms.DockingBaseID = info->DockingBaseID;
+        parms.DockWithBaseID = info->DockingBaseID;
+        parms.Pos = info->Position;
+        parms.OwnerPlayer = 0;
 
-        IClientSMath()->QuaternionToMatrix(parms.orient,
-                                           info->m_Orientation);
+        IClientSMath()->QuaternionToMatrix(parms.Orient,
+                                           info->Orientation);
 
         // The accessory count is not clamped.
-        parms.vibeID = (unsigned)info->m_VibeGroupID;
-        parms.spaceCostume.m_PartIDs[0] = info->m_CostumeHead;
-        parms.voiceID = info->m_VoiceID;
-        parms.spaceCostume.m_PartIDs[1] = info->m_CostumeBody;
-        parms.spaceCostume.m_PartIDs[2] = info->m_CostumeLeftHand;
-        parms.spaceCostume.m_PartIDs[3] = info->m_CostumeRightHand;
-        parms.spaceCostume.m_AccessoryCount = info->m_CostumeAccessoryCount;
-        for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
+        parms.VibeID = (unsigned)info->VibeGroupID;
+        parms.SpaceCostume.PartIDs[0] = info->CostumeHead;
+        parms.VoiceID = info->VoiceID;
+        parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
+        parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
+        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         {
-            parms.spaceCostume.m_AccessoryIDs[index] = info->m_CostumeAccessory[index];
+            parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
         }
 
-        parms.equipment = equipment;
-        parms.archGroupDescs = info->m_CollisionGroups;
+        parms.Equipment = equipment;
+        parms.ArchGroupDescs = info->CollisionGroups;
 
-        parms.destructible = info->m_Destructible;
-        parms.dynamic = 1;
-        parms.nicknameSrc.m_ID = parms.id;
+        parms.Destructible = info->Destructible;
+        parms.Dynamic = 1;
+        parms.NicknameSrc.ID = parms.ID;
 
         solar->Init(parms); // the Common export, not virtual
         return true;
@@ -413,10 +413,10 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
 
     if (SinglePlayer())
     {
-        if (!go->Find(info.m_ObjID))
+        if (!go->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: SolarCreate - CObject %d not found.",
-                  g_IClientSCpp, 0x67, info.m_ObjID);
+                  g_IClientSCpp, 0x67, info.ObjID);
             delete go;
             return;
         }
@@ -432,11 +432,11 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
 
     // No null test on the narrowed object.
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SOLAR);
-    obj->GetArchetype()->m_Companion->Load(1);
+    obj->GetArchetype()->Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
     go->PostCreateInit();
-    go->SetWatchListed((int)GetPlayerConnectionID(), info.m_MarkedBy);
+    go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
     obj->EnableCollisionsR(true);
 
@@ -504,7 +504,7 @@ namespace
         // Retail loads the archetype with no null test (0053b38d..0053b395); the port makes no
         // ship for an archetype the client does not have, as the single-player arm makes none
         // for a missing CObject.
-        Archetype::CShipArchetype* const arch = Archetype::GetShip(info->m_ArchetypeNickname);
+        Archetype::CShipArchetype* const arch = Archetype::GetShip(info->ArchetypeNickname);
         if (arch == nullptr)
             return false;
         arch->Load();
@@ -518,61 +518,61 @@ namespace
         // them, and CShip::init reads neither.
         CShip::CreateParms parms{};
         InitCreateParmsScratchRetail(&parms);
-        parms.dockingBaseID = 0;
-        parms.vibeID = 0xffffffff;
-        parms.spaceCostume.m_PartIDs[0] = 0;
-        parms.spaceCostume.m_PartIDs[1] = 0;
-        parms.spaceCostume.m_PartIDs[2] = 0;
-        parms.spaceCostume.m_PartIDs[3] = 0;
-        parms.spaceCostume.m_AccessoryCount = 0;
-        parms.voiceID = 0;
-        parms.fieldE8 = 0;
-        parms.groupNameID = 0;
-        parms.rank = 0;
-        parms.usingTradelane = 0;
+        parms.DockingBaseID = 0;
+        parms.VibeID = 0xffffffff;
+        parms.SpaceCostume.PartIDs[0] = 0;
+        parms.SpaceCostume.PartIDs[1] = 0;
+        parms.SpaceCostume.PartIDs[2] = 0;
+        parms.SpaceCostume.PartIDs[3] = 0;
+        parms.SpaceCostume.AccessoryCount = 0;
+        parms.VoiceID = 0;
+        parms.FieldE8 = 0;
+        parms.GroupNameID = 0;
+        parms.Rank = 0;
+        parms.UsingTradelane = 0;
 
-        parms.hitPts = (float)info->m_HitPts;
-        parms.id = info->m_ObjID;
-        parms.objDB = GetClientObjDB();
-        parms.ownerPlayer = info->m_OwnerPlayer;
-        parms.pos = info->m_Position;
+        parms.HitPts = (float)info->HitPts;
+        parms.ID = info->ObjID;
+        parms.ObjDB = GetClientObjDB();
+        parms.OwnerPlayer = info->OwnerPlayer;
+        parms.Pos = info->Position;
 
-        IClientSMath()->QuaternionToMatrix(parms.orient,
-                                           info->m_Orientation);
+        IClientSMath()->QuaternionToMatrix(parms.Orient,
+                                           info->Orientation);
 
         // The accessory count is not clamped.
-        parms.velocity = info->m_Velocity;
-        parms.angularVelocity = info->m_AngularVelocity;
-        parms.vibeID = (unsigned)info->m_VibeGroupID;
-        parms.voiceID = info->m_VoiceID;
-        parms.rank = info->m_ReputationRank;
-        parms.spaceCostume.m_PartIDs[0] = info->m_CostumeHead;
-        parms.spaceCostume.m_PartIDs[1] = info->m_CostumeBody;
-        parms.spaceCostume.m_PartIDs[2] = info->m_CostumeLeftHand;
-        parms.spaceCostume.m_PartIDs[3] = info->m_CostumeRightHand;
-        parms.spaceCostume.m_AccessoryCount = info->m_CostumeAccessoryCount;
-        for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
+        parms.Velocity = info->Velocity;
+        parms.AngularVelocity = info->AngularVelocity;
+        parms.VibeID = (unsigned)info->VibeGroupID;
+        parms.VoiceID = info->VoiceID;
+        parms.Rank = info->ReputationRank;
+        parms.SpaceCostume.PartIDs[0] = info->CostumeHead;
+        parms.SpaceCostume.PartIDs[1] = info->CostumeBody;
+        parms.SpaceCostume.PartIDs[2] = info->CostumeLeftHand;
+        parms.SpaceCostume.PartIDs[3] = info->CostumeRightHand;
+        parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
+        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         {
-            parms.spaceCostume.m_AccessoryIDs[index] = info->m_CostumeAccessory[index];
+            parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
         }
 
-        parms.equipment = equipment;
-        parms.archGroupDescs = info->m_CollisionGroups;
+        parms.Equipment = equipment;
+        parms.ArchGroupDescs = info->CollisionGroups;
 
         // A marked record puts this connection's id into +0x58.
-        parms.groupNameID = info->m_GroupNameID;
-        parms.dockingBaseID = info->m_DockingBaseID;
-        if (info->m_MarkedBy != 0)
+        parms.GroupNameID = info->GroupNameID;
+        parms.DockingBaseID = info->DockingBaseID;
+        if (info->MarkedBy != 0)
         {
-            parms.markedByPlayerID = GetPlayerConnectionID();
+            parms.MarkedByPlayerID = GetPlayerConnectionID();
         }
-        parms.usingTradelane = info->m_UsingTradelane;
+        parms.UsingTradelane = info->UsingTradelane;
 
         ship->Init(parms);
 
-        ship->SetGroupID(info->m_GroupID);
-        PhySys::RCBegin(ship, info->m_Position, info->m_Velocity, info->m_Orientation,
-                        info->m_AngularVelocity);
+        ship->SetGroupID(info->GroupID);
+        PhySys::RCBegin(ship, info->Position, info->Velocity, info->Orientation,
+                        info->AngularVelocity);
         return true;
     }
 } // namespace
@@ -589,14 +589,14 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
 
     if (SinglePlayer())
     {
-        if (!go->Find(info.m_ObjID))
+        if (!go->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShipCreate - CObject %d not found.",
-                  g_IClientSCpp, 0xff, info.m_ObjID);
+                  g_IClientSCpp, 0xff, info.ObjID);
             delete go;
             return;
         }
-        if (info.m_MarkedBy != 0)
+        if (info.MarkedBy != 0)
         {
             go->SetWatchListed((int)GetPlayerConnectionID(), 1);
         }
@@ -612,11 +612,11 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
 
     // No null test on the narrowed object.
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SHIP);
-    obj->GetArchetype()->m_Companion->Load(1);
+    obj->GetArchetype()->Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
     go->PostCreateInit();
-    go->SetWatchListed((int)GetPlayerConnectionID(), info.m_MarkedBy);
+    go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
 
     // Outside single player, the record's reputation group re-gets its names and, when the
@@ -629,12 +629,12 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     FmtStr name1;
     FmtStr name2;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(info.m_VibeGroupID, name1, name2, displayName);
-    if (name2.m_MadLibID != 0)
+    Reputation::Vibe::GetName(info.VibeGroupID, name1, name2, displayName);
+    if (name2.GetMadLibID() != 0)
     {
         wchar_t printed[0x18];
         name2.Sprintf(printed, 0x18);
-        Reputation::Vibe::SetName(info.m_VibeGroupID, name1, name2, printed);
+        Reputation::Vibe::SetName(info.VibeGroupID, name1, name2, printed);
     }
 }
 
@@ -684,7 +684,7 @@ namespace
         if (SinglePlayer())
         {
             // A miss deletes the gameobj (no warning) and goes straight to the launcher tail.
-            if (!go->Find(info->objID))
+            if (!go->Find(info->ObjID))
             {
                 delete go;
                 go = nullptr;
@@ -696,7 +696,7 @@ namespace
             // CCounterMeasure with it whatever its class (0053cafa..0053cb09). The port treats an
             // archetype the client does not have, or one of another class, as the single-player
             // arm treats a missing CObject: no gameobj, the launcher tail still runs.
-            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info->archetypeNickname);
+            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info->ArchetypeNickname);
             if (arch == nullptr || arch->GetClassType() != archClass)
             {
                 delete go;
@@ -710,25 +710,25 @@ namespace
                 // No null test on the narrowed object.
                 CProjectile* const shot = ObjectCast<CProjectile>(go->GetObject(), mask);
                 CProjectile::CreateParms parms;
-                parms.id = info->objID;
-                parms.objDB = GetClientObjDB();
-                parms.ownerPlayer = info->ownerPlayer;
-                parms.pos = info->position;
-                IClientSMath()->QuaternionToMatrix(parms.orient,
-                                                   info->orientation);
-                parms.velocity = info->velocity;
-                parms.angularVelocity = info->angularVelocity;
-                parms.ownerID = info->ownerID;
+                parms.ID = info->ObjID;
+                parms.ObjDB = GetClientObjDB();
+                parms.OwnerPlayer = info->OwnerPlayer;
+                parms.Pos = info->Position;
+                IClientSMath()->QuaternionToMatrix(parms.Orient,
+                                                   info->Orientation);
+                parms.Velocity = info->Velocity;
+                parms.AngularVelocity = info->AngularVelocity;
+                parms.OwnerID = info->OwnerID;
                 shot->Init(parms);
-                PhySys::RCBegin(static_cast<CSimple*>(shot), info->position, info->velocity,
-                                info->orientation, info->angularVelocity);
+                PhySys::RCBegin(static_cast<CSimple*>(shot), info->Position, info->Velocity,
+                                info->Orientation, info->AngularVelocity);
             }
         }
         if (go != nullptr)
         {
             // No null test on the narrowed object.
             CObject* const obj = ObjectCast<CObject>(go->GetObject(), mask);
-            obj->GetArchetype()->m_Companion->Load(1);
+            obj->GetArchetype()->Companion->Load(1);
             Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
             go->PostCreateInit();
             ClientObjDB_RegisterGameobj(go, false);
@@ -736,18 +736,18 @@ namespace
 
         // The dropper that let it go fires at Position + 1e10 * Velocity. The x and y products
         // stay on the FPU; z's is stored to a float before the add.
-        CCliLauncherFX* const launcher = FindRemoteLauncher(info->ownerID, info->subObjID);
+        CCliLauncherFX* const launcher = FindRemoteLauncher(info->OwnerID, info->SubObjID);
         if (launcher == nullptr)
         {
             return;
         }
         Vector target;
-        target.x = (float)((double)info->velocity.x * I_CLIENT_FAR_SCALE +
-                                      info->position.x);
-        target.y = (float)((double)info->velocity.y * I_CLIENT_FAR_SCALE +
-                                      info->position.y);
-        float const farZ = (float)((double)info->velocity.z * I_CLIENT_FAR_SCALE);
-        target.z = farZ + info->position.z;
+        target.x = (float)((double)info->Velocity.x * I_CLIENT_FAR_SCALE +
+                                      info->Position.x);
+        target.y = (float)((double)info->Velocity.y * I_CLIENT_FAR_SCALE +
+                                      info->Position.y);
+        float const farZ = (float)((double)info->Velocity.z * I_CLIENT_FAR_SCALE);
+        target.z = farZ + info->Position.z;
         launcher->FireDirect(&target);
     }
 } // namespace
@@ -760,14 +760,14 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
     {
         return;
     }
-    ServerLootDesc const* desc = info.items;
-    for (unsigned left = info.count; left != 0; --left, ++desc)
+    ServerLootDesc const* desc = info.Items;
+    for (unsigned left = info.Count; left != 0; --left, ++desc)
     {
         CClientLootGameobj* const go = new CClientLootGameobj();
         if (SinglePlayer())
         {
             // A miss warns, deletes the gameobj, and the next item follows.
-            if (!go->Find(desc->m_LootID))
+            if (!go->Find(desc->LootID))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_IClientSCpp, 0x17c,
                       "LootCreate - CObject not found.");
@@ -781,8 +781,8 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
             // contents archetype it does not have as null, which CClientLootGameobj::
             // ApplyDamageList (Munition.cpp:765) and the HUD read through later. The port
             // skips such an item, as the single-player arm skips one whose CObject is missing.
-            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->m_ContainerNickname);
-            Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc->m_ContentsNickname);
+            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ContainerNickname);
+            Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc->ContentsNickname);
             if (arch == nullptr || contents == nullptr)
             {
                 delete go;
@@ -794,45 +794,45 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
             // No null test on the narrowed CLoot.
             CLoot* const loot = ObjectCast<CLoot>(go->GetObject(), CObject::CLASS_LOOT);
             CLoot::CreateParms parms;
-            parms.id = desc->m_LootID;
-            parms.objDB = GetClientObjDB();
-            parms.ownerPlayer = 0;
-            parms.hitPts = desc->m_HitPts;
-            parms.pos = desc->m_Position;
-            IClientSMath()->QuaternionToMatrix(parms.orient,
-                                               desc->m_Orientation);
-            parms.velocity = desc->m_Velocity;
-            parms.angularVelocity = {0.0f, 0.0f, 0.0f};
-            parms.markedByPlayerID = 0;
-            parms.ownerID = info.ownerID;
-            parms.nameID = (int)desc->m_NameOverride;
-            parms.contentsArch = contents;
-            parms.units = desc->m_Units;
-            parms.contentsHitPts = desc->m_ContentsHitPts;
-            parms.canAITractor = true;
-            parms.temporary = (desc->m_Temporary != 0);
+            parms.ID = desc->LootID;
+            parms.ObjDB = GetClientObjDB();
+            parms.OwnerPlayer = 0;
+            parms.HitPts = desc->HitPts;
+            parms.Pos = desc->Position;
+            IClientSMath()->QuaternionToMatrix(parms.Orient,
+                                               desc->Orientation);
+            parms.Velocity = desc->Velocity;
+            parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
+            parms.MarkedByPlayerID = 0;
+            parms.OwnerID = info.OwnerID;
+            parms.NameID = (int)desc->NameOverride;
+            parms.ContentsArch = contents;
+            parms.Units = desc->Units;
+            parms.ContentsHitPts = desc->ContentsHitPts;
+            parms.CanAITractor = true;
+            parms.Temporary = (desc->Temporary != 0);
             loot->Init(parms);
             Vector noSpin;
             noSpin = {0.0f, 0.0f, 0.0f};
-            PhySys::RCBegin(loot, desc->m_Position, desc->m_Velocity, desc->m_Orientation, noSpin);
+            PhySys::RCBegin(loot, desc->Position, desc->Velocity, desc->Orientation, noSpin);
         }
 
         // No null test on the narrowed object.
         CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_LOOT);
-        obj->GetArchetype()->m_Companion->Load(1);
+        obj->GetArchetype()->Companion->Load(1);
         Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
         go->PostCreateInit();
-        go->SetWatchListed((int)GetPlayerConnectionID(), desc->m_MarkedBy);
+        go->SetWatchListed((int)GetPlayerConnectionID(), desc->MarkedBy);
         ClientObjDB_RegisterGameobj(go, false);
     }
 
     // Retail calls FUN_00543f50 on whatever gameobj the owner id finds (0053bc51); its body reads
     // the archetype through its own untested CShip narrow (00543fab). The port plays the sound for
     // a ship only.
-    if (info.kind != 1)
+    if (info.Kind != 1)
         return;
 
-    CClientGameobj* const owner = ClientObjDB_FindObject(info.ownerID, 0);
+    CClientGameobj* const owner = ClientObjDB_FindObject(info.OwnerID, 0);
     if (owner != nullptr && owner->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         static_cast<CClientShipGameobj*>(owner)->PlayCargoJettisonSound();
@@ -861,7 +861,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     if (SinglePlayer())
     {
         // A miss deletes the gameobj and goes to the launcher tail.
-        if (!go->Find(info.objID))
+        if (!go->Find(info.ObjID))
         {
             delete go;
             go = nullptr;
@@ -873,7 +873,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
         // whatever its class (0053d132..0053d141). The port treats an archetype the client does
         // not have, or one of another class, as the single-player arm treats a missing CObject:
         // no gameobj, the launcher tail still runs.
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info.archetypeNickname);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info.ArchetypeNickname);
         if (arch == nullptr || arch->GetClassType() != Archetype::A_CLASS_MUNITION)
         {
             delete go;
@@ -887,26 +887,26 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
             // No null test on the narrowed CGuided; init is the Common export, not virtual.
             CGuided* const guided = ObjectCast<CGuided>(go->GetObject(), CObject::CLASS_GUIDED);
             CGuided::CreateParms parms;
-            parms.subTarget = SUBOBJ_ID_NONE;
-            parms.ownerPlayer = info.ownerPlayer;
-            parms.id = info.objID;
-            parms.objDB = GetClientObjDB();
-            parms.pos = info.position;
-            IClientSMath()->QuaternionToMatrix(parms.orient,
-                                               info.orientation);
-            parms.ownerID = info.ownerID;
-            CClientGameobj* const targetGo = ClientObjDB_FindObject(info.targetID, 0);
-            parms.subTarget = info.targetSubObjID;
-            parms.target = static_cast<IObjRW*>(targetGo);
+            parms.SubTarget = SUBOBJ_ID_NONE;
+            parms.OwnerPlayer = info.OwnerPlayer;
+            parms.ID = info.ObjID;
+            parms.ObjDB = GetClientObjDB();
+            parms.Pos = info.Position;
+            IClientSMath()->QuaternionToMatrix(parms.Orient,
+                                               info.Orientation);
+            parms.OwnerID = info.OwnerID;
+            CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetID, 0);
+            parms.SubTarget = info.TargetSubObjID;
+            parms.Target = static_cast<IObjRW*>(targetGo);
             guided->Init(parms);
-            PhySys::RCBegin(guided, info.position, parms.velocity, info.orientation,
-                            parms.angularVelocity);
+            PhySys::RCBegin(guided, info.Position, parms.Velocity, info.Orientation,
+                            parms.AngularVelocity);
         }
     }
     if (go != nullptr)
     {
         CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_GUIDED);
-        obj->GetArchetype()->m_Companion->Load(1);
+        obj->GetArchetype()->Companion->Load(1);
         Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
         go->PostCreateInit();
         ClientObjDB_RegisterGameobj(go, false);
@@ -914,21 +914,21 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
 
     // The launcher that fired it fires at Position minus 1e10 times the orientation's third
     // column. The x and y products are stored to floats before the add; z's stays on the FPU.
-    CCliLauncherFX* const launcher = FindRemoteLauncher(info.ownerID, info.subObjID);
+    CCliLauncherFX* const launcher = FindRemoteLauncher(info.OwnerID, info.SubObjID);
     if (launcher == nullptr)
     {
         return;
     }
     Matrix orient;
     IClientSMath()->QuaternionToMatrix(orient,
-                                       info.orientation);
+                                       info.Orientation);
     float const farX = (float)(-(double)orient.e[0][2] * I_CLIENT_FAR_SCALE);
     float const farY = (float)(-(double)orient.e[1][2] * I_CLIENT_FAR_SCALE);
     Vector target;
-    target.x = farX + info.position.x;
-    target.y = farY + info.position.y;
+    target.x = farX + info.Position.x;
+    target.y = farY + info.Position.y;
     target.z = (float)(-(double)orient.e[2][2] * I_CLIENT_FAR_SCALE +
-                                  info.position.z);
+                                  info.Position.z);
     launcher->FireDirect(&target);
 }
 
@@ -952,13 +952,13 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
 // position + offset. No null test on the narrowed object.
 void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const MineExplosion& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.mineID, (int)ClientGameobjKind::MED_ASTEROID);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.MineID, (int)ClientGameobjKind::MED_ASTEROID);
     if (go == nullptr)
     {
         return;
     }
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_OBJECT);
-    Vector const& offset = info.offset;
+    Vector const& offset = info.Offset;
     Vector pos;
     pos.x = offset.x + obj->GetPosition().x;
     pos.y = obj->GetPosition().y + offset.y;
@@ -970,20 +970,20 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
 // CShip also takes the throttle and the state byte (+0x1a0).
 void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const CommonUpdateObjectInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
     CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
-    PhySys::RCSet(simple, info.position, info.orientation, (double)info.timestamp);
+    PhySys::RCSet(simple, info.Position, info.Orientation, (double)info.Timestamp);
     CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
     if (ship == nullptr)
     {
         return;
     }
-    ship->SetThrottle(info.throttle);
-    ship->SetBehaviorIndex((int)info.state);
+    ship->SetThrottle(info.Throttle);
+    ship->SetBehaviorIndex((int)info.State);
 }
 
 // FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
@@ -996,12 +996,12 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
     // with the three pad bytes after it.
     unsigned int destroyType = 0;
     memcpy(&destroyType, reinterpret_cast<unsigned char const*>(&info) + 4, sizeof(destroyType));
-    CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
         return;
     }
-    if (IsPlayerShipID(info.objectID))
+    if (IsPlayerShipID(info.ObjectID))
     {
         if (destroyType == DESTROY_FUSE)
         {
@@ -1028,14 +1028,14 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
 // Retail reads the argument with no null test.
 void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const PayloadServerActivateObject& info)
 {
-    TradeLaneSPObjActivate(info.objectID, info.activate != 0, info.activateParam);
+    TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, info.ActivateParam);
 }
 
 // LAB_0053d500 -- ch2 SYSTEM_SWITCH_OUT.
 void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const ServerSystemSwitchOutInfo& info)
 {
     CClientShipGameobj* const ship =
-        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.shipID, (int)ClientGameobjKind::SHIP));
+        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
@@ -1043,7 +1043,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
 
     // A missing gate is an ERROR. Retail goes on and reads the gate (0053d55a); the port stops
     // after the ERROR.
-    CClientGameobj* const gate = ClientObjDB_FindObject(info.gateID, (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
     if (gate == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_IClientSCpp, 0x54e,
@@ -1067,14 +1067,14 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
         if (behavior != nullptr)
         {
             unsigned int block[3];
-            block[0] = info.gateID;
-            block[2] = info.shipID;
+            block[0] = info.GateID;
+            block[2] = info.ShipID;
             unsigned gateType = 0;
             gate->GetType(gateType);
             block[1] = gateType;
             BehaviorManagerEvent event;
-            event.type = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-            event.data = block;
+            event.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
+            event.Data = block;
             behavior->OnEvent(&event);
         }
     }
@@ -1108,7 +1108,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
 void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const PayloadServerSystemSwitchIn& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-        ClientObjDB_FindObject(info.shipID, (int)ClientGameobjKind::SHIP));
+        ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
@@ -1117,16 +1117,16 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
     // Retail converts the orientation on both paths.
     Matrix orient;
     IClientSMath()->QuaternionToMatrix(orient,
-                                       info.orientation);
+                                       info.Orientation);
 
     // Jump type bits 0x40 or 0x800 -> the jump in; otherwise the airlock.
-    if ((info.jumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (info.jumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
+    if ((info.JumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (info.JumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
     {
-        ship->BeginJumpIn(&info.position, &orient);
+        ship->BeginJumpIn(&info.Position, &orient);
     }
     else
     {
-        ship->AirlockIn(info.position, orient);
+        ship->AirlockIn(info.Position, orient);
     }
 }
 
@@ -1139,13 +1139,13 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
 void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-        ClientObjDB_FindObject(info.shipID, (int)ClientGameobjKind::SHIP));
+        ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
     }
 
-    CClientGameobj* const dock = ClientObjDB_FindObject(info.dockID, 0);
+    CClientGameobj* const dock = ClientObjDB_FindObject(info.DockID, 0);
     if (dock != nullptr && dock->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         return;
@@ -1155,7 +1155,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
         unsigned const enterBase =
             (dock != nullptr)
                 ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
-                : info.baseID;
+                : info.BaseID;
         if ((enterBase & 0x3fffffff) != 0 && Universe::GetBase(enterBase) == nullptr)
         {
             return;
@@ -1184,7 +1184,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
         PhySys::RCEnd(ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE));
     }
 
-    ship->RequestLand(dock, &info.baseID);
+    ship->RequestLand(dock, &info.BaseID);
 }
 
 // LAB_0053d7e0 -- ch2 LAUNCH. Retail looks the launch object up in every bucket after the beam
@@ -1196,18 +1196,18 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
 void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunchInfo& info)
 {
     CClientShipGameobj* const ship =
-        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.shipID, (int)ClientGameobjKind::SHIP));
+        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
-              g_IClientSCpp, 0x5c4, info.shipID);
+              g_IClientSCpp, 0x5c4, info.ShipID);
         return;
     }
 
     CClientGameobj* launchGo = nullptr;
-    if (info.launchObjID != 0)
+    if (info.LaunchObjID != 0)
     {
-        launchGo = ClientObjDB_FindObject(info.launchObjID, 0);
+        launchGo = ClientObjDB_FindObject(info.LaunchObjID, 0);
         if ((launchGo == nullptr || launchGo->GetManagerKind() != ClientGameobjKind::SOLAR) &&
             ship->GetID() == GetPlayerCharacterID())
         {
@@ -1217,26 +1217,26 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
 
     // The ship's object (no null test) is beamed to the launch position -- outside single
     // player when launching from a dock, always when not.
-    if (info.launchObjID != 0)
+    if (info.LaunchObjID != 0)
     {
         if (!SinglePlayer())
         {
             Matrix orient;
             IClientSMath()->QuaternionToMatrix(
                 orient,
-                info.orientation);
-            ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.position, orient, false);
+                info.Orientation);
+            ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
         }
         ship->LaunchFromDock(launchGo,
-                             (int)info.launchPosIndex);
+                             (int)info.LaunchPosIndex);
     }
     else
     {
         Matrix orient;
         IClientSMath()->QuaternionToMatrix(
             orient,
-            info.orientation);
-        ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.position, orient, false);
+            info.Orientation);
+        ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
     }
 
     SetPlayerLaunchAcknowledged(true); // DAT_00678b96
@@ -1252,30 +1252,30 @@ void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*ClientId*/, boo
 // LAB_0053d9d0 -- ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
 void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const ServerRequestSpaceScriptInfo& info)
 {
-    CClientGameobj* const object = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, 0);
     if (object == nullptr)
     {
         return;
     }
 
     // Mode 1: the script camera (FUN_0054bb10) keeps the transform it has.
-    if (info.cameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
+    if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
     {
-        CSpaceApp::SetupScriptCamera(object, nullptr, info.name);
+        CSpaceApp::SetupScriptCamera(object, nullptr, info.Name);
         return;
     }
 
     // Mode 2: identity orientation at the given position. Any other mode does nothing.
-    if (info.cameraMode != REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
+    if (info.CameraMode != REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
     {
         return;
     }
     Transform transform;
     MatrixSetIdentity(transform.rotation);
-    BitCopy(transform.translation.x, info.posXBits);
-    BitCopy(transform.translation.y, info.posYBits);
-    BitCopy(transform.translation.z, info.posZBits);
-    CSpaceApp::SetupScriptCamera(object, &transform, info.name);
+    BitCopy(transform.translation.x, info.PosXBits);
+    BitCopy(transform.translation.y, info.PosYBits);
+    BitCopy(transform.translation.z, info.PosZBits);
+    CSpaceApp::SetupScriptCamera(object, &transform, info.Name);
 }
 
 // LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
@@ -1302,13 +1302,13 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
     {
         return;
     }
-    for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
-         it != damage.m_Entries.end(); ++it)
+    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
+         it != damage.Entries.end(); ++it)
     {
-        unsigned short const id = it->m_SubObjID;
+        unsigned short const id = it->SubObjID;
         if (SubObjectID::IsEquipID(id))
         {
-            if (it->m_Fate != DamageEntry::SubObjFate::NONE)
+            if (it->Fate != DamageEntry::SubObjFate::NONE)
             {
                 RemovePlayerEquipRetail(0, id, -1);
                 continue;
@@ -1322,8 +1322,8 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
             EquipDesc desc;
             if (equip->GetEquipDesc(desc))
             {
-                ModifyPlayerEquipRetail(desc.m_ID, &desc.GetHardpoint(), desc.m_Count, desc.m_Health,
-                                        desc.m_Equipped);
+                ModifyPlayerEquipRetail(desc.ID, &desc.GetHardpoint(), desc.Count, desc.Health,
+                                        desc.Equipped);
             }
         }
         else if (SubObjectID::IsArchGroupID(id))
@@ -1346,21 +1346,21 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
 // the loot (CLoot; retail does not test it) loses the units.
 void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const PayloadServerItemTractored& info)
 {
-    CClientGameobj* const tractoring = ClientObjDB_FindObject(info.shipID, 0);
+    CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, 0);
     if (tractoring != nullptr)
     {
-        CClientEquip* const wrapper = tractoring->FindEquipFX(info.tractorEquipID);
+        CClientEquip* const wrapper = tractoring->FindEquipFX(info.TractorEquipID);
         if (wrapper != nullptr)
         {
-            CliTractorEquipFXDropLoot(wrapper, info.lootID,
-                                      (int)info.unitsTaken);
+            CliTractorEquipFXDropLoot(wrapper, info.LootID,
+                                      (int)info.UnitsTaken);
         }
     }
     if (SinglePlayer())
     {
         return;
     }
-    CClientGameobj* const lootGo = ClientObjDB_FindObject(info.lootID, 0);
+    CClientGameobj* const lootGo = ClientObjDB_FindObject(info.LootID, 0);
     if (lootGo == nullptr)
     {
         return;
@@ -1371,7 +1371,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
     {
         return;
     }
-    loot->RemoveUnits(info.unitsTaken);
+    loot->RemoveUnits(info.UnitsTaken);
 }
 
 // LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks
@@ -1381,36 +1381,36 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
 {
     if (!SinglePlayer())
     {
-        CClientGameobj* const go = ClientObjDB_FindObject(info.objectID, 0);
+        CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
         if (go != nullptr)
         {
             // Retail uses the narrow untested (0053c69f..0053c6a7); the port skips the step for a
             // gameobj that is no equipped object.
             CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
             CECargo* const cargo =
-                (eq != nullptr) ? CECargo::Cast(eq->GetEquipManager().FindByID(info.equipID)) : nullptr;
+                (eq != nullptr) ? CECargo::Cast(eq->GetEquipManager().FindByID(info.EquipID)) : nullptr;
             if (cargo != nullptr)
             {
-                cargo->RemoveFromStack(info.count);
+                cargo->RemoveFromStack(info.Count);
             }
         }
     }
-    if (!IsPlayerShipID(info.objectID))
+    if (!IsPlayerShipID(info.ObjectID))
     {
         return;
     }
-    EquipDesc* const desc = GetPlayerEquipDescListRetail().FindEquipmentItem(info.equipID);
+    EquipDesc* const desc = GetPlayerEquipDescListRetail().FindEquipmentItem(info.EquipID);
     if (desc == nullptr)
     {
         return;
     }
-    int const count = (int)info.count;
-    if (desc->m_Count > count)
+    int const count = (int)info.Count;
+    if (desc->Count > count)
     {
-        RemovePlayerEquipRetail(1, desc->m_ID, count);
+        RemovePlayerEquipRetail(1, desc->ID, count);
         return;
     }
-    RemovePlayerEquipRetail(0, desc->m_ID, count);
+    RemovePlayerEquipRetail(0, desc->ID, count);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1454,14 +1454,14 @@ void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const Se
 {
     // Untested; a zero count still allocates.
     Reputation::Relation* const copy = static_cast<Reputation::Relation*>(
-        ::operator new((unsigned int)info.relationCount * sizeof(Reputation::Relation)));
-    for (unsigned int index = 0; index < (unsigned int)info.relationCount; ++index)
+        ::operator new((unsigned int)info.RelationCount * sizeof(Reputation::Relation)));
+    for (unsigned int index = 0; index < (unsigned int)info.RelationCount; ++index)
     {
-        copy[index] = info.relations[index];
+        copy[index] = info.Relations[index];
     }
     FixedString<16> name;
-    name = info.name;
-    Reputation::Set(name, copy, info.relationCount);
+    name = info.Name;
+    Reputation::Set(name, copy, info.RelationCount);
     ::operator delete(copy);
 }
 
@@ -1516,7 +1516,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
         if (eq != nullptr)
         {
-            CEquip* const equip = eq->GetEquipManager().FindByID(desc->m_ID);
+            CEquip* const equip = eq->GetEquipManager().FindByID(desc->ID);
             if (equip == nullptr)
             {
                 eq->AddItem(*desc);
@@ -1526,8 +1526,8 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
                 CECargo* const cargo = CECargo::Cast(equip);
                 if (cargo != nullptr)
                 {
-                    cargo->SetCount((unsigned)desc->m_Count);
-                    cargo->SetHitPoints(desc->m_Health * cargo->EquipArch()->m_HitPts);
+                    cargo->SetCount((unsigned)desc->Count);
+                    cargo->SetHitPoints(desc->Health * cargo->EquipArch()->HitPts);
                 }
             }
         }
@@ -1536,17 +1536,17 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
     {
         return;
     }
-    if (GetPlayerEquipDescListRetail().FindEquipmentItem(desc->m_ID) == nullptr)
+    if (GetPlayerEquipDescListRetail().FindEquipmentItem(desc->ID) == nullptr)
     {
         AddPlayerEquipRetail(0, desc);
         return;
     }
-    if (desc->m_Count > 0)
+    if (desc->Count > 0)
     {
-        ModifyPlayerEquipRetail(desc->m_ID, &desc->GetHardpoint(), desc->m_Count, desc->m_Health, false);
+        ModifyPlayerEquipRetail(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
         return;
     }
-    RemovePlayerEquipRetail(0, desc->m_ID, -1);
+    RemovePlayerEquipRetail(0, desc->ID, -1);
 }
 
 // FUN_0053e090 -- ch2 BURNFUSE: retail uses the gameobj as an EquippedObj with no class test
@@ -1554,20 +1554,20 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
 // slot 112, else slot 113; both results are dropped.
 void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const ServerBurnFuseInfo& info)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(info.objectID, 0);
+    CClientGameobj* const found = ClientObjDB_FindObject(info.ObjectID, 0);
     if (found == nullptr || !IsEquippedGameobj(found))
     {
         return;
     }
     CClientEquippedObj* const equipped = static_cast<CClientEquippedObj*>(found);
     IDString fuseID;
-    fuseID.m_ID = info.fuseID;
-    if (info.lit != 0)
+    fuseID.ID = info.FuseID;
+    if (info.Lit != 0)
     {
-        equipped->LightFuse(info.sourceID, &fuseID, info.subObjID, info.atT, info.lifetime);
+        equipped->LightFuse(info.SourceID, &fuseID, info.SubObjID, info.AtT, info.Lifetime);
         return;
     }
-    equipped->UnLightFuse(&fuseID, info.subObjID, info.atT);
+    equipped->UnLightFuse(&fuseID, info.SubObjID, info.AtT);
 }
 
 // LAB_0053e100 -- ch2 SET_CAMERA: the static camera (FUN_0054bb50). Fov and Aspect are not
@@ -1575,10 +1575,10 @@ void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const Ser
 void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const PayloadServerSetCamera& info)
 {
     Transform csys;
-    IClientSMath()->QuaternionToMatrix(csys.rotation, info.orient);
-    csys.translation.x = info.position.x;
-    csys.translation.y = info.position.y;
-    csys.translation.z = info.position.z;
+    IClientSMath()->QuaternionToMatrix(csys.rotation, info.Orient);
+    csys.translation.x = info.Position.x;
+    csys.translation.y = info.Position.y;
+    csys.translation.z = info.Position.z;
     CSpaceApp::SetStaticCameraTransform(&csys);
 }
 
@@ -1761,7 +1761,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
     CEqObj* const playerEq = ObjectCast<CEqObj>(player->GetObject(), CObject::CLASS_SHIP);
     IBehaviorManager* const behavior = playerEq->GetBehaviorInterface();
 
-    switch (info.directiveKind)
+    switch (info.DirectiveKind)
     {
     case DIRECTIVE_KIND_CANCEL:
     {
@@ -1772,63 +1772,63 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
     case DIRECTIVE_KIND_DELAY:
     {
         pub::AI::CDirectiveDelayOp op;
-        op.m_DelaySeconds = info.delaySeconds;
+        op.DelaySeconds = info.DelaySeconds;
         behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_DELAY), &op);
         break;
     }
     case DIRECTIVE_KIND_DOCK:
     {
         pub::AI::CDirectiveDockOp op;
-        op.m_DockObjectID = info.dockObjectID;
-        op.m_NextRingID = info.dockSecondaryObjectID;
-        op.m_HasDockPortIndex = info.dockApproachCleared;
-        op.m_DockPortIndex = info.dockPortIndex;
-        op.m_TetherObjectID = (int32_t)info.proxTargetID;
-        op.m_TetherNearRange = info.proxNearDist;
-        op.m_TetherFarRange = info.proxFarDist;
+        op.DockObjectID = info.DockObjectID;
+        op.NextRingID = info.DockSecondaryObjectID;
+        op.HasDockPortIndex = info.DockApproachCleared;
+        op.DockPortIndex = info.DockPortIndex;
+        op.TetherObjectID = (int32_t)info.ProxTargetID;
+        op.TetherNearRange = info.ProxNearDist;
+        op.TetherFarRange = info.ProxFarDist;
         behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_DOCK), &op);
         break;
     }
     case DIRECTIVE_KIND_FOLLOW:
     {
         pub::AI::CDirectiveFollowOp op;
-        op.m_TargetID = info.followTargetID;
-        op.m_FollowDistance = info.followDistance;
-        op.m_FollowOffsetX = info.followOffset.x;
-        op.m_FollowOffsetY = info.followOffset.y;
-        op.m_FollowOffsetZ = info.followOffset.z;
-        op.m_EngageRange = info.followEngageRange;
+        op.TargetID = info.FollowTargetID;
+        op.FollowDistance = info.FollowDistance;
+        op.FollowOffsetX = info.FollowOffset.x;
+        op.FollowOffsetY = info.FollowOffset.y;
+        op.FollowOffsetZ = info.FollowOffset.z;
+        op.EngageRange = info.FollowEngageRange;
         behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FOLLOW), &op);
         break;
     }
     case DIRECTIVE_KIND_GOTO:
     {
         pub::AI::CDirectiveGotoOp op;
-        op.m_GotoKind = info.gotoMode;
-        op.m_Destination = info.gotoDestination;
-        op.m_TargetID = info.gotoTargetID;
-        op.m_SplineP1X = info.splineP1.xBits;
-        op.m_SplineP1Y = info.splineP1.yBits;
-        op.m_SplineP1Z = info.splineP1.zBits;
-        op.m_SplineP2X = info.splineP2.xBits;
-        op.m_SplineP2Y = info.splineP2.yBits;
-        op.m_SplineP2Z = info.splineP2.zBits;
-        op.m_SplineP0X = info.splineP0.xBits;
-        op.m_SplineP0Y = info.splineP0.yBits;
-        op.m_SplineP0Z = info.splineP0.zBits;
-        op.m_SplineP3X = info.splineP3.xBits;
-        op.m_SplineP3Y = info.splineP3.yBits;
-        op.m_SplineP3Z = info.splineP3.zBits;
-        op.m_ArrivalRange = info.gotoRange;
-        op.m_MaxSpeed = info.gotoSpeed;
-        op.m_FlyThrough = info.gotoFlyThrough;
-        op.m_Field59 = info.Field_0x8d;
-        op.m_GotoCruise = info.gotoCruise;
-        op.m_GotoNoCruise = info.gotoNoCruise;
-        op.m_TetherObjectID = info.proxTargetID;
-        op.m_TetherNearRange = info.proxNearDist;
-        op.m_TetherFarRange = info.proxFarDist;
-        op.m_DisableAvoidance = info.gotoDisableAvoidance;
+        op.GotoKind = info.GotoMode;
+        op.Destination = info.GotoDestination;
+        op.TargetID = info.GotoTargetID;
+        op.SplineP1X = info.SplineP1.XBits;
+        op.SplineP1Y = info.SplineP1.YBits;
+        op.SplineP1Z = info.SplineP1.ZBits;
+        op.SplineP2X = info.SplineP2.XBits;
+        op.SplineP2Y = info.SplineP2.YBits;
+        op.SplineP2Z = info.SplineP2.ZBits;
+        op.SplineP0X = info.SplineP0.XBits;
+        op.SplineP0Y = info.SplineP0.YBits;
+        op.SplineP0Z = info.SplineP0.ZBits;
+        op.SplineP3X = info.SplineP3.XBits;
+        op.SplineP3Y = info.SplineP3.YBits;
+        op.SplineP3Z = info.SplineP3.ZBits;
+        op.ArrivalRange = info.GotoRange;
+        op.MaxSpeed = info.GotoSpeed;
+        op.FlyThrough = info.GotoFlyThrough;
+        op.Field59 = info.Field_0x8d;
+        op.GotoCruise = info.GotoCruise;
+        op.GotoNoCruise = info.GotoNoCruise;
+        op.TetherObjectID = info.ProxTargetID;
+        op.TetherNearRange = info.ProxNearDist;
+        op.TetherFarRange = info.ProxFarDist;
+        op.DisableAvoidance = info.GotoDisableAvoidance;
         behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_GOTO), &op);
         break;
     }
@@ -2007,6 +2007,6 @@ void IClientImpl::SendServerCancelMusic(unsigned int /*ClientId*/)
 void IClientImpl::SendServerPlaySoundEffect(unsigned int /*ClientId*/, unsigned int soundID)
 {
     IDString sound;
-    sound.m_ID = soundID;
+    sound.ID = soundID;
     PlayClientSoundArch(LookupClientSoundArch(&sound), nullptr, nullptr, 0);
 }

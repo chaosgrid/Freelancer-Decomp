@@ -584,18 +584,18 @@ namespace
             CObject* const client = static_cast<CObject*>(hit->hit_real_object->client_data);
             if (client != nullptr)
             {
-                out->object = client;
+                out->Object = client;
 
                 // x87: x * distance stays unrounded; the y / z products are stored first.
                 const double distance = hit->hit_distance;
                 const double scaledX = dirX * distance;
                 const float scaledY = (float)(dirY * distance);
                 const float scaledZ = (float)(dirZ * distance);
-                out->point.x = (float)(scaledX + startX);
-                out->point.y = (float)((double)(scaledY) + startY);
-                out->point.z = (float)((double)(scaledZ) + startZ);
+                out->Point.x = (float)(scaledX + startX);
+                out->Point.y = (float)((double)(scaledY) + startY);
+                out->Point.z = (float)((double)(scaledZ) + startZ);
 
-                out->partID = (hit->hit_compact_ledge != nullptr)
+                out->PartID = (hit->hit_compact_ledge != nullptr)
                                   ? (unsigned)hit->hit_compact_ledge->ClientData
                                   : 0;
                 ++count;

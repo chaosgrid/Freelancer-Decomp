@@ -32,7 +32,7 @@ namespace
     {
         for (size_t index = 0; index < list.size(); ++index)
         {
-            if (list[index].width == width && list[index].height == height)
+            if (list[index].Width == width && list[index].Height == height)
                 return true;
         }
         return false;
@@ -41,9 +41,9 @@ namespace
     void AddResolution(std::vector<PrefVideoMode>& list, int width, int height)
     {
         PrefVideoMode entry;
-        entry.width = width;
-        entry.height = height;
-        entry.bpp = 0;
+        entry.Width = width;
+        entry.Height = height;
+        entry.Bpp = 0;
         list.push_back(entry);
     }
 
@@ -63,7 +63,7 @@ namespace
 
 void BuildWidescreenModeTable(PrefVideoMode* modes)
 {
-    bool const windowed = g_Display.m_Fullscreen == 0;
+    bool const windowed = g_Display.Fullscreen == 0;
 
     std::vector<PrefVideoMode> desktopShape;
     int desktopWidth = 0;
@@ -78,26 +78,26 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         for (unsigned int index = 0; index < count; ++index)
         {
             PipelineDisplayMode mode;
-            mode.field14 = PixelFormatFromD3D(0);
-            mode.format = PixelFormatFromD3D(0);
+            mode.Field14 = PixelFormatFromD3D(0);
+            mode.Format = PixelFormatFromD3D(0);
             if (DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) != 0)
                 continue;
-            if (mode.format == 1)
+            if (mode.Format == 1)
                 continue;
-            if (mode.width < 0x320 || mode.height < 0x258)
+            if (mode.Width < 0x320 || mode.Height < 0x258)
                 continue;
             double const aspect =
-                (double)mode.width / (double)mode.height;
+                (double)mode.Width / (double)mode.Height;
             if (fabs(aspect / desktopAspect - 1.0) > PREF_DESKTOP_ASPECT_TOLERANCE)
                 continue;
-            if (windowed && !FitsWorkArea(mode.width, mode.height))
+            if (windowed && !FitsWorkArea(mode.Width, mode.Height))
                 continue;
-            if (!HasResolution(desktopShape, mode.width, mode.height))
-                AddResolution(desktopShape, mode.width, mode.height);
+            if (!HasResolution(desktopShape, mode.Width, mode.Height))
+                AddResolution(desktopShape, mode.Width, mode.Height);
         }
         std::sort(desktopShape.begin(), desktopShape.end(),
                   [](PrefVideoMode const& a, PrefVideoMode const& b)
-                  { return a.width != b.width ? a.width < b.width : a.height < b.height; });
+                  { return a.Width != b.Width ? a.Width < b.Width : a.Height < b.Height; });
     }
 
     // The candidates of groups 2 and 3: the original's five (those that fit), then the
@@ -111,9 +111,9 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
             continue;
         AddResolution(extra, width, height);
     }
-    if (g_Display.m_Width > 0 && g_Display.m_Height > 0 &&
-        !HasResolution(extra, g_Display.m_Width, g_Display.m_Height))
-        AddResolution(extra, g_Display.m_Width, g_Display.m_Height);
+    if (g_Display.Width > 0 && g_Display.Height > 0 &&
+        !HasResolution(extra, g_Display.Width, g_Display.Height))
+        AddResolution(extra, g_Display.Width, g_Display.Height);
 
     // Group 1 keeps its Keep largest resolutions; each candidate the kept part lacks follows
     // it. Keep starts at the cap and goes down until the whole list fits; at Keep 0 the list
@@ -126,7 +126,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         list.assign(desktopShape.end() - (ptrdiff_t)keep, desktopShape.end());
         for (size_t index = 0; index < extra.size(); ++index)
         {
-            if (!HasResolution(list, extra[index].width, extra[index].height))
+            if (!HasResolution(list, extra[index].Width, extra[index].Height))
                 list.push_back(extra[index]);
         }
         if (list.size() <= cap || keep == 0)
@@ -145,24 +145,24 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         PrefVideoMode& high = modes[index + PREF_VIDEO_RESOLUTION_COUNT];
         if ((size_t)index < list.size())
         {
-            high.width = list[index].width;
-            high.height = list[index].height;
+            high.Width = list[index].Width;
+            high.Height = list[index].Height;
         }
         else
         {
-            high.width = -1;
-            high.height = -1;
+            high.Width = -1;
+            high.Height = -1;
         }
-        high.bpp = 32;
-        low.width = high.width;
-        low.height = high.height;
-        low.bpp = 16;
-        bool const running16 = g_Display.m_ColorBpp == 16 && low.width == g_Display.m_Width &&
-                                low.height == g_Display.m_Height;
+        high.Bpp = 32;
+        low.Width = high.Width;
+        low.Height = high.Height;
+        low.Bpp = 16;
+        bool const running16 = g_Display.ColorBpp == 16 && low.Width == g_Display.Width &&
+                                low.Height == g_Display.Height;
         if (has32 && !running16)
         {
-            low.width = -1;
-            low.height = -1;
+            low.Width = -1;
+            low.Height = -1;
         }
     }
 }

@@ -98,8 +98,8 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
                 // World = instance world transform * the hardpoint's local transform.
                 long const hpInstance = hpSum->FindNameInstance(hardpointName);
                 Transform local;
-                local.rotation = info->orient;
-                local.translation = info->position;
+                local.rotation = info->Orient;
+                local.translation = info->Position;
                 Transform const* const instanceXform =
                     DALib::g_Engine->GetInstanceTransform(hpInstance);
                 CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -124,13 +124,13 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
         for (unsigned setpointIndex = 0; setpointIndex < room->m_Setpoints.size(); ++setpointIndex)
         {
             // DACOM.DLL stricmp, not the CRT.
-            if (CallDacomStricmp(setpointName, room->m_Setpoints[setpointIndex]->m_Name) == 0)
+            if (CallDacomStricmp(setpointName, room->m_Setpoints[setpointIndex]->Name) == 0)
                 found = room->m_Setpoints[setpointIndex];
         }
 
         if (found != nullptr)
         {
-            m_LightFrames[index] = found->m_Frame;
+            m_LightFrames[index] = found->Frame;
         }
         else
         {

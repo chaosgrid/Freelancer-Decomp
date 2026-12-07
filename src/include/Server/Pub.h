@@ -284,11 +284,11 @@ namespace System {
 // the caller's arrays at index Count, with no bound check on the count.
 // Retail size 0xf4.
 struct ConnectionEnumerator {
-    unsigned int gotoSystemID[10]; // +0x00  SystemConnection +0x00
-    IDString object[10];          // +0x28  SystemConnection +0x04
-    unsigned int objectID[10];     // +0x50  SystemConnection +0x08
-    Vector pos[10];                // +0x78  SystemConnection +0x0c
-    unsigned int count;            // +0xf0
+    unsigned int GotoSystemID[10]; // +0x00  SystemConnection +0x00
+    IDString Object[10];          // +0x28  SystemConnection +0x04
+    unsigned int ObjectID[10];     // +0x50  SystemConnection +0x08
+    Vector Pos[10];                // +0x78  SystemConnection +0x0c
+    unsigned int Count;            // +0xf0
 };
 
 // Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first).
@@ -300,15 +300,15 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
 // Universe::SystemObject before handing it to the sink. The type name is the port's.
 // Retail size 0x64.
 struct SysObj {
-    char nickname[0x20];        // +0x00 strncpy(SystemObject::Nickname.Data, 0x20)
-    Vector pos;                 // +0x20
-    unsigned int archetypeID;   // +0x2c
-    int idsName;                // +0x30
-    int idsInfo;                // +0x34
-    char reputation[0x20];      // +0x38 strncpy(SystemObject::Reputation.Data, 0x20)
-    unsigned int dockWith;      // +0x58 SystemObject +0x80
-    unsigned int gotoValue;          // +0x5c SystemObject +0x84
-    unsigned int systemID;      // +0x60 the enumerated system
+    char Nickname[0x20];        // +0x00 strncpy(SystemObject::Nickname.Data, 0x20)
+    Vector Pos;                 // +0x20
+    unsigned int ArchetypeID;   // +0x2c
+    int IDsName;                // +0x30
+    int IDsInfo;                // +0x34
+    char Reputation[0x20];      // +0x38 strncpy(SystemObject::Reputation.Data, 0x20)
+    unsigned int DockWith;      // +0x58 SystemObject +0x80
+    unsigned int GotoValue;          // +0x5c SystemObject +0x84
+    unsigned int SystemID;      // +0x60 the enumerated system
 };
 
 // One virtual in slot 0; the enumeration stops when it returns false.
@@ -459,7 +459,7 @@ namespace SrvAsteroid {
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
 struct MissionObjectives {  // retail: CMissionObjectives
-    void* data;
+    void* Data;
 };
 
 // Layout ({FmtStr Text; uint Type;}, 0x1c bytes) in IClientArgs.h.
@@ -566,7 +566,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, Fixed
 // Server.dll 0x7e050: the good's msg_id_prefix.
 // retail: TranslateGoodToMsgIdPrefix
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
-// Server.dll 0x7e330: the ship archetype's Root::m_ObjectType.
+// Server.dll 0x7e330: the ship archetype's Root::objectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
 // Server.dll 0x7e230.
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
@@ -592,19 +592,19 @@ namespace Market {
 
 namespace Audio {
     struct Tryptich {
-        unsigned int spaceMusic;
-        unsigned int dangerMusic;
-        unsigned int battleMusic;
-        unsigned int overrideMusic;
+        unsigned int SpaceMusic;
+        unsigned int DangerMusic;
+        unsigned int BattleMusic;
+        unsigned int OverrideMusic;
         // +0x10: Content's Act_PlayMusic stores value 5 of its line (bool), the death music 1;
         // SetMusic (06d5eec0) passes it as a byte to IClient SET_MUSIC, and freelancer.exe
         // FUN_00553340 stores its negation (SETZ) beside the override tracks.
-        unsigned char playOnce; // +0x10: the music plays once, not looping (Act_PlayMusic value 5; the death music 1)
+        unsigned char PlayOnce; // +0x10: the music plays once, not looping (Act_PlayMusic value 5; the death music 1)
         // +0x14: the fade time, a float's bits (-1.0f = none). Declared unsigned: the dword is
         // moved by integer copies in retail (SetMusic pushes it as a dword); declared float, every
         // reader and writer (ActPlayMusic, the random mission and death music, SetMusic) compiles
         // to a different instruction sequence.
-        unsigned int fadeBits;
+        unsigned int FadeBits;
     };
 
     SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track);
@@ -651,8 +651,8 @@ namespace AI {
 
 namespace Player {
     struct MissionObjective {
-        unsigned int type;
-        FmtStr description;
+        unsigned int Type;
+        FmtStr Description;
     };
 
     SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep);

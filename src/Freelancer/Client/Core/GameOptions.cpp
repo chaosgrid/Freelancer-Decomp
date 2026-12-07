@@ -130,7 +130,7 @@ int GetGameOption(int index)
     if (index >= GAME_OPT_COUNT)
         return 0;
 
-    return g_Display.m_Options[index];
+    return g_Display.Options[index];
 }
 
 // Variables local to this file.

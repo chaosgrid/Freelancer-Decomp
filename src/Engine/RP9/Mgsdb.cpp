@@ -36,8 +36,8 @@ namespace
     // members (pinned by Rp9D3d8Types.h). "MaxTextureHeight" (0x5C) has no key, as in RP8.
     struct MgsdbCapsKey
     {
-        const char* name;
-        unsigned int capsOffset;
+        const char* Name;
+        unsigned int CapsOffset;
     };
 
     const MgsdbCapsKey g_MgsdbCapsKeys[] = {
@@ -88,33 +88,33 @@ namespace
 
 // ---- record set ----
 
-MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : m_Owner(inOwner)
+MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : Owner(inOwner)
 {
 }
 
 void MgsdbRecordSet::Insert(const char* name, const char* value)
 {
-    for (size_t index = 0; index < m_Records.size(); ++index)
+    for (size_t index = 0; index < Records.size(); ++index)
     {
-        if (_stricmp(m_Records[index].name.c_str(), name) == 0)
+        if (_stricmp(Records[index].Name.c_str(), name) == 0)
         {
-            m_Records[index].value = value;
+            Records[index].Value = value;
             return;
         }
     }
     MgsdbRecord record;
-    record.name = name;
-    record.value = value;
-    m_Records.push_back(record);
+    record.Name = name;
+    record.Value = value;
+    Records.push_back(record);
 }
 
 bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
 {
-    for (size_t index = 0; index < m_Records.size(); ++index)
+    for (size_t index = 0; index < Records.size(); ++index)
     {
-        if (_stricmp(m_Records[index].name.c_str(), name) == 0)
+        if (_stricmp(Records[index].Name.c_str(), name) == 0)
         {
-            strncpy(out, m_Records[index].value.c_str(), outSize);
+            strncpy(out, Records[index].Value.c_str(), outSize);
             return true;
         }
     }
@@ -123,8 +123,8 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
 
 void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 {
-    for (size_t index = 0; index < source->m_Records.size(); ++index)
-        target->Insert(source->m_Records[index].name.c_str(), source->m_Records[index].value.c_str());
+    for (size_t index = 0; index < source->Records.size(); ++index)
+        target->Insert(source->Records[index].Name.c_str(), source->Records[index].Value.c_str());
 }
 
 // ---- object ----
@@ -517,11 +517,11 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
         bool found = false;
         for (size_t index = 0; index < sizeof(g_MgsdbCapsKeys) / sizeof(g_MgsdbCapsKeys[0]); ++index)
         {
-            if (!Match(g_MgsdbCapsKeys[index].name))
+            if (!Match(g_MgsdbCapsKeys[index].Name))
                 continue;
 
-            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].capsOffset);
-            m_Cursor += strlen(g_MgsdbCapsKeys[index].name);
+            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].CapsOffset);
+            m_Cursor += strlen(g_MgsdbCapsKeys[index].Name);
             found = true;
             break;
         }

@@ -28,22 +28,22 @@ class CRoomCamera;
 // Retail size 0x40.
 struct GFCameraSlot
 {
-    CRoomCamera* camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
-    Vector pos;            // +0x04
-    Matrix orient;           // +0x10
-    float halfFovXDeg;       // +0x34  35.0
-    float zNear;             // +0x38  0.25
-    float zFar;              // +0x3c  1e6
+    CRoomCamera* Camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
+    Vector Pos;            // +0x04
+    Matrix Orient;           // +0x10
+    float HalfFovXDeg;       // +0x34  35.0
+    float ZNear;             // +0x38  0.25
+    float ZFar;              // +0x3c  1e6
 };
 
 // The whole pool object, 0x4604 bytes at 0x00668b00.
 struct GFCameraPool
 {
-    GFCameraSlot m_Slots[0x100];        // +0x0000  DAT_00668b00
-    int m_Priority[0x100];               // +0x4000  DAT_0066cb00, -1 when free
-    unsigned char m_CanBeActive[0x100]; // +0x4400  DAT_0066cf00
-    unsigned char m_Occupied[0x100];    // +0x4500  DAT_0066d000
-    int m_ActiveIndex;                   // +0x4600  DAT_0066d100, -1 when none
+    GFCameraSlot Slots[0x100];        // +0x0000  DAT_00668b00
+    int Priority[0x100];               // +0x4000  DAT_0066cb00, -1 when free
+    unsigned char CanBeActive[0x100]; // +0x4400  DAT_0066cf00
+    unsigned char Occupied[0x100];    // +0x4500  DAT_0066d000
+    int ActiveIndex;                   // +0x4600  DAT_0066d100, -1 when none
 
     // LAB_00450370 (static init) and LAB_00450440 (its atexit twin): every slot back to the
     // defaults, every priority -1, both byte arrays 0, no active slot.

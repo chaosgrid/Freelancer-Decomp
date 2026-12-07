@@ -74,53 +74,53 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         return -1;
     }
     int result = -1;
-    CStarSystem* const system = SysDB_LookupSystem(info.systemID);
+    CStarSystem* const system = SysDB_LookupSystem(info.SystemID);
     if (system == nullptr) return result;
 
     CShipCreateRequest request;
-    request.m_EquipStateData = nullptr;
-    request.m_MarkPlayerID = 0;
-    request.m_CostumeBody = info.costumeBody;
-    request.m_CostumeHead = info.costumeHead;
-    request.m_CostumeRightHand = info.costumeRightHand;
-    request.m_CostumeLeftHand = info.costumeLeftHand;
-    request.m_CostumeAccessoryCount = info.costumeAccessoryCount;
-    for (int index = 0; index < request.m_CostumeAccessoryCount; ++index)
-        request.m_CostumeAccessory[index] = info.costumeAccessory[index];
-    request.m_ReputationRank = info.reputationRank;
-    request.m_VoiceID = info.voiceID;
-    request.m_VibeGroupID = info.vibeGroupID;
-    request.m_GroupNameID = info.groupNameID;
-    request.m_ArchetypeNickname = info.shipArchID;
-    request.m_Position = info.position;
+    request.EquipStateData = nullptr;
+    request.MarkPlayerID = 0;
+    request.CostumeBody = info.CostumeBody;
+    request.CostumeHead = info.CostumeHead;
+    request.CostumeRightHand = info.CostumeRightHand;
+    request.CostumeLeftHand = info.CostumeLeftHand;
+    request.CostumeAccessoryCount = info.CostumeAccessoryCount;
+    for (int index = 0; index < request.CostumeAccessoryCount; ++index)
+        request.CostumeAccessory[index] = info.CostumeAccessory[index];
+    request.ReputationRank = info.ReputationRank;
+    request.VoiceID = info.VoiceID;
+    request.VibeGroupID = info.VibeGroupID;
+    request.GroupNameID = info.GroupNameID;
+    request.ArchetypeNickname = info.ShipArchID;
+    request.Position = info.Position;
     Quaternion shipOrient;
-    Server_MatrixToQuat(shipOrient, info.orientation);
-    request.m_Orientation = shipOrient;
-    request.m_Velocity = info.velocity;
-    request.m_AngularVelocity = info.angularVelocity;
-    request.m_DockingBaseID = info.dockingBaseID;
-    request.m_LoadoutID = info.loadoutID;
-    request.m_Throttle = 0.0f;
-    request.m_OwnerPlayer = 0;
-    request.m_HitPts = info.hitPts;
-    request.m_MarkPlayerID = info.markPlayerID;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.shipArchID);
-    shipArch->GetUndamagedCollisionGroupList(request.m_CollisionGroups);
+    Server_MatrixToQuat(shipOrient, info.Orientation);
+    request.Orientation = shipOrient;
+    request.Velocity = info.Velocity;
+    request.AngularVelocity = info.AngularVelocity;
+    request.DockingBaseID = info.DockingBaseID;
+    request.LoadoutID = info.LoadoutID;
+    request.Throttle = 0.0f;
+    request.OwnerPlayer = 0;
+    request.HitPts = info.HitPts;
+    request.MarkPlayerID = info.MarkPlayerID;
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.ShipArchID);
+    shipArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
 
     SubObjectID::EquipIDMaker equipIDs;
-    if (info.loadoutID != 0) {
-        Loadout::Map const* const loadoutMap = Loadout::Get(info.loadoutID);
-        equipIDs = loadoutMap->idMaker;                                  // word store
+    if (info.LoadoutID != 0) {
+        Loadout::Map const* const loadoutMap = Loadout::Get(info.LoadoutID);
+        equipIDs = loadoutMap->IDMaker;                                  // word store
     }
-    SpaceObj_BuildTransportLoadout(shipArch, &equipIDs, &info.cargo, &request.m_Equipment);
-    request.m_EquipIDs = equipIDs;
+    SpaceObj_BuildTransportLoadout(shipArch, &equipIDs, &info.Cargo, &request.Equipment);
+    request.EquipIDs = equipIDs;
 
-    if (!Server_ControllerExists(info.controllerID)) {
+    if (!Server_ControllerExists(info.ControllerID)) {
         result = -4;
     } else {
-        request.m_ObjID = idMaker->AllocateObjectID();
+        request.ObjID = idMaker->AllocateObjectID();
         system->CreateShip(request);
-        unsigned int const id = request.m_ObjID;
+        unsigned int const id = request.ObjID;
         if ((id & 0x3fffffff) != 0) {
             outID = id;
             g_SpaceObjCreatedShips.insert(outID);
@@ -128,7 +128,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
             std::pair<std::map<unsigned int, unsigned int>::iterator, bool> const inserted =
                 g_SpaceObjShipControllers.insert(
                     std::pair<unsigned int const, unsigned int>(id, 0u));
-            inserted.first->second = info.controllerID;
+            inserted.first->second = info.ControllerID;
         }
     }
     return result;
@@ -139,43 +139,43 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
 // before the archetype is touched; no null test on the solar archetype.
 // StarSystem::CreateSolar is FUN_06d0a200; a null Solar gives -1.
 SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInfo& solarInfo) {
-    CStarSystem* const system = SysDB_LookupSystem(solarInfo.systemID);
+    CStarSystem* const system = SysDB_LookupSystem(solarInfo.SystemID);
     if (system == nullptr) return -4;
 
     CSolarCreateInfo request;
-    request.m_NicknameSrc.Clear();
-    request.m_MarkPlayerID = 0;
+    request.NicknameSrc.Clear();
+    request.MarkPlayerID = 0;
     int result;
-    if (solarInfo.nickname[0] == '\0') {
+    if (solarInfo.Nickname[0] == '\0') {
         result = -4;
     } else {
-        unsigned int const id = CreateID(solarInfo.nickname);
+        unsigned int const id = CreateID(solarInfo.Nickname);
         outID = id;
-        request.m_NicknameSrc.m_ID = id;
-        request.m_ObjID = id;
-        request.m_HitPts = solarInfo.hitPts;
-        request.m_DockingBaseID = solarInfo.dockingBaseID;
-        request.m_ArchetypeNickname = solarInfo.solarArchID;
-        request.m_CostumeBody = solarInfo.costumeBody;
-        request.m_CostumeHead = solarInfo.costumeHead;
-        request.m_CostumeRightHand = solarInfo.costumeRightHand;
-        request.m_CostumeLeftHand = solarInfo.costumeLeftHand;
-        request.m_CostumeAccessoryCount = solarInfo.costumeAccessoryCount;
-        for (int index = 0; index < request.m_CostumeAccessoryCount; ++index)
-            request.m_CostumeAccessory[index] = solarInfo.costumeAccessory[index];
-        request.m_VoiceID = solarInfo.voiceID;
-        request.m_VibeGroupID = solarInfo.vibeGroupID;
-        request.m_Position = solarInfo.position;
+        request.NicknameSrc.ID = id;
+        request.ObjID = id;
+        request.HitPts = solarInfo.HitPts;
+        request.DockingBaseID = solarInfo.DockingBaseID;
+        request.ArchetypeNickname = solarInfo.SolarArchID;
+        request.CostumeBody = solarInfo.CostumeBody;
+        request.CostumeHead = solarInfo.CostumeHead;
+        request.CostumeRightHand = solarInfo.CostumeRightHand;
+        request.CostumeLeftHand = solarInfo.CostumeLeftHand;
+        request.CostumeAccessoryCount = solarInfo.CostumeAccessoryCount;
+        for (int index = 0; index < request.CostumeAccessoryCount; ++index)
+            request.CostumeAccessory[index] = solarInfo.CostumeAccessory[index];
+        request.VoiceID = solarInfo.VoiceID;
+        request.VibeGroupID = solarInfo.VibeGroupID;
+        request.Position = solarInfo.Position;
         Quaternion solarOrient;
-        Server_MatrixToQuat(solarOrient, solarInfo.orientation);
-        request.m_Orientation = solarOrient;
-        request.m_LoadoutID = solarInfo.loadoutID;
-        Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.solarArchID);
-        solarArch->GetUndamagedCollisionGroupList(request.m_CollisionGroups);
-        request.m_MarkPlayerID = solarInfo.markPlayerID;
-        request.m_VisitValue = solarInfo.visitValue;
-        request.m_Dynamic = 1;
-        request.m_Destructible = 1;
+        Server_MatrixToQuat(solarOrient, solarInfo.Orientation);
+        request.Orientation = solarOrient;
+        request.LoadoutID = solarInfo.LoadoutID;
+        Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
+        solarArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
+        request.MarkPlayerID = solarInfo.MarkPlayerID;
+        request.VisitValue = solarInfo.VisitValue;
+        request.Dynamic = 1;
+        request.Destructible = 1;
         ::CSrvSolar* const created = system->CreateSolar(request);
         result = (created != nullptr) ? 0 : -1;
     }
@@ -186,40 +186,40 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
 // on the stack, handed to StarSystem::CreateLoot (FUN_06d08a40) in mode 4 with
 // LootInfo+0x0c as the source object.
 SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo& lootInfo) {
-    CStarSystem* const sys = SysDB_LookupSystem(lootInfo.systemID);
+    CStarSystem* const sys = SysDB_LookupSystem(lootInfo.SystemID);
     if (sys == nullptr) return -4;
 
     FLootRecord record = {};
-    record.canAITractor = 1;
-    record.mission = 0;
+    record.CanAITractor = 1;
+    record.Mission = 0;
 
     // out_id is written before anything else is read. No null test on the id maker.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
-    record.id = lootID;
+    record.ID = lootID;
 
     // No null test on the contents archetype.
-    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(lootInfo.equipArchID);
-    record.contentsArch = contents;
-    record.contentsHitPts = contents->m_HitPts;
-    record.count = (int)lootInfo.units;
+    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(lootInfo.EquipArchID);
+    record.ContentsArch = contents;
+    record.ContentsHitPts = contents->HitPts;
+    record.Count = (int)lootInfo.Units;
 
     // The crate is the contents' loot appearance (Equipment vt+0x1c).
     Archetype::CEquipmentArchetype* const appearance = contents->GetLootAppearance();
-    record.arch = appearance;
-    record.hitPts = (float)((double)appearance->m_HitPts *
-                                       (double)lootInfo.hitPtsScale);
+    record.Arch = appearance;
+    record.HitPts = (float)((double)appearance->HitPts *
+                                       (double)lootInfo.HitPtsScale);
 
-    record.nameID = lootInfo.nameID;                   // record +0x1c
-    record.velocity = lootInfo.velocity;               // record +0x20
-    record.position = lootInfo.position;               // record +0x2c
-    record.orientation = lootInfo.orientation;         // record +0x38
-    record.angularVelocity = lootInfo.angularVelocity; // record +0x5c
-    record.canAITractor = lootInfo.canAITractor;     // record +0x68
-    record.mission = lootInfo.mission;               // record +0x69
-    record.markForPlayer = lootInfo.markForPlayer;     // record +0x18
+    record.NameID = lootInfo.NameID;                   // record +0x1c
+    record.Velocity = lootInfo.Velocity;               // record +0x20
+    record.Position = lootInfo.Position;               // record +0x2c
+    record.Orientation = lootInfo.Orientation;         // record +0x38
+    record.AngularVelocity = lootInfo.AngularVelocity; // record +0x5c
+    record.CanAITractor = lootInfo.CanAITractor;     // record +0x68
+    record.Mission = lootInfo.Mission;               // record +0x69
+    record.MarkForPlayer = lootInfo.MarkForPlayer;     // record +0x18
 
-    sys->CreateLoot(lootInfo.ownerObjID, 4, &record, 1);
+    sys->CreateLoot(lootInfo.OwnerObjID, 4, &record, 1);
     return 0;
 }
 
@@ -257,15 +257,15 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     if (system == nullptr) return -2;
 
     Invincibility cmd;
-    cmd.type = INVINCIBILITY_SCRIPT;
+    cmd.Type = INVINCIBILITY_SCRIPT;
     if (invincible) {
-        cmd.protect = true;
-        cmd.fromPlayers = !param3;
-        cmd.maxHPLoss = duration;
+        cmd.Protect = true;
+        cmd.FromPlayers = !param3;
+        cmd.MaxHPLoss = duration;
     } else {
-        cmd.protect = false;
-        cmd.fromPlayers = false;
-        cmd.maxHPLoss = 1.0f;
+        cmd.Protect = false;
+        cmd.FromPlayers = false;
+        cmd.MaxHPLoss = 1.0f;
     }
     obj->SetInvincible(cmd);                                            // vtable +0x194
     return 0;
@@ -282,10 +282,10 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
     if (system == nullptr) return -2;
 
     Invincibility cmd;
-    cmd.type = INVINCIBILITY_SCRIPT;
-    cmd.protect = invincible;
-    cmd.fromPlayers = param3;
-    cmd.maxHPLoss = duration;
+    cmd.Type = INVINCIBILITY_SCRIPT;
+    cmd.Protect = invincible;
+    cmd.FromPlayers = param3;
+    cmd.MaxHPLoss = duration;
     obj->SetInvincible(cmd);
     return 0;
 }
@@ -324,7 +324,7 @@ SERVER_API int __cdecl DrainShields(unsigned int objID) {
     CObject* const cobj = obj->GetCObject();
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) return -1;
     DamageList damage;
-    damage.m_Cause = DamageCause::DRAIN_SHIELDS;
+    damage.Cause = DamageCause::DRAIN_SHIELDS;
     static_cast< ::CSrvEqObj*>(obj)->DrainShields(damage);
     obj->ApplyDamageList(damage);
     return 0;
@@ -400,7 +400,7 @@ SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsi
     if (!outName || maxLen <= 0) return -4;
     Archetype::CSolarArchetype* solar = Archetype::GetSolar(archID);
     if (!solar) return -2;
-    const char* nick = solar->m_Nickname.GetString();
+    const char* nick = solar->Nickname.GetString();
     if (!nick) return -2;
     int len = 0;
     while (nick[len] != '\0') len++;
@@ -426,7 +426,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int
     CSolar const* const cs = static_cast<CSolar const*>(raw);
     IDString const& parent = cs->GetParentNickname();
     if (parent.IsEmpty()) return -3;
-    CSrvGameObject* const parentObj = Server_LookupLiveObject(parent.m_ID);
+    CSrvGameObject* const parentObj = Server_LookupLiveObject(parent.ID);
     if (parentObj == nullptr) return -3;
     outParentID = parentObj->GetID();
     return 0;
@@ -458,7 +458,7 @@ SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID) 
         outSystemID = 0;
         return 0;
     }
-    outSystemID = system->GetSystemInfo()->m_NicknameID;
+    outSystemID = system->GetSystemInfo()->NicknameID;
     return 0;
 }
 
@@ -653,16 +653,16 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         return EQUIPMENT_RTYPE_INVALID;
     if (obj == nullptr) return EQUIPMENT_RTYPE_INVALID;
 
-    switch (eqInfo->type) {                                             // unsigned > 3 -> -1
+    switch (eqInfo->Type) {                                             // unsigned > 3 -> -1
     case EQINFO_TYPE_CRUISE:
-        if (eqInfo->count != 1) return EQUIPMENT_RTYPE_INVALID;
+        if (eqInfo->Count != 1) return EQUIPMENT_RTYPE_INVALID;
         return obj->ToggleCruise(true, true, 0) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
                                                  : EQUIPMENT_RTYPE_OK;
     case EQINFO_TYPE_SCAN_CARGO: {
-        if (eqInfo->targetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
-        CSrvGameObject* const other = Server_LookupLiveObject(eqInfo->targetObjID);
+        if (eqInfo->TargetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
+        CSrvGameObject* const other = Server_LookupLiveObject(eqInfo->TargetObjID);
         if (other == nullptr) return EQUIPMENT_RTYPE_BAD_TYPE;
-        EquipDescVector& cargo = *reinterpret_cast<EquipDescVector*>(eqInfo->cargoOut);
+        EquipDescVector& cargo = *reinterpret_cast<EquipDescVector*>(eqInfo->CargoOut);
         return obj->ScanCargo(other, cargo) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
                                                    : EQUIPMENT_RTYPE_OK;
     }
@@ -674,7 +674,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         CEquip const* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
         if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
         unsigned short const subObjID = cloak->GetID();
-        obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
+        obj->ToggleItem(&subObjID, (unsigned char)eqInfo->EquipID != 0, 0);
         return EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_DOCKING_LIGHTS: {
@@ -685,9 +685,9 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
         CEquip* light = ceq->GetEquipManager().Traverse(walk);
         while (light != nullptr) {
-            if (static_cast<CELightEquip*>(light)->LightArch()->m_DockingLight) {
+            if (static_cast<CELightEquip*>(light)->LightArch()->DockingLight) {
                 unsigned short const subObjID = light->GetID();
-                obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
+                obj->ToggleItem(&subObjID, (unsigned char)eqInfo->EquipID != 0, 0);
             }
             light = ceq->GetEquipManager().Traverse(walk);
         }
@@ -724,7 +724,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     return 0;
 }
 
-// SpaceObj::GetCargoSpaceOccupied -- retail .text:06cf96d0 (0x196d0). m_HoldSize (+0x100)
+// SpaceObj::GetCargoSpaceOccupied -- retail .text:06cf96d0 (0x196d0). holdSize (+0x100)
 // minus get_cargo_hold_remaining (one FSUBR), unrounded, then ftol.
 // Retail does not null-test the CShip narrowing before reading its archetype; nor does
 // the port.
@@ -737,7 +737,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
     CShip* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
     Archetype::CShipArchetype const* const arch = (Archetype::CShipArchetype const*)shipObj->GetArchetype();
     double const remaining = shipObj->GetCargoHoldRemaining();
-    outOccupied = (unsigned int)(long long)(arch->m_HoldSize - remaining);
+    outOccupied = (unsigned int)(long long)(arch->HoldSize - remaining);
     return 0;
 }
 
@@ -816,10 +816,10 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) return -2;
     Archetype::CEqObjArchetype const* const arch =
         static_cast<Archetype::CEqObjArchetype const*>(cobj->GetArchetype());
-    if ((unsigned int)index >= arch->m_DockingSpheres.size()) return -3;
-    Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->m_DockingSpheres[index];
-    SafeStrcpy(outInfo.name, 0x20, sphere.hardpointName.c_str());
-    outInfo.value = sphere.type;
+    if ((unsigned int)index >= arch->DockingSpheres.size()) return -3;
+    Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->DockingSpheres[index];
+    SafeStrcpy(outInfo.Name, 0x20, sphere.HardpointName.c_str());
+    outInfo.Value = sphere.Type;
     return 0;
 }
 
@@ -858,7 +858,7 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
     unsigned int otype = cs->GetType();
     if ((otype & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != otype) return -1;
     outTarget1 = cs->GetDestSystem();    // CSolar+0x1b4
-    outTarget2 = cs->GetDestGate().m_ID;   // CSolar+0x1b8 (ID_String)
+    outTarget2 = cs->GetDestGate().ID;   // CSolar+0x1b8 (ID_String)
     return 0;
 }
 
@@ -883,12 +883,12 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
                                           const int& cameraMode, unsigned int clientID, const char* scriptName) {
     if ((objIDRef & 0x3fffffff) == 0) return -4;
     ServerRequestSpaceScriptInfo payload;
-    payload.objectID = objIDRef;
-    memcpy(&payload.posXBits, &pos.x, sizeof(float));
-    memcpy(&payload.posYBits, &pos.y, sizeof(float));
-    memcpy(&payload.posZBits, &pos.z, sizeof(float));
-    payload.cameraMode = (unsigned int)cameraMode;
-    SafeStrcpy(payload.name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
+    payload.ObjectID = objIDRef;
+    memcpy(&payload.PosXBits, &pos.x, sizeof(float));
+    memcpy(&payload.PosYBits, &pos.y, sizeof(float));
+    memcpy(&payload.PosZBits, &pos.z, sizeof(float));
+    payload.CameraMode = (unsigned int)cameraMode;
+    SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);
     return 0;
 }
@@ -1069,18 +1069,18 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
 static void SpaceObj_InitTransferParms(PhySys::CreateParms& parms)
 {
     memset(&parms, 0, sizeof(parms));
-    parms.mass = 1.0f;
-    parms.linearDamping = PhySys::g_DefaultLinearDamping;
-    parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.systemID = 0;
-    parms.type = 2;
-    parms.physicalUnmoveable = 0;
-    parms.enableCollisions = 1;
-    parms.name[0] = 0;
-    parms.hasInertia = 0;
-    parms.inertia = {0.0f, 0.0f, 0.0f};
+    parms.Mass = 1.0f;
+    parms.LinearDamping = PhySys::g_DefaultLinearDamping;
+    parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    parms.SystemID = 0;
+    parms.Type = 2;
+    parms.PhysicalUnmoveable = 0;
+    parms.EnableCollisions = 1;
+    parms.Name[0] = 0;
+    parms.HasInertia = 0;
+    parms.Inertia = {0.0f, 0.0f, 0.0f};
 }
 
 // SpaceObj::JumpIn -- retail .text:06cfa220 (ordinal 0x1a220, cdecl). The arrival location
@@ -1218,8 +1218,8 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
 
         EQInfo dockEquip;
         memset(&dockEquip, 0, sizeof(dockEquip));
-        dockEquip.type = EQINFO_TYPE_DOCKING_LIGHTS;
-        dockEquip.equipID = (dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0; // a byte in retail
+        dockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
+        dockEquip.EquipID = (dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0; // a byte in retail
         ActivateEquipment(shipID, &dockEquip);                          // result ignored
 
         if (dockHostResponse == DOCK_HOST_RESPONSE_BUSY) return result;
@@ -1239,13 +1239,13 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
                 // LAB_062d3f90's case 5 reads [+0] / [+4] & 0x120 / [+8] / byte [+0xc].
                 BehaviorDockRequestEvent block;
                 memset(&block, 0, sizeof(block));
-                block.shipID = shipID;
-                block.targetID = targetID;
-                target->GetType(block.targetType);
-                block.hasPort = (dockPort != -1) ? 1 : 0;
+                block.ShipID = shipID;
+                block.TargetID = targetID;
+                target->GetType(block.TargetType);
+                block.HasPort = (dockPort != -1) ? 1 : 0;
                 BehaviorManagerEvent event;
-                event.type = BehaviorManagerEvent::EVENT_DOCK_REQUEST;
-                event.data = &block;
+                event.EventType = BehaviorManagerEvent::EVENT_DOCK_REQUEST;
+                event.Data = &block;
                 manager->OnEvent(&event);
             }
         }
@@ -1289,7 +1289,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
     CEqObj* const hostCeq = hostEq->Ceqobj();
     Archetype::CEqObjArchetype const* const arch =
         static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
-    unsigned int const kind = arch->m_DockingSpheres[dockPort].type;
+    unsigned int const kind = arch->DockingSpheres[dockPort].Type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land); // FUN_06d0d370
     return -2;
@@ -1387,7 +1387,7 @@ SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseN
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     IDString fuseID;
-    fuseID.m_ID = CreateID(fuseName);
+    fuseID.ID = CreateID(fuseName);
     bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(0, fuseID, SUBOBJ_ID_NONE,
                                                               delay, -1.0f);
     return lit ? 0 : -4;

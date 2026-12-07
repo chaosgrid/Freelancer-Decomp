@@ -75,7 +75,7 @@ void CEngineLight::StoreType(int lightType, bool alsoD3DType)
     case LIGHT_SPOT:
     case LIGHT_DIRECTIONAL:
         if (alsoD3DType)
-            m_D3d.type = (unsigned long)lightType;
+            m_D3d.Type = (unsigned long)lightType;
         m_Type = lightType;
         break;
     case LIGHT_AMBIENT:
@@ -120,9 +120,9 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
         Vector camSpace;
         math->TransformXform(camSpace, *view,
                              m_Position);
-        m_D3d.position.x = camSpace.x;
-        m_D3d.position.y = camSpace.y;
-        m_D3d.position.z = -camSpace.z;
+        m_D3d.Position.x = camSpace.x;
+        m_D3d.Position.y = camSpace.y;
+        m_D3d.Position.z = -camSpace.z;
     }
 
     // Not a point light -> the D3D direction is the world direction rotated into camera
@@ -134,9 +134,9 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
         CI3DMathEngine* const math = AcquireSoftLightMath();
         Vector camDir;
         math->Rotate(camDir, *view, *dirWorld);
-        m_D3d.direction.x = camDir.x;
-        m_D3d.direction.y = camDir.y;
-        m_D3d.direction.z = -camDir.z;
+        m_D3d.Direction.x = camDir.x;
+        m_D3d.Direction.y = camDir.y;
+        m_D3d.Direction.z = -camDir.z;
     }
 
     DALib::g_Pipeline->SetLight(&m_D3d, (const D3DLIGHT8*)&m_D3d);
@@ -184,13 +184,13 @@ void CEngineLight::DestructLightBody()
 void CEngineLight::SetColorFromBytes(unsigned char const rgb[3])
 {
     // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
-    m_D3d.diffuse[3] = 1.f;
+    m_D3d.Diffuse[3] = 1.f;
     m_Color.r = (float)rgb[0] * (1.f / 255.f);
     m_Color.g = (float)rgb[1] * (1.f / 255.f);
     m_Color.b = (float)rgb[2] * (1.f / 255.f);
-    m_D3d.diffuse[0] = m_Color.r;
-    m_D3d.diffuse[1] = m_Color.g;
-    m_D3d.diffuse[2] = m_Color.b;
+    m_D3d.Diffuse[0] = m_Color.r;
+    m_D3d.Diffuse[1] = m_Color.g;
+    m_D3d.Diffuse[2] = m_Color.b;
     PushLightUpdate();
 }
 void EngineLightInit(CEngineLight* light, int lightType)
@@ -218,7 +218,7 @@ CEngineLight::CEngineLight(int lightType)
     m_Color.r = 1.f;
     m_Color.g = 1.f;
     m_Color.b = 1.f;
-    m_D3d.attenuation1 = 1.f;
+    m_D3d.Attenuation1 = 1.f;
     m_AmbientCurve = nullptr;
     m_ZoneCurve = nullptr;
     m_ColorCurve = nullptr;
@@ -234,42 +234,42 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     {
         // Not registered yet: the incoming type still gets to set both fields.
         m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
-        StoreType((int)source->type, true);
+        StoreType((int)source->Type, true);
     }
 
-    memcpy(m_D3d.diffuse, source->diffuse, sizeof(m_D3d.diffuse));
-    memcpy(m_D3d.specular, source->specular, sizeof(m_D3d.specular));
-    memcpy(m_D3d.ambient, source->ambient, sizeof(m_D3d.ambient));
+    memcpy(m_D3d.Diffuse, source->Diffuse, sizeof(m_D3d.Diffuse));
+    memcpy(m_D3d.Specular, source->Specular, sizeof(m_D3d.Specular));
+    memcpy(m_D3d.Ambient, source->Ambient, sizeof(m_D3d.Ambient));
     // Position / Direction are skipped — FUN_00410ef0 and FUN_00410f60 own them.
-    m_D3d.range = source->range;
-    m_D3d.falloff = source->falloff;
-    m_D3d.attenuation0 = source->attenuation0;
-    m_D3d.attenuation1 = source->attenuation1;
-    m_D3d.attenuation2 = source->attenuation2;
-    m_D3d.theta = source->theta;
-    m_D3d.phi = source->phi;
+    m_D3d.Range = source->Range;
+    m_D3d.Falloff = source->Falloff;
+    m_D3d.Attenuation0 = source->Attenuation0;
+    m_D3d.Attenuation1 = source->Attenuation1;
+    m_D3d.Attenuation2 = source->Attenuation2;
+    m_D3d.Theta = source->Theta;
+    m_D3d.Phi = source->Phi;
 
-    m_Color.b = m_D3d.diffuse[2];
-    m_Color.r = m_D3d.diffuse[0];
-    m_Color.g = m_D3d.diffuse[1];
+    m_Color.b = m_D3d.Diffuse[2];
+    m_Color.r = m_D3d.Diffuse[0];
+    m_Color.g = m_D3d.Diffuse[1];
 
-    if (m_D3d.type != LIGHT_DIRECTIONAL)
+    if (m_D3d.Type != LIGHT_DIRECTIONAL)
     {
         // Unordered does not warn.
-        if (m_D3d.phi > PI)
+        if (m_D3d.Phi > PI)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x23b,
                   "invalid light detected: phi > pi");
-            m_D3d.phi = PI;
+            m_D3d.Phi = PI;
         }
         // Retail quirk: the warning fires when all three are <= 0 (ordered), not only when all
         // three are exactly zero.
-        if (m_D3d.attenuation0 <= 0.f && m_D3d.attenuation1 <= 0.f &&
-            m_D3d.attenuation2 <= 0.f)
+        if (m_D3d.Attenuation0 <= 0.f && m_D3d.Attenuation1 <= 0.f &&
+            m_D3d.Attenuation2 <= 0.f)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x241,
                   "invalid light detected: atten all zero");
-            m_D3d.attenuation0 = 0.1f;
+            m_D3d.Attenuation0 = 0.1f;
         }
     }
 
@@ -284,9 +284,9 @@ void CEngineLight::SetPosition(Vector const* pos3)
     // A directional light has no position; everything else gets it with Z negated.
     if (m_Type != LIGHT_DIRECTIONAL)
     {
-        m_D3d.position.x = m_Position.x;
-        m_D3d.position.y = m_Position.y;
-        m_D3d.position.z = -m_Position.z;
+        m_D3d.Position.x = m_Position.x;
+        m_D3d.Position.y = m_Position.y;
+        m_D3d.Position.z = -m_Position.z;
     }
 
     PushLightUpdate();
@@ -302,9 +302,9 @@ void CEngineLight::SetOrientation(Matrix const* orient)
     {
         Vector dir;
         ComputeDirection(&dir, nullptr, nullptr);
-        m_D3d.direction.x = dir.x;
-        m_D3d.direction.y = dir.y;
-        m_D3d.direction.z = -dir.z;
+        m_D3d.Direction.x = dir.x;
+        m_D3d.Direction.y = dir.y;
+        m_D3d.Direction.z = -dir.z;
     }
 
     PushLightUpdate();
@@ -335,20 +335,20 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
 
     // A local copy; a point light has theta and phi forced to pi before FUN_00411120 sees them.
     D3DLight8 local = *source;
-    if (local.type == LIGHT_POINT)
+    if (local.Type == LIGHT_POINT)
     {
-        local.theta = PI;
-        local.phi = PI;
+        local.Theta = PI;
+        local.Phi = PI;
     }
 
     light->SetLight(&local);
-    light->SetPosition(&frame12->m_Pos);
+    light->SetPosition(&frame12->Pos);
 
     // Direction turned by the frame's orientation (the 3x3 after the position), then
     // LookMatrixYup on that vector.
     CI3DMathEngine* const math = LightsCameraMath();
     Vector rotated;
-    math->TransformMatrix(rotated, frame12->m_Orient, *direction);
+    math->TransformMatrix(rotated, frame12->Orient, *direction);
     Vector dir;
     dir = rotated;
     const Matrix look = LookMatrixYup(dir);
@@ -363,12 +363,12 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
 // The two address computations FUN_00452fa0 inlines; no test.
 D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 {
-    return reinterpret_cast<D3DLight8 const*>(&props->type); // +0x28
+    return reinterpret_cast<D3DLight8 const*>(&props->Type); // +0x28
 }
 
 Vector const* ThornLightPropsTarget(ThornLightProps const* props)
 {
-    return &props->direction; // +0x0C
+    return &props->Direction; // +0x0C
 }
 
 void EngineLightDestroy(CEngineLight* light)
@@ -422,18 +422,18 @@ void CEngineLight::SetType(int lightType, bool dynamic)
 
 void CEngineLight::SetRangeRaw(float range)
 {
-    m_D3d.range = range; // FUN_004112f0. No push, no null test.
+    m_D3d.Range = range; // FUN_004112f0. No push, no null test.
 }
 
 void CEngineLight::SetRadius(float radius)
 {
     // FUN_00411300 (thiscall, RET 4). r*r stays on the x87 stack (double here), one float
     // store at the end. No null test.
-    m_D3d.range = radius;
-    m_D3d.attenuation0 = 1.f;
-    m_D3d.attenuation1 = 0.f;
+    m_D3d.Range = radius;
+    m_D3d.Attenuation0 = 1.f;
+    m_D3d.Attenuation1 = 0.f;
     double const radiusSq = (double)radius * (double)radius;
-    m_D3d.attenuation2 = (float)(16.0 / radiusSq);
+    m_D3d.Attenuation2 = (float)(16.0 / radiusSq);
     PushLightUpdate();
 }
 
@@ -442,9 +442,9 @@ void CEngineLight::SetDirection(Vector const* dir3)
     // FUN_00411470 (thiscall, RET 4). No null test.
     if (m_Type != LIGHT_POINT)
     {
-        m_D3d.direction.x = dir3->x;
-        m_D3d.direction.y = dir3->y;
-        m_D3d.direction.z = -dir3->z;
+        m_D3d.Direction.x = dir3->x;
+        m_D3d.Direction.y = dir3->y;
+        m_D3d.Direction.z = -dir3->z;
     }
     m_Orient.e[0][2] = -dir3->x;
     m_Orient.e[1][2] = -dir3->y;
@@ -469,9 +469,9 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
 {
     // FUN_00411670 (thiscall, RET 4) — no test of the light, and deliberately no
     // PushLightUpdate call, matching retail. Theta = Phi * 0.5 is exact either way.
-    m_D3d.falloff = 1.f;
-    m_D3d.phi = degreesFullAngle * (PI / 180.f);
-    m_D3d.theta = m_D3d.phi * 0.5f;
+    m_D3d.Falloff = 1.f;
+    m_D3d.Phi = degreesFullAngle * (PI / 180.f);
+    m_D3d.Theta = m_D3d.Phi * 0.5f;
 }
 
 double Vec3Length(Vector const* v)
@@ -568,20 +568,20 @@ void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3)
 FLightCurveName* FLightCurveName::Init(char const* source)
 {
     // FUN_00411f00 — __thiscall, RET 4.
-    this->m_Len = 0;
-    m_Text[0] = '\0';
+    this->Len = 0;
+    Text[0] = '\0';
     if (source == nullptr)
     {
-        this->m_Len = 0;
-        m_Text[0] = '\0';
+        this->Len = 0;
+        Text[0] = '\0';
         return this;
     }
-    unsigned len = (unsigned)strlen(source);
-    if (len >= 0x80)
-        len = 0x7f;
-    memcpy(m_Text, source, len);
-    m_Text[len] = '\0';
-    this->m_Len = len;
+    unsigned length = (unsigned)strlen(source);
+    if (length >= 0x80)
+        length = 0x7f;
+    memcpy(Text, source, length);
+    Text[length] = '\0';
+    this->Len = length;
     return this;
 }
 
@@ -659,9 +659,9 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         m_Position = pos;
         if (m_Type != LIGHT_DIRECTIONAL)
         {
-            m_D3d.position.x = m_Position.x;
-            m_D3d.position.y = m_Position.y;
-            m_D3d.position.z = -m_Position.z;
+            m_D3d.Position.x = m_Position.x;
+            m_D3d.Position.y = m_Position.y;
+            m_D3d.Position.z = -m_Position.z;
         }
         PushLightUpdate(); // FUN_00410ec0
         return true;
@@ -669,7 +669,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
 
     if (_stricmp(name, "range") == 0)
     {
-        m_D3d.range = (float)ValueNum(value, 0);
+        m_D3d.Range = (float)ValueNum(value, 0);
         return true;
     }
 
@@ -687,10 +687,10 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         this->m_Color.r = unpacked[0];
         this->m_Color.g = unpacked[1];
         this->m_Color.b = unpacked[2];
-        m_D3d.diffuse[0] = this->m_Color.r;
-        m_D3d.diffuse[1] = this->m_Color.g;
-        m_D3d.diffuse[2] = this->m_Color.b;
-        m_D3d.diffuse[3] = 1.0f;
+        m_D3d.Diffuse[0] = this->m_Color.r;
+        m_D3d.Diffuse[1] = this->m_Color.g;
+        m_D3d.Diffuse[2] = this->m_Color.b;
+        m_D3d.Diffuse[3] = 1.0f;
         PushLightUpdate();
         return true;
     }
@@ -707,9 +707,9 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     {
         float const atten2 = (float)ValueNum(value, 2);
         float const atten1 = (float)ValueNum(value, 1);
-        m_D3d.attenuation0 = (float)ValueNum(value, 0);
-        m_D3d.attenuation1 = atten1;
-        m_D3d.attenuation2 = atten2;
+        m_D3d.Attenuation0 = (float)ValueNum(value, 0);
+        m_D3d.Attenuation1 = atten1;
+        m_D3d.Attenuation2 = atten2;
         return true;
     }
 
@@ -729,9 +729,9 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         dir.z = (float)(dir.z * invLength);
         if (m_Type != LIGHT_POINT)
         {
-            m_D3d.direction.x = dir.x;
-            m_D3d.direction.y = dir.y;
-            m_D3d.direction.z = -dir.z;
+            m_D3d.Direction.x = dir.x;
+            m_D3d.Direction.y = dir.y;
+            m_D3d.Direction.z = -dir.z;
         }
         Vector negated;
         Vec3Negate(&negated, &dir);                  // FUN_00411350
@@ -774,7 +774,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     FLightCurveName curveName;
     curveName.Init(StringIndex(value, 0));
     float const period = (float)ValueNum(value, 1);
-    SetColorCurve(curveName.m_Text, period);
+    SetColorCurve(curveName.Text, period);
     return true;
 }
 
@@ -791,7 +791,7 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
     double const dx = (double)point3[0] - m_Position.x;
     double const dy = (double)point3[1] - m_Position.y;
     double const dz = (double)point3[2] - m_Position.z;
-    double const reach = (double)m_D3d.range + extraRadius;
+    double const reach = (double)m_D3d.Range + extraRadius;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
     return reach * reach > distSq;
 }
@@ -810,9 +810,9 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     {
         // Range {wrap, 0, m_ColorCurvePeriod}; retail writes only the flag byte of m_Clamp's dword.
         GraphRange period;
-        period.m_Clamp = 0;
-        period.m_Min = 0.0f;
-        period.m_Max = m_ColorCurvePeriod;
+        period.Clamp = 0;
+        period.Min = 0.0f;
+        period.Max = m_ColorCurvePeriod;
         float const now = (float)GetClientElapsedTime(); // FUN_0042d660
         unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
         // Double-precision products, one float store each.
@@ -826,9 +826,9 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
         return modified;
 
     GraphRange reach;
-    reach.m_Clamp = 1;
-    reach.m_Min = 0.0f;
-    reach.m_Max = m_D3d.range;
+    reach.Clamp = 1;
+    reach.Min = 0.0f;
+    reach.Max = m_D3d.Range;
     // The unrounded result multiplies each channel.
     double const scale = m_ZoneCurve->Evaluate(dist, &reach);
     outColor3[0] = (float)(scale * outColor3[0]);
@@ -900,9 +900,9 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbien
     if (m_AmbientCurve != nullptr)
     {
         GraphRange reach;
-        reach.m_Clamp = 1;
-        reach.m_Min = 0.0f;
-        reach.m_Max = m_D3d.range;
+        reach.Clamp = 1;
+        reach.Min = 0.0f;
+        reach.Max = m_D3d.Range;
         scale = m_AmbientCurve->Evaluate(dist, &reach);
     }
     // Each product rounded to a float before the add.
@@ -967,9 +967,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
             {
                 if (m_Type != LIGHT_POINT)
                 {
-                    m_D3d.direction.x = dir.x;
-                    m_D3d.direction.y = dir.y;
-                    m_D3d.direction.z = -dir.z;
+                    m_D3d.Direction.x = dir.x;
+                    m_D3d.Direction.y = dir.y;
+                    m_D3d.Direction.z = -dir.z;
                 }
                 Vector neg;
                 Vec3Negate(&neg, &dir);
@@ -984,10 +984,10 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
             bool const colorMod = GetEffectiveColor(dist, color);
             if (colorMod)
             {
-                m_D3d.diffuse[0] = color[0];
-                m_D3d.diffuse[1] = color[1];
-                m_D3d.diffuse[2] = color[2];
-                m_D3d.diffuse[3] = 1.0f;
+                m_D3d.Diffuse[0] = color[0];
+                m_D3d.Diffuse[1] = color[1];
+                m_D3d.Diffuse[2] = color[2];
+                m_D3d.Diffuse[3] = 1.0f;
                 PushLightUpdate();
             }
 
@@ -999,9 +999,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
                 if (m_AmbientCurve != nullptr)
                 {
                     GraphRange reach;
-                    reach.m_Clamp = 1;
-                    reach.m_Min = 0.0f;
-                    reach.m_Max = m_D3d.range;
+                    reach.Clamp = 1;
+                    reach.Min = 0.0f;
+                    reach.Max = m_D3d.Range;
                     scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
                 }
                 ColorRGB scaled;

@@ -12,13 +12,13 @@
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 {
 	RdlListNode* const sentinel = rdl.GetNodeList();
-	RdlListNode* const tail = sentinel->prev;
+	RdlListNode* const tail = sentinel->Prev;
 	RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
-	cell->next = sentinel;
-	cell->prev = tail != nullptr ? tail : cell;
-	sentinel->prev = cell;
-	cell->prev->next = cell;
-	cell->node = value.node->Clone();
+	cell->Next = sentinel;
+	cell->Prev = tail != nullptr ? tail : cell;
+	sentinel->Prev = cell;
+	cell->Prev->Next = cell;
+	cell->Node = value.Node->Clone();
 	rdl.IncrementCount();
 }
 

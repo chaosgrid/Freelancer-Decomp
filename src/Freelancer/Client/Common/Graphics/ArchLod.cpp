@@ -25,19 +25,19 @@ namespace Archetype
         {
             FLODNode* node = new FLODNode();
             memset(node, 0, sizeof(FLODNode));
-            node->ranges[0] = -1.0f;
-            node->minSpecLOD = 1;
+            node->Ranges[0] = -1.0f;
+            node->MinSpecLOD = 1;
             return node;
         }
 
         // ArchLod apply context (stack block built by FUN_004021b0 before FUN_00401ed0).
         struct ArchLODContext
         {
-            FLODNode* head;       // +0x00
-            float maxDistance;    // +0x04  written by apply; returned as m_LODPick
-            int solarOrShip;      // +0x08  setnz(bSolarOrShip); the root LOD selection of each level
-            int minSpecCap;       // +0x0C  MinSpecLOD when global mute set
-            float distanceScale;  // +0x10  DAT_006101d4
+            FLODNode* Head;       // +0x00
+            float MaxDistance;    // +0x04  written by apply; returned as m_LODPick
+            int SolarOrShip;      // +0x08  setnz(bSolarOrShip); the root LOD selection of each level
+            int MinSpecCap;       // +0x0C  MinSpecLOD when global mute set
+            float DistanceScale;  // +0x10  DAT_006101d4
         };
 
         // DAT_00616470 / DAT_006101d4 — ArchLod global mute + distance scale.
@@ -89,26 +89,26 @@ namespace Archetype
 
             // The first node whose part CRC is 0 or matches; no list, or no match -> done.
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            FLODNode* const head = ctx->head;
+            FLODNode* const head = ctx->Head;
             FLODNode* match = head;
             if (match == nullptr)
                 return 1;
-            while (match->objCRC != 0 && match->objCRC != partCRC)
+            while (match->ObjCRC != 0 && match->ObjCRC != partCRC)
             {
-                match = match->next;
+                match = match->Next;
                 if (match == nullptr)
                     return 1;
             }
-            float const* const raw = match->ranges;
+            float const* const raw = match->Ranges;
 
             // The first "previous" range is stored as a float; the cap is clamped (signed) to
             // the level count.
-            head->applied = 1;
-            match->applied = 1;
+            head->Applied = 1;
+            match->Applied = 1;
             float priorScaled = (float)((double)raw[0] *
-                                                   (double)ctx->distanceScale *
+                                                   (double)ctx->DistanceScale *
                                                    ARCH_LOD_RANGE_SCALE);
-            int cap = ctx->minSpecCap;
+            int cap = ctx->MinSpecCap;
             if (cap > lodCount)
                 cap = lodCount;
 
@@ -143,8 +143,8 @@ namespace Archetype
                 return 1;
 
             // Unordered is not greater; the maximum is copied as a dword.
-            if ((double)raw[applied] > (double)ctx->maxDistance)
-                ctx->maxDistance = raw[applied];
+            if ((double)raw[applied] > (double)ctx->MaxDistance)
+                ctx->MaxDistance = raw[applied];
 
             // Every remaining level I takes the NEXT range, R = range[I + 1]; a negative or
             // unordered one ends the walk. With the far clamp, R becomes I + 15000 (kept in
@@ -156,15 +156,15 @@ namespace Archetype
                 if (!(range >= 0.0))
                     return 1;
                 if (farClamp &&
-                    range * (double)ctx->distanceScale >
+                    range * (double)ctx->DistanceScale >
                         (double)ARCH_LOD_FAR_CUTOFF)
                     range = (double)index + (double)ARCH_LOD_FAR_CUTOFF;
                 float const currentScaled = (float)(ARCH_LOD_RANGE_SCALE * range);
-                if (range > (double)ctx->maxDistance)
-                    ctx->maxDistance = (float)range;
+                if (range > (double)ctx->MaxDistance)
+                    ctx->MaxDistance = (float)range;
                 DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, priorScaled, currentScaled);
                 DALib::g_Renderer->SetArchetypeRootLODSelection(meshHandle, reinterpret_cast<void*>(-1),
-                                        (unsigned long)ctx->solarOrShip);
+                                        (unsigned long)ctx->SolarOrShip);
                 priorScaled = currentScaled;
                 ++index;
             } while (index < lodCount);
@@ -181,7 +181,7 @@ namespace Archetype
             // A blend source that is neither null nor the list itself, with a list: every node
             // takes the source's ranges up to the first negative or unordered one, at most
             // eight, copied as dwords, then -1.0f in the slot after the last copied one.
-            if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->ranges)
+            if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
             {
                 FLODNode* node = lodHead;
                 while (node != nullptr)
@@ -191,11 +191,11 @@ namespace Archetype
                     {
                         if (!((double)blendSource[i] >= 0.0))
                             break;
-                        node->ranges[i] = blendSource[i];
+                        node->Ranges[i] = blendSource[i];
                         i += 1;
                     }
-                    node->ranges[i] = -1.0f;
-                    node = node->next;
+                    node->Ranges[i] = -1.0f;
+                    node = node->Next;
                 }
             }
 
@@ -204,13 +204,13 @@ namespace Archetype
 
             // With DAT_00616470 set the cap is the head's +0x2c (read without a null test).
             ArchLODContext ctx;
-            ctx.head = lodHead;
-            ctx.maxDistance = -1.0f;
-            ctx.solarOrShip = solarOrShip ? 1 : 0;
-            ctx.minSpecCap = 0;
-            ctx.distanceScale = g_ArchLODScale;
+            ctx.Head = lodHead;
+            ctx.MaxDistance = -1.0f;
+            ctx.SolarOrShip = solarOrShip ? 1 : 0;
+            ctx.MinSpecCap = 0;
+            ctx.DistanceScale = g_ArchLODScale;
             if (g_ArchLODMute != 0)
-                ctx.minSpecCap = lodHead->minSpecLOD;
+                ctx.MinSpecCap = lodHead->MinSpecLOD;
 
             // A compound archetype runs FUN_00401ed0 over its children; otherwise on itself. The
             // answer is the context's maximum.
@@ -218,10 +218,10 @@ namespace Archetype
             if (DALib::g_Engine->IsCompoundArchetype(handle) != 0)
             {
                 DALib::g_Engine->EnumerateArchetypeChildren(handle, ApplyArchLODRanges, &ctx);
-                return ctx.maxDistance;
+                return ctx.MaxDistance;
             }
             ApplyArchLODRanges(-1, handle, 0, &ctx);
-            return ctx.maxDistance;
+            return ctx.MaxDistance;
         }
     } // namespace
 
@@ -230,7 +230,7 @@ namespace Archetype
         FLODNode* node = head;
         while (node != nullptr)
         {
-            FLODNode* next = node->next;
+            FLODNode* next = node->Next;
             delete node;
             node = next;
         }
@@ -248,19 +248,19 @@ namespace Archetype
             unsigned index = 0;
             while (!reader->IsValueEmpty(index) && index < 8)
             {
-                node->ranges[index] = reader->GetValueFloat(index);
+                node->Ranges[index] = reader->GetValueFloat(index);
                 index += 1;
             }
-            node->ranges[index] = -1.0f;
+            node->Ranges[index] = -1.0f;
             if (index < 3)
-                node->minSpecLOD = 0;
+                node->MinSpecLOD = 0;
             return true;
         }
 
         if (reader->IsValue("MinSpecLOD"))
         {
             if (*nodeSlot != nullptr)
-                (*nodeSlot)->minSpecLOD = reader->GetValueInt(0);
+                (*nodeSlot)->MinSpecLOD = reader->GetValueInt(0);
             return true;
         }
 
@@ -280,7 +280,7 @@ namespace Archetype
             {
                 node = MakeLODNode();
                 char const* name = reader->GetValueString();
-                node->objCRC = DACOM_CRC::GetCRC32(name);
+                node->ObjCRC = DACOM_CRC::GetCRC32(name);
             }
             else
                 ReadLODValue(reader, &node);
@@ -289,13 +289,13 @@ namespace Archetype
         if (node == nullptr)
             return;
 
-        if (node->ranges[0] < 0.0f)
+        if (node->Ranges[0] < 0.0f)
         {
             delete node;
             return;
         }
 
-        node->next = *head;
+        node->Next = *head;
         *head = node;
     }
 

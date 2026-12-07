@@ -69,8 +69,8 @@ private:
 
 struct CSMControllerEvent : CSMEventData  // retail: SMControllerEvent
 {
-    int         m_ControllerID;   // +0x08
-    const void* m_DataPtr;        // +0x0C
+    int         ControllerID;   // +0x08
+    const void* DataPtr;        // +0x0C
 
     COMMON_API CSMControllerEvent(int id, const void* data);           // 0x06333180
 };
@@ -84,7 +84,7 @@ class CStateMachineMessage; // forward
 
 struct CSMMessage : CSMEventData  // retail: SMMessage
 {
-    CStateMachineMessage* m_Message;  // +0x08
+    CStateMachineMessage* Message;  // +0x08
 
     COMMON_API CSMMessage(CStateMachineMessage* msg);                    // 0x06333160
 };
@@ -104,12 +104,12 @@ enum SmMessageScope  // retail: SM_MESSAGE_SCOPE
 // StateMachineMessage — network/delayed message base class
 // Layout from clone() which allocates 0x1c and copies offsets 4..0x18:
 //   +0x00  vtable  (.rdata:063a4980: [0] scalar deleting dtor, [1] clone)
-//   +0x04  m_MessageType      (unsigned int)
+//   +0x04  messageType      (unsigned int)
 //   +0x08  Sender           (unsigned int)
 //   +0x0C  Receiver         (unsigned int)
-//   +0x10  m_DeliveryState    (int, default -1)
+//   +0x10  deliveryState    (int, default -1)
 //   +0x14  DeliveryTime     (float)
-//   +0x18  m_Delivered       (bool/byte)
+//   +0x18  delivered       (bool/byte)
 // sizeof == 0x1C
 // ---------------------------------------------------------------------------
 
@@ -120,7 +120,7 @@ public:
     COMMON_API CStateMachineMessage(unsigned int type);                  // 0x063332c0
     // 0x063332f0 (??0StateMachineMessage@@QAE@MIIIH@Z -- float,uint,uint,uint,int).
     // +0x04 = Type, +0x08 = Sender, +0x0C = Receiver, +0x10 = State, +0x14 = Time, and
-    // m_Delivered = 0 unconditionally.
+    // delivered = 0 unconditionally.
     COMMON_API CStateMachineMessage(float deliveryTime, unsigned int type, unsigned int sender,
                                    unsigned int receiver, int state);    // 0x063332f0
     COMMON_API CStateMachineMessage(const CStateMachineMessage& other);   // 0x06333330
@@ -167,12 +167,12 @@ public:
 
     COMMON_API static unsigned int GenerateUniqueMessageType();         // 0x06332f70
 
-    unsigned int  m_MessageType;      // +0x04
-    unsigned int  m_Sender;           // +0x08
-    unsigned int  m_Receiver;         // +0x0C
-    int           m_DeliveryState;    // +0x10
-    float         m_DeliveryTime;     // +0x14
-    unsigned char m_Delivered;       // +0x18
+    unsigned int  MessageType;      // +0x04
+    unsigned int  Sender;           // +0x08
+    unsigned int  Receiver;         // +0x0C
+    int           DeliveryState;    // +0x10
+    float         DeliveryTime;     // +0x14
+    unsigned char Delivered;       // +0x18
 
 private:
     // Retail: ?s_unique_message_type_generator@StateMachineMessage@@0IA (0 = private static).
@@ -193,7 +193,7 @@ public:
     // retail: clone
     COMMON_API virtual CStateMachineMessage* Clone() const override;     // 0x06332fd0
 
-    int m_NewState;   // +0x1C
+    int NewState;   // +0x1C
 };
 
 // ---------------------------------------------------------------------------

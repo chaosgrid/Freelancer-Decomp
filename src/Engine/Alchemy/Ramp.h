@@ -44,8 +44,8 @@ namespace AlchemyImpl
     public:
         struct Key
         {
-            float time;
-            ValueType value;
+            float Time;
+            ValueType Value;
         };
 
         RampKeyVector() : m_Data(nullptr), m_LastIndex(-1), m_Capacity(0)
@@ -78,7 +78,7 @@ namespace AlchemyImpl
         int UpperBound(float time) const
         {
             int index = 0;
-            while (index <= m_LastIndex && !(time < m_Data[index].time))
+            while (index <= m_LastIndex && !(time < m_Data[index].Time))
                 ++index;
             return index;
         }
@@ -94,8 +94,8 @@ namespace AlchemyImpl
                 m_Data[slot] = m_Data[slot - 1];
                 --slot;
             }
-            m_Data[index].time = time;
-            m_Data[index].value = value;
+            m_Data[index].Time = time;
+            m_Data[index].Value = value;
             ++m_LastIndex;
         }
 
@@ -132,17 +132,17 @@ namespace AlchemyImpl
         //   grows.
         int Reposition(int index, float newTime)
         {
-            const float oldTime = m_Data[index].time;
+            const float oldTime = m_Data[index].Time;
             int newIndex = index;
             if (newTime > oldTime)
             {
-                if (index == m_LastIndex || newTime <= m_Data[index + 1].time)
+                if (index == m_LastIndex || newTime <= m_Data[index + 1].Time)
                 {
-                    m_Data[index].time = newTime;
+                    m_Data[index].Time = newTime;
                     return newIndex;
                 }
                 int scan = index + 1;
-                while (scan <= m_LastIndex && !(newTime < m_Data[scan].time))
+                while (scan <= m_LastIndex && !(newTime < m_Data[scan].Time))
                 {
                     ++newIndex;
                     ++scan;
@@ -152,19 +152,19 @@ namespace AlchemyImpl
             {
                 if (!(newTime < oldTime))
                     return newIndex;
-                if (index == 0 || newTime >= m_Data[index - 1].time)
+                if (index == 0 || newTime >= m_Data[index - 1].Time)
                 {
-                    m_Data[index].time = newTime;
+                    m_Data[index].Time = newTime;
                     return newIndex;
                 }
                 int scan = index - 1;
-                while (scan >= 0 && !(newTime > m_Data[scan].time))
+                while (scan >= 0 && !(newTime > m_Data[scan].Time))
                 {
                     --newIndex;
                     --scan;
                 }
             }
-            const ValueType moved = m_Data[index].value;
+            const ValueType moved = m_Data[index].Value;
             EraseAt(index);
             InsertAt(newIndex, newTime, moved);
             return newIndex;
@@ -304,10 +304,10 @@ namespace AlchemyImpl
         // {Value, inSlope, outSlope}.
         struct Key
         {
-            float value;     // +0x0
-            float time;      // +0x4
-            float inSlope;   // +0x8
-            float outSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
+            float Value;     // +0x0
+            float Time;      // +0x4
+            float InSlope;   // +0x8
+            float OutSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
         };
 
         // FUN_06243280's 0x14-byte allocation: +0 LoopType (low nibble: behaviour before
@@ -511,17 +511,17 @@ namespace AlchemyImpl
         {
             struct ChildCleanup
             {
-                CAnimatedSingleRamp** m_Children;
-                unsigned long m_Remaining;
+                CAnimatedSingleRamp** Children;
+                unsigned long Remaining;
 
                 ~ChildCleanup() noexcept(false) { ReleaseRemaining(); }
 
                 void ReleaseRemaining()
                 {
-                    while (m_Remaining != 0)
+                    while (Remaining != 0)
                     {
-                        --m_Remaining;
-                        CAnimatedSingleRamp*& child = m_Children[m_Remaining];
+                        --Remaining;
+                        CAnimatedSingleRamp*& child = Children[Remaining];
                         if (child != nullptr)
                         {
                             child->Release();

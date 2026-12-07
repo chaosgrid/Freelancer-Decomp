@@ -87,19 +87,19 @@ namespace
     // Holds the save file system (FUN_06f2d2c0); releases it on unwind.
     struct ThornSaveFileSystemOwner
     {
-        IFileSystem* m_FileSystem;
+        IFileSystem* FileSystem;
 
         explicit ThornSaveFileSystemOwner(IFileSystem* inFileSystem)
-            : m_FileSystem(inFileSystem)
+            : FileSystem(inFileSystem)
         {
         }
 
         void Release()
         {
-            if (m_FileSystem != nullptr)
+            if (FileSystem != nullptr)
             {
-                m_FileSystem->Release();
-                m_FileSystem = nullptr;
+                FileSystem->Release();
+                FileSystem = nullptr;
             }
         }
 
@@ -124,8 +124,8 @@ namespace
               m_StorageCapacity(capacity + 1)
         {
             // AddRef before the allocation.
-            if (m_FileSystemOwner.m_FileSystem != nullptr)
-                m_FileSystemOwner.m_FileSystem->AddRef();
+            if (m_FileSystemOwner.FileSystem != nullptr)
+                m_FileSystemOwner.FileSystem->AddRef();
             m_Data = new (std::nothrow) char[m_StorageCapacity];
         }
 
@@ -169,7 +169,7 @@ namespace
         if (m_Len == 0)
             return 0;
         unsigned long written = 0;
-        m_FileSystemOwner.m_FileSystem->Write(0, m_Data, (unsigned long)m_Len,
+        m_FileSystemOwner.FileSystem->Write(0, m_Data, (unsigned long)m_Len,
                                &written, nullptr);
         const int result = written == (unsigned long)m_Len ? 0 : -1;
         m_Len = 0;
@@ -514,37 +514,37 @@ namespace
         if ((mask & THORN_FOG_BIT_ON) != 0)
         {
             buf->AppendStringValue("%s = ", "fogon");
-            buf->AppendStringValue("%s, ", props->on != 0 ? "Y" : "N");
+            buf->AppendStringValue("%s, ", props->On != 0 ? "Y" : "N");
         }
         if ((mask & THORN_FOG_BIT_TABLE) != 0)
         {
             buf->AppendStringValue("%s = ", "fogtable");
-            buf->AppendStringValue("%s, ", props->table != 0 ? "Y" : "N");
+            buf->AppendStringValue("%s, ", props->Table != 0 ? "Y" : "N");
         }
         if ((mask & THORN_FOG_BIT_COLOR) != 0)
         {
             buf->AppendStringValue("%s = ", "fogcolor");
-            buf->AppendColor("{%d, %d, %d}, ", props->color);
+            buf->AppendColor("{%d, %d, %d}, ", props->Color);
         }
         if ((mask & THORN_FOG_BIT_MODE) != 0)
         {
             buf->AppendStringValue("%s = ", "fogmode");
-            buf->AppendStringValue("%s, ", FogModeName(props->mode));
+            buf->AppendStringValue("%s, ", FogModeName(props->Mode));
         }
         if ((mask & THORN_FOG_BIT_START) != 0)
         {
             buf->AppendStringValue("%s = ", "fogstart");
-            buf->AppendRawFloat("%.6f, ", &props->start);
+            buf->AppendRawFloat("%.6f, ", &props->Start);
         }
         if ((mask & THORN_FOG_BIT_END) != 0)
         {
             buf->AppendStringValue("%s = ", "fogend");
-            buf->AppendRawFloat("%.6f, ", &props->end);
+            buf->AppendRawFloat("%.6f, ", &props->End);
         }
         if ((mask & THORN_FOG_BIT_DENSITY) != 0)
         {
             buf->AppendStringValue("%s = ", "fogdensity");
-            buf->AppendRawFloat("%.6f, ", &props->density);
+            buf->AppendRawFloat("%.6f, ", &props->Density);
         }
     }
 
@@ -555,23 +555,23 @@ namespace
         {
             buf->AppendStringValue("%s = ", "env");
             int environment;
-            std::memcpy(&environment, &props->environment, sizeof(environment));
+            std::memcpy(&environment, &props->Environment, sizeof(environment));
             buf->AppendInteger("%d, ", environment);
         }
         if ((mask & THORN_REVERB_BIT_VOLUME) != 0)
         {
             buf->AppendStringValue("%s = ", "vol");
-            buf->AppendRawFloat("%.6f, ", &props->volume);
+            buf->AppendRawFloat("%.6f, ", &props->Volume);
         }
         if ((mask & THORN_REVERB_BIT_DECAY) != 0)
         {
             buf->AppendStringValue("%s = ", "decay");
-            buf->AppendRawFloat("%.6f, ", &props->decay);
+            buf->AppendRawFloat("%.6f, ", &props->Decay);
         }
         if ((mask & THORN_REVERB_BIT_DAMPING) != 0)
         {
             buf->AppendStringValue("%s = ", "damping");
-            buf->AppendRawFloat("%.6f, ", &props->damping);
+            buf->AppendRawFloat("%.6f, ", &props->Damping);
         }
     }
 
@@ -600,61 +600,61 @@ namespace
         if ((mask & THORN_LIGHT_BIT_ON) != 0)
         {
             SaveLightKey(buf, prefix, "on");
-            buf->AppendStringValue("%s, ", YnToken(props->on));
+            buf->AppendStringValue("%s, ", YnToken(props->On));
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_COLOR) != 0)
         {
             SaveLightKey(buf, prefix, "color");
-            buf->AppendColor("{%d, %d, %d}, ", props->color);
+            buf->AppendColor("{%d, %d, %d}, ", props->Color);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
         {
             SaveLightKey(buf, prefix, "diffuse");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->diffuse);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Diffuse);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
         {
             SaveLightKey(buf, prefix, "specular");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->specular);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Specular);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
         {
             SaveLightKey(buf, prefix, "ambient");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->ambient);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Ambient);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
         {
             SaveLightKey(buf, prefix, "direction");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", &props->direction);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", &props->Direction);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
         {
             SaveLightKey(buf, prefix, "range");
-            buf->AppendRawFloat("%.6f, ", &props->range);
+            buf->AppendRawFloat("%.6f, ", &props->Range);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
         {
             SaveLightKey(buf, prefix, "cutoff");
-            SaveLightAngle(buf, &props->cutoff);
+            SaveLightAngle(buf, &props->Cutoff);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_TYPE) != 0)
         {
             SaveLightKey(buf, prefix, "type");
-            buf->AppendStringValue("%s, ", LightTypeName(props->type));
+            buf->AppendStringValue("%s, ", LightTypeName(props->Type));
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_THETA) != 0)
         {
             SaveLightKey(buf, prefix, "theta");
-            SaveLightAngle(buf, &props->theta);
+            SaveLightAngle(buf, &props->Theta);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_ATTEN) == 0)
@@ -662,7 +662,7 @@ namespace
 
         // Copied before the prefix append.
         float atten[3];
-        const float* source = props->atten;
+        const float* source = props->Atten;
         atten[0] = source[0];
         atten[1] = source[1];
         atten[2] = source[2];
@@ -714,11 +714,11 @@ namespace
 
     void SaveEventParamCurve(ThornSaveBuf* buf, const ThornEventDesc* descriptor)
     {
-        if (descriptor->paramCurve == nullptr)
+        if (descriptor->ParamCurve == nullptr)
             return;
-        buf->SaveParamCurve(descriptor->paramCurve);
+        buf->SaveParamCurve(descriptor->ParamCurve);
         // The period is read after the curve and flush callbacks.
-        buf->AppendInteger(", pcurve_period = %d", descriptor->paramCurvePeriod);
+        buf->AppendInteger(", pcurve_period = %d", descriptor->ParamCurvePeriod);
     }
 
     // FUN_06f2cf60: the matrix is passed in column order 0,3,6,1,4,7,2,5,8.
@@ -755,29 +755,29 @@ namespace
 
     void SaveUseScriptDuration(ThornSaveBuf* buf, const ThornEventDesc* descriptor)
     {
-        if ((descriptor->flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+        if ((descriptor->Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
             buf->AppendLiteral(", flags = USE_SCRIPT_DURATION");
     }
 
     void SavePathAttachFlags(ThornSaveBuf* buf, const ThornEventDesc* descriptor, bool attach)
     {
-        if ((descriptor->flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) == 0)
+        if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) == 0)
             return;
         buf->AppendLiteral(", flags =");
         char started = '\0';
-        if ((descriptor->flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+        if ((descriptor->Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
             buf->AppendStringFormat(" USE_SCRIPT_DURATION", &started);
-        if ((descriptor->flags & THORN_FLAG_POSITION) != 0)
+        if ((descriptor->Flags & THORN_FLAG_POSITION) != 0)
             buf->AppendStringFormat(" POSITION", &started);
-        if ((descriptor->flags & THORN_FLAG_ORIENTATION) != 0)
+        if ((descriptor->Flags & THORN_FLAG_ORIENTATION) != 0)
             buf->AppendStringFormat(" ORIENTATION", &started);
-        if ((descriptor->flags & THORN_FLAG_LOOK_AT) != 0)
+        if ((descriptor->Flags & THORN_FLAG_LOOK_AT) != 0)
             buf->AppendStringFormat(" LOOK_AT", &started);
-        if ((descriptor->flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
+        if ((descriptor->Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
             buf->AppendStringFormat(" ENTITY_RELATIVE", &started);
-        if (attach && (descriptor->flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
+        if (attach && (descriptor->Flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
             buf->AppendStringFormat(" ORIENTATION_RELATIVE", &started);
-        if (attach && (descriptor->flags & THORN_FLAG_PARENT_CHILD) != 0)
+        if (attach && (descriptor->Flags & THORN_FLAG_PARENT_CHILD) != 0)
             buf->AppendStringFormat(" PARENT_CHILD", &started);
     }
 
@@ -794,63 +794,63 @@ namespace
         scene->GetEntityOrient(index, &orient);
         if (entity == nullptr)
             return false;
-        const int registeredType = entity->type; // Read before any text is written.
+        const int registeredType = entity->Type; // Read before any text is written.
         if (!separate)
             buf->AppendLiteral("\r\n\t{\r\n");
         else
             buf->AppendLiteral(",\r\n\r\n\t{\r\n");
 
-        const char* name = entity->name;
+        const char* name = entity->Name;
         // entity_name is written raw; only template_name is escaped.
         buf->AppendStringValue("\t\tentity_name = \"%s\",\r\n", name);
         buf->AppendStringValue("\t\ttype = %s,\r\n", EntityTypeName(registeredType));
         // The template is read after the name/type writes.
         char templateScratch[1024];
         const char* templateName = "";
-        const char* templateSource = entity->templateName;
+        const char* templateSource = entity->TemplateName;
         if (templateSource != nullptr)
             templateName = EscapeThornString(templateScratch, templateSource,
                                              sizeof(templateScratch));
         buf->AppendStringValue("\t\ttemplate_name = \"%s\",\r\n", templateName);
-        buf->AppendInteger("\t\tlt_grp = %d,", entity->ltGrp);
-        buf->AppendInteger(" srt_grp = %d,", (signed char)entity->srtGrp);
-        buf->AppendInteger(" usr_flg = %d", entity->usrFlg);
+        buf->AppendInteger("\t\tlt_grp = %d,", entity->LtGrp);
+        buf->AppendInteger(" srt_grp = %d,", (signed char)entity->SrtGrp);
+        buf->AppendInteger(" usr_flg = %d", entity->UsrFlg);
 
-        if (entity->flags != 0)
+        if (entity->Flags != 0)
         {
             char flagStarted = '\0';
             unsigned int knownFlags = THORN_ENTITY_FLAG_REFERENCE | THORN_ENTITY_FLAG_HIDDEN;
             buf->AppendLiteral(",\r\n\t\tflags =");
-            if ((entity->flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
+            if ((entity->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
                 buf->AppendStringFormat(" REFERENCE", &flagStarted);
-            if ((entity->flags & THORN_ENTITY_FLAG_HIDDEN) != 0)
+            if ((entity->Flags & THORN_ENTITY_FLAG_HIDDEN) != 0)
                 buf->AppendStringFormat(" HIDDEN", &flagStarted);
-            const int type = entity->type;
+            const int type = entity->Type;
             if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE || type == THORN_ENTITY_PSYS)
             {
                 knownFlags = THORN_ENTITY_FLAG_REFERENCE | THORN_ENTITY_FLAG_HIDDEN | THORN_ENTITY_FLAG_LIT_AMBIENT | THORN_ENTITY_FLAG_LIT_DYNAMIC;
-                if ((entity->flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0)
                     buf->AppendStringFormat(" LIT_DYNAMIC", &flagStarted);
-                if ((entity->flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0)
                     buf->AppendStringFormat(" LIT_AMBIENT", &flagStarted);
             }
             else if (type == THORN_ENTITY_SOUND)
             {
                 knownFlags = THORN_ENTITY_FLAG_REFERENCE | THORN_ENTITY_FLAG_HIDDEN | THORN_ENTITY_FLAG_SOUND_SPATIAL | THORN_ENTITY_FLAG_SOUND_STREAM | THORN_ENTITY_FLAG_SOUND_LOOP;
-                if ((entity->flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0)
                     buf->AppendStringFormat(" SPATIAL", &flagStarted);
-                if ((entity->flags & THORN_ENTITY_FLAG_SOUND_LOOP) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_SOUND_LOOP) != 0)
                     buf->AppendStringFormat(" LOOP", &flagStarted);
-                if ((entity->flags & THORN_ENTITY_FLAG_SOUND_STREAM) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_SOUND_STREAM) != 0)
                     buf->AppendStringFormat(" STREAM", &flagStarted);
             }
             else if (type == THORN_ENTITY_SCENE)
             {
                 knownFlags = THORN_ENTITY_FLAG_REFERENCE | THORN_ENTITY_FLAG_HIDDEN | THORN_ENTITY_FLAG_FOG_PROPS_REMOVED;
-                if ((entity->flags & THORN_ENTITY_FLAG_FOG_PROPS_REMOVED) != 0)
+                if ((entity->Flags & THORN_ENTITY_FLAG_FOG_PROPS_REMOVED) != 0)
                     buf->AppendStringFormat(" FOG_PROPS_REMOVED", &flagStarted);
             }
-            const unsigned int unknownFlags = (unsigned int)entity->flags & ~knownFlags;
+            const unsigned int unknownFlags = (unsigned int)entity->Flags & ~knownFlags;
             if (unknownFlags != 0)
             {
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
@@ -859,11 +859,11 @@ namespace
                 if (flagStarted)
                     buf->AppendInteger("+", 0);
                 buf->AppendInteger(" %d", (int)(
-                    (unsigned int)entity->flags & ~knownFlags));
+                    (unsigned int)entity->Flags & ~knownFlags));
             }
         }
 
-        if (SpatialInSave(entity->type))
+        if (SpatialInSave(entity->Type))
         {
             buf->AppendLiteral(",\r\n\t\tspatialprops =\r\n\t\t{\r\n");
             buf->AppendVector("\t\t\tpos = { %.6f, %.6f, %.6f },\r\n", &pos);
@@ -872,53 +872,53 @@ namespace
             buf->AppendLiteral("\t\t}");
         }
 
-        if (entity->type == THORN_ENTITY_CAMERA)
+        if (entity->Type == THORN_ENTITY_CAMERA)
         {
             buf->AppendLiteral(",\r\n\t\tcameraprops =\r\n\t\t{\r\n");
-            buf->AppendRawFloat("\t\t\tfovh = %.6f,\r\n", &entity->camera.fovh);
-            buf->AppendRawFloat("\t\t\thvaspect = %.6f,\r\n", &entity->camera.aspect);
-            buf->AppendRawFloat("\t\t\tnearplane = %.6f,\r\n", &entity->camera.nearPlane);
-            buf->AppendRawFloat("\t\t\tfarplane = %.6f\r\n", &entity->camera.farPlane);
+            buf->AppendRawFloat("\t\t\tfovh = %.6f,\r\n", &entity->Camera.Fovh);
+            buf->AppendRawFloat("\t\t\thvaspect = %.6f,\r\n", &entity->Camera.Aspect);
+            buf->AppendRawFloat("\t\t\tnearplane = %.6f,\r\n", &entity->Camera.NearPlane);
+            buf->AppendRawFloat("\t\t\tfarplane = %.6f\r\n", &entity->Camera.FarPlane);
             buf->AppendLiteral("\t\t}");
         }
-        else if (entity->type == THORN_ENTITY_DEFORMABLE)
+        else if (entity->Type == THORN_ENTITY_DEFORMABLE)
         {
             buf->AppendLiteral(",\r\n\t\tcompoundprops =\r\n\t\t{\r\n");
-            buf->AppendRawFloat("\t\t\tfloor_height = %.6f\r\n", &entity->floorHeight);
+            buf->AppendRawFloat("\t\t\tfloor_height = %.6f\r\n", &entity->FloorHeight);
             buf->AppendLiteral("\t\t}");
         }
-        else if (entity->type == THORN_ENTITY_LIGHT)
+        else if (entity->Type == THORN_ENTITY_LIGHT)
         {
             buf->AppendLiteral(",\r\n\t\tlightprops =\r\n\t\t{\r\n");
-            SaveLightProps(buf, "\t\t\t", "\r\n", &entity->light, 0xffffffff);
+            SaveLightProps(buf, "\t\t\t", "\r\n", &entity->Light, 0xffffffff);
             buf->AppendLiteral("\t\t}");
         }
-        else if (entity->type == THORN_ENTITY_SOUND)
+        else if (entity->Type == THORN_ENTITY_SOUND)
         {
             // Key and value in one FUN_06f2cbb0 call each.
             buf->AppendLiteral(",\r\n\t\taudioprops =\r\n\t\t{\r\n");
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "attenuation", &entity->audio[0]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "pan", &entity->audio[1]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmin", &entity->audio[2]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmax", &entity->audio[3]);
-            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "ain", BitCast<unsigned int>(entity->audio[4]));
-            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "aout", BitCast<unsigned int>(entity->audio[5]));
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "atout", &entity->audio[6]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "rmix", &entity->audio[7]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "attenuation", &entity->Audio[0]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "pan", &entity->Audio[1]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmin", &entity->Audio[2]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmax", &entity->Audio[3]);
+            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "ain", BitCast<unsigned int>(entity->Audio[4]));
+            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "aout", BitCast<unsigned int>(entity->Audio[5]));
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "atout", &entity->Audio[6]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "rmix", &entity->Audio[7]);
             buf->AppendLiteral("\t\t}");
         }
-        else if (entity->type == THORN_ENTITY_SCENE || entity->type == THORN_ENTITY_SUB_SCENE)
+        else if (entity->Type == THORN_ENTITY_SCENE || entity->Type == THORN_ENTITY_SUB_SCENE)
         {
-            buf->AppendStringValue(",\r\n\t\tup = %s", g_AxisNames[entity->sceneBlob[5]]);
-            buf->AppendStringValue(",\r\n\t\tfront = %s", g_AxisNames[entity->sceneBlob[6]]);
+            buf->AppendStringValue(",\r\n\t\tup = %s", g_AxisNames[entity->SceneBlob[5]]);
+            buf->AppendStringValue(",\r\n\t\tfront = %s", g_AxisNames[entity->SceneBlob[6]]);
             buf->AppendColor(",\r\n\t\tambient = {%d,%d,%d}",
-                               reinterpret_cast<const int*>(entity->sceneBlob));
+                               reinterpret_cast<const int*>(entity->SceneBlob));
         }
-        else if (entity->type == THORN_ENTITY_MOTION_PATH)
+        else if (entity->Type == THORN_ENTITY_MOTION_PATH)
         {
             buf->AppendLiteral(",\r\n\t\tpathprops =\r\n\t\t{\r\n");
-            buf->AppendStringValue("\r\n\t\t\tpath_type = \"%s\"", entity->motionPath.pathType);
-            IPersistString* persist = entity->motionPath.motionPath;
+            buf->AppendStringValue("\r\n\t\t\tpath_type = \"%s\"", entity->MotionPath.PathType);
+            IPersistString* persist = entity->MotionPath.MotionPath;
             if (persist != nullptr)
             {
                 const unsigned long size = persist->EstimateSize();
@@ -926,17 +926,17 @@ namespace
                 {
                     char* data = new char[size + 1];
                     // The path object is reread after the size call and allocation.
-                    entity->motionPath.motionPath->Save(data, size);
+                    entity->MotionPath.MotionPath->Save(data, size);
                     buf->AppendStringValue(",\r\n\t\t\tpath_data = \"%s\"\r\n", data);
                     delete[] data;
                 }
             }
             buf->AppendLiteral("\t\t}");
         }
-        else if (entity->type == THORN_ENTITY_PSYS)
+        else if (entity->Type == THORN_ENTITY_PSYS)
         {
             buf->AppendLiteral(",\r\n\t\tpsysprops =\r\n\t\t{\r\n");
-            buf->AppendRawFloat("\t\t\tsparam = %.6f\r\n", &entity->psysSparam);
+            buf->AppendRawFloat("\t\t\tsparam = %.6f\r\n", &entity->PsysSparam);
             buf->AppendLiteral("\t\t}");
         }
 
@@ -973,18 +973,18 @@ namespace
         bool wroteCameraField = false;
         for (int camera = 0; camera < 4; ++camera)
         {
-            if ((packet->mask & cameraBits[camera]) == 0)
+            if ((packet->Mask & cameraBits[camera]) == 0)
                 continue;
             if (wroteCameraField)
                 buf->AppendLiteral(", ");
             buf->AppendStringValue("%s = ", cameraKeys[camera]);
-            buf->AppendRawFloat("%.6f", &packet->target[camera]);
+            buf->AppendRawFloat("%.6f", &packet->Target[camera]);
             wroteCameraField = true;
         }
         buf->AppendLiteral("}");
         SaveUseScriptDuration(buf, descriptor);
-        if (descriptor->eventFlags != 0)
-            buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+        if (descriptor->EventFlags != 0)
+            buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
         SaveEventParamCurve(buf, descriptor);
     }
 
@@ -993,34 +993,34 @@ namespace
     void SaveSpatialPropAnim(ThornSaveBuf* buf, const ThornEventDesc* descriptor)
     {
         const ThornSpatialEventDesc* packet = reinterpret_cast<const ThornSpatialEventDesc*>(descriptor);
-        if (packet->targetPart != nullptr)
-            buf->AppendStringValue(", target_part = \"%s\"", packet->targetPart);
-        buf->AppendLiteral(packet->targetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
-            : packet->targetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
+        if (packet->TargetPart != nullptr)
+            buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
+        buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
+            : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
         buf->AppendLiteral(", spatialprops = {");
         // Retail quirk: only the position branch sets the comma flag, so
         // orient followed by axisrot without pos gets no separating comma.
-        const bool wrotePosition = (packet->mask & THORN_SPATIAL_BIT_POS) != 0;
+        const bool wrotePosition = (packet->Mask & THORN_SPATIAL_BIT_POS) != 0;
         if (wrotePosition)
         {
             // Copied before the key is written.
             Vector position;
-            std::memcpy(&position, &packet->position, sizeof(position));
+            std::memcpy(&position, &packet->Position, sizeof(position));
             buf->AppendStringValue("%s = ", "pos");
             buf->AppendVector("{ %.6f, %.6f, %.6f }", &position);
         }
-        if ((packet->mask & THORN_SPATIAL_BIT_ORIENT) != 0)
+        if ((packet->Mask & THORN_SPATIAL_BIT_ORIENT) != 0)
         {
             if (wrotePosition)
                 buf->AppendLiteral(", ");
-            if ((descriptor->flags & THORN_FLAG_QUAT_ORIENT) != 0)
+            if ((descriptor->Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
                 // Retail quirk: converts to a matrix (math +0x54) and prints
                 // its first four values (column order) as q_orient.
                 CI3DMathEngine* const math = MathEngineCached(g_SpatialWriterMathEngine);
                 Quaternion quat;
                 // Raw W/X/Y/Z, read after the lazy acquire.
-                std::memcpy(&quat, &packet->quaternion, sizeof(quat));
+                std::memcpy(&quat, &packet->Rotation, sizeof(quat));
                 Matrix orientation;
                 math->QuaternionToMatrix(orientation, quat);
                 Matrix printedOrientation;
@@ -1030,23 +1030,23 @@ namespace
             else
             {
                 Matrix printedOrientation;
-                std::memcpy(&printedOrientation, &packet->orient, sizeof(printedOrientation));
+                std::memcpy(&printedOrientation, &packet->Orient, sizeof(printedOrientation));
                 buf->SaveMatrixValues("orient = { { %.6f, %.6f, %.6f },{ %.6f, %.6f, %.6f },"
                                  "{ %.6f, %.6f, %.6f } }", &printedOrientation);
             }
         }
-        if ((packet->mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
+        if ((packet->Mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
         {
             if (wrotePosition)
                 buf->AppendLiteral(", ");
             buf->AppendStringValue("%s = ", "axisrot");
-            buf->AppendRawFloat("{%.6f, ", &packet->axisRotAngle);
-            buf->AppendStringValue("%s}", g_AxisNames[packet->axisRotAxis]);
+            buf->AppendRawFloat("{%.6f, ", &packet->AxisRotAngle);
+            buf->AppendStringValue("%s}", g_AxisNames[packet->AxisRotAxis]);
         }
         buf->AppendLiteral("}");
         SaveUseScriptDuration(buf, descriptor);
-        if (descriptor->eventFlags != 0)
-            buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+        if (descriptor->EventFlags != 0)
+            buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
         SaveEventParamCurve(buf, descriptor);
     }
 
@@ -1055,24 +1055,24 @@ namespace
                     const ThornEntitySnap* primary)
     {
         const ThornMotionEventDesc* packet = reinterpret_cast<const ThornMotionEventDesc*>(descriptor);
-        if (packet->animation != nullptr)
-            buf->AppendStringValue(", {animation = \"%s\"", packet->animation);
-        if (packet->lockedBone != nullptr)
-            buf->AppendStringValue(", locked_bone = \"%s\"", packet->lockedBone);
-        buf->AppendSignedMilliseconds(", duration = %.3f", &descriptor->durationMs);
-        if (ShouldSaveNonzeroFloat(&packet->startTime))
-            buf->AppendRawFloat(", start_time = %.3f", &packet->startTime);
-        if (ShouldSaveNonzeroFloat(&packet->transTime))
-            buf->AppendRawFloat(", trans_time = %.3f", &packet->transTime);
-        if (ShouldSaveNonzeroFloat(&packet->timeScale))
-            buf->AppendRawFloat(", time_scale = %.6f", &packet->timeScale);
-        if (ShouldSaveNonzeroFloat(&packet->weight))
-            buf->AppendRawFloat(", weight = %.6f", &packet->weight);
+        if (packet->Animation != nullptr)
+            buf->AppendStringValue(", {animation = \"%s\"", packet->Animation);
+        if (packet->LockedBone != nullptr)
+            buf->AppendStringValue(", locked_bone = \"%s\"", packet->LockedBone);
+        buf->AppendSignedMilliseconds(", duration = %.3f", &descriptor->DurationMs);
+        if (ShouldSaveNonzeroFloat(&packet->StartTime))
+            buf->AppendRawFloat(", start_time = %.3f", &packet->StartTime);
+        if (ShouldSaveNonzeroFloat(&packet->TransTime))
+            buf->AppendRawFloat(", trans_time = %.3f", &packet->TransTime);
+        if (ShouldSaveNonzeroFloat(&packet->TimeScale))
+            buf->AppendRawFloat(", time_scale = %.6f", &packet->TimeScale);
+        if (ShouldSaveNonzeroFloat(&packet->Weight))
+            buf->AppendRawFloat(", weight = %.6f", &packet->Weight);
         // Tests the primary entity's type (read earlier), after weight.
-        if (primary->type == THORN_ENTITY_DEFORMABLE)
-            buf->AppendRawFloat(", heading = %.6f", &packet->heading);
-        else if (ShouldSaveNonzeroFloat(&packet->transScale))
-            buf->AppendRawFloat(", trans_scale = %.6f", &packet->transScale);
+        if (primary->Type == THORN_ENTITY_DEFORMABLE)
+            buf->AppendRawFloat(", heading = %.6f", &packet->Heading);
+        else if (ShouldSaveNonzeroFloat(&packet->TransScale))
+            buf->AppendRawFloat(", trans_scale = %.6f", &packet->TransScale);
         SaveUseScriptDuration(buf, descriptor);
     }
 
@@ -1089,7 +1089,7 @@ namespace
         bool wroteAudioField = false;
         for (int audio = 0; audio < 8; ++audio)
         {
-            if ((packet->mask & audioBits[audio]) == 0)
+            if ((packet->Mask & audioBits[audio]) == 0)
                 continue;
             if (wroteAudioField)
                 buf->AppendLiteral(", ");
@@ -1098,14 +1098,14 @@ namespace
             {
                 const ThornEntitySnap* secondaryDesc = secondary != nullptr
                     ? secondary : nullptr;
-                buf->AppendIntegerAsDouble((unsigned int)(audio == 4 ? packet->target.ain : packet->target.aout),
+                buf->AppendIntegerAsDouble((unsigned int)(audio == 4 ? packet->Target.Ain : packet->Target.Aout),
                                              secondaryDesc);
             }
             else
             {
-                const float* fields[8] = {&packet->target.attenuation, &packet->target.pan,
-                    &packet->target.dmin, &packet->target.dmax, nullptr, nullptr,
-                    &packet->target.atout, &packet->target.rmix};
+                const float* fields[8] = {&packet->Target.Attenuation, &packet->Target.Pan,
+                    &packet->Target.Dmin, &packet->Target.Dmax, nullptr, nullptr,
+                    &packet->Target.Atout, &packet->Target.Rmix};
                 buf->AppendRawFloat("%.6f", fields[audio]);
             }
             wroteAudioField = true;
@@ -1122,22 +1122,22 @@ namespace
         // One descriptor read serves all the writes below.
         ThornEventDesc* descriptor = static_cast<ThornEventDesc*>(
             scene->EventDescByIndex((int)index));
-        ThornEntitySnap* primary = scene->EntitySnap(descriptor->primaryIndex);
-        ThornEntitySnap* secondary = descriptor->secondaryIndex >= 0
-            ? scene->EntitySnap(descriptor->secondaryIndex) : nullptr;
+        ThornEntitySnap* primary = scene->EntitySnap(descriptor->PrimaryIndex);
+        ThornEntitySnap* secondary = descriptor->SecondaryIndex >= 0
+            ? scene->EntitySnap(descriptor->SecondaryIndex) : nullptr;
         // The type name is looked up before any output.
-        const char* eventName = EventTypeName(descriptor->type);
+        const char* eventName = EventTypeName(descriptor->Type);
         buf->AppendStringValue("%s\r\n\t", index == 0 ? "" : ",");
         buf->AppendUnsignedMilliseconds("{%.3f",
-                                          (unsigned int)descriptor->startMs);
+                                          (unsigned int)descriptor->StartMs);
         buf->AppendStringValue(", %s", eventName);
-        buf->AppendStringValue(", {\"%s\"", primary->name);
+        buf->AppendStringValue(", {\"%s\"", primary->Name);
         if (secondary != nullptr)
-            buf->AppendStringValue(", \"%s\"}", secondary->name);
+            buf->AppendStringValue(", \"%s\"}", secondary->Name);
         else
             buf->AppendLiteral("}");
 
-        const int evType = descriptor->type;
+        const int evType = descriptor->Type;
         if (evType == THORN_TYPE_SET_CAMERA || evType < THORN_EVENT_TYPE_MIN ||
             evType > THORN_EVENT_TYPE_MAX)
         {
@@ -1147,15 +1147,15 @@ namespace
         if (evType == THORN_TYPE_USER_EVENT)
         {
             buf->AppendLiteral(",  {");
-            buf->AppendSignedMilliseconds("duration = %.3f", &descriptor->durationMs);
+            buf->AppendSignedMilliseconds("duration = %.3f", &descriptor->DurationMs);
         }
         else if (evType != THORN_TYPE_START_MOTION)
-            buf->AppendSignedMilliseconds(", {duration = %.3f", &descriptor->durationMs);
+            buf->AppendSignedMilliseconds(", {duration = %.3f", &descriptor->DurationMs);
 
         if (evType == THORN_TYPE_USER_EVENT)
         {
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             // Size+1 allocation; the getter receives Size. Freed on every path.
             if (comContext != nullptr)
             {
@@ -1174,19 +1174,19 @@ namespace
         else if (evType == THORN_TYPE_START_SOUND)
         {
             const ThornSoundEventDesc* packet = reinterpret_cast<const ThornSoundEventDesc*>(descriptor);
-            if (packet->soundStartTime != 0)
-                buf->AppendInteger(", start_time = %d", packet->soundStartTime);
-            if ((descriptor->flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) != 0)
+            if (packet->SoundStartTime != 0)
+                buf->AppendInteger(", start_time = %d", packet->SoundStartTime);
+            if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) != 0)
             {
                 buf->AppendLiteral(", flags =");
                 char started = '\0';
-                if ((descriptor->flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+                if ((descriptor->Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
                     buf->AppendStringFormat(" USE_SCRIPT_DURATION", &started);
-                if ((descriptor->flags & THORN_FLAG_SOUND_SPATIAL) != 0)
+                if ((descriptor->Flags & THORN_FLAG_SOUND_SPATIAL) != 0)
                     buf->AppendStringFormat(" SPATIAL", &started);
-                if ((descriptor->flags & THORN_FLAG_SOUND_LOOP) != 0)
+                if ((descriptor->Flags & THORN_FLAG_SOUND_LOOP) != 0)
                     buf->AppendStringFormat(" LOOP", &started);
-                if ((descriptor->flags & THORN_FLAG_SOUND_STREAM) != 0)
+                if ((descriptor->Flags & THORN_FLAG_SOUND_STREAM) != 0)
                     buf->AppendStringFormat(" STREAM", &started);
             }
         }
@@ -1194,8 +1194,8 @@ namespace
         {
             const ThornLightEventDesc* packet = reinterpret_cast<const ThornLightEventDesc*>(descriptor);
             buf->AppendLiteral(", lightprops = {");
-            SaveLightProps(buf, "", "", &packet->target,
-                           (unsigned int)packet->mask);
+            SaveLightProps(buf, "", "", &packet->Target,
+                           (unsigned int)packet->Mask);
             buf->AppendLiteral("}");
             SaveUseScriptDuration(buf, descriptor);
             SaveEventParamCurve(buf, descriptor);
@@ -1208,14 +1208,14 @@ namespace
         {
             const ThornPathEventDesc* packet = static_cast<const ThornPathEventDesc*>(
                 static_cast<const void*>(descriptor));
-            buf->AppendRawFloat(", start_percent = %.6f", &packet->startPercent);
-            buf->AppendRawFloat(", stop_percent = %.6f", &packet->stopPercent);
-            buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->offset);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->lookAtUpAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->lookAtFrontAxis]);
+            buf->AppendRawFloat(", start_percent = %.6f", &packet->StartPercent);
+            buf->AppendRawFloat(", stop_percent = %.6f", &packet->StopPercent);
+            buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
+            buf->AppendStringValue(", up = %s", g_AxisNames[packet->LookAtUpAxis]);
+            buf->AppendStringValue(", front = %s", g_AxisNames[packet->LookAtFrontAxis]);
             SavePathAttachFlags(buf, descriptor, false);
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             SaveEventParamCurve(buf, descriptor);
         }
         else if (evType == THORN_TYPE_SPATIAL_PROP_ANIM)
@@ -1225,20 +1225,20 @@ namespace
         else if (evType == THORN_TYPE_ATTACH_ENTITY)
         {
             const ThornAttachEventDesc* packet = reinterpret_cast<const ThornAttachEventDesc*>(descriptor);
-            buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->offset);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->upAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->frontAxis]);
-            if (packet->targetPart != nullptr)
-                buf->AppendStringValue(", target_part = \"%s\"", packet->targetPart);
-            buf->AppendLiteral(packet->targetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
-                : packet->targetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
+            buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
+            buf->AppendStringValue(", up = %s", g_AxisNames[packet->UpAxis]);
+            buf->AppendStringValue(", front = %s", g_AxisNames[packet->FrontAxis]);
+            if (packet->TargetPart != nullptr)
+                buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
+            buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
+                : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
             SavePathAttachFlags(buf, descriptor, true);
         }
         else if (evType == THORN_TYPE_CONNECT_HARDPOINTS)
         {
             const ThornConnectEventDesc* packet = reinterpret_cast<const ThornConnectEventDesc*>(descriptor);
-            buf->AppendStringValue(", hardpoint = \"%s\"", packet->hardpoint);
-            buf->AppendStringValue(", parent_hardpoint = \"%s\"", packet->parentHardpoint);
+            buf->AppendStringValue(", hardpoint = \"%s\"", packet->Hardpoint);
+            buf->AppendStringValue(", parent_hardpoint = \"%s\"", packet->ParentHardpoint);
             SaveUseScriptDuration(buf, descriptor);
         }
         else if (evType == THORN_TYPE_START_MOTION)
@@ -1248,44 +1248,44 @@ namespace
         else if (evType == THORN_TYPE_START_IK)
         {
             const ThornStartIkDesc* packet = reinterpret_cast<const ThornStartIkDesc*>(descriptor);
-            buf->AppendStringValue(", end_effector = \"%s\"", packet->endEffector);
-            buf->AppendInteger(", count_to_root = %d", packet->countToRoot);
-            if (packet->targetPart != nullptr)
-                buf->AppendStringValue(", target_part = \"%s\"", packet->targetPart);
-            buf->AppendLiteral(packet->targetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
-                : packet->targetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
-            buf->AppendRawFloat(", damping = %.6f", &packet->damping);
-            buf->AppendStringValue(", up = %s", g_AxisNames[packet->lookAtUpAxis]);
-            buf->AppendStringValue(", front = %s", g_AxisNames[packet->lookAtFrontAxis]);
-            buf->AppendInteger(", point_at = %d", (int)packet->pointAt);
-            buf->AppendInteger(", move_to = %d", (int)packet->moveTo);
-            buf->AppendRawFloat(", transition_duration = %.3f", &packet->transitionDuration);
+            buf->AppendStringValue(", end_effector = \"%s\"", packet->EndEffector);
+            buf->AppendInteger(", count_to_root = %d", packet->CountToRoot);
+            if (packet->TargetPart != nullptr)
+                buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
+            buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
+                : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
+            buf->AppendRawFloat(", damping = %.6f", &packet->Damping);
+            buf->AppendStringValue(", up = %s", g_AxisNames[packet->LookAtUpAxis]);
+            buf->AppendStringValue(", front = %s", g_AxisNames[packet->LookAtFrontAxis]);
+            buf->AppendInteger(", point_at = %d", (int)packet->PointAt);
+            buf->AppendInteger(", move_to = %d", (int)packet->MoveTo);
+            buf->AppendRawFloat(", transition_duration = %.3f", &packet->TransitionDuration);
             SaveUseScriptDuration(buf, descriptor);
         }
         else if (evType == THORN_TYPE_START_SUB_SCENE)
         {
             const ThornSubSceneEventDesc* packet = reinterpret_cast<const ThornSubSceneEventDesc*>(descriptor);
-            if (ShouldSaveNonzeroFloat(&packet->startTime))
-                buf->AppendPromotedFloatAsInteger(", start_time = %d", &packet->startTime);
+            if (ShouldSaveNonzeroFloat(&packet->StartTime))
+                buf->AppendPromotedFloatAsInteger(", start_time = %d", &packet->StartTime);
             // Flags are reread around the prefix append.
-            if ((descriptor->flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+            if ((descriptor->Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
             {
                 buf->AppendLiteral(", flags =");
                 char started = '\0';
-                if ((descriptor->flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+                if ((descriptor->Flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
                     buf->AppendStringFormat(" USE_SCRIPT_DURATION", &started);
             }
         }
         else if (evType == THORN_TYPE_PSYS_PROP_ANIM)
         {
             const ThornPsysPropEventDesc* packet = reinterpret_cast<const ThornPsysPropEventDesc*>(descriptor);
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", psysprops = {");
-            if ((packet->mask & THORN_PSYS_BIT_SPARAM) != 0)
+            if ((packet->Mask & THORN_PSYS_BIT_SPARAM) != 0)
             {
                 buf->AppendStringValue("%s = ", "sparam");
-                buf->AppendRawFloat("%.6f", &packet->sparam);
+                buf->AppendRawFloat("%.6f", &packet->Sparam);
             }
             buf->AppendLiteral("}");
             SaveEventParamCurve(buf, descriptor);
@@ -1297,41 +1297,41 @@ namespace
         else if (evType == THORN_TYPE_FOG_PROP_ANIM)
         {
             const ThornFogEventDesc* packet = reinterpret_cast<const ThornFogEventDesc*>(descriptor);
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", fogprops = {");
-            SaveFogProps(buf, &packet->target, (unsigned char)packet->mask);
+            SaveFogProps(buf, &packet->Target, (unsigned char)packet->Mask);
             buf->AppendLiteral("}");
             SaveEventParamCurve(buf, descriptor);
         }
         else if (evType == THORN_TYPE_REVERB_PROP_ANIM)
         {
             const ThornReverbEventDesc* packet = reinterpret_cast<const ThornReverbEventDesc*>(descriptor);
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", reverbprops = {");
-            SaveReverbProps(buf, &packet->target, (unsigned char)packet->mask);
+            SaveReverbProps(buf, &packet->Target, (unsigned char)packet->Mask);
             buf->AppendLiteral("}");
             SaveEventParamCurve(buf, descriptor);
         }
         else if (evType == THORN_TYPE_FLOOR_HEIGHT_ANIM)
         {
             const ThornFloorEventDesc* packet = reinterpret_cast<const ThornFloorEventDesc*>(descriptor);
-            if (packet->targetPart != nullptr)
-                buf->AppendStringValue(", target_part = \"%s\"", packet->targetPart);
-            buf->AppendLiteral(packet->targetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
-                : packet->targetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
-            buf->AppendRawFloat(", floor_height = %.6f", &packet->floorHeight);
+            if (packet->TargetPart != nullptr)
+                buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
+            buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
+                : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
+            buf->AppendRawFloat(", floor_height = %.6f", &packet->FloorHeight);
             SaveUseScriptDuration(buf, descriptor);
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             SaveEventParamCurve(buf, descriptor);
         }
         else if (evType == THORN_TYPE_SUBTITLE)
         {
             const ThornSubtitleEventDesc* packet = reinterpret_cast<const ThornSubtitleEventDesc*>(descriptor);
-            if (packet->strid != 0)
-                buf->AppendUnsigned(", strid = %u", packet->strid);
+            if (packet->Strid != 0)
+                buf->AppendUnsigned(", strid = %u", packet->Strid);
         }
         // Shared tail of these eight branches.
         if (evType == THORN_TYPE_START_MOTION || evType == THORN_TYPE_START_SOUND ||
@@ -1339,8 +1339,8 @@ namespace
             evType == THORN_TYPE_CONNECT_HARDPOINTS || evType == THORN_TYPE_START_SUB_SCENE ||
             evType == THORN_TYPE_SUBTITLE || evType == THORN_TYPE_START_PSYS)
         {
-            if (descriptor->eventFlags != 0)
-                buf->AppendInteger(", event_flags = %d", descriptor->eventFlags);
+            if (descriptor->EventFlags != 0)
+                buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
         }
 
         // Two separate appends, as in retail.

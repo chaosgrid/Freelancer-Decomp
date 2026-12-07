@@ -108,15 +108,15 @@ void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char 
                                         char** extraNames, int extraCount)
 {
     PetalRecord record;
-    record.nicknameID = CreateID(nickname);
-    record.mesh.assign(mesh, strlen(mesh));
+    record.NicknameID = CreateID(nickname);
+    record.Mesh.assign(mesh, strlen(mesh));
 
     int extraIndex = 0;
     for (extraIndex = 0; extraIndex < extraCount; ++extraIndex)
-        record.extras.push_back(StringAlloc(extraNames[extraIndex], true));
+        record.Extras.push_back(StringAlloc(extraNames[extraIndex], true));
 
     m_Categories[category].insert(
-        std::pair<unsigned const, PetalRecord>(record.nicknameID, record));
+        std::pair<unsigned const, PetalRecord>(record.NicknameID, record));
 }
 
 // FUN_0631cb40; no range test of Category.

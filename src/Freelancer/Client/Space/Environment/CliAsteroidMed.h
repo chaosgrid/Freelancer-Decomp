@@ -59,7 +59,7 @@ unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);
 // MedAsteroid gameobjs of its live asteroids. Retail value 0x50 bytes (node +0x10 .. +0x5f).
 struct CliAsteroidCube
 {
-    // Inlined in FCliAsteroid::Update: the inner map (FUN_004b6800), CubeId = 0, m_CubeSize = 0xfa;
+    // Inlined in FCliAsteroid::Update: the inner map (FUN_004b6800), CubeId = 0, cubeSize = 0xfa;
     // Cube, Orient and Pos are left as the stack held them.
     CliAsteroidCube();
     // FUN_00526a40 -- memberwise.
@@ -75,14 +75,14 @@ struct CliAsteroidCube
     // duplicate / an unknown id).
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    CmnAsteroid::AsteroidCube* m_Cube;   // +0x00  find_cube
-    unsigned long m_CubeID;               // +0x04  CAsteroidCube::get_id
-    Matrix m_Orient;                      // +0x08  the cube's +0x0c (9 dwords)
-    Vector m_Pos;                         // +0x2c  the cube's +0x30
-    int m_CubeSize;                       // +0x38  the field's +0x20
+    CmnAsteroid::AsteroidCube* Cube;   // +0x00  find_cube
+    unsigned long CubeID;               // +0x04  CAsteroidCube::get_id
+    Matrix Orient;                      // +0x08  the cube's +0x0c (9 dwords)
+    Vector Pos;                         // +0x2c  the cube's +0x30
+    int CubeSize;                       // +0x38  the field's +0x20
     // +0x3c: retail VC6 std::map<unsigned long, MedAsteroid*> (node 0x18: key +0x0c, value
     // +0x10). The port keeps a std::map of its own (no retail ABI).
-    std::map<unsigned long, CCliMedAsteroidGameobj*> m_Asteroids;
+    std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };
 
 // FCliAsteroid +0x08 -- retail VC6 std::map<unsigned long (cube id), value 0x50>, head at

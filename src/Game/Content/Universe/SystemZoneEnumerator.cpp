@@ -30,10 +30,10 @@ namespace
 bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
-    pub::Zone::GetSize(m_ZoneID, size);
-    Vector const position = pub::Zone::GetPos(m_ZoneID);
+    pub::Zone::GetSize(ZoneID, size);
+    Vector const position = pub::Zone::GetPos(ZoneID);
     Matrix orientation;
-    pub::Zone::GetOrientation(m_ZoneID, orientation);
+    pub::Zone::GetOrientation(ZoneID, orientation);
 
     // The zone transform and (0, y/2, 0); 0.5f = DAT_06fb605c.
     Transform placement;
@@ -64,43 +64,43 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 // FUN_06fa8120.
 void SystemZone::SetPath(PatrolPath* inPath)
 {
-    m_Path = inPath;
+    Path = inPath;
 }
 
 // FUN_06fa8130.
 PatrolPath* SystemZone::GetPath()
 {
-    return m_Path;
+    return Path;
 }
 
 // FUN_06fa7fb0: the result code of GetPopulation is not read.
 WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
 {
     WeightedVector<unsigned int> const* factions;
-    pub::Zone::GetPopulation(m_ZoneID, factions);
+    pub::Zone::GetPopulation(ZoneID, factions);
     return factions;
 }
 
 // FUN_06fa7fd0.
 float SystemZone::GetTradelaneAttack() const
 {
-    if (m_Unpopulated)
+    if (Unpopulated)
         return 0.0f;
-    return m_Population.GetTradelaneAttack();
+    return Population.GetTradelaneAttack();
 }
 
-// FUN_06fa7e40. m_VignetteType (+0x14) is not copied, as retail.
+// FUN_06fa7e40. vignetteType (+0x14) is not copied, as retail.
 SystemZone& SystemZone::operator=(SystemZone const& other)
 {
-    m_ZoneID = other.m_ZoneID;
-    m_Nickname = other.m_Nickname;
-    m_System = other.m_System;
-    m_Path = other.m_Path;
-    m_Tradelane = other.m_Tradelane;
-    m_Unpopulated = other.m_Unpopulated;
-    m_Lawful = other.m_Lawful;
-    m_Unlawful = other.m_Unlawful;
-    m_Population = other.m_Population;
+    ZoneID = other.ZoneID;
+    Nickname = other.Nickname;
+    System = other.System;
+    Path = other.Path;
+    Tradelane = other.Tradelane;
+    Unpopulated = other.Unpopulated;
+    Lawful = other.Lawful;
+    Unlawful = other.Unlawful;
+    Population = other.Population;
     return *this;
 }
 
@@ -108,17 +108,17 @@ SystemZone& SystemZone::operator=(SystemZone const& other)
 void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
 {
     SystemZone zone;
-    zone.m_ZoneID = *zoneID;
-    zone.m_Nickname.Clear();
-    zone.m_System = m_System;
+    zone.ZoneID = *zoneID;
+    zone.Nickname.Clear();
+    zone.System = m_System;
 
     ZonePathLabel pathLabel;
-    pathLabel.label.Clear();
+    pathLabel.Label.Clear();
 
     if (zone.Parse(reader, &pathLabel, m_LoadEncounters))
     {
         m_Zones->insert(m_Zones->end(), 1, zone);
-        if (m_PathLabels != nullptr && pathLabel.zoneID != 0)
+        if (m_PathLabels != nullptr && pathLabel.ZoneID != 0)
             m_PathLabels->insert(m_PathLabels->end(), 1, pathLabel);
     }
 }
@@ -130,37 +130,37 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
     {
         if (reader->IsValue("nickname"))
         {
-            m_Nickname.m_ID = CreateID(reader->GetValueString());
+            Nickname.ID = CreateID(reader->GetValueString());
             if (strstr(reader->GetValueString(), "Tradelane") != nullptr)
             {
                 ZoneShape shape;
-                pub::Zone::GetShape(m_ZoneID, shape);
+                pub::Zone::GetShape(ZoneID, shape);
                 if (shape == ZONE_SHAPE_BOX)
                 {
                     Vector size;
-                    pub::Zone::GetSize(m_ZoneID, size);
+                    pub::Zone::GetSize(ZoneID, size);
                     // DAT_06fb4438 = 10.0f; unordered skips. The product stays on the x87
                     // stack (not rounded to float).
                     if ((double)size.x * 10.0 < (double)size.z &&
                         (double)size.y * 10.0 < (double)size.z)
-                        m_Tradelane = true;
+                        Tradelane = true;
                 }
             }
             else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
-                m_Lawful = true;
+                Lawful = true;
             }
         }
         else if (reader->IsValue("path_label"))
         {
             // Label, then unique path indices from value 1 on.
-            pathLabel->zoneID = m_ZoneID;
-            pathLabel->label.m_ID = CreateID(reader->GetValueString(0));
-            AppendUnique(&pathLabel->indices, reader->GetValueInt(1));
+            pathLabel->ZoneID = ZoneID;
+            pathLabel->Label.ID = CreateID(reader->GetValueString(0));
+            AppendUnique(&pathLabel->Indices, reader->GetValueInt(1));
             unsigned int index = 2;
             while (!reader->IsValueEmpty(index))
             {
-                AppendUnique(&pathLabel->indices, reader->GetValueInt(index));
+                AppendUnique(&pathLabel->Indices, reader->GetValueInt(index));
                 ++index;
             }
         }
@@ -171,15 +171,15 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             {
                 char const* usage = reader->GetValueString(index);
                 if (_stricmp(usage, "trade") == 0)
-                    pathLabel->usage |= PATH_USAGE_TRADE;
+                    pathLabel->Usage |= PATH_USAGE_TRADE;
                 else if (_stricmp(usage, "patrol") == 0)
-                    pathLabel->usage |= PATH_USAGE_PATROL;
+                    pathLabel->Usage |= PATH_USAGE_PATROL;
                 ++index;
             }
         }
         else if (reader->IsValue("mission_eligible"))
         {
-            pathLabel->missionEligible = reader->GetValueBool(0);
+            pathLabel->MissionEligible = reader->GetValueBool(0);
         }
         else if (reader->IsValue("faction"))
         {
@@ -187,51 +187,51 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (reader->IsValue("density"))
         {
-            m_Population.SetDensity(reader->GetValueInt(0));
+            Population.SetDensity(reader->GetValueInt(0));
         }
         else if (reader->IsValue("repop_time"))
         {
             // A value <= 0 becomes 1.0 (NaN stays).
-            m_Population.SetRepopTime(reader->GetValueFloat(0));
-            if (m_Population.GetRepopTime() <= 0.0f)
-                m_Population.SetRepopTime(1.0f);
+            Population.SetRepopTime(reader->GetValueFloat(0));
+            if (Population.GetRepopTime() <= 0.0f)
+                Population.SetRepopTime(1.0f);
         }
         else if (reader->IsValue("mission_type"))
         {
-            // m_Unlawful is not reset first.
-            m_Lawful = false;
+            // unlawful is not reset first.
+            Lawful = false;
             unsigned int index = 0;
             while (!reader->IsValueEmpty(index))
             {
                 if (_stricmp(reader->GetValueString(index), "unlawful") == 0)
-                    m_Unlawful = true;
+                    Unlawful = true;
                 else if (_stricmp(reader->GetValueString(index), "lawful") == 0)
-                    m_Lawful = true;
+                    Lawful = true;
                 ++index;
             }
-            if (!m_Unlawful && !m_Lawful)
-                m_Lawful = true;
+            if (!Unlawful && !Lawful)
+                Lawful = true;
         }
         else if (reader->IsValue("vignette_type"))
         {
             if (_stricmp(reader->GetValueString(0), "field") == 0)
-                m_VignetteType = VIGNETTE_ZONE_FIELD;
+                VignetteType = VIGNETTE_ZONE_FIELD;
             else if (_stricmp(reader->GetValueString(0), "exclusion") == 0)
-                m_VignetteType = VIGNETTE_ZONE_EXCLUSION;
+                VignetteType = VIGNETTE_ZONE_EXCLUSION;
             else
-                m_VignetteType = VIGNETTE_ZONE_OPEN;
+                VignetteType = VIGNETTE_ZONE_OPEN;
         }
         else if (loadEncounters)
         {
             // The return value is not used.
-            m_Population.ParseValue(reader, m_System, this);
+            Population.ParseValue(reader, System, this);
         }
     }
 
     if (loadEncounters)
-        m_Unpopulated = !m_Population.HasPopulationKeys() && pathLabel->zoneID == 0;
+        Unpopulated = !Population.HasPopulationKeys() && pathLabel->ZoneID == 0;
 
-    if (m_Unpopulated && pathLabel->zoneID == 0 && !m_Lawful && !m_Unlawful)
+    if (Unpopulated && pathLabel->ZoneID == 0 && !Lawful && !Unlawful)
         return false;
     return true;
 }

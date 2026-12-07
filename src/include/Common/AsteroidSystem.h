@@ -50,7 +50,7 @@ namespace CmnAsteroid
     // Retail size 0x30.
     struct AxisRotations
     {
-        float angles[3][4];
+        float Angles[3][4];
     };
 
     // CmnAsteroid::closest_cube_coord (0x062a2ff0). Snaps Coord to the nearest
@@ -84,16 +84,16 @@ namespace CmnAsteroid
     // IZone slot +0x8c with the rest of the record.
     struct LootableZoneEntry
     {
-        IDString asteroidLootContainerID;  // +0x00, default-cleared; "asteroid_loot_container" recognized-but-dead (see above)
-        IDString dynamicLootContainerID;   // +0x04, "dynamic_loot_container"
-        IDString asteroidLootCommodityID;  // +0x08, default-cleared; "asteroid_loot_commodity" recognized-but-dead (see above)
-        IDString dynamicLootCommodityID;   // +0x0c, "dynamic_loot_commodity"
-        int asteroidLootCountMin;           // +0x10, default 1; "asteroid_loot_count" recognized-but-dead (see above)
-        int asteroidLootCountMax;           // +0x14, default 1; ditto
-        int dynamicLootCountMin;            // +0x18, "dynamic_loot_count" value 0, clamped >=1 then min(Min,Max)
-        int dynamicLootCountMax;            // +0x1c, "dynamic_loot_count" value 1, clamped >=1
-        int asteroidLootDifficulty;         // +0x20, default 100; "asteroid_loot_difficulty" recognized-but-dead (see above)
-        int dynamicLootDifficulty;          // +0x24, "dynamic_loot_difficulty", clamped [1,100]
+        IDString AsteroidLootContainerID;  // +0x00, default-cleared; "asteroid_loot_container" recognized-but-dead (see above)
+        IDString DynamicLootContainerID;   // +0x04, "dynamic_loot_container"
+        IDString AsteroidLootCommodityID;  // +0x08, default-cleared; "asteroid_loot_commodity" recognized-but-dead (see above)
+        IDString DynamicLootCommodityID;   // +0x0c, "dynamic_loot_commodity"
+        int AsteroidLootCountMin;           // +0x10, default 1; "asteroid_loot_count" recognized-but-dead (see above)
+        int AsteroidLootCountMax;           // +0x14, default 1; ditto
+        int DynamicLootCountMin;            // +0x18, "dynamic_loot_count" value 0, clamped >=1 then min(Min,Max)
+        int DynamicLootCountMax;            // +0x1c, "dynamic_loot_count" value 1, clamped >=1
+        int AsteroidLootDifficulty;         // +0x20, default 100; "asteroid_loot_difficulty" recognized-but-dead (see above)
+        int DynamicLootDifficulty;          // +0x24, "dynamic_loot_difficulty", clamped [1,100]
     };
 
     class AsteroidField;
@@ -116,40 +116,40 @@ namespace CmnAsteroid
     {
         // .text:062a4ab0..062a4add: the temporary's initial state.
         AsteroidCubeArchEntry()
-            : arch(nullptr)
-            , extent{0.0f, 0.0f, 0.0f}
-            , mine(false)
-            , instantKill(false)
+            : Arch(nullptr)
+            , Extent{0.0f, 0.0f, 0.0f}
+            , Mine(false)
+            , InstantKill(false)
         {
             for (int row = 0; row < 3; ++row)
                 for (int col = 0; col < 3; ++col)
-                    orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
+                    Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
         }
 
         // FUN_062a69f0's per-node step: release the archetype when one is set.
         ~AsteroidCubeArchEntry()
         {
-            if (arch != nullptr)
-                arch->Release();
+            if (Arch != nullptr)
+                Arch->Release();
         }
 
         AsteroidCubeArchEntry(AsteroidCubeArchEntry const&) = default;
         AsteroidCubeArchEntry& operator=(AsteroidCubeArchEntry const&) = default;
 
-        Archetype::CAsteroidArchetype* arch;   // node+0x08
+        Archetype::CAsteroidArchetype* Arch;   // node+0x08
         // Per-axis placement offset of this rock within the cube: INI values 1/2/3, clamped
         // to [-1,1], then pre-scaled by half the field's cube size at load() time (see the
         // "asteroid" key's handling in CAsteroidField::load, AsteroidField.cpp). Combined
         // with the cube's own Orient via CAsteroidCube::init's TransformMatrix-equivalent call
         // to get the rock's final world-space offset from the cube center.
-        Vector extent;                // node+0x0c..0x14
+        Vector Extent;                // node+0x0c..0x14
         // Per-rock orientation offset, composed from INI values 4/5/6 (Euler angles in
         // degrees) via the exact same row-mixing math as compute_cube_orientation (see
         // CAsteroidField::load). Combined with the cube's own Orient via CAsteroidCube::init's
         // MulMatrix-equivalent call to get the rock's final world orientation.
-        Matrix orient;                 // node+0x18..0x3c
-        bool mine;                    // node+0x3c
-        bool instantKill;             // node+0x3d
+        Matrix Orient;                 // node+0x18..0x3c
+        bool Mine;                    // node+0x3c
+        bool InstantKill;             // node+0x3d
     };
 
     // Retail's CAsteroidCube::init takes `struct CmnAsteroid::AsteroidCubeArch *`
@@ -162,13 +162,13 @@ namespace CmnAsteroid
     // implicitly, as the retail call does.
     struct AsteroidCubeArch
     {
-        std::list<AsteroidCubeArchEntry> archList;
+        std::list<AsteroidCubeArchEntry> ArchList;
         // Retail +0x0c: the cube size the entries' extents are scaled by. CAsteroidField::load
         // and set_cube_size store the field's cube size here as well as in CubeSize (MOV
         // [ESI+0x44],EAX / MOV [ESI+0xc],EAX), load's "asteroid" key reads it back (FILD
         // [this+0x0c] * 0.5) and the copy ctor copies it (.text:062a3443); the default ctor
         // leaves it unwritten.
-        int archCubeSize;
+        int ArchCubeSize;
     };
 
     // CmnAsteroid::asteroid_marker (struct, mangled Uasteroid_marker@CmnAsteroid@@): one
@@ -182,36 +182,36 @@ namespace CmnAsteroid
     {
         // Inlined at .text:062a660f-062a6620: every field zeroed.
         AsteroidMarker()
-            : cubeID(0)
-            , asteroidID(0)
-            , objID(0)
-            , cubeActive(false)
-            , mine(false)
-            , instantKill(false)
-            , next(nullptr)
+            : CubeID(0)
+            , AsteroidID(0)
+            , ObjID(0)
+            , CubeActive(false)
+            , Mine(false)
+            , InstantKill(false)
+            , Next(nullptr)
         {
         }
         // FUN_062a56e0 (scalar deleting dtor, recursive): deletes the rest of the chain.
         ~AsteroidMarker()
         {
-            if (next != nullptr)
-                delete next;
+            if (Next != nullptr)
+                delete Next;
         }
 
-        unsigned long cubeID;       // +0x00  owning cube's id (cube+0x08)
-        unsigned long asteroidID;   // +0x04  CAsteroid::AsteroidId (+0xe8)
-        unsigned objID;             // +0x08  CSimple::Id (+0xb0)
-        bool cubeActive;           // +0x0c  cube State == CUBE_STATE_ACTIVE
-        bool mine;                 // +0x0d  CAsteroid::bMine (+0xf0)
-        bool instantKill;          // +0x0e  CAsteroid::bInstantKill (+0xf1)
-        AsteroidMarker* next;      // +0x10
+        unsigned long CubeID;       // +0x00  owning cube's id (cube+0x08)
+        unsigned long AsteroidID;   // +0x04  CAsteroid::AsteroidId (+0xe8)
+        unsigned ObjID;             // +0x08  CSimple::Id (+0xb0)
+        bool CubeActive;           // +0x0c  cube State == CUBE_STATE_ACTIVE
+        bool Mine;                 // +0x0d  CAsteroid::bMine (+0xf0)
+        bool InstantKill;          // +0x0e  CAsteroid::bInstantKill (+0xf1)
+        AsteroidMarker* Next;      // +0x10
     };
 
     // CmnAsteroid::CAsteroidCube: one grid cell of a CAsteroidField (the map node holds it
-    // at node+0x10). Retail layout: m_StateTimer +0x00, Owner +0x04, CubeId +0x08, Orient +0x0c,
+    // at node+0x10). Retail layout: stateTimer +0x00, Owner +0x04, CubeId +0x08, Orient +0x0c,
     // Pos +0x30, Size +0x3c, State +0x40 (a full dword), Asteroids list head +0x48 / count
     // +0x4c, SystemId +0x50 (also the SystemId of every CAsteroid spawned here),
-    // m_Empty +0x54. The byte at +0x44 is written with stale register data by the
+    // empty +0x54. The byte at +0x44 is written with stale register data by the
     // CAsteroidField*-taking ctor and never read; not modeled. ~CAsteroidCube (0x062a6190)
     // releases each asteroid then clears the list. The port's member order is not retail's.
     class COMMON_API AsteroidCube  // retail: CAsteroidCube
@@ -235,7 +235,7 @@ namespace CmnAsteroid
         void SetSystem(unsigned systemID);  // retail: set_system
         void SetState(CubeState state);  // retail: set_state
 
-        // .text:062a6260. Stamps CubeId/Pos/m_StateTimer and rolls this cube's snap-rotation
+        // .text:062a6260. Stamps CubeId/Pos/stateTimer and rolls this cube's snap-rotation
         // via compute_cube_orientation; on success, walks archList and spawns one CAsteroid
         // per entry. The rock's offset is CI3DMathEngine +0x2c TransformMatrix (Orient times
         // the entry's Extent), fed to compute_asteroid_id and then added to Pos; its
@@ -244,33 +244,33 @@ namespace CmnAsteroid
         // retail: init
         void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch* cubeArch, AxisRotations const& rot, float freq);
 
-        // .text:062a65c0 (ordinal 2665). Null for an empty cube (m_Empty, +0x54) and for any
+        // .text:062a65c0 (ordinal 2665). Null for an empty cube (empty, +0x54) and for any
         // State other than CUBE_STATE_ACTIVE/CUBE_STATE_FAR; otherwise one freshly allocated
         // asteroid_marker per live asteroid, linked in list order, head returned.
         AsteroidMarker* GetChanges();  // retail: get_changes
 
-        unsigned long m_CubeID;
+        unsigned long CubeID;
         // Owning field's back-pointer (retail +0x04); stamped by both the
         // CAsteroidField*-taking ctor and init(), read back by init()'s spawn loop when
         // building each new asteroid's CreateParms::OwnerField.
-        AsteroidField* m_Owner;
-        Matrix m_Orient;
-        Vector m_Pos;
+        AsteroidField* Owner;
+        Matrix Orient;
+        Vector Pos;
         // Retail cube+0x3c: the cube's edge size. Named by its exported setter set_size
         // (.text:062a66b0: MOV [this+0x3c],arg). CAsteroidField::populate_asteroids_internal
         // stores the field's CubeSize (field+0x44) here right after the map insert
         // (.text:062a5d2b-062a5d2e, set_size inlined). No reader found in Common.dll.
-        int m_Size;
-        CubeState m_State;
+        int Size;
+        CubeState State;
         // Elapsed-time accumulator backing CAsteroidField::update's CUBE_STATE_UNKNOWN ->
         // CUBE_STATE_NEAR/Far transition. Retail offset +0x00.
-        float m_StateTimer;
-        unsigned m_SystemID;
-        std::list<CObject*> m_Asteroids;
+        float StateTimer;
+        unsigned SystemID;
+        std::list<CObject*> Asteroids;
         // Retail cube+0x54: init() stores !compute_cube_orientation(...) here
         // (.text:062a62cc-062a62d2, NEG/SBB/INC) and skips the spawn loop when it is set;
         // get_changes returns null for such a cube (.text:062a65c8).
-        bool m_Empty;
+        bool Empty;
 
     private:
         // 0x062a66c0. Packs Pos into a 20-bit local asteroid id (10 bits per
@@ -303,7 +303,7 @@ namespace CmnAsteroid
         // Private in retail (?update@CAsteroidField@CmnAsteroid@@AAEXM@Z); its one caller is
         // CAsteroidSystem::update (CALL at .text:062a45e4), a friend.
         friend class AsteroidSystem;
-        // .text:062a52a0: every CUBE_STATE_UNKNOWN cube accumulates Dt into m_StateTimer and turns
+        // .text:062a52a0: every CUBE_STATE_UNKNOWN cube accumulates Dt into stateTimer and turns
         // Far above 3.0f, Near otherwise.
         void Update(float dt);  // retail: update
 
@@ -447,14 +447,14 @@ namespace CmnAsteroid
         AsteroidField* FindNext();
 
         // .text:062d1ad0 (ordinal 3021, ICF-folded `MOV EAX,[this+4]; RET`).
-        unsigned GetSysID() { return m_SystemID; }  // retail: get_sys_id
+        unsigned GetSysID() { return SystemID; }  // retail: get_sys_id
         // .text:06309b30 (ordinal 3673, ICF-folded `MOV [this+4],arg; RET 4`).
-        void SetSysID(unsigned sysID) { m_SystemID = sysID; }  // retail: set_sys_id
+        void SetSysID(unsigned sysID) { SystemID = sysID; }  // retail: set_sys_id
 
-        int m_RefCount;                                   // +0x00
-        unsigned m_SystemID;                              // +0x04
-        std::list<AsteroidField*> m_Fields;              // +0x08 (allocator, head, size)
-        std::list<AsteroidField*>::iterator m_FindIter;  // +0x14 FindFirst / FindNext cursor
+        int RefCount;                                   // +0x00
+        unsigned SystemID;                              // +0x04
+        std::list<AsteroidField*> Fields;              // +0x08 (allocator, head, size)
+        std::list<AsteroidField*>::iterator FindIter;  // +0x14 FindFirst / FindNext cursor
     };
 
     // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField), keyed

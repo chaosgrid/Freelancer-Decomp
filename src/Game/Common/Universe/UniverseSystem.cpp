@@ -48,13 +48,13 @@ namespace CmnUniverse
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
     {
-        m_NicknameID = 0;         // +0x4c
-        reinterpret_cast<CacheString*>(&m_Nickname)->Clear(); // +0x50
-        reinterpret_cast<CacheString*>(&m_File)->Clear();     // +0x70
-        m_StridName = 0;          // +0x68
-        m_IDsInfo = 0;            // +0x6c
-        m_Visit = 0;              // +0x64
-        m_NavMapScale = 1.0f;     // +0x90
+        NicknameID = 0;         // +0x4c
+        reinterpret_cast<CacheString*>(&Nickname)->Clear(); // +0x50
+        reinterpret_cast<CacheString*>(&File)->Clear();     // +0x70
+        StridName = 0;          // +0x68
+        IDsInfo = 0;            // +0x6c
+        Visit = 0;              // +0x64
+        NavMapScale = 1.0f;     // +0x90
         // +0x74 (pos) is not written by retail's construction; LoadUniverseINI gives the stack
         // CSystem the previous block's position (UniverseLoadCarry).
     }
@@ -72,7 +72,7 @@ namespace CmnUniverse
     // Slot 0, 062969c0 (ICF-folded getter).
     unsigned CSystem::GetID() const
     {
-        return m_NicknameID;
+        return NicknameID;
     }
 
     // Slot 1, 0633afa0: a this-adjusting thunk.
@@ -84,25 +84,25 @@ namespace CmnUniverse
     // Slot 2, 063390f0 (ICF-folded getter).
     char const* CSystem::GetNickname() const
     {
-        return m_Nickname;
+        return Nickname;
     }
 
     // Slot 3, 0633aff0
     int CSystem::GetStridName() const
     {
-        return m_StridName;
+        return StridName;
     }
 
     // Slot 4, 0633b000
     int CSystem::GetIDsInfo() const
     {
-        return m_IDsInfo;
+        return IDsInfo;
     }
 
     // Slot 5, 0629ba60 (ICF-folded getter).
     char const* CSystem::GetFile() const
     {
-        return m_File;
+        return File;
     }
 
     // Slot 6, 0633b020
@@ -120,11 +120,11 @@ namespace CmnUniverse
             std::list<Universe::SystemZone>::const_iterator end = m_Zones.end();
             for (; it != end; ++it)
             {
-                Universe::IZone const* zone = it->zone;
+                Universe::IZone const* zone = it->Zone;
                 SpatialEntry entry;
-                entry.radius = zone->GetRadius();               // radius first, as retail
-                entry.position = zone->GetPos();
-                entry.object = const_cast<Universe::IZone*>(zone);
+                entry.Radius = zone->GetRadius();               // radius first, as retail
+                entry.Position = zone->GetPos();
+                entry.Object = const_cast<Universe::IZone*>(zone);
                 SpatialAddObject(m_Spatial, &entry);
             }
         }
@@ -144,17 +144,17 @@ namespace CmnUniverse
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         SpatialFill(tree, query, &result);
 
         unsigned combined = 0;
         unsigned exclusiveFlags = 0;
         float exclusiveRadius = 0.0f;              // only read once ExclusiveFlags != 0
         unsigned index = 0;
-        for (; index < result.count; ++index)
+        for (; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
             if (SphereCull(*query, zone))
                 continue;
             unsigned flags = zone->GetProperties();
@@ -182,15 +182,15 @@ namespace CmnUniverse
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         SpatialFill(tree, query, &result);
 
         unsigned combined = 0;
         unsigned index = 0;
-        for (; index < result.count; ++index)
+        for (; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
             if (!SphereCull(*query, zone))
                 combined |= zone->GetProperties();
         }
@@ -208,17 +208,17 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 0.1f;
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return nullptr;
 
         Universe::IZone const* best = nullptr;
         float bestRadius = NO_ZONE_RADIUS;
         unsigned index = 0;
-        for (; index < result.count; ++index)
+        for (; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
             if (!zone->InZone(*point, 0.0f))
                 continue;
             float radius = zone->GetRadius();
@@ -245,15 +245,15 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 0.1f;
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return best;
 
         unsigned index = 0;
-        for (; index < result.count; ++index)
+        for (; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
             if (!zone->HasPhysicalEffect())
                 continue;
             float radius = zone->GetRadius();
@@ -281,15 +281,15 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 1.0f;
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return best;
 
         unsigned index = 0;
-        for (; index < result.count; ++index)
+        for (; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
             if ((mask & zone->GetProperties()) == 0)
                 continue;
             float radius = zone->GetRadius();
@@ -326,7 +326,7 @@ namespace CmnUniverse
     {
         if (this != g_SystemObjectPoolOwner)
         {
-            LoadSystemObjectPool(m_File);
+            LoadSystemObjectPool(File);
             g_SystemObjectPoolOwner = this;
         }
         return (int)g_SystemObjectPool.size();
@@ -342,43 +342,43 @@ namespace CmnUniverse
             return false;
 
         Universe::SystemObject const& src = g_SystemObjectPool[index];
-        out->nickname = src.nickname.data;
-        out->pos = src.pos;
-        out->archetypeID = src.archetypeID;
-        out->idsName = src.idsName;
-        out->idsInfo = src.idsInfo;
-        out->reputation = src.reputation.data;
-        out->dockWith = src.dockWith;
-        out->gotoValue = src.gotoValue;
-        out->baseID = src.baseID;
-        out->nextRing = src.nextRing.data;
-        out->prevRing = src.prevRing.data;
-        out->visit = src.visit;
+        out->Nickname = src.Nickname.Data;
+        out->Pos = src.Pos;
+        out->ArchetypeID = src.ArchetypeID;
+        out->IDsName = src.IDsName;
+        out->IDsInfo = src.IDsInfo;
+        out->Reputation = src.Reputation.Data;
+        out->DockWith = src.DockWith;
+        out->GotoValue = src.GotoValue;
+        out->BaseID = src.BaseID;
+        out->NextRing = src.NextRing.Data;
+        out->PrevRing = src.PrevRing.Data;
+        out->Visit = src.Visit;
         return true;
     }
 
     // Slot 17, 0633b010
     Vector const* CSystem::GetPos() const
     {
-        return &m_Pos;
+        return &Pos;
     }
 
     // Slot 18, 0633afb0
     unsigned char CSystem::GetVisit() const
     {
-        return m_Visit;
+        return Visit;
     }
 
     // Slot 19, 0633afe0
     void CSystem::SetVisit(unsigned char newVisit)
     {
-        m_Visit = newVisit;
+        Visit = newVisit;
     }
 
     // Slot 20, 0633afc0
     float CSystem::GetNavMapScale() const
     {
-        return m_NavMapScale;
+        return NavMapScale;
     }
 
     // Slot 21, 0633afd0

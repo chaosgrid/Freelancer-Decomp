@@ -54,9 +54,9 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
     if (source.GetCount() == 0)
         return;
     RdlListNode* const sentinel = source.GetNodeList();
-    for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
+    for (RdlListNode* cell = sentinel->Next; cell != sentinel; cell = cell->Next)
     {
-        RdlAppendNode(dst, cell->node->Clone());
+        RdlAppendNode(dst, cell->Node->Clone());
     }
 }
 
@@ -358,6 +358,6 @@ TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsign
     unsigned char const flags = (unsigned char)(
         (a & 1u) | ((b & 1u) << 1) | ((c & 1u) << 2) | ((d << 3) & 0xf8u));
     TextRenderAttributes attrs;
-    attrs.packed = (unsigned long)flags | ((rgb & 0xffffff) << 8);
+    attrs.Packed = (unsigned long)flags | ((rgb & 0xffffff) << 8);
     return attrs;
 }

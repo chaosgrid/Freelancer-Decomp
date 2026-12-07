@@ -92,7 +92,7 @@ bool CSrvSolar::Destroy(int kind, unsigned int objID)
 // everything else is EqObj's (FUN_06ce9250, a tail jump).
 void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    if (!Csolar()->IsDestructible() && hit.subObjID == SUBOBJ_ID_ROOT)
+    if (!Csolar()->IsDestructible() && hit.SubObjID == SUBOBJ_ID_ROOT)
         return;
     CSrvEqObj::DamageSubObj(hit, damage);
 }
@@ -102,7 +102,7 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 // reports: an ObjectDamagedMessage with no damage and full relative health (system
 // id read first) to controller event 0xd, the same nine dwords as a type-0
 // behavior event (through the unguarded 0x303 narrowing), then DamagePower with
-// the munition's m_EnergyDamage.
+// the munition's energyDamage.
 void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     if (Csolar()->IsDestructible())
@@ -110,18 +110,18 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         CSrvEqObj::MunitionHit(hit, damage);
         return;
     }
-    if (hit.subObjID != SUBOBJ_ID_ROOT)
+    if (hit.SubObjID != SUBOBJ_ID_ROOT)
     {
         CSrvEqObj::MunitionHit(hit, damage);
         return;
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-    event.inflictorID = damage.m_InflictorID;
-    event.objID = GetID();
-    event.cause = damage.m_Cause;
-    event.relativeHealth = 1.0f;
+    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    event.InflictorID = damage.InflictorID;
+    event.ObjID = GetID();
+    event.Cause = damage.Cause;
+    event.RelativeHealth = 1.0f;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
     IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
@@ -129,22 +129,22 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     {
         // The 0xd record reordered into BehaviorDamageEvent.
         BehaviorDamageEvent payload;
-        payload.systemID = event.systemID;
-        payload.inflictorID = event.inflictorID;
-        payload.objID = event.objID;
-        payload.cause = (int)event.cause;
-        payload.damage = event.damage;
-        payload.relativeDamage = event.relativeDamage;
-        payload.relativeHealth = event.relativeHealth;
-        payload.equipType = EQUIP_TYPE_NONE;
-        payload.collisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
+        payload.SystemID = event.SystemID;
+        payload.InflictorID = event.InflictorID;
+        payload.ObjID = event.ObjID;
+        payload.Cause = (int)event.Cause;
+        payload.Damage = event.Damage;
+        payload.RelativeDamage = event.RelativeDamage;
+        payload.RelativeHealth = event.RelativeHealth;
+        payload.DamagedEquipType = EQUIP_TYPE_NONE;
+        payload.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
         BehaviorManagerEvent damageEvent;
-        damageEvent.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-        damageEvent.data = &payload;
+        damageEvent.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
+        damageEvent.Data = &payload;
         behavior->OnEvent(&damageEvent);
     }
 
-    DamagePower(hit.munition->m_EnergyDamage, damage);
+    DamagePower(hit.Munition->EnergyDamage, damage);
 }
 
 // +0x1fc .text:06d02f20. A destructible solar (CSolar +0x1a8) takes EqObj's
@@ -159,11 +159,11 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-    event.inflictorID = out.m_InflictorID;
-    event.objID = GetID();
-    event.cause = out.m_Cause;
-    event.relativeHealth = 1.0f;
+    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    event.InflictorID = out.InflictorID;
+    event.ObjID = GetID();
+    event.Cause = out.Cause;
+    event.RelativeHealth = 1.0f;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
     IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
@@ -171,18 +171,18 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
         return;
 
     BehaviorDamageEvent payload;
-    payload.systemID = event.systemID;
-    payload.inflictorID = event.inflictorID;
-    payload.objID = event.objID;
-    payload.cause = (int)event.cause;
-    payload.damage = event.damage;
-    payload.relativeDamage = event.relativeDamage;
-    payload.relativeHealth = event.relativeHealth;
-    payload.equipType = EQUIP_TYPE_NONE;
-    payload.collisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
+    payload.SystemID = event.SystemID;
+    payload.InflictorID = event.InflictorID;
+    payload.ObjID = event.ObjID;
+    payload.Cause = (int)event.Cause;
+    payload.Damage = event.Damage;
+    payload.RelativeDamage = event.RelativeDamage;
+    payload.RelativeHealth = event.RelativeHealth;
+    payload.DamagedEquipType = EQUIP_TYPE_NONE;
+    payload.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
     BehaviorManagerEvent damageEvent;
-    damageEvent.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-    damageEvent.data = &payload;
+    damageEvent.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
+    damageEvent.Data = &payload;
     behavior->OnEvent(&damageEvent);
 }
 

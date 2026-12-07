@@ -24,17 +24,17 @@ void SetMatrixIdentity(Matrix* mat);
 
 struct FormationSlot           // retail 0x34 bytes
 {
-    Vector position;           // +0x00 "pos" / "pl_pos" x, y, z
-    Matrix orientation;        // +0x0c the loader always stores the identity
-    bool playerSlot;           // +0x30 1 for "pl_pos", 0 for "pos"
+    Vector Position;           // +0x00 "pos" / "pl_pos" x, y, z
+    Matrix Orientation;        // +0x0c the loader always stores the identity
+    bool PlayerSlot;           // +0x30 1 for "pl_pos", 0 for "pos"
 };
 
 struct Formation               // map value, retail 0x44 bytes
 {
-    IDString m_Nickname;         // +0x00 CreateID("nickname")
-    Vector m_Position;           // +0x04 the loader leaves it zero
-    Matrix m_Orientation;        // +0x10 the loader leaves it identity
-    std::vector<FormationSlot> m_Slots;   // +0x34 (alloc byte) / +0x38..+0x40
+    IDString Nickname;         // +0x00 CreateID("nickname")
+    Vector Position;           // +0x04 the loader leaves it zero
+    Matrix Orientation;        // +0x10 the loader leaves it identity
+    std::vector<FormationSlot> Slots;   // +0x34 (alloc byte) / +0x38..+0x40
 
     int CountPlayerSlots() const;                               // FUN_06efcac0
     int CountShipSlots() const;                                 // FUN_06efcaf0

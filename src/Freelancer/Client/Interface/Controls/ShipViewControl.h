@@ -43,11 +43,11 @@ namespace Archetype
 // One row of the hardpoint list BuildHardpointList builds (retail element 0x20 bytes).
 struct ShipViewHPEntry
 {
-    int ids;          // +0x00 DAT_00615244[k] -- the hp-type caption IDS
-    std::string name; // +0x04 the hardpoint name (VC6 std::string, 0x10 bytes)
-    int sortKey;      // +0x14 the DAT_00615240 row while sorting; 0 in the stored copy
-    int group;        // +0x18 HasHPTypeGroup's grouping of the hp type (0 / 1 / 2)
-    int classValue;        // +0x1c ShipViewHPTypeClass of the hp type (0..9)
+    int IDs;          // +0x00 DAT_00615244[k] -- the hp-type caption IDS
+    std::string Name; // +0x04 the hardpoint name (VC6 std::string, 0x10 bytes)
+    int SortKey;      // +0x14 the DAT_00615240 row while sorting; 0 in the stored copy
+    int Group;        // +0x18 HasHPTypeGroup's grouping of the hp type (0 / 1 / 2)
+    int ClassValue;        // +0x1c ShipViewHPTypeClass of the hp type (0..9)
 };
 
 // FUN_005835f0 (cdecl) -- the hp class of an equipment archetype for the ship view: 0 when the

@@ -18,28 +18,28 @@ class INIReader;
 // [mLootProps] record, 0x1c bytes (vector DAT_06fd05ec..DAT_06fd05f8).
 struct FLootProps
 {
-    IDString nickname;                                       // +0x00 CreateID(nickname)
-    float dropChance;                                        // +0x04 drop_properties[0] * 0.01
+    IDString Nickname;                                       // +0x00 CreateID(nickname)
+    float DropChance;                                        // +0x04 drop_properties[0] * 0.01
     // +0x08..+0x18: drop_properties values 1..5, named after SpaceSupport::PrepareLoot
     // (FUN_06f5cfa0): the item count that may drop is (worth - minWorth) / worthPerUnit
     // (capped at the count; the count itself for a 0 divisor) + bonusCount, at most
     // maxCandidates and the count; each candidate drops with dropChance, at most maxDrops.
-    int minWorth;                                             // +0x08 below it nothing drops
-    int worthPerUnit;                                         // +0x0c
-    int bonusCount;                                           // +0x10
-    int maxCandidates;                                        // +0x14
-    int maxDrops;                                             // +0x18
+    int MinWorth;                                             // +0x08 below it nothing drops
+    int WorthPerUnit;                                         // +0x0c
+    int BonusCount;                                           // +0x10
+    int MaxCandidates;                                        // +0x14
+    int MaxDrops;                                             // +0x18
 };
 
 // [PhantomLoot] record, 0x18 bytes (vector DAT_06fd05d4..DAT_06fd05e0).
 struct PhantomLoot
 {
-    IDString nickname;                                       // +0x00 CreateID(nickname)
-    int toughnessMin;                                        // +0x04 toughness_range[0]
-    int toughnessMax;                                         // +0x08 toughness_range[1], -1 -> 0x7fffffff
-    float percentChance;                                      // +0x0c percent_chance * 0.01
-    int numToDropMin;                                         // +0x10 num_to_drop[0]
-    int numToDropMax;                                         // +0x14 num_to_drop[1]
+    IDString Nickname;                                       // +0x00 CreateID(nickname)
+    int ToughnessMin;                                        // +0x04 toughness_range[0]
+    int ToughnessMax;                                         // +0x08 toughness_range[1], -1 -> 0x7fffffff
+    float PercentChance;                                      // +0x0c percent_chance * 0.01
+    int NumToDropMin;                                         // +0x10 num_to_drop[0]
+    int NumToDropMax;                                         // +0x14 num_to_drop[1]
 };
 
 // FUN_06f04cb0: append one record per [mLootProps] section.

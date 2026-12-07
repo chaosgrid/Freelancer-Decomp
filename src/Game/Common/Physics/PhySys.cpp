@@ -120,33 +120,33 @@ namespace CmnPhySys
             EngineJointBlock const* const joint = engine->GetInstanceRelative(child);
             Matrix const parentRotation = local.rotation;
 
-            if (joint->type == JOINT_TYPE_FIX)
+            if (joint->Type == JOINT_TYPE_FIX)
             {
                 // R = R * Orient; T += ParentR * ChildPoint.
-                PhySys_MatrixMulInPlace(local.rotation, joint->orient);
-                Vector const offset = PhySys_MatrixTransform(parentRotation, joint->childPos);
+                PhySys_MatrixMulInPlace(local.rotation, joint->Orient);
+                Vector const offset = PhySys_MatrixTransform(parentRotation, joint->ChildPos);
                 local.translation.x = local.translation.x + offset.x;
                 local.translation.y = local.translation.y + offset.y;
                 local.translation.z = local.translation.z + offset.z;
             }
-            else if (joint->type == JOINT_TYPE_PRIS)
+            else if (joint->Type == JOINT_TYPE_PRIS)
             {
                 // Prismatic: the joint parameter slides along Axis.
                 float parameter;
                 engine->GetJointParams(child, 0, &parameter);
 
-                PhySys_MatrixMulInPlace(local.rotation, joint->orient);
-                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->childPos);
+                PhySys_MatrixMulInPlace(local.rotation, joint->Orient);
+                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->ChildPos);
 
                 // Slid = ParentPoint + Axis * Parameter, each product rounded first.
                 Vector scaled;
-                scaled.x = joint->axis.x * parameter;
-                scaled.y = joint->axis.y * parameter;
-                scaled.z = joint->axis.z * parameter;
+                scaled.x = joint->Axis.x * parameter;
+                scaled.y = joint->Axis.y * parameter;
+                scaled.z = joint->Axis.z * parameter;
                 Vector slid;
-                slid.x = joint->parentPos.x + scaled.x;
-                slid.y = joint->parentPos.y + scaled.y;
-                slid.z = joint->parentPos.z + scaled.z;
+                slid.x = joint->ParentPos.x + scaled.x;
+                slid.y = joint->ParentPos.y + scaled.y;
+                slid.z = joint->ParentPos.z + scaled.z;
 
                 // T += (ParentR * Slid) - ChildOffset.
                 Vector const parentOffset = PhySys_MatrixTransform(parentRotation, slid);
@@ -158,7 +158,7 @@ namespace CmnPhySys
                 local.translation.y = local.translation.y + delta.y;
                 local.translation.z = local.translation.z + delta.z;
             }
-            else if (joint->type == JOINT_TYPE_REV)
+            else if (joint->Type == JOINT_TYPE_REV)
             {
                 // Revolute: the joint angle about Axis. x87: sin of the half angle is stored as
                 // a float, divided by the unrounded axis length.
@@ -167,25 +167,25 @@ namespace CmnPhySys
 
                 float const halfAngle = angle * 0.5f;
                 float const sinHalf = X87SinF(halfAngle);
-                double const axisLength = sqrt((double)(joint->axis.x) * joint->axis.x +
-                                               (double)(joint->axis.y) * joint->axis.y +
-                                               (double)(joint->axis.z) * joint->axis.z);
+                double const axisLength = sqrt((double)(joint->Axis.x) * joint->Axis.x +
+                                               (double)(joint->Axis.y) * joint->Axis.y +
+                                               (double)(joint->Axis.z) * joint->Axis.z);
                 float const axisScale = (float)((double)(sinHalf) / axisLength);
 
                 Quaternion rotation;
                 rotation.w = X87CosF(halfAngle);
-                rotation.x = joint->axis.x * axisScale;
-                rotation.y = joint->axis.y * axisScale;
-                rotation.z = joint->axis.z * axisScale;
+                rotation.x = joint->Axis.x * axisScale;
+                rotation.y = joint->Axis.y * axisScale;
+                rotation.z = joint->Axis.z * axisScale;
 
                 // R = R * (JointR * Orient).
                 Matrix jointRotation;
                 Acquire3DMathEngine()->QuaternionToMatrix(jointRotation, rotation);
-                PhySys_MatrixMulInPlace(local.rotation, PhySys_MatrixMul(jointRotation, joint->orient));
+                PhySys_MatrixMulInPlace(local.rotation, PhySys_MatrixMul(jointRotation, joint->Orient));
 
                 // T += (ParentR * ParentPoint) - (R * ChildPoint).
-                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->childPos);
-                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, joint->parentPos);
+                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->ChildPos);
+                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, joint->ParentPos);
                 Vector delta;
                 delta.x = parentOffset.x - childOffset.x;
                 delta.y = parentOffset.y - childOffset.y;
@@ -217,7 +217,7 @@ namespace CmnPhySys
 // pointer itself, there is no separate "initialised" flag.
 PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
-    if (g_DefaultPartStorage.m_Surface == nullptr)
+    if (g_DefaultPartStorage.Surface == nullptr)
     {
         IVP_SurfaceBuilder_Ledge_Soup soup;
         IVP_U_Vector<IVP_U_Float_Point> points;
@@ -238,15 +238,15 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
         const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        g_DefaultPartStorage.m_Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
+        g_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
 
-        // m_NotFixed keeps the constructor's 1; the hardpoint list stays empty.
-        g_DefaultPartStorage.m_ExtentsMin.x = -0.5f;
-        g_DefaultPartStorage.m_ExtentsMin.y = -0.5f;
-        g_DefaultPartStorage.m_ExtentsMin.z = -0.5f;
-        g_DefaultPartStorage.m_ExtentsMax.x = 0.5f;
-        g_DefaultPartStorage.m_ExtentsMax.y = 0.5f;
-        g_DefaultPartStorage.m_ExtentsMax.z = 0.5f;
+        // notFixed keeps the constructor's 1; the hardpoint list stays empty.
+        g_DefaultPartStorage.ExtentsMin.x = -0.5f;
+        g_DefaultPartStorage.ExtentsMin.y = -0.5f;
+        g_DefaultPartStorage.ExtentsMin.z = -0.5f;
+        g_DefaultPartStorage.ExtentsMax.x = 0.5f;
+        g_DefaultPartStorage.ExtentsMax.y = 0.5f;
+        g_DefaultPartStorage.ExtentsMax.z = 0.5f;
     }
     return &g_DefaultPartStorage;
 }

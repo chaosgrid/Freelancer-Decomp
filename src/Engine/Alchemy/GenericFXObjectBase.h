@@ -86,8 +86,8 @@ namespace AlchemyImpl
     // (the beam's 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 jump straight to `return 0`).
     struct DescriptorFlagBit
     {
-        unsigned long hash;
-        unsigned long mask;
+        unsigned long Hash;
+        unsigned long Mask;
     };
 
     class CGenericFXObjectBase : public IGenericFx
@@ -217,7 +217,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
         // Outer +0x70 (beam LAB_0620def0, field LAB_0620e9f0): the factory name.
-        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->GetNodeClassName().m_Buffer; }
+        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->GetNodeClassName().Buffer; }
         // Outer +0x74 / +0x78 / +0x7C (FxNode LAB_062028b0 / LAB_062028d0 / FUN_062028f0):
         // tail jumps into the property set's outer +0x14 / +0x10 / +0xC (Node_Name hash,
         // buffer, assign). The name belongs to the shared set, so a clone renames its
@@ -397,10 +397,17 @@ namespace AlchemyImpl
         // Read-only head of this instance's particle list (node+0xd8).
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
+        IGenericFx* GetBatchNext() const { return m_BatchNext; }
+        void SetBatchNext(IGenericFx* value) { m_BatchNext = value; }
+        void SetBatchPrev(IGenericFx* value) { m_BatchPrev = value; }
+
+    private:
         // Retail outer +4 / +8: the batch-list links FUN_06201c70 writes (prev, next) and
         // FUN_06201cc0 walks through [outer+8]. See BatchList (AlDrawContext.h).
         IGenericFx* m_BatchPrev = nullptr;
         IGenericFx* m_BatchNext = nullptr;
+
+    public:
 
         // FUN_0623fc30 -- the node-base half of every class's archetype copy constructor
         // (FUN_06244120 / FUN_06244f90 / FUN_06245b30, 18 callers). Duration_ =

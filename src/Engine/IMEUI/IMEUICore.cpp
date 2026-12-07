@@ -145,12 +145,12 @@ namespace
 {
     void UpdateCompositionColors()
     {
-        DWORD alpha = g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION ? 0xff000000 : DWORD(g_Appearance.compositionAlpha) << 24;
-        g_CompositionBackgrounds[ATTR_INPUT] = g_Appearance.compositionInputColor | alpha;
-        g_CompositionBackgrounds[ATTR_TARGET_CONVERTED] = g_Appearance.compositionTargetColor | alpha;
-        g_CompositionBackgrounds[ATTR_CONVERTED] = g_Appearance.compositionConvertedColor | alpha;
-        g_CompositionBackgrounds[ATTR_TARGET_NOTCONVERTED] = g_Appearance.compositionTargetConvertedColor | alpha;
-        g_CompositionBackgrounds[ATTR_INPUT_ERROR] = g_Appearance.compositionErrorColor | alpha;
+        DWORD alpha = g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION ? 0xff000000 : DWORD(g_Appearance.CompositionAlpha) << 24;
+        g_CompositionBackgrounds[ATTR_INPUT] = g_Appearance.CompositionInputColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_CONVERTED] = g_Appearance.CompositionTargetColor | alpha;
+        g_CompositionBackgrounds[ATTR_CONVERTED] = g_Appearance.CompositionConvertedColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_NOTCONVERTED] = g_Appearance.CompositionTargetConvertedColor | alpha;
+        g_CompositionBackgrounds[ATTR_INPUT_ERROR] = g_Appearance.CompositionErrorColor | alpha;
     }
 } // namespace
 PfnDrawrectFn g_DrawRect = NULL;
@@ -315,14 +315,14 @@ void IMEUI_SetAppearance(const IMEUIAPPEARANCE* appearance)
         return;
 
     g_Appearance = *appearance;
-    g_Appearance.symbolOnColor &= 0x00ffffff;
-    g_Appearance.symbolOffColor &= 0x00ffffff;
-    g_Appearance.symbolBackgroundColor &= 0x00ffffff;
-    g_Appearance.compositionInputColor &= 0x00ffffff;
-    g_Appearance.compositionTargetColor &= 0x00ffffff;
-    g_Appearance.compositionConvertedColor &= 0x00ffffff;
-    g_Appearance.compositionTargetConvertedColor &= 0x00ffffff;
-    g_Appearance.compositionErrorColor &= 0x00ffffff;
+    g_Appearance.SymbolOnColor &= 0x00ffffff;
+    g_Appearance.SymbolOffColor &= 0x00ffffff;
+    g_Appearance.SymbolBackgroundColor &= 0x00ffffff;
+    g_Appearance.CompositionInputColor &= 0x00ffffff;
+    g_Appearance.CompositionTargetColor &= 0x00ffffff;
+    g_Appearance.CompositionConvertedColor &= 0x00ffffff;
+    g_Appearance.CompositionTargetConvertedColor &= 0x00ffffff;
+    g_Appearance.CompositionErrorColor &= 0x00ffffff;
     UpdateCompositionColors();
 }
 
@@ -342,7 +342,7 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
     if (message->wParam != VK_PROCESSKEY)
         return false;
 
-    struct HotKey { bool control; bool shift; UINT key; };
+    struct HotKey { bool Control; bool Shift; UINT Key; };
     static const HotKey hotKeys[20] = {
         {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
         {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
@@ -356,7 +356,7 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
     bool control = GetKeyState(VK_CONTROL) < 0;
     bool shift = GetKeyState(VK_SHIFT) < 0;
     for (int index = 0; index < 20; ++index)
-        if (hotKeys[index].control == control && hotKeys[index].shift == shift && hotKeys[index].key == key)
+        if (hotKeys[index].Control == control && hotKeys[index].Shift == shift && hotKeys[index].Key == key)
             return true;
     return false;
 }
@@ -377,8 +377,8 @@ void IMEUI_SetFontAppearance(CImeUiFont_Base* font, unsigned color, const RECT* 
 
     g_CompositionFont = font;
     g_Bounding = *rect;
-    g_CandidateColor = g_Appearance.candidateColor ? g_Appearance.candidateColor : color;
-    g_CompositionColor = g_Appearance.compositionColor ? g_Appearance.compositionColor : color;
+    g_CandidateColor = g_Appearance.CandidateColor ? g_Appearance.CandidateColor : color;
+    g_CompositionColor = g_Appearance.CompositionColor ? g_Appearance.CompositionColor : color;
 }
 
 void IMEUI_SetScreenSize(int width, int height)
@@ -545,35 +545,35 @@ void IMEUI_UpdateCandidateList(HWND window)
 // New Phonetic / ChanJie (CHT 4.2-4.4) and MSPY (CHS 4.1).
 struct IMEReadingRecord4
 {
-    unsigned char unknown00[0x38];
-    unsigned char reading[0x64];   // +0x38 the reading string, WCHARs
-    DWORD length;                  // +0x9C characters in Reading
-    DWORD error;                   // +0xA0 the first character in error
+    unsigned char Unknown00[0x38];
+    unsigned char Reading[0x64];   // +0x38 the reading string, WCHARs
+    DWORD Length;                  // +0x9C characters in Reading
+    DWORD Error;                   // +0xA0 the first character in error
 };
-static_assert(offsetof(IMEReadingRecord4, length) == 0x9C, "reading record Length");
-static_assert(offsetof(IMEReadingRecord4, error) == 0xA0, "reading record Error");
+static_assert(offsetof(IMEReadingRecord4, Length) == 0x9C, "reading record Length");
+static_assert(offsetof(IMEReadingRecord4, Error) == 0xA0, "reading record Error");
 
 // The typing record of CHT 5.0 (ANSI) and CHT 5.1 / 5.2, CHS 5.3 (Unicode): sixteen
 // characters of reading string, then its length and the first character in error.
 struct IMETypingInfoA
 {
-    unsigned char unknown00[0x40];
-    unsigned char reading[0x10];   // +0x40 chars
-    DWORD length;                  // +0x50
-    DWORD error;                   // +0x54
+    unsigned char Unknown00[0x40];
+    unsigned char Reading[0x10];   // +0x40 chars
+    DWORD Length;                  // +0x50
+    DWORD Error;                   // +0x54
 };
-static_assert(offsetof(IMETypingInfoA, length) == 0x50, "typing record A Length");
-static_assert(offsetof(IMETypingInfoA, error) == 0x54, "typing record A Error");
+static_assert(offsetof(IMETypingInfoA, Length) == 0x50, "typing record A Length");
+static_assert(offsetof(IMETypingInfoA, Error) == 0x54, "typing record A Error");
 
 struct IMETypingInfoW
 {
-    unsigned char unknown00[0x40];
-    unsigned char reading[0x20];   // +0x40 WCHARs
-    DWORD length;                  // +0x60
-    DWORD error;                   // +0x64
+    unsigned char Unknown00[0x40];
+    unsigned char Reading[0x20];   // +0x40 WCHARs
+    DWORD Length;                  // +0x60
+    DWORD Error;                   // +0x64
 };
-static_assert(offsetof(IMETypingInfoW, length) == 0x60, "typing record W Length");
-static_assert(offsetof(IMETypingInfoW, error) == 0x64, "typing record W Error");
+static_assert(offsetof(IMETypingInfoW, Length) == 0x60, "typing record W Length");
+static_assert(offsetof(IMETypingInfoW, Error) == 0x64, "typing record W Error");
 
 void IMEUI_GetReadingString(HWND window)
 {
@@ -614,7 +614,7 @@ void IMEUI_GetReadingString(HWND window)
         case IME_ID_CHT_4_4:
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x18);
-            if (record) { const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record); length = reading4->length; error = reading4->error; text = reading4->reading; unicode = true; }
+            if (record) { const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record); length = reading4->Length; error = reading4->Error; text = reading4->Reading; unicode = true; }
             break;
         case IME_ID_CHS_4_1:
         {
@@ -625,10 +625,10 @@ void IMEUI_GetReadingString(HWND window)
                 break;
 
             const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record);
-            length = reading4->length;
-            error = reading4->error;
+            length = reading4->Length;
+            error = reading4->Error;
             if (error >= length) error = length;
-            text = reading4->reading;
+            text = reading4->Reading;
             unicode = true;
             break;
         }
@@ -648,7 +648,7 @@ void IMEUI_GetReadingString(HWND window)
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x0c);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x20);
-            if (record) { const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record); length = typing->length; error = typing->error; text = typing->reading; }
+            if (record) { const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record); length = typing->Length; error = typing->Error; text = typing->Reading; }
             break;
         case IME_ID_CHT_5_1:
         case IME_ID_CHT_5_2:
@@ -656,7 +656,7 @@ void IMEUI_GetReadingString(HWND window)
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 4);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x18);
-            if (record) { const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record); length = typing->length; error = typing->error; text = typing->reading; unicode = true; }
+            if (record) { const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record); length = typing->Length; error = typing->Error; text = typing->Reading; unicode = true; }
             break;
         }
         for (int index = 0; index < 4; ++index) g_Candidates[index][0] = 0;
@@ -717,9 +717,9 @@ namespace
 
     struct CompositionLayout
     {
-        int anchorX;      // where the candidate list goes (before its fit to the screen)
-        int anchorY;
-        int fontHeight;   // the composition font's height
+        int AnchorX;      // where the candidate list goes (before its fit to the screen)
+        int AnchorY;
+        int FontHeight;   // the composition font's height
     };
 
     // The composition string (and, at support level 2, its caret and line text); returns where
@@ -809,9 +809,9 @@ namespace
             }
         }
         CompositionLayout layout;
-        layout.anchorX = anchorX;
-        layout.anchorY = anchorY;
-        layout.fontHeight = fontHeight;
+        layout.AnchorX = anchorX;
+        layout.AnchorY = anchorY;
+        layout.FontHeight = fontHeight;
         return layout;
     }
 
@@ -819,9 +819,9 @@ namespace
     // anchor.
     void RenderCandidates(const CompositionLayout& layout)
     {
-        int anchorX = layout.anchorX;
-        int anchorY = layout.anchorY;
-        const int fontHeight = layout.fontHeight;
+        int anchorX = layout.AnchorX;
+        int anchorY = layout.AnchorY;
+        const int fontHeight = layout.FontHeight;
         int spaceWidth = 0;
         if (!anchorX) { anchorX = g_Position.x; anchorY = g_Position.y; }
         int digitWidth = 0;
@@ -860,7 +860,7 @@ namespace
         if (anchorX < 0) anchorX = 0;
         int right = anchorX + outerWidth;
         int bottom = anchorY + outerHeight;
-        g_DrawRect(anchorX, anchorY, right, bottom, g_Appearance.candidateSelectedTextColor);
+        g_DrawRect(anchorX, anchorY, right, bottom, g_Appearance.CandidateSelectedTextColor);
         int innerX = anchorX + 1;
         int innerY = anchorY + 1;
         --right;
@@ -872,18 +872,18 @@ namespace
                 int cellX = innerX;
                 for (int candidateIndex = 0; candidateIndex < count; ++candidateIndex)
                 {
-                    g_DrawRect(cellX, innerY, cellX + maxWidth, bottom, g_Appearance.candidateTextColor);
+                    g_DrawRect(cellX, innerY, cellX + maxWidth, bottom, g_Appearance.CandidateTextColor);
                     cellX += maxWidth + 1;
                 }
             }
             else
             {
                 int divider = innerX + ((unsigned)spaceWidth >> 1) + padding + digitWidth - 1;
-                g_DrawRect(innerX, innerY, divider, bottom, g_Appearance.candidateTextColor);
-                g_DrawRect(divider + 1, innerY, right, bottom, g_Appearance.candidateTextColor);
+                g_DrawRect(innerX, innerY, divider, bottom, g_Appearance.CandidateTextColor);
+                g_DrawRect(divider + 1, innerY, right, bottom, g_Appearance.CandidateTextColor);
             }
         }
-        else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.candidateTextColor);
+        else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.CandidateTextColor);
         DWORD inverseColor = ~(g_CandidateColor & 0xffffff) - 0x01000000;
         if (g_ShowReading && g_HorizontalReading)
         {
@@ -901,7 +901,7 @@ namespace
                 prefix[g_ReadingSelection] = 0;
                 g_CompositionFont->GetTextExtent(prefix, &leftWidth, &height);
                 prefix[g_ReadingSelection] = saved;
-                g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
+                g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.CandidateSelectedTextColor);
             }
             g_CompositionFont->SetPosition(textX, innerY);
             g_CompositionFont->SetColor(g_CandidateColor);
@@ -924,9 +924,9 @@ namespace
             {
                 g_CompositionFont->SetColor(inverseColor);
                 if (!g_ShowReading && !g_VerticalCandidates)
-                    g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
+                    g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.CandidateSelectedTextColor);
                 else
-                    g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.candidateSelectedTextColor);
+                    g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.CandidateSelectedTextColor);
             }
             else g_CompositionFont->SetColor(g_CandidateColor);
             if (g_Candidates[candidateIndex][0])

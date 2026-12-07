@@ -37,7 +37,7 @@ char const* const g_DeactivateUninitialized =
     "FleeBehavior::deactivate() running uninitialized flee_type. Quitting behavior. Ship id: %d (decimal)";
 
 // OnEvaluateReadiness's hostile-power-ratio thresholds, indexed by
-// m_JobParams.fleeSceneThreatStyle (0..4), default 0.5f: DAT_0639e0e0, DAT_0639e0dc,
+// jobParams.fleeSceneThreatStyle (0..4), default 0.5f: DAT_0639e0e0, DAT_0639e0dc,
 // DAT_0639e0d8, DAT_0639e0d4, DAT_0639a1d0, DAT_0639c13c.
 float FleeHostileRatioThreshold(int level)
 {
@@ -97,14 +97,14 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
+    pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
     // 2 is the "do not flee" answer.
     m_FollowFleeingTarget = 0;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if (job.fleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
+    if (job.FleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
     {
-        IObjRW* const watched = sys->m_FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
+        IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
         if (watched != nullptr)
         {
             // GetBehaviorManager(obj)->m_CurrentBehaviorIndex == 4: the target is fleeing.
@@ -148,7 +148,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     float maxHitPtsA = 0.0f;
     float hitPtsB = 0.0f;
     float maxHitPtsB = 0.0f;
-    IObjInspect const* const external = sys->m_SelfTarget.m_Iface;
+    IObjInspect const* const external = sys->SelfTarget.Iface;
     (void)external->GetStatus(hitPtsA, maxHitPtsA);
     (void)external->GetStatus(hitPtsB, maxHitPtsB);
 
@@ -157,7 +157,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     {
         double const ratio = ((double)hitPtsA + (double)shieldCur) /
                              ((double)maxHitPtsB + (double)shieldMax);
-        if (ratio < (double)job.fleeWhenHullDamagedPercent)
+        if (ratio < (double)job.FleeWhenHullDamagedPercent)
         {
             flee = true;
             m_FleeReason = CContentCallback::FLEE_REASON_DAMAGED;
@@ -165,15 +165,15 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     }
 
     // Targeting.m_AggressionRatio (Sys+0x1438) strictly above the per-level threshold.
-    if ((double)sys->m_Targeting.GetAggressionRatio() >
-        (double)FleeHostileRatioThreshold(job.fleeSceneThreatStyle))   // Sys+0x1948
+    if ((double)sys->Targeting.GetAggressionRatio() >
+        (double)FleeHostileRatioThreshold(job.FleeSceneThreatStyle))   // Sys+0x1948
     {
         flee = true;
         m_FleeReason = CContentCallback::FLEE_REASON_TOUGH;
     }
 
     // With fleeNoWeaponsStyle (Sys+0x1951), no ready weapon (FUN_062eb910) forces the flee.
-    if (job.fleeNoWeaponsStyle != 0 && !sys->m_GunGroups.HasReadyWeaponSlot())
+    if (job.FleeNoWeaponsStyle != 0 && !sys->GunGroups.HasReadyWeaponSlot())
     {
         m_FleeReason = CContentCallback::FLEE_REASON_NO_WEAPONS;
         result = BEHAVIOR_READINESS_SELECT;
@@ -210,17 +210,17 @@ int CFleeBehavior::Perform()
         Vector destination = { 0.0f, 0.0f, 0.0f };
         Uint destinationID = 0;
         float radius = 500.0f;
-        Uint const ownerID = sys->m_SelfTarget.m_Iface->GetID();
+        Uint const ownerID = sys->SelfTarget.Iface->GetID();
         if (!m_BehaviorMgr->RequestFleeDestination(
                 ownerID, (CContentCallback::FleeReason)m_FleeReason,
                 type, destination, destinationID, radius))
         {
             // Fallback: type 3, the cached physical centre pushed 10000 along X only.
             type = CContentCallback::FLEE_DEST_POINT;
-            sys->m_SelfTarget.RefreshPos();
-            destination.x = sys->m_SelfTarget.m_CachedPos.x + FLEE_DESTINATION_OFFSET_X;
-            destination.y = sys->m_SelfTarget.m_CachedPos.y;
-            destination.z = sys->m_SelfTarget.m_CachedPos.z;
+            sys->SelfTarget.RefreshPos();
+            destination.x = sys->SelfTarget.CachedPos.x + FLEE_DESTINATION_OFFSET_X;
+            destination.y = sys->SelfTarget.CachedPos.y;
+            destination.z = sys->SelfTarget.CachedPos.z;
             radius = 500.0f;
         }
 
@@ -229,7 +229,7 @@ int CFleeBehavior::Perform()
         {
             // Save the dock delegate's current op when it is the active directive (type 7).
             pub::AI::CDirectiveDockOp op;
-            op.m_DockObjectID = destinationID;
+            op.DockObjectID = destinationID;
             m_HasSavedDirective = 0;
             IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
@@ -246,15 +246,15 @@ int CFleeBehavior::Perform()
             pub::AI::CDirectiveGotoOp op;
             if (m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
             {
-                op.m_GotoKind = GOTO_KIND_POINT;
-                op.m_Destination = destination;
+                op.GotoKind = GOTO_KIND_POINT;
+                op.Destination = destination;
             }
             else
             {
-                op.m_GotoKind = GOTO_KIND_OBJECT;
-                op.m_TargetID = (int32_t)destinationID;
+                op.GotoKind = GOTO_KIND_OBJECT;
+                op.TargetID = (int32_t)destinationID;
             }
-            op.m_ArrivalRange = radius;
+            op.ArrivalRange = radius;
             m_HasSavedDirective = 0;
             IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
@@ -305,7 +305,7 @@ int CFleeBehavior::Perform()
     {
         // Retail formats into a stack buffer that is never read, then finishes.
         char buffer[0xf4];
-        std::sprintf(buffer, g_PerformUninitialized, sys->m_SelfTarget.m_Iface->GetID());
+        std::sprintf(buffer, g_PerformUninitialized, sys->SelfTarget.Iface->GetID());
     }
 
     m_FleeActive = 0;
@@ -340,7 +340,7 @@ void CFleeBehavior::OnEngage()
     // Retail formats the "deactivate()" message into a stack buffer that is never read.
     SystemManager* const sys = m_SysMgr;
     char buffer[0x100];
-    std::sprintf(buffer, g_DeactivateUninitialized, sys->m_SelfTarget.m_Iface->GetID());
+    std::sprintf(buffer, g_DeactivateUninitialized, sys->SelfTarget.Iface->GetID());
 }
 
 // ============================================================================
@@ -386,7 +386,7 @@ void CFleeBehavior::OnDisengage()
     // Formatted into a never-read buffer, as retail.
     SystemManager* const sys = m_SysMgr;
     char buffer[0x100];
-    std::sprintf(buffer, g_DeactivateUninitialized, sys->m_SelfTarget.m_Iface->GetID());
+    std::sprintf(buffer, g_DeactivateUninitialized, sys->SelfTarget.Iface->GetID());
 }
 
 // ============================================================================

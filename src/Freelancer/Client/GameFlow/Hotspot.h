@@ -49,11 +49,11 @@ public:
     // does nothing.
     void SendEvent(int event, int const* point);
 
-    CRoomObject* m_Owner;     // +0x04
-    unsigned long m_Cookie;   // +0x08 -1 from the ctor
-    unsigned char m_Enabled; // +0x0c FindHotspotAt skips a hotspot while it is clear
-    unsigned char m_Hovered; // +0x0d set / cleared by the mouse tracking
-    Rect m_ScreenRect;        // +0x10 left, top, width, height in pixels
+    CRoomObject* Owner;     // +0x04
+    unsigned long Cookie;   // +0x08 -1 from the ctor
+    unsigned char Enabled; // +0x0c FindHotspotAt skips a hotspot while it is clear
+    unsigned char Hovered; // +0x0d set / cleared by the mouse tracking
+    Rect ScreenRect;        // +0x10 left, top, width, height in pixels
 };
 
 // FUN_00556090 (cdecl): among the enabled hotspots whose rectangle holds Point (Point[0] x,

@@ -88,10 +88,10 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     m_HitPts = GetMaxHitPoints() * healthFrac;
     m_Count = stackCount;
 
-    char const* hp = hardpoint.m_Value;
+    char const* hp = hardpoint.Value;
     if (hp[0] == '\0')
         return;
-    if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.m_Value) == 0)
+    if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.Value) == 0)
         return;
 
     // The first connected cargo pod on Hp; the walk ends at the first equip the cast rejects.
@@ -99,7 +99,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     CECargoPod* pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk));
     while (pod != nullptr)
     {
-        if (pod->IsConnected() && CallDacomStricmp(pod->GetParentHPName().m_Value, hp) == 0)
+        if (pod->IsConnected() && CallDacomStricmp(pod->GetParentHPName().Value, hp) == 0)
         {
             m_CargoPod = pod;
             pod->FillPod(this);
@@ -114,7 +114,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: %s cannot find a cargo pod attached to hardpoint %s for %s.",
           g_CECargoSource, 0x39, IdentifyEquipment(), hp,
-          m_Owner->GetArchetype()->m_Nickname.GetString());
+          m_Owner->GetArchetype()->Nickname.GetString());
 }
 
 void CECargo::AddToStack(unsigned amount, float healthFrac)
@@ -175,10 +175,10 @@ bool CECargo::GetEquipDesc(EquipDesc& desc) const
         return false;
     desc.SetArchID(m_Arch->GetID());
     desc.SetID(m_ID);
-    desc.SetStatus(m_HitPts / m_Arch->m_HitPts);
-    desc.m_Count = (int)m_Count;
+    desc.SetStatus(m_HitPts / m_Arch->HitPts);
+    desc.Count = (int)m_Count;
     desc.SetEquipped(false);
-    desc.m_Mission = m_Mission;
+    desc.Mission = m_Mission;
     if (m_CargoPod != nullptr)
     {
         desc.SetHardpoint(m_CargoPod->GetParentHPName());

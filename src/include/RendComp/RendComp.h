@@ -159,52 +159,52 @@ struct IVMeshLibrary : IDAComponent
 #pragma pack(push, 1)
 struct VmeshDataHeader
 {
-    unsigned char flags;        // +0x00 bit0 set = facegroup-relative indices (FUN_06c2d5a0);
+    unsigned char Flags;        // +0x00 bit0 set = facegroup-relative indices (FUN_06c2d5a0);
                                 //        clear = "mesh in old format" (FUN_06c2dd20 refuses it)
-    unsigned char unread01[3];  // +0x01..+0x03 unread
-    unsigned long primitiveType; // +0x04 IMaterial::Submit PrimType (LAB_06c319e0), IMesh GetFaceGroupPrimitiveType
-    unsigned short faceGroups;  // +0x08
-    unsigned short indices;     // +0x0A
-    unsigned short fvf;         // +0x0C
-    unsigned short vertices;    // +0x0E
+    unsigned char Unread01[3];  // +0x01..+0x03 unread
+    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType (LAB_06c319e0), IMesh GetFaceGroupPrimitiveType
+    unsigned short FaceGroups;  // +0x08
+    unsigned short Indices;     // +0x0A
+    unsigned short Fvf;         // +0x0C
+    unsigned short Vertices;    // +0x0E
 };
 
 // VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC (LAB_06c317b0).
 struct VmeshRef
 {
-    unsigned long unread00;     // +0x00 unread
-    unsigned long crc;          // +0x04 VMeshData key (LAB_06c317b0)
-    unsigned short vertexStart; // +0x08 FUN_06c31500 / FUN_06c31950
-    unsigned short vertexCount; // +0x0A
-    unsigned short indexStart;  // +0x0C FUN_06c31950 / LAB_06c319e0
-    unsigned short indexCount;  // +0x0E IRenderableMesh GetIndexCount / CopyIndices (LAB_06c30f70 / LAB_06c30f10)
-    unsigned short facegroupStart; // +0x10
-    unsigned short facegroupCount; // +0x12
-    unsigned long bounds[6];    // +0x14 bounding box, copied out whole by FUN_06c310a0 (IRenderComponent GetBounds)
-    Vector center;              // +0x2C (FUN_06c310c0 / FUN_06c310f0)
-    float radius;               // +0x38 (FUN_06c310c0 / SetInstanceExtent)
+    unsigned long Unread00;     // +0x00 unread
+    unsigned long CRC;          // +0x04 VMeshData key (LAB_06c317b0)
+    unsigned short VertexStart; // +0x08 FUN_06c31500 / FUN_06c31950
+    unsigned short VertexCount; // +0x0A
+    unsigned short IndexStart;  // +0x0C FUN_06c31950 / LAB_06c319e0
+    unsigned short IndexCount;  // +0x0E IRenderableMesh GetIndexCount / CopyIndices (LAB_06c30f70 / LAB_06c30f10)
+    unsigned short FacegroupStart; // +0x10
+    unsigned short FacegroupCount; // +0x12
+    unsigned long Bounds[6];    // +0x14 bounding box, copied out whole by FUN_06c310a0 (IRenderComponent GetBounds)
+    Vector Center;              // +0x2C (FUN_06c310c0 / FUN_06c310f0)
+    float Radius;               // +0x38 (FUN_06c310c0 / SetInstanceExtent)
 };
 
 // Facegroup 0xC (header +0x10 + 12 * index).
 struct VmeshFacegroup
 {
-    unsigned long materialCRC;  // +0x00 IMaterialLibrary FindMaterialByCRC key (LAB_06c317b0)
-    unsigned short vertexBegin; // +0x04 added onto each index (FUN_06c2d5a0), Submit Start
-    unsigned short vertexEnd;   // +0x06 Submit Count = End - Begin + 1 (LAB_06c319e0)
-    unsigned short indexCount;  // +0x08
-    unsigned short unread0A;    // +0x0A
+    unsigned long MaterialCRC;  // +0x00 IMaterialLibrary FindMaterialByCRC key (LAB_06c317b0)
+    unsigned short VertexBegin; // +0x04 added onto each index (FUN_06c2d5a0), Submit Start
+    unsigned short VertexEnd;   // +0x06 Submit Count = End - Begin + 1 (LAB_06c319e0)
+    unsigned short IndexCount;  // +0x08
+    unsigned short Unread0A;    // +0x0A
 };
 
 // VWireData header 0x10 before the index array. +0x00/+0x02 unread.
 struct VwireDataHeader
 {
-    unsigned short unread00;    // +0x00
-    unsigned short unread02;    // +0x02
-    unsigned long crc;          // +0x04 VMeshData key (FUN_06c2f7e0 / FUN_06c2f820)
-    unsigned short ibBias;      // +0x08 added to VMeshData+0x14 for select_ib (FUN_06c2f820)
-    unsigned short remapCount;  // +0x0A unread in RendComp (the exe part cache reads it)
-    unsigned short count;       // +0x0C index count: CopyIndices and the draw count
-    unsigned short numVertices; // +0x0E IRPDraw numVertices
+    unsigned short Unread00;    // +0x00
+    unsigned short Unread02;    // +0x02
+    unsigned long CRC;          // +0x04 VMeshData key (FUN_06c2f7e0 / FUN_06c2f820)
+    unsigned short IBBias;      // +0x08 added to VMeshData+0x14 for select_ib (FUN_06c2f820)
+    unsigned short RemapCount;  // +0x0A unread in RendComp (the exe part cache reads it)
+    unsigned short Count;       // +0x0C index count: CopyIndices and the draw count
+    unsigned short NumVertices; // +0x0E IRPDraw numVertices
 };
 #pragma pack(pop)
 

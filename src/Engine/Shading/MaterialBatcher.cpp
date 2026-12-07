@@ -59,40 +59,40 @@ void CMaterialBatcher::CloneVertexStream(const RpVertexStream& source, RpVertexS
                                          unsigned long indexCount)
 {
     // FUN_06eca400: test pointers alone; zero-length nonnull arrays stay nonnull.
-    dest.byteSize = source.byteSize;
-    dest.stride = source.stride;
-    dest.count = source.count;
-    if (source.base != nullptr)
+    dest.ByteSize = source.ByteSize;
+    dest.Stride = source.Stride;
+    dest.Count = source.Count;
+    if (source.Base != nullptr)
     {
-        const unsigned long bytes = source.count * source.stride;
+        const unsigned long bytes = source.Count * source.Stride;
         unsigned char* copy = (unsigned char*)AllocateScratch(bytes);
-        dest.base = copy;
-        std::memcpy(copy, source.base, bytes);
+        dest.Base = copy;
+        std::memcpy(copy, source.Base, bytes);
     }
     else
-        dest.base = nullptr;
-    if (source.indexArray != nullptr)
+        dest.Base = nullptr;
+    if (source.IndexArray != nullptr)
     {
         const unsigned long bytes = indexCount * sizeof(unsigned long);
         unsigned long* copy = (unsigned long*)AllocateScratch(bytes);
-        dest.indexArray = copy;
-        std::memcpy(copy, source.indexArray, bytes);
+        dest.IndexArray = copy;
+        std::memcpy(copy, source.IndexArray, bytes);
     }
     else
-        dest.indexArray = nullptr;
+        dest.IndexArray = nullptr;
 }
 
 void CMaterialBatcher::CopyVertexSource(const RpVertexSrcDesc& source, RpVertexSrcDesc& dest)
 {
     // FUN_06eca4a0: header then Position, Normal, Diffuse, Tex0, Tex1.
-    dest.flags = source.flags;
-    dest.srcFvf = source.srcFvf;
-    dest.srcCount = source.srcCount;
-    CloneVertexStream(source.position, dest.position, source.srcCount);
-    CloneVertexStream(source.normal, dest.normal, source.srcCount);
-    CloneVertexStream(source.diffuse, dest.diffuse, source.srcCount);
-    CloneVertexStream(source.tex[0], dest.tex[0], source.srcCount);
-    CloneVertexStream(source.tex[1], dest.tex[1], source.srcCount);
+    dest.Flags = source.Flags;
+    dest.SrcFvf = source.SrcFvf;
+    dest.SrcCount = source.SrcCount;
+    CloneVertexStream(source.Position, dest.Position, source.SrcCount);
+    CloneVertexStream(source.Normal, dest.Normal, source.SrcCount);
+    CloneVertexStream(source.Diffuse, dest.Diffuse, source.SrcCount);
+    CloneVertexStream(source.Tex[0], dest.Tex[0], source.SrcCount);
+    CloneVertexStream(source.Tex[1], dest.Tex[1], source.SrcCount);
 }
 
 RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& source)
@@ -105,31 +105,31 @@ RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& sour
 }
 
 BatchRecord::BatchRecord()
-    : internalFlags(0), context(), matrixDataA(), matrixDataB(), combined(), primType(0), start(0),
-      count(0), ibStart(0), indexSpan(0), vertexBufferListing(), indexBufferScratch(), flags(0),
-      recordTag(nullptr), recordTagContext(nullptr), sortDepth(nullptr)
+    : InternalFlags(0), Context(), MatrixDataA(), MatrixDataB(), Combined(), PrimType(0), Start(0),
+      Count(0), IBStart(0), IndexSpan(0), VertexBufferListing(), IndexBufferScratch(), Flags(0),
+      RecordTag(nullptr), RecordTagContext(nullptr), SortDepth(nullptr)
 {
-    context.world = &matrixDataA;
-    context.view = &matrixDataB;
+    Context.World = &MatrixDataA;
+    Context.View = &MatrixDataB;
 }
 
-BatchBin::BatchBin() : orderKey(0), sortKind(0), recordCount(0) {}
+BatchBin::BatchBin() : OrderKey(0), SortKind(0), RecordCount(0) {}
 
 // Dispatch layout consumed by FUN_06ec9f10; the face is borrowed after flattening.
 struct BatchDispatch
 {
-    unsigned long materialFlags;
-    float key;
-    BatchRecord* record;
-    IBatchedMaterial* batched;
-    IMaterial* material;
+    unsigned long MaterialFlags;
+    float Key;
+    BatchRecord* Record;
+    IBatchedMaterial* Batched;
+    IMaterial* Material;
 };
 
 struct BatchTriangle
 {
-    float key;
-    unsigned long positionIndices[3];
-    unsigned short indices[3];
+    float Key;
+    unsigned long PositionIndices[3];
+    unsigned short Indices[3];
 };
 
 // Helpers local to this file.
@@ -146,64 +146,64 @@ namespace
 
     int __cdecl CompareBatchDispatchAscending(const void* a, const void* b)
     {
-        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
-                                (static_cast<const BatchDispatch*>(b))->key, true);
+        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->Key,
+                                (static_cast<const BatchDispatch*>(b))->Key, true);
     }
 
     int __cdecl CompareBatchDispatchDescending(const void* a, const void* b)
     {
-        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
-                                (static_cast<const BatchDispatch*>(b))->key, false);
+        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->Key,
+                                (static_cast<const BatchDispatch*>(b))->Key, false);
     }
 
     int __cdecl CompareBatchTriangleAscending(const void* a, const void* b)
     {
-        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
-                                (static_cast<const BatchTriangle*>(b))->key, true);
+        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->Key,
+                                (static_cast<const BatchTriangle*>(b))->Key, true);
     }
 
     int __cdecl CompareBatchTriangleDescending(const void* a, const void* b)
     {
-        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
-                                (static_cast<const BatchTriangle*>(b))->key, false);
+        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->Key,
+                                (static_cast<const BatchTriangle*>(b))->Key, false);
     }
 
     double ComputeBatchPositionDepth(const BatchRecord& record, const float* position)
     {
         // Summed Z, Y, X, then translation, all in double.
-        double depth = (double)record.combined.rotation.e[2][2] * position[2];
-        depth += (double)record.combined.rotation.e[1][2] * position[1];
-        depth += (double)record.combined.rotation.e[0][2] * position[0];
-        depth += record.combined.translation.z;
+        double depth = (double)record.Combined.rotation.e[2][2] * position[2];
+        depth += (double)record.Combined.rotation.e[1][2] * position[1];
+        depth += (double)record.Combined.rotation.e[0][2] * position[0];
+        depth += record.Combined.translation.z;
         return depth;
     }
 
     float ComputeBatchDepth(const BatchRecord& record)
     {
-        if ((record.flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
+        if ((record.Flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
         {
-            const float depth = BitCast<float>((unsigned long)record.sortDepth);
+            const float depth = BitCast<float>((unsigned long)record.SortDepth);
             return -depth;
         }
-        const RpVertexSrcDesc& source = *record.context.sourceVertices;
-        const unsigned char* cursor = source.position.base;
+        const RpVertexSrcDesc& source = *record.Context.SourceVertices;
+        const unsigned char* cursor = source.Position.Base;
         const uintptr_t end = (uintptr_t)cursor +
-                              source.position.count * source.position.stride;
+                              source.Position.Count * source.Position.Stride;
         double sum = 0.0;
         while ((uintptr_t)cursor != end)
         {
             sum = ComputeBatchPositionDepth(record, (const float*)cursor) + sum;
-            cursor += source.position.stride;
+            cursor += source.Position.Stride;
         }
-        return (float)(sum / (double)source.position.count);
+        return (float)(sum / (double)source.Position.Count);
     }
 } // namespace
 
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
     // FUN_06ec9da0: query once per ordered material group, release after its list.
-    for (std::map<IMaterial*, std::list<BatchQueuedRecord>>::iterator group = bin->queue.begin();
-         group != bin->queue.end(); ++group)
+    for (std::map<IMaterial*, std::list<BatchQueuedRecord>>::iterator group = bin->Queue.begin();
+         group != bin->Queue.end(); ++group)
     {
         IMaterial* material = group->first;
         unsigned long materialFlags = 0;
@@ -216,11 +216,11 @@ void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch
         for (std::list<BatchQueuedRecord>::iterator item = group->second.begin();
              item != group->second.end(); ++item)
         {
-            dispatch->materialFlags = materialFlags;
-            dispatch->record = &item->retail;
-            dispatch->batched = batched;
-            dispatch->material = material;
-            dispatch->key = ComputeBatchDepth(item->retail);
+            dispatch->MaterialFlags = materialFlags;
+            dispatch->Record = &item->Retail;
+            dispatch->Batched = batched;
+            dispatch->Material = material;
+            dispatch->Key = ComputeBatchDepth(item->Retail);
             ++dispatch;
         }
         if (batched != nullptr)
@@ -343,7 +343,7 @@ Genresult CMaterialBatcher::InitializeFromDescriptor(const AggDesc14* desc)
     // FUN_06ec85a0: initialize the embedded library before the batcher outer.
     if (m_Library.InitializeFromDescriptor(desc) < 0)
         return GR_GENERIC;
-    m_Outer = desc->outer;
+    m_Outer = desc->Outer;
     return GR_OK;
 }
 
@@ -469,16 +469,16 @@ Genresult CMaterialBatcher::StartupFromOuter()
     // repeated Startup is kept.
     m_Bins[0].release();
     m_Bins[0].reset(firstBin);
-    m_Bins[0]->recordCount = 0;
-    m_Bins[0]->orderKey = -1;
-    m_Bins[0]->sortKind = 1;
+    m_Bins[0]->RecordCount = 0;
+    m_Bins[0]->OrderKey = -1;
+    m_Bins[0]->SortKind = 1;
     m_BinOrder[1] = 1;
     BatchBin* secondBin = new BatchBin();
     m_Bins[1].release();
     m_Bins[1].reset(secondBin);
-    m_Bins[1]->recordCount = 0;
-    m_Bins[1]->orderKey = 1;
-    m_Bins[1]->sortKind = m_Bin1SortOrder;
+    m_Bins[1]->RecordCount = 0;
+    m_Bins[1]->OrderKey = 1;
+    m_Bins[1]->SortKind = m_Bin1SortOrder;
     m_SelectedBin = m_Bins[0].get();
     m_PendingFrameValue = m_FrameValue;
     if (parser != nullptr)
@@ -538,8 +538,8 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
 {
     if (bin == nullptr)
         return;
-    bin->queue.clear();
-    bin->recordCount = 0;
+    bin->Queue.clear();
+    bin->RecordCount = 0;
 }
 
 // Helpers local to this file.
@@ -565,7 +565,7 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
     // FUN_06ec9d20: both callbacks execute even for an empty bin.
     if (m_CachedInterface != nullptr)
         m_CachedInterface->BeginFlush(clear);
-    switch (bin->sortKind)
+    switch (bin->SortKind)
     {
     case 1:
         WarnMalformedBatchSort();
@@ -590,94 +590,94 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
 
 void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 {
-    BatchDispatch* dispatch = static_cast<BatchDispatch*>(AllocateScratch(bin->recordCount * sizeof(BatchDispatch)));
+    BatchDispatch* dispatch = static_cast<BatchDispatch*>(AllocateScratch(bin->RecordCount * sizeof(BatchDispatch)));
     BuildBatchDispatch(bin, dispatch);
-    const bool sortTriangles = bin->sortKind == BATCH_SORT_ASCENDING_TRIANGLES || bin->sortKind == BATCH_SORT_DESCENDING_TRIANGLES;
-    if (bin->sortKind == BATCH_SORT_ASCENDING || bin->sortKind == BATCH_SORT_ASCENDING_TRIANGLES)
-        std::qsort(dispatch, bin->recordCount, sizeof(BatchDispatch), CompareBatchDispatchAscending);
-    else if (bin->sortKind == BATCH_SORT_DESCENDING || bin->sortKind == BATCH_SORT_DESCENDING_TRIANGLES)
-        std::qsort(dispatch, bin->recordCount, sizeof(BatchDispatch), CompareBatchDispatchDescending);
+    const bool sortTriangles = bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES || bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES;
+    if (bin->SortKind == BATCH_SORT_ASCENDING || bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
+        std::qsort(dispatch, bin->RecordCount, sizeof(BatchDispatch), CompareBatchDispatchAscending);
+    else if (bin->SortKind == BATCH_SORT_DESCENDING || bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
+        std::qsort(dispatch, bin->RecordCount, sizeof(BatchDispatch), CompareBatchDispatchDescending);
 
     IBatchedMaterial* active = nullptr;
     MaterialSubmitContext* previousContext = nullptr;
     void* activeRecordTag = nullptr;
-    for (unsigned long index = 0; index < bin->recordCount; ++index)
+    for (unsigned long index = 0; index < bin->RecordCount; ++index)
     {
         BatchDispatch& item = dispatch[index];
-        BatchRecord& record = *item.record;
+        BatchRecord& record = *item.Record;
         if (sortTriangles)
         {
-            const unsigned long triangleCount = record.indexSpan / 3;
-            const RpVertexSrcDesc& source = *record.context.sourceVertices;
-            const float* positions = (const float*)source.position.base;
-            const unsigned long* remap = source.position.indexArray;
+            const unsigned long triangleCount = record.IndexSpan / 3;
+            const RpVertexSrcDesc& source = *record.Context.SourceVertices;
+            const float* positions = (const float*)source.Position.Base;
+            const unsigned long* remap = source.Position.IndexArray;
             BatchTriangle* triangles = static_cast<BatchTriangle*>(AllocateScratch(triangleCount * sizeof(BatchTriangle)));
-            const unsigned short* indices = record.context.indices + record.ibStart;
+            const unsigned short* indices = record.Context.Indices + record.IBStart;
             for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
             {
                 BatchTriangle& triangle = triangles[triangleIndex];
                 for (unsigned long corner = 0; corner < 3; ++corner)
                 {
-                    triangle.indices[corner] = indices[triangleIndex * 3 + corner];
-                    triangle.positionIndices[corner] = remap != nullptr ?
-                        remap[triangle.indices[corner]] : triangle.indices[corner];
+                    triangle.Indices[corner] = indices[triangleIndex * 3 + corner];
+                    triangle.PositionIndices[corner] = remap != nullptr ?
+                        remap[triangle.Indices[corner]] : triangle.Indices[corner];
                 }
                 // Retail triangle path uses packed float3 positions regardless of stride.
-                double depth = ComputeBatchPositionDepth(record, positions + triangle.positionIndices[1] * 3);
-                depth += ComputeBatchPositionDepth(record, positions + triangle.positionIndices[2] * 3);
-                depth += ComputeBatchPositionDepth(record, positions + triangle.positionIndices[0] * 3);
-                triangle.key = (float)(depth * (double)0.3333333432674408f);
+                double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
+                depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
+                depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
+                triangle.Key = (float)(depth * (double)0.3333333432674408f);
             }
-            if (bin->sortKind == BATCH_SORT_ASCENDING_TRIANGLES)
+            if (bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
                 std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleAscending);
-            else if (bin->sortKind == BATCH_SORT_DESCENDING_TRIANGLES)
+            else if (bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
                 std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleDescending);
-            if ((record.internalFlags & 1) == 0)
+            if ((record.InternalFlags & 1) == 0)
             {
-                record.context.indices = (unsigned short*)AllocateScratch(triangleCount * 6);
-                record.ibStart = 0;
+                record.Context.Indices = (unsigned short*)AllocateScratch(triangleCount * 6);
+                record.IBStart = 0;
             }
-            unsigned short* destination = record.context.indices + record.ibStart;
+            unsigned short* destination = record.Context.Indices + record.IBStart;
             for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
             {
-                destination[triangleIndex * 3] = triangles[triangleIndex].indices[0];
-                destination[triangleIndex * 3 + 1] = triangles[triangleIndex].indices[1];
-                destination[triangleIndex * 3 + 2] = triangles[triangleIndex].indices[2];
+                destination[triangleIndex * 3] = triangles[triangleIndex].Indices[0];
+                destination[triangleIndex * 3 + 1] = triangles[triangleIndex].Indices[1];
+                destination[triangleIndex * 3 + 2] = triangles[triangleIndex].Indices[2];
             }
         }
-        if ((record.flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
+        if ((record.Flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
         {
-            if (m_RpVertexBuffer->SelectVB(record.vertexBufferListing.vertexBuffer) < 0 ||
-                m_RpIndexBuffer->SelectIB(record.indexBufferScratch.indexBuffer,
-                                        record.vertexBufferListing.baseVertex, 0, 0) < 0)
-                record.flags &= ~(unsigned long)MATERIAL_SUBMIT_USE_BUFFERS;
+            if (m_RpVertexBuffer->SelectVB(record.VertexBufferListing.VertexBuffer) < 0 ||
+                m_RpIndexBuffer->SelectIB(record.IndexBufferScratch.IndexBuffer,
+                                        record.VertexBufferListing.BaseVertex, 0, 0) < 0)
+                record.Flags &= ~(unsigned long)MATERIAL_SUBMIT_USE_BUFFERS;
         }
         int stateValue = 1;
         m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &stateValue);
         if (stateValue != 0)
-            m_Pipeline->SetModelview(&record.combined);
+            m_Pipeline->SetModelview(&record.Combined);
         else
         {
-            m_Pipeline->SetWorld(&record.matrixDataA);
-            m_Pipeline->SetView(&record.matrixDataB);
+            m_Pipeline->SetWorld(&record.MatrixDataA);
+            m_Pipeline->SetView(&record.MatrixDataB);
         }
-        if (active != item.batched || (item.materialFlags & 0x20) != 0)
+        if (active != item.Batched || (item.MaterialFlags & 0x20) != 0)
         {
             if (active != nullptr)
                 active->Teardown(previousContext);
-            active = item.batched;
-            active->Bind(&record.context);
+            active = item.Batched;
+            active->Bind(&record.Context);
         }
-        if (m_CachedInterface != nullptr && (record.recordTag == nullptr || activeRecordTag != record.recordTag))
+        if (m_CachedInterface != nullptr && (record.RecordTag == nullptr || activeRecordTag != record.RecordTag))
         {
-            m_CachedInterface->BeginRecord(item.material, record.recordTag, record.recordTagContext);
-            activeRecordTag = record.recordTag;
+            m_CachedInterface->BeginRecord(item.Material, record.RecordTag, record.RecordTagContext);
+            activeRecordTag = record.RecordTag;
         }
-        previousContext = &record.context;
-        active->Submit(previousContext, record.primType, record.start, record.count,
-                      record.ibStart, record.indexSpan, record.flags);
+        previousContext = &record.Context;
+        active->Submit(previousContext, record.PrimType, record.Start, record.Count,
+                      record.IBStart, record.IndexSpan, record.Flags);
         if (m_CachedInterface != nullptr)
-            m_CachedInterface->EndRecord(item.material, record.recordTag, record.recordTagContext);
+            m_CachedInterface->EndRecord(item.Material, record.RecordTag, record.RecordTagContext);
     }
     if (previousContext != nullptr)
         active->Teardown(previousContext);
@@ -692,9 +692,9 @@ Genresult DACOM_API CMaterialBatcher::ClearRules()
 Genresult DACOM_API CMaterialBatcher::AddRule(unsigned long kind, const char* pattern)
 {
     BatchRule rule;
-    rule.kind = kind;
-    rule.pattern.assign(pattern);
-    rule.expression = MaterialRegex::Compile(pattern);
+    rule.Kind = kind;
+    rule.Pattern.assign(pattern);
+    rule.Expression = MaterialRegex::Compile(pattern);
     m_RuleList.push_back(std::move(rule));
     return GR_OK;
 }
@@ -704,7 +704,7 @@ Genresult DACOM_API CMaterialBatcher::RemoveRule(unsigned long kind, const char*
     // Only the first exact match is removed; duplicates stay.
     for (size_t index = 0; index < m_RuleList.size(); ++index)
     {
-        if (m_RuleList[index].kind == kind && m_RuleList[index].pattern == pattern)
+        if (m_RuleList[index].Kind == kind && m_RuleList[index].Pattern == pattern)
         {
             m_RuleList.erase(m_RuleList.begin() + index);
             return GR_OK;
@@ -725,7 +725,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* 
 {
     if (index >= 2)
         return (Genresult)-1;
-    m_Bins[index]->sortKind = (unsigned long)(uintptr_t)value;
+    m_Bins[index]->SortKind = (unsigned long)(uintptr_t)value;
     return GR_OK;
 }
 
@@ -734,7 +734,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     if (index >= 2)
         return (Genresult)-1;
 
-    m_Bins[index]->orderKey = key;
+    m_Bins[index]->OrderKey = key;
     m_BinOrder[0] = (unsigned long)-1;
     m_BinOrder[1] = (unsigned long)-1;
 
@@ -744,13 +744,13 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     unsigned long count = 0;
     for (unsigned long candidate = 0; candidate < 2; ++candidate)
     {
-        if (m_Bins[candidate]->orderKey < 0)
+        if (m_Bins[candidate]->OrderKey < 0)
             continue;
         unsigned long position = 0;
         for (; position < count; ++position)
         {
             const unsigned long slot = m_BinOrder[position];
-            if (m_Bins[index]->orderKey < m_Bins[slot]->orderKey)
+            if (m_Bins[index]->OrderKey < m_Bins[slot]->OrderKey)
             {
                 std::memmove(&m_BinOrder[slot], &m_BinOrder[slot + 1], (1 - slot) * sizeof(m_BinOrder[0]));
                 m_BinOrder[slot] = candidate;
@@ -771,13 +771,13 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
     if (index >= 2)
         return (Genresult)-1;
     BatchBin* target = m_Bins[index].get();
-    if (target->recordCount == 0)
+    if (target->RecordCount == 0)
         return GR_OK;
     FlushOne(target, clear);
     if (clear != 0)
     {
         // Retail re-reads the bin after the callbacks.
-        m_Bins[index]->recordCount = 0;
+        m_Bins[index]->RecordCount = 0;
         ClearBin(m_Bins[index].get());
     }
     return GR_OK;
@@ -792,7 +792,7 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
         if (index >= 2)
             continue;
         BatchBin* bin = m_Bins[index].get();
-        if (bin->recordCount == 0)
+        if (bin->RecordCount == 0)
             continue;
         FlushOne(bin, clear);
         if (clear != 0)
@@ -809,7 +809,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
                                               void* sortDepth, unsigned long flags)
 {
     // LAB_06ec9570: mandatory selected descriptor, material and queued context.
-    if (m_SelectedBin->orderKey < 0)
+    if (m_SelectedBin->OrderKey < 0)
     {
         IBatchedMaterial* batched = nullptr;
         if (material->QueryInterface(Iids::g_BatchedMaterial,
@@ -825,62 +825,62 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
         return material->Submit(context, primType, start, count, ibStart, indexSpan, flags);
     }
 
-    ++m_SelectedBin->recordCount;
-    std::list<BatchQueuedRecord>& records = m_SelectedBin->queue[material];
+    ++m_SelectedBin->RecordCount;
+    std::list<BatchQueuedRecord>& records = m_SelectedBin->Queue[material];
     records.emplace_back();
     BatchQueuedRecord& queued = records.back();
-    BatchRecord& record = queued.retail;
+    BatchRecord& record = queued.Retail;
     // Construct in place: all subobject pointers remain valid for the queue lifetime.
     const MaterialSubmitContext* source = context;
-    record.primType = primType;
-    record.flags = flags;
-    record.sortDepth = sortDepth;
-    record.ibStart = ibStart;
-    record.indexSpan = indexSpan;
-    record.internalFlags = 0;
-    record.start = start;
-    record.count = count;
-    record.recordTagContext = m_RecordTagContext;
-    record.recordTag = m_RecordTag;
-    record.context.inst = source->inst;
-    record.context.materialContext = source->materialContext;
-    record.context.replacedMaterial = source->replacedMaterial;
-    const Transform* matrixA = source->world;
-    const Transform* matrixB = source->view;
+    record.PrimType = primType;
+    record.Flags = flags;
+    record.SortDepth = sortDepth;
+    record.IBStart = ibStart;
+    record.IndexSpan = indexSpan;
+    record.InternalFlags = 0;
+    record.Start = start;
+    record.Count = count;
+    record.RecordTagContext = m_RecordTagContext;
+    record.RecordTag = m_RecordTag;
+    record.Context.Inst = source->Inst;
+    record.Context.MaterialContext = source->MaterialContext;
+    record.Context.ReplacedMaterial = source->ReplacedMaterial;
+    const Transform* matrixA = source->World;
+    const Transform* matrixB = source->View;
     static CI3DMathEngine* gBatchMathEngine = nullptr;
     if (gBatchMathEngine == nullptr)
         gBatchMathEngine = Create3DMathEngine();
     Transform combined;
     gBatchMathEngine->MulTransform(combined, *matrixB, *matrixA);
-    const unsigned long queuedFlags = record.flags;
-    record.combined = combined;
+    const unsigned long queuedFlags = record.Flags;
+    record.Combined = combined;
     // Retail re-reads World/View after the math call.
-    record.matrixDataA = *source->world;
-    record.matrixDataB = *source->view;
+    record.MatrixDataA = *source->World;
+    record.MatrixDataB = *source->View;
     if ((queuedFlags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
-        const VBListing* listing = source->vbListing;
-        const IBScratch* scratch = source->ibScratch;
-        record.vertexBufferListing = *listing;
-        record.indexBufferScratch = *scratch;
-        record.context.vbListing = &record.vertexBufferListing;
-        record.context.ibScratch = &record.indexBufferScratch;
+        const VBListing* listing = source->VertexListing;
+        const IBScratch* scratch = source->IndexScratch;
+        record.VertexBufferListing = *listing;
+        record.IndexBufferScratch = *scratch;
+        record.Context.VertexListing = &record.VertexBufferListing;
+        record.Context.IndexScratch = &record.IndexBufferScratch;
     }
     else
-        record.context.vbListing = nullptr;
-    const RpVertexSrcDesc* vertexSource = source->sourceVertices;
+        record.Context.VertexListing = nullptr;
+    const RpVertexSrcDesc* vertexSource = source->SourceVertices;
     if ((queuedFlags & MATERIAL_SUBMIT_KEEP_VERTICES) != 0)
-        record.context.sourceVertices = vertexSource;
+        record.Context.SourceVertices = vertexSource;
     else
-        record.context.sourceVertices = CloneVertexSource(*vertexSource);
-    unsigned short* indexSource = source->indices;
-    if ((record.flags & MATERIAL_SUBMIT_KEEP_INDICES) != 0)
-        record.context.indices = indexSource;
+        record.Context.SourceVertices = CloneVertexSource(*vertexSource);
+    unsigned short* indexSource = source->Indices;
+    if ((record.Flags & MATERIAL_SUBMIT_KEEP_INDICES) != 0)
+        record.Context.Indices = indexSource;
     else
     {
-        record.context.indices = CloneIndices(indexSource + ibStart, indexSpan);
-        record.internalFlags |= 1;
-        record.ibStart = 0;
+        record.Context.Indices = CloneIndices(indexSource + ibStart, indexSpan);
+        record.InternalFlags |= 1;
+        record.IBStart = 0;
     }
     return GR_OK;
 }

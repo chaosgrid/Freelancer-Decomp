@@ -19,8 +19,8 @@ class MgsdbDatabase;
 // One 0x20-byte record of a record set: name string +0x00, value string +0x10.
 struct MgsdbRecord
 {
-    std::string name;
-    std::string value;
+    std::string Name;
+    std::string Value;
 };
 
 // FUN_06d22810 (operator new(0x14)): a vector of records (+0x4..+0xC) and its owner (+0x10).
@@ -34,8 +34,8 @@ struct MgsdbRecordSet
     // FUN_06d22bdf: strncpy the value of the record whose name _stricmp-matches into Out.
     bool Find(const char* name, char* out, size_t outSize) const;
 
-    std::vector<MgsdbRecord> m_Records;
-    MgsdbDatabase* m_Owner;
+    std::vector<MgsdbRecord> Records;
+    MgsdbDatabase* Owner;
 };
 
 // FUN_06d23e0a ("if <key> <op> <value>"): the kind of the key on the left, the comparison

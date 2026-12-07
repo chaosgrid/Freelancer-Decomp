@@ -22,7 +22,7 @@ class CGunEventQueue;
 class CGunEndpoint;
 struct GunHostPort;
 
-// GunRecordContext::kind: the transport whose records the handler gets.
+// GunRecordContext::Kind: the transport whose records the handler gets.
 enum GunRecordContextKind : unsigned long
 {
     GUN_RECORD_CONTEXT_CLIENT = 0, // CGunDP8Client
@@ -32,8 +32,8 @@ enum GunRecordContextKind : unsigned long
 // The context a record handler gets (the client's +0x3c).
 struct GunRecordContext
 {
-    GunRecordContextKind kind; // +0x00
-    CGunDP8Client* client;     // +0x04 the transport that received the record
+    GunRecordContextKind Kind; // +0x00
+    CGunDP8Client* Client;     // +0x04 the transport that received the record
 };
 
 // The type word at the head of a transport record (GunHandleTransportRecord).
@@ -43,7 +43,7 @@ enum GunTransportRecordType : unsigned short
     GUN_RECORD_CLOCK = 1,
 };
 
-// GunClockRecord::phase: the half of a clock measurement.
+// GunClockRecord::Phase: the half of a clock measurement.
 enum GunClockPhase : unsigned char
 {
     GUN_CLOCK_FIRST_HALF = 1,  // the client notes the time
@@ -53,11 +53,11 @@ enum GunClockPhase : unsigned char
 // A head of a clock record (type GUN_RECORD_CLOCK).
 struct GunClockRecord
 {
-    unsigned short type;       // +0x00 GUN_RECORD_CLOCK
-    unsigned char phase;       // +0x02 GunClockPhase
+    unsigned short Type;       // +0x00 GUN_RECORD_CLOCK
+    unsigned char Phase;       // +0x02 GunClockPhase
     unsigned char Field_0x03;
-    unsigned short offset;     // +0x04 bytes between the head and the data
-    unsigned short length;     // +0x06 bytes of data
+    unsigned short Offset;     // +0x04 bytes between the head and the data
+    unsigned short Length;     // +0x06 bytes of data
 };
 
 static_assert(sizeof(GunClockRecord) == 8, "clock record head");
@@ -115,11 +115,11 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
 // pulled back towards timeGetTime() when the two drift apart by more than half a second.
 struct GunTransportClock
 {
-    LARGE_INTEGER frequency;   // 0x10075470
-    LARGE_INTEGER base;        // 0x10075478
-    double offset;             // 0x10075480
-    DWORD lastTick;            // 0x10075488 timeGetTime() of the last check
-    double last;               // 0x10075490 the clock at the last check
+    LARGE_INTEGER Frequency;   // 0x10075470
+    LARGE_INTEGER Base;        // 0x10075478
+    double Offset;             // 0x10075480
+    DWORD LastTick;            // 0x10075488 timeGetTime() of the last check
+    double Last;               // 0x10075490 the clock at the last check
 };
 
 extern GunTransportClock g_GunTransportClock;
@@ -136,8 +136,8 @@ double GunClockNow();
 // set to the copies' places in the block. Null when the block cannot be allocated.
 struct GunMessagePiece
 {
-    void** field;              // the pointer field in Message
-    unsigned long size;        // bytes it points to
+    void** Field;              // the pointer field in Message
+    unsigned long Size;        // bytes it points to
 };
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator);
@@ -152,9 +152,9 @@ void __stdcall GunPostTerminateSession(CGunEventQueue* queue);
 // Destroy in its destructor); the list has no constructor or destructor of its own.
 struct GunEndpointNode
 {
-    GunEndpointNode* next;
-    GunEndpointNode* prev;
-    class CGunClientEndpoint* endpoint;
+    GunEndpointNode* Next;
+    GunEndpointNode* Prev;
+    class CGunClientEndpoint* Endpoint;
 };
 
 class GunEndpointList
@@ -176,7 +176,7 @@ public:
 
     GunEndpointNode* GetHead() const { return m_Head; }
     // The first node's endpoint (the sentinel's own field for an empty list).
-    class CGunClientEndpoint* FrontEndpoint() const { return m_Head->next->endpoint; }
+    class CGunClientEndpoint* FrontEndpoint() const { return m_Head->Next->Endpoint; }
 
 private:
     unsigned char m_Allocator;   // +0x00 the list's allocator object (empty)

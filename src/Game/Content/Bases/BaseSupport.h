@@ -28,15 +28,15 @@ struct NewsItem
     NewsItem& operator=(NewsItem const& other) = default;
     ~NewsItem();                                          // FUN_06eb4680
 
-    std::vector<unsigned int> bases;                       // +0x00 "base", unique ids
-    int fromStage;                                         // +0x10 "rank"[0], default 0
-    int toStage;                                           // +0x14 "rank"[1], default 0x2a
-    CacheString audio;                                     // +0x18 "audio" (StringAlloc)
-    CacheString logo;                                      // +0x1c "logo" (StringAlloc)
+    std::vector<unsigned int> Bases;                       // +0x00 "base", unique ids
+    int FromStage;                                         // +0x10 "rank"[0], default 0
+    int ToStage;                                           // +0x14 "rank"[1], default 0x2a
+    CacheString Audio;                                     // +0x18 "audio" (StringAlloc)
+    CacheString Logo;                                      // +0x1c "logo" (StringAlloc)
     // +0x20. "category" goes to Desc.CategoryName (+0x2c), "headline" to Desc.Headline
     // (+0x44), "text" to Desc.Text (+0x5c); "breaking" -> bBreaking, "autoselect" ->
     // bAutoselect, "icon" -> Icon, "logo" -> LogoTexture (+0x74), "audio" -> audioName (+0x78).
-    NewsBroadcastDescription desc;
+    NewsBroadcastDescription Desc;
 };
 
 // DAT_06fcef24: constructed by LAB_06eb4440, destroyed by the atexit FUN_06eb4470.
@@ -51,18 +51,18 @@ void __cdecl LoadNewsItems(INIReader* reader);
 // accepted offer (BaseSupport msg 0x2c).
 struct BaseVendorOffer
 {
-    unsigned long vendorHandle;             // +0x00 MissionVendorOfferCreate
-    unsigned int offerID;                   // +0x04 the description's id after Create;
-                                            // matched with MissionResponseMessage::offerID
-    BarMissionOfferData data;              // +0x08 loader, mission, type
+    unsigned long VendorHandle;             // +0x00 MissionVendorOfferCreate
+    unsigned int OfferID;                   // +0x04 the description's id after Create;
+                                            // matched with MissionResponseMessage::OfferID
+    BarMissionOfferData Data;              // +0x08 loader, mission, type
 };
 
 // The per-player record of a base visit (map value, node +0x10, 0x1c bytes): built by
 // BaseSupport msg 1, dropped by msg 2.
 struct BaseVisit
 {
-    std::vector<unsigned long> newsHandles;         // +0x00 pub::GF::NewsBroadcastCreate
-    std::list<BaseVendorOffer> vendorOffers;       // +0x10
+    std::vector<unsigned long> NewsHandles;         // +0x00 pub::GF::NewsBroadcastCreate
+    std::list<BaseVendorOffer> VendorOffers;       // +0x10
 };
 
 // DAT_06fcef10: player id -> visit (map; find FUN_06f7b0f0, insert FUN_06eb5940, erase

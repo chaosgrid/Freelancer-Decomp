@@ -30,7 +30,7 @@ void CClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned 
     CLoginResponsePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_LOGINRESPONSE, &packet) == 0)
     {
-        packet->m_Value = status;
+        packet->Value = status;
         PushToClient(clientID, packet);
     }
 }
@@ -39,7 +39,7 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
     CSetShipArchPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETSHIPARCH, &packet) == 0)
     {
-        packet->m_Value = shipArchID;
+        packet->Value = shipArchID;
         PushToClient(clientID, packet);
     }
 }
@@ -61,9 +61,9 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CHARACTERINFO, &packet) != 0) return;
     const CharacterSet* source = &characters;
     const CharacterSet::CharacterInfo* previous = nullptr;
-    for (const MetaNode<CharacterSet::CharacterInfo>* node = source->characters.GetHead();
-         node != nullptr; node = node->next) {
-        const CharacterSet::CharacterInfo* info = node->data;
+    for (const MetaNode<CharacterSet::CharacterInfo>* node = source->Characters.GetHead();
+         node != nullptr; node = node->Next) {
+        const CharacterSet::CharacterInfo* info = node->Data;
         if (info == nullptr) {
             info = previous;
             if (info == nullptr) continue;
@@ -72,10 +72,10 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
         // either way: reproduced on purpose.
         RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
         record->FillFromInfo(info);
-        packet->m_Records.push_back(record);
+        packet->Records.push_back(record);
         previous = info;
     }
-    packet->m_SaveFailureCount = source->saveFailureCount;
+    packet->SaveFailureCount = source->SaveFailureCount;
     PushToClient(clientID, packet);
 }
 
@@ -85,8 +85,8 @@ void CClientImpl::SendServerDamageObject(unsigned int clientID, unsigned int obj
     CDAPDamageSpaceObj* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_DAMAGEOBJECT, &packet) != 0)
         return;
-    packet->m_ObjectID = objectID;
-    packet->m_Damage = damage;
+    packet->ObjectID = objectID;
+    packet->Damage = damage;
     PushToClient(clientID, packet);
 }
 
@@ -96,8 +96,8 @@ void CClientImpl::SendServerCharSelectVerified(unsigned int clientID, const Serv
     CServerCharSelectVerifiedPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CHARSELECTVERIFIED, &packet) != 0)
         return;
-    packet->m_RepInstance = (unsigned int)info.vibeHandle;
-    std::memcpy(&packet->m_Time, &info.serverTime, sizeof(packet->m_Time));
+    packet->RepInstance = (unsigned int)info.VibeHandle;
+    std::memcpy(&packet->Time, &info.ServerTime, sizeof(packet->Time));
     PushToClient(clientID, packet);
 }
 
@@ -116,8 +116,8 @@ void CClientImpl::SendServerDestroyObject(unsigned int clientID, const ServerDes
     CServerDestroyObjectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_DESTROYOBJECT, &packet) != 0)
         return;
-    packet->m_ObjectID = info.objectID;
-    packet->m_DestroyType = info.destroyType;
+    packet->ObjectID = info.ObjectID;
+    packet->DestroyType = info.DestroyType;
     PushToClient(clientID, packet);
 }
 
@@ -127,9 +127,9 @@ void CClientImpl::SendServerActivateObject(unsigned int clientID, const PayloadS
     CServerActivateObjectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_ACTIVATEOBJECT, &packet) != 0)
         return;
-    packet->m_ObjectID = info.objectID;
-    packet->m_ActivateParam = info.activateParam;
-    packet->m_Activate = info.activate;
+    packet->ObjectID = info.ObjectID;
+    packet->ActivateParam = info.ActivateParam;
+    packet->Activate = info.Activate;
     PushToClient(clientID, packet);
 }
 
@@ -138,9 +138,9 @@ void CClientImpl::SendServerLand(unsigned int clientID, const ServerLandInfo& in
     CServerLandPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_LAND, &packet) != 0)
         return;
-    packet->Field_0x00 = info.shipID;
-    packet->Field_0x08 = info.baseID;
-    packet->Field_0x04 = info.dockID;
+    packet->Field_0x00 = info.ShipID;
+    packet->Field_0x08 = info.BaseID;
+    packet->Field_0x04 = info.DockID;
     PushToClient(clientID, packet);
 }
 
@@ -150,11 +150,11 @@ void CClientImpl::SendServerLaunch(unsigned int clientID, const ServerLaunchInfo
     CServerLaunchPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_LAUNCH, &packet) != 0)
         return;
-    packet->m_ShipID = info.shipID;
-    packet->m_LaunchObjID = info.launchObjID;
-    packet->m_LaunchPosIndex = info.launchPosIndex;
-    std::memcpy(&packet->m_Position, &info.position, sizeof(packet->m_Position));
-    std::memcpy(&packet->m_Orientation, &info.orientation, sizeof(packet->m_Orientation));
+    packet->ShipID = info.ShipID;
+    packet->LaunchObjID = info.LaunchObjID;
+    packet->LaunchPosIndex = info.LaunchPosIndex;
+    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
+    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
     PushToClient(clientID, packet);
 }
 
@@ -174,7 +174,7 @@ void CClientImpl::SendServerGFDestroyCharacter(unsigned int clientID, unsigned i
 void CClientImpl::SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) {
     CServerGFCompleteCharListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFCOMPLETECHARLIST, &packet) == 0) {
-        packet->m_Value = roomID;
+        packet->Value = roomID;
         PushToClient(clientID, packet);
     }
 }
@@ -202,7 +202,7 @@ void CClientImpl::SendServerGFDestroyScriptBehavior(unsigned int clientID, unsig
 void CClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) {
     CServerGFCompleteScriptBehaviorListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, &packet) == 0) {
-        packet->m_Value = roomID;
+        packet->Value = roomID;
         PushToClient(clientID, packet);
     }
 }
@@ -232,7 +232,7 @@ void CClientImpl::SendServerGFDestroyAmbientScript(unsigned int clientID, unsign
 void CClientImpl::SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) {
     CServerGFCompleteAmbientScriptListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, &packet) == 0) {
-        packet->m_Value = roomID;
+        packet->Value = roomID;
         PushToClient(clientID, packet);
     }
 }
@@ -261,7 +261,7 @@ void CClientImpl::SendServerGFUpdateMissionComputer(unsigned int clientID, const
 void CClientImpl::SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) {
     CServerGFCompleteMissionComputerListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, &packet) == 0) {
-        packet->m_Value = baseID;
+        packet->Value = baseID;
         PushToClient(clientID, packet);
     }
 }
@@ -289,7 +289,7 @@ void CClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int clientID, const u
 void CClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) {
     CServerGFCompleteNewsBroadcastListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, &packet) == 0) {
-        packet->m_Value = baseID;
+        packet->Value = baseID;
         PushToClient(clientID, packet);
     }
 }
@@ -298,10 +298,10 @@ void CClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int clientID, u
 // untested.
 void CServerCreateShipPacket::SetDisplayName(const wchar_t* name) {
     if (name == nullptr) return;
-    m_DisplayNameLength = (int)std::wcslen(name);
-    m_DisplayName = static_cast<wchar_t*>(::operator new(
-        (unsigned int)m_DisplayNameLength * 2 + 2u, std::nothrow));
-    std::wcscpy(m_DisplayName, name);
+    DisplayNameLength = (int)std::wcslen(name);
+    DisplayName = static_cast<wchar_t*>(::operator new(
+        (unsigned int)DisplayNameLength * 2 + 2u, std::nothrow));
+    std::wcscpy(DisplayName, name);
 }
 
 // RC 06b34ed0, IClient +0xbc: CREATESHIP. Every store is an integer move. In MP the vibe's
@@ -311,37 +311,37 @@ void CServerCreateShipPacket::SetDisplayName(const wchar_t* name) {
 void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) {
     CServerCreateShipPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATESHIP, &packet) != 0) return;
-    RPCServerCreateObjectFill(&info, &packet->m_Object);
-    packet->m_UsingTradelane = info.m_UsingTradelane;
-    packet->m_OwnerPlayer = info.m_OwnerPlayer;
-    packet->m_GroupNameID = (unsigned short)(info.m_GroupNameID & 0xffff);
-    packet->m_ReputationRank = (unsigned char)(info.m_ReputationRank & 0xff);
-    std::memcpy(&packet->m_Throttle, &info.m_Throttle, sizeof(packet->m_Throttle));
-    std::memcpy(&packet->m_Velocity, &info.m_Velocity, sizeof(packet->m_Velocity));
-    std::memcpy(&packet->m_AngularVelocity, &info.m_AngularVelocity, sizeof(packet->m_AngularVelocity));
-    packet->m_MarkedBy = info.m_MarkedBy;
-    packet->m_GroupID = (unsigned short)(info.m_GroupID & 0xffff);
+    RPCServerCreateObjectFill(&info, &packet->Object);
+    packet->UsingTradelane = info.UsingTradelane;
+    packet->OwnerPlayer = info.OwnerPlayer;
+    packet->GroupNameID = (unsigned short)(info.GroupNameID & 0xffff);
+    packet->ReputationRank = (unsigned char)(info.ReputationRank & 0xff);
+    std::memcpy(&packet->Throttle, &info.Throttle, sizeof(packet->Throttle));
+    std::memcpy(&packet->Velocity, &info.Velocity, sizeof(packet->Velocity));
+    std::memcpy(&packet->AngularVelocity, &info.AngularVelocity, sizeof(packet->AngularVelocity));
+    packet->MarkedBy = info.MarkedBy;
+    packet->GroupID = (unsigned short)(info.GroupID & 0xffff);
     if (!SinglePlayer()) {
         FmtStr nameA;
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
-        Reputation::Vibe::GetName(packet->m_Object.vibeGroupID, nameA, nameB, displayName);
+        Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
         if (displayName != nullptr && std::wcslen(displayName) != 0) {
             packet->SetDisplayName(displayName);
         } else {
-            packet->m_NameASize = RPCGetFlattenedFmtStrSize(nameA);
-            packet->m_NameA = static_cast<unsigned char*>(
-                ::operator new(packet->m_NameASize, std::nothrow));
-            nameA.Flatten(packet->m_NameA, packet->m_NameASize);
-            packet->m_NameBSize = RPCGetFlattenedFmtStrSize(nameB);
-            packet->m_NameB = static_cast<unsigned char*>(
-                ::operator new(packet->m_NameBSize, std::nothrow));
-            nameB.Flatten(packet->m_NameB, packet->m_NameBSize);
+            packet->NameASize = RPCGetFlattenedFmtStrSize(nameA);
+            packet->NameA = static_cast<unsigned char*>(
+                ::operator new(packet->NameASize, std::nothrow));
+            nameA.Flatten(packet->NameA, packet->NameASize);
+            packet->NameBSize = RPCGetFlattenedFmtStrSize(nameB);
+            packet->NameB = static_cast<unsigned char*>(
+                ::operator new(packet->NameBSize, std::nothrow));
+            nameB.Flatten(packet->NameB, packet->NameBSize);
         }
-        Reputation::Vibe::GetAffiliation(packet->m_Object.vibeGroupID, packet->m_Affiliation,
+        Reputation::Vibe::GetAffiliation(packet->Object.VibeGroupID, packet->Affiliation,
             false);
-        Reputation::Vibe::AttitudeTowards(packet->m_Object.vibeGroupID, info.m_VibeOtherGroupID,
-            packet->m_Attitude);
+        Reputation::Vibe::AttitudeTowards(packet->Object.VibeGroupID, info.VibeOtherGroupID,
+            packet->Attitude);
     }
     PushToClient(clientID, packet);
 }
@@ -376,23 +376,23 @@ void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVecto
     PushToClient(clientID, packet);
 }
 
-// RC 06b34010, IClient +0x68: SETADDITEM 0x2e. Offsets: +0x20 m_ArchID, +0x30 m_ID (zero-extended),
-// +0x34 m_Health (x87), +0x24 m_Count, raw bytes +0x38 / +0x39, +0x2c addResult; hardpoint setter
+// RC 06b34010, IClient +0x68: SETADDITEM 0x2e. Offsets: +0x20 archID, +0x30 id (zero-extended),
+// +0x34 health (x87), +0x24 count, raw bytes +0x38 / +0x39, +0x2c addResult; hardpoint setter
 // 06b3cd50.
 void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) {
     CServerSetAddItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETADDITEM, &packet) != 0)
         return;
-    packet->m_ArchID = item.m_ArchID;
-    packet->m_ID = item.m_ID;
-    packet->m_Health = item.m_Health;
-    packet->m_Count = item.m_Count;
-    packet->m_Equipped = item.m_Equipped;
-    packet->m_Mission = item.m_Mission; // raw byte, not a bool test
-    packet->m_AddResult = (unsigned int)addResult;
+    packet->ArchID = item.ArchID;
+    packet->ID = item.ID;
+    packet->Health = item.Health;
+    packet->Count = item.Count;
+    packet->Equipped = item.Equipped;
+    packet->Mission = item.Mission; // raw byte, not a bool test
+    packet->AddResult = (unsigned int)addResult;
     if (!item.IsInternal()) {
-        packet->SetHardpoint(item.m_Hardpoint,
-            (unsigned int)std::strlen(item.m_Hardpoint));
+        packet->SetHardpoint(item.Hardpoint,
+            (unsigned int)std::strlen(item.Hardpoint));
     }
     PushToClient(clientID, packet);
 }
@@ -404,9 +404,9 @@ void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientI
     CServerSetMissionObjectiveStatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, &packet) != 0)
         return;
-    packet->m_MissionID = info.missionID;
-    packet->m_ObjectiveIndex = info.objectiveIndex;
-    packet->m_State = (unsigned short)info.state;
+    packet->MissionID = info.MissionID;
+    packet->ObjectiveIndex = info.ObjectiveIndex;
+    packet->State = (unsigned short)info.State;
     PushToClient(clientID, packet);
 }
 
@@ -417,16 +417,16 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
     CServerRequestSpaceScriptPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REQUESTSPACESCRIPT, &packet) != 0)
         return;
-    packet->m_ObjectID = info.objectID;
-    packet->m_Position[0] = info.posXBits;
-    packet->m_Position[1] = info.posYBits;
-    packet->m_Position[2] = info.posZBits;
-    if (info.cameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM) {
-        packet->m_Mode = 1;
-    } else if (info.cameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY) {
-        packet->m_Mode = 0;
+    packet->ObjectID = info.ObjectID;
+    packet->Position[0] = info.PosXBits;
+    packet->Position[1] = info.PosYBits;
+    packet->Position[2] = info.PosZBits;
+    if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM) {
+        packet->Mode = 1;
+    } else if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY) {
+        packet->Mode = 0;
     }
-    packet->SetName(info.name, (unsigned int)std::strlen(info.name));
+    packet->SetName(info.Name, (unsigned int)std::strlen(info.Name));
     PushToClient(clientID, packet);
 }
 
@@ -438,16 +438,16 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     CServerReplaceMissionObjectivePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, &packet) != 0)
         return;
-    packet->m_MissionID = info.missionID;
-    packet->m_ObjectiveIndex = info.objectiveIndex;
-    packet->m_TextSize = RPCGetFlattenedFmtStrSize(info.text);
-    packet->m_TextData = static_cast<unsigned char*>(::operator new(packet->m_TextSize, std::nothrow));
-    info.text.Flatten(packet->m_TextData, packet->m_TextSize);
+    packet->MissionID = info.MissionID;
+    packet->ObjectiveIndex = info.ObjectiveIndex;
+    packet->TextSize = RPCGetFlattenedFmtStrSize(info.Text);
+    packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    info.Text.Flatten(packet->TextData, packet->TextSize);
     PushToClient(clientID, packet);
 }
 
 // RC 06b36ae0, IClient +0x120: SETMISSIONOBJECTIVES 0x35. +0x20 = [info], +0x24 = byte
-// [info+0x3c] zero-extended; m_TextA / m_TextB from info+0x0c / info+0x24; one 0xc record per entry
+// [info+0x3c] zero-extended; textA / textB from info+0x0c / info+0x24; one 0xc record per entry
 // (count [info+8], state = entry byte +0x18), the null test only skips the zeroing; 06b44e20
 // appends. Client id by reference.
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
@@ -455,26 +455,26 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
     CServerSetMissionObjectivesPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETMISSIONOBJECTIVES, &packet) != 0)
         return;
-    packet->m_MissionID = info.missionID;
-    packet->m_MissionType = info.missionType;
-    packet->m_TextA.size = RPCGetFlattenedFmtStrSize(info.textA);
-    packet->m_TextA.data = static_cast<unsigned char*>(::operator new(packet->m_TextA.size, std::nothrow));
-    info.textA.Flatten(packet->m_TextA.data, packet->m_TextA.size);
-    packet->m_TextB.size = RPCGetFlattenedFmtStrSize(info.textB);
-    packet->m_TextB.data = static_cast<unsigned char*>(::operator new(packet->m_TextB.size, std::nothrow));
-    info.textB.Flatten(packet->m_TextB.data, packet->m_TextB.size);
-    for (unsigned int index = 0; index < info.count; ++index) {
+    packet->MissionID = info.MissionID;
+    packet->MissionType = info.MissionType;
+    packet->TextA.Size = RPCGetFlattenedFmtStrSize(info.TextA);
+    packet->TextA.Data = static_cast<unsigned char*>(::operator new(packet->TextA.Size, std::nothrow));
+    info.TextA.Flatten(packet->TextA.Data, packet->TextA.Size);
+    packet->TextB.Size = RPCGetFlattenedFmtStrSize(info.TextB);
+    packet->TextB.Data = static_cast<unsigned char*>(::operator new(packet->TextB.Size, std::nothrow));
+    info.TextB.Flatten(packet->TextB.Data, packet->TextB.Size);
+    for (unsigned int index = 0; index < info.Count; ++index) {
         RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
             ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
         if (record != nullptr) {
-            record->size = 0;
-            record->data = nullptr;
+            record->Size = 0;
+            record->Data = nullptr;
         }
-        const ServerMissionObjectiveEntry& entry = info.entries[index];
-        record->state = (unsigned char)entry.state;
-        record->size = RPCGetFlattenedFmtStrSize(entry.text);
-        record->data = static_cast<unsigned char*>(::operator new(record->size, std::nothrow));
-        entry.text.Flatten(record->data, record->size);
+        const ServerMissionObjectiveEntry& entry = info.Entries[index];
+        record->State = (unsigned char)entry.State;
+        record->Size = RPCGetFlattenedFmtStrSize(entry.Text);
+        record->Data = static_cast<unsigned char*>(::operator new(record->Size, std::nothrow));
+        entry.Text.Flatten(record->Data, record->Size);
         packet->PushObjective(record);
     }
     PushToClient(clientID, packet);
@@ -518,10 +518,10 @@ void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const Min
     CServerExplodeAsteroidMinePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_EXPLODEASTEROIDMINE, &packet) != 0)
         return;
-    packet->m_MineID = info.mineID;
-    std::memcpy(&packet->m_Position.x, &info.offset.x, sizeof(packet->m_Position.x));
-    std::memcpy(&packet->m_Position.y, &info.offset.y, sizeof(packet->m_Position.y));
-    std::memcpy(&packet->m_Position.z, &info.offset.z, sizeof(packet->m_Position.z));
+    packet->MineID = info.MineID;
+    std::memcpy(&packet->Position.x, &info.Offset.x, sizeof(packet->Position.x));
+    std::memcpy(&packet->Position.y, &info.Offset.y, sizeof(packet->Position.y));
+    std::memcpy(&packet->Position.z, &info.Offset.z, sizeof(packet->Position.z));
     PushToClient(clientID, packet);
 }
 
@@ -531,10 +531,10 @@ void CClientImpl::SendServerSystemSwitchIn(unsigned int clientID, const PayloadS
     CServerSystemSwitchInPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SYSTEM_SWITCH_IN, &packet) != 0)
         return;
-    packet->m_ShipID = info.shipID;
-    packet->m_JumpObjTypeBits = info.jumpObjTypeBits;
-    std::memcpy(&packet->m_Position, &info.position, sizeof(packet->m_Position));
-    std::memcpy(&packet->m_Orientation, &info.orientation, sizeof(packet->m_Orientation));
+    packet->ShipID = info.ShipID;
+    packet->JumpObjTypeBits = info.JumpObjTypeBits;
+    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
+    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
     PushToClient(clientID, packet);
 }
 
@@ -543,10 +543,10 @@ void CClientImpl::SendServerItemTractored(unsigned int clientID, const PayloadSe
     CServerItemTractoredPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_ITEMTRACTORED, &packet) != 0)
         return;
-    packet->m_LootID = info.lootID;
-    packet->m_ShipID = info.shipID;
-    packet->m_TractorEquipID = info.tractorEquipID;
-    packet->m_UnitsTaken = info.unitsTaken;
+    packet->LootID = info.LootID;
+    packet->ShipID = info.ShipID;
+    packet->TractorEquipID = info.TractorEquipID;
+    packet->UnitsTaken = info.UnitsTaken;
     PushToClient(clientID, packet);
 }
 
@@ -556,9 +556,9 @@ void CClientImpl::SendServerRepairObject(unsigned int clientID, const ServerRepa
     CServerRepairObjectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REPAIROBJECT, &packet) != 0)
         return;
-    packet->m_EquipID = info.equipID;
-    packet->m_ObjectID = info.objectID;
-    packet->m_Points = (int)info.points;
+    packet->EquipID = info.EquipID;
+    packet->ObjectID = info.ObjectID;
+    packet->Points = (int)info.Points;
     PushToClient(clientID, packet);
 }
 
@@ -567,8 +567,8 @@ void CClientImpl::SendServerSystemSwitchOut(unsigned int clientID, const ServerS
     CServerSystemSwitchOutPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SYSTEM_SWITCH_OUT, &packet) != 0)
         return;
-    packet->Field_0x00 = info.shipID;
-    packet->Field_0x04 = info.gateID;
+    packet->Field_0x00 = info.ShipID;
+    packet->Field_0x04 = info.GateID;
     PushToClient(clientID, packet);
 }
 
@@ -578,8 +578,8 @@ void CClientImpl::SendServerRequestCreateShipResp(unsigned int clientID, bool su
     CServerRequestCreateShipRespPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REQUESTCREATESHIPRESP, &packet) != 0)
         return;
-    packet->m_ShipID = shipID;
-    packet->m_Success = (unsigned char)success;
+    packet->ShipID = shipID;
+    packet->Success = (unsigned char)success;
     PushToClient(clientID, packet);
 }
 
@@ -588,8 +588,8 @@ void CClientImpl::SendServerAdjustAttitude(unsigned int clientID, const PayloadS
     CServerAdjustAttitudePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_ADJUSTATTITUDE, &packet) != 0)
         return;
-    packet->m_VibeHandle = info.vibeHandle;
-    packet->m_Attitude = info.attitude;
+    packet->VibeHandle = info.VibeHandle;
+    packet->Attitude = info.Attitude;
     PushToClient(clientID, packet);
 }
 
@@ -599,20 +599,20 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const Ser
     CServerCreateGuidedPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATEGUIDED, &packet) != 0)
         return;
-    packet->m_OwnerPlayer = info.ownerPlayer;
-    packet->m_ArchetypeNickname = info.archetypeNickname;
-    packet->m_OwnerID = info.ownerID;
-    packet->m_SubObjID = info.subObjID;
-    packet->m_TargetID = info.targetID;
-    packet->m_TargetSubObjID = info.targetSubObjID;
-    packet->m_ObjID = info.objID;
-    std::memcpy(&packet->m_Position.x, &info.position.x, sizeof(packet->m_Position.x));
-    std::memcpy(&packet->m_Position.y, &info.position.y, sizeof(packet->m_Position.y));
-    std::memcpy(&packet->m_Position.z, &info.position.z, sizeof(packet->m_Position.z));
-    std::memcpy(&packet->m_Orientation.w, &info.orientation.w, sizeof(packet->m_Orientation.w));
-    std::memcpy(&packet->m_Orientation.x, &info.orientation.x, sizeof(packet->m_Orientation.x));
-    std::memcpy(&packet->m_Orientation.y, &info.orientation.y, sizeof(packet->m_Orientation.y));
-    std::memcpy(&packet->m_Orientation.z, &info.orientation.z, sizeof(packet->m_Orientation.z));
+    packet->OwnerPlayer = info.OwnerPlayer;
+    packet->ArchetypeNickname = info.ArchetypeNickname;
+    packet->OwnerID = info.OwnerID;
+    packet->SubObjID = info.SubObjID;
+    packet->TargetID = info.TargetID;
+    packet->TargetSubObjID = info.TargetSubObjID;
+    packet->ObjID = info.ObjID;
+    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
+    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
+    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
+    std::memcpy(&packet->Orientation.w, &info.Orientation.w, sizeof(packet->Orientation.w));
+    std::memcpy(&packet->Orientation.x, &info.Orientation.x, sizeof(packet->Orientation.x));
+    std::memcpy(&packet->Orientation.y, &info.Orientation.y, sizeof(packet->Orientation.y));
+    std::memcpy(&packet->Orientation.z, &info.Orientation.z, sizeof(packet->Orientation.z));
     PushToClient(clientID, packet);
 }
 
@@ -622,24 +622,24 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const Se
     CServerCreateCounterPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATECOUNTER, &packet) != 0)
         return;
-    packet->m_ArchetypeNickname = info.archetypeNickname;
-    packet->m_ObjID = info.objID;
-    packet->m_OwnerPlayer = info.ownerPlayer;
-    packet->m_OwnerID = info.ownerID;
-    packet->m_SubObjID = info.subObjID;
-    std::memcpy(&packet->m_Position.x, &info.position.x, sizeof(packet->m_Position.x));
-    std::memcpy(&packet->m_Position.y, &info.position.y, sizeof(packet->m_Position.y));
-    std::memcpy(&packet->m_Position.z, &info.position.z, sizeof(packet->m_Position.z));
-    std::memcpy(&packet->m_Orientation.w, &info.orientation.w, sizeof(packet->m_Orientation.w));
-    std::memcpy(&packet->m_Orientation.x, &info.orientation.x, sizeof(packet->m_Orientation.x));
-    std::memcpy(&packet->m_Orientation.y, &info.orientation.y, sizeof(packet->m_Orientation.y));
-    std::memcpy(&packet->m_Orientation.z, &info.orientation.z, sizeof(packet->m_Orientation.z));
-    std::memcpy(&packet->m_Velocity.x, &info.velocity.x, sizeof(packet->m_Velocity.x));
-    std::memcpy(&packet->m_Velocity.y, &info.velocity.y, sizeof(packet->m_Velocity.y));
-    std::memcpy(&packet->m_Velocity.z, &info.velocity.z, sizeof(packet->m_Velocity.z));
-    std::memcpy(&packet->m_AngularVelocity.x, &info.angularVelocity.x, sizeof(packet->m_AngularVelocity.x));
-    std::memcpy(&packet->m_AngularVelocity.y, &info.angularVelocity.y, sizeof(packet->m_AngularVelocity.y));
-    std::memcpy(&packet->m_AngularVelocity.z, &info.angularVelocity.z, sizeof(packet->m_AngularVelocity.z));
+    packet->ArchetypeNickname = info.ArchetypeNickname;
+    packet->ObjID = info.ObjID;
+    packet->OwnerPlayer = info.OwnerPlayer;
+    packet->OwnerID = info.OwnerID;
+    packet->SubObjID = info.SubObjID;
+    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
+    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
+    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
+    std::memcpy(&packet->Orientation.w, &info.Orientation.w, sizeof(packet->Orientation.w));
+    std::memcpy(&packet->Orientation.x, &info.Orientation.x, sizeof(packet->Orientation.x));
+    std::memcpy(&packet->Orientation.y, &info.Orientation.y, sizeof(packet->Orientation.y));
+    std::memcpy(&packet->Orientation.z, &info.Orientation.z, sizeof(packet->Orientation.z));
+    std::memcpy(&packet->Velocity.x, &info.Velocity.x, sizeof(packet->Velocity.x));
+    std::memcpy(&packet->Velocity.y, &info.Velocity.y, sizeof(packet->Velocity.y));
+    std::memcpy(&packet->Velocity.z, &info.Velocity.z, sizeof(packet->Velocity.z));
+    std::memcpy(&packet->AngularVelocity.x, &info.AngularVelocity.x, sizeof(packet->AngularVelocity.x));
+    std::memcpy(&packet->AngularVelocity.y, &info.AngularVelocity.y, sizeof(packet->AngularVelocity.y));
+    std::memcpy(&packet->AngularVelocity.z, &info.AngularVelocity.z, sizeof(packet->AngularVelocity.z));
     PushToClient(clientID, packet);
 }
 
@@ -647,7 +647,7 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const Se
 void CClientImpl::SendServerSetCash(const unsigned int& clientID, int cash) {
     CServerSetCashPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETCASH, &packet) == 0) {
-        packet->m_Value = (unsigned int)cash;
+        packet->Value = (unsigned int)cash;
         PushToClient(clientID, packet);
     }
 }
@@ -656,7 +656,7 @@ void CClientImpl::SendServerSetCash(const unsigned int& clientID, int cash) {
 void CClientImpl::SendServerSetNumKills(const unsigned int& clientID, int numKills) {
     CServerSetNumKillsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETNUMKILLS, &packet) == 0) {
-        packet->m_Value = (unsigned int)numKills;
+        packet->Value = (unsigned int)numKills;
         PushToClient(clientID, packet);
     }
 }
@@ -666,7 +666,7 @@ void CClientImpl::SendServerSetMissionSuccesses(const unsigned int& clientID, in
     CServerSetMissionSuccessesPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETMISSIONSUCCESSES, &packet) != 0)
         return;
-    packet->m_Value =
+    packet->Value =
         (unsigned int)numSuccesses;
     PushToClient(clientID, packet);
 }
@@ -690,28 +690,28 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreate
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATELOOT, &packet) != 0)
         return;
     const ServerCreateLootRequest* request = &info;
-    packet->m_OwnerID = request->ownerID;
-    packet->m_Kind = (unsigned char)request->kind;
-    const ServerLootDesc* desc = request->items;
+    packet->OwnerID = request->OwnerID;
+    packet->Kind = (unsigned char)request->Kind;
+    const ServerLootDesc* desc = request->Items;
     RPCServerLootRecord record;
     std::memset(&record, 0, sizeof(record));
-    record.orientation.w = 1.0f;
-    for (unsigned int left = request->count; left != 0; --left, ++desc) {
-        record.lootID = desc->m_LootID;
-        record.contentsNickname = desc->m_ContentsNickname;
-        std::memcpy(&record.contentsHitPts, &desc->m_ContentsHitPts, sizeof(record.contentsHitPts));
-        record.units = (unsigned short)desc->m_Units;
-        record.containerNickname = desc->m_ContainerNickname;
-        std::memcpy(&record.hitPts, &desc->m_HitPts, sizeof(record.hitPts));
-        record.nameOverride = desc->m_NameOverride;
-        std::memcpy(&record.position, &desc->m_Position, sizeof(record.position));
-        std::memcpy(&record.velocity, &desc->m_Velocity, sizeof(record.velocity));
-        std::memcpy(&record.orientation.w, &desc->m_Orientation.w, sizeof(record.orientation.w));
-        std::memcpy(&record.orientation.x, &desc->m_Orientation.y, sizeof(record.orientation.x));
-        std::memcpy(&record.orientation.y, &desc->m_Orientation.x, sizeof(record.orientation.y));
-        std::memcpy(&record.orientation.z, &desc->m_Orientation.z, sizeof(record.orientation.z));
-        record.markedBy = desc->m_MarkedBy;
-        record.temporary = desc->m_Temporary;
+    record.Orientation.w = 1.0f;
+    for (unsigned int left = request->Count; left != 0; --left, ++desc) {
+        record.LootID = desc->LootID;
+        record.ContentsNickname = desc->ContentsNickname;
+        std::memcpy(&record.ContentsHitPts, &desc->ContentsHitPts, sizeof(record.ContentsHitPts));
+        record.Units = (unsigned short)desc->Units;
+        record.ContainerNickname = desc->ContainerNickname;
+        std::memcpy(&record.HitPts, &desc->HitPts, sizeof(record.HitPts));
+        record.NameOverride = desc->NameOverride;
+        std::memcpy(&record.Position, &desc->Position, sizeof(record.Position));
+        std::memcpy(&record.Velocity, &desc->Velocity, sizeof(record.Velocity));
+        std::memcpy(&record.Orientation.w, &desc->Orientation.w, sizeof(record.Orientation.w));
+        std::memcpy(&record.Orientation.x, &desc->Orientation.y, sizeof(record.Orientation.x));
+        std::memcpy(&record.Orientation.y, &desc->Orientation.x, sizeof(record.Orientation.y));
+        std::memcpy(&record.Orientation.z, &desc->Orientation.z, sizeof(record.Orientation.z));
+        record.MarkedBy = desc->MarkedBy;
+        record.Temporary = desc->Temporary;
         packet->AddLoot(record);
     }
     PushToClient(clientID, packet);
@@ -719,51 +719,51 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreate
 
 // RC 06b35c40, IClient +0xc4: CREATEMINE 0x2c. Integer moves: +0x20..+0x28 = info +0x00..+0x08,
 // word +0x2c = info +0x0c, m_Position = info +0x10, m_Orientation = info +0x1c, m_Velocity = info
-// +0x2c, m_AngularVelocity = info +0x38, +0x64 = info +0x44.
+// +0x2c, angularVelocity = info +0x38, +0x64 = info +0x44.
 void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) {
     CServerCreateMinePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATEMINE, &packet) != 0)
         return;
-    packet->m_ObjID = info.objID;
-    packet->m_ArchetypeNickname = info.archetypeNickname;
-    packet->m_OwnerID = info.ownerID;
-    packet->m_SubObjID = info.subObjID;
-    std::memcpy(&packet->m_Position, &info.position, sizeof(packet->m_Position));
-    std::memcpy(&packet->m_Orientation, &info.orientation, sizeof(packet->m_Orientation));
-    std::memcpy(&packet->m_Velocity, &info.velocity, sizeof(packet->m_Velocity));
-    std::memcpy(&packet->m_AngularVelocity, &info.angularVelocity, sizeof(packet->m_AngularVelocity));
-    packet->m_OwnerPlayer = info.ownerPlayer;
+    packet->ObjID = info.ObjID;
+    packet->ArchetypeNickname = info.ArchetypeNickname;
+    packet->OwnerID = info.OwnerID;
+    packet->SubObjID = info.SubObjID;
+    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
+    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
+    std::memcpy(&packet->Velocity, &info.Velocity, sizeof(packet->Velocity));
+    std::memcpy(&packet->AngularVelocity, &info.AngularVelocity, sizeof(packet->AngularVelocity));
+    packet->OwnerPlayer = info.OwnerPlayer;
     PushToClient(clientID, packet);
 }
 
-// RC 06b34830, IClient +0x108: SETREPUTATION 0x29. m_Target = [info], m_Affiliation = [info+8];
-// m_NameA / m_NameB from info+0x18 / info+0x30 (allocated with no null test); display-name setter
+// RC 06b34830, IClient +0x108: SETREPUTATION 0x29. m_Target = [info], affiliation = [info+8];
+// nameA / nameB from info+0x18 / info+0x30 (allocated with no null test); display-name setter
 // 06b3f670; the stack relation list (new(8) per relation, integer moves) is deep-copied into the
-// packet (06b3f6c0) and freed after the send; m_Attitude = [info+4] as an integer.
+// packet (06b3f6c0) and freed after the send; attitude = [info+4] as an integer.
 void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) {
     CServerSetReputationPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETREPUTATION, &packet) != 0)
         return;
-    packet->m_Target = (unsigned int)info.vibeHandle;
-    packet->m_Affiliation = info.affiliation;
-    packet->m_NameA.size = RPCGetFlattenedFmtStrSize(info.nameA);
-    packet->m_NameA.data = static_cast<unsigned char*>(::operator new(packet->m_NameA.size, std::nothrow));
-    info.nameA.Flatten(packet->m_NameA.data, packet->m_NameA.size);
-    packet->m_NameB.size = RPCGetFlattenedFmtStrSize(info.nameB);
-    packet->m_NameB.data = static_cast<unsigned char*>(::operator new(packet->m_NameB.size, std::nothrow));
-    info.nameB.Flatten(packet->m_NameB.data, packet->m_NameB.size);
-    packet->SetDisplayName(info.displayName,
-        (unsigned int)std::wcslen(info.displayName));
+    packet->Target = (unsigned int)info.VibeHandle;
+    packet->Affiliation = info.Affiliation;
+    packet->NameA.Size = RPCGetFlattenedFmtStrSize(info.NameA);
+    packet->NameA.Data = static_cast<unsigned char*>(::operator new(packet->NameA.Size, std::nothrow));
+    info.NameA.Flatten(packet->NameA.Data, packet->NameA.Size);
+    packet->NameB.Size = RPCGetFlattenedFmtStrSize(info.NameB);
+    packet->NameB.Data = static_cast<unsigned char*>(::operator new(packet->NameB.Size, std::nothrow));
+    info.NameB.Flatten(packet->NameB.Data, packet->NameB.Size);
+    packet->SetDisplayName(info.DisplayName,
+        (unsigned int)std::wcslen(info.DisplayName));
     std::list< ::Reputation::Relation*> local;
-    for (unsigned short index = 0; index < info.relationCount; ++index) {
+    for (unsigned short index = 0; index < info.RelationCount; ++index) {
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
-        copy->groupID = info.relations[index].groupID;
-        std::memcpy(&copy->feeling, &info.relations[index].feeling, sizeof(copy->feeling));
+        copy->GroupID = info.Relations[index].GroupID;
+        std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
     }
-    RPCServerRelationListAppendCopy(packet->m_Relations, local);
-    std::memcpy(&packet->m_Attitude, &info.attitude, sizeof(packet->m_Attitude));
+    RPCServerRelationListAppendCopy(packet->Relations, local);
+    std::memcpy(&packet->Attitude, &info.Attitude, sizeof(packet->Attitude));
     PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         if (*it != nullptr) ::operator delete(*it);
@@ -777,16 +777,16 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
     CServerSetGroupFeelingsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETGROUPFEELINGS, &packet) != 0)
         return;
-    packet->SetName(info.name, (unsigned int)std::strlen(info.name) + 1);
+    packet->SetName(info.Name, (unsigned int)std::strlen(info.Name) + 1);
     std::list< ::Reputation::Relation*> local;
-    for (unsigned short index = 0; index < info.relationCount; ++index) {
+    for (unsigned short index = 0; index < info.RelationCount; ++index) {
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
-        copy->groupID = info.relations[index].groupID;
-        std::memcpy(&copy->feeling, &info.relations[index].feeling, sizeof(copy->feeling));
+        copy->GroupID = info.Relations[index].GroupID;
+        std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
     }
-    RPCServerRelationListAppendCopy(packet->m_Relations, local);
+    RPCServerRelationListAppendCopy(packet->Relations, local);
     PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         if (*it != nullptr) ::operator delete(*it);
@@ -800,8 +800,8 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
     CServerRemoteObjectCargoUpdatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, &packet) != 0)
         return;
-    packet->m_Flag = flag;
-    packet->m_ObjectID = objectID;
+    packet->Flag = flag;
+    packet->ObjectID = objectID;
     RPCServerEquipHandle handle;
     RPCServerEquipHandleFromVector(&cargo, &handle, false);
     packet->AssignEquipment(handle);
@@ -817,7 +817,7 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
 void CClientImpl::SendServerSetHullStatus(unsigned int clientID, float hullStatus) {
     CSetHullStatusPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETHULLSTATUS, &packet) == 0) {
-        packet->m_Value = hullStatus;
+        packet->Value = hullStatus;
         PushToClient(clientID, packet);
     }
 }
@@ -827,7 +827,7 @@ void CClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsig
     CServerGFMissionVendorWhyEmptyPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, &packet) != 0)
         return;
-    packet->m_Value =
+    packet->Value =
         (unsigned char)reason;
     PushToClient(clientID, packet);
 }
@@ -838,9 +838,9 @@ void CClientImpl::SendServerSetGuidedTarget(unsigned int clientID, unsigned int 
     CServerSetGuidedTargetPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETGUIDEDTARGET, &packet) != 0)
         return;
-    packet->m_GuidedID = guidedID;
-    packet->m_TargetID = targetID;
-    packet->m_TargetSubObjID = targetSubObjID;
+    packet->GuidedID = guidedID;
+    packet->TargetID = targetID;
+    packet->TargetSubObjID = targetSubObjID;
     PushToClient(clientID, packet);
 }
 
@@ -849,9 +849,9 @@ void CClientImpl::SendServerUseItem(unsigned int clientID, const PayloadServerUs
     CServerUseItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_USE_ITEM, &packet) != 0)
         return;
-    packet->m_ObjectID = info.objectID;
-    packet->m_EquipID = info.equipID;
-    packet->m_Count = info.count;
+    packet->ObjectID = info.ObjectID;
+    packet->EquipID = info.EquipID;
+    packet->Count = info.Count;
     PushToClient(clientID, packet);
 }
 
@@ -859,7 +859,7 @@ void CClientImpl::SendServerUseItem(unsigned int clientID, const PayloadServerUs
 void CClientImpl::SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) {
     CServerSendNNMessagePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SENDNNMESSAGE, &packet) == 0) {
-        packet->m_Value = messageID;
+        packet->Value = messageID;
         PushToClient(clientID, packet);
     }
 }
@@ -870,10 +870,10 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
     CServerSetMissionMessagePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SET_MISSION_MESSAGE, &packet) != 0)
         return;
-    packet->m_TextSize = RPCGetFlattenedFmtStrSize(message.text);
-    packet->m_TextData = static_cast<unsigned char*>(::operator new(packet->m_TextSize, std::nothrow));
-    message.text.Flatten(packet->m_TextData, packet->m_TextSize);
-    packet->m_Type = message.type;
+    packet->TextSize = RPCGetFlattenedFmtStrSize(message.Text);
+    packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
+    message.Text.Flatten(packet->TextData, packet->TextSize);
+    packet->Type = message.Type;
     PushToClient(clientID, packet);
 }
 
@@ -881,7 +881,7 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
 void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) {
     CServerMissionSaveAPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_MISSIONSAVEA, &packet) == 0) {
-        packet->m_Value = missionID;
+        packet->Value = missionID;
         PushToClient(clientID, packet);
     }
 }
@@ -891,8 +891,8 @@ void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int o
     CServerMarkObjPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_MARKOBJ, &packet) != 0)
         return;
-    packet->m_ObjectID = objectID;
-    packet->m_MarkType = (unsigned char)markType;
+    packet->ObjectID = objectID;
+    packet->MarkType = (unsigned char)markType;
     PushToClient(clientID, packet);
 }
 
@@ -902,9 +902,9 @@ void CClientImpl::SendServerCfgInterfaceNotification(const unsigned int& clientI
     CServerCfgInterfaceNotificationPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CFGINTERFACENOTIFICATION, &packet) != 0)
         return;
-    packet->m_NotifType = info.notifType;
-    packet->m_Param = info.param;
-    packet->m_Enable = info.enable;
+    packet->NotifType = info.NotifType;
+    packet->Param = info.Param;
+    packet->Enable = info.Enable;
     PushToClient(clientID, packet);
 }
 
@@ -913,7 +913,7 @@ void CClientImpl::SendServerSetMissionFailures(const unsigned int& clientID, int
     CServerSetMissionFailuresPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETMISSIONFAILURES, &packet) != 0)
         return;
-    packet->m_Value =
+    packet->Value =
         (unsigned int)numFailures;
     PushToClient(clientID, packet);
 }
@@ -924,10 +924,10 @@ void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsign
     CServerRequestReturnedPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REQUEST_RETURNED, &packet) != 0)
         return;
-    packet->m_ObjectID = shipID;
-    packet->m_RequestType = (unsigned char)requestType;
-    packet->m_Response = (unsigned char)response;
-    packet->m_DockPort = (unsigned char)extra;
+    packet->ObjectID = shipID;
+    packet->RequestType = (unsigned char)requestType;
+    packet->Response = (unsigned char)response;
+    packet->DockPort = (unsigned char)extra;
     PushToClient(clientID, packet);
 }
 
@@ -938,12 +938,12 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
     CServerObjectCargoUpdatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_OBJECTCARGOUPDATE, &packet) != 0)
         return;
-    packet->m_ObjectID = objectID;
-    packet->m_EquipID = item.m_ID;
-    packet->m_ArchID = item.m_ArchID;
-    packet->m_Count = (unsigned short)item.m_Count;
-    packet->m_Status = item.m_Health;
-    packet->m_Mission = *reinterpret_cast<const unsigned char*>(&item.m_Mission);
+    packet->ObjectID = objectID;
+    packet->EquipID = item.ID;
+    packet->ArchID = item.ArchID;
+    packet->Count = (unsigned short)item.Count;
+    packet->Status = item.Health;
+    packet->Mission = *reinterpret_cast<const unsigned char*>(&item.Mission);
     PushToClient(clientID, packet);
 }
 
@@ -952,13 +952,13 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
     CServerBurnFusePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_BURNFUSE, &packet) != 0)
         return;
-    packet->m_SourceID = info.sourceID;
-    packet->m_ObjectID = info.objectID;
-    packet->m_FuseID = info.fuseID;
-    packet->m_SubObjID = info.subObjID;
-    std::memcpy(&packet->m_AtT, &info.atT, sizeof(packet->m_AtT));
-    std::memcpy(&packet->m_Lifetime, &info.lifetime, sizeof(packet->m_Lifetime));
-    packet->m_Lit = info.lit;
+    packet->SourceID = info.SourceID;
+    packet->ObjectID = info.ObjectID;
+    packet->FuseID = info.FuseID;
+    packet->SubObjID = info.SubObjID;
+    std::memcpy(&packet->AtT, &info.AtT, sizeof(packet->AtT));
+    std::memcpy(&packet->Lifetime, &info.Lifetime, sizeof(packet->Lifetime));
+    packet->Lit = info.Lit;
     PushToClient(clientID, packet);
 }
 
@@ -967,15 +967,15 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
     CServerSetCameraPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SET_CAMERA, &packet) != 0)
         return;
-    std::memcpy(&packet->m_Position.x, &info.position.x, sizeof(packet->m_Position.x));
-    std::memcpy(&packet->m_Position.y, &info.position.y, sizeof(packet->m_Position.y));
-    std::memcpy(&packet->m_Position.z, &info.position.z, sizeof(packet->m_Position.z));
-    std::memcpy(&packet->m_Orientation.w, &info.orient.w, sizeof(packet->m_Orientation.w));
-    std::memcpy(&packet->m_Orientation.x, &info.orient.x, sizeof(packet->m_Orientation.x));
-    std::memcpy(&packet->m_Orientation.y, &info.orient.y, sizeof(packet->m_Orientation.y));
-    std::memcpy(&packet->m_Orientation.z, &info.orient.z, sizeof(packet->m_Orientation.z));
-    std::memcpy(&packet->m_Fov, &info.fov, sizeof(packet->m_Fov));
-    std::memcpy(&packet->m_Aspect, &info.aspect, sizeof(packet->m_Aspect));
+    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
+    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
+    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
+    std::memcpy(&packet->Orientation.w, &info.Orient.w, sizeof(packet->Orientation.w));
+    std::memcpy(&packet->Orientation.x, &info.Orient.x, sizeof(packet->Orientation.x));
+    std::memcpy(&packet->Orientation.y, &info.Orient.y, sizeof(packet->Orientation.y));
+    std::memcpy(&packet->Orientation.z, &info.Orient.z, sizeof(packet->Orientation.z));
+    std::memcpy(&packet->Fov, &info.Fov, sizeof(packet->Fov));
+    std::memcpy(&packet->Aspect, &info.Aspect, sizeof(packet->Aspect));
     PushToClient(clientID, packet);
 }
 
@@ -991,7 +991,7 @@ void CClientImpl::SendServerRevertCamera(const unsigned int& clientID) {
 void CClientImpl::SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) {
     CServerSetStoryCuePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SET_STORY_CUE, &packet) == 0) {
-        packet->m_Value = cueID;
+        packet->Value = cueID;
         PushToClient(clientID, packet);
     }
 }
@@ -1001,10 +1001,10 @@ void CClientImpl::SendServerFormationUpdate(unsigned int clientID, unsigned int 
     CServerFormationUpdatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_FORMATION_UPDATE, &packet) != 0)
         return;
-    packet->m_LeaderID = leaderID;
-    std::memcpy(&packet->m_Offset.x, &offset.x, sizeof(packet->m_Offset.x));
-    std::memcpy(&packet->m_Offset.y, &offset.y, sizeof(packet->m_Offset.y));
-    std::memcpy(&packet->m_Offset.z, &offset.z, sizeof(packet->m_Offset.z));
+    packet->LeaderID = leaderID;
+    std::memcpy(&packet->Offset.x, &offset.x, sizeof(packet->Offset.x));
+    std::memcpy(&packet->Offset.y, &offset.y, sizeof(packet->Offset.y));
+    std::memcpy(&packet->Offset.z, &offset.z, sizeof(packet->Offset.z));
     PushToClient(clientID, packet);
 }
 
@@ -1015,12 +1015,12 @@ void CClientImpl::SendServerSetMusic(unsigned int clientID, unsigned int spaceMu
     CServerSetMusicPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SET_MUSIC, &packet) != 0)
         return;
-    packet->m_SpaceMusic = spaceMusic;
-    packet->m_DangerMusic = dangerMusic;
-    packet->m_BattleMusic = battleMusic;
-    packet->m_OverrideMusic = overrideMusic;
-    packet->m_NoLoop = (unsigned char)flag;
-    packet->m_Fade = fade;
+    packet->SpaceMusic = spaceMusic;
+    packet->DangerMusic = dangerMusic;
+    packet->BattleMusic = battleMusic;
+    packet->OverrideMusic = overrideMusic;
+    packet->NoLoop = (unsigned char)flag;
+    packet->Fade = fade;
     PushToClient(clientID, packet);
 }
 
@@ -1036,7 +1036,7 @@ void CClientImpl::SendServerCancelMusic(unsigned int clientID) {
 void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) {
     CServerPlaySoundEffectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_PLAY_SOUND_EFFECT, &packet) == 0) {
-        packet->m_Value = soundID;
+        packet->Value = soundID;
         PushToClient(clientID, packet);
     }
 }
@@ -1050,7 +1050,7 @@ void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hi
     unsigned char* serialized = nullptr;
     const unsigned int serializedSize = hint->Serialize(&serialized);
     packet->SetData(serialized, serializedSize);
-    packet->m_Kind = hint->GetKind();
+    packet->Kind = hint->GetKind();
     hint->CleanUp(serialized);
     PushToClient(clientID, packet);
 }
@@ -1070,8 +1070,8 @@ void CClientImpl::SendServerPlayerListAdd(unsigned int clientID, const wchar_t* 
     CServerPlayerListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_PLAYERLIST, &packet) != 0)
         return;
-    packet->m_Kind = PLAYER_LIST_KIND_ENTRY;
-    packet->m_AlreadyPresent = (unsigned char)alreadyPresent;
+    packet->Kind = PLAYER_LIST_KIND_ENTRY;
+    packet->AlreadyPresent = (unsigned char)alreadyPresent;
     packet->SetEntry(name, playerID);
     PushToClient(clientID, packet);
 }
@@ -1081,7 +1081,7 @@ void CClientImpl::SendServerPlayerListRemove(unsigned int clientID, unsigned int
     CServerPlayerListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_PLAYERLIST, &packet) != 0)
         return;
-    packet->m_Kind = PLAYER_LIST_KIND_DROP;
+    packet->Kind = PLAYER_LIST_KIND_DROP;
     packet->SetEntry(nullptr, playerID);
     PushToClient(clientID, packet);
 }
@@ -1091,7 +1091,7 @@ void CClientImpl::SendServerPlayerListClear(unsigned int clientID) {
     CServerPlayerListPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_PLAYERLIST, &packet) != 0)
         return;
-    packet->m_Kind = PLAYER_LIST_KIND_CLEAR;
+    packet->Kind = PLAYER_LIST_KIND_CLEAR;
     packet->SetEntry(nullptr, 0);
     PushToClient(clientID, packet);
 }
@@ -1113,7 +1113,7 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
 // return-address slot into +0x60 (overwritten by captionIDs, so 0 here), i = 10 puts clientID into
 // +0x64, which is then handed to operator delete, as retail does. Counts above 33 read past
 // frame as retail reads past its caller's arguments (undefined; writes past the 0x78-byte packet
-// already start at i = 15 in both). m_TextIDs: new(m_TextCount * 4) with no null test, signed
+// already start at i = 15 in both). m_TextIDs: new(textCount * 4) with no null test, signed
 // bound; duration through x87.
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
@@ -1122,9 +1122,9 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     CServerSendCommPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SENDCOMM, &packet) != 0)
         return;
-    packet->m_SenderID = senderID;
-    packet->m_ReceiverID = receiverID;
-    packet->m_VoiceID = voiceID;
+    packet->SenderID = senderID;
+    packet->ReceiverID = receiverID;
+    packet->VoiceID = voiceID;
     // The retail frame image as raw dwords: the costume local, the return-address slot,
     // then the 23 argument dwords (the costume a second time among them). The pointer,
     // float and bool arguments enter as their stack-slot bits; the bool's slot holds 0/1
@@ -1145,26 +1145,26 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     frame[34] = permutationIDs;
     frame[35] = BitCast<unsigned int>(duration);
     frame[36] = (unsigned int)receiverIsOwnShip;
-    packet->m_Body.m_PartIDs[0] = commCostume.m_PartIDs[0];
-    packet->m_Body.m_PartIDs[1] = commCostume.m_PartIDs[1];
-    packet->m_Body.m_PartIDs[2] = commCostume.m_PartIDs[2];
-    packet->m_Body.m_PartIDs[3] = commCostume.m_PartIDs[3];
-    packet->m_Body.m_AccessoryCount = commCostume.m_AccessoryCount;
-    unsigned int* ids = &packet->m_Body.m_AccessoryIDs[0];
-    for (int index = 0; index < (int)packet->m_Body.m_AccessoryCount; ++index) {
+    packet->Body.PartIDs[0] = commCostume.PartIDs[0];
+    packet->Body.PartIDs[1] = commCostume.PartIDs[1];
+    packet->Body.PartIDs[2] = commCostume.PartIDs[2];
+    packet->Body.PartIDs[3] = commCostume.PartIDs[3];
+    packet->Body.AccessoryCount = commCostume.AccessoryCount;
+    unsigned int* ids = &packet->Body.AccessoryIDs[0];
+    for (int index = 0; index < (int)packet->Body.AccessoryCount; ++index) {
         ids[index] = frame[4 + index];
     }
-    packet->m_CaptionIDs = captionIDs;
-    if (packet->m_TextIDs != nullptr) ::operator delete(packet->m_TextIDs);
-    packet->m_TextIDs = static_cast<unsigned int*>(
+    packet->CaptionIDs = captionIDs;
+    if (packet->TextIDs != nullptr) ::operator delete(packet->TextIDs);
+    packet->TextIDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)textCount * 4, std::nothrow));
-    packet->m_TextCount = (signed char)textCount;
+    packet->TextCount = (signed char)textCount;
     for (int index = 0; index < textCount; ++index) {
-        packet->m_TextIDs[index] = textIDs[index];
+        packet->TextIDs[index] = textIDs[index];
     }
-    packet->m_PermutationIDs = permutationIDs;
-    packet->m_Duration = duration;
-    packet->m_ReceiverIsOwnShip = (unsigned char)receiverIsOwnShip;
+    packet->PermutationIDs = permutationIDs;
+    packet->Duration = duration;
+    packet->ReceiverIsOwnShip = (unsigned char)receiverIsOwnShip;
     PushToClient(clientID, packet);
 }
 
@@ -1251,29 +1251,29 @@ void CClientImpl::SendServerMiscObjUpdateFormation(unsigned int clientID, const 
 }
 
 // RC 06b34c50, 0x42 CREATESOLAR, by value. Block fill 06b382f0, +0x9c = info+0xad, +0x9d =
-// info+0xa8 (raw bytes); outside single player, affiliation +0xb0, attitude +0xb4, then m_NameA
-// +0xa0/+0xa4 and m_NameB +0xa8/+0xac (allocations not null-tested).
+// info+0xa8 (raw bytes); outside single player, affiliation +0xb0, attitude +0xb4, then nameA
+// +0xa0/+0xa4 and nameB +0xa8/+0xac (allocations not null-tested).
 void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) {
     CServerCreateSolarPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CREATESOLAR, &packet) != 0)
         return;
-    RPCServerCreateObjectFill(&info, &packet->m_Object);
-    packet->m_Destructible = info.m_Destructible;
-    packet->m_MarkedBy = info.m_MarkedBy;
+    RPCServerCreateObjectFill(&info, &packet->Object);
+    packet->Destructible = info.Destructible;
+    packet->MarkedBy = info.MarkedBy;
     if (!SinglePlayer()) {
-        Reputation::Vibe::GetAffiliation(packet->m_Object.vibeGroupID, packet->m_Affiliation, false);
-        Reputation::Vibe::AttitudeTowards(packet->m_Object.vibeGroupID, info.m_VibeOtherGroupID,
-            packet->m_Attitude);
+        Reputation::Vibe::GetAffiliation(packet->Object.VibeGroupID, packet->Affiliation, false);
+        Reputation::Vibe::AttitudeTowards(packet->Object.VibeGroupID, info.VibeOtherGroupID,
+            packet->Attitude);
         FmtStr nameA;
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
-        Reputation::Vibe::GetName(packet->m_Object.vibeGroupID, nameA, nameB, displayName);
-        packet->m_NameASize = RPCGetFlattenedFmtStrSize(nameA);
-        packet->m_NameA = static_cast<unsigned char*>(::operator new(packet->m_NameASize, std::nothrow));
-        nameA.Flatten(packet->m_NameA, packet->m_NameASize);
-        packet->m_NameBSize = RPCGetFlattenedFmtStrSize(nameB);
-        packet->m_NameB = static_cast<unsigned char*>(::operator new(packet->m_NameBSize, std::nothrow));
-        nameB.Flatten(packet->m_NameB, packet->m_NameBSize);
+        Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
+        packet->NameASize = RPCGetFlattenedFmtStrSize(nameA);
+        packet->NameA = static_cast<unsigned char*>(::operator new(packet->NameASize, std::nothrow));
+        nameA.Flatten(packet->NameA, packet->NameASize);
+        packet->NameBSize = RPCGetFlattenedFmtStrSize(nameB);
+        packet->NameB = static_cast<unsigned char*>(::operator new(packet->NameBSize, std::nothrow));
+        nameB.Flatten(packet->NameB, packet->NameBSize);
     }
     PushToClient(clientID, packet);
 }

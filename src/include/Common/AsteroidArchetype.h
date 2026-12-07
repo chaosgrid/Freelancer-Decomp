@@ -22,16 +22,16 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
-        float GetDetectRadius() const { return m_DetectRadius; }  // retail: get_detect_radius
-        float GetRechargeTime() const { return m_RechargeTime; }  // retail: get_recharge_time
-        float GetOffsetDist() const { return m_ExplosionOffset; }  // retail: get_offset_dist
+        float GetDetectRadius() const { return DetectRadius; }  // retail: get_detect_radius
+        float GetRechargeTime() const { return RechargeTime; }  // retail: get_recharge_time
+        float GetOffsetDist() const { return ExplosionOffset; }  // retail: get_offset_dist
 
-        float m_DetectRadius;       // +0x5C default 25
-        float m_ExplosionOffset;    // +0x60 default 0
-        float m_RechargeTime;       // +0x64 default 1000
+        float DetectRadius;       // +0x5C default 25
+        float ExplosionOffset;    // +0x60 default 0
+        float RechargeTime;       // +0x64 default 1000
     };
 
-    // Root only. ctor 0x9a090 sets m_ObjectType 0x40000000. sizeof 0x5C.
+    // Root only. ctor 0x9a090 sets objectType 0x40000000. sizeof 0x5C.
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:

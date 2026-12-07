@@ -353,7 +353,7 @@ class CGcsEvent
 public:
     virtual int GetType() const = 0;
 
-    CSystemInfo* m_System = nullptr;      // +0x04
+    CSystemInfo* System = nullptr;      // +0x04
 };
 
 // Types 1..3: two space objects (+0x08 the speaker, +0x0c the listener; the admission
@@ -361,8 +361,8 @@ public:
 class CGcsObjectEvent : public CGcsEvent
 {
 public:
-    unsigned int m_Speaker = 0;           // +0x08
-    unsigned int m_Listener = 0;          // +0x0c
+    unsigned int Speaker = 0;           // +0x08
+    unsigned int Listener = 0;          // +0x0c
 };
 
 // Type 1 (vtable 06fb74c0 = {LAB_06ee9e10}), built by the dock hail handler: the solar of
@@ -381,13 +381,13 @@ public:
     // LAB_06ee9660.
     int GetType() const override;
 
-    int m_DockIndex = -1;                  // +0x10
+    int DockIndex = -1;                  // +0x10
     // +0x14: the terminal's TerminalInfo::Value, or with index -1 GetDockTypeForClasses.
-    unsigned int m_DockType = 0;
-    int m_Response = DOCK_HOST_RESPONSE_NO_TERMINAL;                    // +0x18 DOCK_HOST_RESPONSE, 4 when sent
+    unsigned int DockType = 0;
+    int Response = DOCK_HOST_RESPONSE_NO_TERMINAL;                    // +0x18 DOCK_HOST_RESPONSE, 4 when sent
     // +0x1c: 1 when the grant comes out of the wait queue; TU25 then only says
     // "gcs_dockrequest_nowcleared" / JumpGateOpenAfterDelay.
-    bool m_WaitedInQueue = false;
+    bool WaitedInQueue = false;
 };
 
 // Type 3 (0x18, vtable 06fbbc18): a ship leaves a terminal (LaunchQueuedShips, SpaceSupport
@@ -398,8 +398,8 @@ public:
     // LAB_06f5e540.
     int GetType() const override;
 
-    int m_DockIndex = 0;                   // +0x10
-    unsigned int m_TerminalType = 0;       // +0x14 TerminalInfo::Value
+    int DockIndex = 0;                   // +0x10
+    unsigned int TerminalType = 0;       // +0x14 TerminalInfo::Value
 };
 
 // Type 5 (vtable 06fb74bc = {LAB_06ee99a0}), built by CGcsHandlerSet for message 0x1f.
@@ -408,8 +408,8 @@ class CGcsPlayerObjectEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    CContentPlayerState* m_Player = nullptr;  // +0x08 the state of the hailing ship's player
-    CContentSpaceObj* m_Object = nullptr;     // +0x0c the hailed object
+    CContentPlayerState* Player = nullptr;  // +0x08 the state of the hailing ship's player
+    CContentSpaceObj* Object = nullptr;     // +0x0c the hailed object
 };
 
 // Types 6..0x10 (vtable 06fb74d4 = {FUN_06eea860}: the ICF getter returns +0x10), built on
@@ -420,37 +420,37 @@ class CGcsCombatEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    unsigned int m_ObjectA = 0;           // +0x08 (e.g. the attacker / the ship)
-    unsigned int m_ObjectB = 0;           // +0x0c (e.g. the victim / the target)
-    int m_Type = 0;                       // +0x10
+    unsigned int ObjectA = 0;           // +0x08 (e.g. the attacker / the ship)
+    unsigned int ObjectB = 0;           // +0x0c (e.g. the victim / the target)
+    int Type = 0;                       // +0x10
 };
 
 // Type 6 (vtable 06fb74d0): +0x14 the victim's relative health.
 class CGcsCombatDamageEvent : public CGcsCombatEvent
 {
 public:
-    float m_Health = 0.0f;                // +0x14
+    float Health = 0.0f;                // +0x14
 };
 
 // Type 0xa (vtable 06fb74c8): +0x14 message 0x1001's word 0 (3 or 4).
 class CGcsCombatOverEvent : public CGcsCombatEvent
 {
 public:
-    int m_Reason = 0;                     // +0x14
+    int Reason = 0;                     // +0x14
 };
 
 // Type 0xb (vtable 06fb74cc): +0x14 message 0x1001's word 0 (1 or 2; 2 = too tough).
 class CGcsCombatNoEngageEvent : public CGcsCombatEvent
 {
 public:
-    int m_Reason = 0;                     // +0x14
+    int Reason = 0;                     // +0x14
 };
 
 // Type 0xe (vtable 06fb74c4): +0x14 message 0x1004's word 1, the flee reason.
 class CGcsCombatFleeEvent : public CGcsCombatEvent
 {
 public:
-    int m_Reason = 0;                     // +0x14
+    int Reason = 0;                     // +0x14
 };
 
 // Types 0x11..0x18 (vtable 06fb857c = {FUN_06f33f80}: the ICF getter returns +0x08), built by
@@ -462,12 +462,12 @@ class CGcsScanEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    int m_Type = 0;                       // +0x08
-    unsigned int m_Speaker = 0;           // +0x0c the patrol ship
-    unsigned int m_Listener = 0;          // +0x10 the scanned ship
-    unsigned int m_LootTakerID = 0;       // +0x14 type 0x18: the ship that took the loot
-    unsigned int m_CargoGoodID = 0;       // +0x18 type 0x13: the scanned good
-    unsigned int m_ScanResponse = 0;      // +0x1c 1; type 0x15: get_scan_response (1 / 2)
+    int Type = 0;                       // +0x08
+    unsigned int Speaker = 0;           // +0x0c the patrol ship
+    unsigned int Listener = 0;          // +0x10 the scanned ship
+    unsigned int LootTakerID = 0;       // +0x14 type 0x18: the ship that took the loot
+    unsigned int CargoGoodID = 0;       // +0x18 type 0x13: the scanned good
+    unsigned int ScanResponse = 0;      // +0x1c 1; type 0x15: get_scan_response (1 / 2)
 };
 
 // Type 0x19 (vtable 06fb74d8 = {LAB_06eea870}: 0x19), built on the stack by CGcsFidgetHandler.
@@ -476,8 +476,8 @@ class CGcsFidgetEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    CContentSpaceObj* m_Ship = nullptr;   // +0x08 the chattering NPC (a formation leader)
-    int m_Kind = 0;                       // +0x0c 0 simple, 1 formation status, 2 rumour
+    CContentSpaceObj* Ship = nullptr;   // +0x08 the chattering NPC (a formation leader)
+    int Kind = 0;                       // +0x0c 0 simple, 1 formation status, 2 rumour
 };
 
 // ---------------------------------------------------------------------------------------
@@ -490,12 +490,12 @@ public:
 // delay. FUN_06ee8c50 sends it as a CommCompleteMessage.
 struct GcsDelayedMessage
 {
-    unsigned int systemID;              // +0x00
-    unsigned int speaker;               // +0x04
-    unsigned int listener;              // +0x08
-    unsigned int lastTextID;            // +0x0c
-    float elapsed;                      // +0x10 0 when queued
-    float delay;                        // +0x14
+    unsigned int SystemID;              // +0x00
+    unsigned int Speaker;               // +0x04
+    unsigned int Listener;              // +0x08
+    unsigned int LastTextID;            // +0x0c
+    float Elapsed;                      // +0x10 0 when queued
+    float Delay;                        // +0x14
 };
 
 // The empty base of CGcsConversationManager at +0x04 (sharing the address with bEnabled).
@@ -672,11 +672,11 @@ extern CGcsHandlerSet g_GcsHandlers;
 // A spoken comm as FUN_06eeb920 remembers it (list node payload, 0x20 bytes).
 struct GcsRecentComm
 {
-    CSystemInfo* system;                // +0x00
-    float time;                         // +0x04 the game time
-    Vector position;                    // +0x08 GetLocation of the speaker (else listener)
-    unsigned int speaker;               // +0x14
-    unsigned int listener;              // +0x18
+    CSystemInfo* System;                // +0x00
+    float Time;                         // +0x04 the game time
+    Vector Position;                    // +0x08 GetLocation of the speaker (else listener)
+    unsigned int Speaker;               // +0x14
+    unsigned int Listener;              // +0x18
     int Field_0x1c;                     // +0x1c -1 from FUN_06eeb920; not read by the other
                                         // user of DAT_06fcf158, FUN_06eebd10
 };

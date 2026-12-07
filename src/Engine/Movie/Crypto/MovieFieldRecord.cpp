@@ -290,7 +290,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
                 Movie_MultiplyFieldLimbs(record, record, local400, (unsigned int*)field) != 0 &&
                 Movie_AddFieldLimbs(local400, local400, local300, field) != 0 &&
                 Movie_AddFieldLimbs(local400, local300, local400, field) != 0 &&
-                Movie_AddFieldLimbs(local400, ((MovieFieldRecord*)outer)->left, local400, field) != 0 &&
+                Movie_AddFieldLimbs(local400, ((MovieFieldRecord*)outer)->Left, local400, field) != 0 &&
                 Movie_MultiplyFieldLimbs(local400, selected, local400, (unsigned int*)field) != 0)
             {
                 mathOk = 1;
@@ -303,7 +303,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             {
                 if (mathOk != 0 &&
                     Movie_AddFieldLimbs(local400, local300, local300, field) != 0 &&
-                    Movie_SubtractFieldLimbs(local300, ((MovieFieldRecord*)outer)->left, local300, field) != 0 &&
+                    Movie_SubtractFieldLimbs(local300, ((MovieFieldRecord*)outer)->Left, local300, field) != 0 &&
                     Movie_SubtractFieldLimbs(local300, record, local300, field) != 0 &&
                     Movie_SubtractFieldLimbs(local300, at2N, local200, field) != 0)
                 {
@@ -494,7 +494,7 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
     {
         return 0;
     }
-    unsigned int* constant = ((MovieField*)field)->one;
+    unsigned int* constant = ((MovieField*)field)->One;
     if (Movie_FieldLimbsEqual((int)high, (int)constant, field) != 0)
     {
         return Movie_CommitFieldSlot(limbs, (int)slot, context, (int)sign);
@@ -526,7 +526,7 @@ long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right
 {
     int* field = (int*)fieldHolder[0];
     int limbCount = field[0];
-    unsigned int* constant = ((MovieField*)field)->one;
+    unsigned int* constant = ((MovieField*)field)->One;
     unsigned int* leftHalf = left + limbCount;
     unsigned int* leftTail = leftHalf + limbCount;
     unsigned int* rightHalf = right + limbCount;
@@ -673,7 +673,7 @@ long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right
             Movie_MultiplyFieldLimbs(scratch3, scratch2, scratch2, (unsigned int*)field) != 0 &&
             Movie_SubtractFieldLimbs(scratch2, scratch1, scratch2, field) != 0 &&
             Movie_MultiplyFieldLimbs(destTail, destTail, dest, (unsigned int*)field) != 0 &&
-            Movie_MultiplyFieldLimbs(((MovieFieldRecord*)fieldHolder)->left, dest, dest, (unsigned int*)field) != 0 &&
+            Movie_MultiplyFieldLimbs(((MovieFieldRecord*)fieldHolder)->Left, dest, dest, (unsigned int*)field) != 0 &&
             Movie_AddFieldLimbs(dest, scratch0, dest, field) != 0 &&
             Movie_AddFieldLimbs(scratch6, destTail, scratch0, field) != 0 &&
             Movie_MultiplyFieldLimbs(scratch0, scratch6, scratch6, (unsigned int*)field) != 0 &&

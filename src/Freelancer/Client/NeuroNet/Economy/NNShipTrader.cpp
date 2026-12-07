@@ -139,7 +139,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         int nameIDs = 0;   // [ESP+0x24]
         int price = 0;     // [ESP+0x20]
-        unsigned const goodID = (*node)->info.goodID; // the entry's +0x00
+        unsigned const goodID = (*node)->Info.GoodID; // the entry's +0x00
         m_RowGoodIDs[row] = goodID;
         CGoodInfo const* const package = GoodList::FindByID(goodID);
         m_RowPackages[row] = package;
@@ -147,33 +147,33 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         if (package != nullptr)
         {
             // Neither the hull good nor its ship is null-tested, as in retail.
-            CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID); // +0x90
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->m_ShipArchID); // +0x54
-            m_RowShipClasses[row] = ship->m_ShipClass; // +0xf8
+            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID); // +0x90
+            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID); // +0x54
+            m_RowShipClasses[row] = ship->ShipClass; // +0xf8
             if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= 4)
                 m_RowShipClasses[row] = 0;
 
-            nameIDs = ship->m_IDsName; // +0x14
-            price = (int)ClientMarketGetPrice(market, hull->m_ID);
+            nameIDs = ship->IDsName; // +0x14
+            price = (int)ClientMarketGetPrice(market, hull->ID);
 
             // Plus every addon of the package (GoodInfo +0x94) that is a good:
             // ftol(price * health) * count.
-            for (std::vector<EquipDesc>::const_iterator it = package->m_AddonLow.begin();
-                 it != package->m_AddonLow.end(); ++it)
+            for (std::vector<EquipDesc>::const_iterator it = package->AddonLow.begin();
+                 it != package->AddonLow.end(); ++it)
             {
-                unsigned const addonGood = Arch2Good(it->m_ArchID);
+                unsigned const addonGood = Arch2Good(it->ArchID);
                 if ((addonGood & 0x3fffffff) == 0)
                     continue;
                 int const unit = (int)(
                     (double)ClientMarketGetPrice(market, addonGood) *
-                    (double)it->m_Health);
-                price += it->m_Count * unit;
+                    (double)it->Health);
+                price += it->Count * unit;
             }
 
             GoodInfoList const* const goods = GoodListGet();
             CGoodInfo const* shipGood = nullptr;
             if (goods != nullptr)
-                shipGood = goods->FindByShipArch(hull->m_ShipArchID);
+                shipGood = goods->FindByShipArch(hull->ShipArchID);
             if (shipGood != nullptr)
             {
                 sprintf(name, "ShipTraderShipMesh%d", row);
@@ -183,10 +183,10 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                     -1.288f};
                 Vector const half = {0.036f, 0.041f, 0.0f};
                 Vector const zero = {0.0f, 0.0f, 0.0f};
-                m_ShipMeshes[row] = CreateStaticControl(name, shipGood->m_ItemIcon.m_Value, &position, nullptr,
+                m_ShipMeshes[row] = CreateStaticControl(name, shipGood->ItemIcon.Value, &position, nullptr,
                                                       &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0, &zero);
                 m_ShipMeshes[row]->ClearFlags(WIN3D_PICKABLE);
-                m_RowMeshPaths[row] = shipGood->m_ItemIcon.m_Value; // +0x78
+                m_RowMeshPaths[row] = shipGood->ItemIcon.Value; // +0x78
             }
         }
 
@@ -331,7 +331,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                     Vector const half = {0.035f, 0.041f, 0.0f};
                     Vector const zero = {0.0f, 0.0f, 0.0f};
                     m_CurrentShipMesh = CreateStaticControl("ShipTraderCurrentShipMesh",
-                                                          shipGood->m_ItemIcon.m_Value, &position, nullptr,
+                                                          shipGood->ItemIcon.Value, &position, nullptr,
                                                           &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0,
                                                           &zero);
                     m_CurrentShipMesh->ClearFlags(WIN3D_PICKABLE);
@@ -357,11 +357,11 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
             {
                 Vector const position = {0.135f, -0.167f, 0.0f};
                 CreateTextControl("ShipTraderCurrentShipName", "ItemName", &position, nullptr, 0.26f,
-                                  0.03f, 1.6f, (unsigned)ship->m_IDsName, FONT_ALIGN_START, 0, 1);
+                                  0.03f, 1.6f, (unsigned)ship->IDsName, FONT_ALIGN_START, 0, 1);
             }
 
             // The class (not kept).
-            m_CurrentShipClass = ship->m_ShipClass; // +0xf8
+            m_CurrentShipClass = ship->ShipClass; // +0xf8
             if (m_CurrentShipClass < 0 || m_CurrentShipClass >= 4)
                 m_CurrentShipClass = 0;
             {
@@ -772,33 +772,33 @@ void CNNShipTrader::SelectRow(int row)
         CGoodInfo const* const package = m_RowPackages[row];
         if (package != nullptr)
         {
-            CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID); // +0x90
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->m_ShipArchID);
-            m_ShipView->LoadShip(&ship->m_Nickname, true, false); // FUN_00585a90(ship + 8, 1, 0)
+            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID); // +0x90
+            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
+            m_ShipView->LoadShip(&ship->Nickname, true, false); // FUN_00585a90(ship + 8, 1, 0)
             // FUN_005850f0(package + 0x94): the port's GoodInfo keeps the addons in a vector
             // (GoodList.h), so they go through an EquipDescList; LoadEquipment copies it.
             EquipDescList addons;
-            addons.Assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
+            addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
-            m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->m_IDsName, 0);
+            m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
             m_ViewClass->SetProperty(
                 0x1e, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
-            factsIDs = ship->m_IDsInfo1;  // +0xec
-            statsIDs = ship->m_IDsInfo2;  // +0xf0
-            valuesIDs = ship->m_IDsInfo3; // +0xf4
+            factsIDs = ship->IDsInfo1;  // +0xec
+            statsIDs = ship->IDsInfo2;  // +0xf0
+            valuesIDs = ship->IDsInfo3; // +0xf4
         }
     }
     else
     {
         Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
-        m_ShipView->LoadShip(&ship->m_Nickname, true, false);
+        m_ShipView->LoadShip(&ship->Nickname, true, false);
         m_ShipView->LoadEquipment(&GetPlayerEquipDescListRetail()); // FUN_004c4060
-        m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->m_IDsName, 0);
+        m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
         m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_CurrentShipClass],
                                0);
-        factsIDs = ship->m_IDsInfo1;
-        statsIDs = ship->m_IDsInfo2;
-        valuesIDs = ship->m_IDsInfo3;
+        factsIDs = ship->IDsInfo1;
+        statsIDs = ship->IDsInfo2;
+        valuesIDs = ship->IDsInfo3;
     }
 
     {

@@ -413,7 +413,7 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
     // same recursion as FmtStr::Val::get_flattened_size), flatten() into a temporary, then
     // exactly what flatten() reports writing is copied out. The allocation is not tested.
     unsigned int totalSize = 6;
-    for (FmtStr::Val const* node = fmt.m_Head; node != nullptr; node = node->m_Next)
+    for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
 
     unsigned char* tempBuf = new unsigned char[totalSize];
@@ -448,11 +448,11 @@ FmtStr MarshalBuffer::GetFmtStr()
 //
 // Several of get_EquipDescList's setter calls carry symbol names of unrelated classes
 // (SetSourcePlayerID, SetOwner, set_cause, set_destroyed): these are /OPT:ICF folds of
-// one-line field stores. The real targets: 0x06309b30 m_ArchID (+0x4), 0x06309b40 Hardpoint
+// one-line field stores. The real targets: 0x06309b30 archID (+0x4), 0x06309b40 Hardpoint
 // (+0x8), 0x0633bad0 Count (+0x14), 0x06332f50 Health (+0x10), 0x06309b20 Id (+0x2, u16),
-// 0x06309b50 m_Equipped (+0xc).
-// Wire format: item count (int), then per item: m_ArchID (u32), Hardpoint (length-prefixed,
-// null as -1), Count (int), Health (float), Id (u16 widened to 4 bytes), m_Equipped (byte
+// 0x06309b50 equipped (+0xc).
+// Wire format: item count (int), then per item: archID (u32), Hardpoint (length-prefixed,
+// null as -1), Count (int), Health (float), Id (u16 widened to 4 bytes), equipped (byte
 // 0/1), bMission (byte 0/1). EquipDesc::Cached (+0x00) and Owner (+0x1c) are not on the wire.
 // ---------------------------------------------------------------------------
 
@@ -462,13 +462,13 @@ void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
     for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
     {
         EquipDesc const& item = *it;
-        PutU32(item.m_ArchID);
-        PutString(item.m_Hardpoint);
-        PutInt(item.m_Count);
-        PutFloat(item.m_Health);
-        PutU32((unsigned long)item.m_ID);
-        PutU8(item.m_Equipped ? 1 : 0);
-        PutU8(item.m_Mission ? 1 : 0);
+        PutU32(item.ArchID);
+        PutString(item.Hardpoint);
+        PutInt(item.Count);
+        PutFloat(item.Health);
+        PutU32((unsigned long)item.ID);
+        PutU8(item.Equipped ? 1 : 0);
+        PutU8(item.Mission ? 1 : 0);
     }
 }
 
@@ -479,19 +479,19 @@ EquipDescList MarshalBuffer::GetEquipDescList()
     for (int index = 0; index < itemCount; ++index)
     {
         EquipDesc item;
-        item.m_ArchID = GetU32();
+        item.ArchID = GetU32();
 
         // The malloc'd text is never freed -- retail leaks it on every item.
         char* hpText = GetString();
         CacheString hpCache;
-        hpCache.m_Value = StringAlloc(hpText, false);
+        hpCache.Value = StringAlloc(hpText, false);
         item.SetHardpoint(hpCache);
 
-        item.m_Count = GetInt();
-        item.m_Health = GetFloat();
-        item.m_ID = (unsigned short)GetU32();
-        item.m_Equipped = GetU8() == 1;
-        item.m_Mission = GetU8() == 1;
+        item.Count = GetInt();
+        item.Health = GetFloat();
+        item.ID = (unsigned short)GetU32();
+        item.Equipped = GetU8() == 1;
+        item.Mission = GetU8() == 1;
 
         result.Add(item);
     }
@@ -509,10 +509,10 @@ void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
     MetaNode<GoodDesc>* node = nullptr;
     while (list.Traverse(node, true))
     {
-        PutU32(node->data->goodID);
-        PutInt(node->data->count);
-        PutFloat(node->data->price);
-        PutFloat(node->data->field0C);
+        PutU32(node->Data->GoodID);
+        PutInt(node->Data->Count);
+        PutFloat(node->Data->Price);
+        PutFloat(node->Data->Field0C);
     }
 }
 
@@ -524,10 +524,10 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
     for (int index = 0; index < itemCount; ++index)
     {
         GoodDesc* item = new GoodDesc;
-        item->goodID = GetU32();
-        item->count = GetInt();
-        item->price = GetFloat();
-        item->field0C = GetFloat();
+        item->GoodID = GetU32();
+        item->Count = GetInt();
+        item->Price = GetFloat();
+        item->Field0C = GetFloat();
         result.Append(item);
     }
     return result;
@@ -538,10 +538,10 @@ void MarshalBuffer::PutCostume(const Costume& c)
     // FUN_06313590: the four part ids, the accessory count, then that many accessory ids
     // (signed loop, no clamp to 8), with no bounds check.
     for (int index = 0; index < 4; ++index)
-        PutFLID(c.m_PartIDs[index]);
-    PutFLID(c.m_AccessoryCount);
-    for (int index = 0; index < (int)c.m_AccessoryCount; ++index)
-        PutFLID(c.m_AccessoryIDs[index]);
+        PutFLID(c.PartIDs[index]);
+    PutFLID(c.AccessoryCount);
+    for (int index = 0; index < (int)c.AccessoryCount; ++index)
+        PutFLID(c.AccessoryIDs[index]);
 }
 
 Costume MarshalBuffer::GetCostume()
@@ -562,7 +562,7 @@ Costume MarshalBuffer::GetCostume()
             m_Cursor += 4;
             m_Remaining -= 4;
         }
-        c.m_PartIDs[index] = scratch;
+        c.PartIDs[index] = scratch;
     }
     scratch = 0;
     if (m_Remaining >= 4)
@@ -571,15 +571,15 @@ Costume MarshalBuffer::GetCostume()
         m_Cursor += 4;
         m_Remaining -= 4;
     }
-    c.m_AccessoryCount = scratch;
+    c.AccessoryCount = scratch;
     // Retail re-reads the bound from the count every pass (06313759..06313761), so a count above
-    // the eight m_AccessoryIDs writes the ninth id over the count and runs on past the costume. The
+    // the eight accessoryIDs writes the ninth id over the count and runs on past the costume. The
     // port reads at most eight ids and stores a count of at most eight; a negative count reads
     // none, as in retail.
-    if ((int)c.m_AccessoryCount > 8)
-        c.m_AccessoryCount = 8;
+    if ((int)c.AccessoryCount > 8)
+        c.AccessoryCount = 8;
     scratch = 0;
-    for (int index = 0; index < (int)c.m_AccessoryCount; ++index)
+    for (int index = 0; index < (int)c.AccessoryCount; ++index)
     {
         if (m_Remaining >= 4)
         {
@@ -587,7 +587,7 @@ Costume MarshalBuffer::GetCostume()
             m_Cursor += 4;
             m_Remaining -= 4;
         }
-        c.m_AccessoryIDs[index] = scratch;
+        c.AccessoryIDs[index] = scratch;
     }
     return c;
 }

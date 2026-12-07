@@ -27,7 +27,7 @@ protected:
 public:
     // FUN_06da21d0
     ~CRPCEquipListPacket() override {
-        RPCEquipWireHandle* handle = m_EquipHandle;
+        RPCEquipWireHandle* handle = EquipHandle;
         if (handle != nullptr) {
             handle->Destroy();              // FUN_06d91340
             ::operator delete(handle);
@@ -40,7 +40,7 @@ public:
     void ExtractEquipHandle(RPCEquipWireHandle* dest) const;
 
     // +0x20. A POINTER to the operator new(4) handle the list hangs off.
-    RPCEquipWireHandle* m_EquipHandle;
+    RPCEquipWireHandle* EquipHandle;
 };
 
 // Vtable 06db3fb4, slot 0 the purecall stub LAB_06db1dd0: abstract. CREATESHIP and
@@ -78,14 +78,14 @@ public:
     // FUN_06d9e930
     ~CRPCCollisionGroupPacket() override {
         // 06d9e935..06d9e978: the list at +0x20 (m_Head +0x24, m_Size +0x28).
-        RPCPacketDestroyEmbeddedList(&m_Wire);
+        RPCPacketDestroyEmbeddedList(&Wire);
     }
     // FUN_06d8f710 -- the payload list = source (std::list::operator=). Called by the two
     // senders, SendServerSetCollisionGroups (06d88482) and IServerImpl::ReqCollisionGroups
     // (06d8cf72). Defined in Containers.cpp.
     void AssignGroups(const std::list<CollisionGroupDesc>& source);
     // +0x20. The retail std::list header itself; FUN_06d8f7d0 hands out its address.
-    RPCCollisionGroupList m_Wire;
+    RPCCollisionGroupList Wire;
 };
 
 // The two CHARACTER_ID classes, SELECTCHARACTER (vtable 06db5c94) and DESTROYCHAR
@@ -100,7 +100,7 @@ public:
     // +0x20. A CHARACTER_ID image (its Buffer); held as raw bytes because CHARACTER_ID's
     // own constructor zeroes all 0x200 bytes, while the packet constructors store only the
     // first.
-    char m_CharacterID[0x200];
+    char CharacterID[0x200];
 };
 
 // ===========================================================================
@@ -113,22 +113,22 @@ public:
 class CCommonFireWeaponPacket : public CDAPacket {
 public:
     CCommonFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.targetPos = {FLT_MAX, FLT_MAX, FLT_MAX}; // +0x24
-        m_Wire.hardpoints.m_AllocPad = 0; // +0x30; byte copied from an uninitialised stack slot
-        m_Wire.hardpoints.m_Begin = nullptr;        // +0x34
-        m_Wire.hardpoints.m_End = nullptr;          // +0x38
-        m_Wire.hardpoints.m_Cap = nullptr;          // +0x3c
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX}; // +0x24
+        Wire.Hardpoints.AllocPad = 0; // +0x30; byte copied from an uninitialised stack slot
+        Wire.Hardpoints.Begin = nullptr;        // +0x34
+        Wire.Hardpoints.End = nullptr;          // +0x38
+        Wire.Hardpoints.Cap = nullptr;          // +0x3c
     }
     // FUN_06d9b020
     ~CCommonFireWeaponPacket() override {
         // No test: free, then the three dwords of the hardpoint vector cleared.
-        ::operator delete(m_Wire.hardpoints.m_Begin);
-        m_Wire.hardpoints.m_Begin = nullptr;
-        m_Wire.hardpoints.m_End = nullptr;
-        m_Wire.hardpoints.m_Cap = nullptr;
+        ::operator delete(Wire.Hardpoints.Begin);
+        Wire.Hardpoints.Begin = nullptr;
+        Wire.Hardpoints.End = nullptr;
+        Wire.Hardpoints.Cap = nullptr;
     }
-    PayloadCommonFireWeapon m_Wire;   // +0x20
+    PayloadCommonFireWeapon Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_UPDATEOBJECT -- id 0x10001, registered at 06d9ad03.
@@ -137,13 +137,13 @@ public:
 class CCommonUpdateObjectPacket : public CDAPacket {
 public:
     CCommonUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {
-        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x28
-        m_Wire.orientation.w = 1.0f;              // +0x34
-        m_Wire.orientation.x = 0.0f;              // +0x38
-        m_Wire.orientation.y = 0.0f;              // +0x3c
-        m_Wire.orientation.z = 0.0f;              // +0x40
+        Wire.Position = {0.0f, 0.0f, 0.0f};     // +0x28
+        Wire.Orientation.w = 1.0f;              // +0x34
+        Wire.Orientation.x = 0.0f;              // +0x38
+        Wire.Orientation.y = 0.0f;              // +0x3c
+        Wire.Orientation.z = 0.0f;              // +0x40
     }
-    PayloadCommonUpdateObject m_Wire;   // +0x20
+    PayloadCommonUpdateObject Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_CHATMSG -- id 0x10005, registered at 06d9ad19.
@@ -152,18 +152,18 @@ public:
 class CCommonChatMsgPacket : public CDAPacket {
 public:
     CCommonChatMsgPacket() : CDAPacket(FLPACKET_COMMON_CHATMSG) {
-        m_Wire.buffer = nullptr;                  // +0x2c
-        m_Wire.size = 0;                          // +0x28
-        m_Wire.senderID = 0;                      // +0x24
-        m_Wire.targetID = 0;                      // +0x20
+        Wire.Buffer = nullptr;                  // +0x2c
+        Wire.Size = 0;                          // +0x28
+        Wire.SenderID = 0;                      // +0x24
+        Wire.TargetID = 0;                      // +0x20
     }
     // FUN_06d9b7c0
     ~CCommonChatMsgPacket() override {
-        if (m_Wire.buffer != nullptr) {
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadCommonChatMsg m_Wire;   // +0x20
+    PayloadCommonChatMsg Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_ACTIVATEEQUIP -- id 0x10008, registered at 06d9ad2f.
@@ -172,9 +172,9 @@ public:
 class CCommonActivateEquipPacket : public CDAPacket {
 public:
     CCommonActivateEquipPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATEEQUIP) {
-        m_Wire.equipID = 0;                       // +0x26
+        Wire.EquipID = 0;                       // +0x26
     }
-    PayloadCommonActivateEquip m_Wire;   // +0x20
+    PayloadCommonActivateEquip Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_SETTARGET -- id 0x10004, registered at 06d9ad45.
@@ -183,10 +183,10 @@ public:
 class CCommonSetTargetPacket : public CDAPacket {
 public:
     CCommonSetTargetPacket() : CDAPacket(FLPACKET_COMMON_SETTARGET) {
-        m_Wire.subObjID = 0;                      // +0x28
-        m_Wire.targetSubObjID = 0;                // +0x2a
+        Wire.SubObjID = 0;                      // +0x28
+        Wire.TargetSubObjID = 0;                // +0x2a
     }
-    PayloadCommonSetTarget m_Wire;   // +0x20
+    PayloadCommonSetTarget Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_ACTIVATECRUISE -- id 0x1000e, registered at 06d9ad5b.
@@ -196,7 +196,7 @@ class CCommonActivateCruisePacket : public CDAPacket {
 public:
     CCommonActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE) {
     }
-    PayloadCommonActivateCruise m_Wire;   // +0x20
+    PayloadCommonActivateCruise Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_ACTIVATETHRUSTERS -- id 0x10015, registered at 06d9ad71.
@@ -206,7 +206,7 @@ class CCommonActivateThrustersPacket : public CDAPacket {
 public:
     CCommonActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS) {
     }
-    PayloadCommonActivateThrusters m_Wire;   // +0x20
+    PayloadCommonActivateThrusters Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_GOTRADELANE -- id 0x1000f, registered at 06d9ad87.
@@ -216,7 +216,7 @@ class CCommonGoTradeLanePacket : public CDAPacket {
 public:
     CCommonGoTradeLanePacket() : CDAPacket(FLPACKET_COMMON_GOTRADELANE) {
     }
-    PayloadCommonGoTradelane m_Wire;   // +0x20
+    PayloadCommonGoTradelane Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_STOPTRADELANE -- id 0x10010, registered at 06d9ad9d.
@@ -225,11 +225,11 @@ public:
 class CCommonStopTradeLanePacket : public CDAPacket {
 public:
     CCommonStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE) {
-        m_Wire.shipID = 0;                        // +0x20
-        m_Wire.tradelaneRing1 = 0;                // +0x24
-        m_Wire.tradelaneRing2 = 0;                // +0x28
+        Wire.ShipID = 0;                        // +0x20
+        Wire.TradelaneRing1 = 0;                // +0x24
+        Wire.TradelaneRing2 = 0;                // +0x28
     }
-    PayloadCommonStopTradelane m_Wire;   // +0x20
+    PayloadCommonStopTradelane Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_SET_WEAPON_GROUP -- id 0x10011, registered at 06d9adb3.
@@ -238,21 +238,21 @@ public:
 class CCommonSetWeaponGroupPacket : public CDAPacket {
 public:
     CCommonSetWeaponGroupPacket() : CDAPacket(FLPACKET_COMMON_SET_WEAPON_GROUP) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b0e0
     ~CCommonSetWeaponGroupPacket() override {
         // The byte at +0x28 says whether the packet owns the block at +0x20 -- the
         // IClient-side sender sets it on the CALLER's pointer, the IServerImpl-side one on
         // its own copy (the original's wire decoder also sets it, on its own allocation).
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b0f0
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b0f0
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_PLAYER_TRADE -- id 0x10012, registered at 06d9adc9.
@@ -261,16 +261,16 @@ public:
 class CCommonPlayerTradePacket : public CDAPacket {
 public:
     CCommonPlayerTradePacket() : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE) {
-        m_Wire.subType = 0;                       // +0x20
-        m_Wire.reason = 0;                        // +0x24
-        m_Wire.shipID = 0;                        // +0x28
-        m_Wire.equipArchID = 0xffffffff;         // +0x34
-        m_Wire.equipCount = 0;                    // +0x38
-        m_Wire.equipStatus = 0.0f;                // +0x3c
-        m_Wire.money = 0;                         // +0x2c
-        m_Wire.accepted = 0;                     // +0x30
+        Wire.SubType = 0;                       // +0x20
+        Wire.Reason = 0;                        // +0x24
+        Wire.ShipID = 0;                        // +0x28
+        Wire.EquipArchID = 0xffffffff;         // +0x34
+        Wire.EquipCount = 0;                    // +0x38
+        Wire.EquipStatus = 0.0f;                // +0x3c
+        Wire.Money = 0;                         // +0x2c
+        Wire.Accepted = 0;                     // +0x30
     }
-    PayloadCommonPlayerTrade m_Wire;   // +0x20
+    PayloadCommonPlayerTrade Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_SET_VISITED_STATE -- id 0x10013, registered at 06d9addf.
@@ -279,19 +279,19 @@ public:
 class CCommonSetVisitedStatePacket : public CDAPacket {
 public:
     CCommonSetVisitedStatePacket() : CDAPacket(FLPACKET_COMMON_SET_VISITED_STATE) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b1a0
     ~CCommonSetVisitedStatePacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b1b0
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b1b0
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_JETTISONCARGO -- id 0x10014, registered at 06d9adf5.
@@ -300,11 +300,11 @@ public:
 class CCommonJettisonCargoPacket : public CDAPacket {
 public:
     CCommonJettisonCargoPacket() : CDAPacket(FLPACKET_COMMON_JETTISONCARGO) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.itemID = 0;                        // +0x24
-        m_Wire.count = 0;                         // +0x28
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.ItemID = 0;                        // +0x24
+        Wire.Count = 0;                         // +0x28
     }
-    PayloadCommonJettisonCargo m_Wire;   // +0x20
+    PayloadCommonJettisonCargo Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_REQUEST_BEST_PATH -- id 0x10016, registered at 06d9ae0b.
@@ -313,19 +313,19 @@ public:
 class CCommonRequestBestPathPacket : public CDAPacket {
 public:
     CCommonRequestBestPathPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_BEST_PATH) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b260
     ~CCommonRequestBestPathPacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b270
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b270
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_REQUEST_PLAYER_STATS -- id 0x10018, registered at 06d9ae21.
@@ -334,19 +334,19 @@ public:
 class CCommonRequestPlayerStatsPacket : public CDAPacket {
 public:
     CCommonRequestPlayerStatsPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_PLAYER_STATS) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b320
     ~CCommonRequestPlayerStatsPacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b330
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b330
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_POP_UP_DIALOG -- id 0x1001b, registered at 06d9ae37.
@@ -355,23 +355,23 @@ public:
 class CCommonPopUpDialogPacket : public CDAPacket {
 public:
     CCommonPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {
-        m_Wire.sizeA = 0;                         // +0x20
-        m_Wire.bufferA = nullptr;                 // +0x24
-        m_Wire.sizeB = 0;                         // +0x28
-        m_Wire.bufferB = nullptr;                 // +0x2c
-        m_Wire.buttons = 0;                       // +0x30
+        Wire.SizeA = 0;                         // +0x20
+        Wire.BufferA = nullptr;                 // +0x24
+        Wire.SizeB = 0;                         // +0x28
+        Wire.BufferB = nullptr;                 // +0x2c
+        Wire.Buttons = 0;                       // +0x30
     }
     // FUN_06d9b3f0
     ~CCommonPopUpDialogPacket() override {
         // Retail frees +0x2c FIRST and +0x24 second.
-        if (m_Wire.bufferB != nullptr) {   // 06d9b3f9..06d9b403
-            ::operator delete(m_Wire.bufferB);
+        if (Wire.BufferB != nullptr) {   // 06d9b3f9..06d9b403
+            ::operator delete(Wire.BufferB);
         }
-        if (m_Wire.bufferA != nullptr) {   // 06d9b409..06d9b413
-            ::operator delete(m_Wire.bufferA);
+        if (Wire.BufferA != nullptr) {   // 06d9b409..06d9b413
+            ::operator delete(Wire.BufferA);
         }
     }
-    PayloadCommonPopUpDialog m_Wire;   // +0x20
+    PayloadCommonPopUpDialog Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_REQUEST_GROUP_POSITIONS -- id 0x10017, registered at 06d9ae4d.
@@ -380,19 +380,19 @@ public:
 class CCommonRequestGroupPositionsPacket : public CDAPacket {
 public:
     CCommonRequestGroupPositionsPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b4c0
     ~CCommonRequestGroupPositionsPacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b4d0
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b4d0
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_SET_MISSION_LOG -- id 0x10019, registered at 06d9ae63.
@@ -401,19 +401,19 @@ public:
 class CCommonSetMissionLogPacket : public CDAPacket {
 public:
     CCommonSetMissionLogPacket() : CDAPacket(FLPACKET_COMMON_SET_MISSION_LOG) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b580
     ~CCommonSetMissionLogPacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b590
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b590
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_REQUEST_RANK_LEVEL -- id 0x1001a, registered at 06d9ae79.
@@ -422,19 +422,19 @@ public:
 class CCommonRequestRankLevelPacket : public CDAPacket {
 public:
     CCommonRequestRankLevelPacket() : CDAPacket(FLPACKET_COMMON_REQUEST_RANK_LEVEL) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b700
     ~CCommonRequestRankLevelPacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b710
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b710
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_SET_INTERFACE_STATE -- id 0x1001c, registered at 06d9ae8f.
@@ -443,19 +443,19 @@ public:
 class CCommonSetInterfaceStatePacket : public CDAPacket {
 public:
     CCommonSetInterfaceStatePacket() : CDAPacket(FLPACKET_COMMON_SET_INTERFACE_STATE) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.ownsBuffer = 0;                   // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.OwnsBuffer = 0;                   // +0x28
     }
     // FUN_06d9b640
     ~CCommonSetInterfaceStatePacket() override {
         // +0x28: owns-the-block flag, as in SET_WEAPON_GROUP.
-        if (m_Wire.ownsBuffer != 0 &&
-            m_Wire.buffer != nullptr) {   // 06d9b650
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.OwnsBuffer != 0 &&
+            Wire.Buffer != nullptr) {   // 06d9b650
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadCommonBuffer m_Wire;   // +0x20
+    PayloadCommonBuffer Wire;   // +0x20
 };
 
 // FLPACKET_COMMON_TRACTOROBJECTS -- id 0x1001d, registered at 06d9aea5.
@@ -464,22 +464,22 @@ public:
 class CCommonTractorObjectsPacket : public CDAPacket {
 public:
     CCommonTractorObjectsPacket() : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.tractorEquipID = 0;                // +0x24
-        m_Wire.targetIDs.m_AllocPad = 0; // +0x28; byte copied from an uninitialised stack slot
-        m_Wire.targetIDs.m_Begin = nullptr;         // +0x2c
-        m_Wire.targetIDs.m_End = nullptr;           // +0x30
-        m_Wire.targetIDs.m_Cap = nullptr;           // +0x34
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.TractorEquipID = 0;                // +0x24
+        Wire.TargetIDs.AllocPad = 0; // +0x28; byte copied from an uninitialised stack slot
+        Wire.TargetIDs.Begin = nullptr;         // +0x2c
+        Wire.TargetIDs.End = nullptr;           // +0x30
+        Wire.TargetIDs.Cap = nullptr;           // +0x34
     }
     // FUN_06d9bc20
     ~CCommonTractorObjectsPacket() override {
         // No test: free, then the three vector dwords cleared.
-        ::operator delete(m_Wire.targetIDs.m_Begin);
-        m_Wire.targetIDs.m_Begin = nullptr;
-        m_Wire.targetIDs.m_End = nullptr;
-        m_Wire.targetIDs.m_Cap = nullptr;
+        ::operator delete(Wire.TargetIDs.Begin);
+        Wire.TargetIDs.Begin = nullptr;
+        Wire.TargetIDs.End = nullptr;
+        Wire.TargetIDs.Cap = nullptr;
     }
-    PayloadCommonTractorObjects m_Wire;   // +0x20
+    PayloadCommonTractorObjects Wire;   // +0x20
 };
 
 // ===========================================================================
@@ -492,10 +492,10 @@ public:
 class CServerConnectResponsePacket : public CDAPacket {
 public:
     CServerConnectResponsePacket() : CDAPacket(FLPACKET_SERVER_CONNECTRESPONSE) {
-        m_Wire.clientID = 0;                      // +0x20
+        Wire.ClientID = 0;                      // +0x20
     }
     void Dump(std::ostream& out) const override;   // 06da8240
-    PayloadServerConnectResponse m_Wire;   // +0x20
+    PayloadServerConnectResponse Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_LOGINRESPONSE -- id 0x20002, registered at 06d9bca3.
@@ -504,10 +504,10 @@ public:
 class CServerLoginResponsePacket : public CDAPacket {
 public:
     CServerLoginResponsePacket() : CDAPacket(FLPACKET_SERVER_LOGINRESPONSE) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x00 = 0;                    // +0x20
     }
     void Dump(std::ostream& out) const override;   // 06da84a0
-    PayloadServerByte m_Wire;   // +0x20
+    PayloadServerByte Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_DAMAGEOBJECT -- id 0x20005, registered at 06d9bcb9.
@@ -522,7 +522,7 @@ public:
         // Retail inlines the DamageList destructor here; the payload holds Common.dll's
         // DamageList itself, whose destructor runs after this body.
     }
-    PayloadServerDamageObject m_Wire;   // +0x20; objectID is left alone, as retail's ctor does
+    PayloadServerDamageObject Wire;   // +0x20; objectID is left alone, as retail's ctor does
 };
 
 // FLPACKET_SERVER_DESTROYOBJECT -- id 0x20006, registered at 06d9bccf.
@@ -531,10 +531,10 @@ public:
 class CServerDestroyObjectPacket : public CDAPacket {
 public:
     CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.destroyType = 0;                   // +0x24
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.DestroyType = 0;                   // +0x24
     }
-    PayloadServerDestroyObject m_Wire;   // +0x20
+    PayloadServerDestroyObject Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATESHIP -- id 0x20004, registered at 06d9bce5.
@@ -542,50 +542,50 @@ public:
 // { 06d98640, 06d97d20, 06d98250, no-op dump (ICF'd onto IServerImpl::GetServerStats) }.
 class CServerCreateShipPacket : public CRPCCreateObjectPacket {
 public:
-    // FUN_06d9cc60. m_Wire.header is built first, by RPCCreateObjectWire's constructors
+    // FUN_06d9cc60. wire.Header is built first, by RPCCreateObjectWire's constructors
     // (the head, then COMMON.DLL's std::list<CollisionGroupDesc> ctor at +0x74 and
     // DamageList ctor at +0x80); the body is the tail. The offsets here and in the destructor
     // are retail's (header 0x7c). The port's RPCCreateObjectWire is 0x80 bytes (this build's
     // std::list and DamageList, Containers.h), so every tail field sits 4 bytes later.
     CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP) {
-        m_Wire.usingTradelane = 0;         // byte +0x9c
-        m_Wire.velXBits = 0;                // +0xa0
-        m_Wire.velY = 0.0f;                 // +0xa4 (integer 0 == +0.0f)
-        m_Wire.velZ = 0.0f;                 // +0xa8
-        m_Wire.angVelXBits = 0;             // +0xac
-        m_Wire.angVelY = 0.0f;              // +0xb0
-        m_Wire.angVelZ = 0.0f;              // +0xb4
-        m_Wire.throttle = 0.0f;             // +0xb8
-        m_Wire.ownerPlayer = 0;             // +0xbc
-        m_Wire.groupNameID = 0;             // word +0xc0
-        m_Wire.reputationRank = 0;          // byte +0xc2
-        m_Wire.groupID = 0;                 // word +0xc4
-        m_Wire.nameASize = 0;               // +0xc8
-        m_Wire.nameABuffer = nullptr;       // +0xcc
-        m_Wire.nameBSize = 0;               // +0xd0
-        m_Wire.nameBBuffer = nullptr;       // +0xd4
-        m_Wire.displayNameLength = 0;       // +0xd8
-        m_Wire.displayName = nullptr;       // +0xdc
-        m_Wire.affiliation = 0;             // +0xe0
-        m_Wire.attitude = 0.0f;             // +0xe4
-        m_Wire.markedBy = 0;               // byte +0xe8
+        Wire.UsingTradelane = 0;         // byte +0x9c
+        Wire.VelXBits = 0;                // +0xa0
+        Wire.VelY = 0.0f;                 // +0xa4 (integer 0 == +0.0f)
+        Wire.VelZ = 0.0f;                 // +0xa8
+        Wire.AngVelXBits = 0;             // +0xac
+        Wire.AngVelY = 0.0f;              // +0xb0
+        Wire.AngVelZ = 0.0f;              // +0xb4
+        Wire.Throttle = 0.0f;             // +0xb8
+        Wire.OwnerPlayer = 0;             // +0xbc
+        Wire.GroupNameID = 0;             // word +0xc0
+        Wire.ReputationRank = 0;          // byte +0xc2
+        Wire.GroupID = 0;                 // word +0xc4
+        Wire.NameASize = 0;               // +0xc8
+        Wire.NameABuffer = nullptr;       // +0xcc
+        Wire.NameBSize = 0;               // +0xd0
+        Wire.NameBBuffer = nullptr;       // +0xd4
+        Wire.DisplayNameLength = 0;       // +0xd8
+        Wire.DisplayName = nullptr;       // +0xdc
+        Wire.Affiliation = 0;             // +0xe0
+        Wire.Attitude = 0.0f;             // +0xe4
+        Wire.MarkedBy = 0;               // byte +0xe8
     }
     // FUN_06d97b90
     ~CServerCreateShipPacket() override {
-        if (m_Wire.displayName != nullptr) {                     // 06d97bab..06d97bc3 (+0xdc)
-            ::operator delete(m_Wire.displayName);
-            m_Wire.displayName = nullptr;
+        if (Wire.DisplayName != nullptr) {                     // 06d97bab..06d97bc3 (+0xdc)
+            ::operator delete(Wire.DisplayName);
+            Wire.DisplayName = nullptr;
         }
-        if (m_Wire.nameBBuffer != nullptr) {                     // 06d97bd1..06d97bdc (+0xd4)
-            ::operator delete(m_Wire.nameBBuffer);
+        if (Wire.NameBBuffer != nullptr) {                     // 06d97bd1..06d97bdc (+0xd4)
+            ::operator delete(Wire.NameBBuffer);
         }
-        if (m_Wire.nameABuffer != nullptr) {                     // 06d97be4..06d97bef (+0xcc)
-            ::operator delete(m_Wire.nameABuffer);
+        if (Wire.NameABuffer != nullptr) {                     // 06d97be4..06d97bef (+0xcc)
+            ::operator delete(Wire.NameABuffer);
         }
-        // 06d97bf9 stores the abstract base vptr 06db3fb4; m_Wire.header's destructor and
+        // 06d97bf9 stores the abstract base vptr 06db3fb4; wire.Header's destructor and
         // ~CDAPacket follow.
     }
-    PayloadServerCreateShip m_Wire;   // +0x20; retail's class is operator new(0xec)
+    PayloadServerCreateShip Wire;   // +0x20; retail's class is operator new(0xec)
 };
 static_assert(sizeof(CServerCreateShipPacket) == 0x20 + sizeof(PayloadServerCreateShip),
               "FLPACKET_SERVER_CREATESHIP: the payload member starts at +0x20");
@@ -597,7 +597,7 @@ class CServerRequestReturnedPacket : public CDAPacket {
 public:
     CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED) {
     }
-    PayloadServerRequestReturned m_Wire;   // +0x20
+    PayloadServerRequestReturned Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CHARACTERINFO -- id 0x20003, registered at 06d9bd11.
@@ -606,16 +606,16 @@ public:
 class CDAPCharacterInfo : public CDAPacket {
 public:
     CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO) {
-        RPCPacketBuildListSentinel(&m_Wire.records, 0x0c);   // operator new(0xc), m_Head
+        RPCPacketBuildListSentinel(&Wire.Records, 0x0c);   // operator new(0xc), m_Head
     }
     // FUN_06d93350
     ~CDAPCharacterInfo() override {
         // Every record first (two id blocks, the collision list, the equipment handle, the
         // two strings, the record), then the nodes through FUN_06d901f0 and the sentinel.
-        m_Wire.records.Release();
+        Wire.Records.Release();
     }
     void Dump(std::ostream& out) const override;   // 06d93310
-    PayloadServerCharacterInfo m_Wire;   // +0x20
+    PayloadServerCharacterInfo Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_LAUNCH -- id 0x20007, registered at 06d9bd27.
@@ -624,14 +624,14 @@ public:
 class CServerLaunchPacket : public CDAPacket {
 public:
     CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
-        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x2c
-        m_Wire.orientation.w = 1.0f;              // +0x38
-        m_Wire.orientation.x = 0.0f;              // +0x3c
-        m_Wire.orientation.y = 0.0f;              // +0x40
-        m_Wire.orientation.z = 0.0f;              // +0x44
+        Wire.Position = {0.0f, 0.0f, 0.0f};     // +0x2c
+        Wire.Orientation.w = 1.0f;              // +0x38
+        Wire.Orientation.x = 0.0f;              // +0x3c
+        Wire.Orientation.y = 0.0f;              // +0x40
+        Wire.Orientation.z = 0.0f;              // +0x44
     }
     void Dump(std::ostream& out) const override;   // 06daaee0
-    PayloadServerLaunch m_Wire;   // +0x20
+    PayloadServerLaunch Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CHARSELECTVERIFIED -- id 0x20008, registered at 06d9bd3d.
@@ -642,7 +642,7 @@ public:
     CServerCharSelectVerifiedPacket() : CDAPacket(FLPACKET_SERVER_CHARSELECTVERIFIED) {
     }
     void Dump(std::ostream& out) const override;   // 06dac020
-    PayloadServerCharSelectVerified m_Wire;   // +0x20
+    PayloadServerCharSelectVerified Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_ACTIVATEOBJECT -- id 0x2000a, registered at 06d9bd53.
@@ -652,7 +652,7 @@ class CServerActivateObjectPacket : public CDAPacket {
 public:
     CServerActivateObjectPacket() : CDAPacket(FLPACKET_SERVER_ACTIVATEOBJECT) {
     }
-    PayloadServerActivateObject m_Wire;   // +0x20
+    PayloadServerActivateObject Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_LAND -- id 0x2000b, registered at 06d9bd69.
@@ -662,7 +662,7 @@ class CServerLandPacket : public CDAPacket {
 public:
     CServerLandPacket() : CDAPacket(FLPACKET_SERVER_LAND) {
     }
-    ServerLandInfo m_Wire;   // +0x20
+    ServerLandInfo Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST -- id 0x2000e, registered at 06d9bd7f.
@@ -672,7 +672,7 @@ class CServerGFCompleteNewsBroadcastListPacket : public CDAPacket {
 public:
     CServerGFCompleteNewsBroadcastListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST -- id 0x20010, registered at 06d9bd95.
@@ -682,7 +682,7 @@ class CServerGFCompleteMissionComputerListPacket : public CDAPacket {
 public:
     CServerGFCompleteMissionComputerListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFCOMPLETECHARLIST -- id 0x2000f, registered at 06d9bdab.
@@ -692,7 +692,7 @@ class CServerGFCompleteCharListPacket : public CDAPacket {
 public:
     CServerGFCompleteCharListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETECHARLIST) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST -- id 0x20011, registered at 06d9bdc1.
@@ -702,7 +702,7 @@ class CServerGFCompleteScriptBehaviorListPacket : public CDAPacket {
 public:
     CServerGFCompleteScriptBehaviorListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST -- id 0x20013, registered at 06d9bdd7.
@@ -712,7 +712,7 @@ class CServerGFCompleteAmbientScriptListPacket : public CDAPacket {
 public:
     CServerGFCompleteAmbientScriptListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SYSTEM_SWITCH_OUT -- id 0x20021, registered at 06d9bded.
@@ -722,7 +722,7 @@ class CServerSystemSwitchOutPacket : public CDAPacket {
 public:
     CServerSystemSwitchOutPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_OUT) {
     }
-    ServerSystemSwitchOutInfo m_Wire;   // +0x20
+    ServerSystemSwitchOutInfo Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SYSTEM_SWITCH_IN -- id 0x20022, registered at 06d9be03.
@@ -731,13 +731,13 @@ public:
 class CServerSystemSwitchInPacket : public CDAPacket {
 public:
     CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN) {
-        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x28
-        m_Wire.orientation.w = 1.0f;              // +0x34
-        m_Wire.orientation.x = 0.0f;              // +0x38
-        m_Wire.orientation.y = 0.0f;              // +0x3c
-        m_Wire.orientation.z = 0.0f;              // +0x40
+        Wire.Position = {0.0f, 0.0f, 0.0f};     // +0x28
+        Wire.Orientation.w = 1.0f;              // +0x34
+        Wire.Orientation.x = 0.0f;              // +0x38
+        Wire.Orientation.y = 0.0f;              // +0x3c
+        Wire.Orientation.z = 0.0f;              // +0x40
     }
-    PayloadServerSystemSwitchIn m_Wire;   // +0x20
+    PayloadServerSystemSwitchIn Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETSHIPARCH -- id 0x20023, registered at 06d9be19.
@@ -746,9 +746,9 @@ public:
 class CServerSetShipArchPacket : public CDAPacket {
 public:
     CServerSetShipArchPacket() : CDAPacket(FLPACKET_SERVER_SETSHIPARCH) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x00 = 0;                    // +0x20
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETEQUIPMENT -- id 0x20024, registered at 06d9be2f.
@@ -757,7 +757,7 @@ public:
 class CServerSetEquipmentPacket : public CRPCEquipListPacket {
 public:
     CServerSetEquipmentPacket() : CRPCEquipListPacket(FLPACKET_SERVER_SETEQUIPMENT) {
-        m_EquipHandle = nullptr;                  // +0x20
+        EquipHandle = nullptr;                  // +0x20
     }
     // FUN_06d91310
     ~CServerSetEquipmentPacket() override {
@@ -771,7 +771,7 @@ public:
 class CServerSetCargoPacket : public CRPCEquipListPacket {
 public:
     CServerSetCargoPacket() : CRPCEquipListPacket(FLPACKET_SERVER_SETCARGO) {
-        m_EquipHandle = nullptr;                  // +0x20
+        EquipHandle = nullptr;                  // +0x20
     }
     // FUN_06d91670
     ~CServerSetCargoPacket() override {
@@ -786,7 +786,7 @@ class CServerRequestCreateShipRespPacket : public CDAPacket {
 public:
     CServerRequestCreateShipRespPacket() : CDAPacket(FLPACKET_SERVER_REQUESTCREATESHIPRESP) {
     }
-    PayloadServerRequestCreateShipResp m_Wire;   // +0x20
+    PayloadServerRequestCreateShipResp Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETSTARTROOM -- id 0x2000d, registered at 06d9be71.
@@ -796,7 +796,7 @@ class CServerSetStartRoomPacket : public CDAPacket {
 public:
     CServerSetStartRoomPacket() : CDAPacket(FLPACKET_SERVER_SETSTARTROOM) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFDESTROYCHARACTER -- id 0x20015, registered at 06d9be87.
@@ -806,7 +806,7 @@ class CServerGFDestroyCharacterPacket : public CDAPacket {
 public:
     CServerGFDestroyCharacterPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYCHARACTER) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFDESTROYNEWSBROADCAST -- id 0x20014, registered at 06d9be9d.
@@ -816,7 +816,7 @@ class CServerGFDestroyNewsBroadcastPacket : public CDAPacket {
 public:
     CServerGFDestroyNewsBroadcastPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER -- id 0x20016, registered at 06d9beb3.
@@ -826,7 +826,7 @@ class CServerGFDestroyMissionComputerPacket : public CDAPacket {
 public:
     CServerGFDestroyMissionComputerPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR -- id 0x20017, registered at 06d9bec9.
@@ -836,7 +836,7 @@ class CServerGFDestroyScriptBehaviorPacket : public CDAPacket {
 public:
     CServerGFDestroyScriptBehaviorPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT -- id 0x20019, registered at 06d9bedf.
@@ -846,7 +846,7 @@ class CServerGFDestroyAmbientScriptPacket : public CDAPacket {
 public:
     CServerGFDestroyAmbientScriptPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFSCRIPTBEHAVIOR -- id 0x2001a, registered at 06d9bef5.
@@ -855,16 +855,16 @@ public:
 class CServerGFScriptBehaviorPacket : public CDAPacket {
 public:
     CServerGFScriptBehaviorPacket() : CDAPacket(FLPACKET_SERVER_GFSCRIPTBEHAVIOR) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d97540
     ~CServerGFScriptBehaviorPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d97543..06d97551
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d97543..06d97551
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlob m_Wire;   // +0x20
+    PayloadServerBlob Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT -- id 0x2001f, registered at 06d9bf0b.
@@ -873,16 +873,16 @@ public:
 class CServerGFUpdateAmbientScriptPacket : public CDAPacket {
 public:
     CServerGFUpdateAmbientScriptPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.size = 0;                          // +0x24
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.Size = 0;                          // +0x24
     }
     // FUN_06d97700
     ~CServerGFUpdateAmbientScriptPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d97703..06d97711
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d97703..06d97711
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlobReversed m_Wire;   // +0x20
+    PayloadServerBlobReversed Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_MISSIONSAVEA -- id 0x2005b, registered at 06d9bf21.
@@ -892,7 +892,7 @@ class CServerMissionSaveAPacket : public CDAPacket {
 public:
     CServerMissionSaveAPacket() : CDAPacket(FLPACKET_SERVER_MISSIONSAVEA) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER -- id 0x2001d, registered at 06d9bf37.
@@ -901,16 +901,16 @@ public:
 class CServerGFUpdateMissionComputerPacket : public CDAPacket {
 public:
     CServerGFUpdateMissionComputerPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d978c0
     ~CServerGFUpdateMissionComputerPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d978c3..06d978d1
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d978c3..06d978d1
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlob m_Wire;   // +0x20
+    PayloadServerBlob Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFUPDATENEWSBROADCAST -- id 0x2001e, registered at 06d9bf4d.
@@ -919,16 +919,16 @@ public:
 class CServerGFUpdateNewsBroadcastPacket : public CDAPacket {
 public:
     CServerGFUpdateNewsBroadcastPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATENEWSBROADCAST) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d97ad0
     ~CServerGFUpdateNewsBroadcastPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d97ad3..06d97ae1
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d97ad3..06d97ae1
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlob m_Wire;   // +0x20
+    PayloadServerBlob Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE -- id 0x20020, registered at 06d9bf63.
@@ -937,16 +937,16 @@ public:
 class CServerGFMissionVendorAcceptancePacket : public CDAPacket {
 public:
     CServerGFMissionVendorAcceptancePacket() : CDAPacket(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d97a30
     ~CServerGFMissionVendorAcceptancePacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d97a33..06d97a41
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d97a33..06d97a41
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlob m_Wire;   // +0x20
+    PayloadServerBlob Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY -- id 0x2005a, registered at 06d9bf79.
@@ -956,7 +956,7 @@ class CServerGFMissionVendorWhyEmptyPacket : public CDAPacket {
 public:
     CServerGFMissionVendorWhyEmptyPacket() : CDAPacket(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY) {
     }
-    PayloadServerByte m_Wire;   // +0x20
+    PayloadServerByte Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_GFUPDATECHAR -- id 0x20026, registered at 06d9bf8f.
@@ -965,16 +965,16 @@ public:
 class CServerGFUpdateCharPacket : public CDAPacket {
 public:
     CServerGFUpdateCharPacket() : CDAPacket(FLPACKET_SERVER_GFUPDATECHAR) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d974c0
     ~CServerGFUpdateCharPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d974c3..06d974d1
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06d974c3..06d974d1
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlob m_Wire;   // +0x20
+    PayloadServerBlob Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATELOOT -- id 0x20028, registered at 06d9bfa5.
@@ -983,24 +983,24 @@ public:
 class CServerCreateLootPacket : public CDAPacket {
 public:
     CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT) {
-        m_Wire.ownerID = 0;                       // +0x20
-        m_Wire.kind = 0;                          // +0x24
-        RPCPacketBuildListSentinel(&m_Wire.items, 0x50);   // operator new(0x50), head
+        Wire.OwnerID = 0;                       // +0x20
+        Wire.Kind = 0;                          // +0x24
+        RPCPacketBuildListSentinel(&Wire.Items, 0x50);   // operator new(0x50), head
     }
     // FUN_06d9d1f0
     ~CServerCreateLootPacket() override {
         // 06d9d1f5..06d9d238: the list at +0x28 (head +0x2c, size +0x30).
-        RPCPacketDestroyEmbeddedList(&m_Wire.items);
+        RPCPacketDestroyEmbeddedList(&Wire.Items);
     }
 
-    // The list at m_Wire.items (retail accessor FUN_06d931b0); bodies in Containers.cpp.
+    // The list at wire.items (retail accessor FUN_06d931b0); bodies in Containers.cpp.
     // The constructor's share, for a list not built yet: dummy node pointing at itself,
     // size 0.
     void InitLootList();
     // FUN_06d93160 -- one operator new(0x50) node at the tail, value copied by
     // FUN_06d93280, then ++size (packet+0x30).
     void PushBackLoot(const RPCLootWireRecord& record);
-    PayloadServerCreateLoot m_Wire;   // +0x20
+    PayloadServerCreateLoot Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETREPUTATION -- id 0x20029, registered at 06d9bfbb.
@@ -1009,45 +1009,45 @@ public:
 class CServerSetReputationPacket : public CDAPacket {
 public:
     CServerSetReputationPacket() : CDAPacket(FLPACKET_SERVER_SETREPUTATION) {
-        m_Wire.nameASize = 0;                     // +0x20
-        m_Wire.nameABuffer = nullptr;             // +0x24
-        m_Wire.nameBSize = 0;                     // +0x28
-        m_Wire.nameBBuffer = nullptr;             // +0x2c
-        m_Wire.maskNames = SET_REPUTATION_MASK_NAMES;                    // +0x38
-        m_Wire.attitude = 0.0f;                   // +0x30
-        m_Wire.maskAffiliation = SET_REPUTATION_MASK_AFFILIATION;              // +0x34
-        m_Wire.maskDisplayName = SET_REPUTATION_MASK_DISPLAY_NAME;              // +0x3c
-        m_Wire.maskRelationsByte = SET_REPUTATION_MASK_RELATIONS_BYTE;            // +0x40
-        m_Wire.maskRelationsWord = SET_REPUTATION_MASK_RELATIONS_WORD;           // +0x44
-        RPCPacketBuildListSentinel(&m_Wire.relations, 0x0c);   // operator new(0xc), m_Head
-        m_Wire.flags = 0;                         // +0x54
-        m_Wire.vibeHandle = 0;                    // +0x58
-        m_Wire.displayNameLength = 0;             // +0x60
-        m_Wire.displayName = nullptr;             // +0x64
-        m_Wire.affiliation = NO_AFFILIATION;         // +0x5c
+        Wire.NameASize = 0;                     // +0x20
+        Wire.NameABuffer = nullptr;             // +0x24
+        Wire.NameBSize = 0;                     // +0x28
+        Wire.NameBBuffer = nullptr;             // +0x2c
+        Wire.MaskNames = SET_REPUTATION_MASK_NAMES;                    // +0x38
+        Wire.Attitude = 0.0f;                   // +0x30
+        Wire.MaskAffiliation = SET_REPUTATION_MASK_AFFILIATION;              // +0x34
+        Wire.MaskDisplayName = SET_REPUTATION_MASK_DISPLAY_NAME;              // +0x3c
+        Wire.MaskRelationsByte = SET_REPUTATION_MASK_RELATIONS_BYTE;            // +0x40
+        Wire.MaskRelationsWord = SET_REPUTATION_MASK_RELATIONS_WORD;           // +0x44
+        RPCPacketBuildListSentinel(&Wire.Relations, 0x0c);   // operator new(0xc), m_Head
+        Wire.Flags = 0;                         // +0x54
+        Wire.VibeHandle = 0;                    // +0x58
+        Wire.DisplayNameLength = 0;             // +0x60
+        Wire.DisplayName = nullptr;             // +0x64
+        Wire.Affiliation = NO_AFFILIATION;         // +0x5c
     }
     // FUN_06d91dd0
     ~CServerSetReputationPacket() override {
         // 06d91df6..06d91e1c: free every node's value first, testing each for null.
-        RPCRelationNode* sentinel = m_Wire.relations.m_Head;
-        for (RPCRelationNode* node = sentinel->next; node != sentinel; node = node->next) {
-            if (node->value != nullptr) {
-                ::operator delete(node->value);
+        RPCRelationNode* sentinel = Wire.Relations.Head;
+        for (RPCRelationNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+            if (node->Value != nullptr) {
+                ::operator delete(node->Value);
             }
         }
-        if (m_Wire.displayName != nullptr) {   // 06d91e1e..06d91e26
-            ::operator delete(m_Wire.displayName);
+        if (Wire.DisplayName != nullptr) {   // 06d91e1e..06d91e26
+            ::operator delete(Wire.DisplayName);
         }
-        RPCPacketDestroyEmbeddedList(&m_Wire.relations);   // FUN_06d901f0
-        if (m_Wire.nameBBuffer != nullptr) {   // 06d91e69..06d91e73
-            ::operator delete(m_Wire.nameBBuffer);
+        RPCPacketDestroyEmbeddedList(&Wire.Relations);   // FUN_06d901f0
+        if (Wire.NameBBuffer != nullptr) {   // 06d91e69..06d91e73
+            ::operator delete(Wire.NameBBuffer);
         }
-        if (m_Wire.nameABuffer != nullptr) {   // 06d91e7b..06d91e83
-            ::operator delete(m_Wire.nameABuffer);
+        if (Wire.NameABuffer != nullptr) {   // 06d91e7b..06d91e83
+            ::operator delete(Wire.NameABuffer);
         }
     }
     void Dump(std::ostream& out) const override;   // 06d92860
-    PayloadServerSetReputation m_Wire;   // +0x20
+    PayloadServerSetReputation Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_ADJUSTATTITUDE -- id 0x2002a, registered at 06d9bfd1.
@@ -1057,10 +1057,10 @@ class CServerAdjustAttitudePacket : public CDAPacket {
 public:
     CServerAdjustAttitudePacket() : CDAPacket(FLPACKET_SERVER_ADJUSTATTITUDE) {
     }
-    PayloadServerAdjustAttitude m_Wire;   // +0x20
+    PayloadServerAdjustAttitude Wire;   // +0x20
 };
 static_assert(sizeof(CServerAdjustAttitudePacket) == 0x28, "FLPACKET_SERVER_ADJUSTATTITUDE is operator new(0x28)");
-static_assert(offsetof(CServerAdjustAttitudePacket, m_Wire) == 0x20, "SERVER_ADJUSTATTITUDE: payload at +0x20");
+static_assert(offsetof(CServerAdjustAttitudePacket, Wire) == 0x20, "SERVER_ADJUSTATTITUDE: payload at +0x20");
 
 // FLPACKET_SERVER_SETGROUPFEELINGS -- id 0x2002b, registered at 06d9bfe7.
 // Factory FUN_06d9c500: operator new(0x34) + ctor FUN_06d9c540. Vtable .rdata:06db3d30 =
@@ -1068,25 +1068,25 @@ static_assert(offsetof(CServerAdjustAttitudePacket, m_Wire) == 0x20, "SERVER_ADJ
 class CServerSetGroupFeelingsPacket : public CDAPacket {
 public:
     CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS) {
-        m_Wire.name = nullptr;                    // +0x20
-        m_Wire.nameSize = 0;                      // +0x24
-        RPCPacketBuildListSentinel(&m_Wire.relations, 0x0c);   // operator new(0xc), m_Head
+        Wire.Name = nullptr;                    // +0x20
+        Wire.NameSize = 0;                      // +0x24
+        RPCPacketBuildListSentinel(&Wire.Relations, 0x0c);   // operator new(0xc), m_Head
     }
     // FUN_06d917a0
     ~CServerSetGroupFeelingsPacket() override {
         // 06d917a4..06d917c9: free every node's value first, testing each for null.
-        RPCRelationNode* sentinel = m_Wire.relations.m_Head;
-        for (RPCRelationNode* node = sentinel->next; node != sentinel; node = node->next) {
-            if (node->value != nullptr) {
-                ::operator delete(node->value);
+        RPCRelationNode* sentinel = Wire.Relations.Head;
+        for (RPCRelationNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+            if (node->Value != nullptr) {
+                ::operator delete(node->Value);
             }
         }
-        if (m_Wire.name != nullptr) {   // 06d917cb..06d917d3
-            ::operator delete(m_Wire.name);
+        if (Wire.Name != nullptr) {   // 06d917cb..06d917d3
+            ::operator delete(Wire.Name);
         }
-        RPCPacketDestroyEmbeddedList(&m_Wire.relations);
+        RPCPacketDestroyEmbeddedList(&Wire.Relations);
     }
-    PayloadServerSetGroupFeelings m_Wire;   // +0x20
+    PayloadServerSetGroupFeelings Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATEMINE -- id 0x2002c, registered at 06d9bffd.
@@ -1095,26 +1095,26 @@ public:
 class CServerCreateMinePacket : public CDAPacket {
 public:
     CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE) {
-        m_Wire.objID = 0;                         // +0x20
-        m_Wire.archetypeNickname = 0;             // +0x24
-        m_Wire.ownerID = 0;                       // +0x28
-        m_Wire.subObjID = 0;                      // +0x2c
-        m_Wire.orientWBits = 0x3f800000;         // +0x30; 1.0f
-        m_Wire.orientXBits = 0;                   // +0x34
-        m_Wire.orientYBits = 0;                   // +0x38
-        m_Wire.orientZBits = 0;                   // +0x3c
-        m_Wire.posXBits = 0;                      // +0x40
-        m_Wire.posYBits = 0;                      // +0x44
-        m_Wire.posZBits = 0;                      // +0x48
-        m_Wire.velXBits = 0;                      // +0x4c
-        m_Wire.velYBits = 0;                      // +0x50
-        m_Wire.velZBits = 0;                      // +0x54
-        m_Wire.angVelXBits = 0;                   // +0x58
-        m_Wire.angVelYBits = 0;                   // +0x5c
-        m_Wire.angVelZBits = 0;                   // +0x60
-        m_Wire.ownerPlayer = 0;                   // +0x64
+        Wire.ObjID = 0;                         // +0x20
+        Wire.ArchetypeNickname = 0;             // +0x24
+        Wire.OwnerID = 0;                       // +0x28
+        Wire.SubObjID = 0;                      // +0x2c
+        Wire.OrientWBits = 0x3f800000;         // +0x30; 1.0f
+        Wire.OrientXBits = 0;                   // +0x34
+        Wire.OrientYBits = 0;                   // +0x38
+        Wire.OrientZBits = 0;                   // +0x3c
+        Wire.PosXBits = 0;                      // +0x40
+        Wire.PosYBits = 0;                      // +0x44
+        Wire.PosZBits = 0;                      // +0x48
+        Wire.VelXBits = 0;                      // +0x4c
+        Wire.VelYBits = 0;                      // +0x50
+        Wire.VelZBits = 0;                      // +0x54
+        Wire.AngVelXBits = 0;                   // +0x58
+        Wire.AngVelYBits = 0;                   // +0x5c
+        Wire.AngVelZBits = 0;                   // +0x60
+        Wire.OwnerPlayer = 0;                   // +0x64
     }
-    PayloadServerCreateMine m_Wire;   // +0x20
+    PayloadServerCreateMine Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATECOUNTER -- id 0x2002d, registered at 06d9c013.
@@ -1123,26 +1123,26 @@ public:
 class CServerCreateCounterPacket : public CDAPacket {
 public:
     CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER) {
-        m_Wire.archetypeNickname = 0;             // +0x20
-        m_Wire.objID = 0;                         // +0x24
-        m_Wire.ownerPlayer = 0;                   // +0x28
-        m_Wire.ownerID = 0;                       // +0x2c
-        m_Wire.subObjID = SUBOBJ_ID_NONE;         // +0x30; COMMON.DLL SUBOBJ_ID_NONE
-        m_Wire.orientWBits = 0x3f800000;         // +0x34; 1.0f
-        m_Wire.orientXBits = 0;                   // +0x38
-        m_Wire.orientYBits = 0;                   // +0x3c
-        m_Wire.orientZBits = 0;                   // +0x40
-        m_Wire.posXBits = 0;                      // +0x44
-        m_Wire.posYBits = 0;                      // +0x48
-        m_Wire.posZBits = 0;                      // +0x4c
-        m_Wire.velXBits = 0;                      // +0x50
-        m_Wire.velYBits = 0;                      // +0x54
-        m_Wire.velZBits = 0;                      // +0x58
-        m_Wire.angVelXBits = 0;                   // +0x5c
-        m_Wire.angVelYBits = 0;                   // +0x60
-        m_Wire.angVelZBits = 0;                   // +0x64
+        Wire.ArchetypeNickname = 0;             // +0x20
+        Wire.ObjID = 0;                         // +0x24
+        Wire.OwnerPlayer = 0;                   // +0x28
+        Wire.OwnerID = 0;                       // +0x2c
+        Wire.SubObjID = SUBOBJ_ID_NONE;         // +0x30; COMMON.DLL SUBOBJ_ID_NONE
+        Wire.OrientWBits = 0x3f800000;         // +0x34; 1.0f
+        Wire.OrientXBits = 0;                   // +0x38
+        Wire.OrientYBits = 0;                   // +0x3c
+        Wire.OrientZBits = 0;                   // +0x40
+        Wire.PosXBits = 0;                      // +0x44
+        Wire.PosYBits = 0;                      // +0x48
+        Wire.PosZBits = 0;                      // +0x4c
+        Wire.VelXBits = 0;                      // +0x50
+        Wire.VelYBits = 0;                      // +0x54
+        Wire.VelZBits = 0;                      // +0x58
+        Wire.AngVelXBits = 0;                   // +0x5c
+        Wire.AngVelYBits = 0;                   // +0x60
+        Wire.AngVelZBits = 0;                   // +0x64
     }
-    PayloadServerCreateCounter m_Wire;   // +0x20
+    PayloadServerCreateCounter Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_EXPLODEASTEROIDMINE -- id 0x20031, registered at 06d9c029.
@@ -1151,12 +1151,12 @@ public:
 class CServerExplodeAsteroidMinePacket : public CDAPacket {
 public:
     CServerExplodeAsteroidMinePacket() : CDAPacket(FLPACKET_SERVER_EXPLODEASTEROIDMINE) {
-        m_Wire.mineID = 0;                        // +0x20
-        m_Wire.offsetXBits = 0;                   // +0x24
-        m_Wire.offsetYBits = 0;                   // +0x28
-        m_Wire.offsetZBits = 0;                   // +0x2c
+        Wire.MineID = 0;                        // +0x20
+        Wire.OffsetXBits = 0;                   // +0x24
+        Wire.OffsetYBits = 0;                   // +0x28
+        Wire.OffsetZBits = 0;                   // +0x2c
     }
-    PayloadServerExplodeAsteroidMine m_Wire;   // +0x20
+    PayloadServerExplodeAsteroidMine Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_LOADHINT -- id 0x2004d, registered at 06d9c03f.
@@ -1165,18 +1165,18 @@ public:
 class CServerLoadHintPacket : public CDAPacket {
 public:
     CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.size = 0;                          // +0x24
-        m_Wire.kind = 0;                          // +0x28
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.Size = 0;                          // +0x24
+        Wire.Kind = 0;                          // +0x28
     }
     // FUN_06d909d0
     ~CServerLoadHintPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06d909d3..06d909e9
-            ::operator delete(m_Wire.buffer);
-            m_Wire.buffer = nullptr;
+        if (Wire.Buffer != nullptr) {   // 06d909d3..06d909e9
+            ::operator delete(Wire.Buffer);
+            Wire.Buffer = nullptr;
         }
     }
-    PayloadServerLoadHint m_Wire;   // +0x20
+    PayloadServerLoadHint Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETDIRECTIVE -- id 0x2004e, registered at 06d9c055.
@@ -1185,43 +1185,43 @@ public:
 class CServerSetDirectivePacket : public CDAPacket {
 public:
     CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE) {
-        m_Wire.Field_0x04 = 0;                    // +0x24
-        m_Wire.dockApproachCleared = 0;          // +0x28
-        m_Wire.delaySeconds = 0.0f;               // +0x2c
-        m_Wire.dockObjectID = 0;                  // +0x30
-        m_Wire.dockSecondaryObjectID = 0;         // +0x34
-        m_Wire.dockPortIndex = -1;                // +0x38
-        m_Wire.proxTargetID = 0;                  // +0x3c
-        m_Wire.proxNearDist = 0.0f;               // +0x40
-        m_Wire.proxFarDist = 0.0f;                // +0x44
-        m_Wire.followTargetID = 0;                // +0x48
-        m_Wire.followDistance = 0.0f;             // +0x4c
-        m_Wire.followOffset = {0.0f, 0.0f, 0.0f}; // +0x50
-        m_Wire.followEngageRange = 0.0f;          // +0x5c
-        m_Wire.gotoMode = GOTO_KIND_NONE;         // +0x60
-        m_Wire.gotoDestination = {0.0f, 0.0f, 0.0f}; // +0x64
-        m_Wire.gotoTargetID = 0;                  // +0x70
-        m_Wire.splineP1.xBits = 0;           // +0x74
-        m_Wire.splineP1.yBits = 0;           // +0x78
-        m_Wire.splineP1.zBits = 0;           // +0x7c
-        m_Wire.splineP2.xBits = 0;           // +0x80
-        m_Wire.splineP2.yBits = 0;           // +0x84
-        m_Wire.splineP2.zBits = 0;           // +0x88
-        m_Wire.splineP0.xBits = 0;           // +0x8c
-        m_Wire.splineP0.yBits = 0;           // +0x90
-        m_Wire.splineP0.zBits = 0;           // +0x94
-        m_Wire.splineP3.xBits = 0;           // +0x98
-        m_Wire.splineP3.yBits = 0;           // +0x9c
-        m_Wire.splineP3.zBits = 0;           // +0xa0
-        m_Wire.gotoRange = 0.0f;                  // +0xa4
-        m_Wire.gotoSpeed = 0.0f;                  // +0xa8
-        m_Wire.gotoFlyThrough = 0;               // +0xac
-        m_Wire.Field_0x8d = 0;                    // +0xad
-        m_Wire.gotoCruise = 0;                   // +0xae
-        m_Wire.gotoNoCruise = 0;                 // +0xaf
-        m_Wire.gotoDisableAvoidance = 0;         // +0xb0
+        Wire.Field_0x04 = 0;                    // +0x24
+        Wire.DockApproachCleared = 0;          // +0x28
+        Wire.DelaySeconds = 0.0f;               // +0x2c
+        Wire.DockObjectID = 0;                  // +0x30
+        Wire.DockSecondaryObjectID = 0;         // +0x34
+        Wire.DockPortIndex = -1;                // +0x38
+        Wire.ProxTargetID = 0;                  // +0x3c
+        Wire.ProxNearDist = 0.0f;               // +0x40
+        Wire.ProxFarDist = 0.0f;                // +0x44
+        Wire.FollowTargetID = 0;                // +0x48
+        Wire.FollowDistance = 0.0f;             // +0x4c
+        Wire.FollowOffset = {0.0f, 0.0f, 0.0f}; // +0x50
+        Wire.FollowEngageRange = 0.0f;          // +0x5c
+        Wire.GotoMode = GOTO_KIND_NONE;         // +0x60
+        Wire.GotoDestination = {0.0f, 0.0f, 0.0f}; // +0x64
+        Wire.GotoTargetID = 0;                  // +0x70
+        Wire.SplineP1.XBits = 0;           // +0x74
+        Wire.SplineP1.YBits = 0;           // +0x78
+        Wire.SplineP1.ZBits = 0;           // +0x7c
+        Wire.SplineP2.XBits = 0;           // +0x80
+        Wire.SplineP2.YBits = 0;           // +0x84
+        Wire.SplineP2.ZBits = 0;           // +0x88
+        Wire.SplineP0.XBits = 0;           // +0x8c
+        Wire.SplineP0.YBits = 0;           // +0x90
+        Wire.SplineP0.ZBits = 0;           // +0x94
+        Wire.SplineP3.XBits = 0;           // +0x98
+        Wire.SplineP3.YBits = 0;           // +0x9c
+        Wire.SplineP3.ZBits = 0;           // +0xa0
+        Wire.GotoRange = 0.0f;                  // +0xa4
+        Wire.GotoSpeed = 0.0f;                  // +0xa8
+        Wire.GotoFlyThrough = 0;               // +0xac
+        Wire.Field_0x8d = 0;                    // +0xad
+        Wire.GotoCruise = 0;                   // +0xae
+        Wire.GotoNoCruise = 0;                 // +0xaf
+        Wire.GotoDisableAvoidance = 0;         // +0xb0
     }
-    PayloadServerSetDirective m_Wire;   // +0x20
+    PayloadServerSetDirective Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATEGUIDED -- id 0x20037, registered at 06d9c06b.
@@ -1230,15 +1230,15 @@ public:
 class CServerCreateGuidedPacket : public CDAPacket {
 public:
     CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED) {
-        m_Wire.posXBits = 0;                      // +0x3c
-        m_Wire.posYBits = 0;                      // +0x40
-        m_Wire.posZBits = 0;                      // +0x44
-        m_Wire.orientWBits = 0x3f800000;         // +0x48; 1.0f
-        m_Wire.orientXBits = 0;                   // +0x4c
-        m_Wire.orientYBits = 0;                   // +0x50
-        m_Wire.orientZBits = 0;                   // +0x54
+        Wire.PosXBits = 0;                      // +0x3c
+        Wire.PosYBits = 0;                      // +0x40
+        Wire.PosZBits = 0;                      // +0x44
+        Wire.OrientWBits = 0x3f800000;         // +0x48; 1.0f
+        Wire.OrientXBits = 0;                   // +0x4c
+        Wire.OrientYBits = 0;                   // +0x50
+        Wire.OrientZBits = 0;                   // +0x54
     }
-    PayloadServerCreateGuided m_Wire;   // +0x20
+    PayloadServerCreateGuided Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_ITEMTRACTORED -- id 0x20038, registered at 06d9c081.
@@ -1247,12 +1247,12 @@ public:
 class CServerItemTractoredPacket : public CDAPacket {
 public:
     CServerItemTractoredPacket() : CDAPacket(FLPACKET_SERVER_ITEMTRACTORED) {
-        m_Wire.lootID = 0;                        // +0x20
-        m_Wire.shipID = 0;                        // +0x24
-        m_Wire.tractorEquipID = 0;                // +0x28
-        m_Wire.unitsTaken = 0;                    // +0x2a
+        Wire.LootID = 0;                        // +0x20
+        Wire.ShipID = 0;                        // +0x24
+        Wire.TractorEquipID = 0;                // +0x28
+        Wire.UnitsTaken = 0;                    // +0x2a
     }
-    PayloadServerItemTractored m_Wire;   // +0x20
+    PayloadServerItemTractored Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETREMOVEITEM -- id 0x2002f, registered at 06d9c097.
@@ -1261,15 +1261,15 @@ public:
 class CServerSetRemoveItemPacket : public CDAPacket {
 public:
     CServerSetRemoveItemPacket() : CDAPacket(FLPACKET_SERVER_SETREMOVEITEM) {
-        m_Wire.itemID = 0;                        // +0x20
-        m_Wire.count = 0xffffffff;               // +0x24
-        m_Wire.removeResult = 0xffffffff;        // +0x28
+        Wire.ItemID = 0;                        // +0x20
+        Wire.Count = 0xffffffff;               // +0x24
+        Wire.RemoveResult = 0xffffffff;        // +0x28
     }
     // FUN_06da7fa0
     ~CServerSetRemoveItemPacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
     }
-    PayloadServerSetRemoveItem m_Wire;   // +0x20
+    PayloadServerSetRemoveItem Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETADDITEM -- id 0x2002e, registered at 06d9c0ad.
@@ -1278,17 +1278,17 @@ public:
 class CServerSetAddItemPacket : public CDAPacket {
 public:
     CServerSetAddItemPacket() : CDAPacket(FLPACKET_SERVER_SETADDITEM) {
-        m_Wire.hardpointSize = 0;                 // +0x28
-        m_Wire.mission = 0;                      // +0x39
-        m_Wire.hardpoint = nullptr;               // +0x3c
+        Wire.HardpointSize = 0;                 // +0x28
+        Wire.Mission = 0;                      // +0x39
+        Wire.Hardpoint = nullptr;               // +0x3c
     }
     // FUN_06d96f40
     ~CServerSetAddItemPacket() override {
-        if (m_Wire.hardpoint != nullptr) {   // 06d96f43..06d96f51
-            ::operator delete(m_Wire.hardpoint);
+        if (Wire.Hardpoint != nullptr) {   // 06d96f43..06d96f51
+            ::operator delete(Wire.Hardpoint);
         }
     }
-    PayloadServerSetAddItem m_Wire;   // +0x20
+    PayloadServerSetAddItem Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETCASH -- id 0x20030, registered at 06d9c0c3.
@@ -1298,7 +1298,7 @@ class CServerSetCashPacket : public CDAPacket {
 public:
     CServerSetCashPacket() : CDAPacket(FLPACKET_SERVER_SETCASH) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_REQUESTSPACESCRIPT -- id 0x20032, registered at 06d9c0d9.
@@ -1307,20 +1307,20 @@ public:
 class CServerRequestSpaceScriptPacket : public CDAPacket {
 public:
     CServerRequestSpaceScriptPacket() : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.posXBits = 0;                      // +0x28
-        m_Wire.posYBits = 0;                      // +0x2c
-        m_Wire.posZBits = 0;                      // +0x30
-        m_Wire.cameraModeWire = 1;               // +0x34
-        m_Wire.name = nullptr;                    // +0x38
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.PosXBits = 0;                      // +0x28
+        Wire.PosYBits = 0;                      // +0x2c
+        Wire.PosZBits = 0;                      // +0x30
+        Wire.CameraModeWire = 1;               // +0x34
+        Wire.Name = nullptr;                    // +0x38
     }
     // FUN_06d98690
     ~CServerRequestSpaceScriptPacket() override {
-        if (m_Wire.name != nullptr) {   // 06d98693..06d986a1
-            ::operator delete(m_Wire.name);
+        if (Wire.Name != nullptr) {   // 06d98693..06d986a1
+            ::operator delete(Wire.Name);
         }
     }
-    PayloadServerRequestSpaceScript m_Wire;   // +0x20
+    PayloadServerRequestSpaceScript Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE -- id 0x20033, registered at 06d9c0ef.
@@ -1330,7 +1330,7 @@ class CServerSetMissionObjectiveStatePacket : public CDAPacket {
 public:
     CServerSetMissionObjectiveStatePacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE) {
     }
-    PayloadServerSetMissionObjectiveState m_Wire;   // +0x20
+    PayloadServerSetMissionObjectiveState Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CFGINTERFACENOTIFICATION -- id 0x20047, registered at 06d9c105.
@@ -1340,7 +1340,7 @@ class CServerCfgInterfaceNotificationPacket : public CDAPacket {
 public:
     CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION) {
     }
-    PayloadServerCfgInterfaceNotification m_Wire;   // +0x20
+    PayloadServerCfgInterfaceNotification Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_MARKOBJ -- id 0x20046, registered at 06d9c11b.
@@ -1350,7 +1350,7 @@ class CServerMarkObjPacket : public CDAPacket {
 public:
     CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ) {
     }
-    PayloadServerMarkObj m_Wire;   // +0x20
+    PayloadServerMarkObj Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVES -- id 0x20035, registered at 06d9c131.
@@ -1359,35 +1359,35 @@ public:
 class CServerSetMissionObjectivesPacket : public CDAPacket {
 public:
     CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES) {
-        m_Wire.textASize = 0;                     // +0x28
-        m_Wire.textABuffer = nullptr;             // +0x2c
-        m_Wire.textBSize = 0;                     // +0x30
-        m_Wire.textBBuffer = nullptr;             // +0x34
-        m_Wire.count = 0;                         // +0x38
-        RPCPacketBuildListSentinel(&m_Wire.objectives, 0x0c);   // operator new(0xc), m_Head
+        Wire.TextASize = 0;                     // +0x28
+        Wire.TextABuffer = nullptr;             // +0x2c
+        Wire.TextBSize = 0;                     // +0x30
+        Wire.TextBBuffer = nullptr;             // +0x34
+        Wire.Count = 0;                         // +0x38
+        RPCPacketBuildListSentinel(&Wire.Objectives, 0x0c);   // operator new(0xc), m_Head
     }
     // FUN_06d8fb00
     ~CServerSetMissionObjectivesPacket() override {
         // 06d8fb28..06d8fb65: every record, then its text block before the record itself.
-        RPCMissionObjectiveNode* sentinel = m_Wire.objectives.m_Head;
-        for (RPCMissionObjectiveNode* node = sentinel->next; node != sentinel; node = node->next) {
-            RPCMissionObjectiveRecord* record = node->value;
+        RPCMissionObjectiveNode* sentinel = Wire.Objectives.Head;
+        for (RPCMissionObjectiveNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+            RPCMissionObjectiveRecord* record = node->Value;
             if (record != nullptr) {                                   // 06d8fb43
-                if (record->textBuffer != nullptr) {                   // record+0x08
-                    ::operator delete(record->textBuffer);
+                if (record->TextBuffer != nullptr) {                   // record+0x08
+                    ::operator delete(record->TextBuffer);
                 }
                 ::operator delete(record);
             }
         }
-        RPCPacketDestroyEmbeddedList(&m_Wire.objectives);   // FUN_06d901f0
-        if (m_Wire.textBBuffer != nullptr) {   // 06d8fb9a..06d8fba6
-            ::operator delete(m_Wire.textBBuffer);
+        RPCPacketDestroyEmbeddedList(&Wire.Objectives);   // FUN_06d901f0
+        if (Wire.TextBBuffer != nullptr) {   // 06d8fb9a..06d8fba6
+            ::operator delete(Wire.TextBBuffer);
         }
-        if (m_Wire.textABuffer != nullptr) {   // 06d8fbae..06d8fbb6
-            ::operator delete(m_Wire.textABuffer);
+        if (Wire.TextABuffer != nullptr) {   // 06d8fbae..06d8fbb6
+            ::operator delete(Wire.TextABuffer);
         }
     }
-    PayloadServerSetMissionObjectives m_Wire;   // +0x20
+    PayloadServerSetMissionObjectives Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE -- id 0x20034, registered at 06d9c147.
@@ -1396,16 +1396,16 @@ public:
 class CServerReplaceMissionObjectivePacket : public CDAPacket {
 public:
     CServerReplaceMissionObjectivePacket() : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE) {
-        m_Wire.textSize = 0;                      // +0x28
-        m_Wire.textBuffer = nullptr;              // +0x2c
+        Wire.TextSize = 0;                      // +0x28
+        Wire.TextBuffer = nullptr;              // +0x2c
     }
     // FUN_06d9d7d0
     ~CServerReplaceMissionObjectivePacket() override {
-        if (m_Wire.textBuffer != nullptr) {   // 06d9d7d3..06d9d7db
-            ::operator delete(m_Wire.textBuffer);
+        if (Wire.TextBuffer != nullptr) {   // 06d9d7d3..06d9d7db
+            ::operator delete(Wire.TextBuffer);
         }
     }
-    PayloadServerReplaceMissionObjective m_Wire;   // +0x20
+    PayloadServerReplaceMissionObjective Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SET_STORY_CUE -- id 0x20043, registered at 06d9c15d.
@@ -1415,7 +1415,7 @@ class CServerSetStoryCuePacket : public CDAPacket {
 public:
     CServerSetStoryCuePacket() : CDAPacket(FLPACKET_SERVER_SET_STORY_CUE) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SET_CAMERA -- id 0x2004b, registered at 06d9c173.
@@ -1424,13 +1424,13 @@ public:
 class CServerSetCameraPacket : public CDAPacket {
 public:
     CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET_CAMERA) {
-        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x20
-        m_Wire.orient.w = 1.0f;                   // +0x2c
-        m_Wire.orient.x = 0.0f;                   // +0x30
-        m_Wire.orient.y = 0.0f;                   // +0x34
-        m_Wire.orient.z = 0.0f;                   // +0x38
+        Wire.Position = {0.0f, 0.0f, 0.0f};     // +0x20
+        Wire.Orient.w = 1.0f;                   // +0x2c
+        Wire.Orient.x = 0.0f;                   // +0x30
+        Wire.Orient.y = 0.0f;                   // +0x34
+        Wire.Orient.z = 0.0f;                   // +0x38
     }
-    PayloadServerSetCamera m_Wire;   // +0x20
+    PayloadServerSetCamera Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_REVERT_CAMERA -- id 0x2004c, registered at 06d9c189.
@@ -1448,16 +1448,16 @@ public:
 class CServerSetMissionMessagePacket : public CDAPacket {
 public:
     CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE) {
-        m_Wire.textSize = 0;                      // +0x20
-        m_Wire.textBuffer = nullptr;              // +0x24
+        Wire.TextSize = 0;                      // +0x20
+        Wire.TextBuffer = nullptr;              // +0x24
     }
     // FUN_06d9d9e0
     ~CServerSetMissionMessagePacket() override {
-        if (m_Wire.textBuffer != nullptr) {   // 06d9d9e3..06d9d9eb
-            ::operator delete(m_Wire.textBuffer);
+        if (Wire.TextBuffer != nullptr) {   // 06d9d9e3..06d9d9eb
+            ::operator delete(Wire.TextBuffer);
         }
     }
-    PayloadServerSetMissionMessage m_Wire;   // +0x20
+    PayloadServerSetMissionMessage Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_REPAIROBJECT -- id 0x2003c, registered at 06d9c1b5.
@@ -1466,12 +1466,12 @@ public:
 class CServerRepairObjectPacket : public CDAPacket {
 public:
     CServerRepairObjectPacket() : CDAPacket(FLPACKET_SERVER_REPAIROBJECT) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.equipID = 0;                       // +0x24
-        m_Wire.points = 0;                        // +0x28
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.EquipID = 0;                       // +0x24
+        Wire.Points = 0;                        // +0x28
     }
     void Dump(std::ostream& out) const override;   // 06dac2b0
-    PayloadServerRepairObject m_Wire;   // +0x20
+    PayloadServerRepairObject Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETNUMKILLS -- id 0x2003e, registered at 06d9c1cb.
@@ -1481,7 +1481,7 @@ class CServerSetNumKillsPacket : public CDAPacket {
 public:
     CServerSetNumKillsPacket() : CDAPacket(FLPACKET_SERVER_SETNUMKILLS) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETMISSIONSUCCESSES -- id 0x2003f, registered at 06d9c1e1.
@@ -1491,7 +1491,7 @@ class CServerSetMissionSuccessesPacket : public CDAPacket {
 public:
     CServerSetMissionSuccessesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONSUCCESSES) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETMISSIONFAILURES -- id 0x20040, registered at 06d9c1f7.
@@ -1501,7 +1501,7 @@ class CServerSetMissionFailuresPacket : public CDAPacket {
 public:
     CServerSetMissionFailuresPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONFAILURES) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_BURNFUSE -- id 0x20041, registered at 06d9c20d.
@@ -1510,15 +1510,15 @@ public:
 class CServerBurnFusePacket : public CDAPacket {
 public:
     CServerBurnFusePacket() : CDAPacket(FLPACKET_SERVER_BURNFUSE) {
-        m_Wire.sourceID = 0;                      // +0x20
-        m_Wire.objectID = 0;                      // +0x24
-        m_Wire.fuseID = 0;                        // +0x28
-        m_Wire.subObjID = SUBOBJ_ID_NONE;         // +0x2c; COMMON.DLL SUBOBJ_ID_NONE
-        m_Wire.atTBits = 0;                       // +0x30
-        m_Wire.lifetimeBits = 0xbf800000;        // +0x34; -1.0f
-        m_Wire.lit = 0;                          // +0x38
+        Wire.SourceID = 0;                      // +0x20
+        Wire.ObjectID = 0;                      // +0x24
+        Wire.FuseID = 0;                        // +0x28
+        Wire.SubObjID = SUBOBJ_ID_NONE;         // +0x2c; COMMON.DLL SUBOBJ_ID_NONE
+        Wire.AtTBits = 0;                       // +0x30
+        Wire.LifetimeBits = 0xbf800000;        // +0x34; -1.0f
+        Wire.Lit = 0;                          // +0x38
     }
-    PayloadServerBurnFuse m_Wire;   // +0x20
+    PayloadServerBurnFuse Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CREATESOLAR -- id 0x20042, registered at 06d9c223.
@@ -1526,32 +1526,32 @@ public:
 // { 06d9e720, 06dac7c0, 06daca80, no-op dump (ICF'd onto IServerImpl::GetServerStats) }.
 class CServerCreateSolarPacket : public CRPCCreateObjectPacket {
 public:
-    // FUN_06d9e630. m_Wire.header is built first, by RPCCreateObjectWire's constructors
+    // FUN_06d9e630. wire.Header is built first, by RPCCreateObjectWire's constructors
     // (the head, with FUN_06d9cda0 inlined, then COMMON.DLL's list ctor at +0x74 and
     // DamageList ctor at +0x80); the body is the tail. +0x9e/+0x9f and affiliation /
     // attitude (+0xb0 / +0xb4) are not stored by retail's constructor and are not stored here.
     // The offsets are retail's (header 0x7c); in the port every tail field sits 4 bytes later,
     // as in CREATESHIP.
     CServerCreateSolarPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESOLAR) {
-        m_Wire.nameASize = 0;               // +0xa0
-        m_Wire.nameABuffer = nullptr;       // +0xa4
-        m_Wire.nameBSize = 0;               // +0xa8
-        m_Wire.nameBBuffer = nullptr;       // +0xac
-        m_Wire.destructible = 0;           // byte +0x9c
-        m_Wire.markedBy = 0;               // byte +0x9d
+        Wire.NameASize = 0;               // +0xa0
+        Wire.NameABuffer = nullptr;       // +0xa4
+        Wire.NameBSize = 0;               // +0xa8
+        Wire.NameBBuffer = nullptr;       // +0xac
+        Wire.Destructible = 0;           // byte +0x9c
+        Wire.MarkedBy = 0;               // byte +0x9d
     }
     // FUN_06d9e740
     ~CServerCreateSolarPacket() override {
-        if (m_Wire.nameBBuffer != nullptr) {                     // 06d9e75c..06d9e76f (+0xac)
-            ::operator delete(m_Wire.nameBBuffer);
+        if (Wire.NameBBuffer != nullptr) {                     // 06d9e75c..06d9e76f (+0xac)
+            ::operator delete(Wire.NameBBuffer);
         }
-        if (m_Wire.nameABuffer != nullptr) {                     // 06d9e777..06d9e782 (+0xa4)
-            ::operator delete(m_Wire.nameABuffer);
+        if (Wire.NameABuffer != nullptr) {                     // 06d9e777..06d9e782 (+0xa4)
+            ::operator delete(Wire.NameABuffer);
         }
-        // 06d9e78a stores the abstract base vptr 06db3fb4; m_Wire.header's destructor and
+        // 06d9e78a stores the abstract base vptr 06db3fb4; wire.Header's destructor and
         // ~CDAPacket follow.
     }
-    PayloadServerCreateSolar m_Wire;   // +0x20; retail's class is operator new(0xb8)
+    PayloadServerCreateSolar Wire;   // +0x20; retail's class is operator new(0xb8)
 };
 
 // FLPACKET_SERVER_SETCOLLISIONGROUPS -- id 0x20048, registered at 06d9c239.
@@ -1560,7 +1560,7 @@ public:
 class CServerSetCollisionGroupsPacket : public CRPCCollisionGroupPacket {
 public:
     CServerSetCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_SERVER_SETCOLLISIONGROUPS) {
-        RPCPacketBuildListSentinel(&m_Wire, 0x10);   // operator new(0x10), m_Head
+        RPCPacketBuildListSentinel(&Wire, 0x10);   // operator new(0x10), m_Head
     }
 };
 
@@ -1570,9 +1570,9 @@ public:
 class CServerSetHullStatusPacket : public CDAPacket {
 public:
     CServerSetHullStatusPacket() : CDAPacket(FLPACKET_SERVER_SETHULLSTATUS) {
-        m_Wire.hullStatus = 0.0f;                 // +0x20
+        Wire.HullStatus = 0.0f;                 // +0x20
     }
-    PayloadServerSetHullStatus m_Wire;   // +0x20
+    PayloadServerSetHullStatus Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SETGUIDEDTARGET -- id 0x2004a, registered at 06d9c265.
@@ -1581,11 +1581,11 @@ public:
 class CServerSetGuidedTargetPacket : public CDAPacket {
 public:
     CServerSetGuidedTargetPacket() : CDAPacket(FLPACKET_SERVER_SETGUIDEDTARGET) {
-        m_Wire.guidedID = 0;                      // +0x20
-        m_Wire.targetID = 0;                      // +0x24
-        m_Wire.targetSubObjID = 0;                // +0x28
+        Wire.GuidedID = 0;                      // +0x20
+        Wire.TargetID = 0;                      // +0x24
+        Wire.TargetSubObjID = 0;                // +0x28
     }
-    PayloadServerSetGuidedTarget m_Wire;   // +0x20
+    PayloadServerSetGuidedTarget Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SENDCOMM -- id 0x2004f, registered at 06d9c27b.
@@ -1594,22 +1594,22 @@ public:
 class CServerSendCommPacket : public CDAPacket {
 public:
     CServerSendCommPacket() : CDAPacket(FLPACKET_SERVER_SENDCOMM) {
-        m_Wire.commCostume.head = 0;                     // +0x2c
-        m_Wire.commCostume.body = 0;                     // +0x30
-        m_Wire.commCostume.leftHand = 0;                 // +0x34
-        m_Wire.commCostume.rightHand = 0;                // +0x38
-        m_Wire.commCostume.count = 0;                    // +0x5c
-        m_Wire.textIDs = nullptr;                  // +0x64
-        m_Wire.receiverIsOwnShip = 1;           // +0x74
+        Wire.CommCostume.Head = 0;                     // +0x2c
+        Wire.CommCostume.Body = 0;                     // +0x30
+        Wire.CommCostume.LeftHand = 0;                 // +0x34
+        Wire.CommCostume.RightHand = 0;                // +0x38
+        Wire.CommCostume.Count = 0;                    // +0x5c
+        Wire.TextIDs = nullptr;                  // +0x64
+        Wire.ReceiverIsOwnShip = 1;           // +0x74
     }
     // FUN_06d9eb10
     ~CServerSendCommPacket() override {
-        if (m_Wire.textIDs != nullptr) {   // 06d9eb13..06d9eb21
-            ::operator delete(m_Wire.textIDs);
+        if (Wire.TextIDs != nullptr) {   // 06d9eb13..06d9eb21
+            ::operator delete(Wire.TextIDs);
         }
-        m_Wire.textIDs = nullptr;           // unconditional
+        Wire.TextIDs = nullptr;           // unconditional
     }
-    PayloadServerSendComm m_Wire;   // +0x20
+    PayloadServerSendComm Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_USE_ITEM -- id 0x20051, registered at 06d9c291.
@@ -1618,11 +1618,11 @@ public:
 class CServerUseItemPacket : public CDAPacket {
 public:
     CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.equipID = 0;                       // +0x24
-        m_Wire.count = 0;                         // +0x26
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.EquipID = 0;                       // +0x24
+        Wire.Count = 0;                         // +0x26
     }
-    PayloadServerUseItem m_Wire;   // +0x20
+    PayloadServerUseItem Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SCANNOTIFY -- id 0x20039, registered at 06d9c2a7.
@@ -1632,7 +1632,7 @@ class CServerScanNotifyPacket : public CDAPacket {
 public:
     CServerScanNotifyPacket() : CDAPacket(FLPACKET_SERVER_SCANNOTIFY) {
     }
-    PayloadServerDwordPair m_Wire;   // +0x20
+    PayloadServerDwordPair Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_PLAYERLIST -- id 0x20052, registered at 06d9c2bd.
@@ -1641,21 +1641,21 @@ public:
 class CServerPlayerListPacket : public CDAPacket {
 public:
     CServerPlayerListPacket() : CDAPacket(FLPACKET_SERVER_PLAYERLIST) {
-        m_Wire.kind = PLAYER_LIST_KIND_NONE;            // +0x20
-        m_Wire.name = nullptr;                    // +0x24
-        m_Wire.playerID = 0;                      // +0x28
-        m_Wire.alreadyPresent = 0;               // +0x2c
+        Wire.Kind = PLAYER_LIST_KIND_NONE;            // +0x20
+        Wire.Name = nullptr;                    // +0x24
+        Wire.PlayerID = 0;                      // +0x28
+        Wire.AlreadyPresent = 0;               // +0x2c
     }
     // FUN_06d99900
     ~CServerPlayerListPacket() override {
-        // Retail zeroes m_Wire.playerID (06d9990e) and, after the free, m_Wire.name (06d99921).
-        m_Wire.playerID = 0;
-        if (m_Wire.name != nullptr) {   // 06d99903..06d99915
-            ::free(m_Wire.name);          // MSVCRT free, not delete
-            m_Wire.name = nullptr;
+        // Retail zeroes wire.playerID (06d9990e) and, after the free, wire.name (06d99921).
+        Wire.PlayerID = 0;
+        if (Wire.Name != nullptr) {   // 06d99903..06d99915
+            ::free(Wire.Name);          // MSVCRT free, not delete
+            Wire.Name = nullptr;
         }
     }
-    PayloadServerPlayerList m_Wire;   // +0x20
+    PayloadServerPlayerList Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE -- id 0x2003d, registered at 06d9c2d3.
@@ -1664,17 +1664,17 @@ public:
 class CServerRemoteObjectCargoUpdatePacket : public CRPCEquipListPacket {
 public:
     CServerRemoteObjectCargoUpdatePacket() : CRPCEquipListPacket(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE) {
-        m_EquipHandle = nullptr;                  // +0x20
-        m_Flag = 0;                               // +0x24
-        m_ObjectID = 0;                           // +0x28
+        EquipHandle = nullptr;                  // +0x20
+        Flag = 0;                               // +0x24
+        ObjectID = 0;                           // +0x28
     }
     // FUN_06d8f810
     ~CServerRemoteObjectCargoUpdatePacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
     }
     // The rest of PayloadServerRemoteObjectCargoUpdate; its +0x00 is equipHandle.
-    unsigned char m_Flag;          // +0x24  always 1 from Server.dll, never read by the receiver
-    unsigned int m_ObjectID;       // +0x28  the ship whose cargo is synced
+    unsigned char Flag;          // +0x24  always 1 from Server.dll, never read by the receiver
+    unsigned int ObjectID;       // +0x28  the ship whose cargo is synced
 };
 
 // FLPACKET_SERVER_MISCOBJUPDATE -- id 0x20054, registered at 06d9c2e9.
@@ -1683,17 +1683,17 @@ public:
 class CServerMiscObjUpdatePacket : public CDAPacket {
 public:
     CServerMiscObjUpdatePacket() : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE) {
-        m_Wire.m_ObjectID = 0;
-        m_Wire.m_GroupID = 0;
-        m_Wire.m_Flags = 0;
-        m_Wire.m_PlayerID = 0;
-        m_Wire.m_MissionID = 0;
-        m_Wire.m_MissionSetBy = 0;
-        m_Wire.Field_0x30 = 0;
-        m_Wire.m_Affiliation = NO_AFFILIATION;
-        m_Wire.m_Rank = 0;
-        m_Wire.m_SystemID = 0;
-        m_Wire.m_IDCount = 0;
+        Wire.ObjectID = 0;
+        Wire.GroupID = 0;
+        Wire.Flags = 0;
+        Wire.PlayerID = 0;
+        Wire.MissionID = 0;
+        Wire.MissionSetBy = 0;
+        Wire.Field_0x30 = 0;
+        Wire.Affiliation = NO_AFFILIATION;
+        Wire.Rank = 0;
+        Wire.SystemID = 0;
+        Wire.IDCount = 0;
     }
     // FUN_06d98a30
     ~CServerMiscObjUpdatePacket() override {
@@ -1701,7 +1701,7 @@ public:
         // std members here, destroyed in reverse declaration order: m_IDs, then m_Text -- the
         // same order.
     }
-    PayloadServerMiscObjUpdate m_Wire;   // +0x20
+    PayloadServerMiscObjUpdate Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_FORMATION_UPDATE -- id 0x20053, registered at 06d9c2ff.
@@ -1710,10 +1710,10 @@ public:
 class CServerFormationUpdatePacket : public CDAPacket {
 public:
     CServerFormationUpdatePacket() : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE) {
-        m_Wire.leaderID = 0;                      // +0x20
-        m_Wire.offset = {0.0f, 0.0f, 0.0f};       // +0x24
+        Wire.LeaderID = 0;                      // +0x20
+        Wire.Offset = {0.0f, 0.0f, 0.0f};       // +0x24
     }
-    PayloadServerFormationUpdate m_Wire;   // +0x20
+    PayloadServerFormationUpdate Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_OBJECTCARGOUPDATE -- id 0x20055, registered at 06d9c315.
@@ -1722,18 +1722,18 @@ public:
 class CServerObjectCargoUpdatePacket : public CDAPacket {
 public:
     CServerObjectCargoUpdatePacket() : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.archID = 0;                        // +0x24
-        m_Wire.equipID = 0;                       // +0x28
-        m_Wire.count = 1;                        // +0x2a
-        m_Wire.status = 1.0f;                     // +0x2c
-        m_Wire.mission = 0;                      // +0x30
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.ArchID = 0;                        // +0x24
+        Wire.EquipID = 0;                       // +0x28
+        Wire.Count = 1;                        // +0x2a
+        Wire.Status = 1.0f;                     // +0x2c
+        Wire.Mission = 0;                      // +0x30
     }
     // FUN_06dad9a0
     ~CServerObjectCargoUpdatePacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
     }
-    PayloadServerObjectCargoUpdate m_Wire;   // +0x20
+    PayloadServerObjectCargoUpdate Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SENDNNMESSAGE -- id 0x20056, registered at 06d9c32b.
@@ -1742,9 +1742,9 @@ public:
 class CServerSendNNMessagePacket : public CDAPacket {
 public:
     CServerSendNNMessagePacket() : CDAPacket(FLPACKET_SERVER_SENDNNMESSAGE) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x00 = 0;                    // +0x20
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_SET_MUSIC -- id 0x20057, registered at 06d9c341.
@@ -1754,7 +1754,7 @@ class CServerSetMusicPacket : public CDAPacket {
 public:
     CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC) {
     }
-    PayloadServerSetMusic m_Wire;   // +0x20
+    PayloadServerSetMusic Wire;   // +0x20
 };
 
 // FLPACKET_SERVER_CANCEL_MUSIC -- id 0x20058, registered at 06d9c357.
@@ -1773,7 +1773,7 @@ class CServerPlaySoundEffectPacket : public CDAPacket {
 public:
     CServerPlaySoundEffectPacket() : CDAPacket(FLPACKET_SERVER_PLAY_SOUND_EFFECT) {
     }
-    PayloadServerDword m_Wire;   // +0x20
+    PayloadServerDword Wire;   // +0x20
 };
 
 // ===========================================================================
@@ -1787,7 +1787,7 @@ class CClientRequestChangeCashPacket : public CDAPacket {
 public:
     CClientRequestChangeCashPacket() : CDAPacket(FLPACKET_CLIENT_REQCHANGECASH) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQSETCASH -- id 0x3001b, registered at 06d9f123.
@@ -1797,7 +1797,7 @@ class CClientRequestSetCashPacket : public CDAPacket {
 public:
     CClientRequestSetCashPacket() : CDAPacket(FLPACKET_CLIENT_REQSETCASH) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQREMOVEITEM -- id 0x30019, registered at 06d9f139.
@@ -1806,14 +1806,14 @@ public:
 class CClientRequestRemoveItemPacket : public CDAPacket {
 public:
     CClientRequestRemoveItemPacket() : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM) {
-        m_Wire.equipID = 0;                       // +0x20
-        m_Wire.count = 0xffffffff;               // +0x24
+        Wire.EquipID = 0;                       // +0x20
+        Wire.Count = 0xffffffff;               // +0x24
     }
     // FUN_06dae240
     ~CClientRequestRemoveItemPacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
     }
-    PayloadClientReqRemoveItem m_Wire;   // +0x20
+    PayloadClientReqRemoveItem Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQMODIFYITEM -- id 0x3001a, registered at 06d9f14f.
@@ -1822,20 +1822,20 @@ public:
 class CClientRequestModifyItemPacket : public CDAPacket {
 public:
     CClientRequestModifyItemPacket() : CDAPacket(FLPACKET_CLIENT_REQMODIFYITEM) {
-        m_Wire.count = 0;                         // +0x20
-        m_Wire.hardpointSize = 0;                 // +0x24
-        m_Wire.equipID = 0;                       // +0x28
-        m_Wire.health = 0.0f;                     // +0x2c
-        m_Wire.mounted = 0;                      // +0x30
-        m_Wire.hardpoint = nullptr;               // +0x34
+        Wire.Count = 0;                         // +0x20
+        Wire.HardpointSize = 0;                 // +0x24
+        Wire.EquipID = 0;                       // +0x28
+        Wire.Health = 0.0f;                     // +0x2c
+        Wire.Mounted = 0;                      // +0x30
+        Wire.Hardpoint = nullptr;               // +0x34
     }
     // FUN_06d9a1d0
     ~CClientRequestModifyItemPacket() override {
-        if (m_Wire.hardpoint != nullptr) {   // 06d9a1d3..06d9a1e1
-            ::operator delete(m_Wire.hardpoint);
+        if (Wire.Hardpoint != nullptr) {   // 06d9a1d3..06d9a1e1
+            ::operator delete(Wire.Hardpoint);
         }
     }
-    PayloadClientReqModifyItem m_Wire;   // +0x20
+    PayloadClientReqModifyItem Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQCARGO -- id 0x30017, registered at 06d9f165.
@@ -1844,7 +1844,7 @@ public:
 class CClientRequestCargoPacket : public CRPCEquipListPacket {
 public:
     CClientRequestCargoPacket() : CRPCEquipListPacket(FLPACKET_CLIENT_REQCARGO) {
-        m_EquipHandle = nullptr;                  // +0x20
+        EquipHandle = nullptr;                  // +0x20
     }
     // FUN_06d95cf0
     ~CClientRequestCargoPacket() override {
@@ -1858,20 +1858,20 @@ public:
 class CClientRequestAddItemPacket : public CDAPacket {
 public:
     CClientRequestAddItemPacket() : CDAPacket(FLPACKET_CLIENT_REQADDITEM) {
-        m_Wire.archID = 0;                        // +0x20
-        m_Wire.count = 0;                         // +0x24
-        m_Wire.hardpointSize = 0;                 // +0x28
-        m_Wire.health = 0.0f;                     // +0x2c
-        m_Wire.mounted = 0;                      // +0x30
-        m_Wire.hardpoint = nullptr;               // +0x34
+        Wire.ArchID = 0;                        // +0x20
+        Wire.Count = 0;                         // +0x24
+        Wire.HardpointSize = 0;                 // +0x28
+        Wire.Health = 0.0f;                     // +0x2c
+        Wire.Mounted = 0;                      // +0x30
+        Wire.Hardpoint = nullptr;               // +0x34
     }
     // FUN_06d99d40
     ~CClientRequestAddItemPacket() override {
-        if (m_Wire.hardpoint != nullptr) {   // 06d99d43..06d99d51
-            ::operator delete(m_Wire.hardpoint);
+        if (Wire.Hardpoint != nullptr) {   // 06d99d43..06d99d51
+            ::operator delete(Wire.Hardpoint);
         }
     }
-    PayloadClientReqAddItem m_Wire;   // +0x20
+    PayloadClientReqAddItem Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQSHIPARCH -- id 0x30015, registered at 06d9f191.
@@ -1881,7 +1881,7 @@ class CClientRequestShipArchPacket : public CDAPacket {
 public:
     CClientRequestShipArchPacket() : CDAPacket(FLPACKET_CLIENT_REQSHIPARCH) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQEQUIPMENT -- id 0x30016, registered at 06d9f1a7.
@@ -1890,7 +1890,7 @@ public:
 class CClientRequestEquipmentPacket : public CRPCEquipListPacket {
 public:
     CClientRequestEquipmentPacket() : CRPCEquipListPacket(FLPACKET_CLIENT_REQEQUIPMENT) {
-        m_EquipHandle = nullptr;                  // +0x20
+        EquipHandle = nullptr;                  // +0x20
     }
     // FUN_06d95bc0
     ~CClientRequestEquipmentPacket() override {
@@ -1904,15 +1904,15 @@ public:
 class CClientMunitionCollisionPacket : public CDAPacket {
 public:
     CClientMunitionCollisionPacket() : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION) {
-        m_Wire.projectileArchID = 0;              // +0x20
-        m_Wire.attackerID = 0;                    // +0x24
-        m_Wire.objectID = 0;                      // +0x28
-        m_Wire.subObjID = SUBOBJ_ID_NONE;         // +0x2c; COMMON.DLL SUBOBJ_ID_NONE
-        m_Wire.hitPosX = 0;                       // +0x30
-        m_Wire.hitPosY = 0;                       // +0x34
-        m_Wire.hitPosZ = 0;                       // +0x38
+        Wire.ProjectileArchID = 0;              // +0x20
+        Wire.AttackerID = 0;                    // +0x24
+        Wire.ObjectID = 0;                      // +0x28
+        Wire.SubObjID = SUBOBJ_ID_NONE;         // +0x2c; COMMON.DLL SUBOBJ_ID_NONE
+        Wire.HitPosX = 0;                       // +0x30
+        Wire.HitPosY = 0;                       // +0x34
+        Wire.HitPosZ = 0;                       // +0x38
     }
-    PayloadClientMunCollision m_Wire;   // +0x20
+    PayloadClientMunCollision Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_BADLANDSOBJCOLLISION -- id 0x3003d, registered at 06d9f1d3.
@@ -1921,11 +1921,11 @@ public:
 class CClientBadlandsObjectCollisionPacket : public CDAPacket {
 public:
     CClientBadlandsObjectCollisionPacket() : CDAPacket(FLPACKET_CLIENT_BADLANDSOBJCOLLISION) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.subObjID = 0;                      // +0x24
-        m_Wire.badLandsObjID = 0;                 // +0x28
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.SubObjID = 0;                      // +0x24
+        Wire.BadLandsObjID = 0;                 // +0x28
     }
-    PayloadClientBadLandsObjCollision m_Wire;   // +0x20
+    PayloadClientBadLandsObjCollision Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_OBJCOLLISION -- id 0x3000c, registered at 06d9f1e9.
@@ -1934,13 +1934,13 @@ public:
 class CClientObjectCollisionPacket : public CDAPacket {
 public:
     CClientObjectCollisionPacket() : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.subObjID = 0;                      // +0x24
-        m_Wire.targetObjectID = 0;                // +0x28
-        m_Wire.targetSubObjID = 0;                // +0x2c
-        m_Wire.damageBits = 0;                    // +0x30
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.SubObjID = 0;                      // +0x24
+        Wire.TargetObjectID = 0;                // +0x28
+        Wire.TargetSubObjID = 0;                // +0x2c
+        Wire.DamageBits = 0;                    // +0x30
     }
-    PayloadClientObjCollision m_Wire;   // +0x20
+    PayloadClientObjCollision Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUEST_EVENT -- id 0x30031, registered at 06d9f1ff.
@@ -1950,7 +1950,7 @@ class CClientRequestEventPacket : public CDAPacket {
 public:
     CClientRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT) {
     }
-    PayloadClientRequestEvent m_Wire;   // +0x20
+    PayloadClientRequestEvent Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUEST_CANCEL -- id 0x30032, registered at 06d9f215.
@@ -1960,7 +1960,7 @@ class CClientRequestCancelPacket : public CDAPacket {
 public:
     CClientRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL) {
     }
-    PayloadClientRequestCancel m_Wire;   // +0x20
+    PayloadClientRequestCancel Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_CARGOSCAN -- id 0x3002b, registered at 06d9f22b.
@@ -1970,7 +1970,7 @@ class CClientCargoScanPacket : public CDAPacket {
 public:
     CClientCargoScanPacket() : CDAPacket(FLPACKET_CLIENT_CARGOSCAN) {
     }
-    PayloadClientScanCargo m_Wire;   // +0x20
+    PayloadClientScanCargo Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTLAUNCH -- id 0x30004, registered at 06d9f241.
@@ -1981,7 +1981,7 @@ public:
     CClientRequestLaunchPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLAUNCH) {
     }
     void Dump(std::ostream& out) const override;   // 06daf370
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTCHARINFO -- id 0x30005, registered at 06d9f257.
@@ -2008,7 +2008,7 @@ public:
 class CClientSelectCharacterPacket : public CRPCCharacterIDPacket {
 public:
     CClientSelectCharacterPacket() : CRPCCharacterIDPacket(FLPACKET_CLIENT_SELECTCHARACTER) {
-        m_CharacterID[0] = 0;                     // +0x20
+        CharacterID[0] = 0;                     // +0x20
     }
 };
 
@@ -2019,7 +2019,7 @@ class CClientCommCompletePacket : public CDAPacket {
 public:
     CClientCommCompletePacket() : CDAPacket(FLPACKET_CLIENT_COMMCOMPLETE) {
     }
-    PayloadClientCommComplete m_Wire;   // +0x20
+    PayloadClientCommComplete Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTNEWCHARINFO -- id 0x30038, registered at 06d9f2af.
@@ -2039,7 +2039,7 @@ public:
     CClientCreateNewCharacterPacket() : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR) {
     }
     void Dump(std::ostream& out) const override;   // 06daf760
-    PayloadClientCreateNewChar m_Wire;   // +0x20
+    PayloadClientCreateNewChar Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DESTROYCHAR -- id 0x3003a, registered at 06d9f2db.
@@ -2048,7 +2048,7 @@ public:
 class CClientDestroyCharacterPacket : public CRPCCharacterIDPacket {
 public:
     CClientDestroyCharacterPacket() : CRPCCharacterIDPacket(FLPACKET_CLIENT_DESTROYCHAR) {
-        m_CharacterID[0] = 0;                     // +0x20
+        CharacterID[0] = 0;                     // +0x20
     }
 };
 
@@ -2060,7 +2060,7 @@ public:
     CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {
     }
     void Dump(std::ostream& out) const override;   // 06daff50
-    PayloadClientLogin m_Wire;   // +0x20
+    PayloadClientLogin Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_ENTERBASE -- id 0x30007, registered at 06d9f307.
@@ -2070,7 +2070,7 @@ class CClientEnterBasePacket : public CDAPacket {
 public:
     CClientEnterBasePacket() : CDAPacket(FLPACKET_CLIENT_ENTERBASE) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTBASEINFO -- id 0x30008, registered at 06d9f31d.
@@ -2080,7 +2080,7 @@ class CClientRequestBaseInfoPacket : public CDAPacket {
 public:
     CClientRequestBaseInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTBASEINFO) {
     }
-    PayloadClientInfoRequest m_Wire;   // +0x20
+    PayloadClientInfoRequest Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTLOCATIONINFO -- id 0x30009, registered at 06d9f333.
@@ -2090,7 +2090,7 @@ class CClientRequestLocationInfoPacket : public CDAPacket {
 public:
     CClientRequestLocationInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLOCATIONINFO) {
     }
-    PayloadClientInfoRequest m_Wire;   // +0x20
+    PayloadClientInfoRequest Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_GFREQUESTSHIPINFO -- id 0x3000a, registered at 06d9f349.
@@ -2109,7 +2109,7 @@ class CClientSystemSwitchOutCompletePacket : public CDAPacket {
 public:
     CClientSystemSwitchOutCompletePacket() : CDAPacket(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_EXITBASE -- id 0x3000d, registered at 06d9f375.
@@ -2119,7 +2119,7 @@ class CClientExitBasePacket : public CDAPacket {
 public:
     CClientExitBasePacket() : CDAPacket(FLPACKET_CLIENT_EXITBASE) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_ENTERLOCATION -- id 0x3000e, registered at 06d9f38b.
@@ -2129,7 +2129,7 @@ class CClientEnterLocationPacket : public CDAPacket {
 public:
     CClientEnterLocationPacket() : CDAPacket(FLPACKET_CLIENT_ENTERLOCATION) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_EXITLOCATION -- id 0x3000f, registered at 06d9f3a1.
@@ -2139,7 +2139,7 @@ class CClientExitLocationPacket : public CDAPacket {
 public:
     CClientExitLocationPacket() : CDAPacket(FLPACKET_CLIENT_EXITLOCATION) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUESTCREATESHIP -- id 0x30010, registered at 06d9f3b7.
@@ -2158,7 +2158,7 @@ class CClientInterfaceItemUsedPacket : public CDAPacket {
 public:
     CClientInterfaceItemUsedPacket() : CDAPacket(FLPACKET_CLIENT_INTERFACEITEMUSED) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_RTCDONE -- id 0x30047, registered at 06d9f3e3.
@@ -2167,9 +2167,9 @@ public:
 class CClientRTCDonePacket : public CDAPacket {
 public:
     CClientRTCDonePacket() : CDAPacket(FLPACKET_CLIENT_RTCDONE) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x00 = 0;                    // +0x20
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_ABORT_MISSION -- id 0x30041, registered at 06d9f3f9.
@@ -2179,7 +2179,7 @@ class CClientAbortMissionPacket : public CDAPacket {
 public:
     CClientAbortMissionPacket() : CDAPacket(FLPACKET_CLIENT_ABORT_MISSION) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_LAUNCHCOMPLETE -- id 0x3003e, registered at 06d9f40f.
@@ -2189,7 +2189,7 @@ class CClientLaunchCompletePacket : public CDAPacket {
 public:
     CClientLaunchCompletePacket() : CDAPacket(FLPACKET_CLIENT_LAUNCHCOMPLETE) {
     }
-    PayloadClientLaunchComplete m_Wire;   // +0x20
+    PayloadClientLaunchComplete Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_JUMPINCOMPLETE -- id 0x30043, registered at 06d9f425.
@@ -2198,10 +2198,10 @@ public:
 class CClientJumpInCompletePacket : public CDAPacket {
 public:
     CClientJumpInCompletePacket() : CDAPacket(FLPACKET_CLIENT_JUMPINCOMPLETE) {
-        m_Wire.systemID = 0;                      // +0x20
-        m_Wire.shipID = 0;                        // +0x24
+        Wire.SystemID = 0;                      // +0x20
+        Wire.ShipID = 0;                        // +0x24
     }
-    PayloadClientJumpInComplete m_Wire;   // +0x20
+    PayloadClientJumpInComplete Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_HAIL -- id 0x3003f, registered at 06d9f43b.
@@ -2210,11 +2210,11 @@ public:
 class CClientHailPacket : public CDAPacket {
 public:
     CClientHailPacket() : CDAPacket(FLPACKET_CLIENT_HAIL) {
-        m_Wire.shipID = 0;                        // +0x20
-        m_Wire.targetID = 0;                      // +0x24
-        m_Wire.systemID = 0;                      // +0x28
+        Wire.ShipID = 0;                        // +0x20
+        Wire.TargetID = 0;                      // +0x24
+        Wire.SystemID = 0;                      // +0x28
     }
-    PayloadClientHail m_Wire;   // +0x20
+    PayloadClientHail Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_GFGOODBUY -- id 0x30012, registered at 06d9f451.
@@ -2224,7 +2224,7 @@ class CClientGFGoodBuyPacket : public CDAPacket {
 public:
     CClientGFGoodBuyPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODBUY) {
     }
-    PayloadClientGFGoodBuy m_Wire;   // +0x20
+    PayloadClientGFGoodBuy Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_GFGOODSELL -- id 0x30011, registered at 06d9f467.
@@ -2234,7 +2234,7 @@ class CClientGFGoodSellPacket : public CDAPacket {
 public:
     CClientGFGoodSellPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODSELL) {
     }
-    PayloadClientDwordTriple m_Wire;   // +0x20
+    PayloadClientDwordTriple Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_GFGOODVAPORIZED -- id 0x3003c, registered at 06d9f47d.
@@ -2244,7 +2244,7 @@ class CClientGFGoodVaporizedPacket : public CDAPacket {
 public:
     CClientGFGoodVaporizedPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODVAPORIZED) {
     }
-    PayloadClientDwordTriple m_Wire;   // +0x20
+    PayloadClientDwordTriple Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_GFSELECTOBJECT -- id 0x30013, registered at 06d9f493.
@@ -2254,7 +2254,7 @@ class CClientGFSelectObjectPacket : public CDAPacket {
 public:
     CClientGFSelectObjectPacket() : CDAPacket(FLPACKET_CLIENT_GFSELECTOBJECT) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_SAVEGAME -- id 0x3001e, registered at 06d9f4a9.
@@ -2263,15 +2263,15 @@ public:
 class CClientSaveGamePacket : public CDAPacket {
 public:
     CClientSaveGamePacket() : CDAPacket(FLPACKET_CLIENT_SAVEGAME) {
-        m_Wire.charID[0] = 0;                     // +0x20
+        Wire.CharID[0] = 0;                     // +0x20
     }
     // FUN_06d9a7d0
     ~CClientSaveGamePacket() override {
-        if (m_Wire.description != nullptr) {   // 06d9a7d3..06d9a7e4
-            ::operator delete(m_Wire.description);
+        if (Wire.Description != nullptr) {   // 06d9a7d3..06d9a7e4
+            ::operator delete(Wire.Description);
         }
     }
-    PayloadClientSaveGame m_Wire;   // +0x20
+    PayloadClientSaveGame Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_MINEASTEROID -- id 0x30020, registered at 06d9f4bf.
@@ -2280,11 +2280,11 @@ public:
 class CClientMineAsteroidPacket : public CDAPacket {
 public:
     CClientMineAsteroidPacket() : CDAPacket(FLPACKET_CLIENT_MINEASTEROID) {
-        m_Wire.positionX = 0.0f;                  // +0x24
-        m_Wire.positionY = 0.0f;                  // +0x28
-        m_Wire.positionZ = 0.0f;                  // +0x2c
+        Wire.PositionX = 0.0f;                  // +0x24
+        Wire.PositionY = 0.0f;                  // +0x28
+        Wire.PositionZ = 0.0f;                  // +0x2c
     }
-    PayloadClientMineAsteroid m_Wire;   // +0x20
+    PayloadClientMineAsteroid Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_MISSIONRESPONSE -- id 0x30014, registered at 06d9f4d5.
@@ -2294,7 +2294,7 @@ class CClientMissionResponsePacket : public CDAPacket {
 public:
     CClientMissionResponsePacket() : CDAPacket(FLPACKET_CLIENT_MISSIONRESPONSE) {
     }
-    PayloadClientMissionResponse m_Wire;   // +0x20
+    PayloadClientMissionResponse Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_TRADERESPONSE -- id 0x30027, registered at 06d9f4eb.
@@ -2303,15 +2303,15 @@ public:
 class CClientTradeResponsePacket : public CDAPacket {
 public:
     CClientTradeResponsePacket() : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE) {
-        m_Wire.size = 0;                          // +0x20
-        m_Wire.buffer = nullptr;                  // +0x24
+        Wire.Size = 0;                          // +0x20
+        Wire.Buffer = nullptr;                  // +0x24
     }
     // FUN_06d9a630
     ~CClientTradeResponsePacket() override {
-        ::operator delete(m_Wire.buffer);   // no test
-        m_Wire.buffer = nullptr;
+        ::operator delete(Wire.Buffer);   // no test
+        Wire.Buffer = nullptr;
     }
-    PayloadClientBlob m_Wire;   // +0x20
+    PayloadClientBlob Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGCREATESHIP -- id 0x30022, registered at 06d9f501.
@@ -2320,42 +2320,42 @@ public:
 class CClientDebugCreateShipPacket : public CDAPacket {
 public:
     CClientDebugCreateShipPacket() : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP) {
-        m_Wire.Field_0x14 = {0.0f, 0.0f, 0.0f};   // +0x34
-        m_Wire.Field_0x20 = {0.0f, 0.0f, 0.0f};   // +0x40
-        m_Wire.orientation.w = 1.0f;              // +0x4c
-        m_Wire.orientation.x = 0.0f;              // +0x50
-        m_Wire.orientation.y = 0.0f;              // +0x54
-        m_Wire.orientation.z = 0.0f;              // +0x58
-        m_Wire.Field_0x3c = 0;                    // +0x5c
-        m_Wire.nameChars = nullptr;               // +0x60
-        m_Wire.nameCharCount = 0;                 // +0x64
-        m_Wire.blockASize = 0;                    // +0x68
-        m_Wire.blockBSize = 0;                    // +0x6c
-        m_Wire.dwordArray = nullptr;              // +0x84
-        m_Wire.dwordArrayCount = 0;               // +0x80
-        m_Wire.Field_0x5c = 0;                    // +0x7c
-        m_Wire.Field_0x58 = 0;                    // +0x78
-        m_Wire.Field_0x54 = 0;                    // +0x74
-        m_Wire.Field_0x50 = 0;                    // +0x70
-        m_Wire.blockA = nullptr;                  // +0x88
-        m_Wire.blockB = nullptr;                  // +0x8c
+        Wire.Field_0x14 = {0.0f, 0.0f, 0.0f};   // +0x34
+        Wire.Field_0x20 = {0.0f, 0.0f, 0.0f};   // +0x40
+        Wire.Orientation.w = 1.0f;              // +0x4c
+        Wire.Orientation.x = 0.0f;              // +0x50
+        Wire.Orientation.y = 0.0f;              // +0x54
+        Wire.Orientation.z = 0.0f;              // +0x58
+        Wire.Field_0x3c = 0;                    // +0x5c
+        Wire.NameChars = nullptr;               // +0x60
+        Wire.NameCharCount = 0;                 // +0x64
+        Wire.BlockASize = 0;                    // +0x68
+        Wire.BlockBSize = 0;                    // +0x6c
+        Wire.DwordArray = nullptr;              // +0x84
+        Wire.DwordArrayCount = 0;               // +0x80
+        Wire.Field_0x5c = 0;                    // +0x7c
+        Wire.Field_0x58 = 0;                    // +0x78
+        Wire.Field_0x54 = 0;                    // +0x74
+        Wire.Field_0x50 = 0;                    // +0x70
+        Wire.BlockA = nullptr;                  // +0x88
+        Wire.BlockB = nullptr;                  // +0x8c
     }
     // FUN_06db0500
     ~CClientDebugCreateShipPacket() override {
-        if (m_Wire.nameChars != nullptr) {   // 06db0503..06db0511
-            ::operator delete(m_Wire.nameChars);
+        if (Wire.NameChars != nullptr) {   // 06db0503..06db0511
+            ::operator delete(Wire.NameChars);
         }
-        if (m_Wire.blockA != nullptr) {   // 06db0519..06db0524
-            ::operator delete(m_Wire.blockA);
+        if (Wire.BlockA != nullptr) {   // 06db0519..06db0524
+            ::operator delete(Wire.BlockA);
         }
-        if (m_Wire.blockB != nullptr) {   // 06db052c..06db0537
-            ::operator delete(m_Wire.blockB);
+        if (Wire.BlockB != nullptr) {   // 06db052c..06db0537
+            ::operator delete(Wire.BlockB);
         }
-        if (m_Wire.dwordArray != nullptr) {   // 06db053f..06db054a
-            ::operator delete(m_Wire.dwordArray);
+        if (Wire.DwordArray != nullptr) {   // 06db053f..06db054a
+            ::operator delete(Wire.DwordArray);
         }
     }
-    PayloadClientDbgCreateShip m_Wire;   // +0x20
+    PayloadClientDbgCreateShip Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGLOADSYSTEM -- id 0x30023, registered at 06d9f517.
@@ -2364,16 +2364,16 @@ public:
 class CClientDebugLoadSystemPacket : public CDAPacket {
 public:
     CClientDebugLoadSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM) {
-        m_Wire.buffer = nullptr;                  // +0x20
-        m_Wire.size = 0;                          // +0x24
+        Wire.Buffer = nullptr;                  // +0x20
+        Wire.Size = 0;                          // +0x24
     }
     // FUN_06db10b0
     ~CClientDebugLoadSystemPacket() override {
-        if (m_Wire.buffer != nullptr) {   // 06db10b3..06db10c1
-            ::operator delete(m_Wire.buffer);
+        if (Wire.Buffer != nullptr) {   // 06db10b3..06db10c1
+            ::operator delete(Wire.Buffer);
         }
     }
-    PayloadServerBlobReversed m_Wire;   // +0x20
+    PayloadServerBlobReversed Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGFREESYSTEM -- id 0x3002e, registered at 06d9f52d.
@@ -2396,7 +2396,7 @@ class CClientDockPacket : public CDAPacket {
 public:
     CClientDockPacket() : CDAPacket(FLPACKET_CLIENT_DOCK) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGCONSOLE -- id 0x3002d, registered at 06d9f559.
@@ -2405,9 +2405,9 @@ public:
 class CClientDebugConsolePacket : public CDAPacket {
 public:
     CClientDebugConsolePacket() : CDAPacket(FLPACKET_CLIENT_DBGCONSOLE) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x00 = 0;                    // +0x20
     }
-    PayloadClientDbgConsole m_Wire;   // +0x20
+    PayloadClientDbgConsole Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGDESTROYOBJECT -- id 0x30025, registered at 06d9f56f.
@@ -2417,7 +2417,7 @@ class CClientDebugDestroyObjectPacket : public CDAPacket {
 public:
     CClientDebugDestroyObjectPacket() : CDAPacket(FLPACKET_CLIENT_DBGDESTROYOBJECT) {
     }
-    PayloadClientDbgDestroyObject m_Wire;   // +0x20
+    PayloadClientDbgDestroyObject Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_DBGRELOCATE_SHIP -- id 0x30030, registered at 06d9f585.
@@ -2426,11 +2426,11 @@ public:
 class CClientDebugRelocateShipPacket : public CDAPacket {
 public:
     CClientDebugRelocateShipPacket() : CDAPacket(FLPACKET_CLIENT_DBGRELOCATE_SHIP) {
-        m_Wire.xBits = 0;                    // +0x24
-        m_Wire.yBits = 0;                    // +0x28
-        m_Wire.zBits = 0;                    // +0x2c
+        Wire.XBits = 0;                    // +0x24
+        Wire.YBits = 0;                    // +0x28
+        Wire.ZBits = 0;                    // +0x2c
     }
-    PayloadServerFourDwords m_Wire;   // +0x20
+    PayloadServerFourDwords Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_SETMANEUVER -- id 0x3002f, registered at 06d9f59b.
@@ -2439,11 +2439,11 @@ public:
 class CClientSetManeuverPacket : public CDAPacket {
 public:
     CClientSetManeuverPacket() : CDAPacket(FLPACKET_CLIENT_SETMANEUVER) {
-        m_Wire.Field_0x00 = 0;                    // +0x20
-        m_Wire.Field_0x04 = 0;                    // +0x24
-        m_Wire.Field_0x08 = 0;                    // +0x28
+        Wire.Field_0x00 = 0;                    // +0x20
+        Wire.Field_0x04 = 0;                    // +0x24
+        Wire.Field_0x08 = 0;                    // +0x28
     }
-    PayloadClientDwordTriple m_Wire;   // +0x20
+    PayloadClientDwordTriple Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQCOLLISIONGROUPS -- id 0x30036, registered at 06d9f5b1.
@@ -2452,7 +2452,7 @@ public:
 class CClientRequestCollisionGroupsPacket : public CRPCCollisionGroupPacket {
 public:
     CClientRequestCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_CLIENT_REQCOLLISIONGROUPS) {
-        RPCPacketBuildListSentinel(&m_Wire, 0x10);   // operator new(0x10), m_Head
+        RPCPacketBuildListSentinel(&Wire, 0x10);   // operator new(0x10), m_Head
     }
 };
 
@@ -2462,9 +2462,9 @@ public:
 class CClientRequestHullStatusPacket : public CDAPacket {
 public:
     CClientRequestHullStatusPacket() : CDAPacket(FLPACKET_CLIENT_REQHULLSTATUS) {
-        m_Wire.Field_0x00 = 0.0f;                 // +0x20
+        Wire.Field_0x00 = 0.0f;                 // +0x20
     }
-    PayloadClientFloat m_Wire;   // +0x20
+    PayloadClientFloat Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQUEST_USE_ITEM -- id 0x30040, registered at 06d9f5dd.
@@ -2473,11 +2473,11 @@ public:
 class CClientRequestUseItemPacket : public CDAPacket {
 public:
     CClientRequestUseItemPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_USE_ITEM) {
-        m_Wire.objectID = 0;                      // +0x20
-        m_Wire.itemID = 0;                        // +0x24
-        m_Wire.count = 0;                         // +0x26
+        Wire.ObjectID = 0;                      // +0x20
+        Wire.ItemID = 0;                        // +0x24
+        Wire.Count = 0;                         // +0x26
     }
-    PayloadClientUseItem m_Wire;   // +0x20
+    PayloadClientUseItem Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQINVINCIBILITY -- id 0x30044, registered at 06d9f5f3.
@@ -2486,11 +2486,11 @@ public:
 class CClientRequestInvincibilityPacket : public CDAPacket {
 public:
     CClientRequestInvincibilityPacket() : CDAPacket(FLPACKET_CLIENT_REQINVINCIBILITY) {
-        m_Wire.shipID = 0;                        // +0x20
-        m_Wire.reason = 0;                        // +0x24
-        m_Wire.invincible = 0;                   // +0x25
+        Wire.ShipID = 0;                        // +0x20
+        Wire.Reason = 0;                        // +0x24
+        Wire.Invincible = 0;                   // +0x25
     }
-    PayloadClientInvincibility m_Wire;   // +0x20
+    PayloadClientInvincibility Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_MISSIONSAVEB -- id 0x30045, registered at 06d9f609.
@@ -2500,7 +2500,7 @@ class CClientMissionSaveBPacket : public CDAPacket {
 public:
     CClientMissionSaveBPacket() : CDAPacket(FLPACKET_CLIENT_MISSIONSAVEB) {
     }
-    PayloadClientDword m_Wire;   // +0x20
+    PayloadClientDword Wire;   // +0x20
 };
 
 // FLPACKET_CLIENT_REQDIFFICULTYSCALE -- id 0x30046, registered at 06d9f61f.
@@ -2509,7 +2509,7 @@ public:
 class CClientRequestDifficultyScalePacket : public CDAPacket {
 public:
     CClientRequestDifficultyScalePacket() : CDAPacket(FLPACKET_CLIENT_REQDIFFICULTYSCALE) {
-        m_Wire.Field_0x00 = 1.0f;                 // +0x20
+        Wire.Field_0x00 = 1.0f;                 // +0x20
     }
-    PayloadClientFloat m_Wire;   // +0x20
+    PayloadClientFloat Wire;   // +0x20
 };

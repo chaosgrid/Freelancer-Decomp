@@ -127,14 +127,14 @@ void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
 {
     Destroy();
     m_Key = -1;
-    m_BaseID = desc.baseID;
-    m_OfferID = desc.offerID;
-    m_OfferKind = desc.offerKind;
-    m_MissionClass = desc.missionClass;
-    m_Title = desc.title;
-    m_Description = desc.description;
-    m_Briefing = desc.briefing;
-    m_IconTextureID = desc.iconTextureID;
+    m_BaseID = desc.BaseID;
+    m_OfferID = desc.OfferID;
+    m_OfferKind = desc.OfferKind;
+    m_MissionClass = desc.MissionClass;
+    m_Title = desc.Title;
+    m_Description = desc.Description;
+    m_Briefing = desc.Briefing;
+    m_IconTextureID = desc.IconTextureID;
 }
 
 // .text:0631aa50
@@ -347,15 +347,15 @@ void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 {
     Destroy();
     m_Key = -1;
-    m_BaseID = desc.baseID;
-    m_Breaking = desc.breaking;
-    m_Autoselect = desc.autoselect;
-    m_Icon = desc.icon;
-    m_CategoryName = desc.categoryName;
-    m_Headline = desc.headline;
-    m_Text = desc.text;
-    MallocStrcpy(&m_LogoTexture, desc.logoTexture);
-    m_AudioID = CreateID(desc.audioName);
+    m_BaseID = desc.BaseID;
+    m_Breaking = desc.Breaking;
+    m_Autoselect = desc.Autoselect;
+    m_Icon = desc.Icon;
+    m_CategoryName = desc.CategoryName;
+    m_Headline = desc.Headline;
+    m_Text = desc.Text;
+    MallocStrcpy(&m_LogoTexture, desc.LogoTexture);
+    m_AudioID = CreateID(desc.AudioName);
 }
 
 // .text:0631b3f0
@@ -398,7 +398,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // ---------------------------------------------------------------------------
 
 // .text:0632d890. The inline Costume constructor zeroes the four part ids and the accessory
-// count; retail leaves Cost.m_AccessoryIDs uninitialised, the port zeroes them too.
+// count; retail leaves Cost.AccessoryIDs uninitialised, the port zeroes them too.
 CharacterProperties::CharacterProperties()
     : m_Key(0)
     , m_SessionID(0)
@@ -466,17 +466,17 @@ void CharacterProperties::Init(CharacterDescription const& desc)
 {
     m_Key = 0;
     m_SessionID = 0;
-    m_RoomID = desc.roomID;
-    m_NameIDs = desc.nameIDs;
-    m_FactionID = desc.factionID;
+    m_RoomID = desc.RoomID;
+    m_NameIDs = desc.NameIDs;
+    m_FactionID = desc.FactionID;
     m_NameWide = nullptr;
-    MallocStrcpy(&m_NameAnsi, desc.location);
+    MallocStrcpy(&m_NameAnsi, desc.Location);
     m_CharType = 0;
     m_Posture = 0;
-    AssignCostume(m_Cost, desc.cost);
-    MallocStrcpy(&m_Script, desc.script);
-    m_BehaviorID = desc.behaviorID;
-    m_VoiceID = desc.voiceID;
+    AssignCostume(m_Cost, desc.Cost);
+    MallocStrcpy(&m_Script, desc.Script);
+    m_BehaviorID = desc.BehaviorID;
+    m_VoiceID = desc.VoiceID;
 }
 
 // .text:0632d910
@@ -532,30 +532,30 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
 
 // 0x06274130
 AmbientScriptInfo::AmbientScriptInfo()
-    : m_Type(0)
-    , m_Path(nullptr)
-    , m_Priority(0)
+    : Type(0)
+    , Path(nullptr)
+    , Priority(0)
 {
 }
 
 // 0x06274140 (shared with destroy): nothing but Path is touched.
 AmbientScriptInfo::~AmbientScriptInfo()
 {
-    MallocStrfree(&m_Path);
+    MallocStrfree(&Path);
 }
 
 // 0x062ee230: the string pointer is dropped, not freed.
 void AmbientScriptInfo::Clear()
 {
-    m_Type = 0;
-    m_Path = nullptr;
-    m_Priority = 0;
+    Type = 0;
+    Path = nullptr;
+    Priority = 0;
 }
 
 // 0x06274140, the dtor's body.
 void AmbientScriptInfo::Destroy()
 {
-    MallocStrfree(&m_Path);
+    MallocStrfree(&Path);
 }
 
 // ---------------------------------------------------------------------------
@@ -625,10 +625,10 @@ void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
     m_ScriptID = 0;
     m_Key = 0;
     m_Flag = true;
-    m_RoomID = desc.roomID;
-    m_ScriptID = desc.scriptID;
-    m_Flag = (unsigned char)desc.flags != 0;
-    MallocStrcpy(&m_Name, desc.name);
+    m_RoomID = desc.RoomID;
+    m_ScriptID = desc.ScriptID;
+    m_Flag = (unsigned char)desc.Flags != 0;
+    MallocStrcpy(&m_Name, desc.Name);
 }
 
 // .text:0631b810
@@ -660,7 +660,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 // CostumeHint / BaseHint
 // ---------------------------------------------------------------------------
 
-// .text:06311370. Retail leaves Cost.m_AccessoryIDs uninitialised; the port zeroes them.
+// .text:06311370. Retail leaves Cost.AccessoryIDs uninitialised; the port zeroes them.
 CCostumeHint::CCostumeHint()
 {
     memset(&m_Cost, 0, sizeof(m_Cost));
@@ -688,13 +688,13 @@ CCostumeHint& CCostumeHint::operator=(CCostumeHint const& other)
 
 void CCostumeHint::AssignCost(Costume const& source)
 {
-    m_Cost.m_PartIDs[0] = source.m_PartIDs[0];
-    m_Cost.m_PartIDs[1] = source.m_PartIDs[1];
-    m_Cost.m_PartIDs[2] = source.m_PartIDs[2];
-    m_Cost.m_PartIDs[3] = source.m_PartIDs[3];
-    m_Cost.m_AccessoryCount = source.m_AccessoryCount;
-    for (int index = 0; index < (int)source.m_AccessoryCount; ++index)
-        m_Cost.m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
+    m_Cost.PartIDs[0] = source.PartIDs[0];
+    m_Cost.PartIDs[1] = source.PartIDs[1];
+    m_Cost.PartIDs[2] = source.PartIDs[2];
+    m_Cost.PartIDs[3] = source.PartIDs[3];
+    m_Cost.AccessoryCount = source.AccessoryCount;
+    for (int index = 0; index < (int)source.AccessoryCount; ++index)
+        m_Cost.AccessoryIDs[index] = source.AccessoryIDs[index];
 }
 
 // 063113a0. Neither pointer is tested. CleanUp frees the block.

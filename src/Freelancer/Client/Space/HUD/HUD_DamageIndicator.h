@@ -41,8 +41,8 @@ struct HUDDamageIndicatorPart
     // FUN_004d7400 (also inlined in FUN_004d64c0).
     ~HUDDamageIndicatorPart();
 
-    CClientMeshHolder holder;  // +0x00
-    float flash;               // +0x28 -- 0..1; +0.7 (or +0.35) per hit, -dt per frame
+    CClientMeshHolder Holder;  // +0x00
+    float Flash;               // +0x28 -- 0..1; +0.7 (or +0.35) per hit, -dt per frame
 
 private:
     HUDDamageIndicatorPart(HUDDamageIndicatorPart const&) = delete;

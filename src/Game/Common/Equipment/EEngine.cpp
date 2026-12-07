@@ -49,7 +49,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_CruiseChargeTimeElapsed = 0.0f;
     m_CruiseActive = 0;
 
-    // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..m_NumExhaustNozzles.
+    // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
     // The scratch name and handle are reset once, before the loop. The owner's archetype is
     // not tested for null.
     CacheString hpName;
@@ -57,22 +57,22 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     long hpHandle = -1;
     HardpointInfo info;
     Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
-    int const numNozzles = shipArch->m_NumExhaustNozzles;
+    int const numNozzles = shipArch->NumExhaustNozzles;
     for (int index = 1; index <= numNozzles; ++index)
     {
         BuildNozzleHPName(index, hpName);
-        if (!FindHardpointOS(m_Owner->GetIndex(), hpName.m_Value, hpHandle, info))
+        if (!FindHardpointOS(m_Owner->GetIndex(), hpName.Value, hpHandle, info))
             continue;
 
         unsigned short subObjID = ownerObj->InstToSubobjID(hpHandle);
 
         m_Nozzles.insert(m_Nozzles.end(), 1, ExhaustNozzleInfo());
         ExhaustNozzleInfo& newRecord = m_Nozzles.back();
-        newRecord.m_SubObjID = subObjID;
-        newRecord.m_Index = index;
-        newRecord.m_ParentInstance = hpHandle;
-        newRecord.m_Offset.rotation = info.orient;
-        newRecord.m_Offset.translation = info.position;
+        newRecord.SubObjID = subObjID;
+        newRecord.Index = index;
+        newRecord.ParentInstance = hpHandle;
+        newRecord.Offset.rotation = info.Orient;
+        newRecord.Offset.translation = info.Position;
     }
 
     // The original calls the base Activate here and enables or disables the controller itself.
@@ -123,7 +123,7 @@ void __cdecl CEEngine::BuildNozzleHPName(int index, CacheString& out)
 {
     char scratch[0x100];
     sprintf(scratch, "HpEngine0%d", index);
-    out.m_Value = StringAlloc(scratch, false);
+    out.Value = StringAlloc(scratch, false);
 }
 
 // With no nozzles left, the engine works only if its archetype is indestructible.
@@ -138,7 +138,7 @@ bool CEEngine::IsFunctioning() const
     else
     {
         Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(m_Arch);
-        hasNozzleOrIndestructible = engineArch->m_Indestructible;
+        hasNozzleOrIndestructible = engineArch->Indestructible;
     }
     return IsActive() && !IsDisabled() && !IsDestroyed() && IsControllerEnabled() &&
            hasNozzleOrIndestructible;
@@ -196,7 +196,7 @@ bool CEEngine::Update(float dt, unsigned flags)
         Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
         if (m_CruiseActive)
         {
-            if (m_CruiseChargeTimeElapsed < engineArch->m_CruiseChargeTime)
+            if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
             {
                 float const prev = m_CruiseChargeTimeElapsed;
                 double const next = (double)(dt) + prev;
@@ -208,7 +208,7 @@ bool CEEngine::Update(float dt, unsigned flags)
                     if (next >= 0.0)
                     {
                         CruiseState code = CRUISE_STATE_CHARGING;
-                        if (!(engineArch->m_CruiseChargeTime > 0.0f))
+                        if (!(engineArch->CruiseChargeTime > 0.0f))
                             code = CRUISE_STATE_CHARGED;
                         Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
                     }
@@ -216,8 +216,8 @@ bool CEEngine::Update(float dt, unsigned flags)
                 else
                 {
                     // Crossing the charge time.
-                    if (prev < engineArch->m_CruiseChargeTime &&
-                        next >= (double)(engineArch->m_CruiseChargeTime))
+                    if (prev < engineArch->CruiseChargeTime &&
+                        next >= (double)(engineArch->CruiseChargeTime))
                     {
                         CruiseState code = CRUISE_STATE_CHARGED;
                         Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
@@ -262,14 +262,14 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
         if (instant)
         {
-            m_CruiseChargeTimeElapsed = engineArch->m_CruiseChargeTime;
+            m_CruiseChargeTimeElapsed = engineArch->CruiseChargeTime;
             CruiseState code = CRUISE_STATE_CHARGED;
             Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
             Wakeup();
             return m_CruiseActive != 0;
         }
         // drag stays in double precision; only the quotient is rounded, at the store.
-        float const thrust = engineArch->m_ThrustMultiplier;
+        float const thrust = engineArch->ThrustMultiplier;
         double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                             EngineEquipConsts::g_CruisingSpeed;
         m_CruiseRampElapsed = (float)(
@@ -311,7 +311,7 @@ void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
     std::vector<ExhaustNozzleInfo>::iterator it = m_Nozzles.begin();
     while (it != m_Nozzles.end())
     {
-        if (it->m_SubObjID == subObjID)
+        if (it->SubObjID == subObjID)
         {
             it = m_Nozzles.erase(it);
             Notify(INotify::ARCH_GROUP_DESTROYED, (void*)(uintptr_t)subObjID);
@@ -328,14 +328,14 @@ float CEEngine::GetLinearDrag() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
     Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
-    return engineArch->m_LinearDrag;
+    return engineArch->LinearDrag;
 }
 
 // Retail: 0x062963e0
 double CEEngine::GetCruiseDrag() const
 {
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
-    return (double)(engineArch->m_LinearDrag) + EngineEquipConsts::g_CruiseDrag;
+    return (double)(engineArch->LinearDrag) + EngineEquipConsts::g_CruiseDrag;
 }
 
 // The products stay in double precision until the float return, which matches the original's
@@ -346,8 +346,8 @@ float CEEngine::GetThrust(float throttle) const
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
     double result = throttle;
     if (throttle < 0.0f)
-        result = result * engineArch->m_ReverseFraction;
-    return (float)(result * engineArch->m_ThrustMultiplier);
+        result = result * engineArch->ReverseFraction;
+    return (float)(result * engineArch->ThrustMultiplier);
 }
 
 // Retail: 0x06296220
@@ -361,7 +361,7 @@ float CEEngine::GetPowerDraw(float throttle) const
     float absThrottle = throttle;
     if (absThrottle < 0.0f)
         absThrottle = -absThrottle;
-    return absThrottle * engineArch->m_PowerDrawFactor;
+    return absThrottle * engineArch->PowerDrawFactor;
 }
 
 // Retail: 0x062963f0
@@ -376,7 +376,7 @@ float CEEngine::GetCruisePowerDraw() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
     Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
-    return engineArch->m_CruisePowerUsage;
+    return engineArch->CruisePowerUsage;
 }
 
 // Retail: 0x06295a10
@@ -402,7 +402,7 @@ float CEEngine::GetCruiseChargeTime() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
     Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
-    return engineArch->m_CruiseChargeTime;
+    return engineArch->CruiseChargeTime;
 }
 
 // Picks the thrust force and the power rate by the cruise state: throttle thrust when cruise is
@@ -426,12 +426,12 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     double powerRate;
     if (m_CruiseActive)
     {
-        if (m_CruiseChargeTimeElapsed < engineArch->m_CruiseChargeTime)
+        if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
         {
             double thrust = ship->GetThrottle();
             if (ship->GetThrottle() < 0.0f)
-                thrust = thrust * engineArch->m_ReverseFraction;
-            force = (float)(thrust * engineArch->m_ThrustMultiplier);
+                thrust = thrust * engineArch->ReverseFraction;
+            force = (float)(thrust * engineArch->ThrustMultiplier);
         }
         else
         {
@@ -447,7 +447,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                                        EngineEquipConsts::g_CruisingSpeed * throttle * ramp);
         }
-        powerRate = engineArch->m_CruisePowerUsage;
+        powerRate = engineArch->CruisePowerUsage;
     }
     else
     {
@@ -455,11 +455,11 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         float const throttle = ship->GetThrottle();
         powerRate = 0.0;
         if (IsFunctioning())
-            powerRate = (double)(fabsf(throttle)) * engineArch->m_PowerDrawFactor;
+            powerRate = (double)(fabsf(throttle)) * engineArch->PowerDrawFactor;
         double thrust = throttle;
         if (throttle < 0.0f)
-            thrust = thrust * engineArch->m_ReverseFraction;
-        force = (float)(thrust * engineArch->m_ThrustMultiplier);
+            thrust = thrust * engineArch->ReverseFraction;
+        force = (float)(thrust * engineArch->ThrustMultiplier);
     }
 
     double const newPower = (double)(ship->GetPower()) - powerRate * dt;

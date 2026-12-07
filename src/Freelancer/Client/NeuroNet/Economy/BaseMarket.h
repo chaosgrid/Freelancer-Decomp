@@ -25,14 +25,14 @@ class BaseData;
 // The mapped value (0x28 bytes, copied as ten dwords).
 struct ClientMarketGood
 {
-    MarketGoodInfo info; // +0x00 BaseData's entry, or {Id, GoodInfo price} when the base has none
-    int stock;           // +0x1c 0x7f000000 when Info.minInventory != 0 and Info.maxInventory > 0
-    float priceScale;    // +0x20 1 - variance + rand() / 32768 * 2 * variance
+    MarketGoodInfo Info; // +0x00 BaseData's entry, or {Id, GoodInfo price} when the base has none
+    int Stock;           // +0x1c 0x7f000000 when Info.MinInventory != 0 and Info.MaxInventory > 0
+    float PriceScale;    // +0x20 1 - variance + rand() / 32768 * 2 * variance
     // +0x24 -- never written by FUN_00437de0 (the ten-dword copies take it from an unset stack
     // slot) and never read by the market methods. Its low byte is NN_Dealer::CanBuyGood's result,
     // stored by the dealer's list sorts (FUN_00482f10, FUN_00483230) and read by their
     // comparisons; the list refresh FUN_00482a90 passes it on to the row.
-    unsigned canBuyFlags;
+    unsigned CanBuyFlags;
 };
 
 typedef std::map<unsigned, ClientMarketGood> ClientMarket;

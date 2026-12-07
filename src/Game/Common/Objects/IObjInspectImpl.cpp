@@ -52,7 +52,7 @@ IObjInspectImpl::IObjInspectImpl(IObjInspectImpl const& other)
 {
     // FUN_062befd0 (from the listing). Copies the Watchable head (+0x08) and Object (+0x10)
     // raw. Retail's base adjustments would read through null for a null &Other; not reproduced.
-    m_Head = other.m_Head;
+    Head = other.Head;
     m_Object = other.m_Object;
 }
 
@@ -65,7 +65,7 @@ IObjInspectImpl::~IObjInspectImpl()
 IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 {
     // FUN_062bf030. As the copy ctor; no self-assignment test.
-    m_Head = other.m_Head;
+    Head = other.Head;
     m_Object = other.m_Object;
     return *this;
 }
@@ -187,7 +187,7 @@ int IObjInspectImpl::GetGoodID(unsigned& outID) const
     // FUN_062bf230. The loot's contents archetype (+0xec, no null test), not the crate's.
     if (m_Object != nullptr && IsObjectClass(m_Object, CObject::CLASS_LOOT))
     {
-        outID = Arch2Good(static_cast<CLoot const*>(m_Object)->ContentsArch()->m_Nickname.m_ID);
+        outID = Arch2Good(static_cast<CLoot const*>(m_Object)->ContentsArch()->Nickname.ID);
         return 0;
     }
     return -3;
@@ -535,7 +535,7 @@ int IObjInspectImpl::IsCruiseActive(bool& outActive) const
 int IObjInspectImpl::IsCruiseActive(bool& outCruise, bool& outCharging) const
 {
     // FUN_062bf9e0 (from the listing). OutCharging (the SDK calls it a tradelane flag): cruise
-    // still charging, m_CruiseChargeTime > elapsed on the first engine. Retail reads the charge time
+    // still charging, cruiseChargeTime > elapsed on the first engine. Retail reads the charge time
     // through CEArmor::ArmorArch on the CEEngine (same Arch field, Archetype::Engine+0x80); the
     // port calls CEEngine::GetCruiseChargeTime.
     CShip* sh = InspectShip(m_Object);
@@ -822,12 +822,12 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
     {
     case EQUIP_TYPE_POWER:                                                       // 0x40000
     {
-        // Type 0 -> m_ChargeRate (+0x74), type 4 -> Capacity (+0x70); 0.0f once destroyed.
+        // Type 0 -> chargeRate (+0x74), type 4 -> Capacity (+0x70); 0.0f once destroyed.
         Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
         if (kind == EQUIP_VAL_POWER_DRAW)
-            floatVal = found->IsDestroyed() ? 0.0f : arch->m_ChargeRate;
+            floatVal = found->IsDestroyed() ? 0.0f : arch->ChargeRate;
         else if (kind == EQUIP_VAL_CAPACITY)
-            floatVal = found->IsDestroyed() ? 0.0f : arch->m_Capacity;
+            floatVal = found->IsDestroyed() ? 0.0f : arch->Capacity;
         else
             return -3;
         std::memcpy(out, &floatVal, sizeof(floatVal));
@@ -871,14 +871,14 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             return 0;
         case EQUIP_VAL_HULL_DAMAGE_PER_FIRE:
         {
-            // Unsigned widening; m_HullDamage +0x80.
+            // Unsigned widening; hullDamage +0x80.
             unsigned const perFire = gun->GetProjectilesPerFire();
-            floatVal = (float)((double)perFire * ammo->m_HullDamage);
+            floatVal = (float)((double)perFire * ammo->HullDamage);
             std::memcpy(out, &floatVal, sizeof(floatVal));
             return 0;
         }
         case EQUIP_VAL_REFIRE_DELAY:
-            std::memcpy(out, &gunArch->m_RefireDelay, sizeof(float));             // +0x90
+            std::memcpy(out, &gunArch->RefireDelay, sizeof(float));             // +0x90
             return 0;
         case EQUIP_VAL_AMMO_COUNT:                                                // vtable +0xa0
             intVal = gun->GetAmmoCount();
@@ -890,22 +890,22 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             return 0;
         case EQUIP_VAL_MUNITION_KIND:
             // +0xac byte == 1 -> 3; HpType (+0xa8) == 0xa -> 2; else Seeker (+0x90) != 0.
-            if (*reinterpret_cast<unsigned char const*>(&ammo->m_CruiseDisruptor) == 1)
+            if (*reinterpret_cast<unsigned char const*>(&ammo->CruiseDisruptor) == 1)
                 intVal = MUNITION_KIND_CRUISE_DISRUPTOR;
-            else if (ammo->m_HPType == HP_TYPE_TORPEDO)
+            else if (ammo->HPType == HP_TYPE_TORPEDO)
                 intVal = MUNITION_KIND_TORPEDO;
             else
-                intVal = ammo->m_Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;
+                intVal = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;
             std::memcpy(out, &intVal, sizeof(intVal));
             return 0;
         case EQUIP_VAL_MUZZLE_VELOCITY:
-            std::memcpy(out, &gunArch->m_MuzzleVelocity, sizeof(float));          // +0x94
+            std::memcpy(out, &gunArch->MuzzleVelocity, sizeof(float));          // +0x94
             return 0;
         case EQUIP_VAL_AUTO_TURRET:
-            out[0] = (unsigned char)gunArch->m_AutoTurret;   // +0xba byte
+            out[0] = (unsigned char)gunArch->AutoTurret;   // +0xba byte
             return 0;
         case EQUIP_VAL_SEEKER:
-            out[0] = ammo->m_Seeker != 0 ? 1 : 0;                                // byte
+            out[0] = ammo->Seeker != 0 ? 1 : 0;                                // byte
             return 0;
         case EQUIP_VAL_TARGET_ID:
         {
@@ -930,7 +930,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         }
         if (kind == EQUIP_VAL_CARGO_SCAN_RANGE)
         {
-            std::memcpy(out, &static_cast<Archetype::CScannerArchetype const*>(found->EquipArch())->m_CargoScanRange, sizeof(float));
+            std::memcpy(out, &static_cast<Archetype::CScannerArchetype const*>(found->EquipArch())->CargoScanRange, sizeof(float));
             return 0;
         }
         return -3;
@@ -1096,12 +1096,12 @@ bool IObjInspectImpl::HasDockHardpoints() const
         return false;
 
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
-        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->m_DockingSpheres;
+        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->DockingSpheres;
 
     for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = spheres.begin();
          it != spheres.end(); ++it)
     {
-        unsigned const type = it->type;
+        unsigned const type = it->Type;
         if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP)
             return true;
     }
@@ -1117,18 +1117,18 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
         return -5;
 
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
-        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->m_DockingSpheres;
+        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->DockingSpheres;
     if (index == -1 || spheres.data() == nullptr || (unsigned)index >= spheres.size())
         return -4;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = spheres[(unsigned)index];
 
     if (type != nullptr)
-        *type = (TerminalType)sphere.type;
+        *type = (TerminalType)sphere.Type;
     if (distance != nullptr)
-        *distance = sphere.radius;
+        *distance = sphere.Radius;
 
     // XformA from the mount hardpoint (get_hardpoint, vtable +0xc0). No null test on XformA.
-    char const* const mountName = sphere.hardpointName.c_str();
+    char const* const mountName = sphere.HardpointName.c_str();
     if (GetHardpoint(mountName, &xformA->translation, &xformA->rotation) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", 0x4f4,
@@ -1488,6 +1488,6 @@ template class COMMON_API std::vector<IObjInspect*>;
 // ---------------------------------------------------------------------------
 void EquipStatus::InitBits()
 {
-    flags = flags & 0xf8;
-    equipFlags &= 0xe0000000;
+    Flags = Flags & 0xf8;
+    EquipFlags &= 0xe0000000;
 }

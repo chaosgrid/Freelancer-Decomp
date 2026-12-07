@@ -22,9 +22,9 @@ namespace AlchemyImpl
     // batcher is on, never by the flush.
     struct BatchList
     {
-        IGenericFx* head;
-        IGenericFx* tail;
-        unsigned long count;
+        IGenericFx* Head;
+        IGenericFx* Tail;
+        unsigned long Count;
     };
 
     // The draw context FUN_06240f50 (begin) / FUN_06241070 (end) / FUN_06241180 (draw) take in
@@ -92,7 +92,7 @@ namespace AlchemyImpl
         float x;
         float y;
         float z;
-        unsigned long diffuse;
+        unsigned long Diffuse;
         float u;
         float v;
     };

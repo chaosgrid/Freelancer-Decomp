@@ -873,8 +873,8 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (fmtHdr == nullptr || dataHdr == nullptr)
         return false;
 
-    if (factHdr != nullptr && factHdr->header.cb >= 4)
-        m_FactSamples = factHdr->value;
+    if (factHdr != nullptr && factHdr->Header.cb >= 4)
+        m_FactSamples = factHdr->Value;
     else
         m_FactSamples = 0xFFFFFFFF;
 
@@ -889,8 +889,8 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     else if (fmtSize < 0x12)
         return false;
 
-    if (trimHdr != nullptr && trimHdr->header.cb == 4)
-        m_TrimSamples = trimHdr->value;
+    if (trimHdr != nullptr && trimHdr->Header.cb == 4)
+        m_TrimSamples = trimHdr->Value;
     else
         m_TrimSamples = 0;
 

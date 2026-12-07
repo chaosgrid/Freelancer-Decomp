@@ -27,22 +27,22 @@ namespace
     // stored as a float before the multiply.
     void WriteClipPoint(ZoneSegment const& segment, float t, Vector& out)
     {
-        double const deltaX = (double)(segment.end.x) - segment.start.x;
-        double const deltaY = (double)(segment.end.y) - segment.start.y;
-        float const deltaZ = (float)((double)(segment.end.z) - segment.start.z);
+        double const deltaX = (double)(segment.End.x) - segment.Start.x;
+        double const deltaY = (double)(segment.End.y) - segment.Start.y;
+        float const deltaZ = (float)((double)(segment.End.z) - segment.Start.z);
         float const offsetX = (float)(deltaX * t);
-        out.x = offsetX + segment.start.x;
-        out.y = (float)(deltaY * t + segment.start.y);
-        out.z = (float)((double)(deltaZ) * t + segment.start.z);
+        out.x = offsetX + segment.Start.x;
+        out.y = (float)(deltaY * t + segment.Start.y);
+        out.z = (float)((double)(deltaZ) * t + segment.Start.z);
     }
 
     // FUN_06334ac0 (cdecl): where the segment enters the sphere.
     bool ClipSegmentSphere(Geometry::Sphere const& sphere, ZoneSegment const& segment, Vector& out)
     {
-        Vector const d = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
-                                    segment.end.z - segment.start.z);
-        Vector const f = MakeVector(segment.start.x - sphere.center.x, segment.start.y - sphere.center.y,
-                                    segment.start.z - sphere.center.z);
+        Vector const d = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
+                                    segment.End.z - segment.Start.z);
+        Vector const f = MakeVector(segment.Start.x - sphere.center.x, segment.Start.y - sphere.center.y,
+                                    segment.Start.z - sphere.center.z);
         float const a = (float)(((double)(d.z) * d.z + (double)d.y * d.y) +
                                            (double)d.x * d.x);
         double const b = ((double)(d.z) * f.z + (double)d.y * f.y) +
@@ -66,9 +66,9 @@ namespace
             if (!(TF <= 1.0f))
                 return false;
             float const offsetZ = d.z * TF;
-            out.x = (float)((double)d.x * TF + segment.start.x);
-            out.y = (float)((double)d.y * TF + segment.start.y);
-            out.z = offsetZ + segment.start.z;
+            out.x = (float)((double)d.x * TF + segment.Start.x);
+            out.y = (float)((double)d.y * TF + segment.Start.y);
+            out.z = offsetZ + segment.Start.z;
             return true;
         }
 
@@ -83,9 +83,9 @@ namespace
         float const t = (t1 >= 0.0f) ? t1 : t2;
         float const offsetY = d.y * t;
         float const offsetZ = d.z * t;
-        out.x = (float)((double)d.x * t + segment.start.x);
-        out.y = offsetY + segment.start.y;
-        out.z = offsetZ + segment.start.z;
+        out.x = (float)((double)d.x * t + segment.Start.x);
+        out.y = offsetY + segment.Start.y;
+        out.z = offsetZ + segment.Start.z;
         return true;
     }
 
@@ -94,10 +94,10 @@ namespace
     // and a hit is scaled back, rotated (engine vt+0x2c) and moved to the ellipsoid.
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = Vec3Sub(segment.start, ellipsoid.xform.translation);
+        Vector const startRel = Vec3Sub(segment.Start, ellipsoid.xform.translation);
         Vector const localStart = EngineTransposeTransform(ellipsoid.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - ellipsoid.xform.translation.x, segment.end.y - ellipsoid.xform.translation.y,
-                                         segment.end.z - ellipsoid.xform.translation.z);
+        Vector const endRel = MakeVector(segment.End.x - ellipsoid.xform.translation.x, segment.End.y - ellipsoid.xform.translation.y,
+                                         segment.End.z - ellipsoid.xform.translation.z);
         Vector const localEnd = EngineTransposeTransform(ellipsoid.xform.rotation, endRel);
 
         // The inverses stay on the stack; only the end's z uses the float-rounded inverse.
@@ -107,9 +107,9 @@ namespace
         float const invZF = (float)(invZ);
 
         ZoneSegment unit;
-        unit.start = MakeVector((float)(localStart.x * invX), (float)(localStart.y * invY),
+        unit.Start = MakeVector((float)(localStart.x * invX), (float)(localStart.y * invY),
                                 (float)(localStart.z * invZ));
-        unit.end = MakeVector((float)(localEnd.x * invX), (float)(invY * localEnd.y),
+        unit.End = MakeVector((float)(localEnd.x * invX), (float)(invY * localEnd.y),
                               (float)((double)(invZF) * localEnd.z));
 
         Geometry::Sphere unitSphere;
@@ -194,11 +194,11 @@ namespace
     // FUN_06334f30 (cdecl): the cylinder clip, dim = {radius, height}.
     bool ClipSegmentCylinder(ZoneFrame const& cylinder, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - cylinder.xform.translation.x, segment.start.y - cylinder.xform.translation.y,
-                                           segment.start.z - cylinder.xform.translation.z);
+        Vector const startRel = MakeVector(segment.Start.x - cylinder.xform.translation.x, segment.Start.y - cylinder.xform.translation.y,
+                                           segment.Start.z - cylinder.xform.translation.z);
         Vector const LS = EngineTransposeTransform(cylinder.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - cylinder.xform.translation.x, segment.end.y - cylinder.xform.translation.y,
-                                         segment.end.z - cylinder.xform.translation.z);
+        Vector const endRel = MakeVector(segment.End.x - cylinder.xform.translation.x, segment.End.y - cylinder.xform.translation.y,
+                                         segment.End.z - cylinder.xform.translation.z);
         Vector const LE = EngineTransposeTransform(cylinder.xform.rotation, endRel);
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
@@ -217,8 +217,8 @@ namespace
         ClipSideWall(a, b, disc, LS, LE, halfH, tBest);
 
         // The two caps, with the segment direction in local space.
-        Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
-                                        segment.end.z - segment.start.z);
+        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
+                                        segment.End.z - segment.Start.z);
         Vector const LD = EngineTransposeTransform(cylinder.xform.rotation, along);
         double const radiusSq = radius * radius;
 
@@ -242,11 +242,11 @@ namespace
     // FUN_06335440 (cdecl): the ring clip, dim = {outer radius, inner radius, height}.
     bool ClipSegmentRing(ZoneFrame const& ring, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - ring.xform.translation.x, segment.start.y - ring.xform.translation.y,
-                                           segment.start.z - ring.xform.translation.z);
+        Vector const startRel = MakeVector(segment.Start.x - ring.xform.translation.x, segment.Start.y - ring.xform.translation.y,
+                                           segment.Start.z - ring.xform.translation.z);
         Vector const LS = EngineTransposeTransform(ring.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - ring.xform.translation.x, segment.end.y - ring.xform.translation.y,
-                                         segment.end.z - ring.xform.translation.z);
+        Vector const endRel = MakeVector(segment.End.x - ring.xform.translation.x, segment.End.y - ring.xform.translation.y,
+                                         segment.End.z - ring.xform.translation.z);
         Vector const LE = EngineTransposeTransform(ring.xform.rotation, endRel);
 
         // The outer wall, as in the cylinder.
@@ -270,8 +270,8 @@ namespace
         ClipSideWall(a, b, innerDisc, LS, LE, halfH, tBest);
 
         // The caps count between the two radii.
-        Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
-                                        segment.end.z - segment.start.z);
+        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
+                                        segment.End.z - segment.Start.z);
         Vector const LD = EngineTransposeTransform(ring.xform.rotation, along);
         double const outerSq = outer * outer;
         double const innerSq = inner * inner;
@@ -307,11 +307,11 @@ namespace
     // FUN_06335b10 (cdecl): the box clip, dim = the full size.
     bool ClipSegmentBox(ZoneFrame const& box, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - box.xform.translation.x, segment.start.y - box.xform.translation.y,
-                                           segment.start.z - box.xform.translation.z);
+        Vector const startRel = MakeVector(segment.Start.x - box.xform.translation.x, segment.Start.y - box.xform.translation.y,
+                                           segment.Start.z - box.xform.translation.z);
         Vector const LS = EngineTransposeTransform(box.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - box.xform.translation.x, segment.end.y - box.xform.translation.y,
-                                         segment.end.z - box.xform.translation.z);
+        Vector const endRel = MakeVector(segment.End.x - box.xform.translation.x, segment.End.y - box.xform.translation.y,
+                                         segment.End.z - box.xform.translation.z);
         Vector const LE = EngineTransposeTransform(box.xform.rotation, endRel);
 
         // Retail quirk kept: a start inside the box returns the start in the box's LOCAL frame,
@@ -326,8 +326,8 @@ namespace
             return true;
         }
 
-        Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
-                                        segment.end.z - segment.start.z);
+        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
+                                        segment.End.z - segment.Start.z);
         Vector const LD = EngineTransposeTransform(box.xform.rotation, along);
         float tBest = 2.0f;
 
@@ -1082,8 +1082,8 @@ double CZone::ClassifyBox(Vector const& point) const
 bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) const
 {
     ZoneSegment segment;
-    segment.start = start;
-    segment.end = end;
+    segment.Start = start;
+    segment.End = end;
 
     ZoneFrame frame = GetZoneFrame(*this);
     switch (m_Shape)
@@ -1170,9 +1170,9 @@ float CZone::GetInterference() const
 // LAB_0633add0
 int CZone::GetPopulationCount() const
 {
-    if (m_Population.m_Items.data() == nullptr)
+    if (m_Population.Items.data() == nullptr)
         return 0;
-    return (int)m_Population.m_Items.size();
+    return (int)m_Population.Items.size();
 }
 
 // FUN_0633adf0
@@ -1180,12 +1180,12 @@ bool CZone::GetPopulationEntry(int index, unsigned& outID, float& outWeight) con
 {
     if (index < 0)
         return false;
-    if (m_Population.m_Items.data() == nullptr)
+    if (m_Population.Items.data() == nullptr)
         return false;
-    if ((unsigned)index >= m_Population.m_Items.size())
+    if ((unsigned)index >= m_Population.Items.size())
         return false;
-    outID = m_Population.m_Items[index].first;
-    outWeight = m_Population.m_Items[index].second;
+    outID = m_Population.Items[index].first;
+    outWeight = m_Population.Items[index].second;
     return true;
 }
 
@@ -1205,7 +1205,7 @@ bool CZone::HasPathLabel() const
 IDString CZone::GetMusic() const
 {
     IDString result;
-    result.m_ID = m_MusicID;
+    result.ID = m_MusicID;
     return result;
 }
 

@@ -31,7 +31,7 @@
 struct IObjRW;
 class Vector;
 
-// Values of BestPathWaypoint::m_ObjectiveState (record +0x18, from the server): the low nibble is
+// Values of BestPathWaypoint::objectiveState (record +0x18, from the server): the low nibble is
 // the objective's state, the high bits are one-shot requests (below).
 enum ObjectiveState
 {
@@ -51,13 +51,13 @@ enum ObjectiveStateBits
 // (0x4e) data block, so +0x00..+0x17 is a FmtStr (0x18 bytes).
 struct BestPathWaypoint
 {
-    FmtStr m_Marker;                  // +0x00
+    FmtStr Marker;                  // +0x00
     // +0x18 -- from the server (IClient slots 71 / 72 / 73). The low nibble is the record kind
     // the nav map's objective list (FUN_0049f7a0) reads: 9 is not listed, 0xa is a numbered
     // stop (ids 0x4df), anything else ids 0x331c; FUN_004c5490 looks for the first one not 3.
     // Bits 0x80 / 0x20 / 0x10 are one-shot requests FUN_004bcbf0 serves and clears (story star
     // reset, mission-log history FUN_004ba2a0, mission-log queue FUN_004b9f90).
-    unsigned m_ObjectiveState;
+    unsigned ObjectiveState;
 
     // FUN_004c5110 (thiscall on the record) -- the object the first 'B' or 'R' token names: a base
     // through the cached base watcher DAT_006728d8 (the base's docking solar, searched in ObjDB
@@ -74,15 +74,15 @@ struct BestPathWaypoint
 // The value of one map entry (node +0x10, 0x44 bytes).
 struct BestPath
 {
-    std::vector<BestPathWaypoint> waypoints; // node +0x10 (vector: +0x14 first, +0x18 last)
+    std::vector<BestPathWaypoint> Waypoints; // node +0x10 (vector: +0x14 first, +0x18 last)
     // node +0x20 / +0x38 -- the mission title and text the nav map's info panel formats with
     // FUN_0041c970 (in FUN_0049a580). Slot 72 copies them from its message's +0x0c / +0x24.
-    FmtStr title;
-    FmtStr text;
+    FmtStr Title;
+    FmtStr Text;
     // node +0x50 -- read as a byte through FUN_004c5040 (+0x40): 7 and 8 hide the nav map's
     // abort-mission button; any other value is the mission id CNNNavMap's abort sends
     // (IServer::AbortMission). Slot 72 copies it from +0x3c.
-    unsigned char missionType;
+    unsigned char MissionType;
 };
 
 // DAT_0067294c.

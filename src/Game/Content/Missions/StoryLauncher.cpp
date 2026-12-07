@@ -46,7 +46,7 @@ namespace
             IDString nickname;
             nickname.Clear();
             LoadNpcCharacterDesc(&nickname, &desc, &reader);
-            g_SpecificNpcs.insert(std::make_pair(nickname.m_ID, desc));
+            g_SpecificNpcs.insert(std::make_pair(nickname.ID, desc));
         }
     }
 
@@ -64,7 +64,7 @@ namespace
             return;
 
         pub::Controller::CStoryCreateParms storyParms;
-        storyParms.m_PlayerID = *static_cast<unsigned int const*>(messageParms);
+        storyParms.PlayerID = *static_cast<unsigned int const*>(messageParms);
         char modulePath[0x104];
         GetModuleFileNameA(g_ContentModule, modulePath, 0x104);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);

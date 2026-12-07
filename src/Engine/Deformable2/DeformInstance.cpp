@@ -34,14 +34,14 @@ namespace
 // Pair bone instances by hardpoint-name CRC for connection.
 struct HardpointInstancePair
 {
-    InstanceIndex first;  // node +0x10
-    InstanceIndex second; // node +0x14
+    InstanceIndex First;  // node +0x10
+    InstanceIndex Second; // node +0x14
 };
 
 struct HardpointConnectContext
 {
-    std::map<unsigned long, HardpointInstancePair> pairs;
-    IHardpoint* hardpoint;
+    std::map<unsigned long, HardpointInstancePair> Pairs;
+    IHardpoint* Hardpoint;
 };
 
 // Helpers local to this file.
@@ -52,24 +52,24 @@ namespace
     {
         HardpointConnectContext* ctx = static_cast<HardpointConnectContext*>(context);
         HardpointInstancePair unset;
-        unset.first = INVALID_INSTANCE_INDEX;
-        unset.second = INVALID_INSTANCE_INDEX;
+        unset.First = INVALID_INSTANCE_INDEX;
+        unset.Second = INVALID_INSTANCE_INDEX;
         std::pair<std::map<unsigned long, HardpointInstancePair>::iterator, bool> inserted =
-            ctx->pairs.insert(std::make_pair(DACOM_CRC::GetCRC32(name), unset));
+            ctx->Pairs.insert(std::make_pair(DACOM_CRC::GetCRC32(name), unset));
         HardpointInstancePair* pair = &inserted.first->second;
-        if (pair->first == INVALID_INSTANCE_INDEX)
+        if (pair->First == INVALID_INSTANCE_INDEX)
         {
-            pair->first = boneInst;
+            pair->First = boneInst;
             return;
         }
-        pair->second = boneInst;
+        pair->Second = boneInst;
         NameKey keyA;
-        keyA.name = name;
-        keyA.crc = DACOM_CRC::GetCRC32(name);
+        keyA.Name = name;
+        keyA.CRC = DACOM_CRC::GetCRC32(name);
         NameKey keyB;
-        keyB.name = name;
-        keyB.crc = DACOM_CRC::GetCRC32(name);
-        if (ctx->hardpoint->ConnectHardpoints(pair->first, &keyA, pair->second, &keyB) == 0)
+        keyB.Name = name;
+        keyB.CRC = DACOM_CRC::GetCRC32(name);
+        if (ctx->Hardpoint->ConnectHardpoints(pair->First, &keyA, pair->Second, &keyB) == 0)
             return;
 
         char message[0x2000];
@@ -107,16 +107,16 @@ namespace
     Skeleton* ConstructSkeleton()
     {
         Skeleton* skel = new Skeleton;
-        skel->m_Scale = 1.0f;
-        skel->m_BoneCount = 0;
+        skel->Scale = 1.0f;
+        skel->BoneCount = 0;
         int index = 0;
         while (index < MAX_BONE_COUNT)
         {
-            skel->m_Bones[index].parent = -1;
+            skel->Bones[index].Parent = -1;
             index += 1;
         }
-        skel->m_EngineHandle = INVALID_ARCHETYPE_INDEX;
-        skel->m_RefCount = 1;
+        skel->EngineHandle = INVALID_ARCHETYPE_INDEX;
+        skel->RefCount = 1;
         return skel;
     }
 } // namespace
@@ -126,7 +126,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
 {
     m_ForwardSink = static_cast<IChannelSink*>(arg3);
     m_DefaultScript = arg4;
-    m_PartCount = parts->count;
+    m_PartCount = parts->Count;
     int* block = (int*)new unsigned char[(size_t)m_PartCount * sizeof(DeformPart) + 4];
     *block = m_PartCount;
     DeformPart* array = reinterpret_cast<DeformPart*>((block + 1));
@@ -138,17 +138,17 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     }
     m_PartArray = array;
 
-    DeformPartDesc* descs = parts->entries;
+    DeformPartDesc* descs = parts->Entries;
     int partIndex = 0;
     while (partIndex < m_PartCount)
     {
         DeformPartDesc* entry = &descs[partIndex];
-        const char* path = entry->path;
+        const char* path = entry->Path;
         IComponentFactory* factory = nullptr;
         if (path == nullptr)
         {
-            factory = entry->lods[0].fileSystem;
-            path = entry->lods[0].name;
+            factory = entry->LODs[0].FileSystem;
+            path = entry->LODs[0].Name;
         }
         FileSystemDesc rootDesc;
         rootDesc.Init(path, g_FileSystemName);
@@ -222,12 +222,12 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                     lodCap = 1;
                     fractions[0] = 1.0f;
                 }
-                if (lodCap > entry->lodCount)
-                    lodCap = entry->lodCount;
+                if (lodCap > entry->LODCount)
+                    lodCap = entry->LODCount;
 
                 if (lodCap <= 0)
                 {
-                    entry->lodCount = 0;
+                    entry->LODCount = 0;
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject,
                           0xD7, "no meshes found");
                 }
@@ -244,14 +244,14 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                         {
                             bool skip = false;
                             if (lodIndex == 0)
-                                skip = (entry->flags & 2) == 2;
-                            else if ((entry->flags & 1) == 1)
+                                skip = (entry->Flags & 2) == 2;
+                            else if ((entry->Flags & 1) == 1)
                                 break;
                             if (!skip)
                             {
                                 FileSystemDesc meshDesc;
                                 meshDesc.Init(findData.cFileName, g_FileSystemName);
-                                meshDesc.m_FindHandle = (unsigned long)finder;
+                                meshDesc.FindHandle = (unsigned long)finder;
                                 IFileSystem* meshFs = nullptr;
                                 bool full = false;
                                 if (rootFs->CreateInstance(reinterpret_cast<Aggdesc*>(&meshDesc),
@@ -259,12 +259,12 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                                 {
                                     dot[0] = (char)('0' + lodIndex);
                                     const unsigned char skinned =
-                                        (lodIndex < entry->lodLimit) ? 1 : 0;
+                                        (lodIndex < entry->LODLimit) ? 1 : 0;
                                     CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
                                     if (mesh != nullptr)
                                     {
                                         loaded[loadedCount] = mesh;
-                                        entry->lods[loadedCount].fraction = fractions[lodIndex];
+                                        entry->LODs[loadedCount].Fraction = fractions[lodIndex];
                                         loadedCount += 1;
                                         full = loadedCount >= lodCap;
                                     }
@@ -282,7 +282,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                         }
                         FsFindClose(rootFs, finder);
                     }
-                    entry->lodCount = loadedCount;
+                    entry->LODCount = loadedCount;
                     if (!m_PartArray[partIndex].BindMeshes(holder, loaded, loadedCount))
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
@@ -302,8 +302,8 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     }
 
     HardpointConnectContext context;
-    context.hardpoint = nullptr;
-    if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&context.hardpoint)) < 0)
+    context.Hardpoint = nullptr;
+    if (g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&context.Hardpoint)) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0x2B,
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");
@@ -328,24 +328,24 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
         partIndex += 1;
     }
 
-    if (context.hardpoint != nullptr)
+    if (context.Hardpoint != nullptr)
     {
-        context.hardpoint->Release();
-        context.hardpoint = nullptr;
+        context.Hardpoint->Release();
+        context.Hardpoint = nullptr;
     }
     return true;
 }
 
 void CDeformInstance::UnlinkListNode(IkListNode* node)
 {
-    if (node->prev == nullptr)
-        m_ListHead = node->next;
+    if (node->Prev == nullptr)
+        m_ListHead = node->Next;
     else
-        node->prev->next = node->next;
-    if (node->next == nullptr)
-        m_ListTail = node->prev;
+        node->Prev->Next = node->Next;
+    if (node->Next == nullptr)
+        m_ListTail = node->Prev;
     else
-        node->next->prev = node->prev;
+        node->Next->Prev = node->Prev;
     m_ListCount -= 1;
 }
 
@@ -355,18 +355,18 @@ void CDeformInstance::Teardown()
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        if (node->active != 0)
+        if (node->Active != 0)
         {
-            if (node->event != nullptr)
-                delete node->event;                              // FUN_065fbf40 + operator delete
-            node->event = nullptr;
+            if (node->Event != nullptr)
+                delete node->Event;                              // FUN_065fbf40 + operator delete
+            node->Event = nullptr;
         }
         else
         {
-            g_Animation->DestroyScript(node->event);
-            node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+            g_Animation->DestroyScript(node->Event);
+            node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
         }
-        node = node->next;
+        node = node->Next;
     }
     while (m_ListCount != 0)
     {
@@ -462,9 +462,9 @@ void CDeformInstance::LinkListNode(IkListNode* node)
     if (oldTail == nullptr)
         m_ListHead = node;
     else
-        oldTail->next = node;
-    node->prev = oldTail;
-    node->next = nullptr;
+        oldTail->Next = node;
+    node->Prev = oldTail;
+    node->Next = nullptr;
     m_ListCount += 1;
 }
 
@@ -558,10 +558,10 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     }
 
     IkListNode* node = new IkListNode;
-    node->active = 0;
+    node->Active = 0;
     LinkListNode(node);
-    node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)handle));
-    node->startHeight = y;
+    node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)handle));
+    node->StartHeight = y;
     return handle;
 }
 
@@ -671,8 +671,8 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     WriteVec3(accum, tail[0] + posA[0], tail[1] + posA[1], tail[2] + posA[2]);
 
     Quaternion rootQuat;
-    AcquireMathEngine()->QuatSlerp(rootQuat, reinterpret_cast<const PosQuatSample*>(rootA)->quat,
-                                   reinterpret_cast<const PosQuatSample*>(rootB)->quat, rootAlpha);
+    AcquireMathEngine()->QuatSlerp(rootQuat, reinterpret_cast<const PosQuatSample*>(rootA)->Quat,
+                                   reinterpret_cast<const PosQuatSample*>(rootB)->Quat, rootAlpha);
     rootArchetype->Release();
 
     Matrix rot;
@@ -687,13 +687,13 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
         Matrix mul;
         AcquireMathEngine()->MulMatrix(mul, running, step);
         AcquireMathEngine()->MulMatrix(rot, mul,
-                                       relative->orient);
+                                       relative->Orient);
         Vector xfA;
         AcquireMathEngine()->TransformMatrix(xfA, rot,
-                                             relative->childPos);
+                                             relative->ChildPos);
         Vector xfB;
         AcquireMathEngine()->TransformMatrix(xfB, running,
-                                             relative->parentPos);
+                                             relative->ParentPos);
         const float sumZ =
             (float)((double)xfB.z + (double)accum[2]);
         const float x = (float)(
@@ -738,16 +738,16 @@ namespace
     // goes to IAnimation2 +0x28 (DestroyScript) with no test.
     void DestroyNodePayload(IkListNode* node)
     {
-        if (node->active != 0)
+        if (node->Active != 0)
         {
-            CIkEvent* event = node->event;
+            CIkEvent* event = node->Event;
             if (event != nullptr)
                 delete event;                                        // FUN_065fbf40 + operator delete
-            node->event = nullptr;
+            node->Event = nullptr;
             return;
         }
-        g_Animation->DestroyScript(node->event);
-        node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+        g_Animation->DestroyScript(node->Event);
+        node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
     }
 } // namespace
 
@@ -765,7 +765,7 @@ void CDeformInstance::DestroyAllList()
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        IkListNode* next = node->next;
+        IkListNode* next = node->Next;
         DeleteListNode(node);
         node = next;
     }
@@ -777,8 +777,8 @@ void CDeformInstance::DestroyListByHandle(int handle)
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        IkListNode* next = node->next;
-        const int stored = (int)((ptrdiff_t)node->event);
+        IkListNode* next = node->Next;
+        const int stored = (int)((ptrdiff_t)node->Event);
         if (stored == handle)
         {
             DeleteListNode(node);
@@ -794,17 +794,17 @@ void CDeformInstance::SweepExpiredList()
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        IkListNode* next = node->next;
+        IkListNode* next = node->Next;
         bool drop = false;
-        if (node->active != 0)
+        if (node->Active != 0)
         {
-            CIkEvent* event = node->event;
+            CIkEvent* event = node->Event;
             if ((event->m_StateFlags & IK_STATE_STOPPED) != 0 &&
                 (unsigned char)(g_Channel->InMixer((unsigned long)(
                     (ptrdiff_t)event->m_Channels[0]))) == 0)
                 drop = true;
         }
-        else if (g_Animation->FilterObjects(node->event) != 0)
+        else if (g_Animation->FilterObjects(node->Event) != 0)
             drop = true;
         if (drop)
             DeleteListNode(node);
@@ -826,17 +826,17 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        if (node->active == 0)
+        if (node->Active == 0)
         {
             const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->event);
+                (unsigned long)((ptrdiff_t)node->Event);
             if (g_Animation->HasObject(handle, AsOpaqueDword(channelKey)) != 0)
             {
                 g_Animation->GetFirstInstanceField(handle, &cookie);
                 break;
             }
         }
-        node = node->next;
+        node = node->Next;
     }
     m_ForwardSink->OnKeys(cookie, context, batch);
 }
@@ -856,17 +856,17 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
-        if (node->active == 0)
+        if (node->Active == 0)
         {
             const unsigned long stored =
-                (unsigned long)((ptrdiff_t)node->event);
+                (unsigned long)((ptrdiff_t)node->Event);
             if (g_Animation->HasObject(stored, AsOpaqueDword(channelKey)) != 0)
             {
                 handle = (int)stored;
                 break;
             }
         }
-        node = node->next;
+        node = node->Next;
     }
     if (node == nullptr)
         return;
@@ -939,13 +939,13 @@ void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
 // The seven-dword play header IChannel::Play reads (EngBase's FPlayHeader).
 struct IkPlayHeader
 {
-    float startTime;             // [0]
-    unsigned long loopFlags;     // [1]
-    float rate;                  // [2]
-    void* blendDuration;         // [3] the blend time slot; AllocAimEvent passes its PlayExtra dword
-    float scale;                 // [4]
-    float translationScale;      // [5]
-    const ::Transform* transform; // [6]
+    float StartTime;             // [0]
+    unsigned long LoopFlags;     // [1]
+    float Rate;                  // [2]
+    void* BlendDuration;         // [3] the blend time slot; AllocAimEvent passes its PlayExtra dword
+    float Scale;                 // [4]
+    float TranslationScale;      // [5]
+    const ::Transform* PlayTransform; // [6]
 };
 static_assert(sizeof(IkPlayHeader) == 7 * 4, "play header is seven dwords");
 
@@ -959,8 +959,8 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
 
     std::vector<int> chain;
     unsigned char sphereAxis = 0;
-    int cursor = aim->endPart;
-    if (cursor != aim->rootPart)
+    int cursor = aim->EndPart;
+    if (cursor != aim->RootPart)
     {
         int parent = 0;
         do
@@ -971,7 +971,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
                 g_Animation->HasHandle((unsigned long)cursor, &blocked);
                 if (blocked != 0)
                 {
-                    int walkBack = aim->endPart;
+                    int walkBack = aim->EndPart;
                     while (walkBack != cursor)
                     {
                         g_Animation->HasAnyHandle((unsigned long)walkBack);
@@ -988,9 +988,9 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
             const InstanceIndex cursorInstance = cursor;
             parent = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(cursorInstance)));
             const EngineJointBlock* relative = g_Engine->GetInstanceRelative(cursorInstance);
-            if (relative->type == JOINT_TYPE_SPHERE)
+            if (relative->Type == JOINT_TYPE_SPHERE)
             {
-                const Vector* axis = &relative->childPos;
+                const Vector* axis = &relative->ChildPos;
                 sphereAxis = 1;
                 const double x = (double)axis->x;
                 const double y = (double)axis->y;
@@ -1000,7 +1000,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
                     sphereAxis = 0;
             }
             cursor = parent;
-        } while (parent != aim->rootPart);
+        } while (parent != aim->RootPart);
     }
     const int count = (int)(chain.size());
     std::vector<int> jointIDs(chain.size());
@@ -1009,18 +1009,18 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
 
     IkListNode* node = new IkListNode;
     std::memset(node, 0, sizeof(IkListNode));
-    node->active = 0;
-    node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+    node->Active = 0;
+    node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
     LinkListNode(node);
-    node->active = 1;
+    node->Active = 1;
 
     // operator new 0x44 (not cleared), then the inlined constructor (vtable 06601340).
     CIkEvent* event = new CIkEvent;
-    event->m_TargetB = aim->targetOrient;
+    event->m_TargetB = aim->TargetOrient;
     event->m_StateFlags = (unsigned char)(event->m_StateFlags & (unsigned char)~IK_STATE_STOPPED);
-    event->m_TargetA = aim->targetPos;
+    event->m_TargetA = aim->TargetPos;
     event->m_ApplyTick = 0;
-    node->event = event;
+    node->Event = event;
     event->m_Owner = node;
 
     const size_t count4 = (size_t)count * 4;
@@ -1029,14 +1029,14 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
         std::memcpy(event->m_JointIDs, &jointIDs[0], count4);
     event->m_Channels = (void**)new unsigned char[count4];
     event->m_Quats = new Quaternion[count];
-    event->m_AimFlags = aim->flags;
-    event->m_StartJoint = aim->rootPart;
-    event->m_EndJoint = aim->endPart;
+    event->m_AimFlags = aim->Flags;
+    event->m_StartJoint = aim->RootPart;
+    event->m_EndJoint = aim->EndPart;
     event->m_BindMats = new Matrix[count];
     event->m_LockBytes = new unsigned char[(size_t)count];
     std::memset(event->m_LockBytes, 0, (size_t)count);
-    event->m_Damping = aim->damping;
-    event->m_LockCount = aim->lockCount;
+    event->m_Damping = aim->Damping;
+    event->m_LockCount = aim->LockCount;
 
     if (!event->SetJointCount((unsigned int)count))
     {
@@ -1045,13 +1045,13 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     }
 
     IkPlayHeader playHeader;
-    playHeader.startTime = 0.0f;
-    playHeader.loopFlags = (aim->flags >> 1) & 0x80;
-    playHeader.rate = 1.0f;
-    playHeader.blendDuration = playExtra;
-    playHeader.scale = 1.0f;
-    playHeader.translationScale = 1.0f;
-    playHeader.transform = nullptr;
+    playHeader.StartTime = 0.0f;
+    playHeader.LoopFlags = (aim->Flags >> 1) & 0x80;
+    playHeader.Rate = 1.0f;
+    playHeader.BlendDuration = playExtra;
+    playHeader.Scale = 1.0f;
+    playHeader.TranslationScale = 1.0f;
+    playHeader.PlayTransform = nullptr;
     unsigned long createCookie[4];
     createCookie[0] = 0;
     createCookie[1] = 0;
@@ -1070,11 +1070,11 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
         const EngineJointBlock* relative = g_Engine->GetInstanceRelative(jointInstance);
         // (hi + lo) * 0.5 (DAT_06601338) in double, rounded to float once.
         const float yaw = (float)(
-            ((double)relative->yawMax + (double)relative->yawMin) * 0.5);
+            ((double)relative->YawMax + (double)relative->YawMin) * 0.5);
         const float pitch = (float)(
-            ((double)relative->pitchMax + (double)relative->pitchMin) * 0.5);
+            ((double)relative->PitchMax + (double)relative->PitchMin) * 0.5);
         const float roll = (float)(
-            ((double)relative->rollMax + (double)relative->rollMin) * 0.5);
+            ((double)relative->RollMax + (double)relative->RollMin) * 0.5);
         // Written into m_BindMats[i], then overwritten whole below before anything reads it;
         // retail does both.
         IkEulerRebuild(&event->m_BindMats[index], yaw, pitch, roll);
@@ -1088,7 +1088,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
         IkMathQuatToMatrix(&liveMat, reinterpret_cast<const Quaternion*>(jointQuat));
         event->m_BindMats[index] = liveMat;
 
-        const int lockCount = aim->lockCount;
+        const int lockCount = aim->LockCount;
         const int* lockIDs = reinterpret_cast<const int*>(aim + 1);
         for (int lock = 0; lock < lockCount; ++lock)
         {
@@ -1109,11 +1109,11 @@ void CDeformInstance::StopAimNode(IkListNode* node)
 {
     if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
         return;
-    node->event->m_StateFlags = (unsigned char)(node->event->m_StateFlags | 1);
+    node->Event->m_StateFlags = (unsigned char)(node->Event->m_StateFlags | 1);
     if (g_Animation == nullptr)
         return;
-    int cursor = node->event->m_EndJoint;
-    while (cursor != node->event->m_StartJoint)
+    int cursor = node->Event->m_EndJoint;
+    while (cursor != node->Event->m_StartJoint)
     {
         g_Animation->HasAnyHandle((unsigned long)cursor);
         cursor = (int)((ptrdiff_t)(
@@ -1124,9 +1124,9 @@ void CDeformInstance::StopAimNode(IkListNode* node)
 // Context for the LAB_065f59b0 thunk.
 struct HardpointWalkCtx
 {
-    HardpointUserFn userFn;
-    void* userData;
-    InstanceIndex boneInst;
+    HardpointUserFn UserFn;
+    void* UserData;
+    InstanceIndex BoneInst;
 };
 
 // Helpers local to this file.
@@ -1137,7 +1137,7 @@ namespace
     void __cdecl HardpointWalkThunk(char const* name, void* context)
     {
         HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);
-        ctx->userFn(ctx->boneInst, name, ctx->userData);
+        ctx->UserFn(ctx->BoneInst, name, ctx->UserData);
     }
 } // namespace
 
@@ -1162,12 +1162,12 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
         while (bone < lod->GetBindCursor())
         {
             HardpointWalkCtx ctx;
-            ctx.userFn = userFn;
-            ctx.userData = userData;
-            ctx.boneInst = lod->GetBoneSlots()[bone].GetInstance();
+            ctx.UserFn = userFn;
+            ctx.UserData = userData;
+            ctx.BoneInst = lod->GetBoneSlots()[bone].GetInstance();
             hardpoint->EnumerateHardpoints(
                 &HardpointWalkThunk,
-                (ptrdiff_t)(lod->GetSkeleton()->m_Bones[bone].parent),
+                (ptrdiff_t)(lod->GetSkeleton()->Bones[bone].Parent),
                 &ctx);
             bone += 1;
         }

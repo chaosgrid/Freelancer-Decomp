@@ -20,13 +20,13 @@ class INIReader;
 // Value of an npcships map node (node+0x10, 0x28 bytes), filled by FUN_06f32510.
 struct NpcShipArch
 {
-    IDString m_Nickname;                   // +0x00 nickname (also the map key)
-    unsigned int m_ShipArchetype;           // +0x04 m_ShipArchetype, pub::GetShipID
-    unsigned int m_Loadout;                 // +0x08 loadout, pub::GetLoadoutID
-    IDString m_Pilot;                      // +0x0C pilot
-    int m_StateGraph;                       // +0x10 state_graph, pub::StateGraph::GetStateGraph
-    std::vector<unsigned int> m_NpcClasses; // +0x14 npc_class ids, unique, file order
-    int m_Level;                            // +0x24 level
+    IDString Nickname;                   // +0x00 nickname (also the map key)
+    unsigned int ShipArchetype;           // +0x04 shipArchetype, pub::GetShipID
+    unsigned int Loadout;                 // +0x08 loadout, pub::GetLoadoutID
+    IDString Pilot;                      // +0x0C pilot
+    int StateGraph;                       // +0x10 state_graph, pub::StateGraph::GetStateGraph
+    std::vector<unsigned int> NpcClasses; // +0x14 npc_class ids, unique, file order
+    int Level;                            // +0x24 level
 
     // The per-section defaults (inlined in FUN_06f32510).
     NpcShipArch();
@@ -68,11 +68,11 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
 // (FUN_06eaa9f0 area).
 struct NpcCharacterDesc
 {
-    Costume m_Appearance;        // +0x00 head/body/lefthand/righthand, accessories
-    unsigned int m_Voice;        // +0x34 voice, pub::GetVoiceID
-    int m_IndividualName;        // +0x38 individual_name
-    unsigned int m_Affiliation;  // +0x3C affiliation, pub::Reputation::GetReputationGroup
-    IDString m_Nickname;        // +0x40 nickname
+    Costume Appearance;        // +0x00 head/body/lefthand/righthand, accessories
+    unsigned int Voice;        // +0x34 voice, pub::GetVoiceID
+    int IndividualName;        // +0x38 individual_name
+    unsigned int Affiliation;  // +0x3C affiliation, pub::Reputation::GetReputationGroup
+    IDString Nickname;        // +0x40 nickname
 
     // FUN_06f32920.
     NpcCharacterDesc();
@@ -98,14 +98,14 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // 0x4c-byte mission [NPC] block (mission ini FUN_06eb84c0; random mission runtime).
 struct MsnNpc
 {
-    unsigned int affiliation;  // +0x00 affiliation, pub::Reputation::GetReputationGroup
-    int individualName;        // +0x04 individual_name
-    IDString npcShipArch;     // +0x08 npc_ship_arch
+    unsigned int Affiliation;  // +0x00 affiliation, pub::Reputation::GetReputationGroup
+    int IndividualName;        // +0x04 individual_name
+    IDString NpcShipArch;     // +0x08 npc_ship_arch
     IDString Field_0x0C;      // +0x0C ID_String cleared by the ctor (FUN_06f31430); no [NPC] key or reader fills or
                                // reads it
-    Costume appearance;        // +0x10 space_costume
-    unsigned int voice;        // +0x44 voice, pub::GetVoiceID
-    IDString nickname;        // +0x48 nickname
+    Costume Appearance;        // +0x10 space_costume
+    unsigned int Voice;        // +0x44 voice, pub::GetVoiceID
+    IDString Nickname;        // +0x48 nickname
 
     // FUN_06f31430.
     MsnNpc();

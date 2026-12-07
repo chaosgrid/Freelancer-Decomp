@@ -21,8 +21,8 @@ namespace
 {
     struct GateLock
     {
-        unsigned int gateID;
-        std::vector<unsigned int> playerIDs;
+        unsigned int GateID;
+        std::vector<unsigned int> PlayerIDs;
     };
 
     // Retail DAT_06fd1ca8-06fd1cb4: an ordered vector of {gate, players} (0x14 stride).
@@ -35,11 +35,11 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
     {
         GateLock& gate = g_ContentGateLocks[gateIndex];
-        if (gate.gateID != gateID)
+        if (gate.GateID != gateID)
             continue;
 
-        if (!Contains(gate.playerIDs, playerID))
-            gate.playerIDs.push_back(playerID);
+        if (!Contains(gate.PlayerIDs, playerID))
+            gate.PlayerIDs.push_back(playerID);
         return;
     }
 
@@ -55,10 +55,10 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
     {
         GateLock const& gate = g_ContentGateLocks[gateIndex];
-        if (Contains(gate.playerIDs, playerID) || Contains(gate.playerIDs, 0))
+        if (Contains(gate.PlayerIDs, playerID) || Contains(gate.PlayerIDs, 0))
         {
-            if (!Contains(outGates, gate.gateID))
-                outGates.push_back(gate.gateID);
+            if (!Contains(outGates, gate.GateID))
+                outGates.push_back(gate.GateID);
         }
     }
 }
@@ -70,11 +70,11 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
     {
         GateLock const& gate = g_ContentGateLocks[gateIndex];
-        if (gate.gateID != *gateID)
+        if (gate.GateID != *gateID)
             continue;
-        if (Contains(gate.playerIDs, 0))
+        if (Contains(gate.PlayerIDs, 0))
             return true;
-        return Contains(gate.playerIDs, *playerID);
+        return Contains(gate.PlayerIDs, *playerID);
     }
     return false;
 }
@@ -132,10 +132,10 @@ namespace
     // erased too. Returns whether the lock has no players left.
     bool DropPlayerFromLock(GateLock* lock, unsigned int playerID)
     {
-        EraseFirstID(&lock->playerIDs, playerID);
-        if (pub::SinglePlayer() && Contains(lock->playerIDs, 0))
-            EraseFirstID(&lock->playerIDs, 0);
-        return lock->playerIDs.empty();
+        EraseFirstID(&lock->PlayerIDs, playerID);
+        if (pub::SinglePlayer() && Contains(lock->PlayerIDs, 0))
+            EraseFirstID(&lock->PlayerIDs, 0);
+        return lock->PlayerIDs.empty();
     }
 } // namespace
 
@@ -147,9 +147,9 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
         for (std::vector<GateLock>::iterator it = g_ContentGateLocks.begin();
              it != g_ContentGateLocks.end(); ++it)
         {
-            if (it->gateID == *gateID)
+            if (it->GateID == *gateID)
             {
-                it->playerIDs.clear();
+                it->PlayerIDs.clear();
                 g_ContentGateLocks.erase(it);
                 return;
             }
@@ -173,7 +173,7 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
     for (std::vector<GateLock>::iterator it = g_ContentGateLocks.begin();
          it != g_ContentGateLocks.end(); ++it)
     {
-        if (it->gateID != *gateID)
+        if (it->GateID != *gateID)
             continue;
         if (DropPlayerFromLock(&*it, *playerID))
             g_ContentGateLocks.erase(it);

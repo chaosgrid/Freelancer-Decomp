@@ -77,11 +77,11 @@ namespace
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
         for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
         {
-            std::vector<TradeLaneRing> rings(lane->rings);
+            std::vector<TradeLaneRing> rings(lane->Rings);
             for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end();
                  ++ring)
             {
-                if (ring->m_ObjectID == ringID)
+                if (ring->ObjectID == ringID)
                 {
                     *out = rings;                                         // FUN_06f68ac0
                     return;
@@ -97,7 +97,7 @@ namespace
         GetLaneRingsOf(system, *ringID, &rings);
         for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end(); ++ring)
         {
-            if (ring->m_ObjectID == *ringID)
+            if (ring->ObjectID == *ringID)
             {
                 *out = *ring;
                 return;
@@ -118,18 +118,18 @@ namespace
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
         for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
         {
-            TradeLaneRing const& first = lane->rings.front();
-            TradeLaneRing const& last = lane->rings.back();
+            TradeLaneRing const& first = lane->Rings.front();
+            TradeLaneRing const& last = lane->Rings.back();
 
-            double const dx = (double)first.m_Position.x - position->x;
-            double const dy = (double)first.m_Position.y - position->y;
-            double const dz = (double)first.m_Position.z - position->z;
+            double const dx = (double)first.Position.x - position->x;
+            double const dy = (double)first.Position.y - position->y;
+            double const dz = (double)first.Position.z - position->z;
             double const firstDistance = (dx * dx + dz * dz) + dy * dy;
 
             // The differences stay on the x87 stack; only the sum is stored as a float.
-            double const lx = (double)last.m_Position.x - position->x;
-            double const ly = (double)last.m_Position.y - position->y;
-            double const lz = (double)last.m_Position.z - position->z;
+            double const lx = (double)last.Position.x - position->x;
+            double const ly = (double)last.Position.y - position->y;
+            double const lz = (double)last.Position.z - position->z;
             float const lastDistance = (float)((lz * lz + ly * ly) + lx * lx);
 
             if (best == -1.0f || firstDistance < best)
@@ -159,10 +159,10 @@ namespace
         for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
         {
             TradeLaneRing ring;
-            FindEntryRing(&ring, position, &lane->rings, nullptr);
-            double const dx = (double)ring.m_Position.x - position->x;
-            double const dy = (double)ring.m_Position.y - position->y;
-            double const dz = (double)ring.m_Position.z - position->z;
+            FindEntryRing(&ring, position, &lane->Rings, nullptr);
+            double const dx = (double)ring.Position.x - position->x;
+            double const dy = (double)ring.Position.y - position->y;
+            double const dz = (double)ring.Position.z - position->z;
             double const distance = (dz * dz + dx * dx) + dy * dy;
             if (best == -1.0f || distance < best)
             {
@@ -213,20 +213,20 @@ namespace
                                       Vector const* target, TradeLaneRing* out)
     {
         std::vector<TradeLaneRing> rings;
-        GetLaneRingsOf(system, startRing->m_ObjectID, &rings);
+        GetLaneRingsOf(system, startRing->ObjectID, &rings);
         if (rings.empty())
         {
-            out->m_Position = {0.0f, 0.0f, 0.0f};
-            out->m_Reputation = 0xffffffff;
-            out->m_ObjectID = 0;
+            out->Position = {0.0f, 0.0f, 0.0f};
+            out->Reputation = 0xffffffff;
+            out->ObjectID = 0;
             return false;
         }
 
         TradeLaneRing const first = rings.front();
         TradeLaneRing const* chosen = &rings.back();
-        if (first.m_ObjectID != startRing->m_ObjectID)
+        if (first.ObjectID != startRing->ObjectID)
         {
-            if (chosen->m_ObjectID == startRing->m_ObjectID)
+            if (chosen->ObjectID == startRing->ObjectID)
             {
                 chosen = &first;
             }
@@ -235,13 +235,13 @@ namespace
                 // (z*z + y*y) + x*x of each end on the x87 stack (only the last ring's dz is
                 // stored as float); the last ring stays unless strictly farther (unordered
                 // keeps it too).
-                double const fx = (double)first.m_Position.x - target->x;
-                double const fy = (double)first.m_Position.y - target->y;
-                double const fz = (double)first.m_Position.z - target->z;
-                double const lx = (double)chosen->m_Position.x - target->x;
-                double const ly = (double)chosen->m_Position.y - target->y;
+                double const fx = (double)first.Position.x - target->x;
+                double const fy = (double)first.Position.y - target->y;
+                double const fz = (double)first.Position.z - target->z;
+                double const lx = (double)chosen->Position.x - target->x;
+                double const ly = (double)chosen->Position.y - target->y;
                 float const lzStored = (float)(
-                    (double)chosen->m_Position.z - target->z);
+                    (double)chosen->Position.z - target->z);
                 double const firstDistance = (fz * fz + fy * fy) + fx * fx;
                 double const lastDistance =
                     ((double)lzStored * lzStored + ly * ly) + lx * lx;
@@ -265,12 +265,12 @@ namespace
             float sum = 0.0f;
             for (std::list<NNPathLeg>::iterator leg = route->begin(); leg != route->end(); ++leg)
             {
-                Vector const aStart = SubtractVectors(leg->pointA, m_Start); // FUN_06eeaee0
-                Vector const aEnd = Subtract(leg->pointA, m_End);            // FUN_06eb7810
-                Vector const bStart = Subtract(leg->pointB, m_Start);        // FUN_06eb7810
-                double const bx = (double)leg->pointB.x - m_End.x;
-                double const by = (double)leg->pointB.y - m_End.y;
-                double const bz = (double)leg->pointB.z - m_End.z;
+                Vector const aStart = SubtractVectors(leg->PointA, m_Start); // FUN_06eeaee0
+                Vector const aEnd = Subtract(leg->PointA, m_End);            // FUN_06eb7810
+                Vector const bStart = Subtract(leg->PointB, m_Start);        // FUN_06eb7810
+                double const bx = (double)leg->PointB.x - m_End.x;
+                double const by = (double)leg->PointB.y - m_End.y;
+                double const bz = (double)leg->PointB.z - m_End.z;
                 double const bEnd = (bz * bz + by * by) + bx * bx;
                 double const p = bEnd + LengthSquaredZyx(bStart);
                 double const q = LengthSquaredZyx(aEnd);
@@ -280,7 +280,7 @@ namespace
             if (sum < best || best < 0.0f)
             {
                 best = sum;
-                FindRing(system, &route->back().objectB, current);         // FUN_06f62880
+                FindRing(system, &route->back().ObjectB, current);         // FUN_06f62880
             }
         }
     }
@@ -290,7 +290,7 @@ namespace
     {
         for (std::list<NNPathLeg>::iterator lane = m_Lanes.begin(); lane != m_Lanes.end(); ++lane)
         {
-            if (lane->objectB == ring->m_ObjectID)
+            if (lane->ObjectB == ring->ObjectID)
             {
                 m_Lanes.erase(lane);
                 return;
@@ -308,7 +308,7 @@ namespace
         for (std::list<std::list<NNPathLeg>>::iterator route = m_Routes.begin();
              route != m_Routes.end(); ++route)
         {
-            if (route->back().objectB == current->m_ObjectID)
+            if (route->back().ObjectB == current->ObjectID)
             {
                 base = *route;                                             // FUN_06f0ddb0
                 m_Routes.erase(route);                                       // FUN_06f68f70
@@ -319,7 +319,7 @@ namespace
         for (std::list<NNPathLeg>::iterator lane = m_Lanes.begin(); lane != m_Lanes.end(); ++lane)
         {
             // Skipped when greater (or unordered).
-            Vector const toA = SubtractVectors(lane->pointA, current->m_Position);
+            Vector const toA = SubtractVectors(lane->PointA, current->Position);
             double const distanceA = ((double)toA.z * toA.z +
                                       (double)toA.y * toA.y) +
                                      (double)toA.x * toA.x;
@@ -330,7 +330,7 @@ namespace
                 m_Routes.push_back(route);                                   // FUN_06f697d0
                 continue;
             }
-            Vector const toB = SubtractVectors(lane->pointB, current->m_Position);
+            Vector const toB = SubtractVectors(lane->PointB, current->Position);
             double const distanceB = ((double)toB.z * toB.z +
                                       (double)toB.y * toB.y) +
                                      (double)toB.x * toB.x;
@@ -339,11 +339,11 @@ namespace
 
             std::list<NNPathLeg> route(base);
             NNPathLeg reversed;
-            reversed.kind = 0;
-            reversed.pointA = lane->pointB;
-            reversed.pointB = lane->pointA;
-            reversed.objectA = lane->objectB;
-            reversed.objectB = lane->objectA;
+            reversed.Kind = 0;
+            reversed.PointA = lane->PointB;
+            reversed.PointB = lane->PointA;
+            reversed.ObjectA = lane->ObjectB;
+            reversed.ObjectB = lane->ObjectA;
             route.push_back(reversed);
             m_Routes.push_back(route);
         }
@@ -357,7 +357,7 @@ namespace
         for (std::list<std::list<NNPathLeg>>::iterator route = m_Routes.begin();
              route != m_Routes.end(); ++route)
         {
-            if (route->back().objectB != ring->m_ObjectID)
+            if (route->back().ObjectB != ring->ObjectID)
                 continue;
             if (out != &*route)
                 *out = *route;
@@ -378,26 +378,26 @@ namespace
             if (leg == legs->begin())
             {
                 std::vector<TradeLaneRing> rings;
-                GetLaneRingsOf(system, leg->objectA, &rings);
+                GetLaneRingsOf(system, leg->ObjectA, &rings);
                 if (!rings.empty())
                 {
                     TradeLaneRing entry;
                     FindEntryRing(&entry, &m_Start, &rings, &m_End);
-                    Vector const toEntry = SubtractVectors(m_Start, entry.m_Position);
+                    Vector const toEntry = SubtractVectors(m_Start, entry.Position);
                     double const lengthSquared = LengthSquaredZyx(toEntry);
                     total = static_cast<float>(FastLengthOver(lengthSquared, 300.0f) + total);
                 }
             }
-            if (leg->kind == NN_PATH_LEG_FLIGHT)
+            if (leg->Kind == NN_PATH_LEG_FLIGHT)
             {
-                Vector const along = Subtract(leg->pointA, leg->pointB);   // FUN_06eb7810
+                Vector const along = Subtract(leg->PointA, leg->PointB);   // FUN_06eb7810
                 total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), 300.0f) + total);
             }
             else
             {
-                double const dx = static_cast<double>(leg->pointA.x) - leg->pointB.x;
-                double const dy = static_cast<double>(leg->pointA.y) - leg->pointB.y;
-                double const dz = static_cast<double>(leg->pointA.z) - leg->pointB.z;
+                double const dx = static_cast<double>(leg->PointA.x) - leg->PointB.x;
+                double const dy = static_cast<double>(leg->PointA.y) - leg->PointB.y;
+                double const dz = static_cast<double>(leg->PointA.z) - leg->PointB.z;
                 double const lengthSquared = (dz * dz + dy * dy) + dx * dx;
                 total = static_cast<float>(FastLengthOver(lengthSquared, 2500.0f) + total);
             }
@@ -409,11 +409,11 @@ namespace
     NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
     {
         NNPathLeg leg;
-        leg.kind = NN_PATH_LEG_FLIGHT;
-        leg.pointA = pointA;
-        leg.pointB = pointB;
-        leg.objectA = 0;
-        leg.objectB = 0;
+        leg.Kind = NN_PATH_LEG_FLIGHT;
+        leg.PointA = pointA;
+        leg.PointB = pointB;
+        leg.ObjectA = 0;
+        leg.ObjectB = 0;
         return leg;
     }
 } // namespace
@@ -465,17 +465,17 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
 
     struct ScanCenter
     {
-        Vector position;
-        unsigned int systemID;
+        Vector Position;
+        unsigned int SystemID;
     } center;
-    center.position.x = (float)(dx * 0.5 + from->x);
-    center.position.y = (float)(dy * 0.5f + from->y);
-    center.position.z = (float)(dz * 0.5f + from->z);
-    center.systemID = system->GetSystemID();
+    center.Position.x = (float)(dx * 0.5 + from->x);
+    center.Position.y = (float)(dy * 0.5f + from->y);
+    center.Position.z = (float)(dz * 0.5f + from->z);
+    center.SystemID = system->GetSystemID();
 
     unsigned int objects[0x20];
     unsigned int count = 0;
-    pub::System::ScanObjects(center.systemID, objects, 0x20, center.position, scanRadius,
+    pub::System::ScanObjects(center.SystemID, objects, 0x20, center.Position, scanRadius,
                              OBJ_SOLAR_NO_WAYPOINT_MASK, count);
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -596,7 +596,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
     for (std::vector<TradeLaneRing>::const_iterator ring = rings->begin(); ring != rings->end();
          ++ring)
     {
-        Vector const diff = Subtract(ring->m_Position, *position);          // FUN_06eb7810
+        Vector const diff = Subtract(ring->Position, *position);          // FUN_06eb7810
         double const wideDistance = LengthSquaredZyx(diff);
         float const distance = (float)wideDistance;
         // The unrounded value is compared; the float is stored.
@@ -611,7 +611,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
         // The ring's -z axis through its rotation, normalised with 1 / sqrt((x*x + y*y) + z*z).
         Vector const back = {0.0f, 0.0f, -1.0f};
         Vector axis;
-        GetSpaceMathEngine()->TransformMatrix(axis, ring->m_Placement.rotation, back);
+        GetSpaceMathEngine()->TransformMatrix(axis, ring->Placement.rotation, back);
         double const inverse = 1.0 / std::sqrt(((double)axis.x * axis.x +
                                                 (double)axis.y * axis.y) +
                                                (double)axis.z * axis.z);
@@ -620,8 +620,8 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
         double const nz = inverse * axis.z;
         // The plane's offset, then the signed distances of Target and Position; the ring
         // counts when their product is below 0 (the ring plane lies between them).
-        double const offset = -((ring->m_Position.z * nz + ring->m_Position.x * nx) +
-                                ring->m_Position.y * ny);
+        double const offset = -((ring->Position.z * nz + ring->Position.x * nx) +
+                                ring->Position.y * ny);
         double const targetSide = ((nz * target->z + ny * target->y) + nx * target->x) + offset;
         double const positionSide =
             ((nz * position->z + ny * position->y) + nx * position->x) + offset;
@@ -636,7 +636,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
 
     // The crossing ring replaces the nearest one when a target was given
     // and its id is set.
-    if (target != nullptr && (crossing.m_ObjectID & ID_VALUE_MASK) != 0)
+    if (target != nullptr && (crossing.ObjectID & ID_VALUE_MASK) != 0)
         nearest = crossing;
     *out = nearest;
 }
@@ -673,10 +673,10 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
     for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
     {
-        NNPathLeg leg = MakeFreeLeg(lane->startPosition, lane->endPosition);
-        leg.kind = NN_PATH_LEG_TRADE_LANE;
-        leg.objectA = lane->rings.empty() ? 0 : lane->rings.front().m_ObjectID;
-        leg.objectB = lane->rings.empty() ? 0 : lane->rings.back().m_ObjectID;
+        NNPathLeg leg = MakeFreeLeg(lane->StartPosition, lane->EndPosition);
+        leg.Kind = NN_PATH_LEG_TRADE_LANE;
+        leg.ObjectA = lane->Rings.empty() ? 0 : lane->Rings.front().ObjectID;
+        leg.ObjectB = lane->Rings.empty() ? 0 : lane->Rings.back().ObjectID;
         planner.AddLane(leg);                                      // FUN_06f68e70
     }
 
@@ -709,23 +709,23 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
              lane != planner.GetMutableLanes().end(); ++lane)
         {
-            if (exitRing.m_ObjectID == lane->objectA)
+            if (exitRing.ObjectID == lane->ObjectA)
             {
-                entryPoint = lane->pointB;
+                entryPoint = lane->PointB;
                 std::list<NNPathLeg> route;
-                NNPathLeg reversed = MakeFreeLeg(lane->pointB, lane->pointA);
-                reversed.kind = 0;
-                reversed.objectA = lane->objectB;
-                reversed.objectB = lane->objectA;
+                NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
+                reversed.Kind = 0;
+                reversed.ObjectA = lane->ObjectB;
+                reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
                 planner.AddRoute(route);                           // FUN_06f68f20
                 planner.GetMutableLanes().erase(lane);
                 break;
             }
-            if (exitRing.m_ObjectID != lane->objectB)
+            if (exitRing.ObjectID != lane->ObjectB)
                 continue;
 
-            entryPoint = lane->pointA;
+            entryPoint = lane->PointA;
             std::list<NNPathLeg> route;
             route.push_back(*lane);
             planner.AddRoute(route);
@@ -738,7 +738,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
         while (lane != planner.GetMutableLanes().end())
         {
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->pointA)) < 1.21e8)
+            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) < 1.21e8)
             {
                 std::list<NNPathLeg> route;
                 route.push_back(*lane);
@@ -746,13 +746,13 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 lane = planner.GetMutableLanes().erase(lane);
                 continue;
             }
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->pointB)) < 1.21e8)
+            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) < 1.21e8)
             {
                 std::list<NNPathLeg> route;
-                NNPathLeg reversed = MakeFreeLeg(lane->pointB, lane->pointA);
-                reversed.kind = 0;
-                reversed.objectA = lane->objectB;
-                reversed.objectB = lane->objectA;
+                NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
+                reversed.Kind = 0;
+                reversed.ObjectA = lane->ObjectB;
+                reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
                 planner.AddRoute(route);
                 lane = planner.GetMutableLanes().erase(lane);
@@ -771,7 +771,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
          lane != planner.GetMutableLanes().end(); ++lane)
     {
-        if (lane->objectB == current.m_ObjectID)
+        if (lane->ObjectB == current.ObjectID)
         {
             planner.GetMutableLanes().erase(lane);
             break;
@@ -780,20 +780,20 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 
     // Extend until the destination's lane end is reached, the routes run out, or the current
     // ring is within 11000 of that end (<= counts).
-    Vector toEnd = SubtractVectors(current.m_Position, endRing.m_Position);
+    Vector toEnd = SubtractVectors(current.Position, endRing.Position);
     bool close = LengthSquaredZyx(toEnd) <= 1.21e8;
-    while (current.m_ObjectID != endRing.m_ObjectID && !planner.GetRoutes().empty() && !close)
+    while (current.ObjectID != endRing.ObjectID && !planner.GetRoutes().empty() && !close)
     {
         planner.ExtendRoutes(&current);
         planner.PickBestRoute(system, &current);
         planner.RemoveLaneEndingAt(&current);
-        toEnd = SubtractVectors(current.m_Position, endRing.m_Position);
+        toEnd = SubtractVectors(current.Position, endRing.Position);
         close = LengthSquaredZyx(toEnd) <= 1.21e8;
     }
 
     // The chosen route, then free flight from its last ring.
     planner.CopyRouteEndingAt(&current, legs, false);
-    legs->push_back(MakeFreeLeg(current.m_Position, *to));
+    legs->push_back(MakeFreeLeg(current.Position, *to));
 
     // The lanes must beat flying straight (the route stays unless Cost > Direct; unordered
     // keeps it too).
@@ -819,12 +819,12 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     if (first != legs->end())
     {
         std::vector<TradeLaneRing> rings;
-        GetLaneRingsOf(system, first->objectA, &rings);
+        GetLaneRingsOf(system, first->ObjectA, &rings);
         TradeLaneRing entry;
-        FindEntryRing(&entry, from, &rings, &first->pointB);
-        first->objectA = entry.m_ObjectID;
-        first->pointA = entry.m_Position;
-        if (first->objectA == first->objectB)
+        FindEntryRing(&entry, from, &rings, &first->PointB);
+        first->ObjectA = entry.ObjectID;
+        first->PointA = entry.Position;
+        if (first->ObjectA == first->ObjectB)
         {
             legs->pop_front();                                             // FUN_06f68e40
             if (legs->empty())
@@ -846,24 +846,24 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
     BuildNNPath(system, from, to, &legs, flags, range, 0);
     for (std::list<NNPathLeg>::iterator leg = legs.begin(); leg != legs.end(); ++leg)
     {
-        if (leg->kind == NN_PATH_LEG_TRADE_LANE)
+        if (leg->Kind == NN_PATH_LEG_TRADE_LANE)
         {
             RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_DOCK, &directive.pointer);
-            CObjListDock* dock = static_cast<CObjListDock*>(directive.pointer);
-            dock->SetTarget(&leg->objectA, &leg->objectB);                 // FUN_06f276f0
+            CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
+            CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
+            dock->SetTarget(&leg->ObjectA, &leg->ObjectB);                 // FUN_06f276f0
             dock->SetOpPriority(1);
-            directives->push_back(directive.pointer);
+            directives->push_back(directive.Pointer);
             directive->AddRef();
         }
-        else if (leg->kind == NN_PATH_LEG_FLIGHT)
+        else if (leg->Kind == NN_PATH_LEG_FLIGHT)
         {
             RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.pointer);
-            CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.pointer);
-            objListGotoVec->SetDestination(&leg->pointB, *range, -1.0f, 0, false, false);   // FUN_06f26460
-            objListGotoVec->m_Op.m_Priority = 1;
-            directives->push_back(directive.pointer);
+            CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
+            CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
+            objListGotoVec->SetDestination(&leg->PointB, *range, -1.0f, 0, false, false);   // FUN_06f26460
+            objListGotoVec->Op.Priority = 1;
+            directives->push_back(directive.Pointer);
             directive->AddRef();
         }
     }

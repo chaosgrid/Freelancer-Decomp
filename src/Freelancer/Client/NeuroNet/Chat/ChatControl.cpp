@@ -84,7 +84,7 @@ namespace
         // LAB_004666d0
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return LexCompare(*ea->name, *eb->name, false);
+        return LexCompare(*ea->Name, *eb->Name, false);
     }
 
     int __cdecl ChatCompareGroupAsc(void const* a, void const* b)
@@ -92,7 +92,7 @@ namespace
         // LAB_004666f0
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(ea->info->groupID - eb->info->groupID);
+        return (int)(ea->Info->GroupID - eb->Info->GroupID);
     }
 
     int __cdecl ChatCompareRankAsc(void const* a, void const* b)
@@ -100,7 +100,7 @@ namespace
         // LAB_00466710
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(ea->info->rank - eb->info->rank);
+        return (int)(ea->Info->Rank - eb->Info->Rank);
     }
 
     int __cdecl ChatCompareSystemAsc(void const* a, void const* b)
@@ -108,8 +108,8 @@ namespace
         // LAB_00466730 -- FUN_00466770 on DAT_0066da70 for B first, then A.
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList* const nameB = ChatGetSystemName(eb->info->systemID);
-        RenderDisplayList* const nameA = ChatGetSystemName(ea->info->systemID);
+        RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return LexCompare(*nameA, *nameB, false);
     }
 
@@ -118,7 +118,7 @@ namespace
         // LAB_00466920
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return -LexCompare(*ea->name, *eb->name, false);
+        return -LexCompare(*ea->Name, *eb->Name, false);
     }
 
     int __cdecl ChatCompareGroupDesc(void const* a, void const* b)
@@ -126,7 +126,7 @@ namespace
         // LAB_00466940
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(eb->info->groupID - ea->info->groupID);
+        return (int)(eb->Info->GroupID - ea->Info->GroupID);
     }
 
     int __cdecl ChatCompareRankDesc(void const* a, void const* b)
@@ -134,7 +134,7 @@ namespace
         // LAB_00466960
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(eb->info->rank - ea->info->rank);
+        return (int)(eb->Info->Rank - ea->Info->Rank);
     }
 
     int __cdecl ChatCompareSystemDesc(void const* a, void const* b)
@@ -142,8 +142,8 @@ namespace
         // LAB_00466980
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList* const nameB = ChatGetSystemName(eb->info->systemID);
-        RenderDisplayList* const nameA = ChatGetSystemName(ea->info->systemID);
+        RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return -LexCompare(*nameA, *nameB, false);
     }
 
@@ -178,8 +178,8 @@ namespace
             if (tableRow == nullptr)
                 continue;
             UIFastTableRefPtr local;
-            local.m_Object = new CChatControl::CRowData();
-            tableRow->payload = local;
+            local.Object = new CChatControl::CRowData();
+            tableRow->Payload = local;
         }
     }
 } // namespace
@@ -276,7 +276,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryDisplay->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
-        m_HistoryDisplay->GetToolTipHoverInfo()->m_IDsAlt = 0x1b7c;
+        m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = 0x1b7c;
         m_HistoryDisplay->SetToolTipEnabled(true);
     }
 
@@ -290,10 +290,10 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         UIPayloadTable payload;
-        payload.right = g_ChatBroadcastWidth;   // DAT_0066d4b8
-        payload.bottom = 0.05f;                 // DAT_005cef1c
-        payload.int5 = 2;
-        payload.int6 = 1;
+        payload.Right = g_ChatBroadcastWidth;   // DAT_0066d4b8
+        payload.Bottom = 0.05f;                 // DAT_005cef1c
+        payload.Int5 = 2;
+        payload.Int6 = 1;
         m_BroadcastList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("BroadcastList", "UIScrollTable", this, &payload));
     }
@@ -315,10 +315,10 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         UIPayloadTable payload;
-        payload.right = g_ChatPrivateWidth;     // DAT_0066d4b0
-        payload.bottom = 0.235f;                // DAT_005cef24
-        payload.int5 = 0xb;
-        payload.int6 = 4;
+        payload.Right = g_ChatPrivateWidth;     // DAT_0066d4b0
+        payload.Bottom = 0.235f;                // DAT_005cef24
+        payload.Int5 = 0xb;
+        payload.Int6 = 4;
         m_PrivateList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("PrivateList", "UIScrollTable", this, &payload));
     }
@@ -334,7 +334,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetRowHighlights(false);
         m_PrivateList->SetCellMargins(2, 0);
         m_PrivateList->SetTipMode(TABLE_TIP_SINGLE);
-        m_PrivateList->GetToolTipHoverInfo()->m_IDsAlt = 0x1b74;
+        m_PrivateList->GetToolTipHoverInfo()->IDsAlt = 0x1b74;
         m_PrivateList->SetToolTipEnabled(true);
         m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
         m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
@@ -344,7 +344,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         UIFastTableEdges edges;
         m_PrivateList->GetEdges(&edges);
         for (unsigned column = 0; column < 4; ++column)
-            edges.m_Cols[column] = g_ChatPrivateColumnEdges[column];
+            edges.Cols[column] = g_ChatPrivateColumnEdges[column];
         m_PrivateList->SetEdges(&edges);
     }
 
@@ -404,10 +404,10 @@ void CChatControl::Destroy()
 void CChatControl::Update()
 {
     // FUN_00468260
-    if (m_Table != nullptr && m_TableGeneration != m_Table->m_Generation)
+    if (m_Table != nullptr && m_TableGeneration != m_Table->Generation)
     {
         RefreshAll();
-        m_TableGeneration = m_Table->m_Generation;
+        m_TableGeneration = m_Table->Generation;
     }
     CWin3D::Update();    // tail jump FUN_005a17b0
 }
@@ -419,11 +419,11 @@ void CChatControl::RefreshCounts()
     unsigned channels = 0;
     if (m_Table != nullptr)
     {
-        for (ChatChannelTable::NameMap::const_iterator it = m_Table->m_Names.begin();
-             it != m_Table->m_Names.end(); ++it)
+        for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
+             it != m_Table->Names.end(); ++it)
         {
             unsigned const key = it->first;
-            if (key == CHAT_ID_NONE.m_ID)
+            if (key == CHAT_ID_NONE.ID)
                 continue;
             if (ChatKeyIsChannel(key))
                 ++channels;
@@ -444,18 +444,18 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     ChatID const current = g_ChatInputTarget;     // DAT_0066d3fc, read once
 
     // The channel entries, alloca'd in retail.
-    std::vector<ChatControlEntry> entries(m_Table->m_Names.size());
+    std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
-    for (ChatChannelTable::NameMap::const_iterator it = m_Table->m_Names.begin();
-         it != m_Table->m_Names.end(); ++it)
+    for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
+         it != m_Table->Names.end(); ++it)
     {
         unsigned const key = it->first;
-        if (!ChatKeyIsChannel(key) || key == CHAT_ID_NONE.m_ID)
+        if (!ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry& entry = entries[(size_t)count];
-        entry.key = key;
-        entry.name = it->second;
-        entry.info = ChatControlInfoFor(m_Table, key);
+        entry.Key = key;
+        entry.Name = it->second;
+        entry.Info = ChatControlInfoFor(m_Table, key);
         ++count;
     }
 
@@ -476,7 +476,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
             if (m_BroadcastList->GetCell(row, 0, &cell))
             {
                 unsigned char enabled = 1;
-                RenderDisplayList& text = cell->source;
+                RenderDisplayList& text = cell->Source;
                 RdlClear(text);
                 {
                     CJustifyNode justify(TEXT_JUSTIFY_LEFT);
@@ -484,7 +484,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 }
 
                 unsigned tipIDs = 0;
-                if (entry.key == current.m_ID)
+                if (entry.Key == current.ID)
                 {
                     CStyleNode style(TEXT_STYLE_ROW_SELECTED);
                     RdlAppendClone(text, style);
@@ -495,17 +495,17 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
                         RdlAppendClone(text, style);
                     }
-                    if (entry.key == CHAT_ID_CHANNEL1.m_ID)
+                    if (entry.Key == CHAT_ID_CHANNEL1.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.key == CHAT_ID_CHANNEL2.m_ID)
+                    else if (entry.Key == CHAT_ID_CHANNEL2.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_LOCAL);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.key == CHAT_ID_CHANNEL3.m_ID)
+                    else if (entry.Key == CHAT_ID_CHANNEL3.ID)
                     {
                         {
                             CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
@@ -515,12 +515,12 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         if (g_ChatGroupControl != nullptr)
                             enabled = g_ChatGroupControl->GetGroupMembers().empty() ? 0 : 1;
                     }
-                    else if (entry.key == CHAT_ID_NONE.m_ID)
+                    else if (entry.Key == CHAT_ID_NONE.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_CONSOLE);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.key == CHAT_ID_CHANNEL0.m_ID)
+                    else if (entry.Key == CHAT_ID_CHANNEL0.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
                         RdlAppendClone(text, style);
@@ -532,17 +532,17 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     }
                 }
 
-                if (entry.key == CHAT_ID_CHANNEL1.m_ID)
+                if (entry.Key == CHAT_ID_CHANNEL1.ID)
                     tipIDs = 0x1b76;
-                else if (entry.key == CHAT_ID_CHANNEL2.m_ID)
+                else if (entry.Key == CHAT_ID_CHANNEL2.ID)
                     tipIDs = 0x1b77;
-                else if (entry.key == CHAT_ID_CHANNEL3.m_ID)
+                else if (entry.Key == CHAT_ID_CHANNEL3.ID)
                     tipIDs = 0x1b78;
-                else if (entry.key == CHAT_ID_NONE.m_ID)
+                else if (entry.Key == CHAT_ID_NONE.ID)
                     tipIDs = 0x1b8c;
                 ToolTipHoverInfo* const tip = m_BroadcastList->GetRowTip(row);
                 if (tip != nullptr)
-                    tip->m_IDsAlt = (int)tipIDs;
+                    tip->IDsAlt = (int)tipIDs;
 
                 if (!enabled)
                 {
@@ -555,12 +555,12 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 }
                 if (enabled)
                 {
-                    if (entry.key == CHAT_ID_CHANNEL1.m_ID)
+                    if (entry.Key == CHAT_ID_CHANNEL1.ID)
                     {
                         CImageNode image(m_SystemColorImage);
                         RdlAppendClone(text, image);
                     }
-                    else if (entry.key == CHAT_ID_CHANNEL3.m_ID)
+                    else if (entry.Key == CHAT_ID_CHANNEL3.ID)
                     {
                         CImageNode image(m_GroupColorImage);
                         RdlAppendClone(text, image);
@@ -575,14 +575,14 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     CTextNode gap(g_ChatGap, -1);
                     RdlAppendClone(text, gap);
                 }
-                RdlAppendCopy(text, *entry.name);
+                RdlAppendCopy(text, *entry.Name);
 
                 UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
-                tableRow->hoverable = enabled;
-                tableRow->selectable = enabled;
-                tableRow->rowLine = 1;
-                static_cast<CRowData*>(tableRow->payload.m_Object)->m_ChatID = ChatID(entry.key);
-                if (entry.key == current.m_ID)
+                tableRow->Hoverable = enabled;
+                tableRow->Selectable = enabled;
+                tableRow->RowLine = 1;
+                static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry.Key);
+                if (entry.Key == current.ID)
                     m_BroadcastList->SelectRow(row);
                 m_BroadcastList->InvalidateCell(row, 0);
             }
@@ -595,9 +595,9 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     {
         m_BroadcastList->ClearCell(row, 0);
         UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
-        tableRow->hoverable = 0;
-        tableRow->selectable = 0;
-        tableRow->rowLine = 0;
+        tableRow->Hoverable = 0;
+        tableRow->Selectable = 0;
+        tableRow->RowLine = 0;
     }
 }
 
@@ -611,14 +611,14 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     // The name cell, spanning the row.
     if (m_PrivateList->GetCell(row, 0, &cell))
     {
-        RenderDisplayList& text = cell->source;
+        RenderDisplayList& text = cell->Source;
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_LEFT);
             RdlAppendClone(text, justify);
         }
         {
-            CStyleNode style((unsigned short)(entry->key == current.m_ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
+            CStyleNode style((unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
             RdlAppendClone(text, style);
         }
         if (!enabled)
@@ -626,24 +626,24 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CStyleNode style(TEXT_STYLE_DISABLED);
             RdlAppendClone(text, style);
         }
-        RdlAppendCopy(text, *entry->name);
+        RdlAppendCopy(text, *entry->Name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
     }
     for (unsigned column = 1; column < 4; ++column)
     {
         if (m_PrivateList->GetCell(row, column, &cell))
-            RdlClear(cell->source);
+            RdlClear(cell->Source);
     }
 
     {
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
-        tableRow->hoverable = enabledByte;
-        tableRow->selectable = enabledByte;
-        tableRow->rowLine = 1;
-        tableRow->groupID = row;
-        static_cast<CRowData*>(tableRow->payload.m_Object)->m_ChatID = ChatID(entry->key);
-        if (entry->key == current.m_ID)
+        tableRow->Hoverable = enabledByte;
+        tableRow->Selectable = enabledByte;
+        tableRow->RowLine = 1;
+        tableRow->GroupID = row;
+        static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
+        if (entry->Key == current.ID)
             m_PrivateList->SelectRow(row);
     }
 
@@ -654,14 +654,14 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         return;
 
     unsigned short const detailStyle =
-        (unsigned short)(entry->key == current.m_ID ? TEXT_STYLE_ROW_DETAIL_SELECTED
+        (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_DETAIL_SELECTED
                                                              : TEXT_STYLE_ROW_DETAIL);
     wchar_t buffer[64];
 
     // Column 1 -- GroupId, or the "None" text when zero.
     if (m_PrivateList->GetCell(detail, 1, &cell))
     {
-        RenderDisplayList& text = cell->source;
+        RenderDisplayList& text = cell->Source;
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
@@ -671,9 +671,9 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CStyleNode style(detailStyle);
             RdlAppendClone(text, style);
         }
-        if (entry->info->groupID != 0)
+        if (entry->Info->GroupID != 0)
         {
-            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->info->groupID);   // DAT_005cfb80
+            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);   // DAT_005cfb80
             CTextNode value(buffer, -1);
             RdlAppendClone(text, value);
         }
@@ -688,7 +688,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     // Column 2 -- the rank.
     if (m_PrivateList->GetCell(detail, 2, &cell))
     {
-        RenderDisplayList& text = cell->source;
+        RenderDisplayList& text = cell->Source;
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
@@ -698,7 +698,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CStyleNode style(detailStyle);
             RdlAppendClone(text, style);
         }
-        swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->info->rank);
+        swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->Rank);
         {
             CTextNode value(buffer, -1);
             RdlAppendClone(text, value);
@@ -710,7 +710,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     // exists.
     if (m_PrivateList->GetCell(detail, 3, &cell))
     {
-        RenderDisplayList& text = cell->source;
+        RenderDisplayList& text = cell->Source;
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
@@ -722,18 +722,18 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         }
         if (g_ChatSystemNameCache != nullptr)
         {
-            CRDLRefNode system(*ChatGetSystemName(entry->info->systemID));
+            CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
             RdlAppendClone(text, system);
         }
         m_PrivateList->SetCellSpanToEnd(detail, 3, false);
         m_PrivateList->InvalidateCell(detail, 3);
     }
 
-    detailRow->hoverable = enabledByte;
-    detailRow->selectable = enabledByte;
-    detailRow->rowLine = 0;
-    detailRow->groupID = row;
-    static_cast<CRowData*>(detailRow->payload.m_Object)->m_ChatID = ChatID(entry->key);
+    detailRow->Hoverable = enabledByte;
+    detailRow->Selectable = enabledByte;
+    detailRow->RowLine = 0;
+    detailRow->GroupID = row;
+    static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
 }
 
 void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
@@ -749,23 +749,23 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     // Retail alloca(Names.size() * 12) and places the others from index GroupSize + 1, which can
     // run past that block when the group set holds ids the name map lacks; the port sizes the
     // buffer for the worst case and zero-fills it.
-    std::vector<ChatControlEntry> entries(m_Table->m_Names.size() + groupSize + 1);
+    std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
     for (size_t index = 0; index < entries.size(); ++index)
     {
-        entries[index].key = 0;
-        entries[index].name = nullptr;
-        entries[index].info = nullptr;
+        entries[index].Key = 0;
+        entries[index].Name = nullptr;
+        entries[index].Info = nullptr;
     }
 
     // Own entry at [0], group members from [1], the rest after the group block.
     int ownCount = 0;
     int groupCount = 0;
     int otherCount = 0;
-    for (ChatChannelTable::NameMap::const_iterator it = m_Table->m_Names.begin();
-         it != m_Table->m_Names.end(); ++it)
+    for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
+         it != m_Table->Names.end(); ++it)
     {
         unsigned const key = it->first;
-        if (ChatKeyIsChannel(key) || key == CHAT_ID_NONE.m_ID)
+        if (ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry* entry = nullptr;
         if (key == ownKey)
@@ -783,9 +783,9 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             entry = &entries[(size_t)groupSize + (size_t)otherCount + 1];
             ++otherCount;
         }
-        entry->key = key;
-        entry->name = it->second;
-        entry->info = ChatControlInfoFor(m_Table, key);
+        entry->Key = key;
+        entry->Name = it->second;
+        entry->Info = ChatControlInfoFor(m_Table, key);
     }
     int const total = ownCount + groupCount + otherCount;
 
@@ -804,7 +804,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         UIFastTableCell* cell = nullptr;
         if (!m_PrivateList->GetCell(0, column, &cell))
             continue;
-        RenderDisplayList& text = cell->source;
+        RenderDisplayList& text = cell->Source;
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
@@ -828,8 +828,8 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
     {
         UIFastTableRow* const headerRow = m_PrivateList->GetRow(0);
-        headerRow->hoverable = 0;
-        headerRow->selectable = 0;
+        headerRow->Hoverable = 0;
+        headerRow->Selectable = 0;
     }
     m_PrivateList->ClearSelection();
 
@@ -843,7 +843,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
                 break;
             ChatControlEntry const* const entry = &entries[index];
-            RenderPrivateRow(row, entry, entry->key != ownKey);
+            RenderPrivateRow(row, entry, entry->Key != ownKey);
             ++index;
             row += 2;
         } while ((int)index < total);
@@ -856,9 +856,9 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         for (unsigned column = 0; column < 4; ++column)
             m_PrivateList->ClearCell(row, column);
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
-        tableRow->hoverable = 0;
-        tableRow->selectable = 0;
-        tableRow->rowLine = first;
+        tableRow->Hoverable = 0;
+        tableRow->Selectable = 0;
+        tableRow->RowLine = first;
         first = 0;
     }
 
@@ -920,11 +920,11 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         unsigned selected = 0;
         if (list->GetSelectedRow(&selected))
         {
-            CUIFastTableRefCounter* const payload = list->GetRow(selected)->payload.m_Object;
+            CUIFastTableRefCounter* const payload = list->GetRow(selected)->Payload.Object;
             if (payload != nullptr)
-                target = static_cast<CRowData*>(payload)->m_ChatID;
+                target = static_cast<CRowData*>(payload)->ChatChannel;
         }
-        if (target.m_ID == g_ChatInputTarget.m_ID)
+        if (target.ID == g_ChatInputTarget.ID)
             return true;
 
         g_ChatInputTarget = target;

@@ -74,7 +74,7 @@ enum GunTerminateReason : unsigned long
     GUN_TERMINATE_OTHER = 3,
 };
 
-// GunConnectRequest::kind.
+// GunConnectRequest::Kind.
 enum GunRequestKind : unsigned long
 {
     GUN_REQUEST_ENUMERATION = 0,
@@ -85,9 +85,9 @@ enum GunRequestKind : unsigned long
 // null, then the port.
 struct GunHostPort
 {
-    unsigned char address[4];  // +0x00
-    unsigned short port;       // +0x04
-    unsigned short pad;
+    unsigned char Address[4];  // +0x00
+    unsigned short Port;       // +0x04
+    unsigned short Pad;
 };
 
 static_assert(sizeof(GunHostPort) == 8, "host and port");
@@ -198,14 +198,14 @@ public:
 // A connect or enumeration request (0x3c bytes; on the stack of Connect, 0x10030180).
 struct GunConnectRequest
 {
-    GunRequestKind kind;           // +0x00
-    const void* userData;          // +0x04 Connect's user connect data: null
-    unsigned short userDataSize;   // +0x08 0
-    const char* host;              // +0x0c
-    GUID application;              // +0x10
-    GUID instance;                 // +0x20
-    DWORD* handleOut;              // +0x30 receives the connect's async handle when not null
-    GunHostPort hostPort;         // +0x34
+    GunRequestKind Kind;           // +0x00
+    const void* UserData;          // +0x04 Connect's user connect data: null
+    unsigned short UserDataSize;   // +0x08 0
+    const char* Host;              // +0x0c
+    GUID Application;              // +0x10
+    GUID Instance;                 // +0x20
+    DWORD* HandleOut;              // +0x30 receives the connect's async handle when not null
+    GunHostPort HostPort;         // +0x34
 };
 
 // Retail size 0x58.

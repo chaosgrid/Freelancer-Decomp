@@ -35,38 +35,38 @@ struct CheapSet
     // FUN_0627f260.
     Iterator Find(T const& value)
     {
-        Iterator it = m_Items.begin();
-        for (; it != m_Items.end(); ++it)
+        Iterator it = Items.begin();
+        for (; it != Items.end(); ++it)
         {
             if (*it == value)
                 return it;
         }
-        return m_Items.end();
+        return Items.end();
     }
 
     ConstIterator Find(T const& value) const
     {
-        ConstIterator it = m_Items.begin();
-        for (; it != m_Items.end(); ++it)
+        ConstIterator it = Items.begin();
+        for (; it != Items.end(); ++it)
         {
             if (*it == value)
                 return it;
         }
-        return m_Items.end();
+        return Items.end();
     }
 
     // find; absent -> insert at end and find again (retail re-runs FUN_0627f260); FUN_062bed70.
     std::pair<Iterator, bool> Insert(T const& value)
     {
         Iterator it = Find(value);
-        if (it != m_Items.end())
+        if (it != Items.end())
             return std::pair<Iterator, bool>(it, false);
-        m_Items.insert(m_Items.end(), value);
+        Items.insert(Items.end(), value);
         return std::pair<Iterator, bool>(Find(value), true);
     }
 
     // Retail computes (end - begin) >> 2, or 0 while begin is null.
-    int Num() const { return static_cast<int>(m_Items.size()); }
+    int Num() const { return static_cast<int>(Items.size()); }
 
-    std::vector<T> m_Items;
+    std::vector<T> Items;
 };

@@ -62,9 +62,9 @@ enum PromptAnswer : int
 // The Create payload (three dwords on the caller's stack).
 struct NNPromptPayload
 {
-    int yesToolTipIDs; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
-    int noToolTipIDs;  // [1] -- the No box's tool tip
-    PromptMode mode;   // [2] -- +0x33c
+    int YesToolTipIDs; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
+    int NoToolTipIDs;  // [1] -- the No box's tool tip
+    PromptMode Mode;   // [2] -- +0x33c
 };
 
 class CNNPrompt : public CWinControl, public CEventHandler

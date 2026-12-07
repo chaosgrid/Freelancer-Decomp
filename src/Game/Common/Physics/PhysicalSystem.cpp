@@ -118,19 +118,19 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
         if (objectB != nullptr)
         {
             PhySys::CollisionEvent collision;
-            collision.objectA = objectA;
-            collision.objectB = objectB;
-            collision.partIDA = PhySys_PartIDOfEdge(situation->compact_edges[0]);
-            collision.partIDB = PhySys_PartIDOfEdge(situation->compact_edges[1]);
-            collision.point.x = situation->contact_point_ws[0];
-            collision.point.y = situation->contact_point_ws[1];
-            collision.point.z = situation->contact_point_ws[2];
-            collision.surfaceNormal.x = situation->surf_normal[0];
-            collision.surfaceNormal.y = situation->surf_normal[1];
-            collision.surfaceNormal.z = situation->surf_normal[2];
-            collision.relativeVelocity.x = situation->speed[0];
-            collision.relativeVelocity.y = situation->speed[1];
-            collision.relativeVelocity.z = situation->speed[2];
+            collision.ObjectA = objectA;
+            collision.ObjectB = objectB;
+            collision.PartIDA = PhySys_PartIDOfEdge(situation->compact_edges[0]);
+            collision.PartIDB = PhySys_PartIDOfEdge(situation->compact_edges[1]);
+            collision.Point.x = situation->contact_point_ws[0];
+            collision.Point.y = situation->contact_point_ws[1];
+            collision.Point.z = situation->contact_point_ws[2];
+            collision.SurfaceNormal.x = situation->surf_normal[0];
+            collision.SurfaceNormal.y = situation->surf_normal[1];
+            collision.SurfaceNormal.z = situation->surf_normal[2];
+            collision.RelativeVelocity.x = situation->speed[0];
+            collision.RelativeVelocity.y = situation->speed[1];
+            collision.RelativeVelocity.z = situation->speed[2];
             m_Collisions.push_back(collision);
         }
 
@@ -387,11 +387,11 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         CObject* const client = static_cast<CObject*>(hitObject->client_data);
         const float distance = solver.min_hash.stadium[1]->value;
         PhySys::CollisionEvent event;
-        event.objectA = client;
-        event.objectB = beam;
-        event.partIDA = (hit->hit_compact_ledge != nullptr) ? (unsigned)hit->hit_compact_ledge->ClientData
+        event.ObjectA = client;
+        event.ObjectB = beam;
+        event.PartIDA = (hit->hit_compact_ledge != nullptr) ? (unsigned)hit->hit_compact_ledge->ClientData
                                                             : 0;
-        event.partIDB = 0;
+        event.PartIDB = 0;
 
         // The hit point Start + Direction * Distance becomes the beam's m_WorldPosition.
         Vector step;
@@ -403,16 +403,16 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         hitPoint.y = (float)((double)(start.y) + step.y);
         hitPoint.z = (float)((double)(start.z) + step.z);
         beam->SetPosition(hitPoint);
-        event.point = hitPoint;
+        event.Point = hitPoint;
 
         // The object-space hit normal rotated to world space through the cache slot.
         IVP_NarrowPhaseCacheSlot* const slot = hitObject->ResolveNarrowPhaseCacheSlot();
         IVP_U_Point normalWs;
         slot->rotate_slot_to_world_space(&hit->hit_surface_direction_os, &normalWs);
         hitObject->ReleaseNarrowPhaseCacheSlot(slot);
-        event.surfaceNormal.x = normalWs.x;
-        event.surfaceNormal.y = normalWs.y;
-        event.surfaceNormal.z = normalWs.z;
+        event.SurfaceNormal.x = normalWs.x;
+        event.SurfaceNormal.y = normalWs.y;
+        event.SurfaceNormal.z = normalWs.z;
 
         // The client body's surface speed at the hit point. Retail never writes the point's
         // fourth float; the port stores 0.
@@ -423,9 +423,9 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         client->GetBodyPtr()->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
 
         const Vector beamVelocity = beam->GetVelocity();
-        event.relativeVelocity.x = (float)((double)(beamVelocity.x) - surfaceSpeed.x);
-        event.relativeVelocity.y = (float)((double)(beamVelocity.y) - surfaceSpeed.y);
-        event.relativeVelocity.z = (float)((double)(beamVelocity.z) - surfaceSpeed.z);
+        event.RelativeVelocity.x = (float)((double)(beamVelocity.x) - surfaceSpeed.x);
+        event.RelativeVelocity.y = (float)((double)(beamVelocity.y) - surfaceSpeed.y);
+        event.RelativeVelocity.z = (float)((double)(beamVelocity.z) - surfaceSpeed.z);
 
         // Only the first accepted hit is used.
         m_Collisions.push_back(event);
@@ -592,15 +592,15 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
         CObject* const client = static_cast<CObject*>(hit->hit_real_object->client_data);
         if (client != nullptr)
         {
-            out->object = client;
+            out->Object = client;
 
             const double distance = hit->hit_distance;
             const float vx = (float)(dirX * distance);
             const float vy = (float)(dirY * distance);
             const float vz = (float)(dirZ * distance);
-            out->point.x = (float)((double)(from.x) + vx);
-            out->point.y = (float)((double)(from.y) + vy);
-            out->point.z = (float)((double)(from.z) + vz);
+            out->Point.x = (float)((double)(from.x) + vx);
+            out->Point.y = (float)((double)(from.y) + vy);
+            out->Point.z = (float)((double)(from.z) + vz);
 
             // The object-space hit normal through the client's orientation.
             Vector normalOs;
@@ -609,12 +609,12 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             normalOs.z = hit->hit_surface_direction_os.z;
             Vector normalWs;
             Acquire3DMathEngine()->TransformMatrix(normalWs, client->GetOrientation(), normalOs);
-            out->normal.x = normalWs.x;
-            out->normal.y = normalWs.y;
-            out->normal.z = normalWs.z;
+            out->Normal.x = normalWs.x;
+            out->Normal.y = normalWs.y;
+            out->Normal.z = normalWs.z;
 
             // The hit ledge's client data (its part id), or 0.
-            out->partID = (hit->hit_compact_ledge != nullptr)
+            out->PartID = (hit->hit_compact_ledge != nullptr)
                               ? (unsigned)hit->hit_compact_ledge->ClientData
                               : 0;
             ++count;

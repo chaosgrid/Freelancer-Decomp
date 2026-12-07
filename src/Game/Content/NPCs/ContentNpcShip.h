@@ -41,33 +41,33 @@ enum NpcCreationKind
 // block (see CContentShipParams), then the members below with their ctor values.
 struct CContentNpcShipParams : public CContentShipParams
 {
-    unsigned char m_ExcludeFromShipCount = 0;             // +0x78 -> ship +0x5a8
-    unsigned int m_Loadout = 0;                            // +0x7c ShipInfo::loadoutID; arch +8
-    std::vector<pub::SpaceObj::CargoDesc> m_Cargo;         // +0x80 copied into ShipInfo::Cargo
-    Matrix m_Orientation;                                  // +0x90 identity
-    Vector m_Position;                                     // +0xb4 0
-    int m_StateGraph = -1;                                 // +0xc0 arch +0x10; -1 -> "NOTHING"
+    unsigned char ExcludeFromShipCount = 0;             // +0x78 -> ship +0x5a8
+    unsigned int Loadout = 0;                            // +0x7c ShipInfo::LoadoutID; arch +8
+    std::vector<pub::SpaceObj::CargoDesc> Cargo;         // +0x80 copied into ShipInfo::Cargo
+    Matrix Orientation;                                  // +0x90 identity
+    Vector Position;                                     // +0xb4 0
+    int StateGraph = -1;                                 // +0xc0 arch +0x10; -1 -> "NOTHING"
     // +0xc4: the ctor zeroes the four parts and the count only; the accessories are copied
     // up to AccessoryCount. Filled by FUN_06f34a80 (FactionProps).
-    Costume m_CommCostume;
-    unsigned int m_Voice = 0;                              // +0xf8 ShipInfo::VoiceId
+    Costume CommCostume;
+    unsigned int Voice = 0;                              // +0xf8 ShipInfo::VoiceId
     // +0xfc: one reference held (AddRef FUN_06f21fd0, Release FUN_06f28e10). Any guide
     // description: an CGuideDesc from the encounter / random mission code, or a [MetaBehavior]
     // object from the mission ship spawn (TU38); the ship ctor hands it to CreateGuide.
-    GuideDescHandle m_GuideDesc;
-    IDString m_Pilot;                                     // +0x100 cleared
-    float m_Longevity = -1.0f;                             // +0x104 DAT_06fb956c -> ship +0x1bc
-    float m_InitialLifeTime = 24.0f;                       // +0x108 -> ship +0x1c8
+    GuideDescHandle GuideDesc;
+    IDString Pilot;                                     // +0x100 cleared
+    float Longevity = -1.0f;                             // +0x104 DAT_06fb956c -> ship +0x1bc
+    float InitialLifeTime = 24.0f;                       // +0x108 -> ship +0x1c8
     float Field_0x10c = 500.0f;                          // +0x10c 500 (ctor FUN_06f33500), copied; ship ctor
                                                          // FUN_06f336a0 moves it to ship +0x1c0, never read
-    int m_DockIndex = -1;                                // +0x110 TODO: no reader in TU43
+    int DockIndex = -1;                                // +0x110 TODO: no reader in TU43
     // +0x114: an object id; when set, the guide starts only if the object's type has a bit
     // of 0xc40.
-    unsigned int m_GuideTargetID = 0;
-    std::list<unsigned int> m_LabelIDs;                 // +0x118 -> ship +0x17c
-    pub::AI::Personality m_Personality;                    // +0x124
-    unsigned int m_CreationType = NPC_CREATION_ENCOUNTER;                       // +0x4fc -> ship +0x1b4
-    int m_Level = 0;                                       // +0x500 arch +0x24; ShipInfo +0xbc
+    unsigned int GuideTargetID = 0;
+    std::list<unsigned int> LabelIDs;                 // +0x118 -> ship +0x17c
+    pub::AI::Personality PilotPersonality;                    // +0x124
+    unsigned int CreationType = NPC_CREATION_ENCOUNTER;                       // +0x4fc -> ship +0x1b4
+    int Level = 0;                                       // +0x500 arch +0x24; ShipInfo +0xbc
 
     // FUN_06f33500.
     CContentNpcShipParams();
@@ -186,7 +186,7 @@ public:
     void SetLifeTime(float value) { m_LifeTime = value; }
     IDString const& GetPilotID() const { return m_PilotID; }
     bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount != 0; }
-    void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.m_ID = id; }
+    void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
     // +0x178: ref-holding; the dtor's unwind map (FuncInfo 06fc3b8c) releases it after

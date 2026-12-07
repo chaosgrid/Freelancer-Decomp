@@ -389,11 +389,11 @@ bool CScriptCamera::Activate(int const* viewRect4)
     ICOManager* const manager = DALib::g_Dacom;
 
     AggDesc14 desc;
-    desc.size = 0x14;
-    desc.interfaceName = g_ScriptEngineFactory;
-    desc.outer = nullptr;
-    desc.innerOut = nullptr;
-    desc.value = 0;
+    desc.Size = 0x14;
+    desc.InterfaceName = g_ScriptEngineFactory;
+    desc.Outer = nullptr;
+    desc.InnerOut = nullptr;
+    desc.Value = 0;
 
     // Neither the instance nor any result is tested.
     void* instance = nullptr;

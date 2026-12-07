@@ -114,7 +114,7 @@ void CLaunchBehavior::Engage()
     // FUN_062e6200 null-checks its argument itself.
     m_TargetType = GetObjectTypeOrZero(WatchedObject(m_TargetWatcher));
 
-    m_SysMgr->m_GunGroups.SetShieldActive(0); // FUN_062e9a60
+    m_SysMgr->GunGroups.SetShieldActive(0); // FUN_062e9a60
 
     m_LaunchState = LAUNCH_STATE_DWELL;
     m_StraightLaunch = 0;
@@ -132,7 +132,7 @@ void CLaunchBehavior::Disengage()
 
     CBehavior::OnDisengage();
 
-    m_SysMgr->m_GunGroups.SetShieldActive(1);
+    m_SysMgr->GunGroups.SetShieldActive(1);
 
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
@@ -159,14 +159,14 @@ int CLaunchBehavior::SetModeFromFlags()
 // Slot 10, FUN_062cdf30.
 bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 {
-    // FUN_062e74a0 on the op's m_LaunchObjectID; set_pointer only when the Watchable differs.
+    // FUN_062e74a0 on the op's launchObjectID; set_pointer only when the Watchable differs.
     IObjRW* const found = FindLaunchObject(m_SysMgr, op);
     CWatchable const* const foundWatchable = found;
 
     if (foundWatchable != m_TargetWatcher.Target())
         m_TargetWatcher.Set(foundWatchable);
 
-    m_DockPortIndex = op->m_DockPortIndex;
+    m_DockPortIndex = op->DockPortIndex;
 
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {
@@ -299,13 +299,13 @@ int CLaunchBehavior::Update()
 
         // The inlined FUN_062e6d40 cache refresh.
         SystemManager* const sys = m_SysMgr;
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
 
         // Delta2 is loaded unconditionally and never stored; a tick result of 1 then skips
         // the dot test.
-        double const delta2X = (double)sys->m_SelfTarget.m_CachedPos.x - m_DockPointC.x;
-        double const delta2Y = (double)sys->m_SelfTarget.m_CachedPos.y - m_DockPointC.y;
-        double const delta2Z = (double)sys->m_SelfTarget.m_CachedPos.z - m_DockPointC.z;
+        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPointC.x;
+        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPointC.y;
+        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPointC.z;
         if (tickResult != 1)
         {
             // Continue only on a strictly positive dot (DAT_06399408 = 0.0f).
@@ -318,7 +318,7 @@ int CLaunchBehavior::Update()
         }
 
         ReleaseSubObject(&m_Move);
-        m_SysMgr->m_GunGroups.SetShieldActive(1);
+        m_SysMgr->GunGroups.SetShieldActive(1);
 
         if (m_HalfThrottleOnExit != 0)
             AdjustNavHelperThrottle(0.5f);
@@ -370,10 +370,10 @@ unsigned CLaunchBehavior::FetchSystemID() const
     return system->GetID();
 }
 
-// FUN_062e74a0 on the op's m_LaunchObjectID.
+// FUN_062e74a0 on the op's launchObjectID.
 IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
-    return sysMgr->m_Timers.FindVerifiedObject(&op->m_LaunchObjectID);
+    return sysMgr->Timers.FindVerifiedObject(&op->LaunchObjectID);
 }
 
 // SetContext()'s m_LaunchTimeout selector: is_player() on SystemManager+0x1580 (retail spells
@@ -382,7 +382,7 @@ IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirec
 bool CLaunchBehavior::NestedNavQuery0xbc()
 {
     SystemManager const* const sys = m_SysMgr;
-    return sys->m_SelfTarget.m_Iface->IsPlayer();
+    return sys->SelfTarget.Iface->IsPlayer();
 }
 
 // ----------------------------------------------------------------------------
@@ -418,13 +418,13 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     SystemManager* const sys = m_SysMgr;
 
     // The same inlined cache refresh case 5 uses (latch +0x157a).
-    sys->m_SelfTarget.RefreshPos();
+    sys->SelfTarget.RefreshPos();
 
-    m_LaunchOffset.x = hardpointPos.x - sys->m_SelfTarget.m_CachedPos.x;
-    m_LaunchOffset.y = hardpointPos.y - sys->m_SelfTarget.m_CachedPos.y;
-    m_LaunchOffset.z = hardpointPos.z - sys->m_SelfTarget.m_CachedPos.z;
+    m_LaunchOffset.x = hardpointPos.x - sys->SelfTarget.CachedPos.x;
+    m_LaunchOffset.y = hardpointPos.y - sys->SelfTarget.CachedPos.y;
+    m_LaunchOffset.z = hardpointPos.z - sys->SelfTarget.CachedPos.z;
 
-    Transform const& ownerXform = sys->m_SelfTarget.m_Iface->GetTransform();
+    Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
 
     CI3DMathEngine* const math = Acquire3DMathEngine();
 
@@ -596,5 +596,5 @@ void CLaunchBehavior::SetHardpointCone(float angle)
 // FUN_062e89a0, ThrustManager::SetThrottle.
 void CLaunchBehavior::AdjustNavHelperThrottle(float value)
 {
-    m_SysMgr->m_Thrust.SetThrottle(value, THROTTLE_MODE_ENGINE);
+    m_SysMgr->Thrust.SetThrottle(value, THROTTLE_MODE_ENGINE);
 }

@@ -208,8 +208,8 @@ enum GunMessageType : unsigned long
 // One entry of the element-name table 0x10050650.
 struct GunMessageName
 {
-    unsigned long type;
-    const char* element;
+    unsigned long Type;
+    const char* Element;
 };
 
 // The table in the original's order: 0x1001b110 compares the root element's name with each

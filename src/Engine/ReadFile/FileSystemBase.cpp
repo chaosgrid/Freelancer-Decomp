@@ -235,21 +235,21 @@ int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned
     if (open == nullptr)
         return (int)(size);
     unsigned long got = 0;
-    if (open->view != nullptr)
+    if (open->View != nullptr)
     {
-        if (open->pos < open->size)
+        if (open->Pos < open->Size)
         {
             got = size;
-            if (got > open->size - open->pos)
-                got = open->size - open->pos;
-            std::memcpy(buffer, static_cast<const char*>(open->view) + open->pos, got);
-            open->pos = open->pos + got;
+            if (got > open->Size - open->Pos)
+                got = open->Size - open->Pos;
+            std::memcpy(buffer, static_cast<const char*>(open->View) + open->Pos, got);
+            open->Pos = open->Pos + got;
         }
     }
     else
     {
         DWORD readCount = size;
-        if (ReadFile(open->file, buffer, size, &readCount, nullptr) != 0)
+        if (ReadFile(open->File, buffer, size, &readCount, nullptr) != 0)
             got = readCount;
     }
     *bytesRead = got;
@@ -311,12 +311,12 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     const unsigned long newHigh = (unsigned long)(target >> 32);
 
     DosOpenFile* open = FindOpenFile(handle);
-    if (open == nullptr || open->view == nullptr)
+    if (open == nullptr || open->View == nullptr)
     {
         m_LastError = 0xFFFFFFFF;
         return -1;
     }
-    open->pos = newLow;
+    open->Pos = newLow;
     if (newLow == 0xFFFFFFFF)
     {
         m_LastError = 0xFFFFFFFF;
@@ -404,7 +404,7 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
         return 0;
     }
     DosMapToken* token = new DosMapToken();
-    token->open = open;
+    token->Open = open;
     m_MapTokens.push_back(token);
     return (int)(token);
 }
@@ -439,23 +439,23 @@ int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long ac
         m_LastError = ERROR_INVALID_HANDLE;
         return -1;
     }
-    DosOpenFile* open = found->open;
+    DosOpenFile* open = found->Open;
     if (open == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    if (open->view == nullptr)
+    if (open->View == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
-    if (byteCount > open->size - offLow)
+    if (byteCount > open->Size - offLow)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
-    return (int)(static_cast<char*>(open->view) + offLow);
+    return (int)(static_cast<char*>(open->View) + offLow);
 }
 
 int DACOM_API CFileSystemBase::CreateNode(const char*, unsigned long)
@@ -567,14 +567,14 @@ int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
 {
     if (desc == nullptr)
         return (int)((unsigned long)(m_FileHandle));
-    if (m_FileInstance != 0 || desc->m_Path == nullptr)
+    if (m_FileInstance != 0 || desc->Path == nullptr)
     {
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
     }
 
     char resolved[0x105];
-    if (JoinRoot(m_RootPath, desc->m_Path, resolved, 0x104) == 0)
+    if (JoinRoot(m_RootPath, desc->Path, resolved, 0x104) == 0)
     {
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
@@ -601,12 +601,12 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
     if (highOut != 0)
         *highOut = 0;
     DosOpenFile* open = FindOpenFile(handle);
-    if (open == nullptr || open->view == nullptr)
+    if (open == nullptr || open->View == nullptr)
     {
         m_LastError = 0xFFFFFFFF;
         return -1;
     }
-    return (int)(open->pos);
+    return (int)(open->Pos);
 }
 
 void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars)
@@ -677,10 +677,10 @@ void CFileSystemBase::CloseMappedFile()
 
 HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* desc)
 {
-    const HANDLE file = CreateFileA(path, desc->m_Access, desc->m_ShareMode,
-                                    (LPSECURITY_ATTRIBUTES)(desc->m_Security),
-                                    desc->m_Creation, desc->m_Flags,
-                                    (HANDLE)(desc->m_TemplateFile));
+    const HANDLE file = CreateFileA(path, desc->Access, desc->ShareMode,
+                                    (LPSECURITY_ATTRIBUTES)(desc->Security),
+                                    desc->Creation, desc->Flags,
+                                    (HANDLE)(desc->TemplateFile));
     if (file == INVALID_HANDLE_VALUE)
         return INVALID_HANDLE_VALUE;
 
@@ -688,21 +688,21 @@ HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* 
     if (m_OpenFiles.find(key) != m_OpenFiles.end())
         return INVALID_HANDLE_VALUE;
     DosOpenFile* open = new DosOpenFile();
-    open->file = file;
-    open->mapping = nullptr;
-    open->view = nullptr;
-    open->size = 0;
-    open->pos = 0;
+    open->File = file;
+    open->Mapping = nullptr;
+    open->View = nullptr;
+    open->Size = 0;
+    open->Pos = 0;
     m_OpenFiles[key] = open;
     if (file == nullptr)
         return file;
 
-    open->mapping = CreateFileMappingA(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
-    if (open->mapping != nullptr)
+    open->Mapping = CreateFileMappingA(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+    if (open->Mapping != nullptr)
     {
-        open->size = GetFileSize(file, nullptr);
-        open->view = MapViewOfFile(open->mapping, FILE_MAP_READ, 0, 0, open->size);
-        open->pos = 0;
+        open->Size = GetFileSize(file, nullptr);
+        open->View = MapViewOfFile(open->Mapping, FILE_MAP_READ, 0, 0, open->Size);
+        open->Pos = 0;
     }
     return file;
 }
@@ -746,12 +746,12 @@ void CFileSystemBase::AdoptCurrentFile(HANDLE opened)
 
 void CFileSystemBase::SyncCurrentFromOpen(const DosOpenFile* open)
 {
-    if (open == nullptr || open->file != m_FileHandle)
+    if (open == nullptr || open->File != m_FileHandle)
         return;
-    m_MappingHandle = open->mapping;
-    m_MappedView = open->view;
-    m_MappedSize = open->size;
-    m_MappedPos = open->pos;
+    m_MappingHandle = open->Mapping;
+    m_MappedView = open->View;
+    m_MappedSize = open->Size;
+    m_MappedPos = open->Pos;
 }
 
 int CFileSystemBase::DropMapToken(unsigned long token)
@@ -773,22 +773,22 @@ void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
 {
     if (open == nullptr)
         return;
-    if (open->view != nullptr)
+    if (open->View != nullptr)
     {
-        UnmapViewOfFile(open->view);
-        open->view = nullptr;
+        UnmapViewOfFile(open->View);
+        open->View = nullptr;
     }
-    open->size = 0;
-    open->pos = 0;
-    if (open->mapping != nullptr)
+    open->Size = 0;
+    open->Pos = 0;
+    if (open->Mapping != nullptr)
     {
-        CloseHandle(open->mapping);
-        open->mapping = nullptr;
+        CloseHandle(open->Mapping);
+        open->Mapping = nullptr;
     }
-    if (open->file != INVALID_HANDLE_VALUE)
+    if (open->File != INVALID_HANDLE_VALUE)
     {
-        CloseHandle(open->file);
-        open->file = INVALID_HANDLE_VALUE;
+        CloseHandle(open->File);
+        open->File = INVALID_HANDLE_VALUE;
     }
     delete open;
 }
@@ -798,8 +798,8 @@ void CFileSystemBase::DetachTokensFromOpen(const DosOpenFile* open)
     const unsigned long count = (unsigned long)(m_MapTokens.size());
     for (unsigned long index = 0; index < count; ++index)
     {
-        if (m_MapTokens[index]->open == open)
-            m_MapTokens[index]->open = nullptr;
+        if (m_MapTokens[index]->Open == open)
+            m_MapTokens[index]->Open = nullptr;
     }
 }
 

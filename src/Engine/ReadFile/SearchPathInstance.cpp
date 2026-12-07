@@ -17,15 +17,15 @@ namespace
         unsigned char raw[0x34];
         std::memset(raw, 0, sizeof(raw));
         FileSystemDesc* desc = reinterpret_cast<FileSystemDesc*>(raw);
-        desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc->m_ComponentName = "FileSystem";
-        desc->m_Implementation = "DOS";
-        desc->m_Path = path;
-        desc->m_Access = READFILE_GENERIC_READ;
-        desc->m_ShareMode = FILE_SHARE_READ;
-        desc->m_Creation = READFILE_OPEN_EXISTING;
-        desc->m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc->m_FindHandle = 0xFFFFFFFF;
+        desc->Size = offsetof(FileSystemDesc, MemBuffer);
+        desc->ComponentName = "FileSystem";
+        desc->Implementation = "DOS";
+        desc->Path = path;
+        desc->Access = READFILE_GENERIC_READ;
+        desc->ShareMode = FILE_SHARE_READ;
+        desc->Creation = READFILE_OPEN_EXISTING;
+        desc->Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        desc->FindHandle = 0xFFFFFFFF;
 
         bool result = false;
         IFileSystem* created = nullptr;

@@ -177,13 +177,13 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     record.y0 = fy0;
     record.x1 = fx1;
     record.y1 = fy1;
-    record.depthA = 1.0f;
-    record.depthB = 1.0f;
+    record.DepthA = 1.0f;
+    record.DepthB = 1.0f;
     record.u0 = u0;
     record.v0 = v0;
     record.u1 = u1;
     record.v1 = v1;
-    record.colorBits = color;
+    record.ColorBits = color;
     ScreenQuadAppendRecord(record);
 }
 
@@ -201,7 +201,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
         {
             const IMEToolbarVertex* const entry = &layout[index];
             // The entry's AARRGGBB color, read byte by byte: R (byte 2), G (byte 1), B (byte 0).
-            const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->color);
+            const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->Color);
             Win3DColor3Ub(colorBytes[2], colorBytes[1], colorBytes[0]);
 
             Win3DVertex3f(entry->x, entry->y, 0.0f);
@@ -232,9 +232,9 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     unsigned const originYBits =
         (unsigned)posY - ((unsigned)sizeWH[1] >> 1);
     FontStringDrawOrigin origin;
-    origin.m_X = (float)(double)originXBits;
-    origin.m_Y = (float)(double)originYBits;
-    origin.m_Scale = 0.0f;
+    origin.x = (float)(double)originXBits;
+    origin.y = (float)(double)originYBits;
+    origin.Scale = 0.0f;
     m_ConfirmText->Paint(&origin, 0.0f, 0.0f);
 
     unsigned discard = 0;
@@ -248,7 +248,7 @@ IMEFocus* EnsureClientIMEFocus()
     if (LoadLibraryA("ImeUi.dll") == nullptr)
         return g_ClientIMEFocus;
 
-    CClientIMEFocus* focus = new CClientIMEFocus(g_Client.window);
+    CClientIMEFocus* focus = new CClientIMEFocus(g_Client.Window);
     // Stored before the check.
     g_ClientIMEFocus = focus;
 

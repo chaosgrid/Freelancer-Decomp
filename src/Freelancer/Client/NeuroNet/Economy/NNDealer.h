@@ -29,8 +29,8 @@ struct ClientMarketGood;
 // float m_BaseFeeling.
 struct PlayerStatsRepEntry
 {
-    unsigned groupID; // +0x00
-    float feeling;    // +0x04
+    unsigned GroupID; // +0x00
+    float Feeling;    // +0x04
 };
 static_assert(sizeof(PlayerStatsRepEntry) == 8, "player-stats reputation entry is 8 bytes");
 

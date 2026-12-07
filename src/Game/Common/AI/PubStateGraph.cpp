@@ -94,8 +94,8 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         int initIndex = 0;
         for (; initIndex < graphCount; ++initIndex)
         {
-            memset(g_StateGraphs[initIndex].weights, 0, sizeof(g_StateGraphs[initIndex].weights));
-            g_StateGraphs[initIndex].id = -1;
+            memset(g_StateGraphs[initIndex].Weights, 0, sizeof(g_StateGraphs[initIndex].Weights));
+            g_StateGraphs[initIndex].ID = -1;
         }
     }
     else if (graphCount > 0)
@@ -122,20 +122,20 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         typeBuf[0] = '\0';
         fscanf(file, "%255s", nameBuf);
         fscanf(file, "%255s", typeBuf);
-        strncpy(graph.name, nameBuf, STATE_GRAPH_NAME_CHARS - 1);
-        graph.name[STATE_GRAPH_NAME_CHARS - 1] = '\0';
+        strncpy(graph.Name, nameBuf, STATE_GRAPH_NAME_CHARS - 1);
+        graph.Name[STATE_GRAPH_NAME_CHARS - 1] = '\0';
 
-        graph.type = (strstr(typeBuf, "ESCORT") != nullptr) ? ESCORT : LEADER;
+        graph.Type = (strstr(typeBuf, "ESCORT") != nullptr) ? ESCORT : LEADER;
 
         int row = 0;
         for (; row < STATE_GRAPH_BEHAVIORS; ++row)
         {
             int col = 0;
             for (; col < STATE_GRAPH_BEHAVIORS; ++col)
-                fscanf(file, "%f", &graph.weights[row][col]);
+                fscanf(file, "%f", &graph.Weights[row][col]);
         }
 
-        graph.id = graphIndex;
+        graph.ID = graphIndex;
     }
 
     fclose(file);
@@ -155,11 +155,11 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
     int index = 0;
     for (; index < g_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(g_StateGraphs[index].name, name) != 0)
+        if (CallDacomStricmp(g_StateGraphs[index].Name, name) != 0)
             continue;
-        if (g_StateGraphs[index].type != graphType)
+        if (g_StateGraphs[index].Type != graphType)
             continue;
-        return g_StateGraphs[index].id;
+        return g_StateGraphs[index].ID;
     }
     return -1;
 }
@@ -172,15 +172,15 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
     if (g_StateGraphCount <= 0)
         return -1;
 
-    char const* name = g_StateGraphs[graphID].name;
+    char const* name = g_StateGraphs[graphID].Name;
     int index = 0;
     for (; index < g_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(g_StateGraphs[index].name, name) != 0)
+        if (CallDacomStricmp(g_StateGraphs[index].Name, name) != 0)
             continue;
-        if (g_StateGraphs[index].type != graphType)
+        if (g_StateGraphs[index].Type != graphType)
             continue;
-        return g_StateGraphs[index].id;
+        return g_StateGraphs[index].ID;
     }
     return -1;
 }
@@ -191,7 +191,7 @@ IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
     int index = 0;
     for (; index < g_StateGraphCount; ++index)
     {
-        if (g_StateGraphs[index].id == graphID)
+        if (g_StateGraphs[index].ID == graphID)
             return &g_StateGraphs[index];
     }
     return nullptr;

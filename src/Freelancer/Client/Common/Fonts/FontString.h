@@ -22,8 +22,8 @@
 // a buffer, else malloc with a zero first char, then Capacity = need).
 struct HUDWideText
 {
-    wchar_t* m_Text;          // +0x00
-    unsigned m_Capacity;      // +0x04
+    wchar_t* Text;          // +0x00
+    unsigned Capacity;      // +0x04
 
     // FUN_004142a0 (thiscall, RET 4) -- grow to Need wide chars when Capacity is smaller: realloc
     // an existing buffer (Capacity = Need), else malloc Need * 2 bytes, Text[0] = 0, Capacity = Need.
@@ -79,11 +79,11 @@ protected:
 // Retail size 0x8.
 struct FontStringChildSlot
 {
-    CFontStringElement* child; // +0x00
+    CFontStringElement* Child; // +0x00
     // +0x04 0 = m_FontString (0x2c), nonzero = NumberString (0x34). Written only when a slot is
     // appended (FUN_00414640, the copy FUN_00418f10) and read only by FUN_00414640's reuse
     // test; an in-range replacement leaves it as it was.
-    unsigned char kind;
+    unsigned char Kind;
 };
 
 // Retail `.?AUFontString@@` — size 0x2c, vtable PTR_LAB_005c8cb8.
@@ -220,12 +220,12 @@ struct NumberGlyphUV
 // Retail size 0x164.
 struct NumberFace
 {
-    CFontStringChild* m_Glyph;   // +0x00 m_FontString holding "-.0123456789MK%/" (FUN_00417620)
-    int m_LayoutGen;            // +0x04 zeroed by FUN_00413710 (new face) and FUN_00415050 (clear)
-    int m_Advance[17];          // +0x08 IFont slot 10 widths, one per glyph index
-    NumberGlyphUV m_UV[17];    // +0x4c
-    IFont* m_FontKey;           // +0x15c
-    int m_RefCount;             // +0x160
+    CFontStringChild* Glyph;   // +0x00 m_FontString holding "-.0123456789MK%/" (FUN_00417620)
+    int LayoutGen;            // +0x04 zeroed by FUN_00413710 (new face) and FUN_00415050 (clear)
+    int Advance[17];          // +0x08 IFont slot 10 widths, one per glyph index
+    NumberGlyphUV UV[17];    // +0x4c
+    IFont* FontKey;           // +0x15c
+    int RefCount;             // +0x160
 
     // Defined in FontString.cpp.
     void Rebuild();
@@ -351,12 +351,12 @@ void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot
 // FUN_004143c0 thiscall: ECX = draw origin (not Font::String).
 struct FontStringDrawOrigin
 {
-    float m_X;     // +0x00
-    float m_Y;     // +0x04
-    float m_Scale; // +0x08 box width: ftol -> m_ScaleKey; FUN_004142f0 aligns X in it
-    float m_Height; // +0x0c box height; FUN_004142f0 aligns Y in it
-    unsigned m_HAlign; // +0x10 FontAlign (FUN_004142f0)
-    unsigned m_VAlign; // +0x14 FontAlign
+    float x;     // +0x00
+    float y;     // +0x04
+    float Scale; // +0x08 box width: ftol -> m_ScaleKey; FUN_004142f0 aligns X in it
+    float Height; // +0x0c box height; FUN_004142f0 aligns Y in it
+    unsigned HAlign; // +0x10 FontAlign (FUN_004142f0)
+    unsigned VAlign; // +0x14 FontAlign
 
     void DrawChildren(FontString* self, float drawCtx, float drawArg);
 

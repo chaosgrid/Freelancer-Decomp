@@ -161,24 +161,24 @@ namespace PhySys
     // Retail size 0x34.
     struct CreateParms
     {
-        float mass;                  // +0x00  arch Root+0x20
-        float linearDamping;         // +0x04  DEFAULT_LINEAR_DAMPING
-        Vector angularDamping;       // +0x08
+        float Mass;                  // +0x00  arch Root+0x20
+        float LinearDamping;         // +0x04  DEFAULT_LINEAR_DAMPING
+        Vector AngularDamping;       // +0x08
         // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
         // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
         // right after the m_BodyPtr store at +0x54), and CObject+0x50 is then handed to
         // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
         // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
         // Update(unsigned,float) take.
-        unsigned systemID;           // +0x14
+        unsigned SystemID;           // +0x14
 
-        int type;                    // +0x18  AnimTechnique for the child parts (CShip: merged)
+        int Type;                    // +0x18  AnimTechnique for the child parts (CShip: merged)
 
-        unsigned char physicalUnmoveable;       // +0x1c
-        unsigned char enableCollisions; // +0x1d  BuildIVP_Real reads this
-        char name[8];                // +0x1e  itoa(object id)
-        unsigned char hasInertia;   // +0x26  Root+0x38
-        Vector inertia;              // +0x28  Root+0x2c..+0x34
+        unsigned char PhysicalUnmoveable;       // +0x1c
+        unsigned char EnableCollisions; // +0x1d  BuildIVP_Real reads this
+        char Name[8];                // +0x1e  itoa(object id)
+        unsigned char HasInertia;   // +0x26  Root+0x38
+        Vector Inertia;              // +0x28  Root+0x2c..+0x34
     };
 
     // ---- DetachParms ----
@@ -196,12 +196,12 @@ namespace PhySys
     // The bytes +0x11..+0x17 and +0x1d..+0x1f are never written by either builder.
     struct DetachParms
     {
-        float linearDamping;         // +0x00
-        Vector angularDamping;       // +0x04
-        char name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
-        float mass;                  // +0x18
-        unsigned char hasInertia;   // +0x1c
-        Vector inertia;              // +0x20
+        float LinearDamping;         // +0x00
+        Vector AngularDamping;       // +0x04
+        char Name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
+        float Mass;                  // +0x18
+        unsigned char HasInertia;   // +0x1c
+        Vector Inertia;              // +0x20
     };
 
     // ---- CObjectCB ----
@@ -245,15 +245,15 @@ namespace PhySys
     // stored at phantom+0x10 when non-null).
     struct PhantomParms
     {
-        unsigned systemID;          // +0x00
-        unsigned char physicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
+        unsigned SystemID;          // +0x00
+        unsigned char PhysicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
 
-        unsigned char resolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
+        unsigned char ResolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
                                                 // resolved to its ledge pair, not tracked
-        char name[10];              // +0x06 .. +0x0f  collision-group name
-        Vector position;            // +0x10
-        Matrix orientation;         // +0x1c
-        CObjectCB* listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
+        char Name[10];              // +0x06 .. +0x0f  collision-group name
+        Vector Position;            // +0x10
+        Matrix Orientation;         // +0x1c
+        CObjectCB* Listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
     };
 
     // ---- RayHit ----
@@ -261,14 +261,14 @@ namespace PhySys
     // Retail size 0x20.
     struct RayHit
     {
-        CObject* object;           // +0x00
-        Vector point;              // +0x04
-        Vector normal;             // +0x10
+        CObject* Object;           // +0x00
+        Vector Point;              // +0x04
+        Vector Normal;             // +0x10
         // +0x1c: a part id, not a distance. FUN_0628d1a0 stores the IVP hit's +0x14 object's
         // +4 dword here, or 0 when that pointer is null (.text:0628d3da..0628d3e8); the exe's
         // camera ray pick FUN_0051ddd0 matches it against the CObject m_PartMap's partID words
         // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
-        unsigned partID;           // +0x1c
+        unsigned PartID;           // +0x1c
     };
 
     // ---- CollisionEvent ----
@@ -290,16 +290,16 @@ namespace PhySys
     // not derived, hence the offset names.
     struct CollisionEvent
     {
-        CObject* objectA;          // +0x00
-        CObject* objectB;          // +0x04
-        unsigned partIDA;          // +0x08
-        unsigned partIDB;          // +0x0c
-        Vector point;              // +0x10
+        CObject* ObjectA;          // +0x00
+        CObject* ObjectB;          // +0x04
+        unsigned PartIDA;          // +0x08
+        unsigned PartIDB;          // +0x0c
+        Vector Point;              // +0x10
         // +0x1c: the IVP collision situation's surf_normal (GenerateCollisions) or the beam
         // contact's world normal (0628c410).
-        Vector surfaceNormal;      // +0x1c
+        Vector SurfaceNormal;      // +0x1c
         // +0x28: the situation's relative speed, or beam velocity minus surface speed.
-        Vector relativeVelocity;   // +0x28
+        Vector RelativeVelocity;   // +0x28
     };
 
     // ---- IVP_Time ----

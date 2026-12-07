@@ -83,10 +83,10 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 {
     // FUN_00542550
     m_ConstEffectDelay = -1.0f;
-    m_OneShotCompanion.m_EffectArch = nullptr;
-    m_OneShotCompanion.m_Sound = nullptr;
-    m_OneShotCompanion.m_Effect = nullptr;
-    m_OneShotCompanion.m_Light = nullptr;
+    m_OneShotCompanion.EffectArchetype = nullptr;
+    m_OneShotCompanion.Sound = nullptr;
+    m_OneShotCompanion.Effect = nullptr;
+    m_OneShotCompanion.Light = nullptr;
 }
 
 CClientProjectileGameobj::~CClientProjectileGameobj()
@@ -102,7 +102,7 @@ void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long eng
 {
     if (effect->IsEmpty())
         return;
-    CliCreateEffectOneShot(FindEffectArch(&effect->m_ID), this, engineIndex,
+    CliCreateEffectOneShot(FindEffectArch(&effect->ID), this, engineIndex,
                            &xform,
                            &m_OneShotCompanion);
 }
@@ -112,7 +112,7 @@ void CClientProjectileGameobj::PostCreateInit()
     // FUN_005426e0
     CClientGameobj::PostCreateInit();
     // No null test on the narrowed object.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     IDString const* const effect = Archetype::CliProjConstEffect(companion);
     if (effect->IsEmpty())
         return;
@@ -146,7 +146,7 @@ void CClientProjectileGameobj::Update(float dt)
     Transform xform;
     GetConstEffectTransform(&xform);
     // No null test on the narrowed object.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     long const engineIndex = GetIndex();
     StartConstEffect(Archetype::CliProjConstEffect(companion), engineIndex, xform);
 }
@@ -206,10 +206,10 @@ CClientBeamGameobj::CClientBeamGameobj()
     : CClientMunitionGameobj(ClientGameobjKind::BEAM)
 {
     // Inlined in FUN_0052dde0. FUN_005154a0 with four nulls.
-    m_Companion.m_EffectArch = nullptr;
-    m_Companion.m_Sound = nullptr;
-    m_Companion.m_Effect = nullptr;
-    m_Companion.m_Light = nullptr;
+    m_Companion.EffectArchetype = nullptr;
+    m_Companion.Sound = nullptr;
+    m_Companion.Effect = nullptr;
+    m_Companion.Light = nullptr;
     m_BeamAlloc = nullptr;
 }
 
@@ -273,7 +273,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
         m_BeamAlloc = nullptr;
     }
     m_EffectList.Remove(&m_Companion);
-    CClientProjectileGameobj::Explode(&a->point);
+    CClientProjectileGameobj::Explode(&a->Point);
 }
 
 void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
@@ -298,17 +298,17 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
             return;
     }
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
-    Vector const* const hitPos = &a->point;
+    Vector const* const hitPos = &a->Point;
     SPMunitionCollisionInfo info;
-    info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = static_cast<CProjectile const*>(obj)->GetOwner();
-    info.objectID = other->GetID();
+    info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
+    info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
+    info.ObjectID = other->GetID();
     // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
-    info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0;
-    info.hitPosX = BitCast<unsigned>(hitPos->x);
-    info.hitPosY = BitCast<unsigned>(hitPos->y);
-    info.hitPosZ = BitCast<unsigned>(hitPos->z);
+    info.HitPosX = BitCast<unsigned>(hitPos->x);
+    info.HitPosY = BitCast<unsigned>(hitPos->y);
+    info.HitPosZ = BitCast<unsigned>(hitPos->z);
     // IServer slot 53, no null test.
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
@@ -357,7 +357,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
 {
     // FUN_0053f340 (on the Beam gameobj). The class & 7 object's archetype companion (no null
     // test on the object); a null companion goes straight to Projectile's slot 92.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     if (companion != nullptr)
     {
         Transform localXform;
@@ -389,8 +389,8 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         if (!constEffect->IsEmpty())
         {
             // No null test on the found arch.
-            EffectArch* const effectArch = FindEffectArch(&constEffect->m_ID);
-            if (effectArch->GetVisBeam() != nullptr && effectArch->GetVisBeam()->m_Nickname[0] != '\0')
+            EffectArch* const effectArch = FindEffectArch(&constEffect->ID);
+            if (effectArch->GetVisBeam() != nullptr && effectArch->GetVisBeam()->Nickname[0] != '\0')
             {
                 void* const mem = EffectAlloc(0x84);
                 CBeamEffect* beam = nullptr;
@@ -399,25 +399,25 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 m_BeamAlloc = beam;
                 // m_BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
                 beam->SetUseLookDir(useLookDir);
-                this->m_Companion.m_Effect = m_BeamAlloc;
+                this->m_Companion.Effect = m_BeamAlloc;
                 m_BeamAlloc->AddRef();
             }
 
             int const engineIndex = (int)GetIndex();
-            CBeamEffect* const liveBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
+            CBeamEffect* const liveBeam = static_cast<CBeamEffect*>(this->m_Companion.Effect);
             if (liveBeam != nullptr)
                 liveBeam->Attach(this, engineIndex, &localXform);
-            ISoundSource* const sound = this->m_Companion.m_Sound;
+            ISoundSource* const sound = this->m_Companion.Sound;
             if (sound != nullptr)
                 sound->SetPose(engineIndex, &localXform);
-            if (this->m_Companion.m_Light != nullptr)
-                this->m_Companion.m_Light->AttachLocalXform(engineIndex, &localXform);
+            if (this->m_Companion.Light != nullptr)
+                this->m_Companion.Light->AttachLocalXform(engineIndex, &localXform);
 
             // Start the beam; on success its progress from the CBeam's speed (class & 0x67, no
             // null test); on failure release it and clear Companion.Effect.
-            if (this->m_Companion.m_Effect != nullptr)
+            if (this->m_Companion.Effect != nullptr)
             {
-                CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
+                CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.Effect);
                 if (startBeam->Start(effectArch) != 0)
                 {
                     float const speed = OwnerVelocityLength(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
@@ -426,7 +426,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 else
                 {
                     startBeam->Release();
-                    this->m_Companion.m_Effect = nullptr;
+                    this->m_Companion.Effect = nullptr;
                 }
             }
 
@@ -663,16 +663,16 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     }
     // No null test on the narrowed object.
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
-    Vector const* const hitPos = &a->point;
+    Vector const* const hitPos = &a->Point;
     SPMunitionCollisionInfo info;
-    info.attackerID = static_cast<CProjectile const*>(obj)->GetOwner();
-    info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
-    info.objectID = other->GetID();
-    info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
+    info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
+    info.ObjectID = other->GetID();
+    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0; // retail never writes +0x0e
-    info.hitPosX = BitCast<unsigned>(hitPos->x);
-    info.hitPosY = BitCast<unsigned>(hitPos->y);
-    info.hitPosZ = BitCast<unsigned>(hitPos->z);
+    info.HitPosX = BitCast<unsigned>(hitPos->x);
+    info.HitPosY = BitCast<unsigned>(hitPos->y);
+    info.HitPosZ = BitCast<unsigned>(hitPos->z);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
@@ -681,7 +681,7 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
     // FUN_0053edc0. The const_effect particle is let go (no owner, no part) at this gameobj's
     // frame. Slot 4 (get_orientation) is ICF-folded with slot 3 (get_transform) in retail
     // (both are Common 0x5F1F0), so the pointer it hands over is the object's whole Transform.
-    CEffectBase* const particle = GetOneShotCompanion().m_Effect;
+    CEffectBase* const particle = GetOneShotCompanion().Effect;
     if (particle != nullptr)
     {
         Transform const& frame = GetTransform();
@@ -713,7 +713,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     // The CliMunition companion's HP_trail_parent (+0x60); no null test on the narrowed
     // object.
     char const* const trailParent =
-        Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
+        Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     if (trailParent[0] != '\0')
     {
         long handle = -1;
@@ -721,16 +721,16 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         if (FindHardpointPS(GetIndex(), trailParent, handle, hp))
         {
             // The renderer is not asked.
-            local.translation = hp.position;
-            local.rotation = hp.orient;
+            local.translation = hp.Position;
+            local.rotation = hp.Orient;
             *out = local;
             return;
         }
         // The text is read again for the error; then on to the renderer.
         char const* const trailParentAgain =
-            Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
+            Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
-              g_MunitionSourceFile, 0xe1, m_Object->GetArchetype()->m_Nickname.GetString(),
+              g_MunitionSourceFile, 0xe1, m_Object->GetArchetype()->Nickname.GetString(),
               trailParentAgain);
     }
 
@@ -738,12 +738,12 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     // {centre x, centre y, extents[4]}.
     float extents[6];
     const ArchetypeIndex meshID =
-        (m_Object->GetArchetype()->m_EngineIndex);
+        (m_Object->GetArchetype()->EngineIndex);
     if (DALib::g_Renderer->GetBounds(meshID, 1.0f, extents) != 0)
     {
         Vector center;
         const ArchetypeIndex meshIDAgain =
-            (m_Object->GetArchetype()->m_EngineIndex);
+            (m_Object->GetArchetype()->EngineIndex);
         if (DALib::g_Renderer->GetCentroid(meshIDAgain, 1.0f, &center) != 0)
         {
             local.translation.x = center.x;
@@ -762,7 +762,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     // A munition with no seeker (+0x90) answers -3.
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype());
-    if (munArch->m_Seeker == 0)
+    if (munArch->Seeker == 0)
         return -3;
 
     // The watcher (+0xf0) holds the target's Watchable.
@@ -777,11 +777,11 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return 0;
 
     // The seeker is re-read before each of the two stores.
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
     {
         guided->WatchTarget(target);
     }
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
         guided->StoreSubTarget(subTarget);
 
     // This connection's request goes to the server (IServer slot 4). Retail never writes the
@@ -790,11 +790,11 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return 0;
 
     SetTargetInfo info;
-    info.objectID = GetID();
-    info.subObjID = SUBOBJ_ID_NONE;
+    info.ObjectID = GetID();
+    info.SubObjID = SUBOBJ_ID_NONE;
     info.Pad_0x06 = 0;
-    info.targetObjectID = (target != nullptr) ? target->GetID() : 0;
-    info.targetSubObjID = subTarget;
+    info.TargetObjectID = (target != nullptr) ? target->GetID() : 0;
+    info.TargetSubObjID = subTarget;
     info.Pad_0x0e = 0;
     GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
     return 0;
@@ -838,7 +838,7 @@ void CClientLootGameobj::PostCreateInit()
     // The crate's +0x68 tractored_explosion; no null test on the narrowed object.
     Archetype::CEquipmentArchetype const* const crate =
         static_cast<Archetype::CEquipmentArchetype const*>(ObjectCast<CObject>(m_Object, CObject::CLASS_LOOT)->GetArchetype());
-    IDString const* const explosionID = &crate->m_TractoredExplosion;
+    IDString const* const explosionID = &crate->TractoredExplosion;
     if (!explosionID->IsEmpty())
     {
         m_TractoredExplosionArch = Archetype::GetExplosion(*explosionID);
@@ -850,7 +850,7 @@ void CClientLootGameobj::PostCreateInit()
         {
             // The id's string is fetched first.
             char const* const explName = explosionID->GetString();
-            char const* const archName = m_Object->GetArchetype()->m_Nickname.GetString();
+            char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Archtype(%s) tractored_explosion(%s) not found.",
                   g_LootSourceFile, 0x47, archName, explName);
@@ -874,25 +874,25 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
     // FUN_0053e770: multiplayer only.
     if (SinglePlayer())
         return;
-    for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
-         it != damage.m_Entries.end(); ++it)
+    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
+         it != damage.Entries.end(); ++it)
     {
-        if (it->m_SubObjID == SUBOBJ_ID_ROOT)
+        if (it->SubObjID == SUBOBJ_ID_ROOT)
         {
-            ObjectCast<CSimple>(m_Object, CObject::CLASS_LOOT)->SetHitPts(it->m_HitPts);
+            ObjectCast<CSimple>(m_Object, CObject::CLASS_LOOT)->SetHitPts(it->HitPts);
             continue;
         }
         // Any other entry: only a value above 0 becomes the contents' hit points; 0, below and
         // NaN cost a unit and refill from the contents archetype's hit_pts.
         CLoot* const loot = ObjectCast<CLoot>(m_Object, CObject::CLASS_LOOT);
-        if (it->m_HitPts > 0.0f)
+        if (it->HitPts > 0.0f)
         {
-            loot->SetContentsHitPts(it->m_HitPts);
+            loot->SetContentsHitPts(it->HitPts);
         }
         else
         {
             loot->RemoveUnits(1);
-            loot->SetContentsHitPts(loot->ContentsArch()->m_HitPts);
+            loot->SetContentsHitPts(loot->ContentsArch()->HitPts);
         }
     }
 }

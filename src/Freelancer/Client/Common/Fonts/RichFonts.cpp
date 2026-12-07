@@ -95,11 +95,11 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 
                 // The three style bytes are always 0.
                 CTextRenderContext::FontDesc desc = {};
-                desc.name = faceName;
-                desc.size = (unsigned long)reader.GetValueInt(2);
-                desc.bold = 0;
-                desc.italic = 0;
-                desc.underline = 0;
+                desc.Name = faceName;
+                desc.Size = (unsigned long)reader.GetValueInt(2);
+                desc.Bold = 0;
+                desc.Italic = 0;
+                desc.Underline = 0;
                 if (index < 0x20)                                // unsigned
                     SetStandardFont((int)index, desc);
             } while (reader.ReadValue());
@@ -181,7 +181,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
             // The TRANode goes after any justify nodes.
             {
                 TextRenderAttributes attrs;
-                attrs.packed = packed;
+                attrs.Packed = packed;
                 CTRANode node(attrs, mask, 0);
                 RdlAppendNode(styleList, node.Clone());
             }

@@ -318,13 +318,13 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         record.y0 = y0;
         record.x1 = right;
         record.y1 = y1;
-        record.depthA = 1.0f;
-        record.depthB = 1.0f;
+        record.DepthA = 1.0f;
+        record.DepthB = 1.0f;
         BitCopy(record.u0, g_ScreenQuadDefaultFrame[1]);
         BitCopy(record.v0, g_ScreenQuadDefaultFrame[2]);
         BitCopy(record.u1, g_ScreenQuadDefaultFrame[3]);
         BitCopy(record.v1, g_ScreenQuadDefaultFrame[4]);
-        record.colorBits = color;
+        record.ColorBits = color;
         ScreenQuadAppendRecord(record);
         // Only a strictly greater (ordered) next left edge ends the row.
         if (nextLeft > (double)fillEnd)

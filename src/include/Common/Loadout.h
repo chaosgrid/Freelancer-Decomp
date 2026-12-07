@@ -25,12 +25,12 @@ namespace Loadout
         // VC6 had none, and retail exports exactly the copy assignment.
         Map& operator=(Map const&) = default;
 
-        unsigned nicknameID;
-        std::vector<EquipDesc> items;
+        unsigned NicknameID;
+        std::vector<EquipDesc> Items;
         // +0x14: Loadout::Load constructs it with
         // EquipIdMaker() (.text:063116dc), resets it (06311785) and draws every item's id
         // from CreateEquipID (063117d9 / 0631185a).
-        SubObjectID::EquipIDMaker idMaker;
+        SubObjectID::EquipIDMaker IDMaker;
     };
 
     COMMON_API int __cdecl Load(char const* path, bool reload);

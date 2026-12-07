@@ -26,16 +26,16 @@ namespace
 } // namespace
 
 CHotspot::CHotspot()
-    : m_Owner(nullptr)
-    , m_Cookie(0xffffffff)
-    , m_Enabled(0)
-    , m_Hovered(0)
+    : Owner(nullptr)
+    , Cookie(0xffffffff)
+    , Enabled(0)
+    , Hovered(0)
 {
     // FUN_00555db0. Retail zeroes the rectangle twice.
-    m_ScreenRect.m_Left = 0;
-    m_ScreenRect.m_Top = 0;
-    m_ScreenRect.m_Width = 0;
-    m_ScreenRect.m_Height = 0;
+    ScreenRect.Left = 0;
+    ScreenRect.Top = 0;
+    ScreenRect.RectWidth = 0;
+    ScreenRect.RectHeight = 0;
     g_Hotspots.push_back(this);
 }
 
@@ -58,14 +58,14 @@ CHotspot::~CHotspot()
 void CHotspot::SendEvent(int event, int const* point)
 {
     // FUN_00555f00.
-    if (m_Owner == nullptr)
+    if (Owner == nullptr)
         return;
     if (event == HOTSPOT_EVENT_ENTER)
-        m_Owner->OnHotspotEnter(m_Cookie, point);
+        Owner->OnHotspotEnter(Cookie, point);
     else if (event == HOTSPOT_EVENT_LEAVE)
-        m_Owner->OnHotspotLeave(m_Cookie, point);
+        Owner->OnHotspotLeave(Cookie, point);
     else if (event == HOTSPOT_EVENT_CLICK)
-        m_Owner->OnHotspotClick(m_Cookie, point);
+        Owner->OnHotspotClick(Cookie, point);
 }
 
 bool FindHotspotAt(int const* point, CHotspot** outHotspot)
@@ -77,13 +77,13 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
     for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
     {
         CHotspot* const hotspot = *it;
-        if (!hotspot->m_Enabled)
+        if (!hotspot->Enabled)
             continue;
-        if (!hotspot->m_ScreenRect.PointIsInside(point[0], point[1]))
+        if (!hotspot->ScreenRect.PointIsInside(point[0], point[1]))
             continue;
 
         // Rect::get_center on a copy of the rectangle.
-        Rect const copy = hotspot->m_ScreenRect;
+        Rect const copy = hotspot->ScreenRect;
         int centerX = 0;
         int centerY = 0;
         copy.GetCenter(&centerX, &centerY);
@@ -91,12 +91,12 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
         // 1.0f is DAT_005c75dc. The division is by the integer width / height on the x87 stack
         // (FIDIV), unrounded.
         double score = 1.0;
-        if (copy.m_Width > 0 && copy.m_Height > 0)
+        if (copy.RectWidth > 0 && copy.RectHeight > 0)
         {
             double const dx = (double)(point[0] - centerX) /
-                              (double)copy.m_Width;
+                              (double)copy.RectWidth;
             double const dy = (double)(point[1] - centerY) /
-                              (double)copy.m_Height;
+                              (double)copy.RectHeight;
             score = dy * dy + dx * dx;
         }
 
@@ -125,7 +125,7 @@ bool ReportLeakedHotspots()
     {
         CHotspot* const hotspot = *it;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", g_HotspotCpp,
-              0x161, hotspot, hotspot->m_Cookie);
+              0x161, hotspot, hotspot->Cookie);
     }
     return g_Hotspots.size() == 0;
 }

@@ -49,7 +49,7 @@ namespace
     // caller's holder, which releases it.
     void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
     {
-        params->m_Directives.m_Items.push_front(directive);
+        params->Directives.Items.push_front(directive);
         directive->AddRef();
     }
 
@@ -73,18 +73,18 @@ namespace
                                               (double)(3.0517578125e-05f) * 10000.0 +
                                           (double)10000.0f);
             offset.z = 0.0f;
-            params->m_Position.x = hardpointPosition->x + offset.x;
-            params->m_Position.y = hardpointPosition->y + offset.y;
-            params->m_Position.z = hardpointPosition->z + offset.z;
+            params->Position.x = hardpointPosition->x + offset.x;
+            params->Position.y = hardpointPosition->y + offset.y;
+            params->Position.z = hardpointPosition->z + offset.z;
             return;
         }
 
-        params->m_Orientation = *hardpointOrientation;
+        params->Orientation = *hardpointOrientation;
         if (terminalType != TERM_MOOR_SMALL && terminalType != TERM_MOOR_MEDIUM &&
             terminalType != TERM_MOOR_LARGE)
         {
             Vector axis;
-            axis = {params->m_Orientation.e[0][1], params->m_Orientation.e[1][1], params->m_Orientation.e[2][1]};
+            axis = {params->Orientation.e[0][1], params->Orientation.e[1][1], params->Orientation.e[2][1]};
             float sinHalf = (float)std::sin(1.5707963267948966);
             double length = std::sqrt((double)axis.x * axis.x +
                                       (double)axis.y * axis.y +
@@ -97,19 +97,19 @@ namespace
             quat.z = scale * axis.z;
             Matrix rotation;
             GetSpaceMathEngine()->QuaternionToMatrix(rotation, quat);
-            Matrix current = CopyMatrix(params->m_Orientation);
+            Matrix current = CopyMatrix(params->Orientation);
             Matrix product;
             GetSpaceMathEngine()->MulMatrix(product, rotation, current);
-            params->m_Orientation = product;
+            params->Orientation = product;
         }
 
         Vector mountPosition;
         mountPosition = {0.0f, 0.0f, 0.0f};
         Matrix mountOrientation;
         std::memset(&mountOrientation, 0, sizeof(mountOrientation));
-        pub::FindHardpoint("HpMount", params->m_ShipArchID, mountPosition, mountOrientation);
+        pub::FindHardpoint("HpMount", params->ShipArchID, mountPosition, mountOrientation);
 
-        Matrix current = CopyMatrix(params->m_Orientation);
+        Matrix current = CopyMatrix(params->Orientation);
         Vector rotated;
         GetSpaceMathEngine()->TransformMatrix(rotated, current, CopyVector(mountPosition));
         Vector mountPoint;
@@ -125,18 +125,18 @@ namespace
         offset.y = hardpointPosition->y - mountPoint.y;
         offset.z = hardpointPosition->z - mountPoint.z;
 
-        Matrix transposed(params->m_Orientation.e[0][0], params->m_Orientation.e[1][0],
-                          params->m_Orientation.e[2][0], params->m_Orientation.e[0][1],
-                          params->m_Orientation.e[1][1], params->m_Orientation.e[2][1],
-                          params->m_Orientation.e[0][2], params->m_Orientation.e[1][2],
-                          params->m_Orientation.e[2][2]);
+        Matrix transposed(params->Orientation.e[0][0], params->Orientation.e[1][0],
+                          params->Orientation.e[2][0], params->Orientation.e[0][1],
+                          params->Orientation.e[1][1], params->Orientation.e[2][1],
+                          params->Orientation.e[0][2], params->Orientation.e[1][2],
+                          params->Orientation.e[2][2]);
         Vector local;
         GetSpaceMathEngine()->TransformMatrix(local, CopyMatrix(transposed), CopyVector(offset));
         Vector back;
         GetSpaceMathEngine()->TransformMatrix(back, current, local);
-        params->m_Position.x = back.x + hardpointPosition->x;
-        params->m_Position.y = back.y + hardpointPosition->y;
-        params->m_Position.z = back.z + hardpointPosition->z;
+        params->Position.x = back.x + hardpointPosition->x;
+        params->Position.y = back.y + hardpointPosition->y;
+        params->Position.z = back.z + hardpointPosition->z;
     }
 
     // The whole-queue erase of FUN_06f607e0: element by element from the front.
@@ -197,15 +197,15 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             }
 
             CContentNpcShipParams& params = *it;
-            dockIndex = params.m_DockIndex;
+            dockIndex = params.DockIndex;
 
             if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
             {
-                if (params.m_FormationSlot == 0 || params.m_FormationID == NO_FORMATION_ID)
+                if (params.FormationSlot == 0 || params.FormationID == NO_FORMATION_ID)
                 {
                     RefHandle<CObjListDirective> directive;
-                    CreateObjListDirective(OBJLIST_DELAY, &directive.pointer);
-                    static_cast<CObjListDelay*>(directive.pointer)->SetDelay(2.0f);
+                    CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
+                    static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(2.0f);
                     AddLeadingDirective(&params, directive);
                 }
             }
@@ -215,8 +215,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             {
                 if ((targetType & OBJ_DOCKING_RING) != 0)
                     dockIndex = 1;
-                int shipRep = params.m_ReputationHandle->GetReputation();
-                int response = CheckDockPermission(&params.m_ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
+                int shipRep = params.ReputationHandle->GetReputation();
+                int response = CheckDockPermission(&params.ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
                                                    nullptr, dockTargetID, &dockIndex);
                 if (response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
                 {
@@ -230,7 +230,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
                 if (response == DOCK_HOST_RESPONSE_BUSY)
                 {
-                    if (params.m_Longevity >= 0.0f)
+                    if (params.Longevity >= 0.0f)
                     {
                         EraseLaunchQueue(&queue);
                         break;
@@ -241,31 +241,31 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if (response == DOCK_HOST_RESPONSE_PROCEED)
                 {
                     pub::SpaceObj::GetTerminalInfo(*dockTargetID, dockIndex, info);
-                    pub::SpaceObj::GetHardpoint(*dockTargetID, info.name, &hardpointPosition,
+                    pub::SpaceObj::GetHardpoint(*dockTargetID, info.Name, &hardpointPosition,
                                                 &hardpointOrientation);
                 }
 
-                PlaceLaunchedShip(&params, &targetType, info.value, &hardpointPosition,
+                PlaceLaunchedShip(&params, &targetType, info.Value, &hardpointPosition,
                                   &hardpointOrientation);
-                bool openTerminal = !(info.value == TERM_PAD || info.value == TERM_MOOR_SMALL ||
-                                       info.value == TERM_MOOR_MEDIUM ||
-                                       info.value == TERM_MOOR_LARGE);
-                if (params.m_Longevity != -1.0f || openTerminal)
+                bool openTerminal = !(info.Value == TERM_PAD || info.Value == TERM_MOOR_SMALL ||
+                                       info.Value == TERM_MOOR_MEDIUM ||
+                                       info.Value == TERM_MOOR_LARGE);
+                if (params.Longevity != -1.0f || openTerminal)
                 {
                     RefHandle<CObjListDirective> directive;
-                    CreateObjListDirective(OBJLIST_LAUNCH, &directive.pointer);
-                    static_cast<CObjListLaunch*>(directive.pointer)->SetLaunch(
-                        dockTargetID, dockIndex, (int)info.value);
+                    CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
+                    static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
+                        dockTargetID, dockIndex, (int)info.Value);
                     AddLeadingDirective(&params, directive);
                 }
             }
 
-            params.m_DockIndex = dockIndex;
-            params.m_GuideTargetID = *dockTargetID;
+            params.DockIndex = dockIndex;
+            params.GuideTargetID = *dockTargetID;
             CContentNpcShip* ship = new CContentNpcShip(&params);
-            if (params.m_Longevity >= 0.0f)
+            if (params.Longevity >= 0.0f)
                 result = ship;
-            params.m_System->AddSpaceObj(ship);
+            params.System->AddSpaceObj(ship);
             unsigned int const controller = 0;
             CContentNpcShip* msgShip = ship;
             pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
@@ -280,11 +280,11 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                     OBJ_CAPITAL | OBJ_MINING)) != 0)   // 0x600de0
             {
                 DockQueueEntry entry;
-                entry.systemID = params.m_System->GetSystemID();
-                entry.dockIndex = dockIndex;
-                entry.dockTargetID = *dockTargetID;
-                entry.shipID = ship->GetSpaceObjID();
-                entry.finishOnClear = true;
+                entry.SystemID = params.System->GetSystemID();
+                entry.DockIndex = dockIndex;
+                entry.DockTargetID = *dockTargetID;
+                entry.ShipID = ship->GetSpaceObjID();
+                entry.FinishOnClear = true;
                 g_DockingShips.push_back(entry);
 
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
@@ -301,12 +301,12 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 // The info goes into the same local as the permission path's, so a later
                 // block's case 1 sees it.
                 CGcsLaunchEvent event;
-                event.m_System = params.m_System;
-                pub::SpaceObj::GetTerminalInfo(entry.dockTargetID, entry.dockIndex, info);
-                event.m_TerminalType = info.value;
-                event.m_Speaker = entry.dockTargetID;
-                event.m_DockIndex = entry.dockIndex;
-                event.m_Listener = ship->GetSpaceObjID();
+                event.System = params.System;
+                pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
+                event.TerminalType = info.Value;
+                event.Speaker = entry.DockTargetID;
+                event.DockIndex = entry.DockIndex;
+                event.Listener = ship->GetSpaceObjID();
                 g_GcsConversations.QueueConversation(&event);
 
                 if ((targetType & OBJ_STATION) == 0)

@@ -198,9 +198,9 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
                 g_Sound->GetDirectSound(&directSound);
 
             StreamerInitDesc desc = {};
-            desc.size = 0x18;
-            desc.directSound = directSound;
-            desc.window = hwnd;
+            desc.Size = 0x18;
+            desc.DirectSound = directSound;
+            desc.Window = hwnd;
             if (g_Streamer->InitializeDevice(&desc) == 0)
             {
                 audioFailed = true;
@@ -252,7 +252,7 @@ void __cdecl DALib::OpenData(const char* dataPath)
 {
     FileSystemDesc desc;
     desc.Init(dataPath, "FileSystem");
-    desc.m_Implementation = "DOS";
+    desc.Implementation = "DOS";
     g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Data));
 }
 

@@ -85,11 +85,11 @@ bool CGcsConversation::AddLine(CGcsLine* line)
 // ---------------------------------------------------------------------------------------
 
 CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
-    : m_System(event->m_System)
-    , m_Speaker(event->m_Speaker)
-    , m_Listener(event->m_Listener)
-    , m_DockIndex(event->m_DockIndex)
-    , m_TerminalType(event->m_TerminalType)
+    : m_System(event->System)
+    , m_Speaker(event->Speaker)
+    , m_Listener(event->Listener)
+    , m_DockIndex(event->DockIndex)
+    , m_TerminalType(event->TerminalType)
 {
     // FUN_06ee8880.
     m_Lines.reserve(2);
@@ -111,9 +111,9 @@ bool CGcsLaunchConversation::IsValid()
 }
 
 CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
-    : m_System(event->m_System)
-    , m_Player(event->m_Player)
-    , m_Object(event->m_Object)
+    : m_System(event->System)
+    , m_Player(event->Player)
+    , m_Object(event->Object)
 {
     // FUN_06ee4cd0.
     m_Lines.reserve(2);
@@ -238,17 +238,17 @@ namespace
 } // namespace
 
 CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
-    : m_System(event->m_System)
+    : m_System(event->System)
 {
     // FUN_06ee2c20 (no room reserved). One member per long case; any type outside 6..0x10
     // adds nothing.
-    unsigned int const objectA = event->m_ObjectA;
-    unsigned int const objectB = event->m_ObjectB;
+    unsigned int const objectA = event->ObjectA;
+    unsigned int const objectB = event->ObjectB;
     switch (event->GetType())
     {
     case GCS_EVENT_DAMAGED:
         AddDamagedLines(objectA, objectB,
-                        static_cast<CGcsCombatDamageEvent const*>(event)->m_Health);
+                        static_cast<CGcsCombatDamageEvent const*>(event)->Health);
         return;
     case GCS_EVENT_KILLED:
         AddKilledLines(objectA, objectB);
@@ -396,7 +396,7 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
     if (object == nullptr)
     {
         // No such object here (a station): its place name must not be empty.
-        if (MakeObjectLocationName(objectA).length == 0)
+        if (MakeObjectLocationName(objectA).Length == 0)
         {
             m_System = nullptr;
             return;
@@ -440,7 +440,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     if (object == nullptr)
     {
         // A station: its place name must not be empty.
-        if (MakeObjectLocationName(objectA).length == 0)
+        if (MakeObjectLocationName(objectA).Length == 0)
         {
             m_System = nullptr;
             return;
@@ -460,7 +460,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
         // other announces all clear.
         if (ship->GetFormationLeader()->GetSpaceObjID() % 5 == 0)
             return;
-        int const reason = event->m_Reason;
+        int const reason = event->Reason;
         if (reason == 3)
             AddLineOrClear(new CGcsLineCombatRejoiningForm(m_System, ship->GetSpaceObjID(), 0));
         else
@@ -502,7 +502,7 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
     if (!HasFormationMembers(ship))
         return;
-    int const reason = event->m_Reason;
+    int const reason = event->Reason;
     bool orders = false;
     if (IsFormationWingman(ship))
     {
@@ -562,7 +562,7 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     // A ship flees (the object is not null-tested).
     CContentShipBase* const ship =
         static_cast<CContentShipBase*>(m_System->FindSpaceObj(objectA));
-    int const reason = event->m_Reason;
+    int const reason = event->Reason;
     // Alone it announces its flight (id through FUN_06ee4cc0).
     if (!HasFormationMembers(ship))
     {
@@ -655,9 +655,9 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
 }
 
 CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
-    : m_System(event->m_System)
-    , m_Speaker(event->m_Speaker)
-    , m_Listener(event->m_Listener)
+    : m_System(event->System)
+    , m_Speaker(event->Speaker)
+    , m_Listener(event->Listener)
 {
     // FUN_06ee55f0.
     m_Lines.reserve(2);
@@ -702,7 +702,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         break;
     case GCS_EVENT_SCAN_LOOT_TAKEN:
         // The listener argument is the loot taker.
-        line = new CGcsLineScanLootDestroyed(m_System, m_Speaker, event->m_LootTakerID);
+        line = new CGcsLineScanLootDestroyed(m_System, m_Speaker, event->LootTakerID);
         break;
     default:
         // Type 0x17 and anything outside 0x11..0x18.
@@ -763,9 +763,9 @@ namespace
 } // namespace
 
 CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
-    : m_System(event->m_System)
-    , m_Ship(event->m_Ship)
-    , m_Kind(event->m_Kind)
+    : m_System(event->System)
+    , m_Ship(event->Ship)
+    , m_Kind(event->Kind)
 {
     // FUN_06ee7b00.
     m_Lines.reserve(1);
@@ -917,13 +917,13 @@ bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const
 }
 
 CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
-    : m_System(event->m_System)
-    , m_Speaker(event->m_Speaker)
-    , m_Listener(event->m_Listener)
-    , m_DockIndex(event->m_DockIndex)
-    , m_DockType(event->m_DockType)
-    , m_Response(event->m_Response)
-    , m_WaitedInQueue(event->m_WaitedInQueue)
+    : m_System(event->System)
+    , m_Speaker(event->Speaker)
+    , m_Listener(event->Listener)
+    , m_DockIndex(event->DockIndex)
+    , m_DockType(event->DockType)
+    , m_Response(event->Response)
+    , m_WaitedInQueue(event->WaitedInQueue)
 {
     // FUN_06ee6e60.
     m_Lines.reserve(2);
@@ -1037,9 +1037,9 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
 }
 
 CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
-    : m_System(event->m_System)
-    , m_Speaker(event->m_Speaker)
-    , m_Listener(event->m_Listener)
+    : m_System(event->System)
+    , m_Speaker(event->Speaker)
+    , m_Listener(event->Listener)
 {
     // FUN_06ee2000.
     m_Lines.reserve(4);

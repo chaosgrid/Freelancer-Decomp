@@ -27,12 +27,12 @@ struct PropData
     PropData();
     // FUN_00445ea0 -- the three strings, last to first.
 
-    std::string templateObject;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
-    std::string name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
-    int type;               // +0x20 PetalCategory (Fuse.h): 0/5/6 PetalDB, 1..4 archetypes
-    Vector pos;             // +0x24
-    Matrix orient;          // +0x30
-    std::string loadout;    // +0x54 only read for Type 1
+    std::string TemplateObject;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
+    std::string Name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
+    int Type;               // +0x20 PetalCategory (Fuse.h): 0/5/6 PetalDB, 1..4 archetypes
+    Vector Pos;             // +0x24
+    Matrix Orient;          // +0x30
+    std::string Loadout;    // +0x54 only read for Type 1
 };
 
 class CObjectProp : public CRoomObject
@@ -50,7 +50,7 @@ public:
 
     // RoomControl's reads (FUN_0044a030 / FUN_0044e430 read +0x58, the script table's +0x0c;
     // FUN_00449420 tests +0x49).
-    unsigned long GetMainScript() const { return m_Scripts.m_Script; }
+    unsigned long GetMainScript() const { return m_Scripts.Script; }
     char const* GetName() const { return m_Name.c_str(); }
     void SetDetached(unsigned char value) { m_Detached = value; }
     unsigned char IsRoomMain() const { return m_RoomMain; }

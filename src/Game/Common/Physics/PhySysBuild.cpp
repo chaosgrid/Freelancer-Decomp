@@ -149,17 +149,17 @@ namespace
     // unwritten stack float at +0x48; the port keeps the constructor's 0.
     void PhySys_FillTemplateDamping(IVP_RealObjectConstructionTemplate& vpRealObjectConstructionTemplate, PhySys::CreateParms const& parms)
     {
-        vpRealObjectConstructionTemplate.MassInput = parms.mass;                        // +0x1c <- +0x00
-        vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;          // +0x38 <- +0x04
-        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;  // +0x3c <- +0x08
-        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;  // +0x40 <- +0x0c
-        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;  // +0x44 <- +0x10
+        vpRealObjectConstructionTemplate.MassInput = parms.Mass;                        // +0x1c <- +0x00
+        vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;          // +0x38 <- +0x04
+        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;  // +0x3c <- +0x08
+        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;  // +0x40 <- +0x0c
+        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;  // +0x44 <- +0x10
     }
 
     // FUN_06289100, retail's BuildPartIVP_Real (cdecl).
     void PhySys_BuildPartIVP_Real(CObject* object, PhyArch::Part const* part, PhySys::CreateParms const& parms)
     {
-        if (part->m_Surface == nullptr)
+        if (part->Surface == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PhySysSource, 0x215,
                   "BuildPartIVP_Real(): No surface input for part_arch");
@@ -167,14 +167,14 @@ namespace
         }
 
         object->SetPhyPart(part);
-        object->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->m_Surface, object));
+        object->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->Surface, object));
         // The collision state manager, unconditionally.
         object->SetCollisionStateMgr(new PhySys::CPhyCollisionStateManager(object));
 
         IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-        vpRealObjectConstructionTemplate.set_short_name(parms.name);
+        vpRealObjectConstructionTemplate.set_short_name(parms.Name);
         PhySys_FillTemplateDamping(vpRealObjectConstructionTemplate, parms);
-        vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;           // +0x0c <- +0x1c
+        vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;           // +0x0c <- +0x1c
 
         // Outside single player the mass centre is pinned to the object origin: an identity
         // matrix becomes the template's override.
@@ -188,11 +188,11 @@ namespace
             vpRealObjectConstructionTemplate.OptionalComOverride = &comOverride;
         }
 
-        if (parms.hasInertia != 0)
-            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);
+        if (parms.HasInertia != 0)
+            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);
 
         // A miss only reports.
-        std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.systemID);
+        std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
         if (systemIt == g_PhysicalSystems.end())
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PhySysSource, 0x211,
@@ -207,9 +207,9 @@ namespace
     void PhySys_AppendPart(CObject* object, unsigned partID, long instance)
     {
         PartMapEntry entry;
-        entry.partID = partID;
-        entry.engineInstanceID = instance;
-        entry.shieldPart = 0;
+        entry.PartID = partID;
+        entry.EngineInstanceID = instance;
+        entry.ShieldPart = 0;
         object->AddPartMapEntry(entry);
     }
 
@@ -223,11 +223,11 @@ namespace
         // The part id is the CRC half of the instance name.
         NameKey name;
         engine->GetInstanceName(&name, instance);
-        unsigned const partID = name.crc;
+        unsigned const partID = name.CRC;
 
         PhyArch::Part const* const part = owner->GetArchetype()->GetPhyPart(partID);
         CObject* recursionOwner = owner;
-        if (part != nullptr && part->m_NotFixed == 0)
+        if (part != nullptr && part->NotFixed == 0)
         {
             CObject* const newObject = CObject::Alloc(CObject::CLASS_OBJECT);   // Alloc(1)
             newObject->Open(owner->GetArchetype());                                 // vtbl +0x4c
@@ -266,9 +266,9 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     // The root part id, registered in the object's part map.
     NameKey name;
     DALib::g_Engine->GetInstanceName(&name, instance);
-    PhySys_AppendPart(object, name.crc, instance);
+    PhySys_AppendPart(object, name.CRC, instance);
 
-    PhyArch::Part const* part = object->GetArchetype()->GetPhyPart(name.crc);
+    PhyArch::Part const* part = object->GetArchetype()->GetPhyPart(name.CRC);
     if (part == nullptr)
         part = PhyArch::GetDefaultPart();
     PhySys_BuildPartIVP_Real(object, part, parms);
@@ -276,31 +276,31 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     // No body, no children.
     if (object->GetBodyPtr() == nullptr)
     {
-        char const* const partName = TextOrEmpty(name.name);
+        char const* const partName = TextOrEmpty(name.Name);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
-              g_PhySysSource, 0x27a, partName, object->GetArchetype()->m_DAArchetype.m_Value);
+              g_PhySysSource, 0x27a, partName, object->GetArchetype()->DAArchetype.Value);
         return;
     }
 
     // The child parts get a copy without physicalUnmoveable, with the golem-child (golem) or
     // default (merged) mass and damping.
     CreateParms childParms = parms;
-    childParms.physicalUnmoveable = 0;
-    if (parms.type == PhySys::ANIM_TECHNIQUE_GOLEM)
+    childParms.PhysicalUnmoveable = 0;
+    if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
-        childParms.mass = g_GolemChildMass;
-        childParms.linearDamping = g_GolemChildLinearDamp;
-        childParms.angularDamping.x = g_GolemChildAngularDamp.x;
-        childParms.angularDamping.y = g_GolemChildAngularDamp.y;
-        childParms.angularDamping.z = g_GolemChildAngularDamp.z;
+        childParms.Mass = g_GolemChildMass;
+        childParms.LinearDamping = g_GolemChildLinearDamp;
+        childParms.AngularDamping.x = g_GolemChildAngularDamp.x;
+        childParms.AngularDamping.y = g_GolemChildAngularDamp.y;
+        childParms.AngularDamping.z = g_GolemChildAngularDamp.z;
     }
-    else if (parms.type == PhySys::ANIM_TECHNIQUE_MERGED)
+    else if (parms.Type == PhySys::ANIM_TECHNIQUE_MERGED)
     {
-        childParms.mass = 1.0f;
-        childParms.linearDamping = g_DefaultLinearDamping;
-        childParms.angularDamping.x = g_DefaultAngularDamping.x;
-        childParms.angularDamping.y = g_DefaultAngularDamping.y;
-        childParms.angularDamping.z = g_DefaultAngularDamping.z;
+        childParms.Mass = 1.0f;
+        childParms.LinearDamping = g_DefaultLinearDamping;
+        childParms.AngularDamping.x = g_DefaultAngularDamping.x;
+        childParms.AngularDamping.y = g_DefaultAngularDamping.y;
+        childParms.AngularDamping.z = g_DefaultAngularDamping.z;
     }
 
     for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
@@ -309,7 +309,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
         PhySys_BuildInstanceIVP_Real(object, child, childParms);
     }
 
-    if (parms.enableCollisions != 0)
+    if (parms.EnableCollisions != 0)
         object->EnableCollisionsR(true);
 }
 
@@ -321,19 +321,19 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
 void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms const& parms)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.name);
+    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
 
-    vpRealObjectConstructionTemplate.MassInput = parms.mass;                        // +0x1c <- +0x00
-    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;           // +0x0c <- +0x1c
-    vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;          // +0x38 <- +0x04
-    vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;  // +0x3c <- +0x08
-    vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;  // +0x40 <- +0x0c
-    vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;  // +0x44 <- +0x10
+    vpRealObjectConstructionTemplate.MassInput = parms.Mass;                        // +0x1c <- +0x00
+    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;           // +0x0c <- +0x1c
+    vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;          // +0x38 <- +0x04
+    vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;  // +0x3c <- +0x08
+    vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;  // +0x40 <- +0x0c
+    vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;  // +0x44 <- +0x10
     // Retail stores an unwritten stack float at +0x48; the port keeps the constructor's zero.
 
     // No miss test: a miss builds into the map head node's unconstructed storage (retail
     // quirk, see PhySys_FindSystem).
-    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
@@ -343,7 +343,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     body->client_data = object;
 
     // With enableCollisions and a body, a collision state manager, enabled immediately.
-    if (parms.enableCollisions != 0 && object->GetBodyPtr() != nullptr)
+    if (parms.EnableCollisions != 0 && object->GetBodyPtr() != nullptr)
     {
         CPhyCollisionStateManager* const manager = new CPhyCollisionStateManager(object);
         object->SetCollisionStateMgr(manager);
@@ -396,19 +396,19 @@ namespace
         {
             // Named only for a non-empty name.
             IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-            if (parms.name[0] != 0)
-                vpRealObjectConstructionTemplate.set_short_name(parms.name);
+            if (parms.Name[0] != 0)
+                vpRealObjectConstructionTemplate.set_short_name(parms.Name);
 
             // Retail stores an unwritten stack float at +0x30 and +0x48; the port keeps the
             // constructor's values.
-            vpRealObjectConstructionTemplate.MassInput = parms.mass;                            // +0x1c <- +0x18
-            if (parms.hasInertia != 0)
-                PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);    // +0x20..+0x34
+            vpRealObjectConstructionTemplate.MassInput = parms.Mass;                            // +0x1c <- +0x18
+            if (parms.HasInertia != 0)
+                PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);    // +0x20..+0x34
 
-            vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;              // +0x38 <- +0x00
-            vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;       // +0x3c <- +0x04
-            vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;       // +0x40 <- +0x08
-            vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;       // +0x44 <- +0x0c
+            vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;              // +0x38 <- +0x00
+            vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;       // +0x3c <- +0x04
+            vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;       // +0x40 <- +0x08
+            vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;       // +0x44 <- +0x0c
             vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;                       // +0x18 <- DAT_063fc0bc
             vpRealObjectConstructionTemplate.FlagsHi = 0;                                       // +0x0c
 
@@ -499,14 +499,14 @@ namespace
                 // Retail leaves the unread bytes of the defaults unwritten; the port zeroes
                 // them.
                 PhySys::DetachParms defaults = {};
-                defaults.linearDamping = PhySys::g_DefaultLinearDamping;
-                defaults.angularDamping = PhySys::g_DefaultAngularDamping;
-                defaults.name[0] = 0;
-                defaults.mass = 1.0f;
-                defaults.hasInertia = 0;
-                defaults.inertia.x = 0.0f;
-                defaults.inertia.y = 0.0f;
-                defaults.inertia.z = 0.0f;
+                defaults.LinearDamping = PhySys::g_DefaultLinearDamping;
+                defaults.AngularDamping = PhySys::g_DefaultAngularDamping;
+                defaults.Name[0] = 0;
+                defaults.Mass = 1.0f;
+                defaults.HasInertia = 0;
+                defaults.Inertia.x = 0.0f;
+                defaults.Inertia.y = 0.0f;
+                defaults.Inertia.z = 0.0f;
                 PhySys_DetachBody(childObject, defaults);
 
                 PhySys_DisableCollisionsAndDetachSubtree(childID, childObject, saveList);
@@ -725,15 +725,15 @@ namespace
     void PhySys_ReMakeBody(CObject* object, PhySys::CreateParms const& parms, float radius)
     {
         IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-        vpRealObjectConstructionTemplate.set_short_name(parms.name);
+        vpRealObjectConstructionTemplate.set_short_name(parms.Name);
         // FlagsHi is 0 here (the build paths copy physicalUnmoveable instead).
         PhySys_FillTemplateDamping(vpRealObjectConstructionTemplate, parms);
         vpRealObjectConstructionTemplate.FlagsHi = 0;
-        if (parms.hasInertia != 0)
-            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);
+        if (parms.HasInertia != 0)
+            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);
 
         // A miss is not tested (retail quirk, see PhySys_FindSystem).
-        CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
+        CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
         if (object->GetSurfaceManager() != nullptr)
         {
@@ -768,7 +768,7 @@ namespace
             CObject* const root = PhySys_InstanceObject(GetRoot(owner->GetIndex()));
             PhySys::Attach(root, child);
             // No test on the manager.
-            if (parms.enableCollisions != 0)
+            if (parms.EnableCollisions != 0)
                 child->GetCollisionStateMgr()->EnableCollisions(true, true);
             return;
         }
@@ -785,7 +785,7 @@ namespace
 void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius)
 {
     PhySys_ReMakeBody(object, parms, radius);
-    if (parms.enableCollisions != 0)
+    if (parms.EnableCollisions != 0)
         object->EnableCollisionsR(true);
 }
 
@@ -867,27 +867,27 @@ namespace
         // The part of Instance, or the default part.
         NameKey name;
         engine->GetInstanceName(&name, instance);
-        PhyArch::Part const* part = owner->GetArchetype()->GetPhyPart(name.crc);
+        PhyArch::Part const* part = owner->GetArchetype()->GetPhyPart(name.CRC);
         if (part == nullptr)
             part = PhyArch::GetDefaultPart();
 
         // No surface test here (BuildPartIVP_Real has one).
         newObject->SetPhyPart(part);
-        newObject->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->m_Surface, newObject));
+        newObject->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->Surface, newObject));
         newObject->SetCollisionStateMgr(new PhySys::CPhyCollisionStateManager(newObject));
 
         // Retail stores an unwritten stack float at +0x48 (and +0x30 with an inertia); the port
         // keeps the constructor's values.
         IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
         vpRealObjectConstructionTemplate.FlagsHi = 0;                                          // +0x0c
-        vpRealObjectConstructionTemplate.MassInput = parms.mass;                               // +0x1c <- +0x18
-        vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;                 // +0x38 <- +0x00
-        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;          // +0x3c <- +0x04
-        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;          // +0x40 <- +0x08
-        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;          // +0x44 <- +0x0c
-        vpRealObjectConstructionTemplate.set_short_name(parms.name);                           // +0x10
-        if (parms.hasInertia != 0)
-            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);       // +0x20..+0x34 <- +0x20..+0x28
+        vpRealObjectConstructionTemplate.MassInput = parms.Mass;                               // +0x1c <- +0x18
+        vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;                 // +0x38 <- +0x00
+        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;          // +0x3c <- +0x04
+        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;          // +0x40 <- +0x08
+        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;          // +0x44 <- +0x0c
+        vpRealObjectConstructionTemplate.set_short_name(parms.Name);                           // +0x10
+        if (parms.HasInertia != 0)
+            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);       // +0x20..+0x34 <- +0x20..+0x28
 
         // Owner's system; a miss is not tested (retail quirk, see PhySys_FindSystem).
         PhySys_FindSystem(owner->GetPhysicsSystemID()).CreatePolygonBody(newObject, &vpRealObjectConstructionTemplate);
@@ -906,7 +906,7 @@ namespace
         std::vector<PartMapEntry>::iterator entry = owner->GetMutablePartMap().begin();
         while (entry != owner->GetMutablePartMap().end())
         {
-            if (IsDescendant(instance, entry->engineInstanceID))
+            if (IsDescendant(instance, entry->EngineInstanceID))
             {
                 newObject->AddPartMapEntry(*entry);
                 entry = owner->GetMutablePartMap().erase(entry);
@@ -949,7 +949,7 @@ void __cdecl DetachInstanceInPlace(long instanceID)
     std::vector<PartMapEntry>::iterator entry = owner->GetMutablePartMap().begin();
     while (entry != owner->GetMutablePartMap().end())
     {
-        if (IsDescendant(instanceID, entry->engineInstanceID))
+        if (IsDescendant(instanceID, entry->EngineInstanceID))
             entry = owner->GetMutablePartMap().erase(entry);
         else
             ++entry;

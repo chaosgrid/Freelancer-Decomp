@@ -105,11 +105,11 @@ inline ChatID ChatIDForPlayer(unsigned playerID)
 struct ChatPlayerInfo
 {
     // Node +0x10: MISCOBJUPDATE 0x0005 (IClient slot 118 -> FUN_0046ad60). TODO: meaning.
-    unsigned groupID;
+    unsigned GroupID;
     // Node +0x14: MISCOBJUPDATE 0x0044 (slot 117 -> FUN_0046add0) -- the player's rank.
-    unsigned rank;
+    unsigned Rank;
     // Node +0x18: MISCOBJUPDATE 0x0084 (slot 119 -> FUN_0046ae40). TODO: meaning.
-    unsigned systemID;
+    unsigned SystemID;
 };
 
 class ChatChannelTable
@@ -138,9 +138,9 @@ public:
     // FUN_0046e610-based lookups of the +0x18 map.
     ChatPlayerInfo* FindPlayerInfo(ChatID id);
 
-    NameMap m_Names;                                 // +0x00
-    int m_Generation;                                 // +0x14
-    std::map<unsigned, ChatPlayerInfo> m_PlayerInfo; // +0x18
+    NameMap Names;                                 // +0x00
+    int Generation;                                 // +0x14
+    std::map<unsigned, ChatPlayerInfo> PlayerInfo; // +0x18
 
 private:
     ChatChannelTable(ChatChannelTable const&) = delete;
@@ -156,16 +156,16 @@ private:
 // An entry is 0x10: RenderDisplayList + a second-rounded clock stamp at +0x0c.
 struct ChatMessageEntry
 {
-    RenderDisplayList body;     // +0x00
-    int timestampMs = 0;        // +0x0c
+    RenderDisplayList Body;     // +0x00
+    int TimestampMs = 0;        // +0x0c
 };
 
 // +0x18 / +0x28: a generation followed by the RenderDisplayList it versions. The two DAT_
 // pointers and MsgWin +0x498 point at the generation and reach the list at +4.
 struct ChatDisplaySnapshot
 {
-    int generation = 0;
-    RenderDisplayList display;
+    int Generation = 0;
+    RenderDisplayList Display;
 };
 
 enum

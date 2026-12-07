@@ -62,8 +62,8 @@ namespace
     // +0xc by FUN_00575e00; port: vector kept sorted by MsgId, equal ids in insertion order).
     struct HUDCmdRegEntry
     {
-        unsigned msgID;
-        CEventHandler* handler;
+        unsigned MsgID;
+        CEventHandler* Handler;
     };
 
     // Retail's DAT_0067c3a4 is a pointer to a tree allocated on the first insert (FUN_00575e00),
@@ -90,7 +90,7 @@ namespace
         std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
         while (it != registry.end())
         {
-            if (it->handler == handler)
+            if (it->Handler == handler)
                 it = registry.erase(it);
             else
                 ++it;
@@ -114,12 +114,12 @@ void CEventHandler::RegisterEvent(unsigned msgID)
     EnsureHUDCmdRegistry();
 
     HUDCmdRegEntry entry;
-    entry.msgID = msgID;
-    entry.handler = this;
+    entry.MsgID = msgID;
+    entry.Handler = this;
 
     std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
     std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
-    while (it != registry.end() && (int)it->msgID <= (int)msgID)
+    while (it != registry.end() && (int)it->MsgID <= (int)msgID)
         ++it;
     registry.insert(it, entry);
 }
@@ -135,7 +135,7 @@ void CEventHandler::UnregisterEvent(unsigned msgID)
     std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
     while (it != registry.end())
     {
-        if (it->msgID == msgID && it->handler == this)
+        if (it->MsgID == msgID && it->Handler == this)
             it = registry.erase(it);
         else
             ++it;
@@ -200,7 +200,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
         return 0;
     std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
 
-    g_HUDCmdRecord.msgID = msgID;
+    g_HUDCmdRecord.MsgID = msgID;
 
     // equal_range on MsgId, with the Mode 1 filter DAT_0067c3ac. The handlers go into a
     // 32-slot stack buffer with no bound check, as in retail (never more than 32 per id).
@@ -209,12 +209,12 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     for (size_t index = 0; index < registry.size(); ++index)
     {
         HUDCmdRegEntry const& entry = registry[index];
-        if (entry.msgID != msgID)
+        if (entry.MsgID != msgID)
             continue;
         if (mode == 1 && g_HUDCmdMode1Filter != nullptr &&
-            entry.handler != g_HUDCmdMode1Filter)
+            entry.Handler != g_HUDCmdMode1Filter)
             continue;
-        collected[count] = entry.handler;
+        collected[count] = entry.Handler;
         count = count + 1;
     }
 
@@ -230,7 +230,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     // Mode 1, USER_CANCEL (0xf), a key-down event and a non-empty cancel stack (DAT_0067c274).
     if (mode != 1 || msgID != USER_CANCEL)
         return 0;
-    if (g_HUDCmdRecord.keyDown == 0)
+    if (g_HUDCmdRecord.KeyDown == 0)
         return 0;
     if (g_HUDCmdCancelCount <= 0)
         return 0;
@@ -259,8 +259,8 @@ int HUDPostCommand(unsigned msgID, int skipMods)
         if ((GetKeyState(VK_MENU) & 0x8000) != 0)
             mods = mods | 0x10;
 
-        g_HUDCmdRecord.modifiers = mods;
-        g_HUDCmdRecord.keyDown = 1;
+        g_HUDCmdRecord.Modifiers = mods;
+        g_HUDCmdRecord.KeyDown = 1;
     }
 
     return HUDDispatchCommand(msgID, 0);

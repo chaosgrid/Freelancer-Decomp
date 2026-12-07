@@ -145,27 +145,27 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
         return false;
     ThornEventDesc const* const event =
         static_cast<ThornEventDesc const*>(m_Engine->GetEventByID(eventID));
-    if (event->type != THORN_TYPE_START_SOUND)
+    if (event->Type != THORN_TYPE_START_SOUND)
         return false;
-    out->startMs = event->startMs;
-    out->endMs = event->startMs + event->durationMs;
-    out->loop = (unsigned char)(((unsigned)event->flags >> 3) & 1);
-    int const entityIndex = event->primaryIndex;
+    out->StartMs = event->StartMs;
+    out->EndMs = event->StartMs + event->DurationMs;
+    out->Loop = (unsigned char)(((unsigned)event->Flags >> 3) & 1);
+    int const entityIndex = event->PrimaryIndex;
     ThornEntitySnap const* const snap =
         static_cast<ThornEntitySnap const*>(m_Engine->GetEntityDesc(entityIndex));
-    if (snap->type != THORN_ENTITY_SOUND)
+    if (snap->Type != THORN_ENTITY_SOUND)
         return false;
-    if ((snap->flags & 1) != 0)
+    if ((snap->Flags & 1) != 0)
         return false;
-    out->spatial = (unsigned char)(((unsigned)snap->flags >> 1) & 1);
-    if (_stricmp(snap->templateName, "PlayerShipSound") == 0)
+    out->Spatial = (unsigned char)(((unsigned)snap->Flags >> 1) & 1);
+    if (_stricmp(snap->TemplateName, "PlayerShipSound") == 0)
         return false;
     CThornComponent* const object = m_Spawned[entityIndex];
     if (object == nullptr)
         return false;
     CThornSound* const sound = static_cast<CThornSound*>(object);
-    out->arch = sound->GetArch();
-    out->sound = sound;
+    out->Arch = sound->GetArch();
+    out->Sound = sound;
     return true;
 }
 
@@ -182,11 +182,11 @@ void GFScript::CollectSoundEvents()
             static_cast<ThornEventDesc const*>(m_Engine->GetEventByIndex(index));
         GFScriptSoundEvent local;
         memset(&local, 0, sizeof(local));
-        if (!CollectSoundEvent(event->uniqueID, &local))
+        if (!CollectSoundEvent(event->UniqueID, &local))
             continue;
-        local.eventID = event->uniqueID;
-        local.handle = nullptr;
-        local.started = 0;
+        local.EventID = event->UniqueID;
+        local.Handle = nullptr;
+        local.Started = 0;
         m_SoundEvents.push_back(local);
     }
 }
@@ -198,9 +198,9 @@ void GFScript::StartScriptSounds()
     for (; it != m_SoundEvents.end(); ++it)
     {
         GFScriptSoundEvent& node = *it;
-        if (node.started != 0)
+        if (node.Started != 0)
             continue;
-        Archetype::ISound* const arch = node.arch;
+        Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
         {
             if (arch->IsStreamer() == 0)
@@ -210,13 +210,13 @@ void GFScript::StartScriptSounds()
             else
             {
                 SoundPlayKey key = {};
-                key.flags = MakeSoundKeyFlags(arch->IsStreamer(), node.spatial, node.loop);
+                key.Flags = MakeSoundKeyFlags(arch->IsStreamer(), node.Spatial, node.Loop);
                 ISoundSource* handle = nullptr;
                 PlayClientSoundArch(arch, &key, &handle, 1);
-                node.handle = handle;
+                node.Handle = handle;
             }
         }
-        node.started = 1;
+        node.Started = 1;
     }
 }
 
@@ -228,11 +228,11 @@ int GFScript::GetSoundTailMs()
     std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
     for (; it != m_SoundEvents.end(); ++it)
     {
-        if (it->sound == nullptr)
+        if (it->Sound == nullptr)
             continue;
-        if (!it->sound->IsHoldingScript())
+        if (!it->Sound->IsHoldingScript())
             continue;
-        int const remaining = it->endMs - clock;
+        int const remaining = it->EndMs - clock;
         if (remaining > tail)
             tail = remaining;
     }
@@ -246,24 +246,24 @@ void GFScript::StopScriptSounds()
     for (; it != m_SoundEvents.end(); ++it)
     {
         GFScriptSoundEvent& node = *it;
-        if (node.started == 0)
+        if (node.Started == 0)
             continue;
-        Archetype::ISound* const arch = node.arch;
+        Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
         {
             if (arch->IsStreamer() == 0)
             {
                 arch->Release();
             }
-            else if (node.handle != nullptr)
+            else if (node.Handle != nullptr)
             {
-                ISoundSource* const handle = node.handle;
+                ISoundSource* const handle = node.Handle;
                 handle->Stop();
                 handle->Release();
-                node.handle = nullptr;
+                node.Handle = nullptr;
             }
         }
-        node.started = 0;
+        node.Started = 0;
     }
 }
 
@@ -275,7 +275,7 @@ void GFScript::RemoveSoundEvent(ISoundSource* handle)
     std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
     for (; it != m_SoundEvents.end(); ++it)
     {
-        if (it->handle == handle)
+        if (it->Handle == handle)
         {
             m_SoundEvents.erase(it);
             return;
@@ -291,14 +291,14 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
     for (; it != m_SoundEvents.end(); ++it)
     {
-        if (it->eventID != eventID)
+        if (it->EventID != eventID)
             continue;
-        if (it->handle == nullptr)
+        if (it->Handle == nullptr)
             break;
 
-        ISoundSource* const handle = it->handle;
-        RestartClientStreamedSound(handle, it->arch, offset);
-        it->started = 0;
+        ISoundSource* const handle = it->Handle;
+        RestartClientStreamedSound(handle, it->Arch, offset);
+        it->Started = 0;
         return handle;
     }
 
@@ -307,10 +307,10 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     if (!CollectSoundEvent(eventID, &local))
         return result;
 
-    Archetype::ISound* const arch = local.arch;
+    Archetype::ISound* const arch = local.Arch;
     SoundPlayKey key = {};
-    key.flags = MakeSoundKeyFlags(arch->IsStreamer(), local.spatial, local.loop);
-    key.offset = (unsigned)offset;
+    key.Flags = MakeSoundKeyFlags(arch->IsStreamer(), local.Spatial, local.Loop);
+    key.Offset = (unsigned)offset;
     PlayClientSoundArch(arch, &key, &result, 0);
     return result;
 }
@@ -483,13 +483,13 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
     {
         ThornMotionEventDesc const* const desc =
             static_cast<ThornMotionEventDesc const*>(script->GetEventByIndex(index));
-        if (desc->common.type != THORN_TYPE_START_MOTION)
+        if (desc->Common.Type != THORN_TYPE_START_MOTION)
             continue;
         // FUN_00435320 (queue) or FUN_00434eb0 (release).
         if (acquire)
-            GetCharacterInfoDB()->QueueScript(desc->animation);
+            GetCharacterInfoDB()->QueueScript(desc->Animation);
         else
-            GetCharacterInfoDB()->ReleaseScriptByName(desc->animation);
+            GetCharacterInfoDB()->ReleaseScriptByName(desc->Animation);
     }
 }
 
@@ -508,12 +508,12 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
     {
         ThornEntitySnap const* const entity =
             static_cast<ThornEntitySnap const*>(script->GetEntityDesc(index));
-        if (entity->type != THORN_ENTITY_SOUND)
+        if (entity->Type != THORN_ENTITY_SOUND)
             continue;
         unsigned char* out = nullptr;
-        if (_stricmp(entity->templateName, "BackgroundAmbient") == 0)
+        if (_stricmp(entity->TemplateName, "BackgroundAmbient") == 0)
             out = outAmbient;
-        else if (_stricmp(entity->templateName, "BackgroundMusic") == 0)
+        else if (_stricmp(entity->TemplateName, "BackgroundMusic") == 0)
             out = outMusic;
         else
             continue;
@@ -546,34 +546,34 @@ GFMirrorDatabase::GFMirrorDatabase()
 // FUN_004539e0.
 GFMirrorDatabase::~GFMirrorDatabase()
 {
-    m_Entries.clear();
+    Entries.clear();
 }
 
 // FUN_00453a40. A null name is "" (DAT_005c865c).
 void GFMirrorDatabase::Add(CCharacterObject* object, char const* objName)
 {
     Entry entry;
-    entry.object = object;
-    entry.name = TextOrEmpty(objName);
-    m_Entries.push_back(entry);
+    entry.Object = object;
+    entry.Name = TextOrEmpty(objName);
+    Entries.push_back(entry);
 }
 
 // FUN_00453b50.
 CCharacterObject* GFMirrorDatabase::First() const
 {
-    if (m_Entries.empty())
+    if (Entries.empty())
         return nullptr;
-    return m_Entries.front().object;
+    return Entries.front().Object;
 }
 
 // FUN_00453b60. A node with null string storage reads as "".
 CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
 {
-    std::list<Entry>::const_iterator it = m_Entries.begin();
-    for (; it != m_Entries.end(); ++it)
+    std::list<Entry>::const_iterator it = Entries.begin();
+    for (; it != Entries.end(); ++it)
     {
-        if (_stricmp(it->name.c_str(), objName) == 0)
-            return it->object;
+        if (_stricmp(it->Name.c_str(), objName) == 0)
+            return it->Object;
     }
     return nullptr;
 }

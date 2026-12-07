@@ -23,12 +23,12 @@ class INIReader;
 // ---------------------------------------------------------------------------------------
 struct RmBonusLootEntry            // retail 0x18 bytes
 {
-    unsigned int archetype;     // +0x00 pub::GetEquipmentID
-    int numToDropMin;           // +0x04
-    int numToDropMax;           // +0x08 = min when the second value is empty
-    float difficultyMin;        // +0x0c
-    float difficultyMax;        // +0x10
-    float weight;               // +0x14 get_value_int converted to float
+    unsigned int Archetype;     // +0x00 pub::GetEquipmentID
+    int NumToDropMin;           // +0x04
+    int NumToDropMax;           // +0x08 = min when the second value is empty
+    float DifficultyMin;        // +0x0c
+    float DifficultyMax;        // +0x10
+    float Weight;               // +0x14 get_value_int converted to float
 };
 
 extern std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
@@ -61,19 +61,19 @@ enum RmZoneTypeBits : unsigned int
 
 struct RmKillableSolar             // map value, retail 0x40 bytes
 {
-    IDString nickname;             // +0x00 CreateID("nickname")
-    int solarType;                  // +0x04 g_RmSolarTypes value, -1 when absent/unknown
-    int stringID;                   // +0x08 "string_id"
-    unsigned char anyFaction;      // +0x0c "faction = all"
-    std::vector<unsigned int> factions; // +0x10 (alloc byte) / +0x14..+0x1c reputation groups
-    unsigned int archetypeID;       // +0x20 pub::GetNicknameId("archetype")
-    unsigned int loadoutID;         // +0x24 pub::GetLoadoutID("loadout")
-    float hitpointsMin;             // +0x28
-    float hitpointsMax;             // +0x2c
-    float difficultyMin;            // +0x30
-    float difficultyMax;            // +0x34
-    unsigned int zoneTypeMask;      // +0x38 RmZoneTypeBits
-    int pilotChoices;               // +0x3c default 1
+    IDString Nickname;             // +0x00 CreateID("nickname")
+    int SolarType;                  // +0x04 g_RmSolarTypes value, -1 when absent/unknown
+    int StringID;                   // +0x08 "string_id"
+    unsigned char AnyFaction;      // +0x0c "faction = all"
+    std::vector<unsigned int> Factions; // +0x10 (alloc byte) / +0x14..+0x1c reputation groups
+    unsigned int ArchetypeID;       // +0x20 pub::GetNicknameId("archetype")
+    unsigned int LoadoutID;         // +0x24 pub::GetLoadoutID("loadout")
+    float HitpointsMin;             // +0x28
+    float HitpointsMax;             // +0x2c
+    float DifficultyMin;            // +0x30
+    float DifficultyMax;            // +0x34
+    unsigned int ZoneTypeMask;      // +0x38 RmZoneTypeBits
+    int PilotChoices;               // +0x3c default 1
 };
 
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
@@ -98,12 +98,12 @@ enum RmCriticalLootMode
 
 struct RmCriticalLoot              // retail 0x34 bytes
 {
-    int whyDesired[2];              // +0x00 / +0x04 "why_desired" (two ints)
-    int name;                       // +0x08 "name" (int)
-    unsigned int archetypeID;       // +0x0c pub::GetEquipmentID("archetype")
-    std::vector<unsigned int> types; // +0x10 (alloc byte) / +0x14..+0x1c "type" (RmCriticalLootMode)
-    unsigned char anyFaction;      // +0x20 "faction = all"
-    std::vector<unsigned int> factions; // +0x24 (alloc byte) / +0x28..+0x30
+    int WhyDesired[2];              // +0x00 / +0x04 "why_desired" (two ints)
+    int Name;                       // +0x08 "name" (int)
+    unsigned int ArchetypeID;       // +0x0c pub::GetEquipmentID("archetype")
+    std::vector<unsigned int> Types; // +0x10 (alloc byte) / +0x14..+0x1c "type" (RmCriticalLootMode)
+    unsigned char AnyFaction;      // +0x20 "faction = all"
+    std::vector<unsigned int> Factions; // +0x24 (alloc byte) / +0x28..+0x30
 };
 
 extern std::vector<RmCriticalLoot> g_RmCriticalLoot;

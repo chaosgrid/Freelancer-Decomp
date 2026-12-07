@@ -129,10 +129,10 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     RefreshLoadingProgress();
     if (CreateID("Freelancer") == 0)
         return false;
-    g_Players.Init(info.maxPlayers, info.allowNewPlayers != 0);
+    g_Players.Init(info.MaxPlayers, info.AllowNewPlayers != 0);
     RefreshLoadingProgress();
     // The MODULE path (first 0x104 bytes of SStartupInfo), not the INI path at +0x104.
-    Server_LoadClientDll(info.modulePath);
+    Server_LoadClientDll(info.ModulePath);
     g_ClientInterface = Server_GetLoadedClientInterface();
     g_ChatClientInterface = Server_GetLoadedChatClientInterface();
     RefreshLoadingProgress();
@@ -140,10 +140,10 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // DataConfig::startup returns 0 on success (DataConfig.cpp keeps that
     // convention); a failure skips the whole init block and is what Startup returns.
     // DataConfig::startup and FUN_06d448d0 take the INI path.
-    const bool configOk = (DataConfig::Startup(info.iniPath, nullptr, nullptr) == 0);
+    const bool configOk = (DataConfig::Startup(info.INIPath, nullptr, nullptr) == 0);
     if (configOk) {
-        Server_ReadWorldINI(info.iniPath);
-        Server_LoadInitialDlls(info.iniPath);
+        Server_ReadWorldINI(info.INIPath);
+        Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
         // MP only: FUN_06d44ca0.
         if (!SinglePlayer())
@@ -151,11 +151,11 @@ bool IServerImpl::Startup(const StartupInfo& info) {
         RefreshLoadingProgress();
         Server_SubsystemInit();
         RefreshLoadingProgress();
-        Server_PlayerSubsystemInit(info.maxPlayers, info.allowPvp);
+        Server_PlayerSubsystemInit(info.MaxPlayers, info.AllowPvp);
         RefreshLoadingProgress();
     }
     // IClient slot 10 (session init), reached on BOTH paths and called with no null test.
-    g_ClientInterface->Startup(info.maxPlayers, info.port);
+    g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
     return configOk;
 }
@@ -237,9 +237,9 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     // Retail reads back the stored login result here
     // before the statistics are counted.
     if (result == LOGIN_ACCEPTED) {
-        g_ServerStats.loginSuccessCount++;
+        g_ServerStats.LoginSuccessCount++;
     } else {
-        g_ServerStats.loginFailCount++;
+        g_ServerStats.LoginFailCount++;
     }
 }
 
@@ -269,26 +269,26 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     // The SETREPUTATION argument. +0x04 is never written by retail (stack residue);
     // zeroed here.
     ServerSetReputationInfo info;
-    info.attitude = 0.0f;
-    info.affiliation = 0;
-    info.rank = 0;
-    info.relations = nullptr;
-    info.relationCount = 0;
+    info.Attitude = 0.0f;
+    info.Affiliation = 0;
+    info.Rank = 0;
+    info.Relations = nullptr;
+    info.RelationCount = 0;
     info.Pad_0x15[0] = 0;
     info.Pad_0x15[1] = 0;
     info.Pad_0x15[2] = 0;
-    info.displayName[0] = L'\0';
-    info.vibeHandle = slot.GetRepVibe();
-    info.relations = static_cast< ::Reputation::Relation*>(
+    info.DisplayName[0] = L'\0';
+    info.VibeHandle = slot.GetRepVibe();
+    info.Relations = static_cast< ::Reputation::Relation*>(
         ::operator new(::Reputation::GroupCount() * 8));
     wchar_t const* vibeName = nullptr;
-    ::Reputation::Vibe::Get(info.vibeHandle, info.affiliation, info.rank,
-                            info.relationCount, info.relations, info.nameA,
-                            info.nameB, vibeName);
+    ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
+                            info.RelationCount, info.Relations, info.NameA,
+                            info.NameB, vibeName);
     if (vibeName == nullptr) {
-        info.displayName[0] = L'\0';
+        info.DisplayName[0] = L'\0';
     } else {
-        wcscpy(info.displayName, vibeName);                          // unbounded, as retail
+        wcscpy(info.DisplayName, vibeName);                          // unbounded, as retail
     }
 
     // To every active slot.
@@ -299,16 +299,16 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     // Value-initialised: arrivalObjID and position are zero.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
-    enterEvent.systemID = slot.GetSystemID();
-    enterEvent.otherSystemID = 0;
-    enterEvent.playerID = sessionID;
+    enterEvent.SystemID = slot.GetSystemID();
+    enterEvent.OtherSystemID = 0;
+    enterEvent.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 
     // +0x04 is unwritten in retail; the time is FUN_06d447b0's sum.
     ServerCharSelectVerifiedInfo verified;
-    verified.vibeHandle = info.vibeHandle;
+    verified.VibeHandle = info.VibeHandle;
     verified.Unused_0x04 = 0;
-    verified.serverTime = g_ElapsedTimeAccum + g_ServerTimeBase;
+    verified.ServerTime = g_ElapsedTimeAccum + g_ServerTimeBase;
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
     // The result code is not tested.
@@ -318,7 +318,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.GetShipObjectID(), affiliation);
 
-    ::operator delete(info.relations);
+    ::operator delete(info.Relations);
 }
 
 // Slot 21: a no-op in Server.dll (shared empty body 0x06ce1050); rpclocal 0x06d8cdc0
@@ -400,7 +400,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
                     unsigned char mounted, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
     CacheString hp;
-    hp.m_Value = StringAlloc(hardpoint, false);
+    hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
                                       /*bMission*/false, /*bNotify*/true);
 }
@@ -416,7 +416,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
                        unsigned char mounted, unsigned int sessionID) {
     if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
     CacheString hp;
-    hp.m_Value = StringAlloc(hardpoint, false);
+    hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
 }
 
@@ -453,15 +453,15 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
 
     if (exitedBase != 0 && baseID != 0 && exitedBase != baseID) {
         unsigned int const oldSystem = slot.GetSystemID();
-        unsigned int const newSystem = base->m_SystemID;   // IBase vtable +0x10
+        unsigned int const newSystem = base->SystemID;   // IBase vtable +0x10
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
         slot.SetSystemID(newSystem);
         // Value-initialised: arrivalObjID and position are zero.
         pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
-        enterEvent.systemID = newSystem;
-        enterEvent.otherSystemID = oldSystem;
-        enterEvent.playerID = sessionID;
+        enterEvent.SystemID = newSystem;
+        enterEvent.OtherSystemID = oldSystem;
+        enterEvent.PlayerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
     }
 
@@ -583,10 +583,10 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
 void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
                                  unsigned char accepted, unsigned int sessionID) {
     pub::Controller::MissionResponseMessage message;
-    message.kind = offerKind;
-    message.offerID = offerID;
-    message.accepted = accepted;
-    message.playerID = sessionID;
+    message.Kind = offerKind;
+    message.OfferID = offerID;
+    message.Accepted = accepted;
+    message.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::MISSION_RESPONSE, &message);
 }
 // TradeResponse -- retail .text:06d45840. No session or size test. Message 0x3f carries
@@ -599,34 +599,34 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     info.Unmarshal(&buffer);
 
     struct TradeResponseMessage {
-        int field00;                  // +0x00 TradeResponseInfo::Field00 copied in; no client builds the info, no
+        int Field00;                  // +0x00 TradeResponseInfo::Field00 copied in; no client builds the info, no
                                       // controller reads message 0x3f
-        int field04;                  // +0x04 TradeResponseInfo::Field04 copied in; no client builds the info, no
+        int Field04;                  // +0x04 TradeResponseInfo::Field04 copied in; no client builds the info, no
                                       // controller reads message 0x3f
-        bool flag08;                 // +0x08
-        CGoodDescList offeredGoods;    // +0x0c
-        CGoodDescList requestedGoods;  // +0x20
-        unsigned int sessionID;       // +0x34
+        bool Flag08;                 // +0x08
+        CGoodDescList OfferedGoods;    // +0x0c
+        CGoodDescList RequestedGoods;  // +0x20
+        unsigned int SessionID;       // +0x34
     };
     TradeResponseMessage message;
-    message.field00 = info.GetField00();
-    message.flag08 = info.GetFlag08();
-    message.field04 = info.GetField04();
-    message.offeredGoods = info.GetOfferedGoods();                     // appending operator=
-    message.requestedGoods = info.GetRequestedGoods();
-    message.sessionID = sessionID;
+    message.Field00 = info.GetField00();
+    message.Flag08 = info.GetFlag08();
+    message.Field04 = info.GetField04();
+    message.OfferedGoods = info.GetOfferedGoods();                     // appending operator=
+    message.RequestedGoods = info.GetRequestedGoods();
+    message.SessionID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
 }
 
 // GFGoodBuy -- retail .text:06d17bb0: no session test; message 0x1c.
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
-    pub::Controller::GoodBuyMessage msgData = { info.baseID, info.null04, info.goodID,
-                                                 info.count, sessionID };
+    pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Null04, info.GoodID,
+                                                 info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
 // GFGoodSell -- retail .text:06d17bf0: no session test; message 0x1d.
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) {
-    pub::Controller::GoodSellMessage msgData = { info.baseID, info.goodID, info.count, sessionID };
+    pub::Controller::GoodSellMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, &msgData);
 }
 
@@ -638,7 +638,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if ((p->GetShipObjectID() & 0x3fffffff) != 0) return;
-    p->SaveGame(charID.m_Buffer, description, 0);
+    p->SaveGame(charID.Buffer, description, 0);
 }
 // MissionSaveB -- retail .text:06d45a30: SP only, a live session, then
 // FUN_06d4c600(slot, mission_id) -- the mission id IS the save's descrip_strid.
@@ -658,7 +658,7 @@ void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
     // Retail .text:06d45810.
     pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
     Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
-    g_ServerStats.abortMissionCount++;                  // .data:06d8f9b4
+    g_ServerStats.AbortMissionCount++;                  // .data:06d8f9b4
 }
 void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
     pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
@@ -703,7 +703,7 @@ void IServerImpl::GetServerStats(ServerStats& outStats) {
     outStats.Reserved3 = 0;
     outStats.Reserved2 = 0;
     outStats.Reserved1 = 0;
-    outStats.playerCount = playerCount;
+    outStats.PlayerCount = playerCount;
 }
 
 // Helpers local to this file.
@@ -780,9 +780,9 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...) {
     unsigned int len = (unsigned int)strlen(local);
     if (len >= 0x100)
         len = 0xff;
-    memcpy(out->data, local, len);
-    out->data[len] = '\0';
-    out->length = len;
+    memcpy(out->Data, local, len);
+    out->Data[len] = '\0';
+    out->Length = len;
 }
 
 // `Server` -- retail export ordinal 524 (.data:06d8facc), UNDECORATED, so it is an

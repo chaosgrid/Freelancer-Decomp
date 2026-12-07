@@ -41,8 +41,8 @@ extern CharacterID g_NoCharacterID;
 // into Info.Name.
 struct CharacterCreateSelection
 {
-    CreateCharacterInfo info; // +0x00 .. +0x3f
-    int factionIndex;          // +0x40 DAT_0067bd38
+    CreateCharacterInfo Info; // +0x00 .. +0x3f
+    int FactionIndex;          // +0x40 DAT_0067bd38
 };
 extern CharacterCreateSelection g_CharacterCreateSelection;
 
@@ -78,7 +78,7 @@ public:
         explicit CCharacterRowData(CharacterID const& source);
         ~CCharacterRowData() override;
 
-        CharacterID m_ID; // +0x08
+        CharacterID ID; // +0x08
     };
 
     // FUN_00567020.

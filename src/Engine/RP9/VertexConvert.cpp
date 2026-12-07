@@ -36,9 +36,9 @@ namespace
     void ConvSeqPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
+        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
         unsigned char* out = dst + startVertex * 0x20;
         for (unsigned int index = 0; index < count; ++index)
         {
@@ -58,13 +58,13 @@ namespace
                                  unsigned int startVertex, unsigned int count)
     {
         // FUN_06d1f602 — dest stride 0x18 (pos+normal, exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x18;
         for (unsigned int i = 0; i < count; ++i, out += 0x18, ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
         }
     }
 
@@ -73,13 +73,13 @@ namespace
     {
         // FUN_06d1f818 — dest stride 0x28; only pos+normal (0x18 bytes) populated, bytes
         // [0x18,0x28) of every record are left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x28;
         for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
         }
     }
 
@@ -87,13 +87,13 @@ namespace
                                  unsigned int startVertex, unsigned int count)
     {
         // FUN_06d1fa33 — dest stride 0x2C; pos+normal populated, rest left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
         }
     }
 
@@ -101,13 +101,13 @@ namespace
                                  unsigned int startVertex, unsigned int count)
     {
         // FUN_06d1fc57 — dest stride 0x20; pos+normal populated, rest left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x20;
         for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
         }
     }
 
@@ -115,15 +115,15 @@ namespace
                                     unsigned int startVertex, unsigned int count)
     {
         // FUN_06d1fe6f — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x28;
         for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*texIdx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x18, src->Tex[0].Base + (*texIdx) * 8, 8);
         }
     }
 
@@ -132,15 +132,15 @@ namespace
     {
         // FUN_06d20138 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
         // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
         }
     }
 
@@ -149,17 +149,17 @@ namespace
     {
         // FUN_06d20409 — dest stride 0x2C: pos[0x0], normal[0xC], diffuse[0x18] (1 dword),
         // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
+        const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->diffuse.base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x18, src->Diffuse.Base + (*diffIdx) * 4, 4);
+            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
         }
     }
 
@@ -168,17 +168,17 @@ namespace
     {
         // FUN_06d20754 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
         // tex0[0x1C], tex1[0x24].
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* tex0Idx = src->tex[0].indexArray + startVertex;
-        const unsigned long* tex1Idx = src->tex[1].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
+        const unsigned long* tex1Idx = src->Tex[1].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x24, src->tex[1].base + (*tex1Idx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x1C, src->Tex[0].Base + (*tex0Idx) * 8, 8);
+            std::memcpy(out + 0x24, src->Tex[1].Base + (*tex1Idx) * 8, 8);
         }
     }
 
@@ -186,15 +186,15 @@ namespace
                                     unsigned int startVertex, unsigned int count)
     {
         // FUN_06d20ad2 — dest stride 0x20: pos[0x0], normal[0xC], tex0[0x18] (exact fit).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x20;
         for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*texIdx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x18, src->Tex[0].Base + (*texIdx) * 8, 8);
         }
     }
 
@@ -203,17 +203,17 @@ namespace
     {
         // FUN_06d20d92 — dest stride 0x24: pos[0x0], normal[0xC], diffuse[0x18], tex0[0x1C]
         // (exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
+        const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x24;
         for (unsigned int i = 0; i < count; ++i, out += 0x24, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->diffuse.base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x18, src->Diffuse.Base + (*diffIdx) * 4, 4);
+            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
         }
     }
 
@@ -222,17 +222,17 @@ namespace
     {
         // FUN_06d210dd — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18], tex1[0x20]
         // (exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* tex0Idx = src->tex[0].indexArray + startVertex;
-        const unsigned long* tex1Idx = src->tex[1].indexArray + startVertex;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
+        const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
+        const unsigned long* tex1Idx = src->Tex[1].IndexArray + startVertex;
         unsigned char* out = dst + startVertex * 0x28;
         for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
         {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x20, src->tex[1].base + (*tex1Idx) * 8, 8);
+            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
+            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + 0x18, src->Tex[0].Base + (*tex0Idx) * 8, 8);
+            std::memcpy(out + 0x20, src->Tex[1].Base + (*tex1Idx) * 8, 8);
         }
     }
 
@@ -245,10 +245,10 @@ namespace
     {
         // FUN_06d21be9 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
         // tex0[0x1C], tex1[0x24].
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* tex0Ptr = src->tex[0].base + startVertex * 8;
-        const unsigned char* tex1Ptr = src->tex[1].base + startVertex * 8;
+        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
+        const unsigned char* tex0Ptr = src->Tex[0].Base + startVertex * 8;
+        const unsigned char* tex1Ptr = src->Tex[1].Base + startVertex * 8;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC,
                                  tex0Ptr += 8, tex1Ptr += 8)
@@ -266,9 +266,9 @@ namespace
         // FUN_06d21ea6 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
         // tex0[0x1C]. Bytes [0x24,0x2C) left untouched (only 1 of 2 possible texcoord slots
         // populated here).
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
+        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
         unsigned char* out = dst + startVertex * 0x2C;
         for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
         {
@@ -283,9 +283,9 @@ namespace
     {
         // FUN_06d220df — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap). Bytes
         // [0x20,0x28) left untouched.
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
+        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
         unsigned char* out = dst + startVertex * 0x28;
         for (unsigned int i = 0; i < count; ++i, out += 0x28, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
         {
@@ -309,21 +309,21 @@ namespace
         // goes into the static buffer DAT_06d70648; nothing prints it.
         sprintf(g_ConvIndexedMessage,
                 "VertexBufferManager: Using SLOOOW indexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->srcFvf, dstFvf);
+                src->SrcFvf, dstFvf);
 
         const unsigned char* base = (const unsigned char*)(src);
-        const unsigned int srcFvf = src->srcFvf;
+        const unsigned int srcFvf = src->SrcFvf;
 
-        const unsigned int posStride = src->position.stride;
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
+        const unsigned int posStride = src->Position.Stride;
+        const unsigned long* posIdx = src->Position.IndexArray + startVertex;
 
         const bool srcHasNormal = (srcFvf & D3DFVF_NORMAL) != 0;
-        const unsigned int normStride = src->normal.stride;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
+        const unsigned int normStride = src->Normal.Stride;
+        const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
 
         const bool srcHasDiffuse = (srcFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int diffStride = src->diffuse.stride;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
+        const unsigned int diffStride = src->Diffuse.Stride;
+        const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
 
         const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
         const unsigned char* texBase[8] = {};
@@ -333,10 +333,10 @@ namespace
         for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
         {
             const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
-            texBase[index] = set->base;
-            texByteSize[index] = set->byteSize;
-            texStride[index] = set->stride;
-            texIdx[index] = set->indexArray + startVertex;
+            texBase[index] = set->Base;
+            texByteSize[index] = set->ByteSize;
+            texStride[index] = set->Stride;
+            texIdx[index] = set->IndexArray + startVertex;
         }
 
         const bool dstHasNormal = (dstFvf & D3DFVF_NORMAL) != 0;
@@ -352,7 +352,7 @@ namespace
         {
             unsigned char* out = dst + (startVertex + vertexIndex) * dstStride;
 
-            std::memcpy(out, src->position.base + (*posIdx) * posStride, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * posStride, 0xC);
             ++posIdx;
             unsigned char* cursor = out + 0xC;
 
@@ -360,7 +360,7 @@ namespace
             {
                 if (srcHasNormal)
                 {
-                    std::memcpy(cursor, src->normal.base + (*normIdx) * normStride, 0xC);
+                    std::memcpy(cursor, src->Normal.Base + (*normIdx) * normStride, 0xC);
                     ++normIdx;
                 }
                 cursor += 0xC;
@@ -369,7 +369,7 @@ namespace
             {
                 if (srcHasDiffuse)
                 {
-                    std::memcpy(cursor, src->diffuse.base + (*diffIdx) * diffStride, 4);
+                    std::memcpy(cursor, src->Diffuse.Base + (*diffIdx) * diffStride, 4);
                     ++diffIdx;
                 }
                 cursor += 4;
@@ -393,21 +393,21 @@ namespace
         // goes into the static buffer DAT_06d70548; nothing prints it.
         sprintf(g_ConvSeqMessage,
                 "VertexBufferManager: Using SLOOOW unindexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->srcFvf, dstFvf);
+                src->SrcFvf, dstFvf);
 
         const unsigned char* base = (const unsigned char*)(src);
-        const unsigned int srcFvf = src->srcFvf;
+        const unsigned int srcFvf = src->SrcFvf;
 
-        const unsigned int posStride = src->position.stride;
-        const unsigned char* posPtr = src->position.base + startVertex * posStride;
+        const unsigned int posStride = src->Position.Stride;
+        const unsigned char* posPtr = src->Position.Base + startVertex * posStride;
 
         const bool srcHasNormal = (srcFvf & D3DFVF_NORMAL) != 0;
-        const unsigned int normStride = src->normal.stride;
-        const unsigned char* normPtr = src->normal.base + startVertex * normStride;
+        const unsigned int normStride = src->Normal.Stride;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * normStride;
 
         const bool srcHasDiffuse = (srcFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int diffStride = src->diffuse.stride;
-        const unsigned char* diffPtr = src->diffuse.base + startVertex * diffStride;
+        const unsigned int diffStride = src->Diffuse.Stride;
+        const unsigned char* diffPtr = src->Diffuse.Base + startVertex * diffStride;
 
         const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
         const unsigned char* texPtr[8] = {};
@@ -416,9 +416,9 @@ namespace
         for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
         {
             const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
-            texByteSize[index] = set->byteSize;
-            texStride[index] = set->stride;
-            const unsigned char* setBase = set->base;
+            texByteSize[index] = set->ByteSize;
+            texStride[index] = set->Stride;
+            const unsigned char* setBase = set->Base;
             texPtr[index] = setBase + startVertex * texStride[index];
         }
 
@@ -590,10 +590,10 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
     unsigned char* dst = (unsigned char*)destination;
 
     // No test of Dst, Src or Count (a zero Count reaches the converters, which copy nothing).
-    const unsigned int srcFvf = src->srcFvf;
+    const unsigned int srcFvf = src->SrcFvf;
     // Bit 0 of the selector: the source has the destination's FVF.
     const unsigned int SELECT_SAME_FVF = 1;
-    const unsigned int selector = (unsigned int)(srcFvf == dstFvf) | (src->flags & (RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED));
+    const unsigned int selector = (unsigned int)(srcFvf == dstFvf) | (src->Flags & (RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED));
 
     switch (selector)
     {
@@ -610,7 +610,7 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
     {
         // Direct/interleaved source, matching layout: byte-for-byte copy.
         const unsigned int stride = FvfStride(dstFvf);
-        const unsigned char* srcBuf = src->position.base + startVertex * src->position.stride;
+        const unsigned char* srcBuf = src->Position.Base + startVertex * src->Position.Stride;
         std::memcpy(dst + startVertex * stride, srcBuf, (size_t)(stride) * count);
         break;
     }

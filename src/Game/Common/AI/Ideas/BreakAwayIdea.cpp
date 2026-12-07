@@ -89,7 +89,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_TurnThrottle(1.0f)
     , m_RollThrottle(1.0f)
 {
-    m_Picker.m_AlongWatchedHeading = 1;   // the one constant that differs from DodgeIdea
+    m_Picker.AlongWatchedHeading = 1;   // the one constant that differs from DodgeIdea
 }
 
 // Own vtable slot 1 -- LAB_062d8a50.
@@ -117,7 +117,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
         Matrix frame;
-        BuildOrientationBasis(frame, m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,
+        BuildOrientationBasis(frame, m_Handle->SelfTarget.Iface->GetTransform().rotation,
                               probeDir, nullptr);
 
         // 0x3e490fdb == pi/16.
@@ -126,21 +126,21 @@ int CBreakAwayIdea::Update(float deltaTime)
 
         float turnAngle = 0.0f;
         Vector axisThrottle = TurnHelper::GetAngularThrottle(
-            m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation, spread, &turnAngle);
+            m_Handle->SelfTarget.Iface->GetTransform().rotation, spread, &turnAngle);
 
         // DAT_0639f534 == pi/16, the spread constant again.
         Vector command{ 0.0f, 0.0f, 0.0f };
         if (turnAngle > 0.19634954f)
         {
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->m_SelfTarget, up, spread, axisThrottle, 1);
+            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, 1);
             command = axisThrottle;
         }
         // else: retail passes a separate zero-filled slot, so the small-turn arm
         // commands a zero vector, not the unsteered throttle.
 
-        m_Handle->m_Thrust.SetAxisThrottle(command);
-        m_Handle->m_Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+        m_Handle->Thrust.SetAxisThrottle(command);
+        m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
         return IDEA_RESULT_RUNNING;
     }
 
@@ -155,10 +155,10 @@ int CBreakAwayIdea::Update(float deltaTime)
         // Retail fetches get_transform() twice.
         Vector const worldUp{ 0.0f, 1.0f, 0.0f };
         Vector backward;
-        Vector const col2 = MatrixColumn2(m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation);
+        Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
         Vec3Assign(&backward, -col2.x, -col2.y, -col2.z);
         Matrix basis;
-        BuildOrientationBasis(basis, m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,
+        BuildOrientationBasis(basis, m_Handle->SelfTarget.Iface->GetTransform().rotation,
                               backward, &worldUp);
         m_BreakFrame = basis;
 
@@ -229,7 +229,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 
     if (m_BreakStyle == BREAK_STYLE_SIDEWAYS)
     {
-        m_Handle->m_Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+        m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
         // Default aim is the reversed heading of this->Object, not of the nav
         // block's owner.
@@ -242,13 +242,13 @@ int CBreakAwayIdea::Update(float deltaTime)
         }
 
         // Retail's second watcher test (`- 8 == 0`) can only fire on raw value 8
-        // and is folded into the null check. Picker.m_AlongWatchedHeading picks the sign:
+        // and is folded into the null check. Picker.AlongWatchedHeading picks the sign:
         // BreakAwayIdea's ctor sets it to 1 (negate), DodgeIdea's to 0.
-        IObjRW* const watched = WatchedObject(m_Picker.m_Watcher);
+        IObjRW* const watched = WatchedObject(m_Picker.Watcher);
         if (watched != nullptr)
         {
             Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
-            if (m_Picker.m_AlongWatchedHeading != 0)
+            if (m_Picker.AlongWatchedHeading != 0)
             {
                 aim.x = -col2.x;
                 aim.y = -col2.y;
@@ -264,7 +264,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         // DAT_06399408 (0.0f), unordered counts as not-greater.
         Vector ownerBack;
         {
-            Vector const col2 = MatrixColumn2(m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation);
+            Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
             Vec3Assign(&ownerBack, -col2.x, -col2.y, -col2.z);
         }
         double const facing = ((double)ownerBack.x * aim.x + (double)ownerBack.z * aim.z)
@@ -274,7 +274,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         {
             // Null OutAngle here, unlike the avoid path.
             Vector command = TurnHelper::GetAngularThrottle(
-                m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation, m_BreakFrame, nullptr);
+                m_Handle->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
 
             command.x *= m_TurnThrottle;
             command.y *= m_TurnThrottle;
@@ -287,30 +287,30 @@ int CBreakAwayIdea::Update(float deltaTime)
 
             // Mode 0 here; the avoid path passes 1.
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->m_SelfTarget, up, m_BreakFrame, command, 0);
+            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command, 0);
 
-            m_Handle->m_Thrust.SetAxisThrottle(command);
+            m_Handle->Thrust.SetAxisThrottle(command);
             return IDEA_RESULT_RUNNING;
         }
 
         // No steering: drive forward at m_RollThrottle along the owner's frame.
         Vector drive = TransformVectorByMatrix(
-            m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,
+            m_Handle->SelfTarget.Iface->GetTransform().rotation,
             Vector{ 0.0f, 0.0f, m_RollThrottle });
-        m_Handle->m_Thrust.SetAxisThrottle(drive);
+        m_Handle->Thrust.SetAxisThrottle(drive);
 
         // Unrounded sum compared; strictly-less or unordered skips.
         double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
         m_AfterburnerElapsed = (float)elapsed;
         if (elapsed >= m_AfterburnerDelay)
         {
-            m_Handle->m_Thrust.SetThrustersActive(true);
+            m_Handle->Thrust.SetThrustersActive(true);
         }
 
         // Retail quirk: this arm does not null-check the watcher before the range
         // test, unlike the m_BreakStyle == 0 arm.
-        IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
-        if (IsWithinInterceptRangeOfIface(&m_Handle->m_SelfTarget, rangeTarget, m_BreakAwayRange))
+        IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
+        if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
         {
             return IDEA_RESULT_RUNNING;
         }
@@ -325,31 +325,31 @@ int CBreakAwayIdea::Update(float deltaTime)
     // m_BreakStyle == 0: same "drive forward" shape as the tail above, plus a
     // watcher null check the other arm lacks.
     Vector drive = TransformVectorByMatrix(
-        m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,
+        m_Handle->SelfTarget.Iface->GetTransform().rotation,
         Vector{ 0.0f, 0.0f, m_RollThrottle });
 
     // Retail fetches get_transform() a second time and discards the result; kept.
-    (void)m_Handle->m_SelfTarget.m_Iface->GetTransform();
+    (void)m_Handle->SelfTarget.Iface->GetTransform();
 
-    m_Handle->m_Thrust.SetAxisThrottle(drive);
-    m_Handle->m_Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+    m_Handle->Thrust.SetAxisThrottle(drive);
+    m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
     // Unrounded sum compared; strictly-less or unordered skips.
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
     {
-        m_Handle->m_Thrust.SetThrustersActive(true);
+        m_Handle->Thrust.SetThrustersActive(true);
     }
 
     // Retail re-tests the watcher a third time with a second, unreachable call
     // setup (062d91f2); only the first is reachable.
-    IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
+    IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (rangeTarget == nullptr)
     {
         return IDEA_RESULT_RUNNING;
     }
-    if (IsWithinInterceptRangeOfIface(&m_Handle->m_SelfTarget, rangeTarget, m_BreakAwayRange))
+    if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
     {
         return IDEA_RESULT_RUNNING;
     }
@@ -363,7 +363,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 int CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
     // Retail's second downcast test can only fire on the raw value 8.
-    IObjRW* const watched = WatchedObject(m_Picker.m_Watcher);
+    IObjRW* const watched = WatchedObject(m_Picker.Watcher);
     if (watched == nullptr)
     {
         return 2;
@@ -379,15 +379,15 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
                                                   BitCast<float>(0xbf7ff972));
 
         Vector const sync{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
-        m_Handle->m_Thrust.SetNudgeDirection(sync);   // Handle+0x18 untested
+        m_Handle->Thrust.SetNudgeDirection(sync);   // Handle+0x18 untested
     }
 
     // Always runs, m_Reversing or not.
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
+    m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
     // The ST0 return stays unrounded until the compare below.
-    double const clearance = GetInterceptClearanceOfIface(&m_Handle->m_SelfTarget, watched);
+    double const clearance = GetInterceptClearanceOfIface(&m_Handle->SelfTarget, watched);
 
     if (m_Reversing == 0)
     {
@@ -412,17 +412,17 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     // else: once m_Reversing is latched, retail computes the clearance and discards it.
 
     m_Reversing = 1;
-    m_Handle->m_Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+    m_Handle->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
     // Retail re-reads the watcher rather than reusing the value.
-    IObjRW* const target = WatchedObject(m_Picker.m_Watcher);
+    IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target == nullptr)
     {
         return 0;
     }
 
     // FUN_062e5190; a 0.0f cosine threshold: "we are past the target's beam".
-    if (!IsAlignedAndOutsideHeadingCone(&m_Handle->m_SelfTarget, target, 0.0f))
+    if (!IsAlignedAndOutsideHeadingCone(&m_Handle->SelfTarget, target, 0.0f))
     {
         return 0;
     }
@@ -437,8 +437,8 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
 // 062d9465, so it stands in for the protected set_pointer().
 void CBreakAwayIdea::SetWatchObject(IObjRW const* object2)
 {
-    m_Picker.m_Watcher.Set(object2);
-    m_Picker.m_AlongWatchedHeading = 0;           // unconditional
+    m_Picker.Watcher.Set(object2);
+    m_Picker.AlongWatchedHeading = 0;           // unconditional
 }
 
 // Own vtable slot 4 -- LAB_062d93e0.
@@ -448,12 +448,12 @@ void CBreakAwayIdea::Commit()
     m_AfterburnerElapsed = 0.0f;
 
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
+    m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
     // Suppressed on the player's own ship. Neither Handle nor the +0x84 pointer is
     // tested.
-    if (!m_Handle->m_SelfTarget.m_Iface->IsPlayer())
+    if (!m_Handle->SelfTarget.Iface->IsPlayer())
     {
-        m_Handle->m_Thrust.SetThrustersActive(false);
+        m_Handle->Thrust.SetThrustersActive(false);
     }
 }

@@ -157,12 +157,12 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     // Controller message 0x39 with an empty drop list; read order is id, system id
     // (FUN_06d06cd0), position.
     ObjectDestroyedMessage event;
-    event.objID = GetID();
-    event.killerID = objID;
-    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-    event.ownerPlayer = 0;
-    event.kind = kind;
-    event.position = GetPosition();
+    event.ObjID = GetID();
+    event.KillerID = objID;
+    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    event.OwnerPlayer = 0;
+    event.Kind = kind;
+    event.Position = GetPosition();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
 
     // GameObject's destroy (FUN_06cee630); its result is not used.
@@ -187,8 +187,8 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     // archetype nickname, then the id.
     if (IsInDamageCallback())
     {
-        char const* const causeName = DamageList::DmgCauseToString(damage.m_Cause);
-        char const* const archName = Cloot()->GetArchetype()->m_Nickname.GetString();
+        char const* const causeName = DamageList::DmgCauseToString(damage.Cause);
+        char const* const archName = Cloot()->GetArchetype()->Nickname.GetString();
         unsigned int const id = GetID();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
@@ -199,27 +199,27 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     SetInDamageCallback(true);
 
     // An empty list skips the entries and the system broadcast.
-    if (damage.m_Count != 0)
+    if (damage.Count != 0)
     {
-        for (std::list<DamageEntry>::iterator it = damage.m_Entries.begin();
-             it != damage.m_Entries.end(); ++it)
+        for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
+             it != damage.Entries.end(); ++it)
         {
             DamageEntry const& entry = *it;
-            if (entry.m_SubObjID == SUBOBJ_ID_ROOT)
+            if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
                 ApplyRootDamage(entry);
             }
-            else if (entry.m_HitPts > 0.0f)
+            else if (entry.HitPts > 0.0f)
             {
                 // A positive value becomes the current unit's hit points (CLoot+0xf4).
-                Cloot()->SetContentsHitPts(entry.m_HitPts);
+                Cloot()->SetContentsHitPts(entry.HitPts);
             }
             else
             {
                 // One unit is gone (CLoot+0xf0) and the next starts at the contents
                 // archetype's full hit points.
                 Cloot()->SetUnits(Cloot()->GetUnits() - 1);
-                Cloot()->SetContentsHitPts(Cloot()->ContentsArch()->m_HitPts);
+                Cloot()->SetContentsHitPts(Cloot()->ContentsArch()->HitPts);
             }
         }
         // FUN_06d0b800.
@@ -227,8 +227,8 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     }
 
     // The invincibility gate (+0x1b8) can block the kill.
-    if (damage.m_Destroyed && !IsDamageBlocked(damage) && !IsDestroyed())
-        Destroy(DESTROY_FUSE, damage.m_InflictorID);
+    if (damage.Destroyed && !IsDamageBlocked(damage) && !IsDestroyed())
+        Destroy(DESTROY_FUSE, damage.InflictorID);
 
     SetInDamageCallback(false);
 }
@@ -255,7 +255,7 @@ bool CSrvLoot::UpdateDecay(float dt)
     // More than a whole unit's hit points (strictly greater) takes a unit off.
     double const newAccum = decay + (double)m_DecayAccum;
     m_DecayAccum = (float)newAccum;
-    if (!(newAccum > (double)Cloot()->ContentsArch()->m_HitPts))
+    if (!(newAccum > (double)Cloot()->ContentsArch()->HitPts))
         return true;
 
     if (Cloot()->GetUnits() == 1)
@@ -268,12 +268,12 @@ bool CSrvLoot::UpdateDecay(float dt)
     // turns that into "one unit fewer".
     {
         DamageList damage;
-        damage.m_Cause = DamageCause::LOOT_DECAY;
+        damage.Cause = DamageCause::LOOT_DECAY;
         damage.AddDamageEntry(SUBOBJ_ID_POWER, 0.0f, DamageEntry::SubObjFate::NONE);
         ApplyDamageList(damage);
     }
 
-    m_DecayAccum = m_DecayAccum - Cloot()->ContentsArch()->m_HitPts;
+    m_DecayAccum = m_DecayAccum - Cloot()->ContentsArch()->HitPts;
     return true;
 }
 
@@ -284,7 +284,7 @@ void CSrvLoot::ExplodeOnDestroy()
 {
     // explosion_arch is Root+0x24.
     Archetype::CRootArchetype* const arch = Cloot()->GetArchetype();
-    IDString const& explosionID = arch->m_ExplosionArch;
+    IDString const& explosionID = arch->ExplosionArch;
     if (explosionID.IsEmpty())
         return;
 
@@ -295,23 +295,23 @@ void CSrvLoot::ExplodeOnDestroy()
     // Needs a radius and at least one of impulse, hull or energy damage (double 0.0001 at
     // .rdata:06d65190).
     double const epsilon = 0.0001;
-    if (!((double)explosion->m_Radius > epsilon))
+    if (!((double)explosion->Radius > epsilon))
         return;
-    if (!((double)explosion->m_Impulse > epsilon) &&
-        !((double)explosion->m_HullDamage > epsilon) &&
-        !((double)explosion->m_EnergyDamage > epsilon))
+    if (!((double)explosion->Impulse > epsilon) &&
+        !((double)explosion->HullDamage > epsilon) &&
+        !((double)explosion->EnergyDamage > epsilon))
     {
         return;
     }
 
     // StarSystem::explode (FUN_06d0b260).
     ExplosionDamageEvent blast;
-    blast.inflictorID = 0;
-    blast.skipCollisionGroup = nullptr;
-    blast.explodingObjID = GetID();
-    blast.cause = DamageCause::EXPLOSION;
-    blast.position = GetPosition();
-    blast.explosion = explosion;
+    blast.InflictorID = 0;
+    blast.SkipCollisionGroup = nullptr;
+    blast.ExplodingObjID = GetID();
+    blast.Cause = DamageCause::EXPLOSION;
+    blast.Position = GetPosition();
+    blast.ExplosionArch = explosion;
     GetOwnerSystem()->Explode(blast);
 }
 
@@ -323,11 +323,11 @@ void CSrvLoot::SplitStack()
     if (Cloot()->GetArchetype()->GetClassType() != Archetype::A_CLASS_CARGO_POD)
         return;
 
-    // Unsigned compare of Units (CLoot+0xf0) with m_UnitsPerContainer (ContentsArch+0x64):
+    // Unsigned compare of Units (CLoot+0xf0) with unitsPerContainer (ContentsArch+0x64):
     // nothing to split unless strictly more.
     unsigned int remaining = Cloot()->GetUnits();
     unsigned int const perContainer =
-        (unsigned int)Cloot()->ContentsArch()->m_UnitsPerContainer;
+        (unsigned int)Cloot()->ContentsArch()->UnitsPerContainer;
     if (!(perContainer < remaining))
         return;
 
@@ -344,25 +344,25 @@ void CSrvLoot::SplitStack()
         // FUN_06cf3040 appends a template: first eight dwords zero (no player to mark, +0x18,
         // no name id, +0x1c), +0x68 = 1, +0x69 = 0; the rest is written below.
         FLootRecord templateObject = {};
-        templateObject.canAITractor = 1;
-        templateObject.mission = 0;
+        templateObject.CanAITractor = 1;
+        templateObject.Mission = 0;
         records.push_back(templateObject);
         FLootRecord& record = records.back();
 
         // The maker's dynamic counter, post-incremented, 30 bits.
-        record.id = maker->AllocateObjectID();
+        record.ID = maker->AllocateObjectID();
         // CLoot+0xec / +0xf4.
-        record.contentsArch = Cloot()->ContentsArch();
-        record.contentsHitPts = Cloot()->GetContentsHitPts();
-        record.count = (int)((remaining > perContainer) ? perContainer : remaining);
+        record.ContentsArch = Cloot()->ContentsArch();
+        record.ContentsHitPts = Cloot()->GetContentsHitPts();
+        record.Count = (int)((remaining > perContainer) ? perContainer : remaining);
         // The crate is the contents' loot appearance (Equipment vt+0x1c).
         Archetype::CEquipmentArchetype* const appearance =
-            const_cast<Archetype::CEquipmentArchetype*>(record.contentsArch)->GetLootAppearance();
-        record.arch = appearance;
-        record.hitPts = appearance->m_HitPts;
-        record.position = GetPosition();
-        record.orientation = GetTransform().rotation;
-        record.velocity = GetVelocity();
+            const_cast<Archetype::CEquipmentArchetype*>(record.ContentsArch)->GetLootAppearance();
+        record.Arch = appearance;
+        record.HitPts = appearance->HitPts;
+        record.Position = GetPosition();
+        record.Orientation = GetTransform().rotation;
+        record.Velocity = GetVelocity();
 
         // Random push: rand() * 2^-15 (.rdata:06d656b8) kept as a double and doubled, times
         // random_on_unit_sphere (stored as floats), times 10.0f (.rdata:06d65f98).
@@ -378,16 +378,16 @@ void CSrvLoot::SplitStack()
         kick.x = (float)((double)push.x * 10.0);
         kick.y = (float)((double)push.y * 10.0);
         kick.z = (float)((double)push.z * 10.0);
-        record.velocity.x = (float)((double)kick.x +
-                                               (double)record.velocity.x);
-        record.velocity.y = (float)((double)kick.y +
-                                               (double)record.velocity.y);
-        record.velocity.z = (float)((double)kick.z +
-                                               (double)record.velocity.z);
+        record.Velocity.x = (float)((double)kick.x +
+                                               (double)record.Velocity.x);
+        record.Velocity.y = (float)((double)kick.y +
+                                               (double)record.Velocity.y);
+        record.Velocity.z = (float)((double)kick.z +
+                                               (double)record.Velocity.z);
 
         // Spin about the crate's first column, scaled by rand() * 2^-15 * 0.8 - 0.4
         // (doubles at .rdata:06d656b0 / 06d656a8), the scale rounded to float.
-        Matrix const& rot = record.orientation;
+        Matrix const& rot = record.Orientation;
         int const spinRollA = rand();
         float const spinA = (float)(
             (double)spinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
@@ -406,14 +406,14 @@ void CSrvLoot::SplitStack()
                  (float)((double)rot.e[2][2] * (double)spinB)};
 
         // Record +0x5c.
-        record.angularVelocity.x =
+        record.AngularVelocity.x =
             (float)((double)spinX.x + (double)spinZ.x);
-        record.angularVelocity.y =
+        record.AngularVelocity.y =
             (float)((double)spinX.y + (double)spinZ.y);
-        record.angularVelocity.z =
+        record.AngularVelocity.z =
             (float)((double)spinX.z + (double)spinZ.z);
 
-        remaining = remaining - (unsigned int)record.count;
+        remaining = remaining - (unsigned int)record.Count;
     }
 
     // The system's loot spawner (FUN_06d08a40) in mode 2; retail reads this crate's id only

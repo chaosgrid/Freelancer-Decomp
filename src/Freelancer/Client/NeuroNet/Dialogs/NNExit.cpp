@@ -135,7 +135,7 @@ void CNNExit::Update()
     if (m_Immediate == 0)
         return;
     Close(0);
-    DestroyWindow(g_Client.window);
+    DestroyWindow(g_Client.Window);
 }
 
 void CNNExit::Draw()
@@ -166,7 +166,7 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (index == 0)
         {
             Close(0);
-            DestroyWindow(g_Client.window);
+            DestroyWindow(g_Client.Window);
             return 0;
         }
         Close(1);
@@ -193,7 +193,7 @@ bool CNNExit::OnEvent(unsigned msgID)
     case USER_ENTER:
     case USER_YES:
         Close(0);
-        DestroyWindow(g_Client.window);
+        DestroyWindow(g_Client.Window);
         return true;
     default:
         return false;

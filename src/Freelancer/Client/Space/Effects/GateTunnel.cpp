@@ -120,7 +120,7 @@ GateTunnelList::~GateTunnelList()
 double GateTunnelCoeff::Eval(float t) const
 {
     // FUN_00501c40: Horner form, unrounded.
-    return (((double)t * m_C3 + m_C2) * t + m_C1) * t + m_C0;
+    return (((double)t * c3 + c2) * t + c1) * t + c0;
 }
 
 void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* out)
@@ -162,12 +162,12 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
     GateTunnelCoeff* const coeffs = out->data();
     for (int index = 0; index < n; ++index)
     {
-        coeffs[index].m_C0 = y[index];
-        coeffs[index].m_C1 = d[index];
-        coeffs[index].m_C2 = (float)(
+        coeffs[index].c0 = y[index];
+        coeffs[index].c1 = d[index];
+        coeffs[index].c2 = (float)(
             ((double)y[index + 1] - y[index]) * 3.0 -
             ((double)d[index] + d[index]) - d[index + 1]);
-        coeffs[index].m_C3 = (float)(
+        coeffs[index].c3 = (float)(
             ((double)y[index] - y[index + 1]) * 2.0 + d[index] + d[index + 1]);
     }
 }
@@ -190,7 +190,7 @@ double GateTunnelCurve::Sample(float t) const
     double intPart = 0.0;
     double const frac = modf((double)count * (double)t, &intPart);
     GateTunnelCoeff const* const coeff = m_Coeffs.data() + (int)intPart;
-    return ((frac * coeff->m_C3 + coeff->m_C2) * frac + coeff->m_C1) * frac + coeff->m_C0;
+    return ((frac * coeff->c3 + coeff->c2) * frac + coeff->c1) * frac + coeff->c0;
 }
 
 void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, int zeroHead,
@@ -262,7 +262,7 @@ CGateTunnel::CGateTunnel()
     m_Frame.translation = {0.0f, 0.0f, 0.0f};
     m_LightDirection = {0.0f, 1.0f, 0.0f};
 
-    m_ID.m_ID = CreateID("default");
+    m_ID.ID = CreateID("default");
     m_MaxRadius = 50.0f;
     m_MinRadius = 50.0f;
     m_MinRGB = {0.0f, 0.0f, 0.0f};
@@ -295,10 +295,10 @@ CGateTunnel::~CGateTunnel()
     for (int index = 0; index < m_LayerCount; ++index)
     {
         GateTunnelLayer* const layer = &m_Layers[index];
-        if (layer->texture.m_Texture != nullptr)
+        if (layer->Texture.Texture != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(layer->texture.m_Texture);
-            layer->texture.m_Texture = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(layer->Texture.Texture);
+            layer->Texture.Texture = nullptr;
         }
     }
 
@@ -660,8 +660,8 @@ void CGateTunnel::Update(float dt)
     for (int index = 0; index < m_LayerCount; ++index)
     {
         GateTunnelLayer* const layer = &m_Layers[index];
-        layer->uOffset = (float)((double)dt * layer->du + layer->uOffset);
-        layer->vOffset = (float)((double)dt * layer->dv + layer->vOffset);
+        layer->UOffset = (float)((double)dt * layer->Du + layer->UOffset);
+        layer->VOffset = (float)((double)dt * layer->Dv + layer->VOffset);
     }
 }
 
@@ -786,7 +786,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
     }
 
     unsigned long textureFrame[5];
-    DALib::g_TextureLib->GetTextureFrame(layer->texture.m_Texture, 0, textureFrame);
+    DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, textureFrame);
 
     // The window [T0, T1] around the ship, clamped to [0, 1] (NaN
     // kept); the span is measured against the unrounded start.
@@ -847,10 +847,10 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         float const fraction1 = (float)farFraction;
 
         // The ring radius, blended toward m_FarRadiusFactor with distance.
-        double const radius0 = m_Radius.Sample(t) * layer->radiusFactor;
+        double const radius0 = m_Radius.Sample(t) * layer->RadiusFactor;
         float const size0 =
             (float)((radius0 * m_FarRadiusFactor - radius0) * fraction0 + radius0);
-        double const radius1 = m_Radius.Sample(next) * layer->radiusFactor;
+        double const radius1 = m_Radius.Sample(next) * layer->RadiusFactor;
         float const size1 =
             (float)((radius1 * m_FarRadiusFactor - radius1) * fraction1 + radius1);
 
@@ -860,8 +860,8 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         BuildFrame(&frame1, next);
 
         // Alpha from near to far (swapped for a backward step), cubed.
-        float fromAlpha = layer->nearAlpha;
-        float toAlpha = layer->farAlpha;
+        float fromAlpha = layer->NearAlpha;
+        float toAlpha = layer->FarAlpha;
         if (step < 0.0f)
         {
             float const swap = fromAlpha;
@@ -904,12 +904,12 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
 #endif
         ColorRGB colour0;
         ColorRGB colour1;
-        colour0.r = (float)((double)layer->color.x + offsetR0);
-        colour0.g = (float)((double)layer->color.y + offsetG0);
-        colour0.b = (float)((double)layer->color.z + offsetB0);
-        colour1.r = (float)((double)layer->color.x + offsetR1);
-        colour1.g = (float)((double)layer->color.y + offsetG1);
-        colour1.b = (float)((double)layer->color.z + offsetB1);
+        colour0.r = (float)((double)layer->Color.x + offsetR0);
+        colour0.g = (float)((double)layer->Color.y + offsetG0);
+        colour0.b = (float)((double)layer->Color.z + offsetB0);
+        colour1.r = (float)((double)layer->Color.x + offsetR1);
+        colour1.g = (float)((double)layer->Color.y + offsetG1);
+        colour1.b = (float)((double)layer->Color.z + offsetB1);
 
         // Scaled by the brightness curve.
         double const brightness0 = m_Brightness.SampleWithFloatFraction(t);
@@ -950,17 +950,17 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
             Vector rotated1;
             g_GateTunnelMath->Rotate(rotated1, frame1, ring1);
 
-            Win3DTexCoord2f((float)((double)angle + layer->uOffset),
-                            (float)((double)t * layer->vScale +
-                                               layer->vOffset));
+            Win3DTexCoord2f((float)((double)angle + layer->UOffset),
+                            (float)((double)t * layer->VScale +
+                                               layer->VOffset));
             Win3DColor4f(colour0.r, colour0.g, colour0.b, alpha0);
             Win3DVertex3f((float)((double)frame0.translation.x + rotated0.x),
                           (float)((double)frame0.translation.y + rotated0.y),
                           (float)((double)frame0.translation.z + rotated0.z));
 
-            Win3DTexCoord2f((float)((double)angle + layer->uOffset),
-                            (float)((double)next * layer->vScale +
-                                               layer->vOffset));
+            Win3DTexCoord2f((float)((double)angle + layer->UOffset),
+                            (float)((double)next * layer->VScale +
+                                               layer->VOffset));
             Win3DColor4f(colour1.r, colour1.g, colour1.b, alpha1);
             Win3DVertex3f((float)((double)frame1.translation.x + rotated1.x),
                           (float)((double)frame1.translation.y + rotated1.y),
@@ -997,11 +997,11 @@ CGateTunnel* GateTunnelFind(IDString const* id)
 {
     // FUN_004fedd0 (list DAT_00674f9c..DAT_00674fa0). The id is read once. No test of Id or of an
     // element.
-    unsigned const wanted = id->m_ID;
+    unsigned const wanted = id->ID;
     for (size_t index = 0; index < g_GateTunnels.size(); ++index)
     {
         CGateTunnel* const tunnel = g_GateTunnels[index];
-        if (tunnel->GetID().m_ID == wanted)
+        if (tunnel->GetID().ID == wanted)
             return tunnel;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", g_GateTunnelCpp, 0xfc,
@@ -1044,7 +1044,7 @@ void CGateTunnel::LoadINI(char const* path)
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
-                    tunnel->m_ID.m_ID = CreateID(reader.GetValueString());
+                    tunnel->m_ID.ID = CreateID(reader.GetValueString());
                 else if (reader.IsValue("write_depth_buffer"))
                 {
                     // Only an exact 0 clears it (NaN sets it).
@@ -1130,15 +1130,15 @@ void CGateTunnel::LoadINI(char const* path)
             // The next layer, with its defaults.
             GateTunnelLayer* const layer = &tunnel->m_Layers[tunnel->m_LayerCount];
             ++tunnel->m_LayerCount;
-            layer->color = {0.5f, 0.5f, 0.5f};
-            layer->nearAlpha = 1.0f;
-            layer->radiusFactor = 1.0f;
-            layer->farAlpha = 0.0f;
-            layer->uOffset = 0.0f;
-            layer->vOffset = 0.0f;
-            layer->du = 0.09f; // 0x3db851ec
-            layer->dv = 0.07f; // 0x3d8f5c29
-            layer->vScale = 10.0f;
+            layer->Color = {0.5f, 0.5f, 0.5f};
+            layer->NearAlpha = 1.0f;
+            layer->RadiusFactor = 1.0f;
+            layer->FarAlpha = 0.0f;
+            layer->UOffset = 0.0f;
+            layer->VOffset = 0.0f;
+            layer->Du = 0.09f; // 0x3db851ec
+            layer->Dv = 0.07f; // 0x3d8f5c29
+            layer->VScale = 10.0f;
 
             while (reader.ReadValue())
             {
@@ -1151,30 +1151,30 @@ void CGateTunnel::LoadINI(char const* path)
                         (double)reader.GetValueInt(1) * INV255);
                     float const red = (float)(
                         (double)reader.GetValueInt(0) * INV255);
-                    layer->color = {red, green, blue};
+                    layer->Color = {red, green, blue};
                 }
                 if (reader.IsValue("near_alpha"))
-                    layer->nearAlpha = reader.GetValueFloat(0);
+                    layer->NearAlpha = reader.GetValueFloat(0);
                 else if (reader.IsValue("far_alpha"))
-                    layer->farAlpha = reader.GetValueFloat(0);
+                    layer->FarAlpha = reader.GetValueFloat(0);
                 else if (reader.IsValue("radius_factor"))
-                    layer->radiusFactor = reader.GetValueFloat(0);
+                    layer->RadiusFactor = reader.GetValueFloat(0);
                 else if (reader.IsValue("u_offset"))
-                    layer->uOffset = reader.GetValueFloat(0);
+                    layer->UOffset = reader.GetValueFloat(0);
                 else if (reader.IsValue("v_offset"))
-                    layer->vOffset = reader.GetValueFloat(0);
+                    layer->VOffset = reader.GetValueFloat(0);
                 else if (reader.IsValue("du"))
-                    layer->du = reader.GetValueFloat(0);
+                    layer->Du = reader.GetValueFloat(0);
                 else if (reader.IsValue("dv"))
-                    layer->dv = reader.GetValueFloat(0);
+                    layer->Dv = reader.GetValueFloat(0);
                 else if (reader.IsValue("v_scale"))
-                    layer->vScale = reader.GetValueFloat(0);
+                    layer->VScale = reader.GetValueFloat(0);
                 else if (reader.IsValue("texture"))
                 {
                     // The ShapeDB lookup warns on a miss itself, and this file warns too.
                     TexShape* const shape = g_EffectShapeDB.Find(reader.GetValueString());
                     if (shape != nullptr)
-                        layer->texture.SetTexture(shape->m_Texture);
+                        layer->Texture.SetTexture(shape->Texture);
                     else
                     {
                         g_Fdump(FDUMP_WARNING,

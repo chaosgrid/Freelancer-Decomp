@@ -19,53 +19,53 @@
 // Scalar payloads retain their bit patterns; lifetime is managed explicitly.
 struct ShadingPropertyValue
 {
-    unsigned long m_Type;       // +0x00
-    unsigned long m_Payload0;   // +0x04
-    unsigned long m_Payload1;   // +0x08
-    unsigned long m_Payload2;   // +0x0C
-    unsigned long m_Payload3;   // +0x10
+    unsigned long Type;       // +0x00
+    unsigned long Payload0;   // +0x04
+    unsigned long Payload1;   // +0x08
+    unsigned long Payload2;   // +0x0C
+    unsigned long Payload3;   // +0x10
 
     void SetType(unsigned long newType)
     {
         // Changing the tag releases its old owned payload; the same tag preserves it.
-        if (newType == m_Type)
+        if (newType == Type)
         {
-            m_Type = newType;
+            Type = newType;
             return;
         }
-        if (m_Type == MATERIAL_PARAM_STRING || m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+        if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
-            if (m_Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
+            if (Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
         }
-        else if (m_Type == MATERIAL_PARAM_COMPONENT)
+        else if (Type == MATERIAL_PARAM_COMPONENT)
         {
-            IDAComponent* component = (IDAComponent*)m_Payload0;
-            m_Payload0 = 0; // Clear before and after the foreign Release callback.
+            IDAComponent* component = (IDAComponent*)Payload0;
+            Payload0 = 0; // Clear before and after the foreign Release callback.
             if (component != nullptr)
                 component->Release();
         }
-        m_Payload0 = 0;
-        m_Type = newType;
+        Payload0 = 0;
+        Type = newType;
     }
 
     void ReleaseOwnedPayload()
     {
         // FUN_06eb1660: only ProcessHeap strings (5/7) and COM values (6)
         // have ownership.  The tag itself deliberately remains unchanged.
-        if (m_Type == MATERIAL_PARAM_STRING || m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+        if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
-            if (m_Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
+            if (Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
         }
-        else if (m_Type == MATERIAL_PARAM_COMPONENT)
+        else if (Type == MATERIAL_PARAM_COMPONENT)
         {
-            IDAComponent* component = (IDAComponent*)m_Payload0;
-            m_Payload0 = 0; // Clear before and after the foreign Release callback.
+            IDAComponent* component = (IDAComponent*)Payload0;
+            Payload0 = 0; // Clear before and after the foreign Release callback.
             if (component != nullptr)
                 component->Release();
         }
-        m_Payload0 = 0;
+        Payload0 = 0;
     }
 
     void Assign(unsigned long newType, const void* source)
@@ -79,46 +79,46 @@ struct ShadingPropertyValue
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            m_Payload0 = (unsigned long)source;
+            Payload0 = (unsigned long)source;
             break;
         case MATERIAL_PARAM_FLOAT:
-            m_Payload0 = *(const unsigned long*)source;
+            Payload0 = *(const unsigned long*)source;
             break;
         case MATERIAL_PARAM_VECTOR3:
-            m_Payload2 = ((const unsigned long*)source)[2];
-            m_Payload1 = ((const unsigned long*)source)[1];
-            m_Payload0 = ((const unsigned long*)source)[0];
+            Payload2 = ((const unsigned long*)source)[2];
+            Payload1 = ((const unsigned long*)source)[1];
+            Payload0 = ((const unsigned long*)source)[0];
             break;
         case MATERIAL_PARAM_VECTOR4:
-            m_Payload3 = ((const unsigned long*)source)[3];
-            m_Payload2 = ((const unsigned long*)source)[2];
-            m_Payload1 = ((const unsigned long*)source)[1];
-            m_Payload0 = ((const unsigned long*)source)[0];
+            Payload3 = ((const unsigned long*)source)[3];
+            Payload2 = ((const unsigned long*)source)[2];
+            Payload1 = ((const unsigned long*)source)[1];
+            Payload0 = ((const unsigned long*)source)[0];
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
             // Replace an old string even when the type stays the same.
-            if (m_Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
-            m_Payload0 = 0;
+            if (Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
+            Payload0 = 0;
             const char* text = (const char*)source;
             if (text == nullptr)
                 break;
 
             const size_t size = std::strlen(text) + 1;
             char* copy = (char*)HeapAlloc(GetProcessHeap(), 0, size);
-            m_Payload0 = (unsigned long)copy;
+            Payload0 = (unsigned long)copy;
             // Publish before copying; the copy is mandatory.
             std::memcpy(copy, text, size);
             break;
         }
         case MATERIAL_PARAM_COMPONENT:
         {
-            IDAComponent* previous = (IDAComponent*)m_Payload0;
+            IDAComponent* previous = (IDAComponent*)Payload0;
             // Source is a const view; component reference management needs its mutable face.
             IDAComponent* component = static_cast<IDAComponent*>(const_cast<void*>(source));
-            m_Payload0 = (unsigned long)component;
+            Payload0 = (unsigned long)component;
             if (component != nullptr)
                 component->AddRef();
             if (previous != nullptr)
@@ -137,13 +137,13 @@ struct ShadingPropertyValue
 
 struct ShadingPropertyRecord
 {
-    unsigned long flags;                   // +0x00
-    const char* name;                       // +0x04
-    const char* description;                // +0x08
-    void* callback;                         // +0x0C
-    ShadingPropertyValue current;          // +0x10
-    ShadingPropertyValue minimum;          // +0x24 lower bound of the range check
-    ShadingPropertyValue maximum;          // +0x38 upper bound of the range check
+    unsigned long Flags;                   // +0x00
+    const char* Name;                       // +0x04
+    const char* Description;                // +0x08
+    void* Callback;                         // +0x0C
+    ShadingPropertyValue Current;          // +0x10
+    ShadingPropertyValue Minimum;          // +0x24 lower bound of the range check
+    ShadingPropertyValue Maximum;          // +0x38 upper bound of the range check
 
     // Shading.dll FUN_06eb2a60, retail's constructor, run on each schema record at its first
     // use: clears the metadata, the three tags and first payload words; returns this
@@ -152,9 +152,9 @@ struct ShadingPropertyRecord
 };
 
 static_assert(sizeof(ShadingPropertyValue) == 0x14, "retail typed property value stride");
-static_assert(offsetof(ShadingPropertyRecord, current) == 0x10, "property current +0x10");
-static_assert(offsetof(ShadingPropertyRecord, minimum) == 0x24, "property minimum +0x24");
-static_assert(offsetof(ShadingPropertyRecord, maximum) == 0x38, "property maximum +0x38");
+static_assert(offsetof(ShadingPropertyRecord, Current) == 0x10, "property current +0x10");
+static_assert(offsetof(ShadingPropertyRecord, Minimum) == 0x24, "property minimum +0x24");
+static_assert(offsetof(ShadingPropertyRecord, Maximum) == 0x38, "property maximum +0x38");
 static_assert(sizeof(ShadingPropertyRecord) == 0x4C, "retail property record stride");
 
 static const char g_IIDImaData[] = "IMAData";
@@ -293,13 +293,13 @@ struct ITextureLibrary2 : IDAComponent
 // Material animation key data shared by the library and its instances.
 struct MaDelta
 {
-    float duration; // +0 slot 5 tick
+    float Duration; // +0 slot 5 tick
     // Per-second change of the matching MaKey value (FillUVMatrix): A and B are
     // offsets, C and D are scales less one.
-    float rateA; // +4
-    float rateB; // +8
-    float rateC; // +C
-    float rateD; // +10
+    float RateA; // +4
+    float RateB; // +8
+    float RateC; // +C
+    float RateD; // +10
 };
 
 static_assert(sizeof(MaDelta) == 0x14, "FMaDelta 0x14");
@@ -316,10 +316,10 @@ static_assert(sizeof(MaKey) == 0x10, "FMaKey 0x10");
 
 struct MaKeyBlock
 {
-    unsigned long count; // +0 MACount
-    unsigned long flags; // +4 MAFlags
-    MaDelta* deltas;    // +8 MADeltas
-    MaKey* keys;        // +C MAKeys
+    unsigned long Count; // +0 MACount
+    unsigned long Flags; // +4 MAFlags
+    MaDelta* Deltas;    // +8 MADeltas
+    MaKey* Keys;        // +C MAKeys
 };
 
 class IImaData : public IDAComponent
@@ -341,8 +341,8 @@ public:
 // Borrowed library master payload; ownership changes through library operations.
 struct MaterialLibraryRecord
 {
-    unsigned long refCount;
-    IMaterial* material;
+    unsigned long RefCount;
+    IMaterial* Material;
 };
 
 // Key of a material map rule (IMaterialLibrary::AddMapRule; the "name" selector of the

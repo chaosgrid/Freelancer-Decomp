@@ -84,8 +84,8 @@ namespace
         // Lists[1..10] are the m_ManagerKind buckets (FUN_00540fc0). Lists[0] is DAT_00678a54,
         // the eleventh list: nothing links into it, but its static initialiser (LAB_00540b00),
         // FUN_00541210, FUN_00541380 and FUN_00541510 all walk it, so it is kept.
-        GameobjList m_Lists[11];
-        ISpatialPartition* m_Spatial; // DAT_00678ae0
+        GameobjList Lists[11];
+        ISpatialPartition* Spatial; // DAT_00678ae0
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
         IObjRW* __thiscall FindByID(unsigned const* objectID) override;
@@ -167,25 +167,25 @@ namespace
     // CClientGameobj, its list a GameobjList.
     CClientGameobj* WalkListArm(ObjDBCursor* iter, GameobjList* list, unsigned mask)
     {
-        if (iter->list != nullptr && iter->list != list)
+        if (iter->List != nullptr && iter->List != list)
             return nullptr;
 
-        CClientGameobj* cursorScratch = static_cast<CClientGameobj*>(iter->node);
+        CClientGameobj* cursorScratch = static_cast<CClientGameobj*>(iter->Node);
         for (;;)
         {
             CClientGameobj* const go = list->AdvanceCursor(&cursorScratch);
             if (go == nullptr)
             {
-                iter->node = nullptr;
-                iter->list = nullptr;
+                iter->Node = nullptr;
+                iter->List = nullptr;
                 return nullptr;
             }
             CObject* const obj = const_cast<CObject*>(go->Cobject());
             CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
             if ((simple->GetType() & mask) == 0)
                 continue;
-            iter->node = cursorScratch;
-            iter->list = list;
+            iter->Node = cursorScratch;
+            iter->List = list;
             return go;
         }
     }
@@ -197,24 +197,24 @@ namespace
         // through FUN_005420a0. No null test on the iterator.
         CClientGameobj* hit = nullptr;
 
-        if ((iter->mask & OBJ_SHIP_MASK) != 0)
-            hit = WalkListArm(iter, &m_Lists[1], iter->mask);
-        if ((iter->mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[2], iter->mask);
-        if ((iter->mask & OBJ_LOOT) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[7], iter->mask);
-        if ((iter->mask & OBJ_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[8], iter->mask);
-        if ((iter->mask & OBJ_DYNAMIC_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[9], iter->mask);
-        if ((iter->mask & OBJ_GUIDED) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[4], iter->mask);
-        if ((iter->mask & OBJ_MINE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[5], iter->mask);
-        if ((iter->mask & OBJ_COUNTERMEASURE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[6], iter->mask);
-        if ((iter->mask & OBJ_BULLET) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &m_Lists[3], iter->mask);
+        if ((iter->Mask & OBJ_SHIP_MASK) != 0)
+            hit = WalkListArm(iter, &Lists[1], iter->Mask);
+        if ((iter->Mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[2], iter->Mask);
+        if ((iter->Mask & OBJ_LOOT) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[7], iter->Mask);
+        if ((iter->Mask & OBJ_ASTEROID) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[8], iter->Mask);
+        if ((iter->Mask & OBJ_DYNAMIC_ASTEROID) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[9], iter->Mask);
+        if ((iter->Mask & OBJ_GUIDED) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[4], iter->Mask);
+        if ((iter->Mask & OBJ_MINE) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[5], iter->Mask);
+        if ((iter->Mask & OBJ_COUNTERMEASURE) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[6], iter->Mask);
+        if ((iter->Mask & OBJ_BULLET) != 0 && hit == nullptr)
+            hit = WalkListArm(iter, &Lists[3], iter->Mask);
 
         return hit;
     }
@@ -238,7 +238,7 @@ namespace
         // created by FUN_00540eb0 (ClientObjDB_RebuildSpatial) at the end of a system load.
         if ((typeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             return nullptr;
-        return m_Spatial;
+        return Spatial;
     }
 
     // DAT_00678ae4 -- incremented by FUN_00540eb0 on every non-empty rebuild; retail never
@@ -261,11 +261,11 @@ namespace
     {
         // FUN_00541580 adds Dt to it as a double every multiplayer frame and sends it as
         // SSPObjUpdateInfo::Timestamp.
-        double elapsedTime;                    // +0x00
-        CShip* ship;                           // +0x08  FUN_00541040 matches blocks on it
+        double ElapsedTime;                    // +0x00
+        CShip* Ship;                           // +0x08  FUN_00541040 matches blocks on it
         unsigned Field_0x0c;                   // +0x0c  never read or written (alignment before the 8-aligned
                                                // Simulation)
-        CRemotePhysicsSimulation simulation;   // +0x10
+        CRemotePhysicsSimulation Simulation;   // +0x10
     };
 
     // DAT_00678a30: a VC6 std::list<block*> (static initialiser LAB_00540b30). FUN_00541040
@@ -302,7 +302,7 @@ namespace
     {
         if ((unsigned)(kind - 1) > 9)
             return nullptr;
-        return &g_ClientObjDB.m_Lists[kind];
+        return &g_ClientObjDB.Lists[kind];
     }
 
     // FUN_005424b0: the next link is read after the update.
@@ -387,18 +387,18 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
                 g_LargeSolars.push_back(go);
         }
 
-        g_ClientObjDB.m_Lists[2].LinkGameobj(go);
+        g_ClientObjDB.Lists[2].LinkGameobj(go);
 
         // Nothing is created here: during a system load the partition was freed by
         // FUN_00540e90 and FUN_00540eb0 bulk-adds every solar afterwards. Simple is not
         // null-tested.
-        if (g_ClientObjDB.m_Spatial != nullptr && (simple->GetType() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+        if (g_ClientObjDB.Spatial != nullptr && (simple->GetType() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             SpatialEntry entry;
-            entry.object = static_cast<IObjRW*>(go);
-            entry.position = simple->GetPosition();
-            entry.radius = simple->GetRadius();
-            SpatialAddObject(g_ClientObjDB.m_Spatial, &entry);
+            entry.Object = static_cast<IObjRW*>(go);
+            entry.Position = simple->GetPosition();
+            entry.Radius = simple->GetRadius();
+            SpatialAddObject(g_ClientObjDB.Spatial, &entry);
         }
     }
     else
@@ -412,8 +412,8 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
         return;
 
     RemotePhysBlock* const block = new RemotePhysBlock;
-    block->elapsedTime = 0.0;
-    block->ship = NarrowShip(go);
+    block->ElapsedTime = 0.0;
+    block->Ship = NarrowShip(go);
     g_RemotePhysBlocks.push_back(block);
 }
 
@@ -426,7 +426,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
     std::list<RemotePhysBlock*>::iterator it = g_RemotePhysBlocks.begin();
     for (; it != g_RemotePhysBlocks.end(); ++it)
     {
-        if ((*it)->ship == ship)
+        if ((*it)->Ship == ship)
         {
             delete *it;
             g_RemotePhysBlocks.erase(it);
@@ -437,7 +437,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
-        g_ClientObjDB.m_Lists[2].UnlinkGameobj(go);
+        g_ClientObjDB.Lists[2].UnlinkGameobj(go);
         std::vector<CClientGameobj*>::iterator large = g_LargeSolars.begin();
         for (; large != g_LargeSolars.end(); ++large)
         {
@@ -452,7 +452,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         Uint type = 0;
         if (go->GetType(type) == 0 && (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
-            g_ClientObjDB.m_Spatial->Remove(static_cast<IObjRW*>(go));
+            g_ClientObjDB.Spatial->Remove(static_cast<IObjRW*>(go));
         }
         return;
     }
@@ -465,14 +465,14 @@ void ClientObjDB_Unregister(CClientGameobj* go)
 void ClientObjDB_UpdateAll(float dt)
 {
     // FUN_00541380 (called from the space frame).
-    g_ClientObjDB.m_Lists[1].Update(dt);
-    g_ClientObjDB.m_Lists[3].Update(dt);
-    g_ClientObjDB.m_Lists[4].Update(dt);
-    g_ClientObjDB.m_Lists[5].Update(dt);
-    g_ClientObjDB.m_Lists[6].Update(dt);
+    g_ClientObjDB.Lists[1].Update(dt);
+    g_ClientObjDB.Lists[3].Update(dt);
+    g_ClientObjDB.Lists[4].Update(dt);
+    g_ClientObjDB.Lists[5].Update(dt);
+    g_ClientObjDB.Lists[6].Update(dt);
 
     // Solars are only updated while the partition exists.
-    ISpatialPartition* const spatial = g_ClientObjDB.m_Spatial;
+    ISpatialPartition* const spatial = g_ClientObjDB.Spatial;
     if (spatial != nullptr)
     {
         // A sphere around the listener camera (FUN_0040f130).
@@ -483,13 +483,13 @@ void ClientObjDB_UpdateAll(float dt)
         query.radius = SPATIAL_UPDATE_RADIUS;
         // The result lives on the stack, as in retail's 0x201c-byte frame.
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         SpatialFill(spatial, &query, &result);
 
-        for (unsigned index = 0; index < result.count; ++index)
+        for (unsigned index = 0; index < result.Count; ++index)
         {
-            IObjRW* const item = static_cast<IObjRW*>(result.items[index]);
+            IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
             // A large solar is left to the vector loop below.
             if (item->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
             {
@@ -509,27 +509,27 @@ void ClientObjDB_UpdateAll(float dt)
             g_LargeSolars[index]->Update(dt);
     }
 
-    g_ClientObjDB.m_Lists[10].Update(dt);
-    g_ClientObjDB.m_Lists[0].Update(dt);
-    g_ClientObjDB.m_Lists[7].Update(dt);
-    g_ClientObjDB.m_Lists[8].Update(dt);
-    g_ClientObjDB.m_Lists[9].Update(dt);
+    g_ClientObjDB.Lists[10].Update(dt);
+    g_ClientObjDB.Lists[0].Update(dt);
+    g_ClientObjDB.Lists[7].Update(dt);
+    g_ClientObjDB.Lists[8].Update(dt);
+    g_ClientObjDB.Lists[9].Update(dt);
 }
 
 void ClientObjDB_Reap()
 {
     // FUN_00541510: every list, in this order.
-    g_ClientObjDB.m_Lists[1].Reap();
-    g_ClientObjDB.m_Lists[3].Reap();
-    g_ClientObjDB.m_Lists[4].Reap();
-    g_ClientObjDB.m_Lists[5].Reap();
-    g_ClientObjDB.m_Lists[6].Reap();
-    g_ClientObjDB.m_Lists[2].Reap();
-    g_ClientObjDB.m_Lists[10].Reap();
-    g_ClientObjDB.m_Lists[0].Reap();
-    g_ClientObjDB.m_Lists[7].Reap();
-    g_ClientObjDB.m_Lists[8].Reap();
-    g_ClientObjDB.m_Lists[9].Reap();
+    g_ClientObjDB.Lists[1].Reap();
+    g_ClientObjDB.Lists[3].Reap();
+    g_ClientObjDB.Lists[4].Reap();
+    g_ClientObjDB.Lists[5].Reap();
+    g_ClientObjDB.Lists[6].Reap();
+    g_ClientObjDB.Lists[2].Reap();
+    g_ClientObjDB.Lists[10].Reap();
+    g_ClientObjDB.Lists[0].Reap();
+    g_ClientObjDB.Lists[7].Reap();
+    g_ClientObjDB.Lists[8].Reap();
+    g_ClientObjDB.Lists[9].Reap();
 }
 
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
@@ -568,7 +568,7 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
     int const index = *kind;
     if (index < 1 || index > 10)
         return nullptr;
-    return g_ClientObjDB.m_Lists[index].GetFirst();
+    return g_ClientObjDB.Lists[index].GetFirst();
 }
 
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it)
@@ -650,9 +650,9 @@ namespace
             for (std::vector<PartMapEntry>::const_iterator entry = part->GetPartMap().begin();
                  entry != part->GetPartMap().end(); ++entry)
             {
-                if (entry->partID == partID)
+                if (entry->PartID == partID)
                 {
-                    inst = entry->engineInstanceID;
+                    inst = entry->EngineInstanceID;
                     break;
                 }
             }
@@ -713,28 +713,28 @@ void ClientObjDB_ProcessCollisions()
 
         CClientGameobj* goA = nullptr;
         unsigned short subA = 0;
-        ResolveCollisionSide(event->objectA, event->partIDA, &goA, &subA);
+        ResolveCollisionSide(event->ObjectA, event->PartIDA, &goA, &subA);
         if (goA == nullptr)
             continue;
         CClientGameobj* goB = nullptr;
         unsigned short subB = 0;
-        ResolveCollisionSide(event->objectB, event->partIDB, &goB, &subB);
+        ResolveCollisionSide(event->ObjectB, event->PartIDB, &goB, &subB);
         if (goB == nullptr)
             continue;
 
         // Side A's record has both vectors negated.
         ClientCollisionRecord rec;
-        rec.point = event->point;
-        rec.surfaceNormal.x = -event->surfaceNormal.x;
-        rec.surfaceNormal.y = -event->surfaceNormal.y;
-        rec.surfaceNormal.z = -event->surfaceNormal.z;
-        rec.relativeVelocity.x = -event->relativeVelocity.x;
-        rec.relativeVelocity.y = -event->relativeVelocity.y;
-        rec.relativeVelocity.z = -event->relativeVelocity.z;
+        rec.Point = event->Point;
+        rec.SurfaceNormal.x = -event->SurfaceNormal.x;
+        rec.SurfaceNormal.y = -event->SurfaceNormal.y;
+        rec.SurfaceNormal.z = -event->SurfaceNormal.z;
+        rec.RelativeVelocity.x = -event->RelativeVelocity.x;
+        rec.RelativeVelocity.y = -event->RelativeVelocity.y;
+        rec.RelativeVelocity.z = -event->RelativeVelocity.z;
         goA->OnCollision(&rec, SubObjArg(subA), goB, SubObjArg(subB));
 
-        rec.surfaceNormal = event->surfaceNormal;
-        rec.relativeVelocity = event->relativeVelocity;
+        rec.SurfaceNormal = event->SurfaceNormal;
+        rec.RelativeVelocity = event->RelativeVelocity;
         goB->OnCollision(&rec, SubObjArg(subB), goA, SubObjArg(subA));
     }
 }
@@ -757,9 +757,9 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     {
         RemotePhysBlock* const block = *it;
         // The sum is formed in double.
-        block->elapsedTime = (double)dt + block->elapsedTime;
-        CShip* const ship = block->ship;
-        block->simulation.Doit((double)dt);
+        block->ElapsedTime = (double)dt + block->ElapsedTime;
+        CShip* const ship = block->Ship;
+        block->Simulation.Doit((double)dt);
 
         // No null test on the ship anywhere below.
         if (g_RemotePhysMathEngine == nullptr)
@@ -769,19 +769,19 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
                                                    ship->GetOrientation());
 
         // The position is passed twice.
-        if (!block->simulation.CheckForSync(ship->GetPosition(), ship->GetPosition(),
+        if (!block->Simulation.CheckForSync(ship->GetPosition(), ship->GetPosition(),
                                             orientation))
             continue;
 
         // IServer slot 52. Port deviation: retail never writes +0x28 and the three bytes after
         // +0x2c (stack contents); the port stores 0.
         SPObjUpdateInfo info;
-        info.objectID = ship->GetID();
-        info.orientation = orientation;
-        info.position = ship->GetPosition();
-        info.timestamp = block->elapsedTime;
-        info.throttleBits = 0;
-        info.state = (unsigned char)ship->GetBehaviorIndex();
+        info.ObjectID = ship->GetID();
+        info.Orientation = orientation;
+        info.Position = ship->GetPosition();
+        info.Timestamp = block->ElapsedTime;
+        info.ThrottleBits = 0;
+        info.State = (unsigned char)ship->GetBehaviorIndex();
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;
         info.Pad_0x2d[2] = 0;
@@ -789,7 +789,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
                                                GetPlayerConnectionID());
 
         // The Timestamp is re-read from the info.
-        block->simulation.RemoteUpdate(ship->GetPosition(), orientation, info.timestamp);
+        block->Simulation.RemoteUpdate(ship->GetPosition(), orientation, info.Timestamp);
     }
 }
 
@@ -876,7 +876,7 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
             {
                 CClientGameobj* const keepGo = *keepIt;
                 CShip* const keepShip = keepGo != nullptr ? NarrowShip(keepGo) : nullptr;
-                if (keepShip == (*it)->ship)
+                if (keepShip == (*it)->Ship)
                 {
                     keepFlag = true;
                     break;
@@ -895,18 +895,18 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
     }
 
     // FUN_00542410 on every list in this order; the large-solar vector is emptied between.
-    g_ClientObjDB.m_Lists[1].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[3].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[4].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[5].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[6].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[1].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[3].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[4].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[5].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[6].ClearExcept(keep, true);
     g_LargeSolars.clear();
-    g_ClientObjDB.m_Lists[2].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[10].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[0].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[7].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[8].ClearExcept(keep, true);
-    g_ClientObjDB.m_Lists[9].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[2].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[10].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[0].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[7].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[8].ClearExcept(keep, true);
+    g_ClientObjDB.Lists[9].ClearExcept(keep, true);
 
     // FUN_00540e90's body.
     ClientObjDB_FreeSpatial();
@@ -915,29 +915,29 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 void ClientObjDB_FreeSpatial()
 {
     // FUN_00540e90
-    if (g_ClientObjDB.m_Spatial != nullptr)
+    if (g_ClientObjDB.Spatial != nullptr)
     {
-        FreeSpatial(g_ClientObjDB.m_Spatial);
-        g_ClientObjDB.m_Spatial = nullptr;
+        FreeSpatial(g_ClientObjDB.Spatial);
+        g_ClientObjDB.Spatial = nullptr;
     }
 }
 
 void ClientObjDB_RebuildSpatial()
 {
     // FUN_00540eb0
-    if (g_ClientObjDB.m_Spatial != nullptr)
-        g_ClientObjDB.m_Spatial->Clear();
+    if (g_ClientObjDB.Spatial != nullptr)
+        g_ClientObjDB.Spatial->Clear();
 
     // The count compares unsigned.
-    unsigned const solarCount = (unsigned)g_ClientObjDB.m_Lists[2].GetCount();
+    unsigned const solarCount = (unsigned)g_ClientObjDB.Lists[2].GetCount();
     if (solarCount == 0)
         return;
 
     ++g_ClientSpatialRebuildCount;
-    if (g_ClientObjDB.m_Spatial == nullptr)
+    if (g_ClientObjDB.Spatial == nullptr)
     {
-        g_ClientObjDB.m_Spatial = NewSpatial("BSP"); // PTR_LAB_005df8a4
-        if (g_ClientObjDB.m_Spatial == nullptr)
+        g_ClientObjDB.Spatial = NewSpatial("BSP"); // PTR_LAB_005df8a4
+        if (g_ClientObjDB.Spatial == nullptr)
             return;
     }
 
@@ -945,19 +945,19 @@ void ClientObjDB_RebuildSpatial()
         static_cast<SpatialEntry*>(operator new(solarCount * sizeof(SpatialEntry)));
     unsigned added = 0;
     CClientGameobj* cursor = nullptr;
-    while (g_ClientObjDB.m_Lists[2].AdvanceCursor(&cursor) != nullptr)
+    while (g_ClientObjDB.Lists[2].AdvanceCursor(&cursor) != nullptr)
     {
         Uint type = 0;
         if (cursor->GetType(type) != 0)
             continue;
         if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             continue;
-        entries[added].object = static_cast<IObjRW*>(cursor);
-        entries[added].position = cursor->Cobject()->GetPosition();
-        entries[added].radius = cursor->Cobject()->GetRadius();
+        entries[added].Object = static_cast<IObjRW*>(cursor);
+        entries[added].Position = cursor->Cobject()->GetPosition();
+        entries[added].Radius = cursor->Cobject()->GetRadius();
         ++added;
     }
-    g_ClientObjDB.m_Spatial->AddArray(entries, added);
+    g_ClientObjDB.Spatial->AddArray(entries, added);
     operator delete(entries);
 }
 

@@ -68,8 +68,10 @@ it.
    derived classes use them directly (see [Access](#access)), and names them `m_` and a
    capitalised name (`m_Server`). A record has behaviour when its fields are used mostly inside
    its own member functions; it can be a class (`CShip`) or a record without virtual functions
-   (`StreamingSound`). A data record has public fields without prefix, first word in lower case
-   (`accountName`), also when it has helper methods: `Vector` has `x`, `y` and `z`. Data records
+   (`StreamingSound`). A data record has public fields without prefix, each word capitalised
+   (`AccountName`, `ShipID`), also when it has helper methods. One-letter fields and the fields
+   of math types stay in lower case: `Vector` has `x`, `y` and `z`. A field never takes the name
+   of a type; it is named for its role then (`Costume BaseCostume`). Data records
    are descriptions, parameter blocks, packet and file payloads and math types. A record that
    only carries data is a data record also when it has virtual functions and a `C` name by
    rule 1 (`CShipCreateInfo`). In a member function, no parameter or local has the name of a

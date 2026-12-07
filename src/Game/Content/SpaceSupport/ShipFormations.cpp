@@ -111,14 +111,14 @@ void __cdecl ResetFormationState(CContentShipBase* ship)
         CContentShipBase* leader = FindFormationLeader(formationID);
         if (leader == nullptr)
             return;
-        params.m_StateGraphID = pub::StateGraph::GetStateGraph(
+        params.StateGraphID = pub::StateGraph::GetStateGraph(
             pub::AI::GetStateGraphID(ship->GetSpaceObjID()), pub::StateGraph::ESCORT);
         pub::AI::SubmitState(ship->GetSpaceObjID(), &params);
         pub::AI::UpdateFormationState(ship->GetSpaceObjID(), leader->GetSpaceObjID(), offset);
         return;
     }
 
-    params.m_StateGraphID = pub::StateGraph::GetStateGraph(
+    params.StateGraphID = pub::StateGraph::GetStateGraph(
         pub::AI::GetStateGraphID(ship->GetSpaceObjID()), pub::StateGraph::LEADER);
     pub::AI::SubmitState(ship->GetSpaceObjID(), &params);
     unsigned int leaderID = formationID == NO_FORMATION_ID ? 0 : ship->GetSpaceObjID();
@@ -212,14 +212,14 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
             continue;
         if (!formation->IsPlayerSlot(slot))
         {
-            while (slot < (int)formation->m_Slots.size())
+            while (slot < (int)formation->Slots.size())
             {
                 ++slot;
                 if (formation->IsPlayerSlot(slot))
                     break;
             }
         }
-        if (slot < (int)formation->m_Slots.size())
+        if (slot < (int)formation->Slots.size())
         {
             ship->SetFormation(formationID, (unsigned int)slot, formation);
             ResetFormationState(ship);
@@ -325,7 +325,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
         }
 
         Formation* const formation = first->GetFormation();
-        int const slotCount = (int)formation->m_Slots.size();
+        int const slotCount = (int)formation->Slots.size();
         for (int slot = 0; slot < slotCount; ++slot)
         {
             bool taken = false;
@@ -387,7 +387,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
 
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, leaderFormation);
-    int const slotCount = (int)formation->m_Slots.size();
+    int const slotCount = (int)formation->Slots.size();
     for (std::vector<CContentShipBase*>::iterator join = joining.begin(); join != joining.end();
          ++join)
     {
@@ -435,15 +435,15 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
             continue;
         Vector position;
         ship->GetPosition(&position);
-        double dx = (double)placement->m_Position.x - position.x;
-        double dy = (double)placement->m_Position.y - position.y;
-        double dz = (double)placement->m_Position.z - position.z;
+        double dx = (double)placement->Position.x - position.x;
+        double dy = (double)placement->Position.y - position.y;
+        double dz = (double)placement->Position.z - position.z;
         double distanceSquare = dz * dz + dy * dy + dx * dx;
         if (!(distanceSquare <= radiusSquare))
         {
             if (!(*coneRange > 0.0f))
                 continue;
-            Vector const v = SubtractVectors(position, placement->m_Position);
+            Vector const v = SubtractVectors(position, placement->Position);
             float vx = v.x;
             float vy = v.y;
             float vz = v.z;
@@ -452,9 +452,9 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
                                                (double)vx * vx);
             if (!(FastReciprocalSqrt(vSquare) * vSquare <= *coneRange))
                 continue;
-            float fx = -placement->m_Orientation.e[0][2];
-            float fy = -placement->m_Orientation.e[1][2];
-            float fz = -placement->m_Orientation.e[2][2];
+            float fx = -placement->Orientation.e[0][2];
+            float fy = -placement->Orientation.e[1][2];
+            float fz = -placement->Orientation.e[2][2];
             float fSquare = (float)((double)fz * fz +
                                                (double)fy * fy +
                                                (double)fx * fx);
@@ -485,9 +485,9 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
     {
         if (!formation->IsPlayerSlot(slot))
         {
-            it->m_FormationSlot = (unsigned int)slot;
-            it->m_Formation = formation;
-            it->m_FormationID = formationID;
+            it->FormationSlot = (unsigned int)slot;
+            it->FormationArch = formation;
+            it->FormationID = formationID;
         }
         ++slot;
     }
@@ -503,14 +503,14 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
     for (std::list<CContentNpcShipParams>::iterator it = blocks->begin(); it != blocks->end();
          ++it)
     {
-        formation->GetSlotTransform(it->m_FormationSlot, &slotPosition, &slotOrientation);
+        formation->GetSlotTransform(it->FormationSlot, &slotPosition, &slotOrientation);
 
         Vector world;
         GetSpaceMathEngine()->TransformXform(world, *placement, slotPosition);
-        it->m_Position = world;
+        it->Position = world;
 
         Matrix orientation;
         GetSpaceMathEngine()->MulMatrix(orientation, placement->rotation, slotOrientation);
-        it->m_Orientation = orientation;
+        it->Orientation = orientation;
     }
 }

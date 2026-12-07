@@ -16,15 +16,15 @@ namespace AlchemyImpl
 {
     struct AlchemyDefaults
     {
-        unsigned long basicPoolSize;
-        unsigned long particlePoolSize;
-        unsigned long rectPoolSize;
-        unsigned long perpPoolSize;
-        unsigned long meshPoolSize;
-        unsigned long orientedPoolSize;
-        unsigned long dustPoolSize;
-        unsigned long beamPoolSize;
-        unsigned char useMaterialBatcher;
+        unsigned long BasicPoolSize;
+        unsigned long ParticlePoolSize;
+        unsigned long RectPoolSize;
+        unsigned long PerpPoolSize;
+        unsigned long MeshPoolSize;
+        unsigned long OrientedPoolSize;
+        unsigned long DustPoolSize;
+        unsigned long BeamPoolSize;
+        unsigned char UseMaterialBatcher;
     };
 
     // FUN_0623ebc0 pool: +0 Items, +4 FreeNodes (count*{Next,Prev}), +8 stride,
@@ -32,21 +32,21 @@ namespace AlchemyImpl
     // +0x1C/+0x20 free head/tail. Alloc/free only — no particle update.
     struct PoolLink
     {
-        PoolLink* next;
-        PoolLink* prev;
+        PoolLink* Next;
+        PoolLink* Prev;
     };
 
     struct AppearancePool
     {
-        void* m_Items;
-        PoolLink* m_FreeNodes;
-        unsigned long m_Stride;
-        unsigned long m_Capacity;
-        unsigned long m_FreeCount;
-        PoolLink* m_UsedHead;
-        PoolLink* m_UsedTail;
-        PoolLink* m_FreeHead;
-        PoolLink* m_FreeTail;
+        void* Items;
+        PoolLink* FreeNodes;
+        unsigned long Stride;
+        unsigned long Capacity;
+        unsigned long FreeCount;
+        PoolLink* UsedHead;
+        PoolLink* UsedTail;
+        PoolLink* FreeHead;
+        PoolLink* FreeTail;
 
         // FUN_0623ec90 (thiscall): takes a node off the free chain, returns its item or null.
         void* AllocItem();
@@ -72,14 +72,14 @@ namespace AlchemyImpl
     // slot 13(7) on each and releases them.
     struct PooledParticle
     {
-        PooledParticle* next;
-        PooledParticle* prev;
-        CGenericFXObjectBase* appearance;
-        Vector pos;
-        Vector vel;
-        float age;
-        float duration;
-        float invDuration;
+        PooledParticle* Next;
+        PooledParticle* Prev;
+        CGenericFXObjectBase* Appearance;
+        Vector Pos;
+        Vector Vel;
+        float Age;
+        float Duration;
+        float InvDuration;
     };
 
     static_assert(sizeof(PooledParticle) == 0x30,
@@ -89,27 +89,27 @@ namespace AlchemyImpl
     // seeds at spawn (FUN_06235db0) and carries from frame to frame (FUN_06233330).
     struct PooledPerpParticle : PooledParticle
     {
-        Vector axis;            // +0x30
+        Vector Axis;            // +0x30
     };
-    static_assert(offsetof(PooledPerpParticle, axis) == 0x30, "perp record Axis");
+    static_assert(offsetof(PooledPerpParticle, Axis) == 0x30, "perp record Axis");
     static_assert(sizeof(PooledPerpParticle) == 0x3C, "perp record stride 0x3C");
 
     // A g_PoolDust record (stride STRIDE_DUST 0x3C): the camera-space position CFLDustAppearance
     // stores at spawn (FUN_06212700) and on every draw (FUN_0620fcb0), where a streak starts.
     struct PooledDustParticle : PooledParticle
     {
-        Vector lastViewPos;     // +0x30
+        Vector LastViewPos;     // +0x30
     };
-    static_assert(offsetof(PooledDustParticle, lastViewPos) == 0x30, "dust record LastViewPos");
+    static_assert(offsetof(PooledDustParticle, LastViewPos) == 0x30, "dust record LastViewPos");
     static_assert(sizeof(PooledDustParticle) == 0x3C, "dust record stride 0x3C");
 
     // A g_PoolMesh record (stride STRIDE_MESH 0x34): the particle's own mesh, a counted copy
     // FUN_06224c20 stores through FUN_062257b0; updated, drawn and destroyed with the record.
     struct PooledMeshParticle : PooledParticle
     {
-        IFxMesh* mesh;          // +0x30
+        IFxMesh* Mesh;          // +0x30
     };
-    static_assert(offsetof(PooledMeshParticle, mesh) == 0x30, "mesh record Mesh");
+    static_assert(offsetof(PooledMeshParticle, Mesh) == 0x30, "mesh record Mesh");
     static_assert(sizeof(PooledMeshParticle) == 0x34, "mesh record stride 0x34");
 
     // A g_PoolBeam record (stride STRIDE_BEAM 0x34): the spawn FUN_0620e430 copies node+0xdc
@@ -117,10 +117,10 @@ namespace AlchemyImpl
     // COM slot (FUN_062257b0 / Release).
     struct PooledBeamParticle : PooledParticle
     {
-        IDAComponent* component;    // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
+        IDAComponent* Component;    // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
                                     // only reset or Release it
     };
-    static_assert(offsetof(PooledBeamParticle, component) == 0x30, "beam record +0x30");
+    static_assert(offsetof(PooledBeamParticle, Component) == 0x30, "beam record +0x30");
     static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
     extern const char g_AlchemySection[];

@@ -115,32 +115,32 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
 {
     if (SinglePlayer()) {
         ServerSetReputationInfo info;
-        info.attitude = 0.0f;               // never written by retail (stack residue)
-        info.affiliation = 0;
-        info.rank = 0;
-        info.relations = nullptr;
-        info.relationCount = 0;
+        info.Attitude = 0.0f;               // never written by retail (stack residue)
+        info.Affiliation = 0;
+        info.Rank = 0;
+        info.Relations = nullptr;
+        info.RelationCount = 0;
         info.Pad_0x15[0] = 0;
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
-        info.displayName[0] = L'\0';
-        info.vibeHandle = *vibeHandle;
-        info.relations = static_cast< ::Reputation::Relation*>(
+        info.DisplayName[0] = L'\0';
+        info.VibeHandle = *vibeHandle;
+        info.Relations = static_cast< ::Reputation::Relation*>(
             ::operator new(GlobalReputation::GroupCount() * 8));
         wchar_t const* vibeName = nullptr;
-        GlobalReputation::Vibe::Get(info.vibeHandle, info.affiliation, info.rank,
-                                    info.relationCount, info.relations, info.nameA,
-                                    info.nameB, vibeName);
+        GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
+                                    info.RelationCount, info.Relations, info.NameA,
+                                    info.NameB, vibeName);
         if (vibeName != nullptr) {
-            wcscpy(info.displayName, vibeName);                         // unbounded, as retail
+            wcscpy(info.DisplayName, vibeName);                         // unbounded, as retail
         } else {
-            info.displayName[0] = L'\0';
+            info.DisplayName[0] = L'\0';
         }
         for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
              active = g_Players.TraverseActive(active)) {
             g_ClientInterface->SendServerSetReputation(active->GetClientID(), info);
         }
-        ::operator delete(info.relations);                              // FUN_06d5ffb0
+        ::operator delete(info.Relations);                              // FUN_06d5ffb0
         return;
     }
 
@@ -148,19 +148,19 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
     if (g_Players[sessionID].GetClientID() == 0) return;
 
     ServerSetReputationInfo info;
-    info.affiliation = 0;                    // stack residue in retail
-    info.rank = 0;
-    info.relations = nullptr;
-    info.relationCount = 0;
+    info.Affiliation = 0;                    // stack residue in retail
+    info.Rank = 0;
+    info.Relations = nullptr;
+    info.RelationCount = 0;
     info.Pad_0x15[0] = 0;
     info.Pad_0x15[1] = 0;
     info.Pad_0x15[2] = 0;
-    info.displayName[0] = L'\0';
-    info.vibeHandle = *vibeHandle;
+    info.DisplayName[0] = L'\0';
+    info.VibeHandle = *vibeHandle;
     int const playerVibe = g_Players[sessionID].GetRepVibe();
-    info.attitude = 0.0f;
-    GlobalReputation::Vibe::AttitudeTowards(info.vibeHandle, playerVibe,
-                                            info.attitude);
+    info.Attitude = 0.0f;
+    GlobalReputation::Vibe::AttitudeTowards(info.VibeHandle, playerVibe,
+                                            info.Attitude);
     g_ClientInterface->SendServerSetReputation(sessionID, info);
 }
 
@@ -313,11 +313,11 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     }
     // Retail builds the TString in place; Length is zeroed for a null name.
     FixedString<16> tname;
-    tname.length = 0;
-    while (tname.length < 15 && localName[tname.length] != '\0') {
-        ++tname.length;
+    tname.Length = 0;
+    while (tname.Length < 15 && localName[tname.Length] != '\0') {
+        ++tname.Length;
     }
-    memcpy(tname.data, localName, sizeof(tname.data));
+    memcpy(tname.Data, localName, sizeof(tname.Data));
     unsigned int id = GlobalReputation::GetID(tname);
     if (id != 0xFFFFFFFF) {
         outID = id;
@@ -387,7 +387,7 @@ SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsi
 // ID_String.
 SERVER_API int __cdecl GetReputation(int& outRep, const char* name) {
     IDString key;
-    key.m_ID = CreateID(name);
+    key.ID = CreateID(name);
     int rep = ::SolarReps::FindSolarRep(key);
     outRep = rep;
     if (rep != -1) return 0;

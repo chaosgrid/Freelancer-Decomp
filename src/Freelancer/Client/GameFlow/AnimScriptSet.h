@@ -18,12 +18,12 @@
 // +0x10 the script being enumerated (only valid inside Load), +0x14 the fill cursor.
 struct AnimScriptSet
 {
-    int m_Count;                 // +0x00
-    char** m_Names;              // +0x04
-    float* m_Durations;          // +0x08
-    unsigned long m_Script;      // +0x0c
-    unsigned long m_LoadScript;  // +0x10
-    int m_FillCursor;            // +0x14
+    int Count;                 // +0x00
+    char** Names;              // +0x04
+    float* Durations;          // +0x08
+    unsigned long Script;      // +0x0c
+    unsigned long LoadScript;  // +0x10
+    int FillCursor;            // +0x14
 
     // FUN_00555a40 (thiscall, no arguments) -- zero the table, both handles -1.
     void Init();

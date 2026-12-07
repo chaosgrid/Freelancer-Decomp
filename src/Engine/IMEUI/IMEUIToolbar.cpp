@@ -20,13 +20,13 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
                         const DWORD& language, const wchar_t* const& symbol)
 {
     const bool active = state != 0;
-    const float diameter = (float)appearance.symbolHeight;
+    const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[16] = {};
     // Retail loads the screen dimensions as unsigned (zero-extended qword FILD).
     const double width = (unsigned)screenWidth;
     const double height = (unsigned)screenHeight;
-    switch (appearance.symbolPosition)
+    switch (appearance.SymbolPosition)
     {
     case IME_SYMBOL_BESIDE_INPUT:
         // Right side on greater/equal; less or unordered takes the left.
@@ -34,7 +34,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
             vertices[0].x = (float)(((double)bounding.right - radius) + diameter + 4.0);
         else
             vertices[0].x = (float)((double)diameter * -0.5 + bounding.left - 4.0);
-        vertices[0].y = (float)((double)bounding.bottom - (appearance.symbolHeight >> 1));
+        vertices[0].y = (float)((double)bounding.bottom - (appearance.SymbolHeight >> 1));
         break;
     case IME_SYMBOL_TOP_LEFT:
         vertices[0].x = (float)(radius + 4.0);
@@ -53,7 +53,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
         vertices[0].y = (float)(height - (radius + 4.0));
         break;
     }
-    vertices[0].rhw = 1.0f;
+    vertices[0].Rhw = 1.0f;
 
     if (active)
     {
@@ -75,10 +75,10 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
         // Radius/angle stay double; FSTP dword rounds each final coordinate.
         vertices[index].x = (float)(radius * std::cos(angle) + vertices[0].x);
         vertices[index].y = (float)(radius * std::sin(angle) + vertices[0].y);
-        vertices[index].rhw = 1.0f;
+        vertices[index].Rhw = 1.0f;
     }
-    const unsigned alpha = (unsigned)appearance.symbolAlpha << 24;
-    vertices[0].color = alpha + 0xffffff;
+    const unsigned alpha = (unsigned)appearance.SymbolAlpha << 24;
+    vertices[0].Color = alpha + 0xffffff;
     const unsigned rainbow[15] = {
         0xff0000, 0xff3000, 0xff6000, 0xff9000, 0xffc000,
         0xffff00, 0xc0ff00, 0x90ff00, 0x60ff00, 0x30c0ff,
@@ -87,28 +87,28 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     for (unsigned index = 1; index < 16; ++index)
     {
         unsigned color;
-        if (appearance.symbolOnColor == 0 && active) color = rainbow[index - 1];
-        else color = active ? appearance.symbolOnColor : appearance.symbolOffColor;
-        vertices[index].color = alpha + color;
+        if (appearance.SymbolOnColor == 0 && active) color = rainbow[index - 1];
+        else color = active ? appearance.SymbolOnColor : appearance.SymbolOffColor;
+        vertices[index].Color = alpha + color;
     }
     g_DrawFan(vertices, 16);
 
     // Retail rereads symbolHeight after the callback, and uses Language&3ff.
-    double fontHeight = (double)appearance.symbolHeight * 0.625f;
+    double fontHeight = (double)appearance.SymbolHeight * 0.625f;
     if ((language & 0x3ff) == LANG_KOREAN && active) fontHeight *= 0.800000011920928955078125f;
-    CImeUiFont_Base* font = appearance.symbolFont;
+    CImeUiFont_Base* font = appearance.SymbolFont;
     if (!font) return;
     fontHeight *= 1.33333337306976318359375f;
     font->SetHeight((int)fontHeight); // retail ftol truncates.
-    appearance.symbolFont->SetColor(((unsigned)appearance.symbolAlpha << 24) | appearance.symbolBackgroundColor);
+    appearance.SymbolFont->SetColor(((unsigned)appearance.SymbolAlpha << 24) | appearance.SymbolBackgroundColor);
     const wchar_t* text = state == IME_STATE_ON ? symbol : L"A";
     int textWidth;
     int textHeight;
-    appearance.symbolFont->GetTextExtent(text, &textWidth, &textHeight);
+    appearance.SymbolFont->GetTextExtent(text, &textWidth, &textHeight);
     // SHR on extents is unsigned; each center coordinate goes through ftol
     // before subtracting the half extent (not rounding the difference).
     const int x = (int)vertices[0].x - ((unsigned)textWidth >> 1);
     const int y = (int)vertices[0].y - ((unsigned)textHeight >> 1);
-    appearance.symbolFont->SetPosition(x, y);
-    appearance.symbolFont->Draw(text);
+    appearance.SymbolFont->SetPosition(x, y);
+    appearance.SymbolFont->Draw(text);
 }

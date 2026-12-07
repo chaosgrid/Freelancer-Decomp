@@ -25,30 +25,30 @@ struct NpcNameRequest
 
     // +0x00: index into FactionNames::NameIds; non-zero builds the ship-type name
     // (FactionNames::GetNameID), zero the pilot name.
-    int nameIndex;
-    int desig;                  // +0x04 formation designation; 0 picks one (PickFormationDesig)
-    int desigNumber;            // +0x08 its number (used with a non-zero Desig)
+    int NameIndex;
+    int Desig;                  // +0x04 formation designation; 0 picks one (PickFormationDesig)
+    int DesigNumber;            // +0x08 its number (used with a non-zero Desig)
     // +0x0c: the number of ships in the formation (TU29 NameFormationBlocks passes the block
     // list's size). 1 (a lone ship) selects the lone-ship patterns in BuildNpcName.
-    int formationSize;
+    int FormationSize;
     // +0x10: the ship's index in its formation, 0 = the leader. Non-zero selects 0x3f1d /
     // 0x3f1e, the latter appending it as the escort number (resources.dll 0x3f1e =
     // "%s0 %d0 %s1 %s2" with %s0 = 0x3f1f "Escort").
-    int escortNumber;
+    int EscortNumber;
     unsigned char Field_0x14;   // +0x14 0 from FUN_06f31650 only; no reader in TU42
-    int rankLevel;              // +0x18 FactionNames::GetRankDesig; non-zero -> 0x3f22
-    unsigned int shipArchID;    // +0x1c pub::GetType / pub::GetShipArchSTRID
+    int RankLevel;              // +0x18 FactionNames::GetRankDesig; non-zero -> 0x3f22
+    unsigned int ShipArchID;    // +0x1c pub::GetType / pub::GetShipArchSTRID
 };
 
 // The name built by BuildNpcName and turned into a reputation by CreateNpcNameReputation
 // (0x38 bytes on the callers' stacks).
 struct NpcNameParams
 {
-    FmtStr first;                       // +0x00 the Reputation::Alloc name
-    FmtStr second;                      // +0x18 the Reputation::Alloc nickname
+    FmtStr First;                       // +0x00 the Reputation::Alloc name
+    FmtStr Second;                      // +0x18 the Reputation::Alloc nickname
     // +0x30: 1 male / 2 female; passed to PickPilotName and PickSpaceCostume.
-    int gender = 0;
-    unsigned int affiliation = NO_AFFILIATION;   // +0x34 written by BuildNpcName
+    int Gender = 0;
+    unsigned int Affiliation = NO_AFFILIATION;   // +0x34 written by BuildNpcName
 };
 
 // The reputation handle of a named NPC (0xc bytes, vtable 06fb940c).

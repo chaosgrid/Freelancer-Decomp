@@ -70,7 +70,7 @@ public:
     // +0x00 .. +0x13. m_UseHeap is false on every constructor in all three
     // modules (CharacterInfoReq's inline stores .text:06d45278 .. 06d45284;
     // rpclocal FUN_06d852c0 with `PUSH EBP` = 0 at .text:06d844ad).
-    COwnerList<CharacterInfo> characters;
+    COwnerList<CharacterInfo> Characters;
 
     // +0x14. Server fills it from PlayerData::m_SaveFailureCount (+0x344) and
     // then zeroes the counter (.text:06d49f21 .. .text:06d49f39); rpclocal
@@ -78,7 +78,7 @@ public:
     // freelancer.exe copies it to its connect context +0x1cc (.text:005aac82).
     // CharacterInfoReq never writes it when its bool is true (the local is
     // uninitialised there); the port's constructor zeroes it.
-    unsigned int saveFailureCount;
+    unsigned int SaveFailureCount;
 
     // Defined below, after OwnerListDeleteData's specialisation for the record:
     // the constructor is what instantiates OwnerList<CharacterInfo>'s vtable,
@@ -92,39 +92,39 @@ public:
 // reads it at character select.
 struct CharacterSet::CharacterInfo
 {
-    CharacterID id;                 // +0x000 the m_SavedCharacters key (.text:06d49bdc)
+    CharacterID ID;                 // +0x000 the m_SavedCharacters key (.text:06d49bdc)
     // +0x200 / +0x201: stricmp(FileName, "Restart.fl") == 0 and
     // stricmp(FileName, "AutoSave.fl") == 0 (.text:06d49bee / .text:06d49c05,
     // `NEG / SBB / INC`). Also the first two keys of the list's sort order.
-    unsigned char isRestart;        // +0x200
-    unsigned char isAutoSave;       // +0x201
-    std::wstring name;               // +0x204 <- SavedCharacter::Name
-    std::wstring description;        // +0x214 <- ::Description; L"" for the autosave
-    unsigned int descripStrID;       // +0x224 <- ::descripStrID; 0x65c for the autosave
+    unsigned char IsRestart;        // +0x200
+    unsigned char IsAutoSave;       // +0x201
+    std::wstring Name;               // +0x204 <- SavedCharacter::Name
+    std::wstring Description;        // +0x214 <- ::Description; L"" for the autosave
+    unsigned int DescripStrID;       // +0x224 <- ::descripStrID; 0x65c for the autosave
     // +0x228 / +0x22c: a FILETIME -- CompareFileTime reads it at .text:06d4999d.
-    unsigned int timestampLow;       // +0x228 <- ::timestampLow  (dwLowDateTime)
-    unsigned int timestampHigh;      // +0x22c <- ::timestampHigh (dwHighDateTime)
-    unsigned int shipArchetype;      // +0x230 <- ::ShipArchetype
-    int money;                       // +0x234 <- ::Money
-    int numKills;                    // +0x238 <- ::numKills
-    int numMissionSuccesses;         // +0x23c <- ::numMissionSuccesses
-    int numMissionFailures;          // +0x240 <- ::numMissionFailures
-    float hullStatus;                // +0x244 <- ::hullStatus
+    unsigned int TimestampLow;       // +0x228 <- ::timestampLow  (dwLowDateTime)
+    unsigned int TimestampHigh;      // +0x22c <- ::timestampHigh (dwHighDateTime)
+    unsigned int ShipArchetype;      // +0x230 <- ::ShipArchetype
+    int Money;                       // +0x234 <- ::Money
+    int NumKills;                    // +0x238 <- ::numKills
+    int NumMissionSuccesses;         // +0x23c <- ::numMissionSuccesses
+    int NumMissionFailures;          // +0x240 <- ::numMissionFailures
+    float HullStatus;                // +0x244 <- ::hullStatus
     // +0x248 is a COMMON.DLL EquipDescList: the inlined constructor calls
     // ??0EquipDescList@@QAE@XZ on it (Server .text:06d49b56 via .rdata:06d648f0,
     // rpclocal .text:06d845b0 via .rdata:06db30b8), and rpclocal's EH map destroys it
     // with the imported ~EquipDescList (Unwind@06db2349, ECX = record+0x248). In
     // freelancer.exe the same member's ctor/operator= are expanded to the underlying
     // std::list<EquipDesc> imports (.text:005aaa9a, .text:005aabe7).
-    EquipDescList equipment;                     // +0x248 <- ::Equipment
-    std::list<CollisionGroupDesc> collisionGroups; // +0x254 <- ::CollisionGroups
-    unsigned int systemID;           // +0x260 <- ::SystemId   (.text:06d49dab)
-    unsigned int baseID;             // +0x264 <- ::BaseId     (.text:06d49db7)
-    unsigned int locationID;         // +0x268 <- ::LocationId (.text:06d49dc3)
-    unsigned int voiceID;            // +0x26c <- CreateID(::Voice's text) (.text:06d49dd6)
-    unsigned int rank;               // +0x270 <- ::Rank       (.text:06d49de2)
-    Costume comCostume;              // +0x274 <- ::comCostume  (.text:06d49e3a)
-    Costume baseCostume;             // +0x2a8 <- ::BaseCostume (.text:06d49dee)
+    EquipDescList Equipment;                     // +0x248 <- ::Equipment
+    std::list<CollisionGroupDesc> CollisionGroups; // +0x254 <- ::CollisionGroups
+    unsigned int SystemID;           // +0x260 <- ::SystemId   (.text:06d49dab)
+    unsigned int BaseID;             // +0x264 <- ::BaseId     (.text:06d49db7)
+    unsigned int LocationID;         // +0x268 <- ::LocationId (.text:06d49dc3)
+    unsigned int VoiceID;            // +0x26c <- CreateID(::Voice's text) (.text:06d49dd6)
+    unsigned int Rank;               // +0x270 <- ::Rank       (.text:06d49de2)
+    Costume ComCostume;              // +0x274 <- ::comCostume  (.text:06d49e3a)
+    Costume BaseCostume;             // +0x2a8 <- ::BaseCostume (.text:06d49dee)
 
     // The constructor both Server (.text:06d49ae1 .. .text:06d49bb7) and
     // freelancer.exe (.text:005aaa27 .. .text:005aab00) inline: the key's first
@@ -133,23 +133,23 @@ struct CharacterSet::CharacterInfo
     // count, not the accessory slots). Each costume copy reads accessory ids
     // only up to AccessoryCount; the remaining slots stay unwritten.
     CharacterInfo()
-        : isRestart(0), isAutoSave(0), descripStrID(0), timestampLow(0), timestampHigh(0),
-          shipArchetype(0), money(0), numKills(0), numMissionSuccesses(0),
-          numMissionFailures(0), hullStatus(0.0f), systemID(0), baseID(0), locationID(0),
-          voiceID(0), rank(0)
+        : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
+          ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
+          NumMissionFailures(0), HullStatus(0.0f), SystemID(0), BaseID(0), LocationID(0),
+          VoiceID(0), Rank(0)
     {
-        id.m_Buffer[0] = '\0';
+        ID.Buffer[0] = '\0';
         // RS 06bd4eb0 / Server 06d0a060 / game 004cdc10: comCostume, then BaseCostume.
-        comCostume.m_PartIDs[0] = 0;
-        comCostume.m_PartIDs[1] = 0;
-        comCostume.m_PartIDs[2] = 0;
-        comCostume.m_PartIDs[3] = 0;
-        comCostume.m_AccessoryCount = 0;
-        baseCostume.m_PartIDs[0] = 0;
-        baseCostume.m_PartIDs[1] = 0;
-        baseCostume.m_PartIDs[2] = 0;
-        baseCostume.m_PartIDs[3] = 0;
-        baseCostume.m_AccessoryCount = 0;
+        ComCostume.PartIDs[0] = 0;
+        ComCostume.PartIDs[1] = 0;
+        ComCostume.PartIDs[2] = 0;
+        ComCostume.PartIDs[3] = 0;
+        ComCostume.AccessoryCount = 0;
+        BaseCostume.PartIDs[0] = 0;
+        BaseCostume.PartIDs[1] = 0;
+        BaseCostume.PartIDs[2] = 0;
+        BaseCostume.PartIDs[3] = 0;
+        BaseCostume.AccessoryCount = 0;
     }
 };
 
@@ -165,6 +165,6 @@ inline void OwnerListDeleteData<CharacterSet::CharacterInfo>(CharacterSet::Chara
 }
 
 inline CharacterSet::CharacterSet()
-    : characters(), saveFailureCount(0)
+    : Characters(), SaveFailureCount(0)
 {
 }

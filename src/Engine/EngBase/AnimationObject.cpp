@@ -85,7 +85,7 @@ namespace
 {
     bool RemoveAnimNameByCRC(CAnimScript* script, unsigned long crc)
     {
-        return script->m_Names.erase(crc) != 0;
+        return script->Names.erase(crc) != 0;
     }
 } // namespace
 
@@ -115,7 +115,7 @@ unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* inScript, uns
 
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
-    *out = (unsigned long)(script->m_Names.size());
+    *out = (unsigned long)(script->Names.size());
     return 0;
 }
 
@@ -137,7 +137,7 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* inScript, const char* n
     if (entry == nullptr)
         return -1.0f;
     float duration = -1.0f;
-    entry->m_LongestChannel->GetDuration(&duration);
+    entry->LongestChannel->GetDuration(&duration);
     return duration;
 }
 
@@ -319,10 +319,10 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
     if (callback == nullptr || !IsValidAnimScript(script))
         return GR_OK;
     AnimNameProc enumObject = callback;
-    AnimNameMap::iterator it = script->m_Names.begin();
-    while (it != script->m_Names.end())
+    AnimNameMap::iterator it = script->Names.begin();
+    while (it != script->Names.end())
     {
-        enumObject(it->second.m_Name, context);
+        enumObject(it->second.Name, context);
         ++it;
     }
     return GR_OK;
@@ -339,13 +339,13 @@ Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, v
     if (entry == nullptr)
         return miss;
     AnimChannelProc enumObject = callback;
-    std::vector<AnimTrack>::iterator track = entry->m_Tracks.begin();
-    while (track != entry->m_Tracks.end())
+    std::vector<AnimTrack>::iterator track = entry->Tracks.begin();
+    while (track != entry->Tracks.end())
     {
-        if (track->m_Channel != nullptr)
+        if (track->Channel != nullptr)
         {
-            track->m_Channel->AddRef();
-            enumObject(track->m_Channel, context);
+            track->Channel->AddRef();
+            enumObject(track->Channel, context);
         }
         ++track;
     }
@@ -390,9 +390,9 @@ unsigned long DACOM_API CAnimationObject::GetNamedDurationOut(void* inScript, co
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return 0;
-    if (entry->m_HasRootHeight == 0)
+    if (entry->HasRootHeight == 0)
         return 0;
-    *out = entry->m_RootHeight;
+    *out = entry->RootHeight;
     return 1;
 }
 
@@ -438,7 +438,7 @@ float DACOM_API CAnimationObject::GetScriptDuration(void* script)
     if (FindPlayback(playbackID, &playback) == 0)
         return 0.0f;
     float duration = -1.0f;
-    playback->GetName()->m_LongestChannel->GetDuration(&duration);
+    playback->GetName()->LongestChannel->GetDuration(&duration);
     return duration;
 }
 
@@ -448,13 +448,13 @@ unsigned long DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long pl
     AnimPlaybackMap::iterator it = m_Playbacks->find((long)playbackID);
     if (it == m_Playbacks->end())
         return 0;
-    AnimNameMap& names = it->second.GetScript()->m_Names;
+    AnimNameMap& names = it->second.GetScript()->Names;
     AnimNameMap::iterator cursor = names.begin();
     while (cursor != names.end())
     {
         if (&cursor->second == it->second.GetName())
         {
-            *out = (unsigned long)((size_t)(cursor->second.m_Name));
+            *out = (unsigned long)((size_t)(cursor->second.Name));
             return 1;
         }
         ++cursor;
@@ -469,9 +469,9 @@ unsigned long DACOM_API CAnimationObject::GetDurationIfNamed(unsigned long playb
         return 0;
     if (playback->GetName() == nullptr)
         return 0;
-    if (playback->GetName()->m_HasRootHeight == 0)
+    if (playback->GetName()->HasRootHeight == 0)
         return 0;
-    *out = playback->GetName()->m_RootHeight;
+    *out = playback->GetName()->RootHeight;
     return 1;
 }
 
@@ -615,7 +615,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, float* t
     typed->StorePlayingBit(bound);
     const unsigned char playing = typed->GetPlayState() & 1;
     if (playing != 0)
-        animation->MixerBlendAttach(typed, header->blendDuration, header->loopFlags);
+        animation->MixerBlendAttach(typed, header->BlendDuration, header->LoopFlags);
     return playing;
 }
 
@@ -800,7 +800,7 @@ unsigned long DACOM_API CAnimationObject::HasScriptName(void* inScript, const ch
         return 0xFFFFFFFF;
 
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
-    if (script->m_Names.find(crc) != script->m_Names.end())
+    if (script->Names.find(crc) != script->Names.end())
         return 0;
     return 0xFFFFFFFF;
 }
@@ -879,7 +879,7 @@ void CAnimationObject::DestroyLists()
 
     while (g_AnimHandleHead != nullptr)
     {
-        AnimHandleNode* next = g_AnimHandleHead->next;
+        AnimHandleNode* next = g_AnimHandleHead->Next;
         std::free(g_AnimHandleHead);
         g_AnimHandleHead = next;
     }
@@ -895,7 +895,7 @@ void CAnimationObject::DestroyLists()
 // FUN_0661a750. No checks of Desc / Out.
 Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    if (desc->size != AGG_DESC_SIZE_ANIMATION || std::strcmp(desc->interfaceName, m_Name) != 0)
+    if (desc->Size != AGG_DESC_SIZE_ANIMATION || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -919,17 +919,17 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
 
     AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
     IDAComponent* const innerUnknown = &object->m_Inner;
-    object->m_Controller = agg->outer;
-    if (agg->outer != nullptr)
-        *agg->innerOut = innerUnknown;
+    object->m_Controller = agg->Outer;
+    if (agg->Outer != nullptr)
+        *agg->InnerOut = innerUnknown;
     else
         object->m_Controller = innerUnknown;
 
     const int hookResult = EngBaseAggregationHook(desc);
     if (hookResult != 0)
     {
-        if (agg->innerOut != nullptr)
-            *agg->innerOut = nullptr;
+        if (agg->InnerOut != nullptr)
+            *agg->InnerOut = nullptr;
         object->DestroyLists();
         std::free(object);
         *out = nullptr;

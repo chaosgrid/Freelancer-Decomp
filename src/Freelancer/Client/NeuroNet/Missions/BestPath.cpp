@@ -79,7 +79,7 @@ namespace
             Universe::IBase* const base = Universe::GetBase(baseID);
             if (base != nullptr)
             {
-                g_BestPathBaseSystem = base->m_SystemID;
+                g_BestPathBaseSystem = base->SystemID;
                 if (g_BestPathBaseSystem != GetPlayerStarSystemIDRetail())
                     return WatchedObject(g_BestPathBaseWatcher);
                 SearchBaseSolar();
@@ -94,9 +94,9 @@ namespace
     // FUN_004c52d0 walk it.
     FmtStr::Val const* FindObjectToken(BestPathWaypoint const* waypoint)
     {
-        for (FmtStr::Val const* token = waypoint->m_Marker.m_Head; token != nullptr; token = token->m_Next)
+        for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
         {
-            if (token->m_TypeTag == FmtStr::TAG_BASE || token->m_TypeTag == FmtStr::TAG_REP_INSTANCE)
+            if (token->TypeTag == FmtStr::TAG_BASE || token->TypeTag == FmtStr::TAG_REP_INSTANCE)
                 return token;
         }
         return nullptr;
@@ -106,8 +106,8 @@ namespace
     // ResolveBaseObject.
     IObjRW* ResolveObjectToken(FmtStr::Val const* token)
     {
-        unsigned const data = token->value;
-        if (token->m_TypeTag == FmtStr::TAG_REP_INSTANCE)
+        unsigned const data = token->Value;
+        if (token->TypeTag == FmtStr::TAG_REP_INSTANCE)
             return ClientObjDB_FindEqObjByVibeID(data, 0);
         return ResolveBaseObject(data);
     }
@@ -119,9 +119,9 @@ int BestPathGetWaypointCount()
     if (g_BestPaths.empty())
         return 0;
     BestPath const& path = g_BestPaths.begin()->second;
-    if (path.waypoints.empty())
+    if (path.Waypoints.empty())
         return 0;
-    return static_cast<int>(path.waypoints.size());
+    return static_cast<int>(path.Waypoints.size());
 }
 
 BestPathWaypoint* BestPathGetWaypoint(int index)
@@ -132,11 +132,11 @@ BestPathWaypoint* BestPathGetWaypoint(int index)
     if (index < 0)
         return nullptr;
     BestPath& path = g_BestPaths.begin()->second;
-    if (path.waypoints.empty())
+    if (path.Waypoints.empty())
         return nullptr;
-    if (static_cast<unsigned>(index) >= static_cast<unsigned>(path.waypoints.size()))
+    if (static_cast<unsigned>(index) >= static_cast<unsigned>(path.Waypoints.size()))
         return nullptr;
-    return &path.waypoints[static_cast<size_t>(index)];
+    return &path.Waypoints[static_cast<size_t>(index)];
 }
 
 BestPath* BestPathGetFirst()
@@ -155,7 +155,7 @@ int BestPathFirstWaypointNotKind3()
     for (int index = 0; index < count; ++index)
     {
         BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
-        if (waypoint->m_ObjectiveState != NN_OBJECTIVE_COMPLETE)
+        if (waypoint->ObjectiveState != NN_OBJECTIVE_COMPLETE)
             return index;
     }
     return -1;
@@ -167,9 +167,9 @@ bool BestPathHasText()
     if (g_BestPaths.empty())
         return false;
     BestPath const& path = g_BestPaths.begin()->second;
-    if (path.waypoints.empty())
+    if (path.Waypoints.empty())
         return false;
-    unsigned const madLibID = path.text.m_MadLibID;
+    unsigned const madLibID = path.Text.GetMadLibID();
     return madLibID != 1 && madLibID != 0;
 }
 
@@ -179,12 +179,12 @@ unsigned BestPathWaypointHash(int index)
     BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
     if (waypoint == nullptr)
         return 0;
-    unsigned hash = waypoint->m_Marker.m_MadLibID;
-    for (FmtStr::Val const* token = waypoint->m_Marker.m_Head; token != nullptr; token = token->m_Next)
+    unsigned hash = waypoint->Marker.GetMadLibID();
+    for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
     {
         hash = (hash << 1) | (hash >> 31);
-        if (token->m_TypeTag != FmtStr::TAG_REP_INSTANCE && token->m_TypeTag != FmtStr::TAG_NAV_MARKER)
-            hash += token->value; // the raw payload dword, whatever the tag (0x21 adds the pointer)
+        if (token->TypeTag != FmtStr::TAG_REP_INSTANCE && token->TypeTag != FmtStr::TAG_NAV_MARKER)
+            hash += token->Value; // the raw payload dword, whatever the tag (0x21 adds the pointer)
     }
     return hash;
 }
@@ -214,14 +214,14 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
     }
 
     // Otherwise the first 'N' (0x4e) token's data block {+0x00 system, +0x08 position}.
-    for (FmtStr::Val const* token = m_Marker.m_Head; token != nullptr; token = token->m_Next)
+    for (FmtStr::Val const* token = Marker.GetHead(); token != nullptr; token = token->Next)
     {
-        if (token->m_TypeTag != FmtStr::TAG_NAV_MARKER)
+        if (token->TypeTag != FmtStr::TAG_NAV_MARKER)
             continue;
 
-        FmtStr::NavMarker const* const block = token->marker;
-        *outSystem = block->systemID;
-        BitCopy(*outPos, block->position);   // marker data, copied bit for bit
+        FmtStr::NavMarker const* const block = token->Marker;
+        *outSystem = block->SystemID;
+        BitCopy(*outPos, block->Position);   // marker data, copied bit for bit
         return true;
     }
     return false;
@@ -242,13 +242,13 @@ void BestPathObjectivesChanged()
         // FUN_004c4ff0 cannot fail for Index < Count; retail would read through the null
         // anyway.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
-        if ((waypoint->m_ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
+        if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
             StoryStarReset();                    // FUN_004b9bb0, inlined
-        if ((waypoint->m_ObjectiveState & OBJECTIVE_REQUEST_HISTORY) != 0)
-            StoryStarAddHistory(&waypoint->m_Marker);  // FUN_004ba2a0
-        if ((waypoint->m_ObjectiveState & OBJECTIVE_REQUEST_PENDING) != 0)
-            StoryStarPushPending(&waypoint->m_Marker); // FUN_004b9f90
-        waypoint->m_ObjectiveState &= OBJECTIVE_STATE_MASK;
+        if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_HISTORY) != 0)
+            StoryStarAddHistory(&waypoint->Marker);  // FUN_004ba2a0
+        if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_PENDING) != 0)
+            StoryStarPushPending(&waypoint->Marker); // FUN_004b9f90
+        waypoint->ObjectiveState &= OBJECTIVE_STATE_MASK;
     }
 }
 
@@ -257,14 +257,14 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
     // FUN_005a5b60: retail takes the mission with operator[] (an unknown id gets an empty path)
     // and writes the record at the byte index with no bounds test. The port changes only a record
     // that exists.
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->missionID);
+    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
-    if (info->objectiveIndex >= it->second.waypoints.size())
+    if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
-    BestPathWaypoint* const records = it->second.waypoints.data();
-    records[info->objectiveIndex].m_Marker = info->text;
-    records[info->objectiveIndex].m_ObjectiveState = info->objectiveType;
+    BestPathWaypoint* const records = it->second.Waypoints.data();
+    records[info->ObjectiveIndex].Marker = info->Text;
+    records[info->ObjectiveIndex].ObjectiveState = info->ObjectiveType;
 }
 
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
@@ -274,31 +274,31 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
     // once -- without FUN_004bcbf0.
-    unsigned const titleMadLib = info->textA.m_MadLibID;
+    unsigned const titleMadLib = info->TextA.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCountRetail() > 0 &&
-        (info->missionType == 7 || info->missionType == 8))
+        (info->MissionType == 7 || info->MissionType == 8))
         return;
 
     // No records -> straight to FUN_004bcbf0 with the map left empty.
-    if (info->count != 0)
+    if (info->Count != 0)
     {
         std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
-            g_BestPaths.insert(std::make_pair(info->missionID, BestPath()));
+            g_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
         BestPath& path = inserted.first->second;
 
-        path.waypoints.reserve(info->count);
+        path.Waypoints.reserve(info->Count);
 
-        for (unsigned index = 0; index < info->count; ++index)
+        for (unsigned index = 0; index < info->Count; ++index)
         {
             BestPathWaypoint record;
-            record.m_Marker = info->entries[index].text;
-            record.m_ObjectiveState = info->entries[index].state;
-            path.waypoints.push_back(record);
+            record.Marker = info->Entries[index].Text;
+            record.ObjectiveState = info->Entries[index].State;
+            path.Waypoints.push_back(record);
         }
 
-        path.title = info->textA;
-        path.missionType = info->missionType;
-        path.text = info->textB;
+        path.Title = info->TextA;
+        path.MissionType = info->MissionType;
+        path.Text = info->TextB;
     }
 
     BestPathObjectivesChanged(); // FUN_004bcbf0
@@ -307,11 +307,11 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
 {
     // LAB_005a5e80.
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->missionID);
+    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
     // Retail does not test the index (005a5e80); the port changes only a record that exists.
-    if (info->objectiveIndex >= it->second.waypoints.size())
+    if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
-    it->second.waypoints.data()[info->objectiveIndex].m_ObjectiveState = info->state;
+    it->second.Waypoints.data()[info->ObjectiveIndex].ObjectiveState = info->State;
 }

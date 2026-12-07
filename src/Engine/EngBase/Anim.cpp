@@ -28,7 +28,7 @@ namespace
         EngineInstance* const invalid =
             reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
         ArchetypeName out;
-        const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->name;
+        const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->Name;
         if (text == nullptr)
             text = "";
         if (std::strcmp(text, name) == 0)
@@ -37,7 +37,7 @@ namespace
             reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)invalid));
         while (cursor != invalid)
         {
-            text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->name;
+            text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->Name;
             if (text == nullptr)
                 text = "";
             if (std::strcmp(text, name) == 0)
@@ -71,29 +71,29 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
     if (fileSystem->OpenNode(g_NameChannel) == 0) // +0x60
         return;
-    if (m_Channel != nullptr)
+    if (Channel != nullptr)
     {
-        m_Channel->Release();
-        m_Channel = nullptr;
+        Channel->Release();
+        Channel = nullptr;
     }
     Aggdesc desc;
-    desc.size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
-    desc.interfaceName = g_NameChannelArchetype;
+    desc.Size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
+    desc.InterfaceName = g_NameChannelArchetype;
     ICOManager* dacom = DACOM_Acquire();
     if (dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
-                              (void**)(&m_Channel)) == 0) // +0xC
-        m_Channel->Load(fileSystem); // +0xC
+                              (void**)(&Channel)) == 0) // +0xC
+        Channel->Load(fileSystem); // +0xC
     fileSystem->OpenNode(g_NameParentDot); // +0x60
 }
 
 AnimNameEntry::~AnimNameEntry()
 {
-    std::free(m_Name);
-    std::vector<AnimTrack>().swap(m_Tracks);
-    if (m_LongestChannel != nullptr)
+    std::free(Name);
+    std::vector<AnimTrack>().swap(Tracks);
+    if (LongestChannel != nullptr)
     {
-        m_LongestChannel->Release();
-        m_LongestChannel = nullptr;
+        LongestChannel->Release();
+        LongestChannel = nullptr;
     }
 }
 
@@ -106,9 +106,9 @@ namespace
 } // namespace
 
 // FUN_06611440. Retail returns 1, which no caller reads.
-void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
+void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
 {
-    this->m_Name = _strdup(name);
+    this->Name = _strdup(scriptName);
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst(g_NameStar, // +0x48
                                       &findData);
@@ -123,36 +123,36 @@ void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
                 continue;
             FileSystemDesc desc;
             desc.Init(findData.cFileName, g_NameFileSystem);
-            desc.m_FindHandle = (unsigned long)findHandle;
+            desc.FindHandle = (unsigned long)findHandle;
             const int handle = fileSystem->OpenByDesc(&desc); // +0x7C
             if (handle == -1)
                 continue;
             unsigned long bytesRead = 0;
-            fileSystem->Read((unsigned long)handle, &m_RootHeight, 4, &bytesRead, 0); // +0x14
+            fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0); // +0x14
             fileSystem->CloseFile((unsigned long)handle); // +0x10
-            m_HasRootHeight = 1;
+            HasRootHeight = 1;
             continue;
         }
         if (findData.cFileName[0] == '.')
             continue;
         FileSystemDesc desc;
         desc.Init(findData.cFileName, g_NameFileSystem);
-        desc.m_FindHandle = (unsigned long)findHandle;
+        desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&mapFs); // +0xC
         if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) != 0)
         {
-            m_Tracks.resize(m_Tracks.size() + 1, AnimTrack());
-            AnimTrack* track = &m_Tracks.back();
+            Tracks.resize(Tracks.size() + 1, AnimTrack());
+            AnimTrack* track = &Tracks.back();
             if (std::strncmp(findData.cFileName, g_NameJointMap, g_JointMapLength) == 0)
             {
-                track->m_ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->m_ParentName);
-                track->m_ChildCRC = ReadUTFNameCRC(mapFs, g_NameChildName, &track->m_ChildName);
+                track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
+                track->ChildCRC = ReadUTFNameCRC(mapFs, g_NameChildName, &track->ChildName);
                 track->LoadChannelNode(mapFs);
             }
             else if (std::strncmp(findData.cFileName, g_NameObjectMap, g_ObjectMapLength) == 0)
             {
-                track->m_ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->m_ParentName);
+                track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
                 track->LoadChannelNode(mapFs);
             }
             // Retail: unreachable under the outer "Event map" test, so event maps are never loaded.
@@ -160,19 +160,19 @@ void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
             {
                 track->LoadChannelNode(mapFs);
             }
-            if (track->m_Channel != nullptr)
+            if (track->Channel != nullptr)
             {
                 float duration;
-                track->m_Channel->GetDuration(&duration); // +0x10
+                track->Channel->GetDuration(&duration); // +0x10
                 if (bestDuration < duration)
                 {
-                    if (m_LongestChannel != nullptr)
+                    if (LongestChannel != nullptr)
                     {
-                        m_LongestChannel->Release();
-                        m_LongestChannel = nullptr;
+                        LongestChannel->Release();
+                        LongestChannel = nullptr;
                     }
-                    m_LongestChannel = track->m_Channel;
-                    m_LongestChannel->AddRef();
+                    LongestChannel = track->Channel;
+                    LongestChannel->AddRef();
                     bestDuration = duration;
                 }
             }
@@ -190,7 +190,7 @@ namespace
 {
     AnimNameEntry* InsertAnimName(CAnimScript* script, unsigned long crc)
     {
-        return &script->m_Names[crc];
+        return &script->Names[crc];
     }
 
     void StoreAnimMapNameLengths()
@@ -217,7 +217,7 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
                 continue;
             FileSystemDesc desc;
             desc.Init(findData.cFileName, g_NameFileSystem);
-            desc.m_FindHandle = (unsigned long)findHandle;
+            desc.FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
             fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&nestedFs);
             if (((findData.dwFileAttributes >> 4) & 1) != 0)
@@ -244,8 +244,8 @@ const char* const g_FdumpFileAnim =
 
 AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc)
 {
-    AnimNameMap::iterator it = script->m_Names.find(crc);
-    if (it == script->m_Names.end())
+    AnimNameMap::iterator it = script->Names.find(crc);
+    if (it == script->Names.end())
         return nullptr;
     return &it->second;
 }
@@ -298,14 +298,14 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
     m_Name = entry;
-    this->m_Typed.resize(entry->m_Tracks.size(), nullptr);
+    this->m_Typed.resize(entry->Tracks.size(), nullptr);
     std::vector<CTypedChannel*>::iterator slot = this->m_Typed.begin();
-    std::vector<AnimTrack>::iterator cursor = entry->m_Tracks.begin();
-    while (cursor != entry->m_Tracks.end())
+    std::vector<AnimTrack>::iterator cursor = entry->Tracks.begin();
+    while (cursor != entry->Tracks.end())
     {
         unsigned long type = 0;
-        cursor->m_Channel->GetFlags(&type);
-        CTypedChannel* typed = NewTypedChannelWithArchetype(type, cursor->m_Channel);
+        cursor->Channel->GetFlags(&type);
+        CTypedChannel* typed = NewTypedChannelWithArchetype(type, cursor->Channel);
         typed->StopPlaying();
         *slot = typed;
         ++slot;
@@ -369,9 +369,9 @@ bool FindAnimHandle(unsigned long key)
     AnimHandleNode* node = g_AnimHandleHead;
     while (node != nullptr)
     {
-        if (node->key == key)
+        if (node->Key == key)
             return true;
-        node = node->next;
+        node = node->Next;
     }
     return false;
 }
@@ -388,16 +388,16 @@ namespace
         *already = 0;
         if (root == invalid && sink == nullptr)
         {
-            out->kind = 0;
-            out->sink = nullptr;
-            out->sinkContext = nullptr;
-            out->instance = nullptr;
+            out->Kind = 0;
+            out->Sink = nullptr;
+            out->SinkContext = nullptr;
+            out->Instance = nullptr;
             return 0;
         }
-        out->sinkContext = sinkContext;
-        if (track->m_ChildCRC != 0)
+        out->SinkContext = sinkContext;
+        if (track->ChildCRC != 0)
         {
-            const char* childName = TextOrEmpty(track->m_ChildName);
+            const char* childName = TextOrEmpty(track->ChildName);
             EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
             if (inst == invalid)
                 return 0;
@@ -409,16 +409,16 @@ namespace
             if (parent == invalid)
                 return 0;
             ArchetypeName nameOut;
-            if (track->m_ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->crc)
+            if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->CRC)
                 return 0;
-            out->kind = BIND_KIND_JOINT;
-            out->instance = inst;
-            out->sink = sink;
+            out->Kind = BIND_KIND_JOINT;
+            out->Instance = inst;
+            out->Sink = sink;
             return 1;
         }
-        if (track->m_ParentCRC != 0)
+        if (track->ParentCRC != 0)
         {
-            const char* parentName = TextOrEmpty(track->m_ParentName);
+            const char* parentName = TextOrEmpty(track->ParentName);
             EngineInstance* inst = AnimEngineFindInstanceByName(root, parentName);
             if (inst == invalid)
                 inst = root;
@@ -426,14 +426,14 @@ namespace
             *already = mapped ? 1 : 0;
             if (mapped)
                 return 0;
-            out->instance = inst;
-            out->kind = BIND_KIND_OBJECT;
-            out->sink = sink;
+            out->Instance = inst;
+            out->Kind = BIND_KIND_OBJECT;
+            out->Sink = sink;
             return 1;
         }
-        out->instance = root;
-        out->kind = BIND_KIND_ROOT;
-        out->sink = sink;
+        out->Instance = root;
+        out->Kind = BIND_KIND_ROOT;
+        out->Sink = sink;
         return sink != nullptr ? 1 : 0;
     }
 } // namespace
@@ -449,14 +449,14 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     std::vector<CTypedChannel*>::iterator cursor = this->m_Typed.begin();
     // The track cursor walks the name value's vector (+0x14 first) alongside, advancing once
     // per iteration whether or not the channel was kept.
-    AnimTrack* track = m_Name->m_Tracks.data();
+    AnimTrack* track = m_Name->Tracks.data();
     while (cursor != this->m_Typed.end())
     {
         AnimBindOut bind;
-        bind.kind = BIND_KIND_ROOT;
-        bind.sink = nullptr;
-        bind.sinkContext = nullptr;
-        bind.instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+        bind.Kind = BIND_KIND_ROOT;
+        bind.Sink = nullptr;
+        bind.SinkContext = nullptr;
+        bind.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
         unsigned char already = 0;
         unsigned char bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
         if (bound != 0)
@@ -469,7 +469,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         if (bound != 0)
         {
             float duration = 0.0f;
-            track->m_Channel->GetDuration(&duration);
+            track->Channel->GetDuration(&duration);
             if (bestDuration < duration)
             {
                 m_LongestTyped = *cursor;
@@ -481,23 +481,23 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         {
             if (already == 0)
             {
-                if (track->m_ChildCRC != 0)
+                if (track->ChildCRC != 0)
                 {
-                    const char* parent = TextOrEmpty(track->m_ParentName);
-                    const char* child = TextOrEmpty(track->m_ChildName);
+                    const char* parent = TextOrEmpty(track->ParentName);
+                    const char* child = TextOrEmpty(track->ChildName);
                     char message[0x2000];
                     _snprintf(message, sizeof(message),
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
-                              m_Name->m_Name, parent, child);
+                              m_Name->Name, parent, child);
                     message[sizeof(message) - 1] = '\0';
                     FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2F5, message);
                 }
-                else if (track->m_ParentCRC != 0)
+                else if (track->ParentCRC != 0)
                 {
-                    const char* parent = TextOrEmpty(track->m_ParentName);
+                    const char* parent = TextOrEmpty(track->ParentName);
                     char message[0x2000];
                     _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
-                              m_Name->m_Name, parent);
+                              m_Name->Name, parent);
                     message[sizeof(message) - 1] = '\0';
                     FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2FA, message);
                 }
@@ -566,13 +566,13 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     const float rate = (float)(std::fabs((double)speed) *
                                           (double)sign);
     PlayHeader header;
-    header.startTime = start;
-    header.loopFlags = flags & 0xFE;
-    header.rate = rate;
-    BitCopy(header.blendDuration, blendDurationBits);
-    BitCopy(header.scale, scaleBits);
-    BitCopy(header.translationScale, translationScaleBits);
-    header.transform = transform;
+    header.StartTime = start;
+    header.LoopFlags = flags & 0xFE;
+    header.Rate = rate;
+    BitCopy(header.BlendDuration, blendDurationBits);
+    BitCopy(header.Scale, scaleBits);
+    BitCopy(header.TranslationScale, translationScaleBits);
+    header.PlayTransform = transform;
     unsigned long result = 0;
     if ((flags & 1) != 0 && m_Typed.size() != 0)
         result = PlaybackDurationsDiffer(this);
@@ -585,13 +585,13 @@ unsigned long AnimPlayback::EvalStoredTyped()
     CTypedChannel* longest = m_LongestTyped;
     const float start = -2.0f;
     PlayHeader header;
-    header.startTime = start;
-    header.loopFlags = longest->GetLoopFlags() & 0xFE;
-    header.rate = longest->GetRate();
-    header.blendDuration = 0.0f;
-    BitCopy(header.scale, longest->GetScaleBits()); // may hold a SetUser dword
-    header.translationScale = longest->GetTranslationScale();
-    header.transform = nullptr;
+    header.StartTime = start;
+    header.LoopFlags = longest->GetLoopFlags() & 0xFE;
+    header.Rate = longest->GetRate();
+    header.BlendDuration = 0.0f;
+    BitCopy(header.Scale, longest->GetScaleBits()); // may hold a SetUser dword
+    header.TranslationScale = longest->GetTranslationScale();
+    header.PlayTransform = nullptr;
     return PlaybackBindAll(this, &header, 0);
 }
 
@@ -628,16 +628,16 @@ CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
     {
         CTypedChannel* typed = this->m_Typed[index];
         const AnimBindOut* desc = typed->BindDesc();
-        if (desc->kind == header->kind)
+        if (desc->Kind == header->Kind)
         {
-            if (desc->kind == BIND_KIND_JOINT || desc->kind == BIND_KIND_OBJECT)
+            if (desc->Kind == BIND_KIND_JOINT || desc->Kind == BIND_KIND_OBJECT)
             {
-                if (desc->instance == header->instance)
+                if (desc->Instance == header->Instance)
                     return typed;
             }
-            else if (desc->kind == BIND_KIND_ROOT)
+            else if (desc->Kind == BIND_KIND_ROOT)
             {
-                if (desc->sink == header->sink)
+                if (desc->Sink == header->Sink)
                     return typed;
             }
         }
@@ -673,8 +673,8 @@ unsigned long RegisterAnimHandle(unsigned long key)
     AnimHandleNode* node = static_cast<AnimHandleNode*>(std::calloc(1, sizeof(AnimHandleNode)));
     if (node == nullptr)
         return 0xFFFFFFFF;
-    node->key = key;
-    node->next = g_AnimHandleHead;
+    node->Key = key;
+    node->Next = g_AnimHandleHead;
     g_AnimHandleHead = node;
     return 0;
 }
@@ -685,17 +685,17 @@ void UnregisterAnimHandle(unsigned long key)
     AnimHandleNode* node = g_AnimHandleHead;
     while (node != nullptr)
     {
-        if (node->key == key)
+        if (node->Key == key)
         {
             if (prev != nullptr)
-                prev->next = node->next;
+                prev->Next = node->Next;
             else
-                g_AnimHandleHead = node->next;
+                g_AnimHandleHead = node->Next;
             std::free(node);
             return;
         }
         prev = node;
-        node = node->next;
+        node = node->Next;
     }
 }
 
@@ -719,14 +719,14 @@ void AnimPlayback::FreeTyped()
 
 unsigned long DACOM_API CAnimScript::AddRef()
 {
-    m_RefCount += 1;
-    return m_RefCount;
+    RefCount += 1;
+    return RefCount;
 }
 
 unsigned long DACOM_API CAnimScript::Release()
 {
-    m_RefCount -= 1;
-    const unsigned long left = m_RefCount;
+    RefCount -= 1;
+    const unsigned long left = RefCount;
     if (left != 0)
         return left;
     delete this;
@@ -742,28 +742,28 @@ unsigned long DACOM_API CAnimScript::RejectOperation(void* argA, void* argB)
 
 AnimTrack::~AnimTrack()
 {
-    if (m_ParentName != nullptr)
-        std::free(m_ParentName);
-    if (m_ChildName != nullptr)
-        std::free(m_ChildName);
-    if (m_Channel != nullptr)
+    if (ParentName != nullptr)
+        std::free(ParentName);
+    if (ChildName != nullptr)
+        std::free(ChildName);
+    if (Channel != nullptr)
     {
-        m_Channel->Release();
-        m_Channel = nullptr;
+        Channel->Release();
+        Channel = nullptr;
     }
 }
 
 AnimTrack::AnimTrack(const AnimTrack& other)
-    : m_Channel(other.m_Channel)
-    , m_ParentCRC(other.m_ParentCRC)
-    , m_ChildCRC(other.m_ChildCRC)
-    , m_ParentName(nullptr)
-    , m_ChildName(nullptr)
+    : Channel(other.Channel)
+    , ParentCRC(other.ParentCRC)
+    , ChildCRC(other.ChildCRC)
+    , ParentName(nullptr)
+    , ChildName(nullptr)
 {
-    if (m_Channel != nullptr)
-        m_Channel->AddRef();
-    if (other.m_ParentName != nullptr)
-        m_ParentName = _strdup(other.m_ParentName);
-    if (other.m_ChildName != nullptr)
-        m_ChildName = _strdup(other.m_ChildName);
+    if (Channel != nullptr)
+        Channel->AddRef();
+    if (other.ParentName != nullptr)
+        ParentName = _strdup(other.ParentName);
+    if (other.ChildName != nullptr)
+        ChildName = _strdup(other.ChildName);
 }

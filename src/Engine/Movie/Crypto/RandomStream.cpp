@@ -66,28 +66,28 @@ namespace
 // Retail size 0x10.
 struct RngRequest
 {
-    unsigned int magic;
-    unsigned int flags;
-    unsigned int data;
-    unsigned int length;
+    unsigned int Magic;
+    unsigned int Flags;
+    unsigned int Data;
+    unsigned int Length;
 };
 
 // OBJECT_ATTRIBUTES is 0x18 bytes in the 0x06acd11d frame. UNICODE_STRING is 8.
 struct KernelUnicodeString
 {
-    unsigned short length;
-    unsigned short maximumLength;
-    wchar_t* buffer;
+    unsigned short Length;
+    unsigned short MaximumLength;
+    wchar_t* Buffer;
 };
 
 struct KernelObjectAttributes
 {
-    unsigned int length;
-    void* rootDirectory;
-    KernelUnicodeString* objectName;
-    unsigned int attributes;
-    void* securityDescriptor;
-    void* securityQualityOfService;
+    unsigned int Length;
+    void* RootDirectory;
+    KernelUnicodeString* ObjectName;
+    unsigned int Attributes;
+    void* SecurityDescriptor;
+    void* SecurityQualityOfService;
 };
 
 static_assert(sizeof(KernelUnicodeString) == 8, "UNICODE_STRING");
@@ -208,12 +208,12 @@ namespace
             return 0;
         }
         g_RtlInitUnicodeString(&name, L"\\Device\\KsecDD");
-        attributes.length = 0x18;
-        attributes.rootDirectory = 0;
-        attributes.objectName = &name;
-        attributes.attributes = 0x40;
-        attributes.securityDescriptor = 0;
-        attributes.securityQualityOfService = 0;
+        attributes.Length = 0x18;
+        attributes.RootDirectory = 0;
+        attributes.ObjectName = &name;
+        attributes.Attributes = 0x40;
+        attributes.SecurityDescriptor = 0;
+        attributes.SecurityQualityOfService = 0;
         status = g_NtOpenFile(&handle, 0x100001u, &attributes, ioStatus, 7u, 0x10u);
         if (status < 0)
         {
@@ -555,17 +555,17 @@ namespace
         unsigned int* dataSlot = 0;
         unsigned int* lengthSlot = 0;
         int result;
-        if (request->magic != 0x10)
+        if (request->Magic != 0x10)
         {
             return 0;
         }
-        if (request->data != 0 && request->length != 0)
+        if (request->Data != 0 && request->Length != 0)
         {
-            dataSlot = &request->data;
-            lengthSlot = &request->length;
+            dataSlot = &request->Data;
+            lengthSlot = &request->Length;
         }
         StirRngSeed(dataSlot, lengthSlot);
-        if ((request->flags & 1) == 0)
+        if ((request->Flags & 1) == 0)
         {
             result = ReadRngStream(0, output, length);
         }
@@ -585,20 +585,20 @@ namespace
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length)
 {
     RngRequest request;
-    request.magic = 0;
-    request.flags = 0;
-    request.data = 0;
-    request.length = 0;
-    request.magic = 0x10;
+    request.Magic = 0;
+    request.Flags = 0;
+    request.Data = 0;
+    request.Length = 0;
+    request.Magic = 0x10;
     if (seed == 0 || seedLength == 0)
     {
         FillRngBuffer(&request, output, length);
         return;
     }
-    request.data = *seed;
-    request.length = *seedLength;
+    request.Data = *seed;
+    request.Length = *seedLength;
     FillRngBuffer(&request, output, length);
-    *seedLength = request.length;
+    *seedLength = request.Length;
 }
 
 // 0x06acd2b0. RET 0x1C.

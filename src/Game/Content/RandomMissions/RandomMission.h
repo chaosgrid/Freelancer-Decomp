@@ -53,7 +53,7 @@ enum RmFailReason
 // ---------------------------------------------------------------------------------------
 struct CRmTreePath
 {
-    std::vector<char> m_Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
+    std::vector<char> Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
 
     virtual void Save(FILE* file);              // LAB_06f99ea0
     virtual void Load(INIReader* reader);      // FUN_06f99f10
@@ -69,21 +69,21 @@ struct CRmTreePath
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {
 public:
-    unsigned int m_PlayerID = 0;              // +0x0c
-    unsigned int m_DestSys = 0;               // +0x10 "dest_sys = %u"
-    int m_OfferGroup = -1;                    // +0x14 "offer_group = %d"
-    unsigned int m_EnemyGroup = 0xffffffff;  // +0x18 "enemy_group = %u" (saved by TU27)
-    unsigned int m_OfferBase = 0;             // +0x1c "offer_base = %u"
-    int m_OfferIDs = 0;                       // +0x20 "offer_ids = %d"
-    FmtStr m_Description;                     // +0x24
-    int m_Reward = 0;                         // +0x3c "reward = %d"
-    float m_RepReward = 0.0f;                 // +0x40 "rep_reward = %g"
-    float m_RepHit = 0.0f;                    // +0x44 "rep_hit = %g"
+    unsigned int PlayerID = 0;              // +0x0c
+    unsigned int DestSys = 0;               // +0x10 "dest_sys = %u"
+    int OfferGroup = -1;                    // +0x14 "offer_group = %d"
+    unsigned int EnemyGroup = 0xffffffff;  // +0x18 "enemy_group = %u" (saved by TU27)
+    unsigned int OfferBase = 0;             // +0x1c "offer_base = %u"
+    int OfferIDs = 0;                       // +0x20 "offer_ids = %d"
+    FmtStr Description;                     // +0x24
+    int Reward = 0;                         // +0x3c "reward = %d"
+    float RepReward = 0.0f;                 // +0x40 "rep_reward = %g"
+    float RepHit = 0.0f;                    // +0x44 "rep_hit = %g"
     // +0x48 DAT_06fbb238 (360.0f): seconds during which the mission object keeps the players'
     // +0xd0 system flags up to date (FUN_06f4bf30 messages 0x20 / 0x36 / 0x3b). Not saved.
-    float m_FlagTime = 360.0f;
-    float m_Difficulty = 0.0f;                // +0x4c "difficulty = %g" (DAT_06fbb224)
-    int m_JumpPref = 0;                       // +0x50 "jump_pref = %d"
+    float FlagTime = 360.0f;
+    float Difficulty = 0.0f;                // +0x4c "difficulty = %g" (DAT_06fbb224)
+    int JumpPref = 0;                       // +0x50 "jump_pref = %d"
 
     CRmMissionDataBase() = default;         // FUN_06f4d2e0
     ~CRmMissionDataBase() override;         // FUN_06ef0570
@@ -103,16 +103,16 @@ public:
 struct CRandomMissionData final : public CRmMissionDataBase
 {
 public:
-    Vector m_ObjectivePos = {};               // +0x54 "objective_pos = %g,%g,%g"
-    unsigned int m_ObjectiveZone = 0;         // +0x60 "objective_zone = %u"
+    Vector ObjectivePos = {};               // +0x54 "objective_pos = %g,%g,%g"
+    unsigned int ObjectiveZone = 0;         // +0x60 "objective_zone = %u"
     // +0x64 "random_seed = %u". Retail's ctor leaves it as heap garbage (CreateMission
     // writes it, a save without the key keeps the garbage); the port starts it at 0.
-    unsigned int m_RandomSeed = 0;
-    CRmTreePath m_TreePath;                   // +0x68 vtable 06fb7750, written by BuildOffer
+    unsigned int RandomSeed = 0;
+    CRmTreePath TreePath;                   // +0x68 vtable 06fb7750, written by BuildOffer
     // +0x7c: the offers built for this mission (FUN_06f1e390 push_back); each holds one
     // reference taken by FinalizeMission and dropped by the dtor. The DestroyMission ctor
     // and loader slot 6 read the first one.
-    std::list<CRmOffer*> m_Offers;
+    std::list<CRmOffer*> Offers;
 
     // FUN_06ef0600 (cdecl): new 0x88; *OutMission = it (0 when new fails). Always 1.
     static bool Create(CRandomMissionData** outMission);
@@ -156,10 +156,10 @@ enum RmCreateResult
 // ---------------------------------------------------------------------------------------
 struct RmMissionRequest
 {
-    unsigned int playerID;                      // [0] -> mission +0x0c
-    unsigned int offerBase;                     // [1] -> mission +0x1c
-    int offerGroup;                             // [2] -> mission +0x14
-    float difficulty;                           // [3] -> mission +0x4c
+    unsigned int PlayerID;                      // [0] -> mission +0x0c
+    unsigned int OfferBase;                     // [1] -> mission +0x1c
+    int OfferGroup;                             // [2] -> mission +0x14
+    float Difficulty;                           // [3] -> mission +0x4c
 };
 
 // ---------------------------------------------------------------------------------------

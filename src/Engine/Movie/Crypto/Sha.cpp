@@ -11,10 +11,10 @@
 #include <windows.h>
 
 static_assert(sizeof(Sha1Context) == 0x74, "SHA-1 context is 0x74 bytes");
-static_assert(offsetof(Sha1Context, state) == 0x18, "SHA-1 state");
-static_assert(offsetof(Sha1Context, byteCountHigh) == 0x2c, "SHA-1 count high");
-static_assert(offsetof(Sha1Context, byteCountLow) == 0x30, "SHA-1 count low");
-static_assert(offsetof(Sha1Context, block) == 0x34, "SHA-1 partial block");
+static_assert(offsetof(Sha1Context, State) == 0x18, "SHA-1 state");
+static_assert(offsetof(Sha1Context, ByteCountHigh) == 0x2c, "SHA-1 count high");
+static_assert(offsetof(Sha1Context, ByteCountLow) == 0x30, "SHA-1 count low");
+static_assert(offsetof(Sha1Context, Block) == 0x34, "SHA-1 partial block");
 
 // Helpers local to this file.
 namespace
@@ -144,25 +144,25 @@ namespace
 // 0x06ac9250. RET 4.
 void __stdcall Sha1Init(Sha1Context* context)
 {
-    context->byteCountHigh = 0;
-    context->byteCountLow = 0;
-    context->state[0] = 0x67452301;
-    context->state[1] = 0xefcdab89;
-    context->state[2] = 0x98badcfe;
-    context->state[3] = 0x10325476;
-    context->state[4] = 0xc3d2e1f0;
+    context->ByteCountHigh = 0;
+    context->ByteCountLow = 0;
+    context->State[0] = 0x67452301;
+    context->State[1] = 0xefcdab89;
+    context->State[2] = 0x98badcfe;
+    context->State[3] = 0x10325476;
+    context->State[4] = 0xc3d2e1f0;
 }
 
 // 0x06ac9290. RET 0xC. The 195-byte body matches 0x06ac9360 except the two
 // calls, which are Sha1CompressSwapped (0x06acb360).
 void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data, unsigned int length)
 {
-    unsigned int newLow = context->byteCountLow + length;
-    unsigned int offset = context->byteCountLow & 0x3f;
-    context->byteCountLow = newLow;
+    unsigned int newLow = context->ByteCountLow + length;
+    unsigned int offset = context->ByteCountLow & 0x3f;
+    context->ByteCountLow = newLow;
     if (newLow < length)
     {
-        context->byteCountHigh = context->byteCountHigh + 1;
+        context->ByteCountHigh = context->ByteCountHigh + 1;
     }
 
     if (offset != 0)
@@ -171,10 +171,10 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
         if (filled >= 0x40)
         {
             unsigned int need = 0x40 - offset;
-            CopyBytes(context->block + offset, data, need);
+            CopyBytes(context->Block + offset, data, need);
             length = filled - 0x40;
             data = data + need;
-            Sha1CompressSwapped(context->state, reinterpret_cast<const unsigned int*>(context->block));
+            Sha1CompressSwapped(context->State, reinterpret_cast<const unsigned int*>(context->Block));
             offset = 0;
         }
     }
@@ -184,7 +184,7 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
         unsigned int blocks = length >> 6;
         do
         {
-            Sha1CompressSwapped(context->state, reinterpret_cast<const unsigned int*>(data));
+            Sha1CompressSwapped(context->State, reinterpret_cast<const unsigned int*>(data));
             data = data + 0x40;
             length = length - 0x40;
             blocks = blocks - 1;
@@ -193,7 +193,7 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
 
     if (length != 0)
     {
-        CopyBytes(context->block + offset, data, length);
+        CopyBytes(context->Block + offset, data, length);
     }
 }
 
@@ -201,12 +201,12 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
 // Sha1CompressUnswapped (0x06acbedd).
 void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* data, unsigned int length)
 {
-    unsigned int newLow = context->byteCountLow + length;
-    unsigned int offset = context->byteCountLow & 0x3f;
-    context->byteCountLow = newLow;
+    unsigned int newLow = context->ByteCountLow + length;
+    unsigned int offset = context->ByteCountLow & 0x3f;
+    context->ByteCountLow = newLow;
     if (newLow < length)
     {
-        context->byteCountHigh = context->byteCountHigh + 1;
+        context->ByteCountHigh = context->ByteCountHigh + 1;
     }
 
     if (offset != 0)
@@ -215,10 +215,10 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
         if (filled >= 0x40)
         {
             unsigned int need = 0x40 - offset;
-            CopyBytes(context->block + offset, data, need);
+            CopyBytes(context->Block + offset, data, need);
             length = filled - 0x40;
             data = data + need;
-            Sha1CompressUnswapped(context->state, reinterpret_cast<const unsigned int*>(context->block));
+            Sha1CompressUnswapped(context->State, reinterpret_cast<const unsigned int*>(context->Block));
             offset = 0;
         }
     }
@@ -228,7 +228,7 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
         unsigned int blocks = length >> 6;
         do
         {
-            Sha1CompressUnswapped(context->state, reinterpret_cast<const unsigned int*>(data));
+            Sha1CompressUnswapped(context->State, reinterpret_cast<const unsigned int*>(data));
             data = data + 0x40;
             length = length - 0x40;
             blocks = blocks - 1;
@@ -237,14 +237,14 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
 
     if (length != 0)
     {
-        CopyBytes(context->block + offset, data, length);
+        CopyBytes(context->Block + offset, data, length);
     }
 }
 
 // 0x06ac9430. RET 8. The padding block is absorbed by the swapped update.
 void __stdcall Sha1Final(Sha1Context* context, unsigned int* digest)
 {
-    unsigned int low = context->byteCountLow;
+    unsigned int low = context->ByteCountLow;
     unsigned int index = low & 0x3f;
     unsigned int padLength = 0x40 - index;
     unsigned int zeroCount;
@@ -265,18 +265,18 @@ void __stdcall Sha1Final(Sha1Context* context, unsigned int* digest)
     }
     pad[0] = 0x80;
 
-    bitHigh = (context->byteCountHigh << 3) | (low >> 29);
+    bitHigh = (context->ByteCountHigh << 3) | (low >> 29);
     bitLow = low * 8;
     StoreWord(pad + (padLength - 8), bitHigh);
     StoreWord(pad + (padLength - 4), bitLow);
 
     Sha1UpdateSwapped(context, pad, padLength);
 
-    digest[0] = context->state[0];
-    digest[1] = context->state[1];
-    digest[2] = context->state[2];
-    digest[3] = context->state[3];
-    digest[4] = context->state[4];
+    digest[0] = context->State[0];
+    digest[1] = context->State[1];
+    digest[2] = context->State[2];
+    digest[3] = context->State[3];
+    digest[4] = context->State[4];
 
     Sha1Init(context);
 }

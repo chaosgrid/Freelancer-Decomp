@@ -125,10 +125,10 @@ namespace
 // ----------------------------------------------------------------------------------------
 
 NavMapItem::NavMapItem()
-    : system(nullptr)
-    , label(nullptr)
-    , labelStarred(0)
-    , labelCrowded(0)
+    : System(nullptr)
+    , Label(nullptr)
+    , LabelStarred(0)
+    , LabelCrowded(0)
 {
     // Inlined in FUN_00491f90. +0x64 is written by AddItem right after; it is initialised here.
 }
@@ -136,13 +136,13 @@ NavMapItem::NavMapItem()
 NavMapItem::~NavMapItem()
 {
     // FUN_0048dd40.
-    if (label != nullptr)
+    if (Label != nullptr)
     {
         // EnsureItemLabel allocates it with new.
-        delete label;
-        label = nullptr;
+        delete Label;
+        Label = nullptr;
     }
-    tooltipText.clear();
+    TooltipText.clear();
 }
 
 // ----------------------------------------------------------------------------------------
@@ -1160,25 +1160,25 @@ void CNNNavMap::BuildUniverseItems()
                                           idsInfo, 0, id, visit);
 
         // The item is used without a null test, as in retail.
-        item->system = system;
-        item->variant = rand() * 7 / 0x8000;
+        item->System = system;
+        item->Variant = rand() * 7 / 0x8000;
         int const twinkle = rand() * 0x384 / 0x8000 + 0x64;
-        item->pulsePhase = (float)((double)twinkle * 0.001f);
+        item->PulsePhase = (float)((double)twinkle * 0.001f);
         int const pulse = rand() * 0x64 / 0x8000 + 1;
-        item->restSize = randomRadius;
-        item->pulseRate = (float)((double)pulse * 0.01f);
+        item->RestSize = randomRadius;
+        item->PulseRate = (float)((double)pulse * 0.01f);
 
         // The visit map's flags for the system join the item's; bit 0
         // shows it (or +0x87e forces every one).
-        if (item->id == 0)
+        if (item->ID == 0)
             continue;
 
         unsigned char visitFlags = 0;
-        GetPlayerVisitFlagsRetail(item->id, &visitFlags, 0, 0); // FUN_004c4da0
-        item->visit = (unsigned char)(item->visit | visitFlags);
-        item->shown = (unsigned char)(item->visit & VISIT_SHOWN);
+        GetPlayerVisitFlagsRetail(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
+        item->Visit = (unsigned char)(item->Visit | visitFlags);
+        item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
-            item->shown = 1;
+            item->Shown = 1;
     }
 
     BuildJumpLinks();
@@ -1191,20 +1191,20 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     // FUN_00491f90.
     NavMapItem* const item = new NavMapItem();
 
-    item->position = {x, y, z};
-    item->type = type;
-    item->size = arg6;
-    item->kind = kind;
-    item->stridName = stridName;
-    item->heading = heading;
-    item->idsInfo = idsInfo;
-    item->id = id;
-    item->shown = 1;
-    item->system = nullptr;
-    item->variant = 0;
-    item->ordinal = 0;
-    item->restSize = arg6;
-    item->visit = visit;
+    item->Position = {x, y, z};
+    item->Type = type;
+    item->Size = arg6;
+    item->Kind = kind;
+    item->StridName = stridName;
+    item->Heading = heading;
+    item->IDsInfo = idsInfo;
+    item->ID = id;
+    item->Shown = 1;
+    item->System = nullptr;
+    item->Variant = 0;
+    item->Ordinal = 0;
+    item->RestSize = arg6;
+    item->Visit = visit;
 
     char path[0x104];
     strcpy(path, g_NavMapSpaceObjectsDir);
@@ -1220,7 +1220,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     }
 
     // The material path goes to FUN_00420f30 (holder +0x0c) on a FindArchetype miss.
-    item->mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
+    item->Mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
 
     m_Items.push_back(item);
     return item;
@@ -1251,7 +1251,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
             for (std::list<Universe::SystemZone>::const_iterator it = zones->begin();
                  it != zones->end(); ++it)
             {
-                Universe::IZone const* const zone = it->zone;
+                Universe::IZone const* const zone = it->Zone;
                 if (zone->GetID() != id)
                     continue;
                 Vector const& pos = zone->GetPos();
@@ -1281,24 +1281,24 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
 
         // The record's four TStrings emptied (length 0, first char 0).
         Universe::SystemObject object;
-        object.nickname.length = 0;
-        object.nickname.data[0] = '\0';
-        object.reputation.length = 0;
-        object.reputation.data[0] = '\0';
-        object.nextRing.length = 0;
-        object.nextRing.data[0] = '\0';
-        object.prevRing.length = 0;
-        object.prevRing.data[0] = '\0';
+        object.Nickname.Length = 0;
+        object.Nickname.Data[0] = '\0';
+        object.Reputation.Length = 0;
+        object.Reputation.Data[0] = '\0';
+        object.NextRing.Length = 0;
+        object.NextRing.Data[0] = '\0';
+        object.PrevRing.Length = 0;
+        object.PrevRing.Data[0] = '\0';
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
             if (!system->GetSystemObject(index, &object))
                 continue;
-            if (CreateID(object.nickname.data) != id)
+            if (CreateID(object.Nickname.Data) != id)
                 continue;
-            float const x = object.pos.x;
-            float const y = object.pos.y;
-            float const z = object.pos.z;
+            float const x = object.Pos.x;
+            float const y = object.Pos.y;
+            float const z = object.Pos.z;
             unsigned const systemID = system->GetID();
             g_NavMapRequestedPos = {x, y, z};
             g_NavMapRequestedPosFlag = 1;

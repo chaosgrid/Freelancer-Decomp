@@ -131,41 +131,41 @@ public:
     int SetParentFromDesc(AggDesc18* desc);
 };
 
-// FUN_06c31f30: drop both arrays, then m_CurrentLOD = 0 and LodCount = Count; a non-zero Count
+// FUN_06c31f30: drop both arrays, then currentLOD = 0 and LodCount = Count; a non-zero Count
 // gets Count entries seeded {-1, 0} (FUN_06c31e40) and Count + 1 switch floats. Retail leaves
 // the switch floats uninitialised (operator new); the port's vector zero-fills them.
 void FLODSet::Resize(int count)
 {
-    m_Entries.clear();
-    m_Switch.clear();
-    m_CurrentLOD = 0;
-    m_LODCount = count;
+    Entries.clear();
+    LODRanges.clear();
+    CurrentLOD = 0;
+    LODCount = count;
     if (count == 0)
         return;
     FLODEntry empty;
-    empty.handle = g_NoArchetype;
-    empty.plugin = nullptr;
-    m_Entries.assign((size_t)count, empty);
-    m_Switch.assign((size_t)count + 1, 0.0f);
+    empty.Handle = g_NoArchetype;
+    empty.Plugin = nullptr;
+    Entries.assign((size_t)count, empty);
+    LODRanges.assign((size_t)count + 1, 0.0f);
 }
 
 // FUN_06c31eb0: resize to the source's count, copy every entry and switch value (the last
 // switch value too, only when the count is positive), then the flag byte.
 void FLODSet::Assign(const FLODSet& src)
 {
-    Resize(src.m_LODCount);
-    if (m_LODCount > 0)
+    Resize(src.LODCount);
+    if (LODCount > 0)
     {
         int index = 0;
-        for (; index < m_LODCount; ++index)
+        for (; index < LODCount; ++index)
         {
-            m_Entries[index].handle = src.m_Entries[index].handle;
-            m_Entries[index].plugin = src.m_Entries[index].plugin;
-            m_Switch[index] = src.m_Switch[index];
+            Entries[index].Handle = src.Entries[index].Handle;
+            Entries[index].Plugin = src.Entries[index].Plugin;
+            LODRanges[index] = src.LODRanges[index];
         }
-        m_Switch[index] = src.m_Switch[index];
+        LODRanges[index] = src.LODRanges[index];
     }
-    m_Flag = src.m_Flag;
+    Flag = src.Flag;
 }
 
 // FUN_06c32040: Distance < 0 (ordered) -> none. Otherwise the first LOD whose upper switch value
@@ -174,10 +174,10 @@ FLODEntry* FLODSet::Pick(float distance)
 {
     if (distance < 0.0f)
         return nullptr;
-    for (int index = 0; index < m_LODCount; ++index)
+    for (int index = 0; index < LODCount; ++index)
     {
-        if (m_Switch[index + 1] >= distance)
-            return &m_Entries[index];
+        if (LODRanges[index + 1] >= distance)
+            return &Entries[index];
     }
     return nullptr;
 }
@@ -191,9 +191,9 @@ CRenderManager::CRenderManager()
     , m_PluginCount(0)
 {
     m_Inner.Init(this);
-    m_PluginSentinel.next = &m_PluginSentinel;
-    m_PluginSentinel.prev = &m_PluginSentinel;
-    m_PluginSentinel.plugin = nullptr;
+    m_PluginSentinel.Next = &m_PluginSentinel;
+    m_PluginSentinel.Prev = &m_PluginSentinel;
+    m_PluginSentinel.Plugin = nullptr;
     g_Engine = nullptr;
 }
 
@@ -245,8 +245,8 @@ unsigned long DACOM_API CRenderManager::Release()
 // The renderer and engine facets share the controlling outer.
 struct RenderManagerIIDEntry
 {
-    const char* iid;
-    int renderer; // 1 = the +4 base (IRenderer2), 0 = the +0 base (IEngineComponent)
+    const char* InterfaceID;
+    int Renderer; // 1 = the +4 base (IRenderer2), 0 = the +0 base (IEngineComponent)
 };
 
 // Constants local to this file.
@@ -263,12 +263,12 @@ namespace
 
 Genresult DACOM_API CRenderManager::CInner::QueryInterface(const char* iid, void** out)
 {
-    for (int index = 0; g_RenderManagerIIDMap[index].iid != nullptr; ++index)
+    for (int index = 0; g_RenderManagerIIDMap[index].InterfaceID != nullptr; ++index)
     {
-        if (std::strcmp(g_RenderManagerIIDMap[index].iid, iid) != 0)
+        if (std::strcmp(g_RenderManagerIIDMap[index].InterfaceID, iid) != 0)
             continue;
         IDAComponent* found = nullptr;
-        if (g_RenderManagerIIDMap[index].renderer != 0)
+        if (g_RenderManagerIIDMap[index].Renderer != 0)
             found = static_cast<IRenderer2*>(m_Owner);
         else
             found = static_cast<IEngineComponent*>(m_Owner);
@@ -305,19 +305,19 @@ unsigned long DACOM_API CRenderManager::CInner::Release()
 // counting down. Callers: the dtor and a reload in FUN_06c33a10.
 int CRenderManager::UnloadPlugins()
 {
-    PluginNode* walk = m_PluginSentinel.next;
+    PluginNode* walk = m_PluginSentinel.Next;
     while (walk != &m_PluginSentinel)
     {
-        walk->plugin->Release();
-        walk = walk->next;
+        walk->Plugin->Release();
+        walk = walk->Next;
     }
-    walk = m_PluginSentinel.next;
+    walk = m_PluginSentinel.Next;
     while (walk != &m_PluginSentinel)
     {
         PluginNode* node = walk;
-        walk = walk->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        walk = walk->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         delete node;
         m_PluginCount -= 1;
     }
@@ -360,20 +360,20 @@ int CRenderManager::LoadPlugins()
             *cut = '\0';
 
             RenderPluginDesc desc;
-            desc.size = 0x10;
-            desc.name = line;
-            desc.parent = m_Parent;
-            desc.engine = g_Engine;
+            desc.Size = 0x10;
+            desc.Name = line;
+            desc.Parent = m_Parent;
+            desc.Engine = g_Engine;
             void* child = nullptr;
             if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &child) >= 0)
             {
                 // push_back, the value copied as is (FUN_06c27640).
                 PluginNode* node = new PluginNode();
-                node->plugin = static_cast<IRenderComponent*>(child);
-                node->next = &m_PluginSentinel;
-                node->prev = m_PluginSentinel.prev;
-                m_PluginSentinel.prev->next = node;
-                m_PluginSentinel.prev = node;
+                node->Plugin = static_cast<IRenderComponent*>(child);
+                node->Next = &m_PluginSentinel;
+                node->Prev = m_PluginSentinel.Prev;
+                m_PluginSentinel.Prev->Next = node;
+                m_PluginSentinel.Prev = node;
                 m_PluginCount += 1;
             }
         }
@@ -460,7 +460,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     if (switchCount > 0)
     {
         set.Resize((int)(switchCount - 1));
-        std::memcpy(set.m_Switch.data(), switchData, switchCount * sizeof(float));
+        std::memcpy(set.LODRanges.data(), switchData, switchCount * sizeof(float));
         delete[] (const unsigned char*)switchData;
     }
     else
@@ -470,7 +470,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
 
     char levelName[16] = "Level";
     IFileSystem* level = nullptr;
-    const int levelCount = set.m_LODCount;
+    const int levelCount = set.LODCount;
     int index = 0;
     bool failed = false;
     for (; index < levelCount; ++index)
@@ -485,7 +485,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
             level = nullptr;
         }
         if (child->CreateInstance(reinterpret_cast<Aggdesc*>(&levelDesc), (void**)(&level)) < 0 ||
-            m_PluginSentinel.next == &m_PluginSentinel)
+            m_PluginSentinel.Next == &m_PluginSentinel)
         {
             failed = true;
             break;
@@ -493,16 +493,16 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
         // Retail (06C33F00..06C33F30) asks every plugin and keeps the last claim, the earlier
         // handles leak; the port keeps the last claim too and destroys the handle a later claim
         // replaces. WalkPlugins stops at the first.
-        for (PluginNode* walk = m_PluginSentinel.next; walk != &m_PluginSentinel; walk = walk->next)
+        for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
         {
-            const int claimed = walk->plugin->Claim(level);
+            const int claimed = walk->Plugin->Claim(level);
             if (claimed == -1)
                 continue;
 
             if (claimedFlag)
-                set.m_Entries[index].plugin->DestroyHandle(set.m_Entries[index].handle);
-            set.m_Entries[index].handle = (void*)((intptr_t)claimed);
-            set.m_Entries[index].plugin = walk->plugin;
+                set.Entries[index].Plugin->DestroyHandle(set.Entries[index].Handle);
+            set.Entries[index].Handle = (void*)((intptr_t)claimed);
+            set.Entries[index].Plugin = walk->Plugin;
             claimedFlag = true;
         }
         if (!claimedFlag)
@@ -515,7 +515,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     if (failed)
     {
         for (int undo = index - 1; undo >= 0; --undo)
-            set.m_Entries[undo].plugin->DestroyHandle(set.m_Entries[undo].handle);
+            set.Entries[undo].Plugin->DestroyHandle(set.Entries[undo].Handle);
         set.Resize(0);
         if (level != nullptr)
             level->Release();
@@ -535,17 +535,17 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
     ArchetypeMap::iterator found = m_Archetypes.find(id);
     if (found == m_Archetypes.end())
         return -1;
-    for (PluginNode* walk = m_PluginSentinel.next; walk != &m_PluginSentinel; walk = walk->next)
+    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
     {
-        const int claimed = walk->plugin->Claim(file);
+        const int claimed = walk->Plugin->Claim(file);
         if (claimed == -1)
             continue;
         FLODSet& set = found->second;
         set.Resize(1);
-        set.m_Switch[0] = 0.0f;
-        set.m_Switch[1] = DEFAULT_LOD_DISTANCE;
-        set.m_Entries[0].handle = (void*)((intptr_t)claimed);
-        set.m_Entries[0].plugin = walk->plugin;
+        set.LODRanges[0] = 0.0f;
+        set.LODRanges[1] = DEFAULT_LOD_DISTANCE;
+        set.Entries[0].Handle = (void*)((intptr_t)claimed);
+        set.Entries[0].Plugin = walk->Plugin;
         return 0;
     }
     return -1;
@@ -579,12 +579,12 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex arg1, ArchetypeI
         return 0;
     FLODSet& dest = inserted.first->second;
     dest.Assign(source->second);
-    const int count = source->second.m_LODCount;
+    const int count = source->second.LODCount;
     for (int index = 0; index < count; ++index)
     {
-        FLODEntry& entry = dest.m_Entries[index];
-        entry.handle = (void*)((intptr_t)(
-            entry.plugin->CloneHandle(source->second.m_Entries[index].handle)));
+        FLODEntry& entry = dest.Entries[index];
+        entry.Handle = (void*)((intptr_t)(
+            entry.Plugin->CloneHandle(source->second.Entries[index].Handle)));
     }
     return 0;
 }
@@ -597,9 +597,9 @@ int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex arg1)
     if (found == m_Archetypes.end())
         return 0;
     FLODSet& set = found->second;
-    const int count = set.m_LODCount;
+    const int count = set.LODCount;
     for (int index = 0; index < count; ++index)
-        set.m_Entries[index].plugin->DestroyHandle(set.m_Entries[index].handle);
+        set.Entries[index].Plugin->DestroyHandle(set.Entries[index].Handle);
     m_Archetypes.erase(found);
     return 0;
 }
@@ -609,13 +609,13 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex arg1, const char* ii
     FLODSet* set = FindSet(ArchetypeKey(arg1));
     if (set == nullptr)
         return -1;
-    if (set->m_CurrentLOD == set->m_LODCount)
+    if (set->CurrentLOD == set->LODCount)
     {
         *out = nullptr;
         return (int)0xFFFFFFF8;
     }
-    FLODEntry& entry = set->m_Entries[set->m_CurrentLOD];
-    return entry.plugin->QueryHandle(entry.handle, iid, out);
+    FLODEntry& entry = set->Entries[set->CurrentLOD];
+    return entry.Plugin->QueryHandle(entry.Handle, iid, out);
 }
 
 int DACOM_API CRenderManager::CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2)
@@ -623,13 +623,13 @@ int DACOM_API CRenderManager::CreateInstance(InstanceIndex arg1, ArchetypeIndex 
     FLODSet* set = FindSet(ArchetypeKey(arg2));
     if (set == nullptr)
         return 0;
-    const int count = set->m_LODCount;
+    const int count = set->LODCount;
     for (int index = 0; index < count; ++index)
     {
-        if (set->m_Entries[index].plugin->CreateMeshInstance(arg1, set->m_Entries[index].handle) != 0)
+        if (set->Entries[index].Plugin->CreateMeshInstance(arg1, set->Entries[index].Handle) != 0)
             continue;
         for (int undo = index - 1; undo >= 0; --undo)
-            set->m_Entries[undo].plugin->DestroyMeshInstance(arg1, set->m_Entries[undo].handle);
+            set->Entries[undo].Plugin->DestroyMeshInstance(arg1, set->Entries[undo].Handle);
         return 0;
     }
     return 1;
@@ -644,17 +644,17 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex arg1)
     FLODSet* set = FindSet(ArchetypeKey(arch));
     if (set == nullptr)
         return 0;
-    const int count = set->m_LODCount;
+    const int count = set->LODCount;
     for (int index = 0; index < count; ++index)
-        set->m_Entries[index].plugin->DestroyMeshInstance(arg1, set->m_Entries[index].handle);
+        set->Entries[index].Plugin->DestroyMeshInstance(arg1, set->Entries[index].Handle);
     return 0;
 }
 
 // LAB_06c32a40 (IEngineComponent slot 10).
 int DACOM_API CRenderManager::UpdateInstance(InstanceIndex arg1, void* arg2)
 {
-    for (PluginNode* walk = m_PluginSentinel.next; walk != &m_PluginSentinel; walk = walk->next)
-        walk->plugin->UpdateMeshInstance(arg1, arg2);
+    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
+        walk->Plugin->UpdateMeshInstance(arg1, arg2);
     return 0;
 }
 
@@ -667,20 +667,20 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex arg1, const char* iid,
     FLODSet* set = FindSet(ArchetypeKey(arch));
     if (set == nullptr)
         return -1;
-    if (set->m_CurrentLOD == set->m_LODCount)
+    if (set->CurrentLOD == set->LODCount)
     {
         *out = nullptr;
         return (int)0xFFFFFFF8;
     }
-    FLODEntry& entry = set->m_Entries[set->m_CurrentLOD];
-    return entry.plugin->QueryMeshInstance(arg1, entry.handle, iid, out);
+    FLODEntry& entry = set->Entries[set->CurrentLOD];
+    return entry.Plugin->QueryMeshInstance(arg1, entry.Handle, iid, out);
 }
 
 // LAB_06c324f0 (IEngineComponent slot 12).
 int DACOM_API CRenderManager::Notify(void* arg1)
 {
-    for (PluginNode* walk = m_PluginSentinel.next; walk != &m_PluginSentinel; walk = walk->next)
-        walk->plugin->UpdateMeshInstances(arg1);
+    for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
+        walk->Plugin->UpdateMeshInstances(arg1);
     return 0;
 }
 
@@ -692,7 +692,7 @@ int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex a, float lod, void* c
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->plugin->QueryGeometry(entry->handle, BitCast<int>(lod), c, d, e, f, g) & 0xFF;
+    return entry->Plugin->QueryGeometry(entry->Handle, BitCast<int>(lod), c, d, e, f, g) & 0xFF;
 }
 
 // LAB_06c33350 (IRenderer slot 4). The plugin's answer is cut to its low byte.
@@ -704,7 +704,7 @@ int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->plugin->GetBounds(entry->handle, lod, out) & 0xFF;
+    return entry->Plugin->GetBounds(entry->Handle, lod, out) & 0xFF;
 }
 
 // LAB_06c333d0 (IRenderer slot 5). As slot 4.
@@ -716,7 +716,7 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->plugin->GetCentroid(entry->handle, lod, out) & 0xFF;
+    return entry->Plugin->GetCentroid(entry->Handle, lod, out) & 0xFF;
 }
 
 // LAB_06c33450.
@@ -821,16 +821,16 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
                 FLODEntry* entry = nullptr;
                 if ((flags & DRAW_KEEP_CURRENT) != 0)
                 {
-                    if (set->m_CurrentLOD < set->m_LODCount)
-                        entry = set->m_Entries.data() + set->m_CurrentLOD;
+                    if (set->CurrentLOD < set->LODCount)
+                        entry = set->Entries.data() + set->CurrentLOD;
                 }
                 else if ((flags & DRAW_PICK_SWITCH) == 0)
                 {
-                    entry = set->m_Entries.data();
+                    entry = set->Entries.data();
                 }
                 else
                 {
-                    if (set->m_Flag != 0)
+                    if (set->Flag != 0)
                         g_Engine->GetInstanceRoot(inst);
                     camera->GetHalfFovXDeg();
                     const int* viewport = camera->GetViewport();
@@ -845,14 +845,14 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
 
                 if (entry != nullptr)
                 {
-                    set->m_CurrentLOD = (int)(entry - set->m_Entries.data());
-                    entry->plugin->BindMeshInstance(inst, entry->handle);
-                    entry->plugin->RenderInstance(camera, entry->handle, inst, submitFlags,
+                    set->CurrentLOD = (int)(entry - set->Entries.data());
+                    entry->Plugin->BindMeshInstance(inst, entry->Handle);
+                    entry->Plugin->RenderInstance(camera, entry->Handle, inst, submitFlags,
                                           drawMatrix, extra);
                 }
                 else
                 {
-                    set->m_CurrentLOD = set->m_LODCount;
+                    set->CurrentLOD = set->LODCount;
                     rank = SPHERE_OUTSIDE;
                 }
             }
@@ -907,15 +907,15 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
     if (set == nullptr)
         return -1;
     int result = -1;
-    if (index < set->m_LODCount)
+    if (index < set->LODCount)
     {
-        result = set->m_Entries[index].plugin->BindMeshInstance(inst, set->m_Entries[index].handle);
+        result = set->Entries[index].Plugin->BindMeshInstance(inst, set->Entries[index].Handle);
         if (result == 0)
-            set->m_CurrentLOD = index;
+            set->CurrentLOD = index;
     }
-    else if (index == set->m_LODCount)
+    else if (index == set->LODCount)
     {
-        set->m_CurrentLOD = index;
+        set->CurrentLOD = index;
     }
     return result;
 }
@@ -926,7 +926,7 @@ int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
     FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return -1;
-    *out = set->m_LODCount;
+    *out = set->LODCount;
     return 0;
 }
 
@@ -936,7 +936,7 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
     FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return -1;
-    *out = set->m_CurrentLOD;
+    *out = set->CurrentLOD;
     return 0;
 }
 
@@ -944,9 +944,9 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
 int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 {
     FLODSet* set = FindSet(ArchetypeKey(id));
-    if (set == nullptr || index > set->m_LODCount)
+    if (set == nullptr || index > set->LODCount)
         return -1;
-    set->m_CurrentLOD = index;
+    set->CurrentLOD = index;
     return 0;
 }
 
@@ -954,10 +954,10 @@ int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index, float* outA, float* outB)
 {
     FLODSet* set = FindSet(ArchetypeKey(id));
-    if (set == nullptr || index >= set->m_LODCount)
+    if (set == nullptr || index >= set->LODCount)
         return -1;
-    *outA = set->m_Switch[index];
-    *outB = set->m_Switch[index + 1];
+    *outA = set->LODRanges[index];
+    *outB = set->LODRanges[index + 1];
     return 0;
 }
 
@@ -967,10 +967,10 @@ int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index,
     if (!(a <= b))
         return -1;
     FLODSet* set = FindSet(ArchetypeKey(id));
-    if (set == nullptr || index >= set->m_LODCount)
+    if (set == nullptr || index >= set->LODCount)
         return -1;
-    set->m_Switch[index] = a;
-    set->m_Switch[index + 1] = b;
+    set->LODRanges[index] = a;
+    set->LODRanges[index + 1] = b;
     return 0;
 }
 
@@ -1002,10 +1002,10 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex a, void* b, void
     if (set == nullptr)
         return 0;
     const int lodIndex = (int)((intptr_t)b);
-    if (lodIndex >= set->m_LODCount)
+    if (lodIndex >= set->LODCount)
         return 0;
-    FLODEntry& entry = set->m_Entries[lodIndex];
-    return entry.plugin->QueryGeometry(entry.handle, 0x3f800000, c, d, e, f, g) & 0xFF;
+    FLODEntry& entry = set->Entries[lodIndex];
+    return entry.Plugin->QueryGeometry(entry.Handle, 0x3f800000, c, d, e, f, g) & 0xFF;
 }
 
 // FUN_06c33890 (IRenderer slot 19).
@@ -1014,7 +1014,7 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
     FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return -1;
-    set->m_Flag = (unsigned char)((flags & 1) != 0 ? 1 : 0);
+    set->Flag = (unsigned char)((flags & 1) != 0 ? 1 : 0);
     return 0;
 }
 
@@ -1035,7 +1035,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
     FLODSet* set = FindSet(ArchetypeKey(key));
     if (set == nullptr)
         return -1;
-    if (set->m_Flag != 0)
+    if (set->Flag != 0)
         *out |= 1;
     return 0;
 }
@@ -1053,9 +1053,9 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
 // FUN_06c32350: the system container from AGGDESC+0x14, AddRef'd; none -> -2.
 int CRenderManager::SetParentFromDesc(AggDesc18* desc)
 {
-    if (desc == nullptr || desc->systemContainer == nullptr)
+    if (desc == nullptr || desc->SystemContainer == nullptr)
         return GR_INVALID_PARMS;
-    m_Parent = desc->systemContainer;
+    m_Parent = desc->SystemContainer;
     m_Parent->AddRef();
     return GR_OK;
 }
@@ -1064,7 +1064,7 @@ int CRenderManager::SetParentFromDesc(AggDesc18* desc)
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != 0x18 || std::strcmp(extended->interfaceName, m_Name) != 0)
+    if (extended->Size != 0x18 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -1076,13 +1076,13 @@ Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** 
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->AttachOuter(extended->outer, extended->innerOut);
+    object->AttachOuter(extended->Outer, extended->InnerOut);
 
     const int result = object->SetParentFromDesc(extended);
     if (result != GR_OK)
     {
-        if (extended->innerOut != nullptr)
-            *extended->innerOut = nullptr;
+        if (extended->InnerOut != nullptr)
+            *extended->InnerOut = nullptr;
         delete object;
         *out = nullptr;
         return result;

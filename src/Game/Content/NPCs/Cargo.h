@@ -22,17 +22,17 @@ struct CSystemInfo;             // SystemInfo.h (TU58)
 // A cargo candidate of the TU44 generator, retail 12 bytes (element copy FUN_06f36ef0).
 struct CargoPick
 {
-    unsigned int goodID;    // +0x00
-    unsigned int count;     // +0x04 FitCargoToHold rewrites it
-    float weight;           // +0x08 the market count (1 when 0) as a float; 1.0f for the pick
+    unsigned int GoodID;    // +0x00
+    unsigned int Count;     // +0x04 FitCargoToHold rewrites it
+    float Weight;           // +0x08 the market count (1 when 0) as a float; 1.0f for the pick
 
     CargoPick() = default;
     // FUN_06f36cf0 (RET 8): the good and count of a market entry, then the weight.
     CargoPick(BaseCommodity const* entry, float const* inWeight);
     CargoPick(unsigned int inGoodID, unsigned int inCount, float inWeight)
-        : goodID(inGoodID)
-        , count(inCount)
-        , weight(inWeight)
+        : GoodID(inGoodID)
+        , Count(inCount)
+        , Weight(inWeight)
     {
     }
 };
@@ -99,9 +99,9 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
 // (NpcArchFitsShipLine), each once. Caller TU29 06ef4272.
 void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned int>* out);
 
-// FUN_06f35640: every class of Ship->shipClasses is matched by Arch: a ship class (TU51
-// FindShipClass) through one of its members in Arch->m_NpcClasses; any other id through
-// Arch->m_NpcClasses or the arch ship's mission properties (TU51 g_RmShipMissionProperties).
+// FUN_06f35640: every class of Ship->ShipClasses is matched by Arch: a ship class (TU51
+// FindShipClass) through one of its members in Arch->NpcClasses; any other id through
+// Arch->NpcClasses or the arch ship's mission properties (TU51 g_RmShipMissionProperties).
 bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* arch);
 
 // FUN_06f35740: one of Group's npc_ship archs has one of ClassIds among its npc classes.

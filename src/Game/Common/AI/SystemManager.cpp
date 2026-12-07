@@ -31,47 +31,47 @@
 // SystemManager
 // ============================================================================
 SystemManager::SystemManager()
-    : m_OwnerObjectID(0)
-    , m_Owner(nullptr)
-    , m_Watcher()
-    , m_ObjectDB(nullptr)
-    , m_LeaderParamsBorrowed(0)
-    , m_TractorOwner(nullptr)
-    , m_TractorTargetWatcher()
-    , m_TractorEquipID(SUBOBJ_ID_NONE)
-    , m_Repair()
-    , m_PersonalityData()
+    : OwnerObjectID(0)
+    , Owner(nullptr)
+    , Watcher()
+    , ObjectDB(nullptr)
+    , LeaderParamsBorrowed(0)
+    , TractorOwner(nullptr)
+    , TractorTargetWatcher()
+    , TractorEquipID(SUBOBJ_ID_NONE)
+    , Repair()
+    , PersonalityData()
 {
     // FUN_062e6260. Retail order: Watcher zeroed, Thrust.Owner = 0, Timers (FUN_062e6af0),
-    // m_GunGroups (FUN_062e9330), m_FormationLeaders (FUN_062ebbc0), Targeting
+    // gunGroups (FUN_062e9330), formationLeaders (FUN_062ebbc0), Targeting
     // (FUN_062ed570), the +0x1498 tractor record's watcher and id, the RepairManager,
-    // m_SelfTarget's guards and interface pointers, Personality, then Owner/m_ObjectDB/m_LeaderParamsBorrowed
+    // selfTarget's guards and interface pointers, Personality, then Owner/m_ObjectDB/leaderParamsBorrowed
     // zeroed last. Owner gets its real value from SystemManager::Init (FUN_062e6490), called by
     // IBehaviorManager's ctor right after this one.
     //
-    // Deviation (determinism only): m_OwnerObjectID, the rest of the ThrustManager after its
-    // Owner (InitThrustManager fills it), m_TractorOwner, RepairManager::Owner/CheckTimer and
-    // m_SelfTarget's cached slices are not written by retail's ctor; zeroed here.
-    std::memset(&m_Thrust, 0, sizeof(m_Thrust));
+    // Deviation (determinism only): ownerObjectID, the rest of the ThrustManager after its
+    // Owner (ThrustManager::Init fills it), tractorOwner, RepairManager::Owner/CheckTimer and
+    // selfTarget's cached slices are not written by retail's ctor; zeroed here.
+    std::memset(&Thrust, 0, sizeof(Thrust));
 
-    m_Timers.Construct();
-    m_GunGroups.Construct();
-    // m_FormationLeaders (+0x1364) and Targeting (+0x142C) are built as member
+    Timers.Construct();
+    GunGroups.Construct();
+    // formationLeaders (+0x1364) and Targeting (+0x142C) are built as member
     // initializers.
 
 
-    // Retail writes only m_SelfTarget's four guards and two interface pointers.
-    std::memset(&m_SelfTarget, 0, sizeof(m_SelfTarget));
+    // Retail writes only selfTarget's four guards and two interface pointers.
+    std::memset(&SelfTarget, 0, sizeof(SelfTarget));
 }
 
 // Retail has no out-of-line SystemManager destructor: FUN_062d2530 (IBehaviorManager's dtor)
-// inlines it, and then frees the block. Thrust, m_GunGroups' arrays, TargetManager, the
+// inlines it, and then frees the block. Thrust, gunGroups' arrays, TargetManager, the
 // RepairManager and Personality have no destructor work in retail.
 //
 // The sub-objects with destructor work are RAII members (retail's ctor unwind funclets call
 // their out-of-line destructors FUN_062d2700 / FUN_062d27d0), so they unwind in reverse
-// declaration order, which is retail's inlined order: m_TractorTargetWatcher, the +0x1364 record
-// (+0x14 then +0x0C), m_GunGroups' target watcher (Sys+0x134), Timers, Watcher.
+// declaration order, which is retail's inlined order: tractorTargetWatcher, the +0x1364 record
+// (+0x14 then +0x0C), gunGroups' target watcher (Sys+0x134), Timers, Watcher.
 SystemManager::~SystemManager()
 {
 }
@@ -82,8 +82,8 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 {
     BaseWatcher* const watchers[2] =
     {
-        &m_FormationLeaders.GetFormationLeaderWatcher(), // Sys + 0x1370
-        &m_FormationLeaders.GetFollowLeaderWatcher(), // Sys + 0x1378
+        &FormationLeaders.GetFormationLeaderWatcher(), // Sys + 0x1370
+        &FormationLeaders.GetFollowLeaderWatcher(), // Sys + 0x1378
     };
 
     for (int index = 0; index < 2; ++index)
@@ -101,18 +101,17 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 // FUN_062e68e0
 void SystemManager::SetSharedListHead(IObjDB* newHead)
 {
-    m_ObjectDB = newHead;
-    m_Timers.m_ObjectDB = newHead;
+    ObjectDB = newHead;
+    Timers.SetObjectDB(newHead);
 
     // Timers.Owner is dereferenced with no null test, as in retail.
-    SystemManager* owner = m_Timers.m_Owner;
-    if (!IsWatcherLive(owner->m_Watcher) || newHead == nullptr)
+    SystemManager* ownerObject = Timers.GetOwner();
+    if (!IsWatcherLive(ownerObject->Watcher) || newHead == nullptr)
         return;
 
     // Empty the cached AI target list so the next SystemManagerTimerTable::BuildAITargetList rebuilds it (retail
     // inlines a zero-iteration vector::erase(begin, end)).
-    m_Timers.m_Built = 0;
-    m_Timers.m_Targets.m_End = m_Timers.m_Targets.m_Begin;
+    Timers.ResetAITargetList();
 
     // Retail then tail-jumps to a TargetManager member (0x062ed730) whose body is an
     // ICF-folded `RET 4`; it writes nothing.
@@ -125,85 +124,88 @@ void SystemManager::SetSharedListHead(IObjDB* newHead)
 void SystemManager::NotifyPersonalityChanged()
 {
     // FUN_062eb6c0
-    (void)m_GunGroups.RefreshFromPersonality();
+    (void)GunGroups.RefreshFromPersonality();
 
     // FUN_062e72d0
-    (void)m_Timers.RefreshTimerThresholdsFromPersonality();
+    (void)Timers.RefreshTimerThresholdsFromPersonality();
 
     // FUN_062ecfb0
-    (void)m_Repair.RefreshFromPersonality();
+    (void)Repair.RefreshFromPersonality();
 
-    // m_JobParams.bForceAttackFormation (+0x1958) copied to Sys+0x1427; SystemManager::Update
+    // jobParams.bForceAttackFormation (+0x1958) copied to Sys+0x1427; SystemManager::Update
     // makes the same copy.
-    SystemManager* const stateOwner = m_FormationLeaders.GetOwner();
+    SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        m_FormationLeaders.SetFlagC3(stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation);
+        FormationLeaders.SetFlagC3(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }
 
 // ============================================================================
 // SystemManager initialisation and per-tick update.
 // ============================================================================
+// SystemManager::Init's gun-group initialiser block.
+void SystemManagerGunGroupManager::Init(SystemManager* owner)
+{
+    m_Owner = owner;
+    m_GunCount = 0;
+    Field_0x834 = -1;
+    (void)ResolveHardpoints();
+    for (int index = 0; index < m_GunCount; ++index)        // count re-read each pass
+        RandomizeSlotTiming(&m_Guns[index]);
+    // 1.0f is DAT_063a07a4.
+    float const period = 1.0f;
+    m_ScanPeriod = period;
+    m_ScanTimer = (float)rand() * (1.0f / 32768.0f) * period;
+}
+
 // FUN_062e6490, RET 8. Every "if live" below is its own re-read of the watcher in retail.
 bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 {
-    m_Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
+    Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
 
-    m_Owner = manager;
+    Owner = manager;
 
     // The object is dereferenced without a test.
-    m_OwnerObjectID = (int)OwnerObject()->GetID();
+    OwnerObjectID = (int)OwnerObject()->GetID();
 
-    (void)m_Timers.Arm(this);
+    (void)Timers.Arm(this);
 
-    if (IsWatcherLive(m_Watcher))
+    if (IsWatcherLive(Watcher))
     {
         // AITarget::Init inlined. Timers.Owner (just set by SystemManagerTimerTable::Arm, which
         // succeeds on this branch) is dereferenced blind.
         IObjRW* const own = OwnerObject();
-        IObjRW* const timersOwnerObject = m_Timers.m_Owner->OwnerObject();
-        m_SelfTarget.Init(timersOwnerObject, own);
+        IObjRW* const timersOwnerObject = Timers.GetOwner()->OwnerObject();
+        SelfTarget.Init(timersOwnerObject, own);
     }
 
-    if (IsWatcherLive(m_Watcher))
-        InitThrustManager(&m_Thrust, this);
+    if (IsWatcherLive(Watcher))
+        Thrust.Init(this);
 
-    if (IsWatcherLive(m_Watcher))
+    if (IsWatcherLive(Watcher))
+        GunGroups.Init(this);
+
+    if (IsWatcherLive(Watcher))
     {
-        SystemManagerGunGroupManager& g = m_GunGroups;
-        g.m_Owner = this;
-        g.m_GunCount = 0;
-        g.Field_0x834 = -1;
-        (void)g.ResolveHardpoints();
-        for (int index = 0; index < g.m_GunCount; ++index)        // count re-read each pass
-            g.RandomizeSlotTiming(&g.m_Guns[index]);
-        // 1.0f is DAT_063a07a4.
-        float const period = 1.0f;
-        g.m_ScanPeriod = period;
-        g.m_ScanTimer = (float)rand() * (1.0f / 32768.0f) * period;
+        FormationLeaders.SetOwner(this);
     }
 
-    if (IsWatcherLive(m_Watcher))
-    {
-        m_FormationLeaders.SetOwner(this);
-    }
+    (void)Targeting.Attach(this);
 
-    (void)m_Targeting.Attach(this);
-
-    if (IsWatcherLive(m_Watcher))
+    if (IsWatcherLive(Watcher))
     {
-        m_TractorOwner = this;
+        TractorOwner = this;
         (void)OwnerObject()
-            ->FindEquipment(&m_TractorEquipID, 1, EQUIP_TYPE_TRACTOR);
+            ->FindEquipment(&TractorEquipID, 1, EQUIP_TYPE_TRACTOR);
     }
 
-    if (IsWatcherLive(m_Watcher))
+    if (IsWatcherLive(Watcher))
     {
-        m_Repair.Attach(this);
-        (void)OwnerObject()->EnumerateCargo(&m_Repair);
+        Repair.Attach(this);
+        (void)OwnerObject()->EnumerateCargo(&Repair);
     }
 
     // FUN_062eb9d0 on Sys+0x1344.
-    (void)m_GunGroups.m_CmDroppers.Bind(this);
+    (void)GunGroups.BindCmDroppers(this);
 
     return true;
 }
@@ -213,60 +215,59 @@ void SystemManager::Update(float dt)
 {
     // Clear the per-tick cache latches while the watcher is live; Timers.Owner is
     // dereferenced blind.
-    if (IsWatcherLive(m_Watcher))
+    if (IsWatcherLive(Watcher))
     {
         IObjRW* const own = OwnerObject();
-        IObjRW* const timersOwnerObject = m_Timers.m_Owner->OwnerObject();
-        m_SelfTarget.Init(timersOwnerObject, own);          // AITarget::Init inlined
+        IObjRW* const timersOwnerObject = Timers.GetOwner()->OwnerObject();
+        SelfTarget.Init(timersOwnerObject, own);          // AITarget::Init inlined
     }
 
     // Retail inlines m_Built = 0 and a vector::erase(begin, end) that is ClearAITargetVector.
-    m_Timers.m_Built = 0;
-    ClearAITargetVector(&m_Timers.m_Targets);
+    Timers.ClearAITargetList();
 
-    m_Targeting.UpdateCommitTimer(dt);
-    m_GunGroups.UpdateTimers(dt);
-    m_GunGroups.m_CmDroppers.Update(dt);
+    Targeting.UpdateCommitTimer(dt);
+    GunGroups.UpdateTimers(dt);
+    GunGroups.UpdateCmDroppers(dt);
 
     // FUN_062de160 -- the cruise gate engage_cruise reads.
-    m_Thrust.m_CruiseUnobstructed =m_Thrust.m_Owner->m_Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
+    Thrust.SetCruiseUnobstructed(Thrust.GetOwner()->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0);
 
     // In cruise with the gate closed: disengage. The watched object is dereferenced blind.
     bool cruise = false;
-    (void)m_Thrust.m_Owner->OwnerObject()->IsCruiseActive(cruise);
-    if (cruise && m_Thrust.m_CruiseUnobstructed == 0)
-        m_Thrust.EngageCruise(false);
+    (void)Thrust.GetOwner()->OwnerObject()->IsCruiseActive(cruise);
+    if (cruise && !Thrust.IsCruiseUnobstructed())
+        Thrust.EngageCruise(false);
 
-    m_Timers.Update(dt);
+    Timers.Update(dt);
 
-    m_Repair.Update(dt);
+    Repair.Update(dt);
 
-    m_FormationLeaders.Update(dt);
+    FormationLeaders.Update(dt);
 
-    // The personality-refresh latch. m_LeaderParamsBorrowed is set by
+    // The personality-refresh latch. leaderParamsBorrowed is set by
     // RepairManager::RefreshFromPersonality / RefreshWeaponFireControlConfig when they copied
     // another ship's parameters; it is consumed here once that borrowing no longer applies.
-    if (m_LeaderParamsBorrowed == 0)
+    if (LeaderParamsBorrowed == 0)
         return;
-    if (m_SelfTarget.m_Iface->IsPlayer())
+    if (SelfTarget.Iface->IsPlayer())
         return;
-    if (m_PersonalityData.m_FormationParams.leaderMakesMeTougher == 0)   // byte +0x1820
+    if (PersonalityData.FormationParams.LeaderMakesMeTougher == 0)   // byte +0x1820
         return;
-    if (!m_FormationLeaders.IsLeaderSuppressed())
+    if (!FormationLeaders.IsLeaderSuppressed())
     {
         // A live formation leader keeps the borrowed parameters.
-        if (IsWatcherLive(m_FormationLeaders.GetFormationLeaderWatcher()))
+        if (IsWatcherLive(FormationLeaders.GetFormationLeaderWatcher()))
             return;
     }
 
-    m_LeaderParamsBorrowed = 0;
-    m_PersonalityData.m_FormationParams.leaderMakesMeTougher = 0;
-    (void)m_GunGroups.RefreshFromPersonality();
-    (void)m_Timers.RefreshTimerThresholdsFromPersonality();
-    (void)this->m_Repair.RefreshFromPersonality();
+    LeaderParamsBorrowed = 0;
+    PersonalityData.FormationParams.LeaderMakesMeTougher = 0;
+    (void)GunGroups.RefreshFromPersonality();
+    (void)Timers.RefreshTimerThresholdsFromPersonality();
+    (void)this->Repair.RefreshFromPersonality();
 
     // The same copy SystemManager::NotifyPersonalityChanged makes.
-    SystemManager* const stateOwner = m_FormationLeaders.GetOwner();
+    SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        m_FormationLeaders.SetFlagC3(stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation);
+        FormationLeaders.SetFlagC3(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }

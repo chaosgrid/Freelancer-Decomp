@@ -158,7 +158,7 @@ void CRepairManager::Update(float dt)
 // FUN_062ecfb0. Copies the repair timings from the personality of the formation leader (when
 // leaderMakesMeTougher applies) or else of the owner. Structural twin of
 // RefreshWeaponFireControlConfig (FUN_062eb6c0, AIFireControl.cpp), including the
-// Owner->m_LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
+// Owner->LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
 // The get_sys() call target is an ICF fold shared with CPlayerTradeOffer::GetTargetPlayerID.
 // Returns true on every path.
 // ============================================================================
@@ -170,12 +170,12 @@ bool CRepairManager::RefreshFromPersonality()
 
     SystemManager* source = owner;
 
-    if (!owner->m_SelfTarget.m_Iface->IsPlayer()
-        && owner->m_PersonalityData.m_FormationParams.leaderMakesMeTougher != 0
-        && !owner->m_FormationLeaders.IsLeaderSuppressed())
+    if (!owner->SelfTarget.Iface->IsPlayer()
+        && owner->PersonalityData.FormationParams.LeaderMakesMeTougher != 0
+        && !owner->FormationLeaders.IsLeaderSuppressed())
     {
         // +0x1370 watcher; the node is tested against null and the literal 8 (node - 8).
-        CWatchable const* const node = owner->m_FormationLeaders.GetFormationLeaderWatcher().Target();
+        CWatchable const* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
         if (IsLiveWatchable(node))
         {
             IObjRW* const handle = ObjRwFromWatchable(node);
@@ -188,18 +188,18 @@ bool CRepairManager::RefreshFromPersonality()
                 if (iface != nullptr)
                 {
                     source = iface->GetSys();
-                    owner->m_LeaderParamsBorrowed = 1;   // on the owner, not on Source
+                    owner->LeaderParamsBorrowed = 1;   // on the owner, not on Source
                 }
             }
         }
     }
 
     // Retail's copy order.
-    pub::AI::Personality::RepairUseStruct const& r = source->m_PersonalityData.m_RepairParams;
-    m_Hull.SetUseParams(r.useHullRepairPreDelay, r.useHullRepairPostDelay,
-                        r.useHullRepairAtDamagePercent);
-    m_Shield.SetUseParams(r.useShieldRepairPreDelay, r.useShieldRepairPostDelay,
-                          r.useShieldRepairAtDamagePercent);
+    pub::AI::Personality::RepairUseStruct const& r = source->PersonalityData.RepairParams;
+    m_Hull.SetUseParams(r.UseHullRepairPreDelay, r.UseHullRepairPostDelay,
+                        r.UseHullRepairAtDamagePercent);
+    m_Shield.SetUseParams(r.UseShieldRepairPreDelay, r.UseShieldRepairPostDelay,
+                          r.UseShieldRepairAtDamagePercent);
 
     return true;
 }

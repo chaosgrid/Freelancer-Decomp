@@ -26,106 +26,106 @@ namespace
 } // namespace
 
 TractorArm::TractorArm(CETractor* ownerTractor)
-    : m_Owner(ownerTractor)
-    , m_State(MODE_OFF)
-    , m_PullOffset{0.0f, 0.0f, 0.0f}
-    , m_Timer(0.0f)
-    , m_ErrorCode(TRACTOR_OK)
+    : Owner(ownerTractor)
+    , State(MODE_OFF)
+    , PullOffset{0.0f, 0.0f, 0.0f}
+    , Timer(0.0f)
+    , ErrorCode(TRACTOR_OK)
 {
     // FUN_0629db80. m_TargetWatch (+0x08/+0x0c) default-constructs unlinked.
 }
 
 TractorArm::TractorArm(TractorArm const& other)
-    : m_Owner(other.m_Owner)
-    , m_State(other.m_State)
-    , m_PullOffset(other.m_PullOffset)
-    , m_Timer(other.m_Timer)
-    , m_ErrorCode(other.m_ErrorCode)
+    : Owner(other.Owner)
+    , State(other.State)
+    , PullOffset(other.PullOffset)
+    , Timer(other.Timer)
+    , ErrorCode(other.ErrorCode)
 {
     // FUN_0629d890. Retail relinks through the CLoot round trip (W - 0x9c, then + 0x9c, each
     // step tested), so a watched pointer equal to 0x9c is not relinked.
     CLoot* target = other.GetTarget();
     if (target != nullptr)
-        m_TargetWatch.Set(LootWatchable(target));
+        TargetWatch.Set(LootWatchable(target));
 }
 
 TractorArm& TractorArm::operator=(TractorArm const& other)
 {
     // FUN_0629d920. Same CLoot round trip as the copy ctor.
-    m_Owner = other.m_Owner;
-    m_State = other.m_State;
-    m_TargetWatch.Set(LootWatchable(other.GetTarget()));
-    m_PullOffset = other.m_PullOffset;
-    m_Timer = other.m_Timer;
-    m_ErrorCode = other.m_ErrorCode;
+    Owner = other.Owner;
+    State = other.State;
+    TargetWatch.Set(LootWatchable(other.GetTarget()));
+    PullOffset = other.PullOffset;
+    Timer = other.Timer;
+    ErrorCode = other.ErrorCode;
     return *this;
 }
 
 TractorArm::~TractorArm()
 {
     // FUN_0629dbd0. Retail unwatches here and then again in the BaseWatcher member destructor.
-    m_TargetWatch.Set(nullptr);
-    m_State = MODE_OFF;
-    m_PullOffset = Vector{0.0f, 0.0f, 0.0f};
-    m_Timer = 0.0f;
-    m_ErrorCode = TRACTOR_OK;
+    TargetWatch.Set(nullptr);
+    State = MODE_OFF;
+    PullOffset = Vector{0.0f, 0.0f, 0.0f};
+    Timer = 0.0f;
+    ErrorCode = TRACTOR_OK;
 }
 
 CLoot* TractorArm::GetTarget() const
 {
     // FUN_0629d870
-    CWatchable const* watched = m_TargetWatch.Target();
+    CWatchable const* watched = TargetWatch.Target();
     if (watched == nullptr)
         return nullptr;
     // The CSimple whose m_SelfWatchable member is watched (no base class to cast to).
-    CSimple* const owner = CSimple::FromSelfWatchable(watched);
-    return static_cast<CLoot*>(owner);
+    CSimple* const ownerObject = CSimple::FromSelfWatchable(watched);
+    return static_cast<CLoot*>(ownerObject);
 }
 
 void TractorArm::SetTarget(CLoot* target)
 {
     // FUN_0629ded0
-    m_TargetWatch.Set(LootWatchable(target));
-    m_PullOffset = Vector{0.0f, 0.0f, 0.0f};
-    m_Timer = 0.0f;
-    m_ErrorCode = TRACTOR_OK;
-    m_State = MODE_REACHING;
+    TargetWatch.Set(LootWatchable(target));
+    PullOffset = Vector{0.0f, 0.0f, 0.0f};
+    Timer = 0.0f;
+    ErrorCode = TRACTOR_OK;
+    State = MODE_REACHING;
 }
 
 void TractorArm::TurnOff()
 {
     // FUN_0629dea0
-    m_TargetWatch.Set(nullptr);
-    m_State = MODE_OFF;
-    m_PullOffset = Vector{0.0f, 0.0f, 0.0f};
-    m_Timer = 0.0f;
-    m_ErrorCode = TRACTOR_OK;
+    TargetWatch.Set(nullptr);
+    State = MODE_OFF;
+    PullOffset = Vector{0.0f, 0.0f, 0.0f};
+    Timer = 0.0f;
+    ErrorCode = TRACTOR_OK;
 }
 
 void TractorArm::Update(float dt)
 {
     // FUN_0629dc40. Retail's FUN_0629de50 is CETractor::GetSourcePos here. MODE_REACHING
-    // extends the tip toward the target at up to m_ReachSpeed units/sec; when this frame's step
-    // reaches it, m_PullOffset snaps onto the target and MODE_HOLDING counts ACQUIRE_DELAY down to
+    // extends the tip toward the target at up to reachSpeed units/sec; when this frame's step
+    // reaches it, pullOffset snaps onto the target and MODE_HOLDING counts ACQUIRE_DELAY down to
     // TRACTOR_ARM_ACQUIRE_TIME_UP.
-    if (m_State == MODE_OFF)
+    if (State == MODE_OFF)
         return;
 
     CLoot* target = GetTarget();
-    TractorFailureCode const code = m_Owner->VerifyTarget(target);
+    TractorFailureCode const code = Owner->VerifyTarget(target);
     if (code != TRACTOR_OK)
     {
-        m_ErrorCode = code;
-        m_Owner->Notify(INotify::TRACTOR_ARM_FAILED, this);
+        ErrorCode = code;
+        Owner->Notify(INotify::TRACTOR_ARM_FAILED, this);
         TurnOff();
         return;
     }
 
-    if (m_State == MODE_REACHING)
+    if (State == MODE_REACHING)
     {
-        Vector const sourcePos = m_Owner->GetSourcePos();
-        Vector const candidate{sourcePos.x + m_PullOffset.x, sourcePos.y + m_PullOffset.y,
-                                sourcePos.z + m_PullOffset.z};
+        Vector const sourcePos = Owner->GetSourcePos();
+        Vector const candidate{sourcePos.x + PullOffset.x, sourcePos.y + PullOffset.y,
+                                sourcePos.z + PullOffset.z};
         Vector const delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
                             target->GetPosition().z - candidate.z};
 
@@ -135,55 +135,55 @@ void TractorArm::Update(float dt)
         double const dx = delta.x;
         double const dy = (double)target->GetPosition().y - candidate.y;
         double const dz = delta.z;
-        double const maxStep = (double)dt * static_cast<Archetype::CTractorArchetype const*>(m_Owner->EquipArch())->m_ReachSpeed;
+        double const maxStep = (double)dt * static_cast<Archetype::CTractorArchetype const*>(Owner->EquipArch())->ReachSpeed;
         double const distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > maxStep * maxStep)
         {
             double const frac = maxStep / sqrt(distSq);
             float const stepY = (float)(dy * frac);
             float const stepZ = (float)(dz * frac);
-            m_PullOffset.x = (float)(dx * frac + m_PullOffset.x);
-            m_PullOffset.y = stepY + m_PullOffset.y;
-            m_PullOffset.z = stepZ + m_PullOffset.z;
+            PullOffset.x = (float)(dx * frac + PullOffset.x);
+            PullOffset.y = stepY + PullOffset.y;
+            PullOffset.z = stepZ + PullOffset.z;
             return;
         }
 
-        m_PullOffset.x = target->GetPosition().x - sourcePos.x;
-        m_PullOffset.y = target->GetPosition().y - sourcePos.y;
-        m_PullOffset.z = target->GetPosition().z - sourcePos.z;
-        m_Owner->Notify(INotify::TRACTOR_ARM_REACHED_TARGET, this);
-        m_State = MODE_HOLDING;
-        m_Timer = ACQUIRE_DELAY;
+        PullOffset.x = target->GetPosition().x - sourcePos.x;
+        PullOffset.y = target->GetPosition().y - sourcePos.y;
+        PullOffset.z = target->GetPosition().z - sourcePos.z;
+        Owner->Notify(INotify::TRACTOR_ARM_REACHED_TARGET, this);
+        State = MODE_HOLDING;
+        Timer = ACQUIRE_DELAY;
         return;
     }
 
-    if (m_State == MODE_HOLDING)
+    if (State == MODE_HOLDING)
     {
-        m_Timer -= dt;
-        if (m_Timer < 0.0f)
-            m_Owner->Notify(INotify::TRACTOR_ARM_ACQUIRE_TIME_UP, this);
+        Timer -= dt;
+        if (Timer < 0.0f)
+            Owner->Notify(INotify::TRACTOR_ARM_ACQUIRE_TIME_UP, this);
     }
 }
 
 Vector TractorArm::GetTipPos() const
 {
-    // FUN_0629df10. MODE_REACHING: source + m_PullOffset. MODE_HOLDING: the target's position, or
+    // FUN_0629df10. MODE_REACHING: source + pullOffset. MODE_HOLDING: the target's position, or
     // the source if it is gone. Otherwise the source. Retail's read of the literal
     // 0x2c/0x30/0x34 sits behind a re-test of an already non-null pointer, so it is dead.
-    if (m_State == MODE_REACHING)
+    if (State == MODE_REACHING)
     {
-        Vector const source = m_Owner->GetSourcePos();
-        return Vector{source.x + m_PullOffset.x, source.y + m_PullOffset.y, source.z + m_PullOffset.z};
+        Vector const source = Owner->GetSourcePos();
+        return Vector{source.x + PullOffset.x, source.y + PullOffset.y, source.z + PullOffset.z};
     }
 
-    if (m_State == MODE_HOLDING)
+    if (State == MODE_HOLDING)
     {
         CLoot* target = GetTarget();
         if (target != nullptr)
             return target->GetPosition();
     }
 
-    return m_Owner->GetSourcePos();
+    return Owner->GetSourcePos();
 }
 
 // Ordinals 1174 and 1481, .rdata 0x0639d80c / 0x0639d810. ACQUIRE_DELAY is the MODE_HOLDING

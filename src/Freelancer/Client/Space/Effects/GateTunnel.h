@@ -1,4 +1,4 @@
-// The jump tunnel a player ship flies through, loaded from the [Data] m_GateTunnels ini and
+// The jump tunnel a player ship flies through, loaded from the [Data] gateTunnels ini and
 // driven by the JumpShipEffect (Ship +0x188) that finds it by its jump_tunnel id.
 //
 // Retail: freelancer.exe, Client\Space\GateTunnel.cpp (path string .rdata 0x005da560).
@@ -36,10 +36,10 @@ struct CSpaceCamera;      // SpaceCamera.h
 // One cubic segment of a curve: value = ((c3 t + c2) t + c1) t + c0 (0x10 bytes).
 struct GateTunnelCoeff
 {
-    float m_C0; // +0x00
-    float m_C1; // +0x04
-    float m_C2; // +0x08
-    float m_C3; // +0x0c
+    float c0; // +0x00
+    float c1; // +0x04
+    float c2; // +0x08
+    float c3; // +0x0c
 
     // FUN_00501c40 -- the cubic at T, unrounded.
     double Eval(float t) const;
@@ -99,16 +99,16 @@ private:
 // FUN_00426de0 are TextureRef's; the rest is set by the loader's [layer] section.
 struct GateTunnelLayer
 {
-    TextureRef texture;  // +0x00 texture (a g_EffectShapeDB shape's record)
-    Vector color;        // +0x08 color (defaults 0.5)
-    float nearAlpha;      // +0x14 near_alpha (1.0)
-    float farAlpha;       // +0x18 far_alpha (0.0)
-    float radiusFactor;   // +0x1c radius_factor (1.0)
-    float uOffset;        // +0x20 u_offset (0.0), scrolled by Du
-    float vOffset;        // +0x24 v_offset (0.0), scrolled by Dv
-    float du;             // +0x28 du (0.09)
-    float dv;             // +0x2c dv (0.07)
-    float vScale;         // +0x30 v_scale (10.0)
+    TextureRef Texture;  // +0x00 texture (a g_EffectShapeDB shape's record)
+    Vector Color;        // +0x08 color (defaults 0.5)
+    float NearAlpha;      // +0x14 near_alpha (1.0)
+    float FarAlpha;       // +0x18 far_alpha (0.0)
+    float RadiusFactor;   // +0x1c radius_factor (1.0)
+    float UOffset;        // +0x20 u_offset (0.0), scrolled by Du
+    float VOffset;        // +0x24 v_offset (0.0), scrolled by Dv
+    float Du;             // +0x28 du (0.09)
+    float Dv;             // +0x2c dv (0.07)
+    float VScale;         // +0x30 v_scale (10.0)
 
     GateTunnelLayer();
 };

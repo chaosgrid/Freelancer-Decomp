@@ -62,19 +62,19 @@ namespace
     {
         // LAB_005b264c. DAT_00615ba9 is the local "active" copy; the derived gate is
         // DAT_00615ba8, which stays 1 whenever the app is not a fullscreen single-player
-        // session (there is nothing to release then). m_PresentWhenInactive (DAT_0067a438) is
+        // session (there is nothing to release then). presentWhenInactive (DAT_0067a438) is
         // only ever cleared in retail (0x00562225), so its branch never runs there; the port
         // sets it from freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches).
         // In retail that branch keeps the frame loop running, but FUN_00424f30 still draws no
         // frame while DAT_00610865 is clear.
-        const bool fullscreen = g_Display.m_Fullscreen != 0;
-        if (!IsSinglePlayerSession() || (g_Display.m_PresentWhenInactive != 0 && !fullscreen))
+        const bool fullscreen = g_Display.Fullscreen != 0;
+        if (!IsSinglePlayerSession() || (g_Display.PresentWhenInactive != 0 && !fullscreen))
             g_PresentAllowed = true;
         else
             g_PresentAllowed = active;
         // Port-only: under the same single-player condition the frames are drawn as well
         // (ClientAppDrawsFrames).
-        g_DrawWhenInactive = g_Display.m_PresentWhenInactive != 0 && !fullscreen &&
+        g_DrawWhenInactive = g_Display.PresentWhenInactive != 0 && !fullscreen &&
                               IsSinglePlayerSession();
 
         // FUN_00424c60: a fullscreen surface (DAT_006679f0) re-activated after it
@@ -151,7 +151,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     if (ime != nullptr)
     {
         int handled = 0;
-        if (ime->WndProc(g_Client.window, msg, wparam, lparam, &handled))
+        if (ime->WndProc(g_Client.Window, msg, wparam, lparam, &handled))
             return handled;
     }
 
@@ -172,7 +172,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     // Retail has no WM_PAINT case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
         OnActivateApp(wparam == 1);
-        if (!g_AppActive && g_Display.m_Fullscreen != 0)
+        if (!g_AppActive && g_Display.Fullscreen != 0)
         {
             // DALib::g_Pipeline slot 14 (+0x38) — release the device while minimised.
             ReleaseRenderDeviceForDeactivate();
@@ -180,7 +180,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         break;
     case WM_NCHITTEST:
         // LAB_005b26fb — a fullscreen window claims every pixel as client area.
-        if (g_Display.m_Fullscreen != 0)
+        if (g_Display.Fullscreen != 0)
             return HTCLIENT;
         break;
     case WM_SYSKEYUP:

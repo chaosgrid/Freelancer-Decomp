@@ -22,15 +22,15 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
     // Retail's out slot is the argument's own stack slot, so a failed GetType (it writes
     // nothing on -4/-2) leaves the parameter pointer there and its low byte is tested.
     unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
-    pub::SpaceObj::GetType(request->ringID, ringType);
+    pub::SpaceObj::GetType(request->RingID, ringType);
     int response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)
     {
         bool answered = false;
-        CContentPlayerState* player = FindContentPlayerStateByShip(&request->shipID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
         if (player != nullptr)
         {
-            int const check = player->CheckTradelaneRoute(request->ringID, request->endRingID); // FUN_06f47ee0
+            int const check = player->CheckTradelaneRoute(request->RingID, request->EndRingID); // FUN_06f47ee0
             if (check == 1)
             {
                 response = check;
@@ -46,23 +46,23 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
         {
             response = DOCK_HOST_RESPONSE_PROCEED;
             CGcsDockGrantedEvent event;
-            event.m_System = FindSystemInfo(&request->systemID);
-            event.m_Speaker = request->ringID;
-            event.m_Listener = request->shipID;
-            event.m_DockIndex = -1;
-            event.m_DockType = 0;
-            event.m_WaitedInQueue = false;
-            event.m_Response = response;
+            event.System = FindSystemInfo(&request->SystemID);
+            event.Speaker = request->RingID;
+            event.Listener = request->ShipID;
+            event.DockIndex = -1;
+            event.DockType = 0;
+            event.WaitedInQueue = false;
+            event.Response = response;
             g_GcsConversations.QueueConversation(&event);
         }
     }
-    pub::SpaceObj::LaneResponse(request->shipID, response);
+    pub::SpaceObj::LaneResponse(request->ShipID, response);
     if (response == DOCK_HOST_RESPONSE_PROCEED)
-        pub::SpaceObj::Activate(request->ringID, true, (int)request->shipID);
+        pub::SpaceObj::Activate(request->RingID, true, (int)request->ShipID);
 }
 
 // FUN_06f6fc90.
 void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release)
 {
-    pub::SpaceObj::Activate(release->targetID, false, (int)release->shipID);
+    pub::SpaceObj::Activate(release->TargetID, false, (int)release->ShipID);
 }

@@ -23,8 +23,8 @@ struct ToolTipHoverInfo;
 struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
-        : m_IDs(0), m_IDsAlt(0), m_CaptionW(nullptr), m_CaptionCapacity(0), m_AuxField(0),
-          m_WorldPos{0.0f, 0.0f, 0.0f}, m_HalfExtents{0.0f, 0.0f, 0.0f}, m_Live(0)
+        : IDs(0), IDsAlt(0), CaptionW(nullptr), CaptionCapacity(0), AuxField(0),
+          WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(0)
     {
     }
     // FUN_00444ee0. The Font::String member dtor that follows finds it already empty.
@@ -32,18 +32,18 @@ struct ToolTipHoverInfo
     ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
     ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
 
-    int m_IDs;                     // +0x00  LabelIds; also the record's key
-    int m_IDsAlt;                  // +0x04  IDS used by FUN_004bd880 (via +0xf8)
-    wchar_t* m_CaptionW;           // +0x08  null -> resolve via m_IDsAlt
-    unsigned m_CaptionCapacity;    // +0x0c  wchar count of +0x08
-    FontString m_Text;            // +0x10 .. +0x43
-    int m_AuxField;                // +0x44  KeyCmd NicknameId (FUN_00577dd0)
-    float m_WorldPos[3];           // +0x48
-    float m_HalfExtents[3];        // +0x54
-    unsigned char m_Live;         // +0x60
+    int IDs;                     // +0x00  LabelIds; also the record's key
+    int IDsAlt;                  // +0x04  IDS used by FUN_004bd880 (via +0xf8)
+    wchar_t* CaptionW;           // +0x08  null -> resolve via idsAlt
+    unsigned CaptionCapacity;    // +0x0c  wchar count of +0x08
+    FontString Text;            // +0x10 .. +0x43
+    int AuxField;                // +0x44  KeyCmd NicknameId (FUN_00577dd0)
+    float WorldPos[3];           // +0x48
+    float HalfExtents[3];        // +0x54
+    unsigned char Live;         // +0x60
 
-    // FUN_004963a0 (thiscall on the record) -- Ids -1, m_IDsAlt 0, m_AuxField 0, the caption emptied
-    // when it has a non-empty buffer, m_Live 0. WorldPos / m_HalfExtents / Text are untouched.
+    // FUN_004963a0 (thiscall on the record) -- Ids -1, idsAlt 0, auxField 0, the caption emptied
+    // when it has a non-empty buffer, live 0. WorldPos / halfExtents / Text are untouched.
     // Callers: CNNNavMap::Update, CUIFastTable and one more site.
     void Reset();
 
@@ -52,10 +52,10 @@ struct ToolTipHoverInfo
     void Destroy();
 };
 
-static_assert(offsetof(ToolTipHoverInfo, m_AuxField) == 0x44, "hover +0x44");
-static_assert(offsetof(ToolTipHoverInfo, m_WorldPos) == 0x48, "hover +0x48");
-static_assert(offsetof(ToolTipHoverInfo, m_Live) == 0x60, "hover +0x60");
-static_assert(offsetof(ToolTipHoverInfo, m_Text) == 0x10, "hover +0x10 Font::String");
+static_assert(offsetof(ToolTipHoverInfo, AuxField) == 0x44, "hover +0x44");
+static_assert(offsetof(ToolTipHoverInfo, WorldPos) == 0x48, "hover +0x48");
+static_assert(offsetof(ToolTipHoverInfo, Live) == 0x60, "hover +0x60");
+static_assert(offsetof(ToolTipHoverInfo, Text) == 0x10, "hover +0x10 Font::String");
 static_assert(sizeof(ToolTipHoverInfo) == 0x64, "CBaseRichTextWin +0x40c..+0x470");
 
 // FUN_004be370 -- guarded forward to the ToolTip singleton's UpdateFromHover.

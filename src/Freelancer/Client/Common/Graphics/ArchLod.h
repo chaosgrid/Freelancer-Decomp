@@ -14,18 +14,18 @@ namespace Archetype
     // freelancer.exe FUN_004023f0 node: 0x34, next at +0x30, CRC at +0x24.
     struct FLODNode
     {
-        float ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
-        unsigned objCRC;
-        unsigned char applied;  // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
+        float Ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
+        unsigned ObjCRC;
+        unsigned char Applied;  // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
                                 // the matched node once applied (.text:00401fbe); no reader found
-        int minSpecLOD;
-        FLODNode* next;
+        int MinSpecLOD;
+        FLODNode* Next;
     };
 
     static_assert(sizeof(FLODNode) == 0x34, "LOD node sizeof 0x34");
-    static_assert(offsetof(FLODNode, objCRC) == 0x24, "LOD CRC +0x24");
-    static_assert(offsetof(FLODNode, minSpecLOD) == 0x2C, "MinSpecLOD +0x2C");
-    static_assert(offsetof(FLODNode, next) == 0x30, "LOD next +0x30");
+    static_assert(offsetof(FLODNode, ObjCRC) == 0x24, "LOD CRC +0x24");
+    static_assert(offsetof(FLODNode, MinSpecLOD) == 0x2C, "MinSpecLOD +0x2C");
+    static_assert(offsetof(FLODNode, Next) == 0x30, "LOD next +0x30");
 
     // Frees every node of the list from head on.
     void FreeLODList(FLODNode* head);

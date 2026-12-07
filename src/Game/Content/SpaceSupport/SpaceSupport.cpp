@@ -105,7 +105,7 @@ namespace
     void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         unsigned int shipID = 0;
-        pub::Player::GetShip(spaceEnter->playerID, shipID);
+        pub::Player::GetShip(spaceEnter->PlayerID, shipID);
         if (shipID == 0)
             return;
 
@@ -115,7 +115,7 @@ namespace
         unsigned int count = 0;
         Vector origin;
         origin = {0.0f, 0.0f, 0.0f};
-        pub::System::ScanObjects(spaceEnter->systemID, objects, 0x3e8, origin, 3.40282347e+38f,
+        pub::System::ScanObjects(spaceEnter->SystemID, objects, 0x3e8, origin, 3.40282347e+38f,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
         int playerRep = -1;
@@ -265,8 +265,8 @@ namespace
 
         // To controller 0 (DAT_06fbbb78).
         pub::Controller::FormationLeaderChangedMessage msg;
-        msg.newLeader = newLeader;
-        msg.oldLeader = ship;
+        msg.NewLeader = newLeader;
+        msg.OldLeader = ship;
         unsigned int const controllerID = 0;
         pub::Controller::_SendMessage(controllerID, pub::Controller::Message::FORMATION_LEADER_CHANGED,
                                       &msg);
@@ -329,16 +329,16 @@ namespace
     {
         // FUN_06f6ab00 = the VC6 std::sort with LAB_06f5cf80 (unsigned ArchId compare).
         ContentSort(items->data(), items->data() + items->size(),
-                    [](EquipDesc const& a, EquipDesc const& b) { return a.m_ArchID < b.m_ArchID; });
+                    [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
         // Runs of one arch id fold into their first item.
         std::vector<EquipDesc>::iterator current = items->begin();
         while (current != items->end())
         {
             std::vector<EquipDesc>::iterator next = current + 1;
-            while (next != items->end() && next->m_ArchID == current->m_ArchID)
+            while (next != items->end() && next->ArchID == current->ArchID)
             {
-                current->SetCount(current->m_Count + next->m_Count);
+                current->SetCount(current->Count + next->Count);
                 next = items->erase(next);
             }
             current = next;
@@ -372,7 +372,7 @@ namespace
                 // equipment record (not null-tested).
                 // The original keeps the previous item's values when a query fails; here each
                 // item starts at good 0, not a commodity.
-                unsigned int const archID = item->m_ArchID;
+                unsigned int const archID = item->ArchID;
                 unsigned int goodID = 0;
                 bool commodity = false;
                 pub::TranslateArchToGood(archID, goodID);
@@ -386,21 +386,21 @@ namespace
                         props = FindDefaultEquipmentLootProps();            // FUN_06f05030
                 }
 
-                int const count = item->m_Count;
+                int const count = item->Count;
                 int newCount = 0;
                 // Worth below drop_properties[1] (signed) -> 0.
-                if (worthValue >= props->minWorth)
+                if (worthValue >= props->MinWorth)
                 {
                     // The excess worth, per drop_properties[2], capped at the count, rounded
                     // (0.5 = DAT_06fb74e0); a divisor 0 keeps the count; no excess gives 0.
-                    int const excess = worthValue - props->minWorth;
+                    int const excess = worthValue - props->MinWorth;
                     int scaled = 0;
                     if (excess > 0)
                     {
                         scaled = count;
-                        if (props->worthPerUnit != 0)
+                        if (props->WorthPerUnit != 0)
                         {
-                            int capped = excess / props->worthPerUnit;
+                            int capped = excess / props->WorthPerUnit;
                             if (capped >= count)
                                 capped = count;
                             scaled = (int)floor((double)capped + 0.5);
@@ -408,16 +408,16 @@ namespace
                     }
 
                     // + drop_properties[3], at most drop_properties[4], then at most the count.
-                    int bounded = props->maxCandidates;
-                    if (props->bonusCount + scaled < props->maxCandidates)
-                        bounded = scaled + props->bonusCount;
+                    int bounded = props->MaxCandidates;
+                    if (props->BonusCount + scaled < props->MaxCandidates)
+                        bounded = scaled + props->BonusCount;
                     if (bounded >= count)
                         bounded = count;
 
                     // x = (float)(n * drop chance); floor(x) items, and one more when
                     // rand()/32768 < the float fraction (unordered skips).
                     float const expected = (float)(
-                        (double)bounded * (double)props->dropChance);
+                        (double)bounded * (double)props->DropChance);
                     newCount = (int)floor((double)expected);
                     float const fraction = (float)(
                         (double)expected - floor((double)expected));
@@ -426,8 +426,8 @@ namespace
                         ++newCount;
 
                     // At most drop_properties[5].
-                    if (newCount >= props->maxDrops)
-                        newCount = props->maxDrops;
+                    if (newCount >= props->MaxDrops)
+                        newCount = props->MaxDrops;
                 }
 
                 // Health 0.5 + rand()/32768 * 0.3 (DAT_06fbbc10 is the double of 0.3f,
@@ -453,16 +453,16 @@ namespace
              it != phantoms.end(); ++it)
         {
             // Unordered skips.
-            float const chance = (*it)->percentChance;
+            float const chance = (*it)->PercentChance;
             if (!((double)rand() * (double)(1.0f / 32768.0f) <
                   (double)chance))
                 continue;
 
             // Signed division.
             EquipDesc desc;
-            desc.SetArchID((*it)->nickname.m_ID);
-            int const range = (*it)->numToDropMax - (*it)->numToDropMin + 1;
-            desc.SetCount(rand() * range / 32768 + (*it)->numToDropMin);
+            desc.SetArchID((*it)->Nickname.ID);
+            int const range = (*it)->NumToDropMax - (*it)->NumToDropMin + 1;
+            desc.SetCount(rand() * range / 32768 + (*it)->NumToDropMin);
 
             items->push_back(desc);
         }
@@ -486,7 +486,7 @@ namespace
         for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
              ++it)
         {
-            if (it->dockTargetID == dockTargetID)
+            if (it->DockTargetID == dockTargetID)
             {
                 terminals->erase(it);
                 return;
@@ -540,10 +540,10 @@ namespace
             // A comm line ended.
             pub::Controller::CommCompleteMessage const* done =
                 static_cast<pub::Controller::CommCompleteMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&done->systemID);
+            CSystemInfo* system = FindSystemInfo(&done->SystemID);
             if (system != nullptr)
-                system->SendPendingComms(done->speakerID, done->listenerID,
-                                         done->lastTextID);                     // FUN_06f72980
+                system->SendPendingComms(done->SpeakerID, done->ListenerID,
+                                         done->LastTextID);                     // FUN_06f72980
             g_GcsConversations.OnMessage(done);                                // FUN_06ee8bd0
             break;
         }
@@ -551,31 +551,31 @@ namespace
         {
             ObjectDamagedMessage const* event = static_cast<ObjectDamagedMessage const*>(parms);
             OnDamageReputation(event);                                        // FUN_06f70490
-            CSystemInfo* system = FindSystemInfo(&event->systemID);           // not null-tested
+            CSystemInfo* system = FindSystemInfo(&event->SystemID);           // not null-tested
             CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(event->objID));
+                static_cast<CContentShipBase*>(system->FindShip(event->ObjID));
             if (ship != nullptr)
-                ship->AddDamage(&event->inflictorID, event->damage);          // FUN_06f57310
+                ship->AddDamage(&event->InflictorID, event->Damage);          // FUN_06f57310
             break;
         }
         case Message::DOCK_CANCEL:
         {
             pub::Controller::DockCancelMessage const* const cancel =
                 static_cast<pub::Controller::DockCancelMessage const*>(parms);
-            CancelShipDocking(cancel->shipID, cancel->targetID, true);        // FUN_06f6e810
+            CancelShipDocking(cancel->ShipID, cancel->TargetID, true);        // FUN_06f6e810
             break;
         }
         case Message::DOCK_COMPLETE:
         {
             pub::Controller::DockCompleteMessage const* const docked =
                 static_cast<pub::Controller::DockCompleteMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&docked->systemID);
+            CSystemInfo* system = FindSystemInfo(&docked->SystemID);
             if (system == nullptr)
                 break;
             unsigned int systemID = system->GetSystemID();
-            BreakFormationAtDock(&systemID, &docked->shipID, true, false);   // FUN_06f6d920
-            SetDockEquipment(docked->shipID, false, false, nullptr);         // FUN_06f6dff0
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(docked->shipID);
+            BreakFormationAtDock(&systemID, &docked->ShipID, true, false);   // FUN_06f6d920
+            SetDockEquipment(docked->ShipID, false, false, nullptr);         // FUN_06f6dff0
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(docked->ShipID);
             if (it == g_DockingShips.end())
                 break;
             FinishDocking(&it);                                               // FUN_06f6e9d0
@@ -586,7 +586,7 @@ namespace
         {
             pub::Controller::DockRequestMessage const* const request =
                 static_cast<pub::Controller::DockRequestMessage const*>(parms);
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(request->shipID);
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(request->ShipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
             // FUN_06f6e110; its DOCK_HOST_RESPONSE is not used here.
@@ -599,16 +599,16 @@ namespace
             // inflicted by a player's ship -> the count becomes 0.
             EquipDropLootMessage* event =
                 static_cast<EquipDropLootMessage*>(const_cast<void*>(parms));
-            if (FindContentPlayerStateByShip(&event->inflictorID) == nullptr)
+            if (FindContentPlayerStateByShip(&event->InflictorID) == nullptr)
             {
-                event->desc.SetCount(0);
+                event->Desc.SetCount(0);
                 break;
             }
             // A one-element copy goes through PrepareLoot and is copied back.
             std::vector<EquipDesc> items;
-            items.insert(items.begin(), 1, event->desc);
-            PrepareLoot(FindSystemInfo(&event->systemID), event->objID, &items, false);
-            event->desc = items[0];
+            items.insert(items.begin(), 1, event->Desc);
+            PrepareLoot(FindSystemInfo(&event->SystemID), event->ObjID, &items, false);
+            event->Desc = items[0];
             break;
         }
         case Message::TRADELANE_REQUEST:
@@ -626,17 +626,17 @@ namespace
         {
             pub::Controller::ShipRequestMessage const* const request =
                 static_cast<pub::Controller::ShipRequestMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&request->systemID);         // not null-tested
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
+            CSystemInfo* system = FindSystemInfo(&request->SystemID);         // not null-tested
+            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
             if (ship != nullptr && ship->GetFormationID() != NO_FORMATION_ID)
             {
                 CancelDockingBehindLeader(ship, ship->GetFormationID());           // FUN_06f6ee40
                 ship->SetFormation(0xffffffff, 0, nullptr);                   // FUN_06f576c0
             }
-            ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->shipID)));
+            ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->ShipID)));
             if (!pub::SinglePlayer())
                 break;
-            CContentPlayerState* player = FindContentPlayerStateByShip(&request->shipID);
+            CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
             if (player != nullptr && player->GetManeuverBehaviorID() == BEHAVIOR_FORMATION)                   // FUN_06f48c10
                 player->SetManeuverBehaviorID(0);                                        // FUN_06f48c20
             break;
@@ -649,10 +649,10 @@ namespace
             // An object of the system's list is destroyed.
             pub::Controller::ShipLeftSystemMessage const* left =
                 static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&left->systemID);
-            if (system == nullptr || system->FindSpaceObj(left->shipID) == nullptr) // FUN_06f73990
+            CSystemInfo* system = FindSystemInfo(&left->SystemID);
+            if (system == nullptr || system->FindSpaceObj(left->ShipID) == nullptr) // FUN_06f73990
                 break;
-            pub::SpaceObj::Destroy(left->shipID, DESTROY_VANISH);
+            pub::SpaceObj::Destroy(left->ShipID, DESTROY_VANISH);
             break;
         }
         case Message::Msg0x27:
@@ -660,23 +660,23 @@ namespace
             // Landed: the ship's docking ends; otherwise its dock terminal is marked.
             pub::Controller::DockEventMessage const* const dock =
                 static_cast<pub::Controller::DockEventMessage const*>(parms);
-            if (dock->land)
+            if (dock->Land)
             {
-                CancelShipDocking(dock->shipID, 0, false);
+                CancelShipDocking(dock->ShipID, 0, false);
                 break;
             }
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(dock->shipID);
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(dock->ShipID);
             if (it == g_DockingShips.end())
                 break;
-            it->finishOnClear = true;
-            MarkDockTerminal(it->dockTargetID, it->dockIndex, false);
+            it->FinishOnClear = true;
+            MarkDockTerminal(it->DockTargetID, it->DockIndex, false);
             UpdateDockQueues();
             break;
         }
         case Message::LAUNCH_COMPLETE:
         {
             std::list<DockQueueEntry>::iterator it =
-                FindDockingShip(static_cast<pub::Controller::LaunchCompleteMessage const*>(parms)->shipID);
+                FindDockingShip(static_cast<pub::Controller::LaunchCompleteMessage const*>(parms)->ShipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
             break;
@@ -685,11 +685,11 @@ namespace
         {
             pub::Controller::PlayerManeuverMessage const* maneuver =
                 static_cast<pub::Controller::PlayerManeuverMessage const*>(parms);
-            CContentPlayerState* player = FindContentPlayerState(maneuver->playerID);  // FUN_06f49b00
+            CContentPlayerState* player = FindContentPlayerState(maneuver->PlayerID);  // FUN_06f49b00
             if (player == nullptr)
                 break;
-            player->SetManeuverBehaviorID(maneuver->behaviorID);
-            player->SetManeuverTargetID(maneuver->targetID);
+            player->SetManeuverBehaviorID(maneuver->BehaviorID);
+            player->SetManeuverTargetID(maneuver->TargetID);
             break;
         }
         case Message::FREE_TERMINAL_REQUEST:
@@ -700,14 +700,14 @@ namespace
             pub::Controller::FreeTerminalRequestMessage const* request =
                 static_cast<pub::Controller::FreeTerminalRequestMessage const*>(parms);
             unsigned int shipArchID;
-            pub::Player::GetShipID(request->playerID, shipArchID);
+            pub::Player::GetShipID(request->PlayerID, shipArchID);
             std::vector<unsigned int> classIDs;
             if (GetShipMissionProperties(shipArchID, &classIDs))
             {
                 int dockIndex = pub::SinglePlayer() ? 0 : -1;
-                if (ChooseDockTerminal(&classIDs, &request->dockTargetID, nullptr, &dockIndex) ==
+                if (ChooseDockTerminal(&classIDs, &request->DockTargetID, nullptr, &dockIndex) ==
                     DOCK_HOST_RESPONSE_PROCEED)
-                    pub::ReportFreeTerminal(request->dockTargetID, dockIndex);
+                    pub::ReportFreeTerminal(request->DockTargetID, dockIndex);
             }
             break;
         }
@@ -719,13 +719,13 @@ namespace
             // No system or an empty one drops every launch queue.
             pub::Controller::SpaceExitMessage const* spaceExit =
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
-            if ((spaceExit->systemID & ID_VALUE_MASK) == 0 ||
-                !IsContentSystemOccupied(spaceExit->systemID))
+            if ((spaceExit->SystemID & ID_VALUE_MASK) == 0 ||
+                !IsContentSystemOccupied(spaceExit->SystemID))
                 EraseAllDockLaunchQueues();                                   // FUN_06f694b0
-            CSystemInfo* system = FindSystemInfo(&spaceExit->systemID);
+            CSystemInfo* system = FindSystemInfo(&spaceExit->SystemID);
             if (system != nullptr)
                 system->OnPlayerChanged(
-                    FindContentPlayerState(spaceExit->playerID));             // FUN_06f72c90
+                    FindContentPlayerState(spaceExit->PlayerID));             // FUN_06f72c90
             break;
         }
         case Message::OBJECT_DESTROYED:
@@ -755,14 +755,14 @@ namespace
             // -> the ship leaves the formation.
             pub::Controller::DamageReputationMessage const* const reputation =
                 static_cast<pub::Controller::DamageReputationMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&reputation->systemID);
-            if (system == nullptr || reputation->provoked != 1)
+            CSystemInfo* system = FindSystemInfo(&reputation->SystemID);
+            if (system == nullptr || reputation->Provoked != 1)
                 break;
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(reputation->attackerID));
-            CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(reputation->victimID));
+            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(reputation->AttackerID));
+            CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(reputation->VictimID));
             if (ship == nullptr || other == nullptr)
                 break;
-            if (FindContentPlayerStateByShip(&reputation->attackerID) == nullptr)
+            if (FindContentPlayerStateByShip(&reputation->AttackerID) == nullptr)
                 break;
             if (ship->GetFormationID() == other->GetFormationID())
                 RemoveFromFormation(ship);                                    // FUN_06f67090
@@ -801,21 +801,21 @@ namespace
     // Case FORMATION_REQUEST of FUN_06f5d560: a ship asks to join a formation.
     void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const* request)
     {
-        CSystemInfo* system = FindSystemInfo(&request->systemID);         // FUN_06f75f30
+        CSystemInfo* system = FindSystemInfo(&request->SystemID);         // FUN_06f75f30
         int const result =
-            HandleFormationRequest(&request->shipID, &request->targetID, system); // FUN_06f66690
+            HandleFormationRequest(&request->ShipID, &request->TargetID, system); // FUN_06f66690
         if (result == 0)
         {
             // The ship (not null-tested) leaves its old formation state, is told OK, and
             // follows a docking leader.
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
+            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
             ResetFormationState(ship);                                    // FUN_06f671a0
-            pub::SpaceObj::FormationResponse(request->shipID, FORMATION_RTYPE_OK);
+            pub::SpaceObj::FormationResponse(request->ShipID, FORMATION_RTYPE_OK);
             FollowLeaderIntoDock(ship);                                   // FUN_06f6ed10
         }
         else
         {
-            pub::SpaceObj::FormationResponse(request->shipID, (FormationRtype)result);
+            pub::SpaceObj::FormationResponse(request->ShipID, (FormationRtype)result);
         }
     }
 
@@ -858,18 +858,18 @@ namespace
         if (!pub::SinglePlayer())
             SyncSolarAttitudes(spaceEnter);
         unsigned int targetType;
-        if (pub::SpaceObj::GetType(spaceEnter->launchObjID, targetType) != 0)
+        if (pub::SpaceObj::GetType(spaceEnter->LaunchObjID, targetType) != 0)
             return;
         if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
                            OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL |
                            OBJ_MINING)) == 0)   // 0x600de0
             return;
         DockQueueEntry entry;                                            // FUN_06f6bbf0
-        entry.systemID = spaceEnter->systemID;
-        entry.dockTargetID = spaceEnter->launchObjID;
-        entry.dockIndex = spaceEnter->launchIndex;
-        pub::Player::GetShip(spaceEnter->playerID, entry.shipID);
-        entry.finishOnClear = true;
+        entry.SystemID = spaceEnter->SystemID;
+        entry.DockTargetID = spaceEnter->LaunchObjID;
+        entry.DockIndex = spaceEnter->LaunchIndex;
+        pub::Player::GetShip(spaceEnter->PlayerID, entry.ShipID);
+        entry.FinishOnClear = true;
         g_DockingShips.push_back(entry);
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
         {
@@ -877,39 +877,39 @@ namespace
             int const handlerType = GCS_HANDLER_DOCK_HAIL;
             void* const anyPhantom = nullptr;                              // DAT_06fbbb98
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
-                ->SuppressHail(&entry.shipID, &anyPhantom, 0x1e);           // FUN_06ee9b70
+                ->SuppressHail(&entry.ShipID, &anyPhantom, 0x1e);           // FUN_06ee9b70
         }
         // The type 3 launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;
-        event.m_System = FindSystemInfo(&spaceEnter->systemID);
-        FindContentPlayerState(spaceEnter->playerID);                      // FUN_06f49b00
+        event.System = FindSystemInfo(&spaceEnter->SystemID);
+        FindContentPlayerState(spaceEnter->PlayerID);                      // FUN_06f49b00
         pub::SpaceObj::TerminalInfo info;
-        pub::SpaceObj::GetTerminalInfo(entry.dockTargetID, entry.dockIndex, info);
-        event.m_Speaker = entry.dockTargetID;
-        event.m_TerminalType = info.value;
-        event.m_Listener = entry.shipID;
-        event.m_DockIndex = entry.dockIndex;
+        pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
+        event.Speaker = entry.DockTargetID;
+        event.TerminalType = info.Value;
+        event.Listener = entry.ShipID;
+        event.DockIndex = entry.DockIndex;
         g_GcsConversations.QueueConversation(&event);                      // FUN_06ee8d70
     }
 
     // Case SYSTEM_EXIT of FUN_06f5d560: a player left a system.
     void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const* systemExit)
     {
-        if ((systemExit->systemID & ID_VALUE_MASK) == 0 ||
-            !IsContentSystemOccupied(systemExit->systemID))
+        if ((systemExit->SystemID & ID_VALUE_MASK) == 0 ||
+            !IsContentSystemOccupied(systemExit->SystemID))
             EraseAllDockLaunchQueues();
-        CSystemInfo* system = FindSystemInfo(&systemExit->systemID);
+        CSystemInfo* system = FindSystemInfo(&systemExit->SystemID);
         if (system == nullptr)
             return;
         // Not null-tested.
-        CContentPlayerState* player = FindContentPlayerState(systemExit->playerID);
+        CContentPlayerState* player = FindContentPlayerState(systemExit->PlayerID);
         if (player->GetShipObject() != nullptr)
         {
             // The docking entry of the ship is finished unless its system is the one the
             // player goes to.
             std::list<DockQueueEntry>::iterator it =
                 FindDockingShip(player->GetShipObject()->GetSpaceObjID());
-            if (it != g_DockingShips.end() && it->systemID != systemExit->toSystemID)
+            if (it != g_DockingShips.end() && it->SystemID != systemExit->ToSystemID)
                 FinishDocking(&it);
         }
         system->RemovePlayer(player);                                     // FUN_06f72c30
@@ -918,10 +918,10 @@ namespace
     // Case SYSTEM_ENTER of FUN_06f5d560: a player entered a system.
     void CSpaceSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
     {
-        CSystemInfo* system = FindSystemInfo(&systemEnter->systemID);
+        CSystemInfo* system = FindSystemInfo(&systemEnter->SystemID);
         if (system != nullptr)
         {
-            CContentPlayerState* player = FindContentPlayerState(systemEnter->playerID);
+            CContentPlayerState* player = FindContentPlayerState(systemEnter->PlayerID);
             system->AddPlayer(player);                                    // FUN_06f72a20
             if (player->GetShipObject() != nullptr)
             {
@@ -931,18 +931,18 @@ namespace
         }
         // Arriving through an airlock (type & 0x400): the player's ship enters the docking
         // list as launched.
-        if (systemEnter->arrivalObjID == 0)
+        if (systemEnter->ArrivalObjID == 0)
             return;
         unsigned int arrivalType;
-        if (pub::SpaceObj::GetType(systemEnter->arrivalObjID, arrivalType) != 0 ||
+        if (pub::SpaceObj::GetType(systemEnter->ArrivalObjID, arrivalType) != 0 ||
             (arrivalType & OBJ_AIRLOCK_GATE) == 0)
             return;
         DockQueueEntry entry;
-        entry.systemID = systemEnter->systemID;
-        entry.dockTargetID = systemEnter->arrivalObjID;
-        entry.dockIndex = 0;
-        pub::Player::GetShip(systemEnter->playerID, entry.shipID);
-        entry.finishOnClear = true;
+        entry.SystemID = systemEnter->SystemID;
+        entry.DockTargetID = systemEnter->ArrivalObjID;
+        entry.DockIndex = 0;
+        pub::Player::GetShip(systemEnter->PlayerID, entry.ShipID);
+        entry.FinishOnClear = true;
         g_DockingShips.push_back(entry);                                   // FUN_06f690a0
     }
 
@@ -951,9 +951,9 @@ namespace
     {
         // The music timer cancels the player's music; any other timer goes to the faction
         // name queues (FUN_06f513c0) and the message router.
-        if (timer->param1 == g_SpaceSupportMusicTimerID)
+        if (timer->Param1 == g_SpaceSupportMusicTimerID)
         {
-            pub::Audio::CancelMusic(timer->param2);
+            pub::Audio::CancelMusic(timer->Param2);
             return;
         }
         HandleFactionNameTimer(timer);
@@ -963,7 +963,7 @@ namespace
     // Case OBJECT_DESTROYED of FUN_06f5d560: an object was destroyed.
     void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage* event)
     {
-        unsigned int objectID = event->objID;
+        unsigned int objectID = event->ObjID;
 
         // Players whose +0xe8 holds the object clear it.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
@@ -976,7 +976,7 @@ namespace
                 it->second->SetManeuverTargetID(0);                                    // FUN_06f48c40
         }
 
-        CSystemInfo* system = FindSystemInfo(&event->systemID);
+        CSystemInfo* system = FindSystemInfo(&event->SystemID);
         CContentShipBase* ship = nullptr;
         if (system != nullptr)
             ship = static_cast<CContentShipBase*>(system->FindShip(objectID));
@@ -995,25 +995,25 @@ namespace
             if (ship->IsNpcShip())
                 npcShip = static_cast<CContentNpcShip*>(ship);
 
-            if (event->kind == DESTROY_FUSE)
+            if (event->Kind == DESTROY_FUSE)
             {
                 unsigned int topPlayer = 0;
                 unsigned int topAny = 0;
                 ship->GetTopDamagers(&topPlayer, &topAny);                    // FUN_06f57500
                 if (topPlayer != 0 && topPlayer == topAny)
                 {
-                    PrepareLoot(system, ship->GetSpaceObjID(), &event->droppedEquip, true);
+                    PrepareLoot(system, ship->GetSpaceObjID(), &event->DroppedEquip, true);
                 }
                 else
                 {
                     // Only a kill a player earned drops loot.
-                    event->droppedEquip.clear();
+                    event->DroppedEquip.clear();
                 }
                 // FUN_06f704a0: the TU56 reputation hit.
-                ApplyKillReputation(ship, topPlayer != 0 ? &topPlayer : &event->killerID);
+                ApplyKillReputation(ship, topPlayer != 0 ? &topPlayer : &event->KillerID);
                 if (npcShip != nullptr)
                     guideKept = PromoteFormationLeader(system, npcShip);
-                CContentPlayerState* killer = FindContentPlayerStateByShip(&event->killerID);
+                CContentPlayerState* killer = FindContentPlayerStateByShip(&event->KillerID);
                 if (killer != nullptr)
                     killer->CountShipTypeKilled(ship->GetShipArchID());            // FUN_06f48fb0
             }
@@ -1024,17 +1024,17 @@ namespace
         }
 
         // A killed object owned by a player -> "music_death" for him.
-        if (event->ownerPlayer != 0 && event->kind == DESTROY_FUSE)
+        if (event->OwnerPlayer != 0 && event->Kind == DESTROY_FUSE)
         {
             pub::Audio::Tryptich track;
-            track.spaceMusic = 0;
-            track.dangerMusic = 0;
-            track.battleMusic = 0;
-            track.overrideMusic = pub::GetNicknameID("music_death");
-            track.playOnce = 1;
+            track.SpaceMusic = 0;
+            track.DangerMusic = 0;
+            track.BattleMusic = 0;
+            track.OverrideMusic = pub::GetNicknameID("music_death");
+            track.PlayOnce = 1;
             float const fade = -1.0f;
-            track.fadeBits = BitCast<unsigned int>(fade);
-            pub::Audio::SetMusic(event->ownerPlayer, track);
+            track.FadeBits = BitCast<unsigned int>(fade);
+            pub::Audio::SetMusic(event->OwnerPlayer, track);
         }
 
         g_DockLaunchQueues.erase(objectID);
@@ -1077,7 +1077,7 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
         float const guess = BitCast<float>(bits);
         double distance =
             (1.5f - (double)guess * guess * square * 0.5f) * guess * square;
-        if (distance < it->radius)
+        if (distance < it->Radius)
             ++inside;
         else
             ++outside;
@@ -1101,11 +1101,11 @@ bool __cdecl BuildBestPathLegs(unsigned int /*Unused*/, CSystemInfo* system, Vec
     legs->clear();
 
     NNPathLeg leg;
-    leg.kind = NN_PATH_LEG_FLIGHT;
-    leg.pointA = *from;
-    leg.pointB = *to;
-    leg.objectA = 0;
-    leg.objectB = 0;
+    leg.Kind = NN_PATH_LEG_FLIGHT;
+    leg.PointA = *from;
+    leg.PointB = *to;
+    leg.ObjectA = 0;
+    leg.ObjectB = 0;
     legs->push_back(leg);
     return path;
 }

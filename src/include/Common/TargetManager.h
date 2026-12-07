@@ -122,7 +122,7 @@ public:
 
     // FUN_062ee530, `RET 4`. Sole caller: ScanGunGroupTargets
     // (FUN_062e9c50). Walks the Personality's job attack order -- 12-byte {class, range,
-    // weapon flags} records of m_JobParams.attackPreferences (SystemManager+0x1834), ended by class
+    // weapon flags} records of jobParams.attackPreferences (SystemManager+0x1834), ended by class
     // 12 -- and returns true on the first record whose class mask (DAT_063a0848) meets
     // Candidate's lazily cached get_type flags.
     bool MatchesAttackOrder(AITarget* candidate);

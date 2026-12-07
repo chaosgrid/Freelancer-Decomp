@@ -89,64 +89,64 @@ namespace
 
 // Inline in the CLoginMgr constructor for +0x94.
 ServerInfo::ServerInfo()
-    : ipAddress(-1)
-    , port(0)
-    , addressValid(0)
-    , ping(SERVER_PING_PENDING)
-    , lastResponseTime(0)
-    , enumAttempts(0)
-    , responseCount(0)
+    : IpAddress(-1)
+    , Port(0)
+    , AddressValid(0)
+    , Ping(SERVER_PING_PENDING)
+    , LastResponseTime(0)
+    , EnumAttempts(0)
+    , ResponseCount(0)
     , Field_0x3c(0)
-    , enumInFlight(0)
-    , lan(0)
-    , missedPingCount(0)
-    , playerCount(0)
-    , maxPlayers(0)
-    , version(0)
-    , id(0)
-    , password(0)
-    , allowNewPlayers(1)
-    , allowPvp(1)
-    , sessionValid(0)
+    , EnumInFlight(0)
+    , Lan(0)
+    , MissedPingCount(0)
+    , PlayerCount(0)
+    , MaxPlayers(0)
+    , Version(0)
+    , ID(0)
+    , Password(0)
+    , AllowNewPlayers(1)
+    , AllowPvp(1)
+    , SessionValid(0)
 {
 }
 
 // FUN_00531050 (on +0x248, the map). +0x00 is not written by the CLoginMgr constructor; the
-// retail object is static, so m_CurrentID starts at 0.
+// retail object is static, so currentID starts at 0.
 FLoginHistory::FLoginHistory()
-    : m_CurrentID(0)
+    : CurrentID(0)
 {
 }
 
 // FUN_005b6be0
 bool FLoginHistory::Contains(unsigned int id) const
 {
-    return m_Records.find(id) != m_Records.end();
+    return Records.find(id) != Records.end();
 }
 
 // FUN_005b6bd0 (operator[] FUN_005ad350).
 FLoginRecord& FLoginHistory::GetRecord(unsigned int id)
 {
-    return m_Records[id];
+    return Records[id];
 }
 
-// FUN_005b6c40 -- the key pointer is the history object, i.e. &m_CurrentID.
+// FUN_005b6c40 -- the key pointer is the history object, i.e. &currentID.
 void FLoginHistory::SetTime(unsigned int timeValue)
 {
-    m_Records[m_CurrentID].time = timeValue;
+    Records[CurrentID].Time = timeValue;
 }
 
 // FUN_005b6c60 -- the same key as SetTime; the argument is never read.
 unsigned int FLoginHistory::GetTime(unsigned int ignoredID)
 {
     (void)ignoredID;
-    return m_Records[m_CurrentID].time;
+    return Records[CurrentID].Time;
 }
 
 // FUN_005b62a0 -- called from the CLoginMgr constructor.
 bool FLoginHistory::Load()
 {
-    m_Records.clear();                                                   // FUN_005b6e80
+    Records.clear();                                                   // FUN_005b6e80
 
     RegKeyStack keys;
     if (keys.Open(g_FreelancerRegKey, KEY_READ) == nullptr)
@@ -187,11 +187,11 @@ bool FLoginHistory::Load()
 
         // Retail inserts {Id, FLoginRecord()} separately before each of the two reads.
         std::map<unsigned int, FLoginRecord>::iterator node =
-            m_Records.insert(std::make_pair(id, FLoginRecord())).first;
-        ReadRegHexString(keys, node->second.account, "account");
+            Records.insert(std::make_pair(id, FLoginRecord())).first;
+        ReadRegHexString(keys, node->second.Account, "account");
 
-        node = m_Records.insert(std::make_pair(id, FLoginRecord())).first;
-        ReadRegHexString(keys, node->second.password, "password");
+        node = Records.insert(std::make_pair(id, FLoginRecord())).first;
+        ReadRegHexString(keys, node->second.Password, "password");
 
         // Anything but REG_DWORD / REG_SZ (or a failed read) stores 0.
         size = 0x20;
@@ -202,11 +202,11 @@ bool FLoginHistory::Load()
             unsigned int const timeValue =
                 type == REG_DWORD ? *reinterpret_cast<unsigned int const*>(timeData)
                                   : (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(timeData));
-            m_Records[id].time = timeValue;
+            Records[id].Time = timeValue;
         }
         else
         {
-            m_Records[id].time = 0;
+            Records[id].Time = 0;
         }
 
         keys.PopClose();                                               // FUN_00568810
@@ -226,7 +226,7 @@ bool FLoginHistory::Save()
 
     char name[0x2000];                                                 // FUN_00402180
     int index = 1;
-    for (std::map<unsigned int, FLoginRecord>::iterator it = m_Records.begin(); it != m_Records.end();
+    for (std::map<unsigned int, FLoginRecord>::iterator it = Records.begin(); it != Records.end();
          ++it, ++index)
     {
         _snprintf(name, 0x2000, "Login%d", index);
@@ -240,15 +240,15 @@ bool FLoginHistory::Save()
         RegSetValueExA(keys.Top(), "id", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&idValue), 4);
 
         char accountHex[0x400];
-        WideToHex(it->second.account.c_str(), accountHex);
+        WideToHex(it->second.Account.c_str(), accountHex);
         keys.SetString("account", accountHex);                         // FUN_005b6b90
 
         // Retail spells this REG_SZ write inline.
         char passwordHex[0x400];
-        WideToHex(it->second.password.c_str(), passwordHex);
+        WideToHex(it->second.Password.c_str(), passwordHex);
         keys.SetString("password", passwordHex);
 
-        DWORD timeValue = it->second.time;
+        DWORD timeValue = it->second.Time;
         RegSetValueExA(keys.Top(), "time", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&timeValue), 4);
 
         keys.PopClose();
@@ -304,15 +304,15 @@ CLoginMgr::CLoginMgr()
 bool CLoginMgr::SaveLogin()
 {
     // Retail copies the Address and password into locals that are never read.
-    std::wstring const unusedAddress = GetCurrentServer().address;
+    std::wstring const unusedAddress = GetCurrentServer().Address;
     std::wstring const account = GetLoginName();                       // FUN_005a96b0
     std::wstring const unusedPassword = GetLoginPassword();            // FUN_005a9800
     (void)unusedAddress;
     (void)unusedPassword;
 
-    m_Logins.GetRecord(GetCurrentServer().id);                           // result unused
-    m_Logins.m_CurrentID = GetCurrentServer().id;
-    m_Logins.m_Records[m_Logins.m_CurrentID].account = account;
+    m_Logins.GetRecord(GetCurrentServer().ID);                           // result unused
+    m_Logins.CurrentID = GetCurrentServer().ID;
+    m_Logins.Records[m_Logins.CurrentID].Account = account;
     m_Logins.SetTime((unsigned int)time(nullptr));
     return m_Logins.Save();
 }
@@ -351,8 +351,8 @@ CLoginMgr::~CLoginMgr()
 // non-empty and the matching Servers entry has +0x3e clear. Every path returns 0.
 long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 {
-    Gun2::GUNPageRes* body = static_cast<Gun2::GUNPageRes*>(message->body);
-    unsigned long const type = body->type;
+    Gun2::GUNPageRes* body = static_cast<Gun2::GUNPageRes*>(message->Body);
+    unsigned long const type = body->Type;
     if ((type & 0xf00) != 0x200 || (type & 0xff000) != 0x7000 || type != 0x7204)
     {
         return 0;
@@ -360,12 +360,12 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
     Gun2::GUNServerRow** entries = nullptr;
     unsigned long entryCount = 0;
-    if (body->ready != 0)
+    if (body->Ready != 0)
     {
-        entryCount = body->rowCount;
-        entries = body->rows;
+        entryCount = body->RowCount;
+        entries = body->Rows;
     }
-    if (body->ready != 0 && entryCount > 0)
+    if (body->Ready != 0 && entryCount > 0)
     {
         unsigned int const page = m_ServerListPage;
         m_ServerListPage = page + 1;
@@ -382,37 +382,37 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
         // Retail reads columns 1 to 5 of every row without a test (005ab76e..005ab899). The port
         // skips a row that the list server sent with fewer than six columns.
-        if (entry == nullptr || entry->columnCount < 6 || entry->name == nullptr ||
-            entry->description == nullptr || entry->version == nullptr ||
-            entry->gameOpts == nullptr || entry->address == nullptr)
+        if (entry == nullptr || entry->ColumnCount < 6 || entry->Name == nullptr ||
+            entry->Description == nullptr || entry->Version == nullptr ||
+            entry->GameOpts == nullptr || entry->Address == nullptr)
             continue;
 
         // Retail spells the ServerInfo default inline.
         ServerInfo info;
-        info.addressValid = 1;
-        info.maxPlayers = 1;
-        info.sessionValid = 2;
+        info.AddressValid = 1;
+        info.MaxPlayers = 1;
+        info.SessionValid = 2;
 
-        info.name = entry->name;
-        info.description = entry->description;
-        info.version = (unsigned int)MsvcrtWtoi(entry->version);
-        info.address = entry->address;
+        info.Name = entry->Name;
+        info.Description = entry->Description;
+        info.Version = (unsigned int)MsvcrtWtoi(entry->Version);
+        info.Address = entry->Address;
 
         // Retail formats the address with an unbounded sprintf into 0x84 bytes (005ab877) and
         // converts the record into 0x400 bytes without a terminator when it is full. The port drops
         // an entry whose address or record does not fit, as it drops one that lacks a field.
         char addressText[0x84];
         int const addressLength =
-            _snprintf(addressText, sizeof(addressText) - 1, "%S", info.address.c_str());
+            _snprintf(addressText, sizeof(addressText) - 1, "%S", info.Address.c_str());
         if (addressLength < 0)
             continue;
         addressText[addressLength] = '\0';
-        info.ipAddress = (int)ntohl(inet_addr(addressText));
+        info.IpAddress = (int)ntohl(inet_addr(addressText));
 
         // "p1,p2,...:+0x88:password:+0x96:+0x95:+0x64:Id". Any missing ':' or an Id of -1 drops
         // the entry.
         char record[0x400];
-        size_t const recordLength = wcstombs(record, entry->gameOpts, sizeof(record));
+        size_t const recordLength = wcstombs(record, entry->GameOpts, sizeof(record));
         if (recordLength == (size_t)(-1) || recordLength >= sizeof(record))
             continue;
         do
@@ -429,10 +429,10 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
             while (comma != nullptr)
             {
                 *comma = '\0';
-                info.ports.push_back((unsigned int)MsvcrtAtoi(comma + 1));
+                info.Ports.push_back((unsigned int)MsvcrtAtoi(comma + 1));
                 comma = strrchr(record, ',');
             }
-            info.ports.push_back((unsigned int)MsvcrtAtoi(record));
+            info.Ports.push_back((unsigned int)MsvcrtAtoi(record));
 
             char* field = colon + 1;
             colon = strchr(field, ':');
@@ -441,7 +441,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 break;
             }
             *colon = '\0';
-            info.maxPlayers = MsvcrtAtoi(field);
+            info.MaxPlayers = MsvcrtAtoi(field);
 
             field = colon + 1;
             colon = strchr(field, ':');
@@ -450,7 +450,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 break;
             }
             *colon = '\0';
-            info.password = (unsigned char)(MsvcrtAtoi(field) != 0);
+            info.Password = (unsigned char)(MsvcrtAtoi(field) != 0);
 
             field = colon + 1;
             colon = strchr(field, ':');
@@ -459,7 +459,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 break;
             }
             *colon = '\0';
-            info.allowPvp = (unsigned char)(MsvcrtAtoi(field) != 0);
+            info.AllowPvp = (unsigned char)(MsvcrtAtoi(field) != 0);
 
             field = colon + 1;
             colon = strchr(field, ':');
@@ -468,7 +468,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 break;
             }
             *colon = '\0';
-            info.allowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
+            info.AllowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
 
             field = colon + 1;
             colon = strchr(field, ':');
@@ -477,22 +477,22 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 break;
             }
             *colon = '\0';
-            info.serverSig = field;
+            info.ServerSig = field;
 
-            info.id = (unsigned int)MsvcrtAtoi(colon + 1);
-            if (info.id == 0xffffffff)
+            info.ID = (unsigned int)MsvcrtAtoi(colon + 1);
+            if (info.ID == 0xffffffff)
             {
                 break;
             }
 
             // Always true here, tested all the same.
-            if (info.addressValid != 0 && info.sessionValid != 0)
+            if (info.AddressValid != 0 && info.SessionValid != 0)
             {
                 bool known = false;
                 for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
                 {
                     ServerInfo const& server = m_Servers[serverIndex];
-                    if (server.id == info.id && server.serverSig == info.serverSig)
+                    if (server.ID == info.ID && server.ServerSig == info.ServerSig)
                     {
                         known = true;
                         break;
@@ -505,20 +505,20 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 }
             }
 
-            if (info.serverSig.empty())
+            if (info.ServerSig.empty())
                 continue;
 
             ServerInfo* match = nullptr;
             for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
             {
                 ServerInfo& server = m_Servers[serverIndex];
-                if (server.serverSig == info.serverSig && server.id == info.id)
+                if (server.ServerSig == info.ServerSig && server.ID == info.ID)
                 {
                     match = &server;
                     break;
                 }
             }
-            if (match != nullptr && match->lan == 0)
+            if (match != nullptr && match->Lan == 0)
             {
                 m_PendingDirectServers.push_back(info);
             }
@@ -536,26 +536,26 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
 
     // Retail spells the ServerInfo default inline.
     ServerInfo info;
-    info.port = 0;
-    info.addressValid = 1;
-    info.ping = (int)response->dwRoundTripLatencyMS;
+    info.Port = 0;
+    info.AddressValid = 1;
+    info.Ping = (int)response->dwRoundTripLatencyMS;
     if (desc->dwCurrentPlayers != 0)
     {
-        info.playerCount = (int)(desc->dwCurrentPlayers - 1);
+        info.PlayerCount = (int)(desc->dwCurrentPlayers - 1);
     }
     else
     {
-        info.playerCount = 0;
+        info.PlayerCount = 0;
     }
-    info.maxPlayers = (int)(desc->dwMaxPlayers - 1);
-    info.sessionValid = 2;
-    info.lastResponseTime = (int)timeGetTime();
-    info.version = 0;
+    info.MaxPlayers = (int)(desc->dwMaxPlayers - 1);
+    info.SessionValid = 2;
+    info.LastResponseTime = (int)timeGetTime();
+    info.Version = 0;
     if (response->pvUserContext == nullptr)
     {
-        info.lan = 1;
+        info.Lan = 1;
     }
-    info.name = desc->pwszSessionName;
+    info.Name = desc->pwszSessionName;
 
     // The data type goes in and out through the same dword for both lookups. The HRESULTs are
     // not read.
@@ -563,19 +563,19 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     DWORD size = sizeof(hostName);
     DWORD dataType = DPNA_DATATYPE_STRING;
     response->pAddressSender->GetComponentByName(L"hostname", hostName, &size, &dataType);
-    info.address = hostName;
+    info.Address = hostName;
 
     char addressText[0x80];
-    sprintf(addressText, "%S", info.address.c_str());
-    info.ipAddress = (int)ntohl(inet_addr(addressText));
+    sprintf(addressText, "%S", info.Address.c_str());
+    info.IpAddress = (int)ntohl(inet_addr(addressText));
 
     DWORD portValue = 0;
     size = sizeof(portValue);
     response->pAddressSender->GetComponentByName(L"port", &portValue, &size, &dataType);
-    info.port = portValue;
+    info.Port = portValue;
 
     // DPNSESSION_REQUIREPASSWORD (0x80).
-    info.password = (unsigned char)((desc->dwFlags >> 7) & 1);
+    info.Password = (unsigned char)((desc->dwFlags >> 7) & 1);
 
     char* data = static_cast<char*>(response->pvResponseData);
     if (data != nullptr)
@@ -586,7 +586,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
         *colon = '\0';
-        info.allowPvp = (unsigned char)(MsvcrtAtoi(data) != 0);
+        info.AllowPvp = (unsigned char)(MsvcrtAtoi(data) != 0);
 
         char* field = colon + 1;
         colon = strchr(field, ':');
@@ -595,7 +595,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
         *colon = '\0';
-        info.allowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
+        info.AllowNewPlayers = (unsigned char)(MsvcrtAtoi(field) != 0);
 
         field = colon + 1;
         colon = strchr(field, ':');
@@ -604,7 +604,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
         *colon = '\0';
-        info.version = (unsigned int)MsvcrtAtoi(field);
+        info.Version = (unsigned int)MsvcrtAtoi(field);
 
         field = colon + 1;
         colon = strchr(field, ':');
@@ -613,7 +613,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
         *colon = '\0';
-        info.id = (unsigned int)MsvcrtAtoi(field);
+        info.ID = (unsigned int)MsvcrtAtoi(field);
 
         field = colon + 1;
         colon = strchr(field, ':');
@@ -622,11 +622,11 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
         *colon = '\0';
-        info.serverSig = field;
-        info.description = reinterpret_cast<wchar_t const*>(colon + 1);
+        info.ServerSig = field;
+        info.Description = reinterpret_cast<wchar_t const*>(colon + 1);
     }
 
-    if (info.id == 0xffffffff)
+    if (info.ID == 0xffffffff)
     {
         return;
     }
@@ -637,41 +637,41 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
     {
         ServerInfo& server = m_Servers[serverIndex];
-        if (server.serverSig != info.serverSig || server.id != info.id)
+        if (server.ServerSig != info.ServerSig || server.ID != info.ID)
             continue;
 
         // Refresh the known entry. Address, Port, +0x10, +0x64 and Id are left as they are.
-        server.allowPvp = info.allowPvp;
-        server.allowNewPlayers = info.allowNewPlayers;
-        server.password = info.password;
-        server.description = info.description;
-        server.name = info.name;
-        server.playerCount = info.playerCount;
-        server.maxPlayers = info.maxPlayers;
-        server.responseCount = server.responseCount + 1;
+        server.AllowPvp = info.AllowPvp;
+        server.AllowNewPlayers = info.AllowNewPlayers;
+        server.Password = info.Password;
+        server.Description = info.Description;
+        server.Name = info.Name;
+        server.PlayerCount = info.PlayerCount;
+        server.MaxPlayers = info.MaxPlayers;
+        server.ResponseCount = server.ResponseCount + 1;
         // Unsigned minimum.
-        if ((unsigned int)info.ping < (unsigned int)server.ping)
+        if ((unsigned int)info.Ping < (unsigned int)server.Ping)
         {
-            server.ping = info.ping;
+            server.Ping = info.Ping;
         }
-        server.missedPingCount = 0;
-        server.lastResponseTime = info.lastResponseTime;
-        server.version = info.version;
-        server.lan = info.lan;
+        server.MissedPingCount = 0;
+        server.LastResponseTime = info.LastResponseTime;
+        server.Version = info.Version;
+        server.Lan = info.Lan;
         m_ServerListChanged = 1;
-        server.enumInFlight = 0;
+        server.EnumInFlight = 0;
         return;
     }
 
     // Always true here, tested all the same; the second search, with the terms the other way
     // round, cannot find what the first one missed.
-    if (info.addressValid == 0 || info.sessionValid == 0)
+    if (info.AddressValid == 0 || info.SessionValid == 0)
         return;
 
     for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
     {
         ServerInfo const& server = m_Servers[serverIndex];
-        if (server.id == info.id && server.serverSig == info.serverSig)
+        if (server.ID == info.ID && server.ServerSig == info.ServerSig)
         {
             return;
         }
@@ -713,19 +713,19 @@ int CLoginMgr::Connect(bool disconnectFirst)
         // The port cuts the notice and does not connect when the address does not fit.
         char notice[0x2000];
         _snprintf(notice, sizeof(notice) - 1, "MP Connect: Server %S, IP %S\n",
-                  m_CurrentServer.name.c_str(), m_CurrentServer.address.c_str());
+                  m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
         notice[sizeof(notice) - 1] = '\0';
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_LoginMgrSource, 0x165, notice);
 
         size_t const room = sizeof(address) - 1;
-        int written = _snprintf(address, room, "tcpip, %S:", m_CurrentServer.address.c_str());
+        int written = _snprintf(address, room, "tcpip, %S:", m_CurrentServer.Address.c_str());
         if (written < 0)
             return 0;
         size_t used = (size_t)written;
         address[used] = '\0';
-        if (m_CurrentServer.port != 0)
+        if (m_CurrentServer.Port != 0)
         {
-            written = _snprintf(address + used, room - used, "%u", m_CurrentServer.port);
+            written = _snprintf(address + used, room - used, "%u", m_CurrentServer.Port);
             if (written < 0)
                 return 0;
             used += (size_t)written;
@@ -733,8 +733,8 @@ int CLoginMgr::Connect(bool disconnectFirst)
         }
         else
         {
-            std::vector<unsigned int>::const_iterator it = m_CurrentServer.ports.begin();
-            while (it != m_CurrentServer.ports.end())
+            std::vector<unsigned int>::const_iterator it = m_CurrentServer.Ports.begin();
+            while (it != m_CurrentServer.Ports.end())
             {
                 written = _snprintf(address + used, room - used, "%u", *it);
                 if (written < 0)
@@ -742,7 +742,7 @@ int CLoginMgr::Connect(bool disconnectFirst)
                 used += (size_t)written;
                 address[used] = '\0';
                 ++it;
-                if (it == m_CurrentServer.ports.end())
+                if (it == m_CurrentServer.Ports.end())
                 {
                     break;
                 }
@@ -781,16 +781,16 @@ bool CLoginMgr::SetupSinglePlayer()
         return false;
     }
 
-    m_CurrentServer.address = L"localpass";          // .rdata:005e65b8
-    m_CurrentServer.ipAddress = -1;
-    m_CurrentServer.addressValid = 1;
-    m_CurrentServer.ping = 0;
-    m_CurrentServer.playerCount = 0;
-    m_CurrentServer.maxPlayers = 1;
-    m_CurrentServer.sessionValid = 2;
-    m_CurrentServer.version = g_Client.packedVersion; // DAT_0067ecb8
-    m_CurrentServer.name = L"";                       // .rdata:005c8ce0
-    m_CurrentServer.description = L"";
+    m_CurrentServer.Address = L"localpass";          // .rdata:005e65b8
+    m_CurrentServer.IpAddress = -1;
+    m_CurrentServer.AddressValid = 1;
+    m_CurrentServer.Ping = 0;
+    m_CurrentServer.PlayerCount = 0;
+    m_CurrentServer.MaxPlayers = 1;
+    m_CurrentServer.SessionValid = 2;
+    m_CurrentServer.Version = g_Client.PackedVersion; // DAT_0067ecb8
+    m_CurrentServer.Name = L"";                       // .rdata:005c8ce0
+    m_CurrentServer.Description = L"";
     m_CurrentServer.Field_0x74 = "";                  // .rdata:005c865c
 
     ResetServerLists(); // FUN_005abc80 inlined
@@ -825,11 +825,11 @@ int CLoginMgr::Login()
     m_LoginResponse = 0;
 
     LoginInfo info = {};
-    info.createFlag = m_CreateAccount;                      // byte at +0xc0
-    wcsncpy(info.accountName, m_LoginName.c_str(), 0x28);
-    wcsncpy(info.password, m_LoginPassword.c_str(), 0x10);
-    info.accountName[0x27] = L'\0';                        // word at +0x4e
-    info.password[0x0f] = L'\0';                         // word at +0xbe
+    info.CreateFlag = m_CreateAccount;                      // byte at +0xc0
+    wcsncpy(info.AccountName, m_LoginName.c_str(), 0x28);
+    wcsncpy(info.Password, m_LoginPassword.c_str(), 0x10);
+    info.AccountName[0x27] = L'\0';                        // word at +0x4e
+    info.Password[0x0f] = L'\0';                         // word at +0xbe
     g_Server->Login(info, GetPlayerConnectionID());        // +0x48
 
     int const result = WaitForServerResponse(&m_LoginResponse, 5.0f, 60.0f);
@@ -936,7 +936,7 @@ CharacterSet::CharacterInfo* CLoginMgr::CharacterAt(int index)
     {
         if (count == index)
         {
-            return node->data;
+            return node->Data;
         }
         count = count + 1;
     }
@@ -964,7 +964,7 @@ void CLoginMgr::ResetServerLists()
     // +0x3d is cleared on the source entry before it is copied.
     for (size_t index = 0; index < m_DirectServers.size(); ++index)
     {
-        m_DirectServers[index].enumInFlight = 0;
+        m_DirectServers[index].EnumInFlight = 0;
         m_PendingDirectServers.push_back(m_DirectServers[index]);
     }
 }
@@ -988,10 +988,10 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
         mbstowcs(host, copy, 0x400);
 
         ServerInfo entry;
-        entry.address.assign(host, wcslen(host));
-        entry.ipAddress = (int)ntohl(inet_addr(copy));
+        entry.Address.assign(host, wcslen(host));
+        entry.IpAddress = (int)ntohl(inet_addr(copy));
         unsigned const port = (unsigned)MsvcrtAtoi(portText);
-        entry.ports.push_back(port);
+        entry.Ports.push_back(port);
         m_DirectServers.push_back(entry);
     }
 
@@ -1024,7 +1024,7 @@ ServerInfo* CLoginMgr::FindServer(unsigned int id)
 {
     for (size_t index = 0; index < m_Servers.size(); ++index)
     {
-        if (m_Servers[index].id == id)
+        if (m_Servers[index].ID == id)
         {
             return &m_Servers[index];
         }
@@ -1035,7 +1035,7 @@ ServerInfo* CLoginMgr::FindServer(unsigned int id)
 // .text:005a9c30
 bool CLoginMgr::SetCurrentServer(ServerInfo const& server)
 {
-    if (server.addressValid == 0 || server.sessionValid == 0)
+    if (server.AddressValid == 0 || server.SessionValid == 0)
         return false;
     m_CurrentServer = server; // ServerInfo::operator= (FUN_005a9ea0) inlined
     return true;
@@ -1082,7 +1082,7 @@ namespace
     {
         for (size_t index = 0; index < servers.size(); ++index)
         {
-            if (servers[index].serverSig == entry.serverSig && servers[index].id == entry.id)
+            if (servers[index].ServerSig == entry.ServerSig && servers[index].ID == entry.ID)
                 return &servers[index];
         }
         return nullptr;
@@ -1091,10 +1091,10 @@ namespace
     // The match RemovePendingDirect / RemoveRetryDirect share.
     bool IsSameDirectServer(ServerInfo const& entry, ServerInfo const& server)
     {
-        if (!entry.serverSig.empty() && entry.serverSig == server.serverSig &&
-            entry.id == server.id)
+        if (!entry.ServerSig.empty() && entry.ServerSig == server.ServerSig &&
+            entry.ID == server.ID)
             return true;
-        if (entry.port != 0 && entry.address == server.address && entry.port == server.port)
+        if (entry.Port != 0 && entry.Address == server.Address && entry.Port == server.Port)
             return true;
         return false;
     }
@@ -1113,11 +1113,11 @@ void CLoginMgr::PingServers()
     while (index < m_Servers.size())
     {
         ServerInfo& entry = m_Servers[index];
-        unsigned long const age = now - (unsigned long)entry.lastResponseTime;
-        if (entry.lan != 0 && age > 5000)
+        unsigned long const age = now - (unsigned long)entry.LastResponseTime;
+        if (entry.Lan != 0 && age > 5000)
         {
             bool const drop = age > 30000;
-            entry.ping = SERVER_PING_NO_ANSWER;
+            entry.Ping = SERVER_PING_NO_ANSWER;
             m_ServerListChanged = 1;
             if (drop)
             {
@@ -1139,24 +1139,24 @@ void CLoginMgr::PingServers()
     while (index < m_PendingDirectServers.size())
     {
         ServerInfo& entry = m_PendingDirectServers[index];
-        if (entry.enumInFlight == 0 ||
-            now - (unsigned long)entry.lastResponseTime < 1000)
+        if (entry.EnumInFlight == 0 ||
+            now - (unsigned long)entry.LastResponseTime < 1000)
         {
             ++index;
             continue;
         }
-        if ((unsigned)entry.enumAttempts < 5)
+        if ((unsigned)entry.EnumAttempts < 5)
         {
-            entry.enumInFlight = 0;
+            entry.EnumInFlight = 0;
             m_RetryDirectServers.push_back(entry);
         }
         else
         {
             ServerInfo* const twin =
-                entry.serverSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
+                entry.ServerSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
             if (twin != nullptr)
             {
-                twin->ping = SERVER_PING_NO_ANSWER;
+                twin->Ping = SERVER_PING_NO_ANSWER;
                 m_ServerListChanged = 1;
             }
         }
@@ -1173,13 +1173,13 @@ void CLoginMgr::PingServers()
         for (size_t retry = 0; retry < m_RetryDirectServers.size(); ++retry)
         {
             ServerInfo& entry = m_RetryDirectServers[retry];
-            entry.enumInFlight = 0;
+            entry.EnumInFlight = 0;
             m_PendingDirectServers.push_back(entry);
             ServerInfo* const twin =
-                entry.serverSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
+                entry.ServerSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
             if (twin != nullptr)
             {
-                twin->ping = SERVER_PING_PENDING;
+                twin->Ping = SERVER_PING_PENDING;
                 m_ServerListChanged = 1;
             }
         }
@@ -1191,21 +1191,21 @@ void CLoginMgr::PingServers()
     for (index = 0; index < end; ++index)
     {
         ServerInfo& entry = m_PendingDirectServers[index];
-        if (entry.enumInFlight != 0)
+        if (entry.EnumInFlight != 0)
             continue;
         bool started = false;
-        for (size_t portIndex = 0; portIndex < entry.ports.size(); ++portIndex)
+        for (size_t portIndex = 0; portIndex < entry.Ports.size(); ++portIndex)
         {
-            if (EnumerateHost(entry.address.c_str(), entry.ports[portIndex], 2, 0, 0))
+            if (EnumerateHost(entry.Address.c_str(), entry.Ports[portIndex], 2, 0, 0))
                 started = true;
         }
         if (started)
         {
             ++m_InFlightDirectEnums;
-            entry.enumInFlight = 1;
+            entry.EnumInFlight = 1;
         }
-        entry.lastResponseTime = (int)timeGetTime();
-        ++entry.enumAttempts;
+        entry.LastResponseTime = (int)timeGetTime();
+        ++entry.EnumAttempts;
         if (m_InFlightDirectEnums >= 5)
             return;
     }
@@ -1259,7 +1259,7 @@ void CLoginMgr::RemovePendingDirect(ServerInfo const& server)
     for (size_t index = 0; index < m_PendingDirectServers.size(); ++index)
     {
         ServerInfo const& entry = m_PendingDirectServers[index];
-        if (entry.enumInFlight != 0 && IsSameDirectServer(entry, server))
+        if (entry.EnumInFlight != 0 && IsSameDirectServer(entry, server))
         {
             m_PendingDirectServers.erase(m_PendingDirectServers.begin() + index);
             --m_InFlightDirectEnums;
@@ -1284,13 +1284,13 @@ void CLoginMgr::RemoveRetryDirect(ServerInfo const& server)
 // .text:005a9950
 bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
 {
-    return m_Logins.Contains(server.id);
+    return m_Logins.Contains(server.ID);
 }
 
 // .text:005a9970
 unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 {
-    return m_Logins.GetTime(server.id);
+    return m_Logins.GetTime(server.ID);
 }
 
 // .text:005ab3e0 -- an unbounded wcscpy into the 24-character buffer, as retail.
@@ -1307,9 +1307,9 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* name)
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (m_Characters.Traverse(node, true))
     {
-        if (wcscmp(node->data->name.c_str(), name) == 0)
+        if (wcscmp(node->Data->Name.c_str(), name) == 0)
         {
-            return node->data;
+            return node->Data;
         }
     }
     return nullptr;
@@ -1321,9 +1321,9 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByID(CharacterID const& cha
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (m_Characters.Traverse(node, true))
     {
-        if (node->data->id == charID)
+        if (node->Data->ID == charID)
         {
-            return node->data;
+            return node->Data;
         }
     }
     return nullptr;
@@ -1335,9 +1335,9 @@ CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (m_Characters.Traverse(node, true))
     {
-        if (node->data->isRestart != 0)
+        if (node->Data->IsRestart != 0)
         {
-            return node->data;
+            return node->Data;
         }
     }
     return nullptr;
@@ -1349,9 +1349,9 @@ CharacterSet::CharacterInfo* CLoginMgr::FindAutoSaveCharacter()
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (m_Characters.Traverse(node, true))
     {
-        if (node->data->isAutoSave != 0)
+        if (node->Data->IsAutoSave != 0)
         {
-            return node->data;
+            return node->Data;
         }
     }
     return nullptr;
@@ -1381,7 +1381,7 @@ bool CLoginMgr::SelectAutoCharacter()
     {
         if (!SinglePlayer())
         {
-            if (_wcsicmp(node->data->name.c_str(), m_SelectCharacterName) != 0)
+            if (_wcsicmp(node->Data->Name.c_str(), m_SelectCharacterName) != 0)
             {
                 continue;
             }
@@ -1393,7 +1393,7 @@ bool CLoginMgr::SelectAutoCharacter()
         // record.
         if (_wcsicmp(m_SelectCharacterName, L"AutoSave") == 0)
         {
-            if (node->data->isAutoSave == 0)
+            if (node->Data->IsAutoSave == 0)
             {
                 continue;
             }
@@ -1403,17 +1403,17 @@ bool CLoginMgr::SelectAutoCharacter()
 
         // Otherwise the first record with the name is kept unless it is an autosave and a
         // later non-autosave record matches.
-        if (_wcsicmp(node->data->name.c_str(), m_SelectCharacterName) != 0)
+        if (_wcsicmp(node->Data->Name.c_str(), m_SelectCharacterName) != 0)
         {
             continue;
         }
         if (found != nullptr)
         {
-            if (found->data->isAutoSave == 0)
+            if (found->Data->IsAutoSave == 0)
             {
                 continue;
             }
-            if (node->data->isAutoSave != 0)
+            if (node->Data->IsAutoSave != 0)
             {
                 continue;
             }
@@ -1425,7 +1425,7 @@ bool CLoginMgr::SelectAutoCharacter()
     {
         return false;
     }
-    return SelectCharacter(found->data);
+    return SelectCharacter(found->Data);
 }
 
 // .text:005ab1f0 (RET 4).
@@ -1434,9 +1434,9 @@ bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (m_Characters.Traverse(node, true))
     {
-        if (node->data->id == charID) // ??8@YA_NABUCHARACTER_ID@@0@Z
+        if (node->Data->ID == charID) // ??8@YA_NABUCHARACTER_ID@@0@Z
         {
-            return SelectCharacter(node->data);
+            return SelectCharacter(node->Data);
         }
     }
     return SelectCharacter(nullptr);
@@ -1456,7 +1456,7 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
         return false;
     }
     m_CharacterSelectResponse = 0;
-    g_Server->CharacterSelect(info->id, GetPlayerConnectionID()); // +0x50
+    g_Server->CharacterSelect(info->ID, GetPlayerConnectionID()); // +0x50
     WaitForServerResponse(&m_CharacterSelectResponse, 5.0f, 60.0f);              // FUN_005a89b0
     if (m_CharacterSelectResponse == 0)
     {

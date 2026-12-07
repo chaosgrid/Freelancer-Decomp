@@ -11,7 +11,7 @@
 namespace Archetype
 {
     // sizeof 0x94. fuse stays swallowed (init does not read). docking_sphere is parsed into
-    // m_DockingSpheres (see that struct). CollisionGroup parsed.
+    // dockingSpheres (see that struct). CollisionGroup parsed.
     struct COMMON_API CEqObjArchetype : public CRootArchetype  // retail: EqObj
     {
     public:
@@ -23,8 +23,8 @@ namespace Archetype
 
         // ??4EqObj@Archetype@@QAEABU01@ABU01@@Z, backing Ship/Solar "inherit=" (LoadShips
         // 0x062f2d43 / LoadSolar 0x062f383d). Root::operator= for the base, deep-clones the
-        // CollisionGroups chain node by node and assigns m_DockingSpheres. Retail never touches
-        // m_ShieldIDNext/m_ShieldLinks/m_Fuses/m_Nomad/m_DockingCamera (+0x60/+0x64/+0x74/+0x80/+0x81),
+        // CollisionGroups chain node by node and assigns dockingSpheres. Retail never touches
+        // shieldIDNext/shieldLinks/fuses/nomad/dockingCamera (+0x60/+0x64/+0x74/+0x80/+0x81),
         // and does not free a non-empty destination chain (both callers assign into fresh
         // objects). Returns EqObj const&, as retail's mangled name does.
         CEqObjArchetype const& operator=(CEqObjArchetype const& other);
@@ -48,14 +48,14 @@ namespace Archetype
         // retail: get_undamaged_collision_group_list
         bool GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const;
 
-        CollisionGroup* m_CollisionGroups;              // +0x5C linked CollisionGroup*
-        unsigned short m_ShieldIDNext;              // +0x60 ShieldIdMaker, ctor 0xfff0
+        CollisionGroup* CollisionGroups;              // +0x5C linked CollisionGroup*
+        unsigned short ShieldIDNext;              // +0x60 ShieldIdMaker, ctor 0xfff0
         // +0x64 the shield links, a VC6 std::vector<ShieldLink> in retail (allocator byte +0x64,
         // first/last/end +0x68/+0x6c/+0x70; the ctors 062f1350 / 062f1460 store the allocator
         // byte and zero the three pointers, the dtor frees the elements). Same treatment as
-        // m_DockingSpheres below: the vector object stands in place, its first word where
+        // dockingSpheres below: the vector object stands in place, its first word where
         // retail's allocator word is.
-        std::vector<ShieldLink> m_ShieldLinks;      // +0x64
+        std::vector<ShieldLink> ShieldLinks;      // +0x64
         // +0x74 fuse list. Retail is a VC6 std::list<GroupFuse> (allocator byte +0x74, head
         // +0x78 holding a 0x14-byte sentinel, size +0x7c; the ctors store the byte, allocate the
         // sentinel and zero the size, the dtor erases through +0x74), filled by EqObj::read's
@@ -66,11 +66,11 @@ namespace Archetype
         // ClientEquipFX.cpp) compares HitPts against these thresholds and ignites the named
         // fuse; Server.dll's EqObj sweep (ServerEquip.cpp) does the same against
         // ServerFuseDB (FUN_06cfd4b0, ServerFuse.cpp).
-        std::vector<GroupFuse>* m_Fuses;           // +0x74 heap
-        unsigned m_FusesHeadSlot;                  // +0x78 retail: the list's head node*
-        unsigned m_FusesSize;                      // +0x7c retail: the list's size
-        bool m_Nomad;                              // +0x80
-        bool m_DockingCamera;                      // +0x81 default true
+        std::vector<GroupFuse>* Fuses;           // +0x74 heap
+        unsigned FusesHeadSlot;                  // +0x78 retail: the list's head node*
+        unsigned FusesSize;                      // +0x7c retail: the list's size
+        bool Nomad;                              // +0x80
+        bool DockingCamera;                      // +0x81 default true
         struct DockingSphere
         {
             // Retail layout (0x10-byte element pushed by FUN_062fc710 from the stack record
@@ -84,12 +84,12 @@ namespace Archetype
             // Readers: +0x04 -- CEqObj::launch_pos (HardpointPosition, .text:062aa9d5) and
             // Server pub::SpaceObj::GetDockingTarget (.text:06cf9978); +0x08 --
             // CEqObj::init_docking_points (PlayScript, .text:062aaeb4); +0x0C -- Server.
-            float radius;
-            std::string hardpointName;
-            std::string animName;
-            unsigned type;
+            float Radius;
+            std::string HardpointName;
+            std::string AnimName;
+            unsigned Type;
         };
-        std::vector<DockingSphere> m_DockingSpheres; // +0x84
+        std::vector<DockingSphere> DockingSpheres; // +0x84
     };
 
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
@@ -104,12 +104,12 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
-        bool m_Destructible;       // +0x94
-        float m_SolarRadius;        // +0x98 default 500
-        int m_Toughness;            // +0x9C
-        CacheString m_OpenAnim;     // +0xA0
-        CacheString m_JumpOutHP;    // +0xA4
-        IDString m_Loadout;        // +0xA8
+        bool Destructible;       // +0x94
+        float SolarRadius;        // +0x98 default 500
+        int Toughness;            // +0x9C
+        CacheString OpenAnim;     // +0xA0
+        CacheString JumpOutHP;    // +0xA4
+        IDString Loadout;        // +0xA8
     };
 
     // One element of retail's Ship+0x130 vector -- 0x14 bytes: the HpAttachmentType at +0x00 and a
@@ -117,10 +117,10 @@ namespace Archetype
     // returns element+0x04). The port keeps the same two members with a modern vector.
     struct LegalHPTypes
     {
-        LegalHPTypes() : type(HP_TYPE_NONE) {}
+        LegalHPTypes() : Type(HP_TYPE_NONE) {}
 
-        HPAttachmentType type;              // +0x00
-        std::vector<CacheString> hardpoints; // +0x04 (retail: 0x10-byte VC6 vector)
+        HPAttachmentType Type;              // +0x00
+        std::vector<CacheString> Hardpoints; // +0x04 (retail: 0x10-byte VC6 vector)
     };
 
     // EqObj + CommReferrable (at +0x94) + named scalars. Retail exports both tables:
@@ -150,35 +150,35 @@ namespace Archetype
         // retail: get_legal_hps
         std::vector<CacheString> const* GetLegalHps(HPAttachmentType type) const;
 
-        CacheString m_BayDoorAnim;                // +0xDC
-        CacheString m_HPBaySurface;               // +0xE0
-        CacheString m_HPBayExternal;              // +0xE4
-        CacheString m_HPTractorSource;            // +0xE8
-        int m_IDsInfo1;                           // +0xEC
-        int m_IDsInfo2;                           // +0xF0
-        int m_IDsInfo3;                           // +0xF4
-        int m_ShipClass;                          // +0xF8
-        int m_NumExhaustNozzles;                  // +0xFC
-        float m_HoldSize;                         // +0x100
-        float m_LinearDrag;                       // +0x104
-        float m_AngularDragX;                     // +0x108
-        float m_AngularDragY;                     // +0x10C
-        float m_AngularDragZ;                     // +0x110
-        float m_SteeringTorqueX;                  // +0x114
-        float m_SteeringTorqueY;                  // +0x118
-        float m_SteeringTorqueZ;                  // +0x11C
-        float m_NudgeForce;                       // +0x120
-        float m_StrafeForce;                      // +0x124
-        float m_StrafePowerUsage;                 // +0x128
-        float m_MaxBankAngle;                     // +0x12C radians
+        CacheString BayDoorAnim;                // +0xDC
+        CacheString HPBaySurface;               // +0xE0
+        CacheString HPBayExternal;              // +0xE4
+        CacheString HPTractorSource;            // +0xE8
+        int IDsInfo1;                           // +0xEC
+        int IDsInfo2;                           // +0xF0
+        int IDsInfo3;                           // +0xF4
+        int ShipClass;                          // +0xF8
+        int NumExhaustNozzles;                  // +0xFC
+        float HoldSize;                         // +0x100
+        float LinearDrag;                       // +0x104
+        float AngularDragX;                     // +0x108
+        float AngularDragY;                     // +0x10C
+        float AngularDragZ;                     // +0x110
+        float SteeringTorqueX;                  // +0x114
+        float SteeringTorqueY;                  // +0x118
+        float SteeringTorqueZ;                  // +0x11C
+        float NudgeForce;                       // +0x120
+        float StrafeForce;                      // +0x124
+        float StrafePowerUsage;                 // +0x128
+        float MaxBankAngle;                     // +0x12C radians
 
         // Retail +0x130: a VC6 std::vector of 0x14-byte LegalHPTypes records, filled by the
         // "hp_type" INI directive (.text:062f2549). No retail ABI: a modern std::vector, whose size
         // differs from VC6's 0x10 and between Debug and Release, so the two members after it
         // are not at retail's +0x140/+0x144 and neither they nor sizeof(Ship) are asserted.
         // Every access is by name.
-        std::vector<LegalHPTypes> m_LegalHps;     // retail +0x130
-        int m_NanobotLimit;                       // retail +0x140
-        int m_ShieldBatteryLimit;                 // retail +0x144
+        std::vector<LegalHPTypes> LegalHps;     // retail +0x130
+        int NanobotLimit;                       // retail +0x140
+        int ShieldBatteryLimit;                 // retail +0x144
     };
 }

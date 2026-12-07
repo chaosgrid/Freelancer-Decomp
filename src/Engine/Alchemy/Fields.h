@@ -131,7 +131,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_GravityPropertySet->GetNodeClassName().m_Buffer;
+            return m_GravityPropertySet->GetNodeClassName().Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -168,7 +168,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_AirPropertySet->GetNodeClassName().m_Buffer;
+            return m_AirPropertySet->GetNodeClassName().Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -219,7 +219,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_RadialPropertySet->GetNodeClassName().m_Buffer;
+            return m_RadialPropertySet->GetNodeClassName().Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -262,7 +262,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_TurbulencePropertySet->GetNodeClassName().m_Buffer;
+            return m_TurbulencePropertySet->GetNodeClassName().Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -309,7 +309,7 @@ namespace AlchemyImpl
         // 0621a7e0 reads the published set view, which can precede its owning swap.
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_CollidePropertySet->GetNodeClassName().m_Buffer;
+            return m_CollidePropertySet->GetNodeClassName().Buffer;
         }
 
         // Retail update LAB_0621a780 (outer +0x14): TickLifetime, node+0xa0 =
@@ -383,7 +383,7 @@ namespace AlchemyImpl
         // 062137d0 reads the view published before the owning set swap.
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_DustPropertySet->GetNodeClassName().m_Buffer;
+            return m_DustPropertySet->GetNodeClassName().Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;

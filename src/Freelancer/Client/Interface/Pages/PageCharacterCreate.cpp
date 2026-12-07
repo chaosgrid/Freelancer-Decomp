@@ -44,7 +44,7 @@
 namespace
 {
     // DAT_0067a890.
-    CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.info);
+    CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
     // .rdata 0x005e1b1c -- the FDUMP source name.
     char const g_CharCreateCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
@@ -111,7 +111,7 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , m_Result(0)
     , m_Selection(newSelection)
-    , m_SelectionFactionIndex(&g_CharacterCreateSelection.factionIndex)
+    , m_SelectionFactionIndex(&g_CharacterCreateSelection.FactionIndex)
     , m_SlideT(0.0)
     , m_Leaving(0)
     , m_LeaveDirection(CHAR_CREATE_LEAVE_NONE)
@@ -177,9 +177,9 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    m_CharacterName->GetToolTipHoverInfo()->m_IDsAlt = 0xad8;
-    m_Back->GetToolTipHoverInfo()->m_IDsAlt = 0xadc;
-    m_SelectShip->GetToolTipHoverInfo()->m_IDsAlt = 0xadd;
+    m_CharacterName->GetToolTipHoverInfo()->IDsAlt = 0xad8;
+    m_Back->GetToolTipHoverInfo()->IDsAlt = 0xadc;
+    m_SelectShip->GetToolTipHoverInfo()->IDsAlt = 0xadd;
 
     LoadIDsAlwaysCut(m_BackText, IDS_MP_CANCEL);
     LoadIDsAlwaysCut(m_SelectAnotherAccountText, IDS_SELECT_ANOTHER_ACCOUNT);
@@ -271,7 +271,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 {
     // FUN_00560c00 (RET 4).
     m_CharacterName->ClearText();
-    m_CharacterName->SetText(m_Selection->name, nullptr);
+    m_CharacterName->SetText(m_Selection->Name, nullptr);
 
     m_StartingDesc->ClearContent();
     AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
@@ -279,11 +279,11 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     AppendParagraph(m_StartingDesc);
     AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
     AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
-    AppendRef(m_StartingDesc, *ChatGetBaseName(m_Selection->baseID));
+    AppendRef(m_StartingDesc, *ChatGetBaseName(m_Selection->BaseID));
     AppendParagraph(m_StartingDesc);
     AppendParagraph(m_StartingDesc);
 
-    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->packageID);
+    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
     if (package != nullptr)
     {
         // Retail formats the money through a basic_stringstream<unsigned short>.
@@ -294,7 +294,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
         {
             std::wstringstream money;
-            money << package->money << std::ends;
+            money << package->Money << std::ends;
             {
                 std::wstring const text = money.str();
                 CTextNode const node(text.c_str(), -1);
@@ -310,14 +310,14 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
         AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
         IDString shipNickname;
-        shipNickname.m_ID = CreateID(package->ship.c_str());
+        shipNickname.ID = CreateID(package->Ship.c_str());
         AppendRef(m_StartingDesc, *ChatGetShipArchName(Archetype::GetShipID(shipNickname)));
         AppendParagraph(m_StartingDesc);
         AppendParagraph(m_StartingDesc);
 
         // A failed load ends the text here.
         RdlClear(m_PackageDescText);
-        if (LoadIDsIntoRdl(static_cast<unsigned>(package->stridDesc), m_PackageDescText))
+        if (LoadIDsIntoRdl(static_cast<unsigned>(package->StridDesc), m_PackageDescText))
         {
             AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
             AppendJustify(m_StartingDesc, TEXT_JUSTIFY_LEFT);
@@ -328,7 +328,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     if (!withCostume)
         return;
 
-    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->pilotID);
+    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_CharCreateCpp, 0x19d,
@@ -336,11 +336,11 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         return;
     }
 
-    m_BaseCostume->SetCostume(pilot->body.c_str());
+    m_BaseCostume->SetCostume(pilot->Body.c_str());
 
     EngineCharacterBody& body = m_BaseCostume->GetBody();
-    for (std::vector<std::string>::const_iterator it = pilot->bodyAnims.begin();
-         it != pilot->bodyAnims.end(); ++it)
+    for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
+         it != pilot->BodyAnims.end(); ++it)
     {
         body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
@@ -361,8 +361,8 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     // FUN_004c9a30's body.
     body.StopAnimations();
 
-    for (std::vector<std::string>::const_iterator it = pilot->bodyAnims.begin();
-         it != pilot->bodyAnims.end(); ++it)
+    for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
+         it != pilot->BodyAnims.end(); ++it)
     {
         body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
@@ -370,13 +370,13 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
 void CPageCharacterCreate::ReadNameIntoSelection()
 {
-    m_CharacterName->GetText(m_Selection->name, 0x18);
+    m_CharacterName->GetText(m_Selection->Name, 0x18);
     // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
-    if (wcscmp(m_Selection->name, g_Higeneko) == 0)
+    if (wcscmp(m_Selection->Name, g_Higeneko) == 0)
     {
-        wcscpy(m_Selection->name, g_HigenekoKana);
+        wcscpy(m_Selection->Name, g_HigenekoKana);
         m_CharacterName->ClearText();
-        m_CharacterName->SetText(m_Selection->name, nullptr);
+        m_CharacterName->SetText(m_Selection->Name, nullptr);
     }
 }
 
@@ -385,7 +385,7 @@ void CPageCharacterCreate::Confirm()
     // FUN_00561560.
     ReadNameIntoSelection();
 
-    if (m_Selection->name[0] == L'\0')
+    if (m_Selection->Name[0] == L'\0')
         return;
 
     int const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
@@ -456,7 +456,7 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00561730 (RET 4): a single press (any button) drops the name box's focus and gives it back
     // when the mouse ray hits the box. Always false.
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
 
     m_CharacterName->Deactivate(false);

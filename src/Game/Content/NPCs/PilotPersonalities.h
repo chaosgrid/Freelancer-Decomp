@@ -21,7 +21,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader);
 // FUN_06f3a040: erase every entry of the seventeen maps.
 void __cdecl ClearPilotPersonalities();
 
-// FUN_06f3df10: copy the JobBlock named by JobId into Personality->m_JobParams.
+// FUN_06f3df10: copy the JobBlock named by JobId into Personality->jobParams.
 // false when JobId is empty or no such JobBlock was loaded.
 bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality);
 

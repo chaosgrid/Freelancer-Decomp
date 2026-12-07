@@ -14,17 +14,17 @@
 // Tag 9 carries String; inactive union bytes are outside the source-level contract.
 struct FLuaTaggedValue
 {
-    unsigned int tag;
-    unsigned int unused;
+    unsigned int Tag;
+    unsigned int Unused;
     union
     {
-        char* string;
-        unsigned int uInt;
-        int intValue;
-        float floatValue;
-        double number;
-        __int64 longLong;
-    } payload;
+        char* String;
+        unsigned int UInt;
+        int IntValue;
+        float FloatValue;
+        double Number;
+        __int64 LongLong;
+    } Payload;
 };
 
 // ILua @ object+0. Slot 3 = FUN_06801690 (call Lua global). RET 0x14.

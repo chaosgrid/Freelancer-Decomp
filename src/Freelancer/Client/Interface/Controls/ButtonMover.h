@@ -33,17 +33,17 @@ class CWinControl;
 // Retail 0x1c-byte ButtonMover entry.
 struct ButtonMoveEntry
 {
-    Vector start;      // +0x00
-    Vector end;        // +0x0c
-    CWinControl* control; // +0x18
+    Vector Start;      // +0x00
+    Vector End;        // +0x0c
+    CWinControl* Control; // +0x18
 };
 
 // Retail 0x0c-byte ButtonScaler entry.
 struct ButtonScaleEntry
 {
-    float from;          // +0x00
-    float to;            // +0x04
-    CWinControl* control; // +0x08
+    float From;          // +0x00
+    float To;            // +0x04
+    CWinControl* Control; // +0x08
 };
 
 class CButtonMover  // retail: ButtonMover

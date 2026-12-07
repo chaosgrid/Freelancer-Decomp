@@ -38,16 +38,16 @@ namespace
     bool IsRolloverEnabled()
     {
         PerfOption const* const option = FindPerfOption("enable_rollover");
-        return !((double)option->applied < 0.999);
+        return !((double)option->Applied < 0.999);
     }
 
     // A record {Ids, Ids, empty caption} as FUN_004b62f0 / FUN_004b6440 build it on the stack
-    // (0x004b6319): FUN_004963a0 inlined, then Ids = m_IDsAlt = the argument.
+    // (0x004b6319): FUN_004963a0 inlined, then Ids = idsAlt = the argument.
     void BuildIDsRecord(ToolTipHoverInfo* record, int ids)
     {
         record->Reset();
-        record->m_IDs = ids;
-        record->m_IDsAlt = ids;
+        record->IDs = ids;
+        record->IDsAlt = ids;
     }
 } // namespace
 
@@ -225,7 +225,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 {
     // FUN_004b5ca0 (RET 4).
-    if (info->m_IDsAlt == 0)
+    if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
@@ -239,32 +239,32 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         return;
     // The same record while it was visible goes straight on; otherwise, once the grace time is
     // over, the cursor must have rested for 0.25s (DAT_005c94f8).
-    if (m_Entry.m_IDs != info->m_IDs || m_WasVisible == 0)
+    if (m_Entry.IDs != info->IDs || m_WasVisible == 0)
     {
         if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < 0.25f)
             return;
     }
 
-    // The table maps the hover's m_IDsAlt to the ids shown.
-    std::map<int, int>::const_iterator const found = m_Table.find(info->m_IDsAlt);
+    // The table maps the hover's idsAlt to the ids shown.
+    std::map<int, int>::const_iterator const found = m_Table.find(info->IDsAlt);
     if (found == m_Table.end())
         return;
 
     ToolTipHoverInfo record;   // dtor FUN_00444ee0
     record.Reset();
-    record.m_IDsAlt = found->second;
-    record.m_IDs = info->m_IDs;
-    if (info->m_CaptionW != nullptr)
+    record.IDsAlt = found->second;
+    record.IDs = info->IDs;
+    if (info->CaptionW != nullptr)
     {
-        ToolTipHoverSetCaption(&record, info->m_CaptionW);
+        ToolTipHoverSetCaption(&record, info->CaptionW);
     }
-    else if (record.m_CaptionW != nullptr && record.m_CaptionW[0] != L'\0')
+    else if (record.CaptionW != nullptr && record.CaptionW[0] != L'\0')
     {
-        record.m_CaptionW[0] = L'\0';
+        record.CaptionW[0] = L'\0';
     }
 
     SetFlags(WIN3D_ACTIVE);
-    if (m_Entry.m_IDs == record.m_IDs)
+    if (m_Entry.IDs == record.IDs)
     {
         SetFlags(WIN3D_VISIBLE);
         return;
@@ -273,27 +273,27 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
     m_Anchor.y = 0.385f;
     m_Anchor.z = -1.0f;
-    m_Entry.m_IDs = record.m_IDs;
+    m_Entry.IDs = record.IDs;
     SetFlags(WIN3D_VISIBLE);
-    m_Entry.m_IDsAlt = record.m_IDsAlt;
-    if (record.m_IDsAlt != 0)
+    m_Entry.IDsAlt = record.IDsAlt;
+    if (record.IDsAlt != 0)
     {
-        GetIDsStringWWithRawFallback((unsigned)record.m_IDsAlt, g_NNTextScratchB,
+        GetIDsStringWWithRawFallback((unsigned)record.IDsAlt, g_NNTextScratchB,
                                      g_NNTextScratchCapacity); // FUN_004347e0
         SetText(g_NNTextScratchB);                             // slot 28 (+0x70)
     }
     else
     {
-        SetText(record.m_CaptionW);
+        SetText(record.CaptionW);
     }
     SetPosition(&m_Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal((unsigned)record.m_IDsAlt); // FUN_00459930
+    KnowledgeMapReveal((unsigned)record.IDsAlt); // FUN_00459930
 }
 
 void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
 {
     // FUN_004b5fd0 (RET 8).
-    if (info->m_IDsAlt == 0)
+    if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
@@ -304,7 +304,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
         return;
     SetFlags(WIN3D_ACTIVE);
     // The same record while it is still held only turns visible again.
-    if (m_Entry.m_IDs == info->m_IDs && m_HoldSeconds > 0.0f)
+    if (m_Entry.IDs == info->IDs && m_HoldSeconds > 0.0f)
     {
         SetFlags(WIN3D_VISIBLE);
         return;
@@ -315,26 +315,26 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     m_Anchor.z = -1.0f;  // 0xbf800000
     m_HoldSeconds = hold; // +0x164
     SetFlags(WIN3D_VISIBLE);
-    m_Entry.m_IDs = info->m_IDs;       // +0xec
-    m_Entry.m_IDsAlt = info->m_IDsAlt; // +0xf0
-    if (info->m_IDsAlt != 0)
+    m_Entry.IDs = info->IDs;       // +0xec
+    m_Entry.IDsAlt = info->IDsAlt; // +0xf0
+    if (info->IDsAlt != 0)
     {
-        GetIDsStringWWithRawFallback((unsigned)info->m_IDsAlt, g_NNTextScratchB,
+        GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
                                      g_NNTextScratchCapacity); // FUN_004347e0
         SetText(g_NNTextScratchB);                             // slot 28 (+0x70)
     }
     else
     {
-        SetText(info->m_CaptionW);
+        SetText(info->CaptionW);
     }
     SetPosition(&m_Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal((unsigned)info->m_IDsAlt); // FUN_00459930
+    KnowledgeMapReveal((unsigned)info->IDsAlt); // FUN_00459930
 }
 
 void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, float anchorX)
 {
     // FUN_004b6130 (RET 0xc): FUN_004b5fd0 with the anchor X passed in.
-    if (info->m_IDsAlt == 0)
+    if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
@@ -344,7 +344,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
     if (!IsRolloverEnabled())
         return;
     SetFlags(WIN3D_ACTIVE);
-    if (m_Entry.m_IDs == info->m_IDs && m_HoldSeconds > 0.0f)
+    if (m_Entry.IDs == info->IDs && m_HoldSeconds > 0.0f)
     {
         SetFlags(WIN3D_VISIBLE);
         return;
@@ -353,20 +353,20 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
     m_Anchor = {anchorX, 0.385f, -1.0f};
     m_HoldSeconds = hold;
     SetFlags(WIN3D_VISIBLE);
-    m_Entry.m_IDs = info->m_IDs;
-    m_Entry.m_IDsAlt = info->m_IDsAlt;
-    if (info->m_IDsAlt != 0)
+    m_Entry.IDs = info->IDs;
+    m_Entry.IDsAlt = info->IDsAlt;
+    if (info->IDsAlt != 0)
     {
-        GetIDsStringWWithRawFallback((unsigned)info->m_IDsAlt, g_NNTextScratchB,
+        GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
         SetText(g_NNTextScratchB);
     }
     else
     {
-        SetText(info->m_CaptionW);
+        SetText(info->CaptionW);
     }
     SetPosition(&m_Anchor);
-    KnowledgeMapReveal((unsigned)info->m_IDsAlt);
+    KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
 void CNNRolloverControl::Draw()
@@ -436,12 +436,12 @@ void CNNRolloverControl::Draw()
 
     // FUN_004143c0(+0x7c, 0, 0).
     FontStringDrawOrigin origin;
-    origin.m_X = screenX + 1.0f;
-    origin.m_Y = screenY;
-    origin.m_Scale = extentW;
-    origin.m_Height = extentH;
-    origin.m_HAlign = FONT_ALIGN_START;
-    origin.m_VAlign = FONT_ALIGN_START;
+    origin.x = screenX + 1.0f;
+    origin.y = screenY;
+    origin.Scale = extentW;
+    origin.Height = extentH;
+    origin.HAlign = FONT_ALIGN_START;
+    origin.VAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)
@@ -460,7 +460,7 @@ CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
     CNNRolloverControl* const tip = new CNNRolloverControl();
     tip->ClearFlags(WIN3D_VISIBLE);
     g_RolloverSingleton = tip;
-    tip->SetWinClassName(m_ClassName);
+    tip->SetWinClassName(ClassName);
     if (!tip->Create(parent, payload))
     {
         delete tip;

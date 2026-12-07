@@ -51,9 +51,9 @@ namespace PhySys
 // only that byte).
 struct PartMapEntry
 {
-    unsigned partID;                    // +0x00
-    long engineInstanceID;              // +0x04
-    unsigned char shieldPart;          // +0x08 (+0x09..+0x0b: alignment, no reader)
+    unsigned PartID;                    // +0x00
+    long EngineInstanceID;              // +0x04
+    unsigned char ShieldPart;          // +0x08 (+0x09..+0x0b: alignment, no reader)
 };
 
 // EngineObject ctor 0xa98a0. Prefix of every CObject. sizeof 0x4c. Retail spells it a struct
@@ -348,7 +348,7 @@ private:
     // +0x58: the object's physics part (Archetype-owned, not freed by ~CObject), or null.
     // Written by PhySys::BuildPartIVP_Real (.text:06289138) and the part-instance builder
     // (.text:0628a14d, Root::get_phy_part or PhyArch::GetDefaultPart); zeroed by the ctor
-    // (.text:062af317). get_surface_extents reads its m_ExtentsMin/m_ExtentsMax (+0x08/+0x14),
+    // (.text:062af317). get_surface_extents reads its extentsMin/extentsMax (+0x08/+0x14),
     // CAttachedEquip::Connect its hardpoint id list.
     PhyArch::Part const* m_PhyPart;       // +0x58
     // +0x5c: the IVP surface manager of this object's compound (part-mapped) body, or null.

@@ -29,12 +29,12 @@ namespace AlchemyImpl
         // Raw spawn words; the complete field Apply contract exposes only +0x0c..+0x27.
         // Particle's own operations never consume these six seeded words.
         std::uint32_t UnusedSpawnWords_0x30[3];
-        Quaternion blendQuat;   // +0x3c, w x y z: the SmoothRotation slerp state
+        Quaternion BlendQuat;   // +0x3c, w x y z: the SmoothRotation slerp state
         std::uint32_t UnusedSpawnWords_0x4c[3];
-        Quaternion velQuat;     // +0x58, w x y z: orientation from the velocity
-        float blend;            // +0x68
-        IFxEffect* lifeEffect;  // +0x6c
-        IFxEffect* deathEffect; // +0x70
+        Quaternion VelQuat;     // +0x58, w x y z: orientation from the velocity
+        float Blend;            // +0x68
+        IFxEffect* LifeEffect;  // +0x6c
+        IFxEffect* DeathEffect; // +0x70
     };
     static_assert(sizeof(ParticleAppRecord) == 0x74, "retail particle record stride");
 

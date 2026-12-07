@@ -37,7 +37,7 @@ void CFormationBehavior::OnEngage()
 {
     CBaseFollowerBehavior::OnEngage();
     (void)m_OwnerContext->GetFormationOffset(m_Offset290);
-    if (m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
+    if (m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
         m_KeepThrottleOnCommit = 1;
         m_MatchThrottle.SetKeepThrottleOnCommit(true);
@@ -50,9 +50,9 @@ void CFormationBehavior::OnEngage()
 void CFormationBehavior::OnDisengage()
 {
     CBaseFollowerBehavior::OnDisengage();
-    if (!m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
+    if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
-    (void)m_SysMgr->m_FormationLeaders.RequestRelease();     // FUN_062ecd30
+    (void)m_SysMgr->FormationLeaders.RequestRelease();     // FUN_062ecd30
     unsigned int const id = m_OwnerContext->GetID();
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
@@ -62,7 +62,7 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
     BehaviorReadiness result = (m_LeaderLeftSystem != 0) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    FormationLeaderState* const rec = &m_SysMgr->m_FormationLeaders;   // +0x1364
+    FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;   // +0x1364
     if (rec->GetFollowLeader() != nullptr)
     {
         m_LeadWatcher.Set(nullptr);
@@ -159,13 +159,13 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 
     // Own cached centre (latch +0x157a, set before the call).
     SystemManager* const sys = m_SysMgr;
-    sys->m_SelfTarget.RefreshPos();
+    sys->SelfTarget.RefreshPos();
     // DAT_0639fbd8 = 25000000.0f. Summed in double in retail's (x, z, y) order; unordered
     // leaves.
     Vector const& targetPos = target->GetPosition();
-    double const dx = (double)targetPos.x - sys->m_SelfTarget.m_CachedPos.x;
-    double const dy = (double)targetPos.y - sys->m_SelfTarget.m_CachedPos.y;
-    double const dz = (double)targetPos.z - sys->m_SelfTarget.m_CachedPos.z;
+    double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
+    double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
+    double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
     if (!(distSq <= 25000000.0))
         return EVAL_SKIP;
@@ -222,7 +222,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     // Re-point m_LeadWatcher at the directive record's formation leader. FollowBehavior's
     // slot 27 has no such step. m_SysMgr is dereferenced with no null test.
     {
-        IObjRW* const directed = m_SysMgr->m_FormationLeaders.GetFormationLeader(); // FUN_062ecab0
+        IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader(); // FUN_062ecab0
         m_LeadWatcher.Set(directed);
     }
 
@@ -275,28 +275,28 @@ void CFormationBehavior::UpdateFollowerSteering()
     // unordered skip the clearance.
     double clearance = 0.0f;
     {
-        Matrix const& ownBasis = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation;
+        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
         Vector const ownBackward{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] };
         double const facing = (double)ownBackward.z * leaderBackward.z
                             + (double)ownBackward.y * leaderBackward.y
                             + (double)ownBackward.x * leaderBackward.x;
         if (facing > 0.0)
         {
-            m_SysMgr->m_SelfTarget.RefreshPos();
+            m_SysMgr->SelfTarget.RefreshPos();
 
             // Retail computes these and never reads them again (get_transform is still called).
-            Vector const fromCentre{ slotPoint.x - m_SysMgr->m_SelfTarget.m_CachedPos.x,
-                                     slotPoint.y - m_SysMgr->m_SelfTarget.m_CachedPos.y,
-                                     slotPoint.z - m_SysMgr->m_SelfTarget.m_CachedPos.z };
-            Matrix const& ownBasis2 = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation;
+            Vector const fromCentre{ slotPoint.x - m_SysMgr->SelfTarget.CachedPos.x,
+                                     slotPoint.y - m_SysMgr->SelfTarget.CachedPos.y,
+                                     slotPoint.z - m_SysMgr->SelfTarget.CachedPos.z };
+            Matrix const& ownBasis2 = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
             Vector const ownBackward2{ -ownBasis2.e[0][2], -ownBasis2.e[1][2], -ownBasis2.e[2][2] };
             (void)fromCentre;
             (void)ownBackward2;
 
-            m_SysMgr->m_SelfTarget.RefreshPos();
+            m_SysMgr->SelfTarget.RefreshPos();
 
             // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
-            double const reach = (double)m_SysMgr->m_SelfTarget.m_CachedRadius + standoff;
+            double const reach = (double)m_SysMgr->SelfTarget.CachedRadius + standoff;
             if (!(reach < 0.0))
                 clearance = reach;
         }
@@ -314,12 +314,12 @@ void CFormationBehavior::UpdateFollowerSteering()
     m_Face.SetPosition(targetPoint);
 
     // FUN_062e8840 (the byte at Timers+0x78).
-    if (m_SysMgr->m_Timers.IsTimer5Active())
+    if (m_SysMgr->Timers.IsTimer5Active())
         m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
     if (m_DirectionSet != 0)
     {
-        Matrix const& ownBasis = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation; // no null test
+        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation; // no null test
         m_Face.SetAxis(m_FaceAxis);
         m_Move.SetDirection(Vector{ -ownBasis.e[0][2],
                                   -ownBasis.e[1][2],

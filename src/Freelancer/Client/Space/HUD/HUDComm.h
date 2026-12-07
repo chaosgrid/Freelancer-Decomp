@@ -67,17 +67,17 @@ struct CommMessage
     // zeroes the rest too: retail leaves it as whatever the stack or .bss held.
     CommMessage();
 
-    unsigned m_Sender;          // +0x00 object id
-    unsigned m_Receiver;        // +0x04 object id
-    Costume m_SenderCostume;    // +0x08 (0x34 bytes)
-    unsigned m_VoiceID;         // +0x3c
-    unsigned m_CaptionIDs;      // +0x40 -- the name line of the caption (Appearance's NameIds)
-    unsigned m_TextIDs[16];     // +0x44 -- voice message ids, played in permutation order
-    int m_TextCount;            // +0x84
-    unsigned m_PermutationIDs;  // +0x88 -- ids of a "2, 0, 1" order string; 0 = in order
-    float m_Attenuation;        // +0x8c dB, set by Dispatch from the distance
-    float m_Linger;             // +0x90 seconds the channel stays busy after the last line
-    CommResult m_Result;        // +0x94 -- what CommComplete reports
+    unsigned Sender;          // +0x00 object id
+    unsigned Receiver;        // +0x04 object id
+    Costume SenderCostume;    // +0x08 (0x34 bytes)
+    unsigned VoiceID;         // +0x3c
+    unsigned CaptionIDs;      // +0x40 -- the name line of the caption (Appearance's NameIds)
+    unsigned TextIDs[16];     // +0x44 -- voice message ids, played in permutation order
+    int TextCount;            // +0x84
+    unsigned PermutationIDs;  // +0x88 -- ids of a "2, 0, 1" order string; 0 = in order
+    float Attenuation;        // +0x8c dB, set by Dispatch from the distance
+    float Linger;             // +0x90 seconds the channel stays busy after the last line
+    CommResult Result;        // +0x94 -- what CommComplete reports
 
     // FUN_004ce810 (on To) -- the record copy every queue move uses: the costume's accessory ids only
     // up to its count (FUN_0053c250's rule), every other field whole.
@@ -96,8 +96,8 @@ struct CommInbox
     // record moved down one and Count - 1.
     bool Pop(CommMessage* out);
 
-    unsigned m_Count;               // +0x00
-    CommMessage m_Records[16];     // +0x04
+    unsigned Count;               // +0x00
+    CommMessage Records[16];     // +0x04
 };
 
 // DAT_00673f48 -- the player's inbox; DAT_006735c0 -- everyone else's.
@@ -118,10 +118,10 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
 // ============================================================================================
 struct CommDuck
 {
-    float m_TargetDB;       // +0x00 DAT_006735a4
-    float m_CurrentDB;      // +0x04 DAT_006735a8 -- channel B's +0x1c follows it every frame
-    float m_FadeRemaining;  // +0x08 DAT_006735ac, -1 = no fade (ClientSoundFadeDB)
-    int m_RefCount;         // +0x0c DAT_006735b0
+    float TargetDB;       // +0x00 DAT_006735a4
+    float CurrentDB;      // +0x04 DAT_006735a8 -- channel B's +0x1c follows it every frame
+    float FadeRemaining;  // +0x08 DAT_006735ac, -1 = no fade (ClientSoundFadeDB)
+    int RefCount;         // +0x0c DAT_006735b0
 
     // FUN_004ca670 -- --RefCount; at zero the fade back to 0 dB over
     // DAT_006108f8 (SoundCFG.ini ducking_comm_up_time, 0.25 s) starts. Every caller runs
@@ -138,10 +138,10 @@ extern CommDuck g_CommDuck;
 // One queued voice line (0x10 bytes).
 struct CommLine
 {
-    unsigned msgID;         // +0x00
-    CVoiceMsg* msg;         // +0x04
-    unsigned char acquired; // +0x08 -- Msg slot 4 (Release) is owed; Play never sets it
-    ISoundSource* source;   // +0x0c
+    unsigned MsgID;         // +0x00
+    CVoiceMsg* Msg;         // +0x04
+    unsigned char Acquired; // +0x08 -- Msg slot 4 (Release) is owed; Play never sets it
+    ISoundSource* Source;   // +0x0c
 };
 
 class CommVoice
@@ -206,7 +206,7 @@ private:
     unsigned char m_Ducking;       // +0x14
     unsigned char m_KeyBit2;       // +0x15 -- bit 2 of the play key's flags; only Play writes it (0)
     float m_Attenuation;            // +0x18 -- the message's +0x8c
-    float m_DuckDB;                 // +0x1c -- channel B: g_CommDuck.m_CurrentDB every frame
+    float m_DuckDB;                 // +0x1c -- channel B: g_CommDuck.CurrentDB every frame
     unsigned char m_Positional;    // +0x20
 
 protected:
@@ -239,20 +239,20 @@ public:
     // FUN_004cd160 -- ambient white, then the corner mesh drawn at each of the four transforms.
     void DrawCorners();
 
-    unsigned char m_Open;          // +0x00
-    int m_Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
-    unsigned char m_Unknown14[0x10]; // +0x14..+0x23 never read or written
-    Vector m_WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
-    Vector m_BtnPos;               // +0x30 "btn_pos" (ctor 0, 0, -2)
-    float m_WinSizeX;               // +0x3c "win_size" (ctor 0.2)
-    float m_WinSizeY;               // +0x40 (ctor 0.2)
-    float m_OpenFraction;           // +0x44 -- 1 open, 0 closed; nothing animates it
-    float m_FlyTime;                // +0x48 "fly_time" (ctor 0.5); read by nothing
-    unsigned char m_OpenRequest;   // +0x4c
-    unsigned char m_CloseRequest;  // +0x4d
-    unsigned char m_Static;        // +0x4e "static" (ctor 1)
-    CClientMeshHolder m_Corner;     // +0x50 "corner" mesh
-    Transform m_CornerXform[4];    // +0x78 / +0xa8 / +0xd8 / +0x108
+    unsigned char Open;          // +0x00
+    int Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
+    unsigned char Unknown14[0x10]; // +0x14..+0x23 never read or written
+    Vector WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
+    Vector BtnPos;               // +0x30 "btn_pos" (ctor 0, 0, -2)
+    float WinSizeX;               // +0x3c "win_size" (ctor 0.2)
+    float WinSizeY;               // +0x40 (ctor 0.2)
+    float OpenFraction;           // +0x44 -- 1 open, 0 closed; nothing animates it
+    float FlyTime;                // +0x48 "fly_time" (ctor 0.5); read by nothing
+    unsigned char OpenRequest;   // +0x4c
+    unsigned char CloseRequest;  // +0x4d
+    unsigned char StaticFlag;        // +0x4e "static" (ctor 1)
+    CClientMeshHolder Corner;     // +0x50 "corner" mesh
+    Transform CornerXform[4];    // +0x78 / +0xa8 / +0xd8 / +0x108
 
 private:
     CommWindow(CommWindow const&) = delete;
@@ -291,7 +291,7 @@ public:
     void Cancel();
     // The window close every path inlines: requests, body = 0 and the caption hidden.
     void CloseWindow();
-    // FUN_004cc440 -- the chrome rectangle around m_WinPos (line list, additive).
+    // FUN_004cc440 -- the chrome rectangle around winPos (line list, additive).
     void DrawFrame();
     // FUN_004cc660 -- the backdrop quad and the head through Cam with Light.
     void DrawPortrait(CGameCamera* cam, CEngineLight* light, void* backdropTexture);
@@ -323,11 +323,11 @@ private:
 // One inbox feeding one channel (0x10 bytes).
 struct CommSlot
 {
-    CommInbox* inbox;            // +0x00
-    CommChannel* channel;        // +0x04
-    int priority;                 // +0x08 -- of the message playing
-    unsigned char active;        // +0x0c
-    unsigned char deferred;      // +0x0d -- a conflicting message is waiting
+    CommInbox* Inbox;            // +0x00
+    CommChannel* Channel;        // +0x04
+    int Priority;                 // +0x08 -- of the message playing
+    unsigned char Active;        // +0x0c
+    unsigned char Deferred;      // +0x0d -- a conflicting message is waiting
 };
 
 // FUN_004cc9a0 -- the [HUD] static_txm noise over Rect, blended by static_blend.

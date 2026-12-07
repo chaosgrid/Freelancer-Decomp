@@ -33,12 +33,21 @@ namespace
 
     struct RegexCompiler
     {
+        RegexCompiler(const char* parse, unsigned char* program)
+            : m_Parse(parse), m_Program(program)
+        {
+        }
+
+        int GetSize() const { return m_Size; }
+
+    private:
         const char* m_Parse;
         unsigned char* m_Program;
         int m_Cursor = 0;
         int m_Size = 0;
         int m_GroupNumber = 1;
 
+    public:
         // 06ed0400 / 06ed0440: pass one counts without constructing links.
         int EmitNode(unsigned char opcode)
         {
@@ -376,12 +385,19 @@ namespace
 
     struct RegexExecutor
     {
+        RegexExecutor(const unsigned char* program, const char* input, const char* begin)
+            : m_Program(program), m_Input(input), m_Begin(begin)
+        {
+        }
+
+    private:
         const unsigned char* m_Program;
         const char* m_Input;
         const char* m_Begin;
         const char* m_Starts[10] = {};
         const char* m_Ends[10] = {};
 
+    public:
         // 06ed09c0: maximal consumption of simple repeat operands.
         int Repeat(int node)
         {
@@ -532,14 +548,14 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     RegexCompiler count = { pattern, nullptr };
     count.EmitByte(REGEX_MAGIC);
     unsigned int flags;
-    if (count.CompileExpression(false, flags) == NULL_NODE || count.m_Size >= 0x7fff)
+    if (count.CompileExpression(false, flags) == NULL_NODE || count.GetSize() >= 0x7fff)
         return nullptr;
     std::unique_ptr<MaterialRegex> result(new (std::nothrow) MaterialRegex);
     if (result == nullptr)
         return nullptr;
     try
     {
-        result->m_Program.resize(count.m_Size);
+        result->m_Program.resize(count.GetSize());
     }
     catch (const std::bad_alloc&)
     {

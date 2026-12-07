@@ -39,8 +39,8 @@ public:
 // dummy, size, byte +0x30, dwords +0x34/+0x38/+0x3c zeroed): DamageList(). The
 // destructor tears that list down: ~DamageList(). Codecs RC 06b3e780 / 06b3e9c0 =
 // RS 06bdb450 / 06bdb690 (instruction-identical to rpclocal 06d90480 / 06d906c0).
-// Wire: dword m_ObjectID, byte m_Destroyed, dword Cause, dword InflictorId, word entry
-// count, then per entry word SubObjId, byte Fate, float HitPts. m_InflictorOwner
+// Wire: dword objectID, byte m_Destroyed, dword Cause, dword InflictorId, word entry
+// count, then per entry word SubObjId, byte Fate, float HitPts. inflictorOwner
 // (+0x3c) never travels.
 class CDAPDamageSpaceObj : public CDAPacket {
 public:
@@ -55,15 +55,15 @@ public:
     // RC 06b3e690 (sender helper, packet <- Source) and RS 06bdb260 (receiver helper,
     // Dest <- packet, returns 0): both are DamageList::operator= inlined (list
     // overwrite/insert/erase, then the byte and three dwords of the tail).
-    unsigned int m_ObjectID; // +0x20, IClient::SendServerDamageObject's objectID
-    DamageList m_Damage;     // +0x24
+    unsigned int ObjectID; // +0x20, IClient::SendServerDamageObject's objectID
+    DamageList Damage;     // +0x24
 };
 
 // 0x06 FLPACKET_SERVER_DESTROYOBJECT. RC factory 06b4a610 / ctor 06b4a650,
 // RS 06be5110 / 06be5150; both ctors zero the two fields. Wire: dword, byte.
 class CServerDestroyObjectPacket : public CDAPacket {
 public:
-    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), m_ObjectID(0), m_DestroyType(0) {}
+    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), ObjectID(0), DestroyType(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -71,14 +71,14 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerDestroyObjectPacket>(outPacket);
     }
-    unsigned int m_ObjectID;
-    unsigned char m_DestroyType;  // 0 = vanish / out-of-range, 1 = destroyed
+    unsigned int ObjectID;
+    unsigned char DestroyType;  // 0 = vanish / out-of-range, 1 = destroyed
 };
 
 // 0x07 FLPACKET_SERVER_LAUNCH. RC 06b4b2a0 / ctor 06b4b2e0, RS 06be5dc0 / 06be5e00.
-// The ctor leaves the three leading dwords unset, zeroes m_Position and seeds the
-// identity quaternion {w=1,0,0,0}. Wire: three dwords, m_Position (one 12-byte
-// reservation), m_Orientation (one 16-byte reservation), all integer copies.
+// The ctor leaves the three leading dwords unset, zeroes position and seeds the
+// identity quaternion {w=1,0,0,0}. Wire: three dwords, position (one 12-byte
+// reservation), orientation (one 16-byte reservation), all integer copies.
 class CServerLaunchPacket : public CDAPacket {
 public:
     CServerLaunchPacket();
@@ -90,11 +90,11 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerLaunchPacket>(outPacket);
     }
-    unsigned int m_ShipID;
-    unsigned int m_LaunchObjID;
-    unsigned int m_LaunchPosIndex;
-    Vector m_Position;
-    Quaternion m_Orientation;
+    unsigned int ShipID;
+    unsigned int LaunchObjID;
+    unsigned int LaunchPosIndex;
+    Vector Position;
+    Quaternion Orientation;
 };
 
 // 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED. RC 06b4b9d0 / ctor 06b4ba10, RS 06be6510 /
@@ -111,8 +111,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerCharSelectVerifiedPacket>(outPacket);
     }
-    unsigned int m_RepInstance; // Dump label "RepInstance"
-    double m_Time;              // Dump label "time"
+    unsigned int RepInstance; // Dump label "RepInstance"
+    double Time;              // Dump label "time"
 };
 
 // 0x0a FLPACKET_SERVER_ACTIVATEOBJECT. RC 06b4a570 / ctor 06b4a5b0, RS 06be5070 /
@@ -127,9 +127,9 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerActivateObjectPacket>(outPacket);
     }
-    unsigned int m_ObjectID;
-    unsigned char m_Activate; // Raw native byte, never normalized.
-    unsigned int m_ActivateParam; // Activate-state index (IClientArgs.h).
+    unsigned int ObjectID;
+    unsigned char Activate; // Raw native byte, never normalized.
+    unsigned int ActivateParam; // Activate-state index (IClientArgs.h).
 };
 
 // 0x0b FLPACKET_SERVER_LAND: RC 06b4b140 / ctor 06b4b180, RS 06be5c60 / 06be5ca0;
@@ -194,24 +194,24 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerCreateShipPacket>(outPacket);
     }
-    RPCServerCreateObjectFields m_Object; // +0x20..+0x9b
-    unsigned char m_UsingTradelane;       // +0x9c <- CShipCreateInfo::bUsingTradelane (+0xdc)
-    Vector m_Velocity;                     // +0xa0 <- Velocity (+0xb8)
-    Vector m_AngularVelocity;              // +0xac <- AngularVelocity (+0xc4); never on the wire
-    float m_Throttle;                      // +0xb8 <- Throttle (+0xd0), 127-scale byte
-    unsigned int m_OwnerPlayer;            // +0xbc <- OwnerPlayer (+0xac); low byte travels
-    unsigned short m_GroupNameID;           // +0xc0 <- GroupNameId (+0xb0), low word
-    unsigned char m_ReputationRank;        // +0xc2 <- ReputationRank (+0xb4), low byte
-    unsigned short m_GroupID;           // +0xc4 <- GroupId (+0xd8), low word
-    unsigned int m_NameASize;              // +0xc8 flattened FmtStr (Vibe::GetName name 1)
-    unsigned char* m_NameA;                // +0xcc
-    unsigned int m_NameBSize;              // +0xd0 flattened FmtStr (name 2)
-    unsigned char* m_NameB;                // +0xd4
-    int m_DisplayNameLength;               // +0xd8 wide characters, without the terminator
-    wchar_t* m_DisplayName;                // +0xdc operator new(2 * length + 2)
-    unsigned int m_Affiliation;            // +0xe0 Vibe::GetAffiliation
-    float m_Attitude;                      // +0xe4 Vibe::AttitudeTowards, 127-scale byte
-    unsigned char m_MarkedBy;             // +0xe8 <- bMarkedBy (+0xa8)
+    RPCServerCreateObjectFields Object; // +0x20..+0x9b
+    unsigned char UsingTradelane;       // +0x9c <- CShipCreateInfo::bUsingTradelane (+0xdc)
+    Vector Velocity;                     // +0xa0 <- Velocity (+0xb8)
+    Vector AngularVelocity;              // +0xac <- AngularVelocity (+0xc4); never on the wire
+    float Throttle;                      // +0xb8 <- Throttle (+0xd0), 127-scale byte
+    unsigned int OwnerPlayer;            // +0xbc <- OwnerPlayer (+0xac); low byte travels
+    unsigned short GroupNameID;           // +0xc0 <- GroupNameId (+0xb0), low word
+    unsigned char ReputationRank;        // +0xc2 <- ReputationRank (+0xb4), low byte
+    unsigned short GroupID;           // +0xc4 <- GroupId (+0xd8), low word
+    unsigned int NameASize;              // +0xc8 flattened FmtStr (Vibe::GetName name 1)
+    unsigned char* NameA;                // +0xcc
+    unsigned int NameBSize;              // +0xd0 flattened FmtStr (name 2)
+    unsigned char* NameB;                // +0xd4
+    int DisplayNameLength;               // +0xd8 wide characters, without the terminator
+    wchar_t* DisplayName;                // +0xdc operator new(2 * length + 2)
+    unsigned int Affiliation;            // +0xe0 Vibe::GetAffiliation
+    float Attitude;                      // +0xe4 Vibe::AttitudeTowards, 127-scale byte
+    unsigned char MarkedBy;             // +0xe8 <- bMarkedBy (+0xa8)
 
     // FUN_06b3f970. Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
@@ -225,12 +225,12 @@ public:
 // an operator new(count * 4) array. Built from a Costume by the sender (RC 06b355f8 /
 // 06b3569a), read back into one by HandleCharacterInfo (RS 06bd49f4..06bd4af7).
 struct RPCServerCostumeBlock {
-    unsigned int head; // +0x00 Costume::m_PartIDs[0]
-    unsigned int body; // +0x04 Costume::m_PartIDs[1]
-    unsigned int leftHand; // +0x08 Costume::m_PartIDs[2]
-    unsigned int rightHand; // +0x0c Costume::m_PartIDs[3]
-    int count;               // +0x10 Costume::AccessoryCount
-    unsigned int* ids;       // +0x14 Costume::m_AccessoryIDs, count entries
+    unsigned int Head; // +0x00 Costume::PartIDs[0]
+    unsigned int Body; // +0x04 Costume::PartIDs[1]
+    unsigned int LeftHand; // +0x08 Costume::PartIDs[2]
+    unsigned int RightHand; // +0x0c Costume::PartIDs[3]
+    int Count;               // +0x10 Costume::AccessoryCount
+    unsigned int* IDs;       // +0x14 Costume::AccessoryIDs, count entries
 
     // The sender's block from an inline Costume (RC 06b355f8).
     static RPCServerCostumeBlock* FromCostume(const Costume& source);
@@ -262,32 +262,32 @@ struct RPCServerCharacterRecord {
     // The receiver's fill of one CharacterInfo (HandleCharacterInfo, RS 06bd48e7).
     void FillInfo(CharacterSet::CharacterInfo* dest) const;
 
-    CharacterID name;               // +0x000
-    unsigned char isRestart;       // +0x200 CharacterInfo::isRestart, raw on the wire
-    unsigned char isAutoSave;       // +0x201 CharacterInfo::isAutoSave, raw on the wire
-    std::wstring characterName;              // +0x204 CharacterInfo::Name
-    std::wstring description;              // +0x214 CharacterInfo::Description
-    unsigned int descripStrID;        // +0x224 <- CharacterInfo +0x224 descripStrID
-    unsigned int timestampLow;        // +0x228 <- +0x228 timestampLow
-    unsigned int timestampHigh;        // +0x22c <- +0x22c timestampHigh
-    unsigned int shipArchetype;        // +0x230 <- +0x230 ShipArchetype
-    unsigned int money;        // +0x234 <- +0x234 Money
-    unsigned int systemID;        // +0x238 <- +0x260 SystemId
-    unsigned int baseID;        // +0x23c <- +0x264 BaseId
-    unsigned int locationID;        // +0x240 <- +0x268 LocationId
-    unsigned int voiceID;        // +0x244 <- +0x26c VoiceId
-    unsigned int rank;        // +0x248 <- +0x270 Rank
+    CharacterID Name;               // +0x000
+    unsigned char IsRestart;       // +0x200 CharacterInfo::IsRestart, raw on the wire
+    unsigned char IsAutoSave;       // +0x201 CharacterInfo::IsAutoSave, raw on the wire
+    std::wstring CharacterName;              // +0x204 CharacterInfo::Name
+    std::wstring Description;              // +0x214 CharacterInfo::Description
+    unsigned int DescripStrID;        // +0x224 <- CharacterInfo +0x224 descripStrID
+    unsigned int TimestampLow;        // +0x228 <- +0x228 timestampLow
+    unsigned int TimestampHigh;        // +0x22c <- +0x22c timestampHigh
+    unsigned int ShipArchetype;        // +0x230 <- +0x230 ShipArchetype
+    unsigned int Money;        // +0x234 <- +0x234 Money
+    unsigned int SystemID;        // +0x238 <- +0x260 SystemId
+    unsigned int BaseID;        // +0x23c <- +0x264 BaseId
+    unsigned int LocationID;        // +0x240 <- +0x268 LocationId
+    unsigned int VoiceID;        // +0x244 <- +0x26c VoiceId
+    unsigned int Rank;        // +0x248 <- +0x270 Rank
     unsigned int Field_0x24c;        // +0x24c zeroed by the record ctors, never filled by the sender nor read by the
                                      // receiver; the codecs carry it
-    unsigned int hullStatusBits;        // +0x250 <- +0x244 hullStatus bits (encoder FLD/FSTP)
-    unsigned int numKills;        // +0x254 <- +0x238 numKills
-    unsigned int numMissionFailures;        // +0x258 <- +0x240 numMissionFailures
-    unsigned int numMissionSuccesses;        // +0x25c <- +0x23c numMissionSuccesses
-    unsigned char equipmentCount;       // +0x260 equipment element count (low byte of size)
-    RPCServerEquipHandle equipment; // +0x264 the 4-byte handle, inline
-    std::list<CollisionGroupDesc> collisionGroups; // +0x268 Common.dll's list
-    RPCServerCostumeBlock* comCostume; // +0x274 <- CharacterInfo::comCostume
-    RPCServerCostumeBlock* baseCostume; // +0x278 <- CharacterInfo::BaseCostume
+    unsigned int HullStatusBits;        // +0x250 <- +0x244 hullStatus bits (encoder FLD/FSTP)
+    unsigned int NumKills;        // +0x254 <- +0x238 numKills
+    unsigned int NumMissionFailures;        // +0x258 <- +0x240 numMissionFailures
+    unsigned int NumMissionSuccesses;        // +0x25c <- +0x23c numMissionSuccesses
+    unsigned char EquipmentCount;       // +0x260 equipment element count (low byte of size)
+    RPCServerEquipHandle Equipment; // +0x264 the 4-byte handle, inline
+    std::list<CollisionGroupDesc> CollisionGroups; // +0x268 Common.dll's list
+    RPCServerCostumeBlock* ComCostume; // +0x274 <- CharacterInfo::ComCostume
+    RPCServerCostumeBlock* BaseCostume; // +0x278 <- CharacterInfo::BaseCostume
 };
 
 // 0x03 FLPACKET_SERVER_CHARACTERINFO (CDAPCharacterInfo). RC factory 06b4b1e0 / ctor
@@ -312,8 +312,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDAPCharacterInfo>(outPacket);
     }
-    unsigned int m_SaveFailureCount;                   // +0x20 CharacterSet +0x14
-    std::list<RPCServerCharacterRecord*> m_Records;   // +0x24 retail VC6 list<record*>
+    unsigned int SaveFailureCount;                   // +0x20 CharacterSet +0x14
+    std::list<RPCServerCharacterRecord*> Records;   // +0x24 retail VC6 list<record*>
 };
 
 // ===== end SERVER 0x01..0x1f part 2 =====

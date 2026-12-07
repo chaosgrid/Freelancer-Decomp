@@ -32,12 +32,12 @@
 // One button of the bar (back plate +0x32c, next +0x3d0, prev +0x474).
 struct ScrollControlPart
 {
-    CClientMeshHolder holder;    // +0x00 "<part>_mesh"
-    Vector offset;              // +0x28 "<part>_offset"
-    Transform xform;            // +0x34 the instance transform: Hp moved by Offset + position
-    Vector mouseSize;           // +0x64 "<part>_mouse" -- the half extents the ray is tested on
-    unsigned char noMeshRender; // +0x70 "<part>_no_mesh_render" -- skip the untinted pass
-    Transform hp;               // +0x74 "<part>_hp" -- the parent's hardpoint (identity if none)
+    CClientMeshHolder Holder;    // +0x00 "<part>_mesh"
+    Vector Offset;              // +0x28 "<part>_offset"
+    Transform Xform;            // +0x34 the instance transform: Hp moved by Offset + position
+    Vector MouseSize;           // +0x64 "<part>_mouse" -- the half extents the ray is tested on
+    unsigned char NoMeshRender; // +0x70 "<part>_no_mesh_render" -- skip the untinted pass
+    Transform HP;               // +0x74 "<part>_hp" -- the parent's hardpoint (identity if none)
 };
 
 class CScrollControl : public CWinControl  // retail: ScrollControl
@@ -95,9 +95,9 @@ public:
     // (WinControlHalfExtentsFromMesh), in that order.
     void PartHalfExtentsFromMeshes()
     {
-        WinControlHalfExtentsFromMesh(&m_Back.mouseSize, &m_Back.holder);
-        WinControlHalfExtentsFromMesh(&m_Next.mouseSize, &m_Next.holder);
-        WinControlHalfExtentsFromMesh(&m_Prev.mouseSize, &m_Prev.holder);
+        WinControlHalfExtentsFromMesh(&m_Back.MouseSize, &m_Back.Holder);
+        WinControlHalfExtentsFromMesh(&m_Next.MouseSize, &m_Next.Holder);
+        WinControlHalfExtentsFromMesh(&m_Prev.MouseSize, &m_Prev.Holder);
         WinControlHalfExtentsFromMesh(&m_ThumbMouse, &m_ThumbHolder);
     }
     int GetMinRange() const { return m_MinRange; }

@@ -41,9 +41,9 @@ enum GunTransportEventType : unsigned long
 // Retail size 0xc.
 struct GunTransportEvent
 {
-    unsigned long kind;     // +0x00 GunTransportEventType
-    CNetSinkBase* sink;     // +0x04 the sink that reported it
-    HRESULT result;         // +0x08 connect result, or the reason of the end
+    unsigned long Kind;     // +0x00 GunTransportEventType
+    CNetSinkBase* Sink;     // +0x04 the sink that reported it
+    HRESULT Result;         // +0x08 connect result, or the reason of the end
 };
 
 // The transport event {Kind, Sink, Result} posted to Queue as {0, 0, 0, 0x0c, &event}, copied by

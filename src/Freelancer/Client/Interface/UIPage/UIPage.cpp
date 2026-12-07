@@ -168,14 +168,14 @@ namespace UIPage
             UIWidgetEntry* entry = *cursor;
 
             CWin3D* widget =
-                WinFactoryCreate(entry->instanceName, entry->typeName, parent, entry->payload);
+                WinFactoryCreate(entry->InstanceName, entry->TypeName, parent, entry->Payload);
             if (widget == nullptr)
                 return false;
 
             // Local = identity rotation, translation (Left, Top, 0).
             Transform local;
             MatrixSetIdentity(local.rotation);
-            local.translation = {entry->left, entry->top, 0.0f};
+            local.translation = {entry->Left, entry->Top, 0.0f};
 
             if (g_UIPageMathEngine == nullptr)
                 g_UIPageMathEngine = Acquire3DMathEngine();
@@ -189,12 +189,12 @@ namespace UIPage
 
             // A duplicate name overwrites the earlier entry's pointer.
             std::pair<std::map<std::string, CWin3D*>::iterator, bool> inserted =
-                m_Widgets.insert(std::make_pair(std::string(entry->instanceName),
+                m_Widgets.insert(std::make_pair(std::string(entry->InstanceName),
                                               static_cast<CWin3D*>(nullptr)));
             inserted.first->second = widget;
 
             // The recursion result overwrites the running result every iteration.
-            result = Instantiate(entry->nestedChildren, widget, mat);
+            result = Instantiate(entry->NestedChildren, widget, mat);
         }
         return result;
     }
@@ -213,8 +213,8 @@ namespace UIPage
         }
         newPage->m_Widgets.clear();
 
-        newPage->m_Aspect = data->aspect;
-        if (!newPage->Instantiate(data->entries, parent, mat))
+        newPage->m_Aspect = data->Aspect;
+        if (!newPage->Instantiate(data->Entries, parent, mat))
         {
             delete newPage;
             return nullptr;

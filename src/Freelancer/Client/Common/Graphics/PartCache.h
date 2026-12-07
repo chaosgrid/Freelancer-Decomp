@@ -25,7 +25,7 @@ struct PartCacheVertex
     float x;
     float y;
     float z;
-    unsigned tag;
+    unsigned Tag;
 };
 
 struct PartCacheEntry

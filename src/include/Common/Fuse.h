@@ -63,11 +63,11 @@ class INIReader;
 // widens the [Lower, Upper] window by Dt/Lifetime each tick (Lower clamped at 0, Upper at 1).
 struct FuseBurn
 {
-    unsigned sourceID;       // +0x00 (node+0x08)
-    unsigned short subObjID; // +0x04 (node+0x0c)
-    float igniteT;           // +0x08 (node+0x10) -- the AtT the burn was lit at
-    float lower;             // +0x0c (node+0x14)
-    float upper;             // +0x10 (node+0x18)
+    unsigned SourceID;       // +0x00 (node+0x08)
+    unsigned short SubObjID; // +0x04 (node+0x0c)
+    float IgniteT;           // +0x08 (node+0x10) -- the AtT the burn was lit at
+    float Lower;             // +0x0c (node+0x14)
+    float Upper;             // +0x10 (node+0x18)
 };
 
 // ??_7FuseAction@@6B@ (.rdata:0639ef0c), 12 slots:

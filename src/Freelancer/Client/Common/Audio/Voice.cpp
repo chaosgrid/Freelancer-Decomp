@@ -57,7 +57,7 @@ char const* CVoiceMsg::GetFileName()
 {
     // LAB_00431200. No null test in retail: every message is built by the [Sound] reader with
     // Owner already set.
-    return m_Owner->GetSoundFile(m_ID.m_ID);
+    return m_Owner->GetSoundFile(m_ID.ID);
 }
 
 unsigned char CVoiceMsg::Acquire()
@@ -111,7 +111,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         if (msg == nullptr)
             return "";
         // Unbounded as retail (at most "0xFFFFFFFF" -- 11 bytes of the 32).
-        sprintf(g_VoiceFileScratch, "0x%X", msg->m_ID.m_ID);
+        sprintf(g_VoiceFileScratch, "0x%X", msg->m_ID.ID);
         return g_VoiceFileScratch;
     }
 
@@ -130,7 +130,7 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 
     FileSystemDesc desc;
     desc.Init(m_UTFPath.c_str(), "FileSystem");
-    desc.m_Implementation = "UTF";
+    desc.Implementation = "UTF";
 
     IFileSystem* out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
@@ -191,7 +191,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                         if (reader.IsValue("nickname"))
                         {
                             char const* nickname = reader.GetValueString();
-                            local.m_ID.m_ID = CreateID(nickname);
+                            local.m_ID.ID = CreateID(nickname);
                             local.m_Name = StringAlloc(nickname, false);
                         }
                         else if (reader.IsValue("extend"))
@@ -228,7 +228,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                 {
                     std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
                         g_VoiceProfiles.insert(
-                            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.m_ID, local));
+                            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.ID, local));
                     if (inserted.second)
                     {
                         current = &inserted.first->second;
@@ -266,7 +266,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                         {
                             if (reader.IsValue("file"))
                             {
-                                current->SetSoundFile(msg.m_ID.m_ID, reader.GetValueString());
+                                current->SetSoundFile(msg.m_ID.ID, reader.GetValueString());
                             }
                             else if (reader.IsValue("priority"))
                             {
@@ -284,7 +284,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                             }
                             else if (reader.IsValue("msg"))
                             {
-                                msg.m_ID.m_ID = CreateID(reader.GetValueString(0));
+                                msg.m_ID.ID = CreateID(reader.GetValueString(0));
                             }
                             else
                             {
@@ -305,12 +305,12 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                               g_VoiceSource, 0x250, current->GetName());
                         reader.LogLink("");
                     }
-                    else if (current->m_Messages.find(msg.m_ID.m_ID) == current->m_Messages.end())
+                    else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())
                     {
                         // Retail inserts a default-constructed VoiceMsg, then FUN_00431690
                         // copies +4..+0x13 over it. First entry wins; duplicates are dropped.
                         current->m_Messages.insert(
-                            std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.m_ID, msg));
+                            std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
                     }
                 }
             }

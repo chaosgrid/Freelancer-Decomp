@@ -53,7 +53,7 @@ struct COMMON_API IAction
     // +0x04: ActionDB's singly-linked list link (ActionDB::add 0629ff3b, remove 0629fff7 /
     // 062a0007, update 0629ff66, find 062a0048, free 062a00d2). Zeroed by the ctor, copied by
     // the copy ctor and operator=.
-    IAction* m_Next;
+    IAction* Next;
 };
 
 // ActionDB — singly-linked list of actions attached to ships/objects (0x3ff30)

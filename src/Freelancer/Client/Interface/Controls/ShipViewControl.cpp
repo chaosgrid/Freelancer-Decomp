@@ -56,8 +56,8 @@ namespace
     // DAT_00615240 -- 0x3c rows {HpAttachmentType, caption IDS}; no writer in the exe.
     struct HPTypeCaption
     {
-        int hpType;
-        int ids;
+        int HPType;
+        int IDs;
     };
 
     HPTypeCaption const g_ShipViewHPTypeCaptions[0x3c] = {
@@ -162,7 +162,7 @@ int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchety
                              Archetype::CEquipmentArchetype const** outShield)
 {
     // FUN_00583690.
-    return ShipViewEquipmentHPClass(desc->m_ArchID, outWeapon, outShield);
+    return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
 }
 
 int ShipViewHPTypeClass(int hpType)
@@ -246,7 +246,7 @@ int ShipViewHPTypeTableType(int index)
     // FUN_00584720.
     if (index < 0 || index >= 0x3c)
         return 0;
-    return g_ShipViewHPTypeCaptions[index].hpType;
+    return g_ShipViewHPTypeCaptions[index].HPType;
 }
 
 CShipViewControl::CShipViewControl()
@@ -810,7 +810,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     while (it != m_Equipment.end())
     {
         EquipDesc const& desc = *it;
-        if (desc.IsInternal() || summary->FindName(desc.m_Hardpoint) == -1)
+        if (desc.IsInternal() || summary->FindName(desc.Hardpoint) == -1)
         {
             it = m_Equipment.Erase(it);
             continue;
@@ -868,26 +868,26 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     // The root sphere as a box (retail recomputes Local between the two halves), then every
     // child folded in.
     HUDInstanceBounds bounds;
-    bounds.m_Min.x = local.x - radius;
-    bounds.m_Min.y = local.y - radius;
-    bounds.m_Min.z = local.z - radius;
+    bounds.Min.x = local.x - radius;
+    bounds.Min.y = local.y - radius;
+    bounds.Min.z = local.z - radius;
     HUDInverseTransformPoint(&xform, &local, &world);
-    bounds.m_Max.x = local.x + radius;
-    bounds.m_Max.y = local.y + radius;
-    bounds.m_Max.z = local.z + radius;
+    bounds.Max.x = local.x + radius;
+    bounds.Max.y = local.y + radius;
+    bounds.Max.z = local.z + radius;
     bounds.ExpandChildren(handle, &xform, true);
 
     // The centre, then half the wider of x and z (the half-diagonal is computed and discarded,
     // as retail).
-    m_Center.x = (bounds.m_Max.x + bounds.m_Min.x) * 0.5f;
-    m_Center.y = (bounds.m_Max.y + bounds.m_Min.y) * 0.5f;
-    m_Center.z = (bounds.m_Max.z + bounds.m_Min.z) * 0.5f;
-    float const halfX = bounds.m_Max.x - m_Center.x;
-    float const halfY = bounds.m_Max.y - m_Center.y;
-    float const halfZ = bounds.m_Max.z - m_Center.z;
+    m_Center.x = (bounds.Max.x + bounds.Min.x) * 0.5f;
+    m_Center.y = (bounds.Max.y + bounds.Min.y) * 0.5f;
+    m_Center.z = (bounds.Max.z + bounds.Min.z) * 0.5f;
+    float const halfX = bounds.Max.x - m_Center.x;
+    float const halfY = bounds.Max.y - m_Center.y;
+    float const halfZ = bounds.Max.z - m_Center.z;
     m_Distance = sqrtf(halfX * halfX + halfY * halfY + halfZ * halfZ);
-    float const spanX = bounds.m_Max.x - bounds.m_Min.x;
-    float const spanZ = bounds.m_Max.z - bounds.m_Min.z;
+    float const spanX = bounds.Max.x - bounds.Min.x;
+    float const spanZ = bounds.Max.z - bounds.Min.z;
     m_Distance = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
 
     // Plus the length of the extent centre; 14 when fixed.
@@ -1013,14 +1013,14 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 {
     // FUN_00585a90 (RET 0xc).
     LoadEquipment(nullptr);
-    m_ShipID.m_ID = newShipID->m_ID;
-    Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.m_ID);
+    m_ShipID.ID = newShipID->ID;
+    Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.ID);
 
     // The ship's material libraries stay referenced while the mesh loads.
     Archetype::CliMaterialEntry* entries[4];
     int const entryCount = Archetype::ResolveMaterialEntryList(
-        Archetype::CliObjMaterialPaths(ship->m_Companion), entries, 4);
-    LoadMesh(ship->m_DAArchetype.m_Value, 0, fixedDistance, dpConnect);
+        Archetype::CliObjMaterialPaths(ship->Companion), entries, 4);
+    LoadMesh(ship->DAArchetype.Value, 0, fixedDistance, dpConnect);
     for (int index = 0; index < entryCount; ++index)
         Archetype::ReleaseMaterialEntrySlot(&entries[index]);
     return true;
@@ -1072,7 +1072,7 @@ void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
     // FUN_00585d20 (RET 8).
     Archetype::CEquipmentArchetype const* weapon = nullptr;
     Archetype::CEquipmentArchetype const* shield = nullptr;
-    int const hpClass = ShipViewEquipmentHPClass(desc->m_ArchID, &weapon, &shield);
+    int const hpClass = ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
     m_SelHPClass = hpClass;
     m_SelWeapon = weapon;
     m_SelShield = shield;
@@ -1090,7 +1090,7 @@ void CShipViewControl::SelectGood(unsigned goodID, bool flag)
     {
         CGoodInfo const* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
-            hpClass = ShipViewEquipmentHPClass(good->m_ArchID, &weapon, &shield);
+            hpClass = ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
     }
     m_SelShield = shield;
     m_SelHPClass = hpClass;
@@ -1134,7 +1134,7 @@ char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
     // FUN_00585ef0 (RET 8).
     if (desc == nullptr)
         return nullptr;
-    return FindHardpointForGood(Arch2Good(desc->m_ArchID), firstMatch);
+    return FindHardpointForGood(Arch2Good(desc->ArchID), firstMatch);
 }
 
 char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
@@ -1147,17 +1147,17 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     Archetype::CEquipmentArchetype const* shield = nullptr;
     CGoodInfo const* const good = GoodList::FindByID(goodID);
     int const hpClass =
-        (good != nullptr) ? ShipViewEquipmentHPClass(good->m_ArchID, &weapon, &shield) : 0;
+        (good != nullptr) ? ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield) : 0;
 
     Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
     CHardpointSummary const* const summary = m_Visuals->GetSummary();
     std::vector<char const*> names; // the free weapon hardpoints
 
-    int const entryCount = (int)ship->m_LegalHps.size();
+    int const entryCount = (int)ship->LegalHps.size();
     for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHPTypes const& entry = ship->m_LegalHps[entryIndex];
-        int const type = (int)entry.type;
+        Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
+        int const type = (int)entry.Type;
 
         // A weapon whose Gun hp types include this entry's type. Retail calls Gun's accessors on
         // whatever class-4 equipment it got (hp types 4, 0xa, 0xd).
@@ -1199,10 +1199,10 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
             continue;
 
         // Every legal hardpoint of the entry the summary knows.
-        int const hardpointCount = (int)entry.hardpoints.size();
+        int const hardpointCount = (int)entry.Hardpoints.size();
         for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
-            char const* const legalName = entry.hardpoints[hardpointIndex].m_Value;
+            char const* const legalName = entry.Hardpoints[hardpointIndex].Value;
             if (summary == nullptr)
                 continue;
             for (int summaryIndex = 0; summaryIndex < summary->GetCount(); ++summaryIndex)
@@ -1238,7 +1238,7 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     {
         for (int listIndex = 0; listIndex < listCount; ++listIndex)
         {
-            if (_stricmp(m_HPList[(size_t)listIndex].name.c_str(), names[nameIndex]) !=
+            if (_stricmp(m_HPList[(size_t)listIndex].Name.c_str(), names[nameIndex]) !=
                 0)
                 continue;
             if (listIndex < bestRank)
@@ -1333,15 +1333,15 @@ void CShipViewControl::CollectHPTypes(char const* hpName)
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return;
     Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
-    int const entryCount = (int)ship->m_LegalHps.size();
+    int const entryCount = (int)ship->LegalHps.size();
     for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHPTypes const& entry = ship->m_LegalHps[entryIndex];
-        int const hardpointCount = (int)entry.hardpoints.size();
+        Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
+        int const hardpointCount = (int)entry.Hardpoints.size();
         for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
-            if (_stricmp(hpName, entry.hardpoints[hardpointIndex].m_Value) == 0)
-                m_HPTypes.push_back((int)entry.type);
+            if (_stricmp(hpName, entry.Hardpoints[hardpointIndex].Value) == 0)
+                m_HPTypes.push_back((int)entry.Type);
         }
     }
 }
@@ -1444,7 +1444,7 @@ void CShipViewControl::BuildHardpointList()
             int bestType = 0;
             for (int row = 0; row < 0x3c; ++row)
             {
-                int const rowType = g_ShipViewHPTypeCaptions[row].hpType;
+                int const rowType = g_ShipViewHPTypeCaptions[row].HPType;
                 for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
                 {
                     if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
@@ -1457,11 +1457,11 @@ void CShipViewControl::BuildHardpointList()
             if (bestRow < 0)
                 continue;
             ShipViewHPEntry entry;
-            entry.ids = g_ShipViewHPTypeCaptions[bestRow].ids;
-            entry.name = name;
-            entry.sortKey = bestRow;
-            entry.group = HPTypeGroup(bestType);
-            entry.classValue = ShipViewHPTypeClass(bestType);
+            entry.IDs = g_ShipViewHPTypeCaptions[bestRow].IDs;
+            entry.Name = name;
+            entry.SortKey = bestRow;
+            entry.Group = HPTypeGroup(bestType);
+            entry.ClassValue = ShipViewHPTypeClass(bestType);
             collected.push_back(entry);
         }
     }
@@ -1483,10 +1483,10 @@ void CShipViewControl::BuildHardpointList()
             ShipViewHPEntry const& left = collected[(size_t)order[index]];
             ShipViewHPEntry const& right = collected[(size_t)order[index + 1]];
             bool swap = false;
-            if (left.sortKey < right.sortKey)
+            if (left.SortKey < right.SortKey)
                 swap = true;
-            else if (left.sortKey == right.sortKey &&
-                     _stricmp(left.name.c_str(), right.name.c_str()) < 0)
+            else if (left.SortKey == right.SortKey &&
+                     _stricmp(left.Name.c_str(), right.Name.c_str()) < 0)
                 swap = true;
             if (!swap)
                 continue;
@@ -1503,11 +1503,11 @@ void CShipViewControl::BuildHardpointList()
     {
         ShipViewHPEntry const& source = collected[(size_t)order[index]];
         ShipViewHPEntry copy;
-        copy.ids = source.ids;
-        copy.name = source.name;
-        copy.sortKey = 0;
-        copy.group = source.group;
-        copy.classValue = source.classValue;
+        copy.IDs = source.IDs;
+        copy.Name = source.Name;
+        copy.SortKey = 0;
+        copy.Group = source.Group;
+        copy.ClassValue = source.ClassValue;
         m_HPList.push_back(copy);
     }
 }

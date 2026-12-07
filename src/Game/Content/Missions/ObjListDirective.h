@@ -53,8 +53,8 @@ public:
     // Slot 6 (+0x18), base 06f25f30.
     virtual void Save(FILE* file)
     {
-        if (m_Name.length != 0)
-            fprintf(file, "%s\n", m_Name.data);
+        if (m_Name.Length != 0)
+            fprintf(file, "%s\n", m_Name.Data);
     }
 };
 
@@ -79,14 +79,14 @@ public:
     // FUN_06ed2a00.
     void Clear();
 
-    std::list<CObjListDirective*> m_Items;
+    std::list<CObjListDirective*> Items;
 };
 
 inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& other)
-    : m_Items(other.m_Items)
+    : Items(other.Items)
 {
-    std::list<CObjListDirective*>::iterator it = m_Items.begin();
-    for (; it != m_Items.end(); ++it)
+    std::list<CObjListDirective*>::iterator it = Items.begin();
+    for (; it != Items.end(); ++it)
         (*it)->AddRef();
 }
 
@@ -94,9 +94,9 @@ inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& ot
 inline MissionDirectiveList& MissionDirectiveList::operator=(MissionDirectiveList const& other)
 {
     Clear();
-    m_Items = other.m_Items;
-    std::list<CObjListDirective*>::iterator it = m_Items.begin();
-    for (; it != m_Items.end(); ++it)
+    Items = other.Items;
+    std::list<CObjListDirective*>::iterator it = Items.begin();
+    for (; it != Items.end(); ++it)
         (*it)->AddRef();
     return *this;
 }
@@ -108,8 +108,8 @@ inline MissionDirectiveList::~MissionDirectiveList()
 
 inline void MissionDirectiveList::Clear()
 {
-    std::list<CObjListDirective*>::iterator it = m_Items.begin();
-    for (; it != m_Items.end(); ++it)
+    std::list<CObjListDirective*>::iterator it = Items.begin();
+    for (; it != Items.end(); ++it)
         (*it)->Release();
-    m_Items.clear();
+    Items.clear();
 }

@@ -48,16 +48,16 @@ protected:
 };
 
 // CRmSpawnRecord::Flags (the Mask argument of the machines' Query and of SetTargetRecords);
-// a solar record takes RmSolarSpawn::modeFlag.
+// a solar record takes RmSolarSpawn::ModeFlag.
 enum RmRecordFlags
 {
     RM_RECORD_FLAG_INVINCIBLE = 0x1,   // solars: created invincible (FUN_06f926b0)
-    RM_RECORD_FLAG_TARGET = 0x2,   // the record is a mission target: CRmShipSpawn::m_TargetFlags (kill all
+    RM_RECORD_FLAG_TARGET = 0x2,   // the record is a mission target: CRmShipSpawn::targetFlags (kill all
                                 // ships / the target ship), the critical loot, the vignette's flagged ships,
                                 // the solars the "pk_" flags name
 };
 
-// CRmOffer::m_MachineType: the runtime machine CreateRmRuntimeMachine (FUN_06f890f0) builds
+// CRmOffer::MachineType: the runtime machine CreateRmRuntimeMachine (FUN_06f890f0) builds
 // for the offer (all three are the vignette machine); it also picks the objective texts.
 enum RmMachineType
 {
@@ -66,7 +66,7 @@ enum RmMachineType
     RM_MACHINE_ASSASSINATE_SOLAR = 3,    // CRmAssassinateFilter without it
 };
 
-// CRmOffer::m_Type, the mission type shown to the player (text 0x32fa + type) and counted in
+// CRmOffer::Type, the mission type shown to the player (text 0x32fa + type) and counted in
 // the rm_* statistics; named after the filter and node flags that pick it.
 enum RmMissionType : unsigned char
 {
@@ -100,27 +100,27 @@ public:
     // +0x0c: the mission running the offer; CDestroyMission::CreateRuntimeMachines
     // (FUN_06ef0100) writes it right before the factory, the runtime machine copies it to its
     // +0x88.
-    CRandomMissionObject* m_Mission = nullptr;
+    CRandomMissionObject* Mission = nullptr;
     // +0x10: anything outside RmMachineType builds no runtime machine.
-    RmMachineType m_MachineType;
-    CSystemInfo* m_System = nullptr;              // +0x14 the mission system (FUN_06f9e9b0)
-    // +0x18: the offer group's CFactionProps::m_McCostume (FUN_06f9e9b0).
-    int m_McCostume = 0;
-    unsigned int m_VoiceID = 0;                   // +0x1c pub::GetVoiceID("mc_leg_m01")
-    unsigned int m_OfferBase = 0;                 // +0x20 OFFER_BASE
-    int m_OfferGroup = -1;                        // +0x24 OFFER_GROUP
-    unsigned int m_HostileGroup = 0xffffffff;    // +0x28 HOSTILE_GROUP
+    RmMachineType MachineType;
+    CSystemInfo* MissionSystem = nullptr;              // +0x14 the mission system (FUN_06f9e9b0)
+    // +0x18: the offer group's CFactionProps::mcCostume (FUN_06f9e9b0).
+    int McCostume = 0;
+    unsigned int VoiceID = 0;                   // +0x1c pub::GetVoiceID("mc_leg_m01")
+    unsigned int OfferBase = 0;                 // +0x20 OFFER_BASE
+    int OfferGroup = -1;                        // +0x24 OFFER_GROUP
+    unsigned int HostileGroup = 0xffffffff;    // +0x28 HOSTILE_GROUP
     // +0x2c..+0x38 are not written by the ctor (heap garbage in retail); BuildOfferFromPath
     // writes all four before the offer is handed out. The port starts them at 0.
-    float m_Difficulty = 0.0f;                    // +0x2c MISSION_DIFFICULTY (remapped rank)
-    int m_Reward = 0;                             // +0x30 REWARD_MONEY
-    float m_RepHit = 0.0f;                        // +0x34 FACTION_HIT (x 100)
-    float m_RepReward = 0.0f;                     // +0x38 FACTION_REWARD (x 100)
-    FmtStr m_Text;                                // +0x3c the offer text (FUN_06f9e1f0)
+    float Difficulty = 0.0f;                    // +0x2c MISSION_DIFFICULTY (remapped rank)
+    int Reward = 0;                             // +0x30 REWARD_MONEY
+    float RepHit = 0.0f;                        // +0x34 FACTION_HIT (x 100)
+    float RepReward = 0.0f;                     // +0x38 FACTION_REWARD (x 100)
+    FmtStr Text;                                // +0x3c the offer text (FUN_06f9e1f0)
     // +0x54.
-    RmMissionType m_Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
-    CRmParamText m_RewardText;                    // +0x58 node reward_text (FUN_06f9e1f0)
-    CRmParamText m_FailureText;                   // +0x88 node failure_text (FUN_06f9e1f0)
+    RmMissionType Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
+    CRmParamText RewardText;                    // +0x58 node reward_text (FUN_06f9e1f0)
+    CRmParamText FailureText;                   // +0x88 node failure_text (FUN_06f9e1f0)
 };
 
 // RmRef (RandomMissionDB.h) interface of the offer: its ref-counted interface at +4.
@@ -150,7 +150,7 @@ public:
     CRmObjectiveMap& operator=(CRmObjectiveMap const&) = delete;
     virtual ~CRmObjectiveMap();                 // FUN_06f89230
 
-    std::map<int, CRmParamText*> m_Objectives;    // +0x04
+    std::map<int, CRmParamText*> Objectives;    // +0x04
 };
 
 // ---------------------------------------------------------------------------------------
@@ -297,7 +297,7 @@ enum RmSpawnTriggerMode
     RM_SPAWN_SHIPS_LEFT = 3,     // when spawnTriggerParam ships of the groups before it are left
 };
 
-// The target ships' m_EndTriggerMode: the trigger the vignette machine arms for the end.
+// The target ships' endTriggerMode: the trigger the vignette machine arms for the end.
 enum RmEndTriggerMode
 {
     RM_END_NONE = 0,
@@ -313,7 +313,7 @@ enum RmLootKind
     RM_LOOT_CRITICAL = 2,     // the block's critical loot (PickCriticalLoot)
 };
 
-// CRmShipSpawn::m_ShipKind / CRmShipRecord::Kind: the first ship of a block with a target ship is
+// CRmShipSpawn::ShipKind / CRmShipRecord::Kind: the first ship of a block with a target ship is
 // the big ship (objective RM_OBJ_KILL_BIG_SHIPS), every other ship a defensive one (RM_OBJ_KILL_SHIPS).
 enum RmShipKind
 {
@@ -325,10 +325,10 @@ struct RmLootSpawn : public MissionLoot
 {
     // +0xfc: RmLootKind, 0 until FUN_06f979b0 sets it. FUN_06f89650 and LAB_06f896f0 count
     // the critical loot's +0x94 units and take its +0x104.
-    int kind = 0;
-    int criticalLootMode = 0;                   // +0x100 RmCriticalLootMode
+    int Kind = 0;
+    int CriticalLootMode = 0;                   // +0x100 RmCriticalLootMode
     // +0x104: the critical loot record (LAB_06f896f0 appends its +0x08 Name as a loot).
-    RmCriticalLoot const* criticalLoot = nullptr;
+    RmCriticalLoot const* CriticalLoot = nullptr;
 };
 
 // One ship of a vignette ship group (retail 0xf0 bytes, vtable 06fbc7a0: [0] scalar deleting
@@ -340,14 +340,14 @@ public:
     CRmShipSpawn();                             // FUN_06f862e0
     ~CRmShipSpawn() override;                   // FUN_06f86420
 
-    MsnNpc m_Npc;                                // +0x88
-    // +0xd4: the vignette offer's m_TargetName (+0x1e0) on the target ship, else null. Written by
-    // FUN_06f97580 for the first ship of a block with m_ShipKind 2 (only the FUN_06f9c100 path
+    MsnNpc Npc;                                // +0x88
+    // +0xd4: the vignette offer's targetName (+0x1e0) on the target ship, else null. Written by
+    // FUN_06f97580 for the first ship of a block with shipKind 2 (only the FUN_06f9c100 path
     // passes a name). FUN_06f88940 keeps the name reserved while one ship carries it.
-    NpcNameParams* m_TargetName = nullptr;
-    int m_TargetFlags = 2;                        // +0xd8 2 = required kill target, 0 = optional
-    int m_ShipKind = RM_SHIP_KIND_DEFENSIVE;         // +0xdc RmShipKind
-    std::vector<RmLootSpawn> m_Loot;             // +0xe0 (alloc byte) / +0xe4..+0xec
+    NpcNameParams* TargetName = nullptr;
+    int TargetFlags = 2;                        // +0xd8 2 = required kill target, 0 = optional
+    int ShipKind = RM_SHIP_KIND_DEFENSIVE;         // +0xdc RmShipKind
+    std::vector<RmLootSpawn> Loot;             // +0xe0 (alloc byte) / +0xe4..+0xec
 };
 
 // One ship group of a vignette (retail 0x98 bytes, ctor FUN_06f865e0, dtor FUN_06f94b20 =
@@ -356,21 +356,21 @@ struct RmShipGroup
 {
     RmShipGroup();                             // FUN_06f865e0
 
-    unsigned char required = 1;                // +0x00 ship block +0x00
-    unsigned char spawned = 0;                 // +0x01 set to 1 by SpawnShipGroup (read by FUN_06f88940)
-    unsigned char clearPriorTargets = 0;       // +0x02 ship block +0x03
-    int spawnTriggerMode = RM_SPAWN_DEFAULT;      // +0x04 ship block +0x18 (RmSpawnTriggerMode)
-    int spawnTriggerParam = -1;                 // +0x08 ship block +0x1c (seconds or remaining ship count)
-    CSystemInfo* system = nullptr;              // +0x0c FindSystemInfo(query DestSys)
-    Matrix orientation;                        // +0x10 identity
-    Vector position;                            // +0x34 the objective position
-    float attitude = -2.0f;                     // +0x40 DAT_06fbc2e8; 0.9 friendly / -0.9 hostile
-    FixedString<0x30> name;                         // +0x44 arrival solar nickname (read by SpawnShipGroup)
-    int arrivalObjID = 0;                       // +0x78 fallback arrival dock object ID
-    int arrivalDockIndex = -1;                  // +0x7c arrival dock hardpoint index
-    IDString formation;                        // +0x80 CreateID("transport_liberty")
-    std::vector<CRmShipSpawn> ships;            // +0x84 (alloc byte) / +0x88..+0x90
-    unsigned int serial;                        // +0x94 ++DAT_06fd3c08
+    unsigned char Required = 1;                // +0x00 ship block +0x00
+    unsigned char Spawned = 0;                 // +0x01 set to 1 by SpawnShipGroup (read by FUN_06f88940)
+    unsigned char ClearPriorTargets = 0;       // +0x02 ship block +0x03
+    int SpawnTriggerMode = RM_SPAWN_DEFAULT;      // +0x04 ship block +0x18 (RmSpawnTriggerMode)
+    int SpawnTriggerParam = -1;                 // +0x08 ship block +0x1c (seconds or remaining ship count)
+    CSystemInfo* System = nullptr;              // +0x0c FindSystemInfo(query DestSys)
+    Matrix Orientation;                        // +0x10 identity
+    Vector Position;                            // +0x34 the objective position
+    float Attitude = -2.0f;                     // +0x40 DAT_06fbc2e8; 0.9 friendly / -0.9 hostile
+    FixedString<0x30> Name;                         // +0x44 arrival solar nickname (read by SpawnShipGroup)
+    int ArrivalObjID = 0;                       // +0x78 fallback arrival dock object ID
+    int ArrivalDockIndex = -1;                  // +0x7c arrival dock hardpoint index
+    IDString Formation;                        // +0x80 CreateID("transport_liberty")
+    std::vector<CRmShipSpawn> Ships;            // +0x84 (alloc byte) / +0x88..+0x90
+    unsigned int Serial;                        // +0x94 ++DAT_06fd3c08
 };
 
 // TU61 -- DAT_06fd3c08: the serial of the last ship group built (FUN_06f865e0).
@@ -386,19 +386,19 @@ struct RmSolarSpawn : public MissionSolar
     // +0x4c8: the solar's attitude towards the players (DAT_06fbc2e8 -2.0 = none; FUN_06f9af40
     // -0.9). FUN_06f926b0 sets it with pub::Reputation::SetAttitude and keeps it in the
     // record's Attitude.
-    float attitude = -2.0f;
-    RmKillableSolar const* arch = nullptr;     // +0x4cc KillableSolars entry
-    int solarType = -1;                         // +0x4d0 g_RmSolarTypes value
-    unsigned int destSys = 0;                   // +0x4d4 the mission system
+    float Attitude = -2.0f;
+    RmKillableSolar const* Arch = nullptr;     // +0x4cc KillableSolars entry
+    int SolarType = -1;                         // +0x4d0 g_RmSolarTypes value
+    unsigned int DestSys = 0;                   // +0x4d4 the mission system
     // +0x4d8: RmRecordFlags, the record's Flags. FUN_06f9af40 writes TARGET for a solar the
     // player must kill ("pk_" flags), 0 otherwise.
-    int modeFlag = RM_RECORD_FLAG_INVINCIBLE;
+    int ModeFlag = RM_RECORD_FLAG_INVINCIBLE;
     // +0x4dc: SetInvincible's MaxHpLoss when modeFlag has INVINCIBLE (FUN_06f926b0).
-    float maxHPLoss = 0.0f;
+    float MaxHPLoss = 0.0f;
     // +0x4e0: SetInvincible's third argument (!fromPlayers, FUN_06f926b0).
-    unsigned char playerCanDamage = 0;
-    int hitpoints = -1;                         // +0x4e4
-    std::vector<RmLootSpawn> loot;             // +0x4e8 (alloc byte) / +0x4ec..+0x4f4
+    unsigned char PlayerCanDamage = 0;
+    int Hitpoints = -1;                         // +0x4e4
+    std::vector<RmLootSpawn> Loot;             // +0x4e8 (alloc byte) / +0x4ec..+0x4f4
 };
 
 // TU61 -- ship component (retail 0x50 bytes, vtable 06fbc89c: [0] FUN_06f884e0 / dtor
@@ -415,10 +415,10 @@ public:
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                      CContentPlayerState* player) override;
 
-    std::vector<RmShipGroup> m_Groups;          // +0x34 (alloc byte) / +0x38..+0x40
+    std::vector<RmShipGroup> Groups;          // +0x34 (alloc byte) / +0x38..+0x40
     // +0x44: the objective position. Neither inline ctor writes it (heap garbage in retail);
     // the port starts it at 0.
-    Vector m_Position = {};
+    Vector Position = {};
 };
 
 // TU61 -- target ship component (retail 0x58 bytes, vtable 06fbc8dc with every slot of
@@ -432,8 +432,8 @@ public:
     CRmTargetShipComponent() = default;         // inlined in FUN_06f88240
     ~CRmTargetShipComponent() override;         // FUN_06f88500 (ICF)
 
-    RmEndTriggerMode m_EndTriggerMode = RM_END_NONE; // +0x50
-    int m_EndTriggerParam = -1;                   // +0x54 seconds / ship count / health percent
+    RmEndTriggerMode EndTriggerMode = RM_END_NONE; // +0x50
+    int EndTriggerParam = -1;                   // +0x54 seconds / ship count / health percent
 };
 
 // TU61 -- solar component (retail 0x4c bytes, vtable 06fbc8bc: [0] FUN_06f88ad0 / dtor
@@ -452,8 +452,8 @@ public:
 
     // +0x34: the objective position. The inline ctor does not write it (heap garbage in
     // retail); the port starts it at 0.
-    Vector m_Position = {};
-    std::list<RmSolarSpawn> m_Solars;           // +0x40 (alloc byte) / +0x44 head, +0x48 size
+    Vector Position = {};
+    std::list<RmSolarSpawn> Solars;           // +0x40 (alloc byte) / +0x44 head, +0x48 size
 };
 
 // ---------------------------------------------------------------------------------------
@@ -475,11 +475,11 @@ public:
 
     // +0xb8: the comm sequences of the path (FUN_06f9e770 fills Conversations; FUN_06f9a700
     // activates it). TODO: any other role.
-    CRmOfferComponent m_General;
-    CRmTargetShipComponent m_TargetShips;         // +0xec
-    CRmSolarComponent m_Solars;                   // +0x144
-    CRmShipComponent m_Ships;                     // +0x190
-    NpcNameParams m_TargetName;                  // +0x1e0 (FUN_06f9b790: the target's name)
+    CRmOfferComponent General;
+    CRmTargetShipComponent TargetShips;         // +0xec
+    CRmSolarComponent Solars;                   // +0x144
+    CRmShipComponent Ships;                     // +0x190
+    NpcNameParams TargetName;                  // +0x1e0 (FUN_06f9b790: the target's name)
 
 private:
     // FUN_06f88940: the target's name goes back to its faction's name pools unless a ship

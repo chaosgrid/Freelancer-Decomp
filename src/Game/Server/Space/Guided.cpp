@@ -130,32 +130,32 @@ void CSrvGuided::Arm()
     // squared).
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    if (!(arch->m_DetonationDistSq > 0.0f))
+    if (!(arch->DetonationDistSq > 0.0f))
         return;
 
     PhySys::PhantomParms parms;
-    parms.systemID = 0;
-    parms.physicalUnmoveable = 0;
-    parms.resolveCompoundMindists = 0;
-    parms.name[0] = '\0';
-    parms.position = {0.0f, 0.0f, 0.0f};
-    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
+    parms.SystemID = 0;
+    parms.PhysicalUnmoveable = 0;
+    parms.ResolveCompoundMindists = 0;
+    parms.Name[0] = '\0';
+    parms.Position = {0.0f, 0.0f, 0.0f};
+    parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    parms.listener = nullptr;
+    parms.Listener = nullptr;
 
     // FUN_06d06cd0, the system's nickname id.
-    parms.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
+    parms.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
 
     // The group name is passed as the format string, as retail does.
-    std::sprintf(parms.name, PhySys::GetCollisionGroup(m_Object));
+    std::sprintf(parms.Name, PhySys::GetCollisionGroup(m_Object));
 
     // The CObjectCB sub-object (+0x70) is the listener.
-    parms.position = GetPosition();
-    parms.listener = static_cast<PhySys::CObjectCB*>(this);
-    parms.resolveCompoundMindists = 1;
+    parms.Position = GetPosition();
+    parms.Listener = static_cast<PhySys::CObjectCB*>(this);
+    parms.ResolveCompoundMindists = 1;
 
-    float const radius = (float)std::sqrt((double)arch->m_DetonationDistSq);
+    float const radius = (float)std::sqrt((double)arch->DetonationDistSq);
     PhySys::CreatePhantom(parms, radius, m_Phantom);
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
@@ -191,9 +191,9 @@ bool CSrvGuided::Update(float dt)
     // Only a lock-on seeker (Munition+0x90 == 2) steers; retail tests zero, then two.
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    if (arch->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (arch->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return !IsDestroyed();
-    if (arch->m_Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
+    if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
     // ... and only with a target (CGuided+0xf0, the watched IObjRW).
@@ -322,7 +322,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             // Only a strictly larger rate is clamped to m_MaxAngularVelocity (Munition+0xa0).
             Archetype::CMunitionArchetype const* const arch =
                 static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-            if (magnitude > arch->m_MaxAngularVelocity)
+            if (magnitude > arch->MaxAngularVelocity)
             {
                 // Normalise (FUN_06cf4960); the reciprocal stays on the FPU unrounded.
                 double const length = std::sqrt(
@@ -334,7 +334,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
                 desired.y = (float)((double)desired.y * inverse);
                 desired.z = (float)((double)desired.z * inverse);
 
-                double const maxRate = (double)arch->m_MaxAngularVelocity;
+                double const maxRate = (double)arch->MaxAngularVelocity;
                 desired.x = (float)(maxRate * (double)desired.x);
                 desired.y = (float)(maxRate * (double)desired.y);
                 desired.z = (float)(maxRate * (double)desired.z);
@@ -424,30 +424,30 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
 
     // Needs an explosion with a radius and some effect (double 0.0001 at .rdata:06d65190).
     Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    if (arch->m_ExplosionArch.IsEmpty())
+    if (arch->ExplosionArch.IsEmpty())
         return true;
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->m_ExplosionArch);
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
     if (explosion == nullptr)
         return true;
     double const epsilon = 0.0001;
-    if (!((double)explosion->m_Radius > epsilon))
+    if (!((double)explosion->Radius > epsilon))
         return true;
-    if (!((double)explosion->m_Impulse > epsilon) &&
-        !((double)explosion->m_HullDamage > epsilon) &&
-        !((double)explosion->m_EnergyDamage > epsilon))
+    if (!((double)explosion->Impulse > epsilon) &&
+        !((double)explosion->HullDamage > epsilon) &&
+        !((double)explosion->EnergyDamage > epsilon))
         return true;
 
     // Owner is CGuided+0xe4 (narrowing not null-tested). Cause 6 for a cruise disruptor
     // (Munition+0xac), else 5; retail first stores 4, then overwrites it.
     ExplosionDamageEvent blast;
-    blast.explodingObjID = GetID();
-    blast.inflictorID = Cguided()->GetOwner();
+    blast.ExplodingObjID = GetID();
+    blast.InflictorID = Cguided()->GetOwner();
     Archetype::CMunitionArchetype const* const munitionArch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    blast.cause = munitionArch->m_CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
-    blast.position = GetPosition();
-    blast.explosion = explosion;
-    blast.skipCollisionGroup = nullptr;
+    blast.Cause = munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
+    blast.Position = GetPosition();
+    blast.ExplosionArch = explosion;
+    blast.SkipCollisionGroup = nullptr;
     GetOwnerSystem()->Explode(blast);
 
     return true;
@@ -457,15 +457,15 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
 void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
-    damage.m_Destroyed = true;
+    damage.Destroyed = true;
 }
 
 // .text:06cf4240 -- Guided's +0x180, the body Mine::MunitionHit ports.
 void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (hit.munition->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
-        damage.m_Destroyed = true;
+        damage.Destroyed = true;
         return;
     }
     CSrvGameObject::MunitionHit(hit, damage);
@@ -476,7 +476,7 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 // ---------------------------------------------------------------------------
 void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
-    if (hit.other->GetID() == 0)
+    if (hit.Other->GetID() == 0)
         return;
 
     // Not null-tested.
@@ -484,16 +484,16 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 
     // A player-owned object (CSimple+0xb4; narrowing not null-tested) handles the hit on
     // its own client.
-    if (hit.other->Csimple()->GetOwnerPlayer() != 0)
+    if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
     // StarSystem::MunitionCollision (FUN_06d0d500). Retail never writes the record's
     // +0x10..+0x1b (hit position); the port zeroes it.
     SPMunitionCollisionInfo info = {};
-    info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = cg->GetOwner();
-    info.objectID = hit.other->GetID();
-    info.subObjID = hit.otherSubObjID;
+    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.AttackerID = cg->GetOwner();
+    info.ObjectID = hit.Other->GetID();
+    info.SubObjID = hit.OtherSubObjID;
     GetOwnerSystem()->MunitionCollision(info);
 }
 
@@ -536,9 +536,9 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     Archetype::MotorData const* const motor = cg->GetMotorArch();
     if (motor == nullptr)
         return;
-    if (!(cg->GetSeekerElapsed() >= motor->m_Delay))
+    if (!(cg->GetSeekerElapsed() >= motor->Delay))
         return;
-    double const burnEnd = (double)motor->m_Lifetime + (double)motor->m_Delay;
+    double const burnEnd = (double)motor->Lifetime + (double)motor->Delay;
     if (!(burnEnd >= (double)cg->GetSeekerElapsed()))
         return;
 
@@ -551,7 +551,7 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     // Accel is MotorData+0xc.
     float const mass = GetMass();
     float const amount = (float)(
-        -(((double)mass * (double)motor2->m_Accel) *
+        -(((double)mass * (double)motor2->Accel) *
           (double)eventSim->delta_time));
     Push(axis, amount);
 }
@@ -565,7 +565,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
         sourceClient = 0;
 
     // A non-seeking munition refuses (narrowing not null-tested).
-    if (Cguided()->Munitionarch()->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (Cguided()->Munitionarch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return -3;
 
     // In single player a change from a client is only relayed.
@@ -695,12 +695,12 @@ void CSrvBullet::OnCollision(CollisionEvent const& hit)
     // +0x10..+0x1b (hit position); the port zeroes it.
     CBeam* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
-    info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = cb->GetOwner();
-    info.objectID = hit.other->GetID();
-    info.subObjID = hit.otherSubObjID;
+    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.AttackerID = cb->GetOwner();
+    info.ObjectID = hit.Other->GetID();
+    info.SubObjID = hit.OtherSubObjID;
     GetOwnerSystem()->MunitionCollision(info);
 
     // The round is spent.
-    Destroy(DESTROY_FUSE, hit.other->GetID());
+    Destroy(DESTROY_FUSE, hit.Other->GetID());
 }

@@ -113,21 +113,21 @@ public:
     // .text:065c3240: MOV EAX,[ECX+0x8]; RET.
     unsigned char* const GetData()
     {
-        return m_Data;
+        return Data;
     }
     // .text:065c3250: MOV EAX,[ECX+0xc]; RET (ICF-shared with CGunWrapper::GetConnection).
     const unsigned long GetSize()
     {
-        return m_Size;
+        return Size;
     }
 
-    unsigned long m_Type = 0;         // +0x04 -- 0 receive, 1 connect complete, 3 terminated, 4 enum response
-    unsigned char* m_Data = nullptr;  // +0x08
-    unsigned long m_Size = 0;         // +0x0c
-    DPNHANDLE m_ReceiveBufferHandle = 0; // +0x10 -- returned to DirectPlay after dispatch
-    unsigned long m_SenderID = 0;     // +0x14 -- DPNID of the sender; ExtractMsgs filters on this
-    void* m_Owner = nullptr;          // +0x18 -- owning CDPClient / CDPClientProxy
-    HRESULT m_ConnectResult = 0;      // +0x1c -- connect-complete result
+    unsigned long Type = 0;         // +0x04 -- 0 receive, 1 connect complete, 3 terminated, 4 enum response
+    unsigned char* Data = nullptr;  // +0x08
+    unsigned long Size = 0;         // +0x0c
+    DPNHANDLE ReceiveBufferHandle = 0; // +0x10 -- returned to DirectPlay after dispatch
+    unsigned long SenderID = 0;     // +0x14 -- DPNID of the sender; ExtractMsgs filters on this
+    void* Owner = nullptr;          // +0x18 -- owning CDPClient / CDPClientProxy
+    HRESULT ConnectResult = 0;      // +0x1c -- connect-complete result
 };
 
 static_assert(sizeof(DPNHANDLE) == 4 && sizeof(HRESULT) == 4, "DirectPlay message words");
@@ -144,7 +144,7 @@ public:
     void Add(CDPMessage* message);
     CDPMessage* GetNextMsg();
     CDPMessage* PeekNextMsg();
-    // Moves every queued message whose m_SenderID == id from this list into dest.
+    // Moves every queued message whose senderID == id from this list into dest.
     void ExtractMsgs(unsigned long id, CDPMsgList& dest);
     // Moves every message from other into this list, then clears other and resets its event.
     void CopyList(CDPMsgList& other);

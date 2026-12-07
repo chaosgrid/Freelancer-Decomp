@@ -77,8 +77,8 @@ bool CSrvShip::Find(unsigned int const& id)
 void CSrvShip::SetEquipState(EquipState const& state)
 {
     CSrvEqObj::CheckFuses();
-    m_EquipIDs = state.equipIDs;
-    m_EquipStateData = state.data;
+    m_EquipIDs = state.EquipIDs;
+    m_EquipStateData = state.Data;
 }
 
 // FUN_06d01110. Latched once by +0xb8.
@@ -88,10 +88,10 @@ void CSrvShip::ApplyLaunchInvincibility()
         return;
     m_LaunchInvincible = 1;
     Invincibility cmd = {};
-    cmd.type = INVINCIBILITY_LAUNCH;
-    cmd.protect = true;
-    cmd.fromPlayers = true;
-    cmd.maxHPLoss = 0.0f;
+    cmd.Type = INVINCIBILITY_LAUNCH;
+    cmd.Protect = true;
+    cmd.FromPlayers = true;
+    cmd.MaxHPLoss = 0.0f;
     SetInvincible(cmd);
 }
 
@@ -131,7 +131,7 @@ void CSrvShip::TickZoneDamage(float dt)
     // Retail builds the list inline and stores the cause directly. Cause 8 has
     // no name in DamageCause (DamageList.h names 0..5 only).
     DamageList damage;
-    damage.m_Cause = DamageCause::ZONE_DAMAGE;
+    damage.Cause = DamageCause::ZONE_DAMAGE;
 
     ApplyDamageRatio(ratio, damage);             // FUN_06d012e0
     ApplyDamageList(damage);                     // vt +0x188
@@ -147,7 +147,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     {
         // Through ceqobj() (FUN_06ce6870); DamageHull's result is ignored.
         DamageHull(Ceqobj()->GetHitPts(), damage);
-        damage.m_Destroyed = true;
+        damage.Destroyed = true;
         return true;
     }
 
@@ -157,7 +157,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
         anyDestroyed = true;
 
     // Equipment pass only while the list does not say destroyed.
-    if (!damage.m_Destroyed)
+    if (!damage.Destroyed)
     {
         EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
         EquipManager& equipment = static_cast<CEqObj*>(raw)->GetEquipManager();
@@ -170,7 +170,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     }
 
     // Re-read.
-    if (!damage.m_Destroyed)
+    if (!damage.Destroyed)
     {
         ArchGrpTraverser walk;
         ArchGroupManager& groups = static_cast<CEqObj*>(raw)->GetArchGroups();
@@ -280,41 +280,41 @@ void CSrvShip::TickJettison(float dt)
     EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
-    record.id = 0;
-    record.arch = nullptr;
-    record.hitPts = 0.0f;
-    record.contentsArch = nullptr;
-    record.contentsHitPts = 0.0f;
-    record.count = 0;
-    record.markForPlayer = 0;
-    record.nameID = 0;
-    record.canAITractor = 1;
-    record.mission = 0;
+    record.ID = 0;
+    record.Arch = nullptr;
+    record.HitPts = 0.0f;
+    record.ContentsArch = nullptr;
+    record.ContentsHitPts = 0.0f;
+    record.Count = 0;
+    record.MarkForPlayer = 0;
+    record.NameID = 0;
+    record.CanAITractor = 1;
+    record.Mission = 0;
 
     // AllocateObjectID is inlined in retail.
-    record.id = FLIDMaker::GetInstance()->AllocateObjectID();
+    record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
-    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.m_ArchID);
-    record.contentsArch = contents;
-    record.contentsHitPts = desc.m_Health * contents->m_HitPts;
+    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.ArchID);
+    record.ContentsArch = contents;
+    record.ContentsHitPts = desc.Health * contents->HitPts;
     Archetype::CEquipmentArchetype* const lootArch = contents->GetLootAppearance();
-    record.arch = lootArch;
+    record.Arch = lootArch;
     // Same nickname -> the contents' hit points, else the loot archetype's own.
-    if (lootArch->m_Nickname.m_ID == contents->m_Nickname.m_ID)
-        record.hitPts = record.contentsHitPts;
+    if (lootArch->Nickname.ID == contents->Nickname.ID)
+        record.HitPts = record.ContentsHitPts;
     else
-        record.hitPts = lootArch->m_HitPts;
+        record.HitPts = lootArch->HitPts;
 
-    int const count = desc.m_Count;
-    record.count = count;
+    int const count = desc.Count;
+    record.Count = count;
 
-    ComputeJettisonLaunch(&record.position, &record.orientation, &record.velocity);   // FUN_06d01860
+    ComputeJettisonLaunch(&record.Position, &record.Orientation, &record.Velocity);   // FUN_06d01860
 
     // The spin: two rand() draws, each rand() * 2^-15 (.rdata:06d656b8) *
     // (double)0.8f (.rdata:06d656b0) - (double)0.4f (.rdata:06d656a8), stored
     // as a float; the first scales the orientation's column 0, the second its
     // column 2.
-    Matrix const& m = record.orientation;
+    Matrix const& m = record.Orientation;
     float const a = (float)(
         (double)((float)rand() * 3.0517578125e-05f) *
         (double)0.8f - (double)0.4f);
@@ -324,14 +324,14 @@ void CSrvShip::TickJettison(float dt)
     float const b = (float)(
         (double)((float)rand() * 3.0517578125e-05f) *
         (double)0.8f - (double)0.4f);
-    record.angularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
+    record.AngularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
     GetOwnerSystem()->CreateLoot(GetID(), 1, &record, 1);   // FUN_06d08a40
 
-    desc.SetCount(count - record.count);
+    desc.SetCount(count - record.Count);
 
     // An emptied stack is dropped, and one more bay close is owed.
-    if (desc.m_Count == 0)
+    if (desc.Count == 0)
     {
         ++m_PendingBayCloses;
         m_Jettison.Erase(m_Jettison.begin());
@@ -347,17 +347,17 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     Archetype::CShipArchetype const* const arch =
         static_cast<Archetype::CShipArchetype const*>(m_Object->GetArchetype());
 
-    // Both bay hardpoints (m_HPBaySurface +0xe0, m_HPBayExternal +0xe4) must exist
+    // Both bay hardpoints (hpBaySurface +0xe0, hpBayExternal +0xe4) must exist
     // on the engine instance.
     long surface = 0;
     long external = 0;
     Vector dir;
-    if (FindHardpoint(GetIndex(), arch->m_HPBaySurface.m_Value, surface) &&
-        FindHardpoint(GetIndex(), arch->m_HPBayExternal.m_Value, external))
+    if (FindHardpoint(GetIndex(), arch->HPBaySurface.Value, surface) &&
+        FindHardpoint(GetIndex(), arch->HPBayExternal.Value, external))
     {
-        HardpointPosition(surface, arch->m_HPBaySurface.m_Value, outPos, outOrient);
+        HardpointPosition(surface, arch->HPBaySurface.Value, outPos, outOrient);
         Vector externalPos;
-        HardpointPosition(external, arch->m_HPBayExternal.m_Value, &externalPos, nullptr);
+        HardpointPosition(external, arch->HPBayExternal.Value, &externalPos, nullptr);
         // Exterior minus surface.
         dir.x = externalPos.x - outPos->x;
         dir.y = externalPos.y - outPos->y;
@@ -425,7 +425,7 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 // is called directly.
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {
-    if (damage.m_Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == 0)
+    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == 0)
         ToggleCruise(false, true, 0);
     CSrvEqObj::ApplyDamageList(damage);
 }
@@ -442,7 +442,7 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
     bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID.m_ID != g_DeathCommFuse.m_ID)
+    if (fuseID.ID != g_DeathCommFuse.ID)
         return lit;
 
     // Raw CBase::Object as CShip, no test.
@@ -467,8 +467,8 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
         // IBehaviorManager slot 0 (Common LAB_062d3f90).
         unsigned int leaderID = GetID();
         BehaviorManagerEvent fuseEvent;
-        fuseEvent.type = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-        fuseEvent.data = &leaderID;
+        fuseEvent.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
+        fuseEvent.Data = &leaderID;
         behavior->OnEvent(&fuseEvent);
     };
 
@@ -564,14 +564,14 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
 
     m_LaunchInvincible = 0;
     Invincibility cmd = {};
-    cmd.type = INVINCIBILITY_LAUNCH;
-    cmd.protect = false;
-    cmd.fromPlayers = false;
-    cmd.maxHPLoss = 1.0f;
+    cmd.Type = INVINCIBILITY_LAUNCH;
+    cmd.Protect = false;
+    cmd.FromPlayers = false;
+    cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     pub::Controller::LaunchCompleteMessage msg;
-    msg.baseObjID = baseObjID;
-    msg.shipID = GetID();
+    msg.BaseObjID = baseObjID;
+    msg.ShipID = GetID();
     Server_ControllerDispatch(0, pub::Controller::Message::LAUNCH_COMPLETE, &msg);
     return 0;
 }
@@ -581,14 +581,14 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
 int CSrvShip::JumpInComplete(unsigned systemID)
 {
     pub::Controller::JumpInCompleteMessage msg;
-    msg.systemID = systemID;
-    msg.shipID = GetID();
+    msg.SystemID = systemID;
+    msg.ShipID = GetID();
     Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, &msg);
     Invincibility cmd = {};
-    cmd.type = INVINCIBILITY_DOCKING;
-    cmd.protect = false;
-    cmd.fromPlayers = false;
-    cmd.maxHPLoss = 1.0f;
+    cmd.Type = INVINCIBILITY_DOCKING;
+    cmd.Protect = false;
+    cmd.FromPlayers = false;
+    cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     return 0;
 }
@@ -616,22 +616,22 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
         amount = cargo->GetCount();
 
     pub::Controller::CargoJettisonedMessage msg;
-    msg.shipID = GetID();
-    msg.equipID = equipID;
+    msg.ShipID = GetID();
+    msg.EquipID = equipID;
     msg.Field_0x06 = 0;
-    msg.goodID = Arch2Good(cargo->EquipArch()->GetID());
-    msg.count = amount;
+    msg.GoodID = Arch2Good(cargo->EquipArch()->GetID());
+    msg.Count = amount;
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);
 
     CEquip* const pod = cargo->GetCargoPod();
     if (pod != nullptr)
     {
-        // m_InflictorOwner read through the unguarded (& 3) narrowing.
+        // inflictorOwner read through the unguarded (& 3) narrowing.
         DamageList damage;
-        damage.m_Destroyed = false;
-        damage.m_Cause = DamageCause::CARGO_POD_JETTISON;
-        damage.m_InflictorID = GetID();
-        damage.m_InflictorOwner = Csimple()->GetOwnerPlayer();
+        damage.Destroyed = false;
+        damage.Cause = DamageCause::CARGO_POD_JETTISON;
+        damage.InflictorID = GetID();
+        damage.InflictorOwner = Csimple()->GetOwnerPlayer();
         DestroyEquip(pod, DamageEntry::SubObjFate::LOOT, damage);
         ApplyDamageList(damage);
         return 0;
@@ -791,29 +791,29 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
     {
         // Value-initialised, so that the padding after noTimeout is zero as well.
         pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
-        msg.shipID = GetID();
-        msg.dockTargetID = *targetID;
-        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-        msg.noTimeout = (flag == 1);
+        msg.ShipID = GetID();
+        msg.DockTargetID = *targetID;
+        msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+        msg.NoTimeout = (flag == 1);
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_FORMATION)
     {
         pub::Controller::ShipRequestMessage msg;
-        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
-        msg.shipID = GetID();
-        msg.targetID = *targetID;
+        msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+        msg.ShipID = GetID();
+        msg.TargetID = *targetID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, &msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_TRADELANE)
     {
         pub::Controller::TradelaneRequestMessage msg;
-        msg.shipID = GetID();
-        msg.ringID = *targetID;
-        msg.endRingID = *secondID;
-        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
+        msg.ShipID = GetID();
+        msg.RingID = *targetID;
+        msg.EndRingID = *secondID;
+        msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
         return 0;
     }
@@ -831,33 +831,33 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
     if (requestType == REQUEST_EVENT_DOCK)
     {
         pub::Controller::DockCancelMessage msg;
-        msg.shipID = GetID();
-        msg.targetID = *targetID;
+        msg.ShipID = GetID();
+        msg.TargetID = *targetID;
         msg.Field_0x08 = (unsigned int)arg3;
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, &msg);
     }
     else if (requestType == REQUEST_EVENT_FORMATION)
     {
         pub::Controller::ShipRequestMessage msg;
-        msg.shipID = GetID();
-        msg.targetID = *targetID;
-        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
+        msg.ShipID = GetID();
+        msg.TargetID = *targetID;
+        msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, &msg);
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
     {
         pub::Controller::ShipRequestMessage msg;
-        msg.shipID = GetID();
-        msg.targetID = *targetID;
-        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
+        msg.ShipID = GetID();
+        msg.TargetID = *targetID;
+        msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, &msg);
     }
 
     Invincibility cmd = {};
-    cmd.type = INVINCIBILITY_DOCKING;
-    cmd.protect = false;
-    cmd.fromPlayers = false;
-    cmd.maxHPLoss = 1.0f;
+    cmd.Type = INVINCIBILITY_DOCKING;
+    cmd.Protect = false;
+    cmd.FromPlayers = false;
+    cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     return 0;
 }

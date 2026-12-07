@@ -89,8 +89,8 @@ private:
 // other 4-entry tables of TU51/TU62).
 struct RmNamedValue
 {
-    char const* name;
-    int value;
+    char const* Name;
+    int Value;
 };
 
 // The solar types of g_RmSolarTypes (the retail names of the "solar" keys): RmSolarSpawn /
@@ -113,8 +113,8 @@ extern RmNamedValue const g_RmSolarTypes[4];
 // ---------------------------------------------------------------------------------------
 struct RmRankDifficulty
 {
-    int stage;          // +0x0 story stage number (g_ContentStageNames value)
-    float difficulty;   // +0x4 clamped to [0, 100]
+    int Stage;          // +0x0 story stage number (g_ContentStageNames value)
+    float Difficulty;   // +0x4 clamped to [0, 100]
 };
 
 extern std::vector<RmRankDifficulty> g_RmRankDifficulties;
@@ -170,21 +170,21 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
 // ---------------------------------------------------------------------------------------
 struct RmSolarFormationSlot    // retail 0x38 bytes
 {
-    unsigned char mandatory;   // +0x00 "mandatory" = 1, "optional" = 0
-    Matrix orientation;        // +0x04 identity unless a quaternion follows the position
-    Vector position;           // +0x28
-    int solarType;              // +0x34 index in {big_solar, defensive_solar,
+    unsigned char Mandatory;   // +0x00 "mandatory" = 1, "optional" = 0
+    Matrix Orientation;        // +0x04 identity unless a quaternion follows the position
+    Vector Position;           // +0x28
+    int SolarType;              // +0x34 index in {big_solar, defensive_solar,
                                 //       killable_neutral, background_solar}
 };
 
 struct RmSolarFormation        // map value, retail 0x14 bytes
 {
-    unsigned int m_Nickname;      // +0x00
-    int m_Type;                   // +0x04 index in {big_solar_formation,
+    unsigned int Nickname;      // +0x00
+    int Type;                   // +0x04 index in {big_solar_formation,
                                 //       battle_background_formation,
                                 //       defensive_outpost_formation, loot_group_formation},
                                 //       -1 when "type" is absent or unknown
-    std::vector<RmSolarFormationSlot> m_Slots;   // +0x08 (alloc byte) / +0x0c..+0x14
+    std::vector<RmSolarFormationSlot> Slots;   // +0x08 (alloc byte) / +0x0c..+0x14
 
     void CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const;   // FUN_06f592f0
     void CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const;  // FUN_06f593a0

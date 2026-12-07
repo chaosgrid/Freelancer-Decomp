@@ -35,9 +35,9 @@ namespace AlchemyImpl
         desc.Init(name, g_ALEFileSystemName);
         if (write != 0)
         {
-            desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-            desc.m_ShareMode = 0;
-            desc.m_Creation = CREATE_ALWAYS;
+            desc.Access = GENERIC_READ | GENERIC_WRITE;
+            desc.ShareMode = 0;
+            desc.Creation = CREATE_ALWAYS;
         }
         const int result = m_Filesys->OpenByDesc(&desc);
         m_Handle = (unsigned long)result;

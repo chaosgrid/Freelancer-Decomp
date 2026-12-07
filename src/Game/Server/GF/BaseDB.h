@@ -277,8 +277,8 @@ public:
         MetaNode<T>* node = nullptr;
         while (m_Records.Traverse(node, true))
         {
-            delete node->data;
-            node->data = nullptr;
+            delete node->Data;
+            node->Data = nullptr;
         }
         m_Records.Free();
         m_Sessions = nullptr;
@@ -295,14 +295,14 @@ public:
         {
             if (!m_Records.Traverse(node, true))
                 return;
-            if (node->data->Matches(key))
+            if (node->Data->Matches(key))
                 break;
         }
-        T* record = node->data;
+        T* record = node->Data;
         MetaNode<unsigned int>* session = nullptr;
         while (m_Sessions->Traverse(session, true))
         {
-            unsigned int const sessionID = *session->data;
+            unsigned int const sessionID = *session->Data;
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendDestroy(sessionID);
         }
@@ -316,7 +316,7 @@ public:
         MetaNode<unsigned int>* session = nullptr;
         while (m_Sessions->Traverse(session, true))
         {
-            unsigned int const sessionID = *session->data;
+            unsigned int const sessionID = *session->Data;
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendUpdate(sessionID);
         }

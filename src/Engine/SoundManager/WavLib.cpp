@@ -36,12 +36,12 @@ namespace
     HACMDRIVER WavLibOpenAcmDriver(const char* longName)
     {
         AcmDriverSearch search;
-        search.longName = longName;
-        search.driverID = nullptr;
+        search.LongName = longName;
+        search.DriverID = nullptr;
         if (acmDriverEnum(AcmDriverSearchCallback, reinterpret_cast<DWORD_PTR>(&search), 0) != 0)
             return nullptr;
         HACMDRIVER driver = nullptr;
-        if (acmDriverOpen(&driver, search.driverID, 0) != 0)
+        if (acmDriverOpen(&driver, search.DriverID, 0) != 0)
             return nullptr;
         return driver;
     }
@@ -60,30 +60,30 @@ namespace
     // normal exit as well.
     struct WavLibMap
     {
-        IFileSystem* m_FileSystem;   // +0x00
-        int m_Handle;                // +0x04
-        const unsigned char* m_View; // +0x08
-        unsigned long m_Size;        // +0x0C
-        unsigned long m_Cursor;      // +0x10
+        IFileSystem* FileSystem;   // +0x00
+        int Handle;                // +0x04
+        const unsigned char* View; // +0x08
+        unsigned long Size;        // +0x0C
+        unsigned long Cursor;      // +0x10
 
         // FUN_06ee8c00
         ~WavLibMap()
         {
-            if (m_Handle != -1 && m_FileSystem != nullptr)
+            if (Handle != -1 && FileSystem != nullptr)
             {
-                m_FileSystem->CloseFile((unsigned long)m_Handle); // +0x10
-                m_Handle = -1;
+                FileSystem->CloseFile((unsigned long)Handle); // +0x10
+                Handle = -1;
             }
         }
 
         // FUN_06ee8c30.
         const unsigned char* Range(unsigned long offset, unsigned long length) const
         {
-            if (m_Handle == -1)
+            if (Handle == -1)
                 return nullptr;
-            if (offset + length > m_Size)
+            if (offset + length > Size)
                 return nullptr;
-            return m_View + offset;
+            return View + offset;
         }
     };
 
@@ -184,26 +184,26 @@ namespace
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
 {
     WavLibMap map;
-    map.m_FileSystem = fileSystem;
-    map.m_Handle = -1;
-    map.m_View = nullptr;
-    map.m_Size = 0;
-    map.m_Cursor = 0;
+    map.FileSystem = fileSystem;
+    map.Handle = -1;
+    map.View = nullptr;
+    map.Size = 0;
+    map.Cursor = 0;
     if (fileSystem == nullptr)
         return 0;
-    map.m_Handle = fileSystem->CreateMapping(0, 0, 2, 0, 0, 0);
-    if (map.m_Handle == -1)
+    map.Handle = fileSystem->CreateMapping(0, 0, 2, 0, 0, 0);
+    if (map.Handle == -1)
         return 0;
-    map.m_View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
-        fileSystem->MapFileView((unsigned long)map.m_Handle, 4, 0, 0, 0)));
-    map.m_Size = fileSystem->GetSize(0, 0);
-    map.m_Cursor = 0;
-    if (map.m_View == nullptr)
+    map.View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
+        fileSystem->MapFileView((unsigned long)map.Handle, 4, 0, 0, 0)));
+    map.Size = fileSystem->GetSize(0, 0);
+    map.Cursor = 0;
+    if (map.View == nullptr)
         return 0;
     const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(map.Range(0, 0xC));
     if (riff == nullptr)
         return 0;
-    map.m_Cursor += 0xC;
+    map.Cursor += 0xC;
     if (riff->fcc != 0x46464952 || riff->fccListType != 0x45564157) // "RIFF" / "WAVE"
         return 0;
     // A chunk pointer addresses its 8-byte header; the last chunk of each kind wins.
@@ -213,10 +213,10 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     const RIFFCHUNK* dataChunk = nullptr;
     for (;;)
     {
-        const RIFFCHUNK* chunk = reinterpret_cast<const RIFFCHUNK*>(map.Range(map.m_Cursor, 8));
+        const RIFFCHUNK* chunk = reinterpret_cast<const RIFFCHUNK*>(map.Range(map.Cursor, 8));
         if (chunk == nullptr)
             break;
-        map.m_Cursor += 8;
+        map.Cursor += 8;
         const unsigned long id = chunk->fcc;
         if (id == 0x74636166) // "fact"
             factChunk = reinterpret_cast<const RiffDwordChunk*>(chunk);
@@ -227,12 +227,12 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
         else if (id == 0x61746164) // "data"
             dataChunk = chunk;
         // No even-size padding; the signed sum is clamped to [0, mapped size].
-        long next = (long)(chunk->cb + map.m_Cursor);
+        long next = (long)(chunk->cb + map.Cursor);
         if (next < 0)
             next = 0;
-        if (next > (long)map.m_Size)
-            next = (long)map.m_Size;
-        map.m_Cursor = (unsigned long)next;
+        if (next > (long)map.Size)
+            next = (long)map.Size;
+        map.Cursor = (unsigned long)next;
     }
     if (fmtChunk == nullptr || dataChunk == nullptr)
         return 0;
@@ -241,11 +241,11 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     if (fmtChunk->cb < (tag == WAVE_FORMAT_PCM ? 0xEu : 0x12u))
         return 0;
     unsigned long factSamples = 0xFFFFFFFF;
-    if (factChunk != nullptr && factChunk->header.cb >= 4)
-        factSamples = factChunk->value;
+    if (factChunk != nullptr && factChunk->Header.cb >= 4)
+        factSamples = factChunk->Value;
     unsigned long trimSamples = 0xFFFFFFFF;
-    if (trimChunk != nullptr && trimChunk->header.cb == 4)
-        trimSamples = trimChunk->value;
+    if (trimChunk != nullptr && trimChunk->Header.cb == 4)
+        trimSamples = trimChunk->Value;
     const unsigned char* samples = reinterpret_cast<const unsigned char*>(dataChunk + 1);
     if (tag != WAVE_FORMAT_PCM)
         return WavLibAcmDecode(format, samples, dataChunk->cb, trimSamples, factSamples, sink);

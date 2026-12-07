@@ -12,49 +12,49 @@
 // FUN_06eb7260. Nickname chars past [0] are left as they are.
 CContentSpaceObjParams::CContentSpaceObjParams()
 {
-    m_Nickname.Clear();
+    Nickname.Clear();
 }
 
 // FUN_06f28e10 (ICF-shared releasing-handle dtor) on +0.
 CContentSpaceObjParams::~CContentSpaceObjParams()
 {
-    if (m_ReputationHandle != nullptr)
+    if (ReputationHandle != nullptr)
     {
-        m_ReputationHandle->Release();
-        m_ReputationHandle = nullptr;
+        ReputationHandle->Release();
+        ReputationHandle = nullptr;
     }
 }
 
 // Inlined in FUN_06f73680.
 CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& other)
-    : m_ReputationHandle(other.m_ReputationHandle)
-    , m_Base(other.m_Base)
-    , m_Nickname(other.m_Nickname)
-    , m_System(other.m_System)
-    , m_HitPoints(other.m_HitPoints)
+    : ReputationHandle(other.ReputationHandle)
+    , Base(other.Base)
+    , Nickname(other.Nickname)
+    , System(other.System)
+    , HitPoints(other.HitPoints)
 {
-    if (m_ReputationHandle != nullptr)
-        m_ReputationHandle->AddRef();
+    if (ReputationHandle != nullptr)
+        ReputationHandle->AddRef();
 }
 
 // FUN_06eb7190. The attacker loop leaves each slot's padding unwritten.
 CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     : m_SpaceObjID(0)
-    , m_ReputationHandle(params->m_ReputationHandle)
-    , m_Base(params->m_Base)
-    , m_System(params->m_System)
-    , m_Nickname(params->m_Nickname)
+    , m_ReputationHandle(params->ReputationHandle)
+    , m_Base(params->Base)
+    , m_System(params->System)
+    , m_Nickname(params->Nickname)
 {
     for (int index = 0; index < 8; ++index)
     {
         SpaceObjAttacker& slot = m_Attackers[index];
-        slot.victimID = 0;
-        slot.hostility = 0.0f;
-        slot.firstTime = 0.0f;
-        slot.lastTime = 0.0f;
-        slot.hostilityTime = 0.0f;
-        slot.warned = 0;
-        slot.provoked = 0;
+        slot.VictimID = 0;
+        slot.Hostility = 0.0f;
+        slot.FirstTime = 0.0f;
+        slot.LastTime = 0.0f;
+        slot.HostilityTime = 0.0f;
+        slot.Warned = 0;
+        slot.Provoked = 0;
     }
 }
 
@@ -69,11 +69,11 @@ void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, u
     for (std::vector<SpaceObjPendingComm>::iterator it = m_PendingComms.begin();
          it != m_PendingComms.end(); ++it)
     {
-        if (it->key != key)
+        if (it->Key != key)
             continue;
 
         // SendComm = FUN_06f72930.
-        m_System->SendComm(m_SpaceObjID, it->targetID, it->textID, 0, 0, nullptr, 0.5f);
+        m_System->SendComm(m_SpaceObjID, it->TargetID, it->TextID, 0, 0, nullptr, 0.5f);
         m_PendingComms.erase(it);
         return;
     }
@@ -107,8 +107,8 @@ void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
     Vector position;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
-    out->m_Orientation = orientation;
-    out->m_Position = position;
+    out->Orientation = orientation;
+    out->Position = position;
 }
 
 // FUN_06eb70f0.
@@ -145,17 +145,17 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     for (int index = 0; index < 8; ++index)
     {
         SpaceObjAttacker& slot = m_Attackers[index];
-        if (slot.victimID == victimID)
+        if (slot.VictimID == victimID)
         {
             *out = &slot;
             return true;
         }
-        if (slot.victimID == 0)
+        if (slot.VictimID == 0)
             emptyIndex = index;
-        if (minTime > slot.lastTime)
+        if (minTime > slot.LastTime)
         {
             oldestIndex = index;
-            minTime = slot.lastTime;
+            minTime = slot.LastTime;
         }
     }
 
@@ -164,13 +164,13 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
         chosen = oldestIndex;
     SpaceObjAttacker* slot = &m_Attackers[0] + chosen;
     *out = slot;
-    slot->victimID = 0;
-    slot->hostility = 0.0f;
-    slot->firstTime = 0.0f;
-    slot->lastTime = 0.0f;
-    slot->hostilityTime = 0.0f;
-    slot->warned = 0;
-    slot->provoked = 0;
+    slot->VictimID = 0;
+    slot->Hostility = 0.0f;
+    slot->FirstTime = 0.0f;
+    slot->LastTime = 0.0f;
+    slot->HostilityTime = 0.0f;
+    slot->Warned = 0;
+    slot->Provoked = 0;
     return true;
 }
 

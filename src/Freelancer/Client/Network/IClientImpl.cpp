@@ -350,24 +350,24 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
 {
     if (!SinglePlayer())
     {
-        Reputation::Vibe::EnsureExists(info.vibeHandle);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(info.vibeHandle, info.attitude);
-        Reputation::Vibe::SetAffiliation(info.vibeHandle, info.affiliation, false);
+        Reputation::Vibe::EnsureExists(info.VibeHandle);
+        Reputation::Vibe::SetAttitudeTowardsPlayer(info.VibeHandle, info.Attitude);
+        Reputation::Vibe::SetAffiliation(info.VibeHandle, info.Affiliation, false);
         return;
     }
-    wchar_t const* displayName = info.displayName;
+    wchar_t const* displayName = info.DisplayName;
     wchar_t printed[0x18];
-    if (info.nameB.m_MadLibID != 0)
+    if (info.NameB.GetMadLibID() != 0)
     {
-        info.nameB.Sprintf(printed, 0x18);
+        info.NameB.Sprintf(printed, 0x18);
         displayName = printed;
     }
     // Retail quirk: Vibe::GetRank writes into the stack slot that held the Info pointer, so the
     // rank's initial value (kept when GetRank leaves it alone) is the pointer's own bits.
     unsigned rank = (unsigned)reinterpret_cast<uintptr_t>(&info);
-    Reputation::Vibe::GetRank(info.vibeHandle, rank);
-    Reputation::Vibe::Set(info.vibeHandle, info.affiliation, rank, info.relationCount,
-                          info.relations, info.nameA, info.nameB, displayName);
+    Reputation::Vibe::GetRank(info.VibeHandle, rank);
+    Reputation::Vibe::Set(info.VibeHandle, info.Affiliation, rank, info.RelationCount,
+                          info.Relations, info.NameA, info.NameB, displayName);
 }
 
 // LAB_005a5a90 (RET 8) -- ch2 0x2a ADJUSTATTITUDE. The group goes by reference to the record's
@@ -375,14 +375,14 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
 void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& info)
 {
     int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
-    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.vibeHandle), playerVibe,
-                                     info.attitude);
+    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.VibeHandle), playerVibe,
+                                     info.Attitude);
 }
 
 // LAB_005a5ba0 (RET 8) -- ch2 0x45 SET_MISSION_MESSAGE: FUN_004b9c60.
 void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const SetMissionMessageInfo& message)
 {
-    StoryStarOnMissionMessage(&message.text, (int)message.type);
+    StoryStarOnMissionMessage(&message.Text, (int)message.Type);
 }
 
 // FUN_005a5b60 (RET 8) -- ch2 0x34 REPLACEMISSIONOBJECTIVE, body in BestPath.cpp.
@@ -435,14 +435,14 @@ void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*Clien
 {
     unsigned int const targetWindow = MakeID("target_window");
     unsigned int const statusWindow = MakeID("status_window");
-    if (info.notifType == targetWindow)
+    if (info.NotifType == targetWindow)
     {
-        SetTargetWindowNotification(BitCast<float>(info.param));
+        SetTargetWindowNotification(BitCast<float>(info.Param));
         return;
     }
-    if (info.notifType == statusWindow)
+    if (info.NotifType == statusWindow)
     {
-        SetStatusWindowNotification(BitCast<float>(info.param));
+        SetStatusWindowNotification(BitCast<float>(info.Param));
     }
 }
 

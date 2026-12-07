@@ -49,7 +49,7 @@ public:
     // FUN_062d9450, RET 4, non-virtual. One caller, .text:062c6caf, on
     // BuzzBehavior+0x258 (LEA at .text:062c6c8e; the same EDI dispatches to
     // LAB_062d8a50 at 062c6cbc). Picker.Watcher.set(Object ? Object + 8 : nullptr),
-    // then Picker.m_AlongWatchedHeading = 0 -- cleared, unlike FaceIdea/MoveIdea's tag setters.
+    // then Picker.AlongWatchedHeading = 0 -- cleared, unlike FaceIdea/MoveIdea's tag setters.
     void SetWatchObject(IObjRW const* object);
 
     short GetKind() const override { return 0x52; }
@@ -67,13 +67,13 @@ public:
     void SetRollThrottle(float value) { m_RollThrottle = value; }
 
     // The picker's watcher, weights and watched object.
-    void ClearWatcher() { m_Picker.m_Watcher.Set(nullptr); }
+    void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
     // ---- Fields ----
-    DirectionPicker m_Picker;         // +0x14, ends +0x34. m_AlongWatchedHeading gets 1 here.
+    DirectionPicker m_Picker;         // +0x14, ends +0x34. alongWatchedHeading gets 1 here.
     // Names below follow the personality keys the owners copy in (EvadeBehavior::Slot3
     // .text:062c84aa-062c8568, [EvadeBreakBlock]; BuzzBehavior::Update .text:062c6c97,
     // [BuzzPassByBlock]; BaseFollowerBehavior .text:062cbe60, formationExitRollOutrunThrottle).

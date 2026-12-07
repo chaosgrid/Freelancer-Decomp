@@ -325,7 +325,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     PushCancelHandler(0); // FUN_00576360
     if (m_OpenSoundPlaying != 0)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
-    m_OpenSound.m_ID = CreateID("news_vendor_open");
+    m_OpenSound.ID = CreateID("news_vendor_open");
     PlayClientSoundArch(LookupClientSoundArch(&m_OpenSound), nullptr,
                         nullptr, 0);
     m_OpenSoundPlaying = 1;
@@ -340,7 +340,7 @@ void CNNNews::LoadNews()
         GetClientLocationBaseNews(GetClientLocationCurrentBase());
     int count = 0;
     MetaNode<NewsBroadcastProperties>* node = nullptr;
-    while (bucket->m_List.Traverse(node, true))
+    while (bucket->List.Traverse(node, true))
         ++count;
 
     m_News = new NewsBroadcastProperties[count];
@@ -359,10 +359,10 @@ void CNNNews::LoadNews()
         node = nullptr;
         for (int index = 0; index < count; ++index)
         {
-            bucket->m_List.Traverse(node, true);
+            bucket->List.Traverse(node, true);
             if (taken[index] != 0)
                 continue;
-            NewsBroadcastProperties const& item = *node->data;
+            NewsBroadcastProperties const& item = *node->Data;
             bool take = false;
             switch (pass)
             {
@@ -533,22 +533,22 @@ void CNNNews::BuildTicker()
              it != goods.end(); ++it)
         {
             ClientMarketGood const* const entry = *it;
-            int const type = (int)entry->info.type;
+            int const type = (int)entry->Info.Type;
             if (type != TRANSACTION_SALE_ONLY && type != TRANSACTION_BUY_AND_SELL)
                 continue;
-            unsigned const goodID = entry->info.goodID;
+            unsigned const goodID = entry->Info.GoodID;
             int const price = (int)(
                 floor((double)ClientMarketGetPrice(market, goodID)));
             CGoodInfo const* const good = GoodList::FindByID(goodID);
             if (price <= 0)
                 continue;
-            if (good->m_IDsName == 0) // +0x88
+            if (good->IDsName == 0) // +0x88
                 continue;
-            if (GetIDsStringWWithRawFallback((unsigned)good->m_IDsName, part, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, part, 0x100) == 0)
             {
                 IDString goodName; // the ID_String at GoodInfo +0x48
-                goodName.m_ID = good->m_ID;
-                g_Fdump(FDUMP_WARNING, g_NoStringForGood, g_NewsVendorCpp, 0x35f, good->m_IDsName,
+                goodName.ID = good->ID;
+                g_Fdump(FDUMP_WARNING, g_NoStringForGood, g_NewsVendorCpp, 0x35f, good->IDsName,
                       goodName.GetString());
             }
             // wcslen is taken again every pass, as in retail.

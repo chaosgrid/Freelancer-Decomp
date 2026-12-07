@@ -10,11 +10,11 @@
 
 Caret::Caret(HWND hWnd)
 {
-    m_Show = false;
-    m_BlinkTimestamp = 0; // Retail +4 stores blink timestamp, ignores HWnd.
-    m_CaretState = false;
-    m_NX = 0;
-    m_NY = 0;
+    Visible = false;
+    BlinkTimestamp = 0; // Retail +4 stores blink timestamp, ignores HWnd.
+    CaretState = false;
+    NX = 0;
+    NY = 0;
 }
 
 Caret::~Caret()
@@ -27,37 +27,37 @@ Caret& Caret::operator=(const Caret& other)
     return *this;
 }
 
-void Caret::Show(bool show)
+void Caret::Show(bool value)
 {
-    m_Show = show;
+    Visible = value;
 }
 
 bool Caret::SetPos(int x, int y)
 {
-    m_NX = x;
-    m_NY = y;
+    NX = x;
+    NY = y;
     IMEUI_SetCaretPosition(x, y);
     return true;
 }
 
 bool Caret::UpdateCaret()
 {
-    if (!IMEUI_IsCompositionEmpty() || !m_Show) return false;
-    if (!m_Blink)
-        return m_CaretState;
+    if (!IMEUI_IsCompositionEmpty() || !Visible) return false;
+    if (!Blink)
+        return CaretState;
 
     DWORD currentTime = GetTickCount();
-    if (currentTime < m_BlinkTimestamp) m_BlinkTimestamp = 0;
-    if (GetCaretBlinkTime() < currentTime - m_BlinkTimestamp)
+    if (currentTime < BlinkTimestamp) BlinkTimestamp = 0;
+    if (GetCaretBlinkTime() < currentTime - BlinkTimestamp)
     {
-        m_BlinkTimestamp = currentTime;
-        m_CaretState = !m_CaretState;
+        BlinkTimestamp = currentTime;
+        CaretState = !CaretState;
     }
-    return m_CaretState;
+    return CaretState;
 }
 
-void Caret::SetBlink(bool blink)
+void Caret::SetBlink(bool value)
 {
-    m_CaretState = true;
-    m_Blink = blink;
+    CaretState = true;
+    Blink = value;
 }

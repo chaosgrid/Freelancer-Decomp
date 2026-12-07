@@ -22,8 +22,8 @@ namespace Archetype
     // Retail size 0x8.
     struct CliMaterialPathPair
     {
-        char const* path;
-        unsigned arg;
+        char const* Path;
+        unsigned Arg;
     };
 
     // FUN_0041aa50 (cdecl) — find-or-load the MaterialLib cache entry for Path, ++RefCount.

@@ -128,7 +128,7 @@ CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
     // FUN_004a9100: operator_new(0x428), the ctor inlined.
     CNNPlayerInfo* const window =
         new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
-    window->SetWinClassName(m_ClassName);
+    window->SetWinClassName(ClassName);
     if (!window->Create(parent, payload))
     {
         delete window;
@@ -436,12 +436,12 @@ void CNNPlayerInfo::Draw()
 
         NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-        m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.groupID), 0);
+        m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.GroupID), 0);
 
         // The colour by attitude, pulsed for the player's own group.
         unsigned long colour = 0;
-        NNReputationColorARGB(&colour, faction.attitude); // FUN_0045a650
-        if (affiliation == faction.groupID)
+        NNReputationColorARGB(&colour, faction.Attitude); // FUN_0045a650
+        if (affiliation == faction.GroupID)
         {
             unsigned long pulsed = 0;
             NNUIPulseBlendFromARGB(&pulsed, colour); // FUN_00561f20
@@ -450,7 +450,7 @@ void CNNPlayerInfo::Draw()
         m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 
         // The frame's caption: 0x634 "FRIENDLY", 0x636 "HOSTILE", 0x635 "NEUTRAL".
-        int const band = HUDReputationBand(faction.attitude); // FUN_0045a6e0
+        int const band = HUDReputationBand(faction.Attitude); // FUN_0045a6e0
         unsigned captionIDs = 0x635;
         if (band == 4)
             captionIDs = 0x634;
@@ -474,7 +474,7 @@ void CNNPlayerInfo::Draw()
         // The unfriendly bar only when the attitude is below 0.0f (DAT_005c7474); unordered
         // takes the friendly one.
         CWinControl* bar = nullptr;
-        if (faction.attitude < 0.0f)
+        if (faction.Attitude < 0.0f)
         {
             // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
@@ -482,7 +482,7 @@ void CNNPlayerInfo::Draw()
             float const halfY = bar->GetHalfExtents().y;
             float const x = (float)(
                 (double)halfX +
-                (double)(halfX + halfX) * (double)faction.attitude);
+                (double)(halfX + halfX) * (double)faction.Attitude);
             pipe->SetRenderState(D3DRS_ZENABLE, 1);
             pipe->SetRenderState(D3DRS_ZFUNC, 8);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -501,7 +501,7 @@ void CNNPlayerInfo::Draw()
             float const halfY = bar->GetHalfExtents().y;
             float const x = (float)(
                 (double)halfX -
-                (double)(halfX + halfX) * (double)faction.attitude);
+                (double)(halfX + halfX) * (double)faction.Attitude);
             pipe->SetRenderState(D3DRS_ZENABLE, 1);
             pipe->SetRenderState(D3DRS_ZFUNC, 8);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -547,11 +547,11 @@ void CNNPlayerInfo::SortFactions()
         {
             NNPlayerInfoFaction* const first = &m_Factions.data()[pair];
             NNPlayerInfoFaction* const second = &m_Factions.data()[pair + 1];
-            double firstKey = (double)first->attitude;
-            double secondKey = (double)second->attitude;
-            if (first->groupID == affiliation)
+            double firstKey = (double)first->Attitude;
+            double secondKey = (double)second->Attitude;
+            if (first->GroupID == affiliation)
                 firstKey += (double)10.0f;
-            if (second->groupID == affiliation)
+            if (second->GroupID == affiliation)
                 secondKey += (double)10.0f;
             if (!(firstKey > secondKey))
                 continue;
@@ -569,12 +569,12 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
                                  PlayerStatsRepEntry const* reputations)
 {
     // FUN_004a8820 (thiscall, RET 0xc).
-    SetIntText(m_StatValues[6], stats->systemsVisited);  // +0x3b0
-    SetIntText(m_StatValues[7], stats->basesVisited);    // +0x3b4
-    SetIntText(m_StatValues[8], stats->jumpHolesFound);  // +0x3b8
+    SetIntText(m_StatValues[6], stats->SystemsVisited);  // +0x3b0
+    SetIntText(m_StatValues[7], stats->BasesVisited);    // +0x3b4
+    SetIntText(m_StatValues[8], stats->JumpHolesFound);  // +0x3b8
 
     {
-        int const totalSeconds = (int)stats->totalTimeSeconds;
+        int const totalSeconds = (int)stats->TotalTimeSeconds;
         int const seconds = totalSeconds % 60;
         int const totalMinutes = totalSeconds / 60;
         int const minutes = totalMinutes % 60;
@@ -589,21 +589,21 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     int transports = 0;
     int battleships = 0;
     int fighters = 0;
-    for (int entry = 0; entry < stats->shipKillCount; ++entry)
+    for (int entry = 0; entry < stats->ShipKillCount; ++entry)
     {
         NNPlayerStatsShipKills const& kills = shipKills[entry];
-        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(kills.shipArchID);
+        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(kills.ShipArchID);
         if (shipArch == nullptr)
             continue;
-        unsigned const type = shipArch->m_ObjectType;
+        unsigned const type = shipArch->ObjectType;
         if ((type & OBJ_FREIGHTER) != 0)
-            freighters += kills.count;
+            freighters += kills.Count;
         else if ((type & OBJ_TRANSPORT) != 0)
-            transports += kills.count;
+            transports += kills.Count;
         else if ((type & (OBJ_CRUISER | OBJ_CAPITAL)) != 0)
-            battleships += kills.count;
+            battleships += kills.Count;
         else
-            fighters += kills.count;
+            fighters += kills.Count;
     }
 
     SetIntText(m_StatValues[9], fighters);     // +0x3bc
@@ -612,13 +612,13 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     SetIntText(m_StatValues[12], battleships); // +0x3c8
     SetIntText(m_StatValues[4], battleships + transports + freighters + fighters); // +0x3a8
 
-    SetIntText(m_StatValues[3], stats->totalMissions); // +0x3a4
-    SetIntText(m_StatValues[0], stats->level);         // +0x398
-    FormatGroupedNumber(g_NNTextScratchB, stats->worth, -1); // FUN_004779a0
+    SetIntText(m_StatValues[3], stats->TotalMissions); // +0x3a4
+    SetIntText(m_StatValues[0], stats->Level);         // +0x398
+    FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1); // FUN_004779a0
     SetScratchText(m_StatValues[1]);                   // +0x39c
 
     // ids 0x3e4 "Max Level" / 0x620 "Mission".
-    int const requirement = stats->nextLevelRequirement;
+    int const requirement = stats->NextLevelRequirement;
     if (requirement == 0x7fffffff)
         GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
     else if (requirement > 0)
@@ -630,19 +630,19 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     // The faction list: each visited group (visit flags bit 0) that is no story faction.
     m_Factions.clear();
     m_FactionCount = 0;
-    for (int entry = 0; entry < stats->reputationCount; ++entry)
+    for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
         PlayerStatsRepEntry const& rep = reputations[entry];
         unsigned char visitFlags = 0;
-        if (!GetPlayerVisitFlagsRetail(rep.groupID, &visitFlags, 0, 1))
+        if (!GetPlayerVisitFlagsRetail(rep.GroupID, &visitFlags, 0, 1))
             continue;
         if ((visitFlags & 1) == 0)
             continue;
-        if (Reputation::IsStoryFaction(rep.groupID))
+        if (Reputation::IsStoryFaction(rep.GroupID))
             continue;
         NNPlayerInfoFaction faction;
-        faction.groupID = rep.groupID;
-        faction.attitude = rep.feeling;
+        faction.GroupID = rep.GroupID;
+        faction.Attitude = rep.Feeling;
         m_Factions.push_back(faction); // FUN_004e5fc0
         ++m_FactionCount;
     }
@@ -657,7 +657,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     if (m_Factions.empty())
         return;
     // Row is not tested against the count (0x004a8ec1).
-    unsigned const groupID = m_Factions.data()[row].groupID;
+    unsigned const groupID = m_Factions.data()[row].GroupID;
     unsigned const infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)
         return;
@@ -700,5 +700,5 @@ void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills
         return;
     }
     // FUN_00483f30 with [Stats+0x30] and the reputation table.
-    CNNDealer::ApplyPlayerStatsFeeling(block->reputationCount, repTable);
+    CNNDealer::ApplyPlayerStatsFeeling(block->ReputationCount, repTable);
 }

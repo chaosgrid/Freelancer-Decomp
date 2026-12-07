@@ -40,11 +40,11 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
         return true;
 
     UIPayloadText const* textPayload = static_cast<UIPayloadText const*>(payload);
-    m_LocalWidth = textPayload->right;
-    m_Width = textPayload->right;
-    m_LocalHeight = textPayload->bottom;
-    m_Height = textPayload->bottom;
-    SetText(textPayload->captionUTF16);
+    m_LocalWidth = textPayload->Right;
+    m_Width = textPayload->Right;
+    m_LocalHeight = textPayload->Bottom;
+    m_Height = textPayload->Bottom;
+    SetText(textPayload->CaptionUTF16);
     m_BackgroundColor = 0xff000000;
     return true;
 }

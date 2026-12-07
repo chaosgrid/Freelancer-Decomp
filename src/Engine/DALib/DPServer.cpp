@@ -349,8 +349,8 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvPlayerContext);
         proxy->m_PlayerID = msg->dpnidPlayer;
         CDPMessage* const message = new CDPMessage();
-        message->m_Type = MSG_PLAYER_CREATED;
-        message->m_Owner = proxy;
+        message->Type = MSG_PLAYER_CREATED;
+        message->Owner = proxy;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -363,8 +363,8 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             return 0;
         }
         CDPMessage* const message = new CDPMessage();
-        message->m_Type = MSG_PLAYER_DESTROYED;
-        message->m_Owner = msg->pvPlayerContext;
+        message->Type = MSG_PLAYER_DESTROYED;
+        message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -394,8 +394,8 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             break;
 
         CDPMessage* const message = new CDPMessage();
-        message->m_Type = MSG_CONNECT_ABORTED;
-        message->m_Owner = msg->pvPlayerContext;
+        message->Type = MSG_CONNECT_ABORTED;
+        message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -415,11 +415,11 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             break;
 
         CDPMessage* const message = new CDPMessage();
-        message->m_SenderID = msg->dpnidSender;
-        message->m_Size = msg->dwReceiveDataSize;
-        message->m_Data = msg->pReceiveData;
-        message->m_ReceiveBufferHandle = msg->hBufferHandle;
-        message->m_Owner = msg->pvPlayerContext;
+        message->SenderID = msg->dpnidSender;
+        message->Size = msg->dwReceiveDataSize;
+        message->Data = msg->pReceiveData;
+        message->ReceiveBufferHandle = msg->hBufferHandle;
+        message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         result = DPNSUCCESS_PENDING;
         self->s_LastMsgReceivedTime = timeGetTime();
@@ -443,12 +443,12 @@ void CDPServer::DispatchMsgs()
     working.CopyList(m_IncomingMsgs);
     for (CDPMessage* msg = working.GetNextMsg(); msg != nullptr; msg = working.GetNextMsg())
     {
-        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->m_Owner);
-        switch (msg->m_Type)
+        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->Owner);
+        switch (msg->Type)
         {
         case MSG_RECEIVE:
         {
-            if (msg->m_Size == 1)
+            if (msg->Size == 1)
             {
                 // Ping-quality response: echo back a byte derived from the proxy's link
                 // saturation.
@@ -466,10 +466,10 @@ void CDPServer::DispatchMsgs()
             }
             else if (proxy != nullptr)
             {
-                proxy->OnReceive(msg->m_Data, msg->m_Size);
+                proxy->OnReceive(msg->Data, msg->Size);
             }
-            if (msg->m_ReceiveBufferHandle != 0 && m_Server != nullptr)
-                m_Server->ReturnBuffer(msg->m_ReceiveBufferHandle, 0);
+            if (msg->ReceiveBufferHandle != 0 && m_Server != nullptr)
+                m_Server->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
         }
         case MSG_PLAYER_CREATED:

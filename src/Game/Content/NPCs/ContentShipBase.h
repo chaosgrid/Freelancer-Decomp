@@ -30,16 +30,16 @@ unsigned int const NO_FORMATION_ID = 0xffffffff;
 // it inline.
 struct CContentShipParams : public CContentSpaceObjParams
 {
-    Formation* m_Formation = nullptr;       // +0x44 -> ship +0x150
-    unsigned int m_FormationSlot = 0xffffffff; // +0x48 -> ship +0x14c
-    unsigned int m_FormationID = NO_FORMATION_ID; // +0x4c -> ship +0x154
-    std::vector<unsigned int> m_ClassIDs;    // +0x50 -> ship +0x128
+    Formation* FormationArch = nullptr;       // +0x44 -> ship +0x150
+    unsigned int FormationSlot = 0xffffffff; // +0x48 -> ship +0x14c
+    unsigned int FormationID = NO_FORMATION_ID; // +0x4c -> ship +0x154
+    std::vector<unsigned int> ClassIDs;    // +0x50 -> ship +0x128
     // +0x60: the directives the NPC ship starts with (handed to SetDirectives). Its
     // out-of-line copy ctor is FUN_06ef7e30.
-    MissionDirectiveList m_Directives;
-    unsigned int m_ControllerID = 0;         // +0x6c -> ship +0x170
-    int m_Priority = 0;                      // +0x70 -> ship +0x168
-    unsigned int m_ShipArchID = 0;           // +0x74 -> ship +0x138
+    MissionDirectiveList Directives;
+    unsigned int ControllerID = 0;         // +0x6c -> ship +0x170
+    int Priority = 0;                      // +0x70 -> ship +0x168
+    unsigned int ShipArchID = 0;           // +0x74 -> ship +0x138
 
     CContentShipParams() = default;
     // FUN_06f73680 is the implicit copy.

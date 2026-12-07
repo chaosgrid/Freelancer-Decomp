@@ -180,34 +180,34 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 {
     Destroy();
     m_BehaviorID = -1;
-    m_LocationID = (unsigned)desc.locationID;
-    m_ApplySpatial = desc.applySpatial;
-    m_Autoplay = desc.autoplay;
-    m_GenericScript = desc.genericScript;
-    m_RelocateLocationID = desc.relocateLocationID;
-    m_StartRoomLocationID = desc.startRoomLocationID;
-    m_BindSingleCharacter = desc.bindSingleCharacter;
+    m_LocationID = (unsigned)desc.LocationID;
+    m_ApplySpatial = desc.ApplySpatial;
+    m_Autoplay = desc.Autoplay;
+    m_GenericScript = desc.GenericScript;
+    m_RelocateLocationID = desc.RelocateLocationID;
+    m_StartRoomLocationID = desc.StartRoomLocationID;
+    m_BindSingleCharacter = desc.BindSingleCharacter;
 
-    m_IDArrayCount = desc.idArrayCount;
+    m_IDArrayCount = desc.IDArrayCount;
     for (int i = 0; i < m_IDArrayCount; ++i)
     {
-        m_IDArray[i] = desc.idArray[i];
-        MallocStrcpy(&m_StringArray[i], desc.stringArray[i]);
+        m_IDArray[i] = desc.IDArray[i];
+        MallocStrcpy(&m_StringArray[i], desc.StringArray[i]);
     }
 
-    m_StringArray2Count = desc.stringArray2Count;
+    m_StringArray2Count = desc.StringArray2Count;
     for (int i = 0; i < m_StringArray2Count; ++i)
     {
-        MallocStrcpy(&m_StringArray2[i], desc.stringArray2[i]);
-        m_StringArray2Dword[i] = desc.stringArray2Dword[i];
+        MallocStrcpy(&m_StringArray2[i], desc.StringArray2[i]);
+        m_StringArray2Dword[i] = desc.StringArray2Dword[i];
     }
 
-    m_DialogType = desc.dialogType;
-    m_OfferID = desc.offerID;
-    m_OfferKind = desc.offerKind;
-    m_NameFmtStr = desc.nameFmtStr;
-    m_DescFmtStr = desc.descFmtStr;
-    m_RTCID = desc.rtcID;
+    m_DialogType = desc.DialogType;
+    m_OfferID = desc.OfferID;
+    m_OfferKind = desc.OfferKind;
+    m_NameFmtStr = desc.NameFmtStr;
+    m_DescFmtStr = desc.DescFmtStr;
+    m_RTCID = desc.RtcID;
 }
 
 // .text:0632df90. Field order on the wire as retail; put_bool normalises to 0/1 itself.

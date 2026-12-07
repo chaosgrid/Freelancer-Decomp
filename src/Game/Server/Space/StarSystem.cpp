@@ -95,8 +95,8 @@ namespace
     {
         SystemPlayerNode* const node =
             static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-        node->next = node;
-        node->prev = node;
+        node->Next = node;
+        node->Prev = node;
         return node;
     }
 
@@ -105,8 +105,8 @@ namespace
     {
         SystemDockNode* const node =
             static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
-        node->next = node;
-        node->prev = node;
+        node->Next = node;
+        node->Prev = node;
         return node;
     }
 } // namespace
@@ -162,7 +162,7 @@ void CStarSystem::Load()
         return;
 
     // ISystem slot 0 (NicknameId in this port's flat record); no null test on m_SystemInfo.
-    unsigned int const systemID = m_SystemInfo->m_NicknameID;
+    unsigned int const systemID = m_SystemInfo->NicknameID;
 
     PhySys::Startup(systemID);
 
@@ -173,7 +173,7 @@ void CStarSystem::Load()
         SrvAsteroid::SrvAsteroid_MapSystem(systemID);
     } else {
         char systemINIPath[260];
-        Universe::GetFilename(systemINIPath, m_SystemInfo->m_File);
+        Universe::GetFilename(systemINIPath, m_SystemInfo->File);
 
         // Both results dropped.
         CmnAsteroid::Load(systemID);
@@ -199,13 +199,13 @@ void CStarSystem::Load()
         SpatialEntry* out = entries;
         SystemListNode* node = nullptr;
         for (;;) {
-            node = (node == nullptr) ? m_Solars.m_Head : node->next;
+            node = (node == nullptr) ? m_Solars.m_Head : node->Next;
             if (node == nullptr)
                 break;
-            CSrvGameObject* const obj = node->data;
-            out->object = static_cast<IObjRW*>(obj);
-            out->position = obj->GetPosition();
-            out->radius = obj->Cobject()->GetRadius();
+            CSrvGameObject* const obj = node->Data;
+            out->Object = static_cast<IObjRW*>(obj);
+            out->Position = obj->GetPosition();
+            out->Radius = obj->Cobject()->GetRadius();
             ++out;
         }
         // ISpatialPartition +0x14: AddArray(entries, count).
@@ -230,7 +230,7 @@ void CStarSystem::Shutdown()
     m_Loaded = 0;
 
     // No null test on m_SystemInfo.
-    unsigned int systemID = m_SystemInfo->m_NicknameID;
+    unsigned int systemID = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemID);
 
     Unload();
@@ -309,21 +309,21 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
 
         // FUN_06d0f330 (list::insert), inlined, including MSVC6 _Buynode's null-Prev
         // fallback.
-        SystemPlayerNode* prev = sentinel->prev;
+        SystemPlayerNode* prev = sentinel->Prev;
         SystemPlayerNode* const node =
             static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-        node->next = sentinel;
+        node->Next = sentinel;
         if (prev == nullptr)
             prev = node;
-        node->prev = prev;
-        sentinel->prev = node;
-        node->prev->next = node;
-        ::new (static_cast<void*>(&node->view)) CObserver(temp);
+        node->Prev = prev;
+        sentinel->Prev = node;
+        node->Prev->Next = node;
+        ::new (static_cast<void*>(&node->View)) CObserver(temp);
         ++m_PlayerListSize;
     }
 
     // The live element, kept for every pass below.
-    CObserver* const view = &sentinel->prev->view;
+    CObserver* const view = &sentinel->Prev->View;
 
     // The multiplayer-only head is SKIPPED in single player.
     bool const single = SinglePlayer();
@@ -342,7 +342,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 {
     // Retail pushes id-then-session, so the session is the FIRST parameter. m_SystemInfo
     // is read unguarded.
-    g_Players.SendSystemID(sessionID, m_SystemInfo->m_NicknameID);
+    g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
 
     // Unchecked raw slot; read back only by the AttitudeTowards call below.
     int const playerRep = g_Players[sessionID].GetRepVibe();
@@ -351,9 +351,9 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
     SystemListNode* const solarHead = m_Solars.m_Head;
     if (m_Solars.CountType(0xffffffff) != 0) {
         for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
-             solarNode = solarNode->next) {
+             solarNode = solarNode->Next) {
             // node->Data dereferenced unguarded.
-            CSrvGameObject* const obj = solarNode->data;
+            CSrvGameObject* const obj = solarNode->Data;
 
             CObject* raw = const_cast<CObject*>(obj->Cobject());
             CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
@@ -362,7 +362,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
                 CSolarCreateInfoFill(&info, solar);                // FUN_06d07950
-                info.m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+                info.MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
                 g_ClientInterface->SendServerCreateSolar(sessionID, info);
             } else {
                 // Everything else, a static solar included: its damage list, sent
@@ -374,7 +374,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 damage.SetInflictorID(0);
                 damage.SetInflictorOwnerPlayer(0);
                 obj->GetDamageList(damage, 1.0f);
-                if (!damage.m_Entries.empty()) {
+                if (!damage.Entries.empty()) {
                     g_ClientInterface->SendServerDamageObject(sessionID, obj->GetID(), damage);
                 }
             }
@@ -386,14 +386,14 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             // SETREPUTATION for the solar's vibe. +0x0c is never written (stack residue
             // in retail, zeroed here).
             ServerSetReputationInfo rep;
-            rep.rank = 0;
-            rep.relations = nullptr;
-            rep.relationCount = 0;
-            rep.displayName[0] = L'\0';
-            rep.vibeHandle = (int)solar->GetVibe();
-            ::Reputation::Vibe::AttitudeTowards(rep.vibeHandle, playerRep,
-                                                rep.attitude);
-            ::Reputation::Vibe::GetAffiliation(rep.vibeHandle, rep.affiliation,
+            rep.Rank = 0;
+            rep.Relations = nullptr;
+            rep.RelationCount = 0;
+            rep.DisplayName[0] = L'\0';
+            rep.VibeHandle = (int)solar->GetVibe();
+            ::Reputation::Vibe::AttitudeTowards(rep.VibeHandle, playerRep,
+                                                rep.Attitude);
+            ::Reputation::Vibe::GetAffiliation(rep.VibeHandle, rep.Affiliation,
                                                false);
             g_ClientInterface->SendServerSetReputation(sessionID, rep);
 
@@ -412,11 +412,11 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                     continue;
                 // Retail never writes the two pad words.
                 SetTargetInfo msg;
-                msg.objectID = solar->GetID();
-                msg.subObjID = equip->GetID();
+                msg.ObjectID = solar->GetID();
+                msg.SubObjID = equip->GetID();
                 msg.Pad_0x06 = 0;
-                msg.targetObjectID = target->GetID();
-                msg.targetSubObjID = targetSub;
+                msg.TargetObjectID = target->GetID();
+                msg.TargetSubObjID = targetSub;
                 msg.Pad_0x0e = 0;
                 g_ClientInterface->SendCommonSetTarget(sessionID, msg);
             }
@@ -430,12 +430,12 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 if (!states[index])
                     continue;
                 PayloadServerActivateObject activate;
-                activate.objectID = solar->GetID();
-                activate.activate = 1;
+                activate.ObjectID = solar->GetID();
+                activate.Activate = 1;
                 activate.Pad_0x05[0] = 0;
                 activate.Pad_0x05[1] = 0;
                 activate.Pad_0x05[2] = 0;
-                activate.activateParam = index;
+                activate.ActivateParam = index;
                 g_ClientInterface->SendServerActivateObject(sessionID, activate);
             }
         }
@@ -447,15 +447,15 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
 {
     SystemListNode* node2 = m_Ships.m_Head;
     while (node2 != nullptr) {
-        SystemListNode* const next = node2->next;
-        CSrvGameObject* const obj = node2->data;
+        SystemListNode* const next = node2->Next;
+        CSrvGameObject* const obj = node2->Data;
         if (single) {
             CObject* const raw = obj->Cobj();
             CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
             if (ship != nullptr) {
                 CShipCreateInfo info;
                 CShipCreateInfoFill(&info, ship);
-                info.m_MarkedBy =
+                info.MarkedBy =
                     obj->IsMarkedBy(sessionID) ? 1u : 0u;
                 view->CreateShipForPlayer(&info, obj);
             }
@@ -485,30 +485,30 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
             return;
         unsigned int filled = 0;
         for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
-             lootNode = lootNode->next) {
+             lootNode = lootNode->Next) {
             if (filled >= lootCount)
                 break;
-            CSrvGameObject* const obj = lootNode->data;
+            CSrvGameObject* const obj = lootNode->Data;
             CObject* const raw = obj->Cobj();
             CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
             ServerLootDesc* const desc = &descs[filled];
             std::memset(desc, 0, sizeof(*desc));
             desc->Field_0x44 = 1;
             ServerLootDescFill(desc, loot);
-            desc->m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+            desc->MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
             lootObjs.push_back(obj);
             ++filled;
         }
 
         ServerCreateLootRequest req;
-        req.ownerID = 0;
-        req.kind = 5;
-        req.markedBy = 0;
-        req.temporary = 0;
+        req.OwnerID = 0;
+        req.Kind = 5;
+        req.MarkedBy = 0;
+        req.Temporary = 0;
         req.Pad0a[0] = 0;
         req.Pad0a[1] = 0;
-        req.items = descs;
-        req.count = (unsigned char)filled;
+        req.Items = descs;
+        req.Count = (unsigned char)filled;
         req.Pad11[0] = 0;
         req.Pad11[1] = 0;
         req.Pad11[2] = 0;
@@ -520,8 +520,8 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
     } else {
         SystemListNode* node2 = lootHead;
         while (node2 != nullptr) {
-            SystemListNode* const next = node2->next;
-            CSrvGameObject* const obj = node2->data;
+            SystemListNode* const next = node2->Next;
+            CSrvGameObject* const obj = node2->Data;
             if (!obj->IsDestroyed()) {
                 view->AddTrackedObject(obj);
             }
@@ -540,15 +540,15 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     // KNOWN CRASH (intentional, retail-faithful): a fault on a garbage Sentinel coming from
     // PlayerDB_LeaveSystem means `this` is SysMap's unconstructed head node -- a SysMap
     // miss (bad universe.ini system id). See PlayerDB_LeaveSystem.
-    for (SystemPlayerNode* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->view.GetPlayerID() != sessionID)
+    for (SystemPlayerNode* node = sentinel->Next; node != sentinel; node = node->Next) {
+        if (node->View.GetPlayerID() != sessionID)
             continue;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         // The element is embedded IN the node at +0x08 (a LEA, not a load);
         // retail calls its scalar deleting destructor with 0 -- destroy in
         // place, do not free -- and frees the node separately.
-        CObserver* const element = &node->view;
+        CObserver* const element = &node->View;
         element->~CObserver();
         ::operator delete(node);
         --m_PlayerListSize;
@@ -561,10 +561,10 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     //     CSimple there, and the port does the same unguarded read.
     SystemListNode* node = nullptr;
     for (;;) {
-        node = (node == nullptr) ? m_Ships.m_Head : node->next;
+        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
         if (node == nullptr)
             break;
-        CSrvGameObject* const obj = node->data;
+        CSrvGameObject* const obj = node->Data;
         if (obj->Csimple()->GetOwnerPlayer() != sessionID)
             continue;
         if (obj->IsDestroyed())
@@ -584,9 +584,9 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     if (destSystemID != 0)
     {
         pub::Controller::SystemExitMessage payload;
-        payload.systemID = m_SystemInfo->m_NicknameID;
-        payload.toSystemID = destSystemID;
-        payload.playerID = sessionID;
+        payload.SystemID = m_SystemInfo->NicknameID;
+        payload.ToSystemID = destSystemID;
+        payload.PlayerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
@@ -595,7 +595,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
         return;
 
     m_Loaded = 0;
-    unsigned int systemNickname = m_SystemInfo->m_NicknameID;
+    unsigned int systemNickname = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     Unload();                                                   // FUN_06d072c0
 }
@@ -608,33 +608,33 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     SystemListNode* node = nullptr;
     for (;;)
     {
-        node = (node == nullptr) ? m_Ships.m_Head : node->next;
+        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
         if (node == nullptr)
             return;
-        ship = (node->data != nullptr) ? node->data->Csimple() : nullptr;
-        if (ship->GetID() == info.objectID)
+        ship = (node->Data != nullptr) ? node->Data->Csimple() : nullptr;
+        if (ship->GetID() == info.ObjectID)
             break;
     }
 
-    PhySys::RCSet(ship, info.position, info.orientation, info.timestamp);
+    PhySys::RCSet(ship, info.Position, info.Orientation, info.Timestamp);
 
     // The timestamp narrowed to a float, the throttle a raw dword copy; the pad bytes are
     // never written.
     CommonUpdateObjectInfo rec;
-    rec.objectID = info.objectID;
-    rec.orientation = info.orientation;
-    rec.position = info.position;
-    rec.timestamp = (float)info.timestamp;
-    std::memcpy(&rec.throttle, &info.throttleBits, sizeof(rec.throttle));
-    rec.state = info.state;
+    rec.ObjectID = info.ObjectID;
+    rec.Orientation = info.Orientation;
+    rec.Position = info.Position;
+    rec.Timestamp = (float)info.Timestamp;
+    std::memcpy(&rec.Throttle, &info.ThrottleBits, sizeof(rec.Throttle));
+    rec.State = info.State;
 
     // Every player but the sender.
-    for (SystemPlayerNode* player = m_PlayerListHead->next;
-         player != m_PlayerListHead; player = player->next)
+    for (SystemPlayerNode* player = m_PlayerListHead->Next;
+         player != m_PlayerListHead; player = player->Next)
     {
-        if (player->view.GetPlayerID() == sessionID)
+        if (player->View.GetPlayerID() == sessionID)
             continue;
-        player->view.SendObjectUpdate(&rec);
+        player->View.SendObjectUpdate(&rec);
     }
 }
 
@@ -646,8 +646,8 @@ unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
 {
     unsigned int count = 0;
     SystemPlayerNode const* const sentinel = m_PlayerListHead;
-    for (SystemPlayerNode const* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->view.GetPlayerID() != excludeID) {
+    for (SystemPlayerNode const* node = sentinel->Next; node != sentinel; node = node->Next) {
+        if (node->View.GetPlayerID() != excludeID) {
             count++;
         }
     }
@@ -685,17 +685,17 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     sphere.center = *pos;
     sphere.radius = radius;
     SpatialQueryResult found;
-    found.capacity = 0x800;
-    found.count = 0;
+    found.Capacity = 0x800;
+    found.Count = 0;
     // ISpatialPartition +0x1c (sphere query).
     bucket->QuerySphere(&sphere, &found);
 
     // Each hit while the buffer has room; a non-zero get_type result skips it.
-    for (unsigned int index = 0; index < found.count; ++index)
+    for (unsigned int index = 0; index < found.Count; ++index)
     {
         if (count >= maxCount)
             return count;
-        IObjRW* const hit = (index < found.count) ? static_cast<IObjRW*>(found.items[index]) : nullptr;
+        IObjRW* const hit = (index < found.Count) ? static_cast<IObjRW*>(found.Items[index]) : nullptr;
         unsigned int hitType;
         if (hit->GetType(hitType) != 0)
             continue;
@@ -734,10 +734,10 @@ void CStarSystem::SendChangedAffiliations()
         {
             CSrvGameObject* const obj = Server_LookupGameObject(ship);
             SystemPlayerNode* const head = m_PlayerListHead;
-            for (SystemPlayerNode* node = head->next; node != head; node = node->next)
+            for (SystemPlayerNode* node = head->Next; node != head; node = node->Next)
             {
-                if (node->view.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(node->view.GetPlayerID(), ship, affiliation);
+                if (node->View.IsObjectVisible(obj))
+                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(node->View.GetPlayerID(), ship, affiliation);
             }
         }
         else
@@ -760,17 +760,17 @@ void CStarSystem::UpdateNearShips(float step)
         return;
 
     SpatialQueryResult scan;           // on retail's 0x20a0-byte frame
-    scan.capacity = 0x800;
-    scan.count = 0;
+    scan.Capacity = 0x800;
+    scan.Count = 0;
 
     // ISpatialPartition +0x1c (sphere query).
     ISpatialPartition* const partition = bucket;
 
-    for (SystemPlayerNode* node = m_PlayerListHead->next;
+    for (SystemPlayerNode* node = m_PlayerListHead->Next;
          node != m_PlayerListHead;
-         node = node->next)
+         node = node->Next)
     {
-        unsigned int const shipID = g_Players[node->view.GetPlayerID()].GetShipObjectID();
+        unsigned int const shipID = g_Players[node->View.GetPlayerID()].GetShipObjectID();
         CSrvGameObject* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -783,42 +783,42 @@ void CStarSystem::UpdateNearShips(float step)
     SystemListNode* it = nullptr;
     while (m_DockingSolars.Traverse(it, true))
     {
-        if (it->data == nullptr)
+        if (it->Data == nullptr)
             continue;
-        if (scan.count < scan.capacity)
+        if (scan.Count < scan.Capacity)
         {
-            scan.items[scan.count] = it->data;
-            ++scan.count;
+            scan.Items[scan.Count] = it->Data;
+            ++scan.Count;
         }
     }
 
-    if (scan.count > 1)
+    if (scan.Count > 1)
     {
-        int const count = (int)scan.count;
+        int const count = (int)scan.Count;
         int kept = 0;
         for (int index = 0; index < count; ++index)
         {
-            IObjRW* const item = static_cast<IObjRW*>(scan.items[index]);
+            IObjRW* const item = static_cast<IObjRW*>(scan.Items[index]);
             if (item == nullptr)
                 continue;
             for (int later = index + 1; later < count; ++later)
             {
-                if (scan.items[later] == item)
+                if (scan.Items[later] == item)
                 {
-                    scan.items[later] = nullptr;
+                    scan.Items[later] = nullptr;
                     break;
                 }
             }
-            scan.items[kept] = scan.items[index];
+            scan.Items[kept] = scan.Items[index];
             ++kept;
         }
-        scan.count = (unsigned int)kept;
+        scan.Count = (unsigned int)kept;
     }
 
-    for (unsigned int index = 0; index < scan.count; ++index)
+    for (unsigned int index = 0; index < scan.Count; ++index)
     {
         CSrvGameObject* const obj =
-            dynamic_cast<CSrvGameObject*>(static_cast<IObjRW*>(scan.items[index]));
+            dynamic_cast<CSrvGameObject*>(static_cast<IObjRW*>(scan.Items[index]));
         if (obj != nullptr)
             obj->Update(step);
     }
@@ -893,10 +893,10 @@ unsigned int CStarSystem::Update(float dt)
     // original dt as a double.
     if (m_PlayerListSize != 0)
     {
-        for (SystemPlayerNode* node = m_PlayerListHead->next;
-             node != m_PlayerListHead; node = node->next)
+        for (SystemPlayerNode* node = m_PlayerListHead->Next;
+             node != m_PlayerListHead; node = node->Next)
         {
-            node->view.Update(target);
+            node->View.Update(target);
         }
     }
 
@@ -914,13 +914,13 @@ void CStarSystem::DeleteDeferredObjects()
     SystemListNode* it = nullptr;
     while (deferred->Traverse(it, true))
     {
-        CSrvGameObject* const data = it->data;
+        CSrvGameObject* const data = it->Data;
         if (data != nullptr)
         {
             // The deleting destructor through the CBase sub-object.
             delete static_cast<CBase*>(data);
         }
-        it->data = nullptr;
+        it->Data = nullptr;
         deferred->Remove(it);
     }
 }
@@ -933,11 +933,11 @@ void CStarSystem::ProcessDockQueue()
     std::list<unsigned int> landed;
 
     // The end test re-reads the head every pass.
-    SystemDockNode* node = m_DockQueueHead->next;
+    SystemDockNode* node = m_DockQueueHead->Next;
     while (node != m_DockQueueHead)
     {
-        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(node->entry.m_Object);
-        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(node->entry.m_Target);
+        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(node->Entry.Object);
+        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(node->Entry.Target);
 
         // The target's id, but only when its CEqObj has no DockingBaseId
         // (+0x160). Retail reads +0x160 without a null test on the narrowed
@@ -951,25 +951,25 @@ void CStarSystem::ProcessDockQueue()
                 targetID = dockTarget->GetID();
         }
 
-        if (node->entry.m_Land)
+        if (node->Entry.Land)
         {
             // Every player in the system is told (FLPACKET_SERVER_LAND, and the
             // multiplayer autosave of the owner's slot). ObjId is re-read for
             // each view.
-            SystemPlayerNode* view = m_PlayerListHead->next;
+            SystemPlayerNode* view = m_PlayerListHead->Next;
             while (view != m_PlayerListHead)
             {
                 unsigned int objID = obj->GetID();
-                view->view.OnObjectLanded(&objID, &targetID,
-                                            &node->entry.m_BaseID);
-                view = view->next;
+                view->View.OnObjectLanded(&objID, &targetID,
+                                            &node->Entry.BaseID);
+                view = view->Next;
             }
 
             pub::Controller::DockEventMessage event;
-            event.shipID = obj->GetID();
-            event.baseID = node->entry.m_BaseID;
-            event.targetID = targetID;
-            event.land = true;
+            event.ShipID = obj->GetID();
+            event.BaseID = node->Entry.BaseID;
+            event.TargetID = targetID;
+            event.Land = true;
             Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
 
             // CSimple::OwnerPlayer read without a null test.
@@ -987,14 +987,14 @@ void CStarSystem::ProcessDockQueue()
         else
         {
             pub::Controller::DockEventMessage event;
-            event.shipID = obj->GetID();
-            event.baseID = node->entry.m_BaseID;
-            event.targetID = targetID;
-            event.land = false;
+            event.ShipID = obj->GetID();
+            event.BaseID = node->Entry.BaseID;
+            event.TargetID = targetID;
+            event.Land = false;
             Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
         }
 
-        node = node->next;
+        node = node->Next;
     }
 
     // Every collected player leaves the system; in single player the system
@@ -1010,7 +1010,7 @@ void CStarSystem::ProcessDockQueue()
 
     landed.clear();
     SystemDockNode* const dockHead = m_DockQueueHead;
-    EraseDocks(dockHead->next, dockHead);   // FUN_06d0f410
+    EraseDocks(dockHead->Next, dockHead);   // FUN_06d0f410
 }
 
 // Update's multiplayer step, while the system has players: the beams move, PhySys steps
@@ -1022,14 +1022,14 @@ void CStarSystem::StepPhysics(float curStep)
     SystemListNode* beamNode = nullptr;
     while (m_Beams.Traverse(beamNode, true))
     {
-        CSrvGameObject* const beamWrapper = beamNode->data;
+        CSrvGameObject* const beamWrapper = beamNode->Data;
         CObject* const beamObject =
             (beamWrapper != nullptr) ? beamWrapper->GetCObject() : nullptr;
         CBeam* beam = ObjectCast<CBeam>(beamObject, CObject::CLASS_BEAM);
         beam->Move(curStep);
     }
 
-    PhySys::Update(m_SystemInfo->m_NicknameID, curStep);
+    PhySys::Update(m_SystemInfo->NicknameID, curStep);
 
     ProcessCollisions();
 }
@@ -1040,15 +1040,15 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
     CSrvGameObject* found = nullptr;
     SystemListNode* node = nullptr;
     for (;;) {
-        node = (node == nullptr) ? m_Solars.m_Head : node->next;
+        node = (node == nullptr) ? m_Solars.m_Head : node->Next;
         if (node == nullptr || found != nullptr)
             break;
-        CSrvGameObject* const obj = node->data;
+        CSrvGameObject* const obj = node->Data;
         CObject* const raw = const_cast<CObject*>(obj->Cobject());
         CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
         // Retail reads the nickname even off the zeroed pointer; the solar list never
         // holds anything else.
-        if (solar->GetNickname().m_ID == *nicknameID)
+        if (solar->GetNickname().ID == *nicknameID)
             found = obj;
     }
     return found;
@@ -1072,7 +1072,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
         node = m_MedAsteroids.FindByID(id);
     if (node == nullptr)
         node = m_Solars.FindByID(id);
-    return (node != nullptr) ? node->data : nullptr;
+    return (node != nullptr) ? node->Data : nullptr;
 }
 
 // FUN_06d0c8d0: a mask of -1 searches everything; otherwise the FIRST matching test picks
@@ -1103,7 +1103,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
         return nullptr;
 
     SystemListNode* const node = list->FindByID(id);
-    return (node != nullptr) ? node->data : nullptr;
+    return (node != nullptr) ? node->Data : nullptr;
 }
 
 // Slot 1 -- LAB_06d0dd40, a tail jump into FindObject.
@@ -1121,17 +1121,17 @@ namespace
     {
         SystemListNode* node = nullptr;
         for (;;) {
-            node = (node == nullptr) ? list.m_Head : node->next;
+            node = (node == nullptr) ? list.m_Head : node->Next;
             if (node == nullptr)
                 break;
-            if (node->data != nullptr)
-                StarSystem_DeleteObject(node->data);
+            if (node->Data != nullptr)
+                StarSystem_DeleteObject(node->Data);
         }
 
         node = list.m_Head;
         while (node != nullptr) {
             SystemListNode* const current = node;
-            node = node->next;
+            node = node->Next;
             list.FreeNode(current);
         }
         list.m_Tail = nullptr;
@@ -1143,13 +1143,13 @@ void CStarSystem::Unload()
 {
     // FUN_06d0f390: erase the whole player list (each view destroyed in place, flag 0).
     SystemPlayerNode* const sentinel = m_PlayerListHead;
-    SystemPlayerNode* view = sentinel->next;
+    SystemPlayerNode* view = sentinel->Next;
     while (view != sentinel) {
         SystemPlayerNode* const node = view;
-        view = view->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        CObserver* const element = &node->view;
+        view = view->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
+        CObserver* const element = &node->View;
         element->~CObserver();
         ::operator delete(node);
         --m_PlayerListSize;
@@ -1167,8 +1167,8 @@ void CStarSystem::Unload()
     {
         SystemListNode* node = nullptr;
         while (m_Deferred.Traverse(node, true)) {
-            if (node->data != nullptr)
-                StarSystem_DeleteObject(node->data);
+            if (node->Data != nullptr)
+                StarSystem_DeleteObject(node->Data);
         }
         m_Deferred.Free();
     }
@@ -1182,7 +1182,7 @@ void CStarSystem::Unload()
 
     // FUN_06d075f0: drop one reference on the asteroid system (result dropped), then the
     // asteroid objects.
-    unsigned int const systemID = m_SystemInfo->m_NicknameID;
+    unsigned int const systemID = m_SystemInfo->NicknameID;
     SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
     StarSystem_DeleteBlock(m_MedAsteroids);
@@ -1190,7 +1190,7 @@ void CStarSystem::Unload()
     // FUN_06d0f2f0: clear the 0xC-byte POD vector.
     m_VectorEnd = m_VectorBegin;
 
-    PhySys::Shutdown(m_SystemInfo->m_NicknameID);
+    PhySys::Shutdown(m_SystemInfo->NicknameID);
 }
 
 // FUN_06d0f410. See StarSystem.h.
@@ -1198,10 +1198,10 @@ SystemDockNode* CStarSystem::EraseDocks(SystemDockNode* first, SystemDockNode* l
 {
     while (first != last) {
         SystemDockNode* const node = first;
-        first = first->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        node->entry.~SystemDockEntry();             // FUN_06d0d4a0
+        first = first->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
+        node->Entry.~SystemDockEntry();             // FUN_06d0d4a0
         ::operator delete(node);
         --m_DockQueueSize;
     }
@@ -1216,11 +1216,11 @@ void SysDB_Initialize() {
 
     Universe::ISystem* sys = Universe::GetFirstSystem();
     while (sys != nullptr) {
-        unsigned int const sysID = sys->m_NicknameID;
+        unsigned int const sysID = sys->NicknameID;
         CStarSystem temp;
         std::pair<SysDB::SysMapType::iterator, bool> const inserted =
             SysDB::g_SysMap.insert(SysDB::SysMapType::value_type(sysID, temp));
-        inserted.first->second.Init(sys->m_NicknameID);
+        inserted.first->second.Init(sys->NicknameID);
 
         sys = Universe::GetNextSystem();
     }
@@ -1237,20 +1237,20 @@ CStarSystem::~CStarSystem()
     m_VectorCapacity = nullptr;
 
     SystemDockNode* const dockHead = m_DockQueueHead;
-    EraseDocks(dockHead->next, dockHead);
+    EraseDocks(dockHead->Next, dockHead);
     ::operator delete(m_DockQueueHead);
     m_DockQueueHead = nullptr;
     m_DockQueueSize = 0;
 
     // FUN_06d0f230.
     SystemPlayerNode* const sentinel = m_PlayerListHead;
-    SystemPlayerNode* node = sentinel->next;
+    SystemPlayerNode* node = sentinel->Next;
     while (node != sentinel) {
         SystemPlayerNode* const current = node;
-        node = node->next;
-        current->prev->next = current->next;
-        current->next->prev = current->prev;
-        CObserver* const element = &current->view;
+        node = node->Next;
+        current->Prev->Next = current->Next;
+        current->Next->Prev = current->Prev;
+        CObserver* const element = &current->View;
         element->~CObserver();
         ::operator delete(current);
         --m_PlayerListSize;
@@ -1363,14 +1363,14 @@ CStarSystem::CStarSystem(CStarSystem const& other)
     {
         SystemPlayerNode* const end = m_PlayerListHead;
         SystemPlayerNode* const srcEnd = other.m_PlayerListHead;
-        for (SystemPlayerNode* src = srcEnd->next; src != srcEnd; src = src->next) {
+        for (SystemPlayerNode* src = srcEnd->Next; src != srcEnd; src = src->Next) {
             SystemPlayerNode* const node =
                 static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-            node->next = end;
-            node->prev = (end->prev != nullptr) ? end->prev : node;
-            end->prev = node;
-            node->prev->next = node;
-            ::new (static_cast<void*>(&node->view)) CObserver(src->view);   // FUN_06d0f6d0
+            node->Next = end;
+            node->Prev = (end->Prev != nullptr) ? end->Prev : node;
+            end->Prev = node;
+            node->Prev->Next = node;
+            ::new (static_cast<void*>(&node->View)) CObserver(src->View);   // FUN_06d0f6d0
             ++m_PlayerListSize;
         }
     }
@@ -1379,14 +1379,14 @@ CStarSystem::CStarSystem(CStarSystem const& other)
     {
         SystemDockNode* const end = m_DockQueueHead;
         SystemDockNode* const srcEnd = other.m_DockQueueHead;
-        for (SystemDockNode* src = srcEnd->next; src != srcEnd; src = src->next) {
+        for (SystemDockNode* src = srcEnd->Next; src != srcEnd; src = src->Next) {
             SystemDockNode* const node =
                 static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
-            node->next = end;
-            node->prev = (end->prev != nullptr) ? end->prev : node;
-            end->prev = node;
-            node->prev->next = node;
-            ::new (static_cast<void*>(&node->entry)) SystemDockEntry(src->entry);
+            node->Next = end;
+            node->Prev = (end->Prev != nullptr) ? end->Prev : node;
+            end->Prev = node;
+            node->Prev->Next = node;
+            ::new (static_cast<void*>(&node->Entry)) SystemDockEntry(src->Entry);
             ++m_DockQueueSize;
         }
     }

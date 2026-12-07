@@ -26,17 +26,17 @@ class IChatClient;
 struct ClientStats  // retail: client_stats_t
 {
     unsigned char Field_0x00[0x64];
-    unsigned long bytesSentGuaranteed;
-    unsigned long bytesReceivedGuaranteed;
-    unsigned long packetsSentGuaranteed;
-    unsigned long packetsReceivedGuaranteed;
-    unsigned long throughputBPS;
+    unsigned long BytesSentGuaranteed;
+    unsigned long BytesReceivedGuaranteed;
+    unsigned long PacketsSentGuaranteed;
+    unsigned long PacketsReceivedGuaranteed;
+    unsigned long ThroughputBPS;
 };
 
 // ErrorCode is the public name in retail's exported logging callback signature.
 struct ErrorCode
 {
-    unsigned int value;
+    unsigned int Value;
 };
 typedef int (__cdecl* RemoteClientLogFunction)(ErrorCode code, const char* format, ...);
 

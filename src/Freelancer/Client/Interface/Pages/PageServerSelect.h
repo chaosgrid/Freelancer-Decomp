@@ -63,7 +63,7 @@ public:
         // FUN_005725e0.
         ~CServerRowData() override;
 
-        ServerInfo m_Info; // +0x08
+        ServerInfo Info; // +0x08
     };
 
     // FUN_0056d510.

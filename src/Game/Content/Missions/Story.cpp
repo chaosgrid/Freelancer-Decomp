@@ -80,7 +80,7 @@ namespace
         g_StoryRankThresholds[39] = 0.0f;
         g_StoryRankThresholds[42] = 0.0f;
 
-        m_PlayerID = parms->m_PlayerID;
+        m_PlayerID = parms->PlayerID;
         m_MissionNum = 0;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
@@ -139,8 +139,8 @@ namespace
         SetMissionChapter(chapter, 1);
 
         CStoryMissionCreateParms createParms;
-        createParms.m_PlayerID = m_PlayerID;
-        createParms.m_StoryEvents = this;
+        createParms.PlayerID = m_PlayerID;
+        createParms.StoryEvents = this;
         g_StoryMissionController = pub::Controller::Create(
             "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
         pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
@@ -250,8 +250,8 @@ namespace
             SetMissionChapter(4, 1);
             strcpy(m_MissionName, "Mission_01b");
             CStoryMissionCreateParms createParms;
-            createParms.m_PlayerID = m_PlayerID;
-            createParms.m_StoryEvents = this;
+            createParms.PlayerID = m_PlayerID;
+            createParms.StoryEvents = this;
             g_StoryMissionController = pub::Controller::Create(
                 "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
             pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
@@ -319,7 +319,7 @@ namespace
         fprintf(file, "%s = %d\n", "debug", g_StoryDebugFlag != 0 ? 1 : 0);
     }
 
-    // FUN_06ea6900. Retail copies both values (m_MissionName, m_GenericMissionPath) with unbounded
+    // FUN_06ea6900. Retail copies both values (m_MissionName, genericMissionPath) with unbounded
     // inline loops; the port stops at the buffer sizes (0x1f / 0x3b characters).
     void CStory::OnLoad(INIReader* reader)
     {
@@ -347,12 +347,12 @@ namespace
                         CStoryOnLoadCreateParms createParms;
                         if (_stricmp(m_MissionName, "GenericMission") == 0)
                         {
-                            strncpy(createParms.m_GenericMissionPath, reader->GetValueString(1),
-                                    sizeof(createParms.m_GenericMissionPath) - 1);
-                            createParms.m_GenericMissionPath[sizeof(createParms.m_GenericMissionPath) - 1] = '\0';
+                            strncpy(createParms.GenericMissionPath, reader->GetValueString(1),
+                                    sizeof(createParms.GenericMissionPath) - 1);
+                            createParms.GenericMissionPath[sizeof(createParms.GenericMissionPath) - 1] = '\0';
                         }
-                        createParms.m_PlayerID = m_PlayerID;
-                        createParms.m_StoryEvents = this;
+                        createParms.PlayerID = m_PlayerID;
+                        createParms.StoryEvents = this;
                         g_StoryMissionController = pub::Controller::Create(
                             "Content.dll", m_MissionName, &createParms, pub::Controller::NORMAL);
                     }
@@ -368,8 +368,8 @@ namespace
                     if ((g_StoryMissionController & ID_VALUE_MASK) != 0)
                     {
                         pub::Controller::PlayerLoadMessage loadMessage;
-                        loadMessage.playerID = m_PlayerID;
-                        loadMessage.reader = reader;
+                        loadMessage.PlayerID = m_PlayerID;
+                        loadMessage.Reader = reader;
                         pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::PLAYER_LOAD, &loadMessage);
                         pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
                     }
@@ -407,16 +407,16 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* const save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->playerID == m_PlayerID)
-                OnSave(save->file);
+            if (save->PlayerID == m_PlayerID)
+                OnSave(save->File);
             break;
         }
         case pub::Controller::Message::PLAYER_LOAD:
         {
             pub::Controller::PlayerLoadMessage const* const load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->playerID == m_PlayerID)
-                OnLoad(load->reader);
+            if (load->PlayerID == m_PlayerID)
+                OnLoad(load->Reader);
             break;
         }
         case pub::Controller::Message::PLAYER_SHIP_ARCH_SET:
@@ -430,7 +430,7 @@ namespace
             pub::Controller::PlayerMissionChangedMessage const* const changed =
                 static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
             if (m_DeltaWorth != -1.0f && m_MissionNum != STORY_CHAPTER_COMPLETE &&
-                changed->playerID == m_PlayerID && (changed->missionControllerID & ID_VALUE_MASK) == 0)
+                changed->PlayerID == m_PlayerID && (changed->MissionControllerID & ID_VALUE_MASK) == 0)
                 AdvanceMission();
             break;
         }

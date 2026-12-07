@@ -11,7 +11,7 @@
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface,
                              // GetInterceptClearanceOfIface, GetIfaceVectorMagnitude,
                              // GetObjectTypeOrZero, SetFollowLeader
-#include "Common/SystemManager.h" // SystemManager::m_FormationLeaders (m_SysMgr+0x1364)
+#include "Common/SystemManager.h" // SystemManager::formationLeaders (m_SysMgr+0x1364)
 #include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
 #include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (vtable +0x2c), Vector, Matrix
 
@@ -46,7 +46,7 @@ void CFollowBehavior::OnEngage()
         return;
     (void)ObjAffectOf(lead)->AddFollowFollower(m_OwnerContext);
     // Retail re-reads the watcher here (FUN_062ec970).
-    m_SysMgr->m_FormationLeaders.SetFollowLeader(
+    m_SysMgr->FormationLeaders.SetFollowLeader(
         WatchedObject(m_LeadWatcher));
 }
 
@@ -58,7 +58,7 @@ void CFollowBehavior::OnDisengage()
     if (lead == nullptr)
         return;
     (void)ObjAffectOf(lead)->RemoveFollowFollower(m_OwnerContext);
-    m_SysMgr->m_FormationLeaders.SetFollowLeader(nullptr);
+    m_SysMgr->FormationLeaders.SetFollowLeader(nullptr);
 }
 
 // Slot 5, FUN_062ccb70 (argument unread).
@@ -71,7 +71,7 @@ int CFollowBehavior::OnEvaluateReadiness(float value)
         m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
         return m_Readiness;
     }
-    if (IsWithinInterceptRangeOfIface(&m_SysMgr->m_SelfTarget, lead, m_EngageRange))
+    if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_EngageRange))
         m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     else
         m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
@@ -105,31 +105,31 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
         // FUN_062e74a0: the object whose id the op's TargetId holds, through the IObjDB at
         // SystemManager::Timers+0x00, only if that object reports the same id.
-        IObjRW* const candidate = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);
+        IObjRW* const candidate = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
         m_LeadWatcher.Set(candidate);
 
         if (WatchedObject(m_LeadWatcher) != nullptr)
         {
-            m_Offset290.x = op->m_FollowOffsetX;
-            m_Offset290.y = op->m_FollowOffsetY;
-            m_Offset290.z = op->m_FollowOffsetZ;
+            m_Offset290.x = op->FollowOffsetX;
+            m_Offset290.y = op->FollowOffsetY;
+            m_Offset290.z = op->FollowOffsetZ;
             // x87: summed and square-rooted in double, rounded to float once.
             m_OffsetDistance = (float)std::sqrt(
                 ((double)m_Offset290.x * m_Offset290.x
                  + (double)m_Offset290.y * m_Offset290.y)
                 + (double)m_Offset290.z * m_Offset290.z);
-            m_FollowDistance = op->m_FollowDistance;
+            m_FollowDistance = op->FollowDistance;
 
             (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_Offset290); // no null test
 
-            m_SysMgr->m_FormationLeaders.SetFollowLeader(
+            m_SysMgr->FormationLeaders.SetFollowLeader(
                 WatchedObject(m_LeadWatcher));
 
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
             return true;
         }
 
-        m_EngageRange = op->m_EngageRange;
+        m_EngageRange = op->EngageRange;
     }
 
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
@@ -147,7 +147,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
 {
     // The range sum is rounded to float once.
     bool const inRange = IsWithinInterceptRangeOfIface(
-        &m_SysMgr->m_SelfTarget, WatchedObject(m_LeadWatcher),
+        &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher),
         m_FollowRangeBias + m_FollowDistance);
 
     if (inRange)
@@ -156,7 +156,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
             return;
         m_LeaderInRange = 1;
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
-        unsigned const ownID = m_SysMgr->m_SelfTarget.m_Iface->GetID();
+        unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
         // Retail pushes the range and status before the leader's get_id() runs.
         float const range = m_FollowRangeBias + m_FollowDistance;
         unsigned const leaderID = leader->GetID();
@@ -169,7 +169,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
         return;
     m_LeaderInRange = 0;
     IObjRW* const leader = WatchedObject(m_LeadWatcher);
-    unsigned const ownID = m_SysMgr->m_SelfTarget.m_Iface->GetID();
+    unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
     unsigned const leaderID = leader->GetID();
     // Disengage passes the raw m_FollowDistance, not the biased range.
     (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
@@ -250,7 +250,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 
         // The bound (DAT_0639fb58 = 100.0f) stays unrounded on the x87 stack.
         double const clearance = GetInterceptClearanceOfIface(
-            &m_SysMgr->m_SelfTarget, WatchedObject(m_LeadWatcher));
+            &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher));
         if (!(clearance < (double)m_OffsetDistance + 100.0))
         {
             m_Face.SetPosition(targetPoint);
@@ -272,11 +272,11 @@ void CFollowBehavior::UpdateFollowerSteering()
             // Column 2 of LeaderBasis.
             Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
-            m_SysMgr->m_SelfTarget.RefreshPos();
+            m_SysMgr->SelfTarget.RefreshPos();
 
-            Vector const delta{ m_SysMgr->m_SelfTarget.m_CachedPos.x - targetPoint.x,
-                                m_SysMgr->m_SelfTarget.m_CachedPos.y - targetPoint.y,
-                                m_SysMgr->m_SelfTarget.m_CachedPos.z - targetPoint.z };
+            Vector const delta{ m_SysMgr->SelfTarget.CachedPos.x - targetPoint.x,
+                                m_SysMgr->SelfTarget.CachedPos.y - targetPoint.y,
+                                m_SysMgr->SelfTarget.CachedPos.z - targetPoint.z };
             Vector projected;
             Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 
@@ -288,12 +288,12 @@ void CFollowBehavior::UpdateFollowerSteering()
             if (speed < 0.0f)
                 speed = 0.0f;
 
-            m_SysMgr->m_SelfTarget.RefreshPos();
+            m_SysMgr->SelfTarget.RefreshPos();
 
             // Scalar stays unrounded. The x and y products are stored to float before
             // TargetPoint is added; the z product stays on the x87 stack and is added unrounded.
             double const scalar =
-                ((double)weight * m_LeadClearanceScale + m_SysMgr->m_SelfTarget.m_CachedRadius) + speed;
+                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.CachedRadius) + speed;
             float const productX = (float)(-(double)forward.x * scalar);
             float const productY = (float)(-(double)forward.y * scalar);
             double const productZ = -(double)forward.z * scalar;
@@ -308,7 +308,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         (void)m_MatchThrottle.Update(m_DeltaTime);
 
     // Retail computes the clearance again and discards it.
-    (void)GetInterceptClearanceOfIface(&m_SysMgr->m_SelfTarget,
+    (void)GetInterceptClearanceOfIface(&m_SysMgr->SelfTarget,
                                        WatchedObject(m_LeadWatcher));
     (void)m_Face.Update(m_DeltaTime);
 }

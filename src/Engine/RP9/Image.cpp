@@ -61,31 +61,31 @@ namespace
 
     struct DDSPixelFormat
     {
-        uint32_t size;
-        uint32_t flags;
-        uint32_t fourCC;
-        uint32_t rgbBitCount;
-        uint32_t rBitMask;
-        uint32_t gBitMask;
-        uint32_t bBitMask;
-        uint32_t aBitMask;
+        uint32_t Size;
+        uint32_t Flags;
+        uint32_t FourCC;
+        uint32_t RGBBitCount;
+        uint32_t RBitMask;
+        uint32_t GBitMask;
+        uint32_t BBitMask;
+        uint32_t ABitMask;
     };
 
     struct DDSHeader
     {
-        uint32_t size;
-        uint32_t flags;
-        uint32_t height;
-        uint32_t width;
-        uint32_t pitchOrLinearSize;
-        uint32_t depth;
-        uint32_t mipMapCount;
+        uint32_t Size;
+        uint32_t Flags;
+        uint32_t Height;
+        uint32_t Width;
+        uint32_t PitchOrLinearSize;
+        uint32_t Depth;
+        uint32_t MipMapCount;
         uint32_t Reserved1[11];
-        DDSPixelFormat pixelFormat;
-        uint32_t caps;
-        uint32_t caps2;
-        uint32_t caps3;
-        uint32_t caps4;
+        DDSPixelFormat PixelFormat;
+        uint32_t Caps;
+        uint32_t Caps2;
+        uint32_t Caps3;
+        uint32_t Caps4;
         uint32_t Reserved2;
     };
 
@@ -155,9 +155,9 @@ namespace
 
     D3DFORMAT DDSPixelFormatToD3d(const DDSPixelFormat& pf)
     {
-        if ((pf.flags & DDPF_FOUR_CC) != 0)
+        if ((pf.Flags & DDPF_FOUR_CC) != 0)
         {
-            switch (pf.fourCC)
+            switch (pf.FourCC)
             {
             case MAKEFOURCC('D', 'X', 'T', '1'): return D3DFMT_DXT1;
             case MAKEFOURCC('D', 'X', 'T', '2'): return D3DFMT_DXT2;
@@ -175,38 +175,38 @@ namespace
             default:  return D3DFMT_UNKNOWN;
             }
         }
-        if ((pf.flags & RP9_DDPF_RGB) != 0)
+        if ((pf.Flags & RP9_DDPF_RGB) != 0)
         {
-            if (pf.rgbBitCount == 32)
+            if (pf.RGBBitCount == 32)
             {
-                if (pf.rBitMask == 0x00FF0000 && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x000000FF)
-                    return (pf.aBitMask == 0xFF000000) ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8;
-                if (pf.rBitMask == 0x000000FF && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x00FF0000)
-                    return (pf.aBitMask == 0xFF000000) ? D3DFMT_A8B8G8R8 : D3DFMT_X8B8G8R8;
+                if (pf.RBitMask == 0x00FF0000 && pf.GBitMask == 0x0000FF00 && pf.BBitMask == 0x000000FF)
+                    return (pf.ABitMask == 0xFF000000) ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8;
+                if (pf.RBitMask == 0x000000FF && pf.GBitMask == 0x0000FF00 && pf.BBitMask == 0x00FF0000)
+                    return (pf.ABitMask == 0xFF000000) ? D3DFMT_A8B8G8R8 : D3DFMT_X8B8G8R8;
             }
-            else if (pf.rgbBitCount == 24)
+            else if (pf.RGBBitCount == 24)
             {
-                if (pf.rBitMask == 0x00FF0000 && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x000000FF)
+                if (pf.RBitMask == 0x00FF0000 && pf.GBitMask == 0x0000FF00 && pf.BBitMask == 0x000000FF)
                     return D3DFMT_R8G8B8;
             }
-            else if (pf.rgbBitCount == 16)
+            else if (pf.RGBBitCount == 16)
             {
-                if (pf.rBitMask == 0xF800 && pf.gBitMask == 0x07E0 && pf.bBitMask == 0x001F && pf.aBitMask == 0)
+                if (pf.RBitMask == 0xF800 && pf.GBitMask == 0x07E0 && pf.BBitMask == 0x001F && pf.ABitMask == 0)
                     return D3DFMT_R5G6B5;
-                if (pf.rBitMask == 0x7C00 && pf.gBitMask == 0x03E0 && pf.bBitMask == 0x001F)
-                    return (pf.aBitMask == 0x8000) ? D3DFMT_A1R5G5B5 : D3DFMT_X1R5G5B5;
-                if (pf.rBitMask == 0x0F00 && pf.gBitMask == 0x00F0 && pf.bBitMask == 0x000F)
-                    return (pf.aBitMask == 0xF000) ? D3DFMT_A4R4G4B4 : D3DFMT_X4R4G4B4;
+                if (pf.RBitMask == 0x7C00 && pf.GBitMask == 0x03E0 && pf.BBitMask == 0x001F)
+                    return (pf.ABitMask == 0x8000) ? D3DFMT_A1R5G5B5 : D3DFMT_X1R5G5B5;
+                if (pf.RBitMask == 0x0F00 && pf.GBitMask == 0x00F0 && pf.BBitMask == 0x000F)
+                    return (pf.ABitMask == 0xF000) ? D3DFMT_A4R4G4B4 : D3DFMT_X4R4G4B4;
             }
         }
-        if ((pf.flags & RP9_DDPF_LUMINANCE) != 0)
+        if ((pf.Flags & RP9_DDPF_LUMINANCE) != 0)
         {
-            if (pf.rgbBitCount == 8 && pf.rBitMask == 0xFF)
+            if (pf.RGBBitCount == 8 && pf.RBitMask == 0xFF)
                 return D3DFMT_L8;
-            if (pf.rgbBitCount == 16 && pf.rBitMask == 0x00FF && pf.aBitMask == 0xFF00)
+            if (pf.RGBBitCount == 16 && pf.RBitMask == 0x00FF && pf.ABitMask == 0xFF00)
                 return D3DFMT_A8L8;
         }
-        if ((pf.flags & RP9_DDPF_ALPHA) != 0 && pf.rgbBitCount == 8)
+        if ((pf.Flags & RP9_DDPF_ALPHA) != 0 && pf.RGBBitCount == 8)
             return D3DFMT_A8;
         return D3DFMT_UNKNOWN;
     }
@@ -762,22 +762,22 @@ namespace
     // =========================================================================
     struct WicInit
     {
-        bool needUninit = false;
-        IWICImagingFactory* factory = nullptr;
+        bool NeedUninit = false;
+        IWICImagingFactory* Factory = nullptr;
 
         WicInit()
         {
             const HRESULT coHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-            needUninit = (coHr == S_OK || coHr == S_FALSE);
+            NeedUninit = (coHr == S_OK || coHr == S_FALSE);
             CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                             IID_PPV_ARGS(&factory));
+                             IID_PPV_ARGS(&Factory));
         }
 
         ~WicInit()
         {
-            if (factory != nullptr)
-                factory->Release();
-            if (needUninit)
+            if (Factory != nullptr)
+                Factory->Release();
+            if (NeedUninit)
                 CoUninitialize();
         }
     };
@@ -793,16 +793,16 @@ namespace
     bool DecodeWicImageInfo(const void* srcData, UINT srcSize, _D3DXIMAGE_INFO* info)
     {
         WicInit wic;
-        if (wic.factory == nullptr)
+        if (wic.Factory == nullptr)
             return false;
 
         IWICStream* stream = nullptr;
-        if (FAILED(wic.factory->CreateStream(&stream)))
+        if (FAILED(wic.Factory->CreateStream(&stream)))
             return false;
         HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
         IWICBitmapDecoder* decoder = nullptr;
         if (SUCCEEDED(hr))
-            hr = wic.factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+            hr = wic.Factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
         IWICBitmapFrameDecode* frame = nullptr;
         if (SUCCEEDED(hr))
             hr = decoder->GetFrame(0, &frame);
@@ -830,22 +830,22 @@ namespace
                          std::vector<uint32_t>& outARGB, D3DXIMAGE_FILEFORMAT* outIff = nullptr)
     {
         WicInit wic;
-        if (wic.factory == nullptr)
+        if (wic.Factory == nullptr)
             return false;
 
         IWICStream* stream = nullptr;
-        if (FAILED(wic.factory->CreateStream(&stream)))
+        if (FAILED(wic.Factory->CreateStream(&stream)))
             return false;
         HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
         IWICBitmapDecoder* decoder = nullptr;
         if (SUCCEEDED(hr))
-            hr = wic.factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+            hr = wic.Factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
         IWICBitmapFrameDecode* frame = nullptr;
         if (SUCCEEDED(hr))
             hr = decoder->GetFrame(0, &frame);
         IWICFormatConverter* conv = nullptr;
         if (SUCCEEDED(hr))
-            hr = wic.factory->CreateFormatConverter(&conv);
+            hr = wic.Factory->CreateFormatConverter(&conv);
         if (SUCCEEDED(hr))
             hr = conv->Initialize(frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
                                   nullptr, 0.0, WICBitmapPaletteTypeCustom);
@@ -881,7 +881,7 @@ namespace
             return false;
         DDSHeader hdr;
         std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
-        return hdr.size == sizeof(DDSHeader) && hdr.width > 0 && hdr.height > 0;
+        return hdr.Size == sizeof(DDSHeader) && hdr.Width > 0 && hdr.Height > 0;
     }
 
     bool CheckDeviceFormatSupported(IDirect3DDevice9* device, D3DFORMAT format, D3DRESOURCETYPE rType)
@@ -906,7 +906,7 @@ namespace
                         const uint32_t* bgra, UINT width, UINT height)
     {
         WicInit wic;
-        if (wic.factory == nullptr)
+        if (wic.Factory == nullptr)
             return E_FAIL;
 
         int wideLen = MultiByteToWideChar(CP_ACP, 0, fileName, -1, nullptr, 0);
@@ -916,12 +916,12 @@ namespace
         MultiByteToWideChar(CP_ACP, 0, fileName, -1, widePath.data(), wideLen);
 
         IWICStream* stream = nullptr;
-        HRESULT hr = wic.factory->CreateStream(&stream);
+        HRESULT hr = wic.Factory->CreateStream(&stream);
         if (SUCCEEDED(hr))
             hr = stream->InitializeFromFilename(widePath.data(), GENERIC_WRITE);
         IWICBitmapEncoder* encoder = nullptr;
         if (SUCCEEDED(hr))
-            hr = wic.factory->CreateEncoder(containerFormat, nullptr, &encoder);
+            hr = wic.Factory->CreateEncoder(containerFormat, nullptr, &encoder);
         if (SUCCEEDED(hr))
             hr = encoder->Initialize(stream, WICBitmapEncoderNoCache);
         IWICBitmapFrameEncode* frame = nullptr;
@@ -1014,19 +1014,19 @@ namespace
         if (fp == nullptr)
             return E_FAIL;
         DDSHeader hdr = {};
-        hdr.size = sizeof(DDSHeader);
-        hdr.flags = RP9_DDSD_CAPS | RP9_DDSD_HEIGHT | RP9_DDSD_WIDTH | RP9_DDSD_PITCH | DDSD_PIXEL_FORMAT;
-        hdr.height = height;
-        hdr.width = width;
-        hdr.pitchOrLinearSize = width * 4;
-        hdr.pixelFormat.size = sizeof(DDSPixelFormat);
-        hdr.pixelFormat.flags = RP9_DDPF_RGB | DDPF_ALPHA_PIXELS;
-        hdr.pixelFormat.rgbBitCount = 32;
-        hdr.pixelFormat.rBitMask = 0x00FF0000;
-        hdr.pixelFormat.gBitMask = 0x0000FF00;
-        hdr.pixelFormat.bBitMask = 0x000000FF;
-        hdr.pixelFormat.aBitMask = 0xFF000000;
-        hdr.caps = DDS_CAPS_TEXTURE;
+        hdr.Size = sizeof(DDSHeader);
+        hdr.Flags = RP9_DDSD_CAPS | RP9_DDSD_HEIGHT | RP9_DDSD_WIDTH | RP9_DDSD_PITCH | DDSD_PIXEL_FORMAT;
+        hdr.Height = height;
+        hdr.Width = width;
+        hdr.PitchOrLinearSize = width * 4;
+        hdr.PixelFormat.Size = sizeof(DDSPixelFormat);
+        hdr.PixelFormat.Flags = RP9_DDPF_RGB | DDPF_ALPHA_PIXELS;
+        hdr.PixelFormat.RGBBitCount = 32;
+        hdr.PixelFormat.RBitMask = 0x00FF0000;
+        hdr.PixelFormat.GBitMask = 0x0000FF00;
+        hdr.PixelFormat.BBitMask = 0x000000FF;
+        hdr.PixelFormat.ABitMask = 0xFF000000;
+        hdr.Caps = DDS_CAPS_TEXTURE;
         std::fwrite(&DDS_MAGIC, 4, 1, fp);
         std::fwrite(&hdr, sizeof(hdr), 1, fp);
         std::fwrite(bgra, 4, (size_t)width * (size_t)height, fp);
@@ -1258,17 +1258,17 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
     {
         DDSHeader hdr;
         std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
-        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
-        info->Width = hdr.width;
-        info->Height = hdr.height;
-        info->Depth = (hdr.caps2 & DDS_CAPS2_VOLUME) ? std::max<UINT>(1u, hdr.depth) : 1;
-        info->MipLevels = std::max<UINT>(1u, hdr.mipMapCount);
+        info->Width = hdr.Width;
+        info->Height = hdr.Height;
+        info->Depth = (hdr.Caps2 & DDS_CAPS2_VOLUME) ? std::max<UINT>(1u, hdr.Depth) : 1;
+        info->MipLevels = std::max<UINT>(1u, hdr.MipMapCount);
         info->Format = fmt;
-        if ((hdr.caps2 & DDS_CAPS2_CUBEMAP) != 0)
+        if ((hdr.Caps2 & DDS_CAPS2_CUBEMAP) != 0)
             info->ResourceType = D3DRTYPE_CUBETEXTURE;
-        else if ((hdr.caps2 & DDS_CAPS2_VOLUME) != 0)
+        else if ((hdr.Caps2 & DDS_CAPS2_VOLUME) != 0)
             info->ResourceType = D3DRTYPE_VOLUMETEXTURE;
         else
             info->ResourceType = D3DRTYPE_TEXTURE;
@@ -1317,18 +1317,18 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
     {
         DDSHeader hdr;
         std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
-        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
-        const UINT pitch = ComputeSurfacePitch(fmt, hdr.width);
-        const UINT needed = ComputeSurfaceByteSize(fmt, hdr.width, hdr.height);
+        const UINT pitch = ComputeSurfacePitch(fmt, hdr.Width);
+        const UINT needed = ComputeSurfaceByteSize(fmt, hdr.Width, hdr.Height);
         if (4 + sizeof(DDSHeader) + needed > srcDataSize)
             return E_FAIL;
 
         if (srcInfo != nullptr)
             Rp9GetImageInfoFromMemory(srcData, srcDataSize, srcInfo);
 
-        RECT fullRect = { 0, 0, (LONG)hdr.width, (LONG)hdr.height };
+        RECT fullRect = { 0, 0, (LONG)hdr.Width, (LONG)hdr.Height };
         return Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
                                         (const uint8_t*)srcData + 4 + sizeof(DDSHeader),
                                         fmt, pitch, nullptr,
@@ -1379,25 +1379,25 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     {
         DDSHeader hdr;
         std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
-        const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (srcFmt == D3DFMT_UNKNOWN)
             return E_FAIL;
 
         const D3DFORMAT dstFmt = CheckDeviceFormatSupported(device, srcFmt, D3DRTYPE_TEXTURE)
                                      ? srcFmt
                                      : D3DFMT_A8R8G8B8;
-        const UINT mips = std::max<UINT>(1u, hdr.mipMapCount);
+        const UINT mips = std::max<UINT>(1u, hdr.MipMapCount);
 
         IDirect3DTexture9* tex = nullptr;
-        HRESULT hr = device->CreateTexture(hdr.width, hdr.height, mips, 0, dstFmt,
+        HRESULT hr = device->CreateTexture(hdr.Width, hdr.Height, mips, 0, dstFmt,
                                            D3DPOOL_MANAGED, &tex, nullptr);
         if (FAILED(hr))
             return hr;
 
         const uint8_t* cur = (const uint8_t*)srcData + 4 + sizeof(DDSHeader);
         const uint8_t* end = (const uint8_t*)srcData + srcDataSize;
-        UINT w = hdr.width;
-        UINT h = hdr.height;
+        UINT w = hdr.Width;
+        UINT h = hdr.Height;
         const UINT createdLevels = tex->GetLevelCount();
         for (UINT level = 0; level < createdLevels && level < mips; ++level)
         {
@@ -1474,20 +1474,20 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
 
     DDSHeader hdr;
     std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
-    if ((hdr.caps2 & DDS_CAPS2_CUBEMAP) == 0 || hdr.width != hdr.height)
+    if ((hdr.Caps2 & DDS_CAPS2_CUBEMAP) == 0 || hdr.Width != hdr.Height)
         return E_FAIL;
 
-    const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+    const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.PixelFormat);
     if (srcFmt == D3DFMT_UNKNOWN)
         return E_FAIL;
 
     const D3DFORMAT dstFmt = CheckDeviceFormatSupported(device, srcFmt, D3DRTYPE_CUBETEXTURE)
                                  ? srcFmt
                                  : D3DFMT_A8R8G8B8;
-    const UINT mips = std::max<UINT>(1u, hdr.mipMapCount);
+    const UINT mips = std::max<UINT>(1u, hdr.MipMapCount);
 
     IDirect3DCubeTexture9* cube = nullptr;
-    HRESULT hr = device->CreateCubeTexture(hdr.width, mips, 0, dstFmt, D3DPOOL_MANAGED, &cube, nullptr);
+    HRESULT hr = device->CreateCubeTexture(hdr.Width, mips, 0, dstFmt, D3DPOOL_MANAGED, &cube, nullptr);
     if (FAILED(hr))
         return hr;
 
@@ -1508,9 +1508,9 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
 
     for (int f = 0; f < 6; ++f)
     {
-        if ((hdr.caps2 & FACE_FLAGS[f]) == 0)
+        if ((hdr.Caps2 & FACE_FLAGS[f]) == 0)
             continue;
-        UINT dim = hdr.width;
+        UINT dim = hdr.Width;
         for (UINT level = 0; level < mips; ++level)
         {
             const UINT pitch = ComputeSurfacePitch(srcFmt, dim);

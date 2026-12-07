@@ -17,20 +17,20 @@ public:
     // record's own fields start at +0x5C.
     struct CreateParms
     {
-        unsigned id = 0;                  // +0x00 → this+0xb0
-        IObjDB* objDB = nullptr;          // +0x04 connect() → this+0xac
-        unsigned ownerPlayer = 0;         // +0x08 → this+0xb4
-        float hitPts = -1.0f;             // +0x0c  -1.0f = arch max
-        Vector pos{0.0f, 0.0f, 0.0f};     // +0x10 → EngineObject+0x2c
-        Matrix orient{1.0f, 0.0f, 0.0f,
+        unsigned ID = 0;                  // +0x00 → this+0xb0
+        IObjDB* ObjDB = nullptr;          // +0x04 connect() → this+0xac
+        unsigned OwnerPlayer = 0;         // +0x08 → this+0xb4
+        float HitPts = -1.0f;             // +0x0c  -1.0f = arch max
+        Vector Pos{0.0f, 0.0f, 0.0f};     // +0x10 → EngineObject+0x2c
+        Matrix Orient{1.0f, 0.0f, 0.0f,
                        0.0f, 1.0f, 0.0f,
                        0.0f, 0.0f, 1.0f}; // +0x1c → EngineObject+0x08
-        Vector velocity{0.0f, 0.0f, 0.0f};        // +0x40 init_physics
-        Vector angularVelocity{0.0f, 0.0f, 0.0f}; // +0x4c init_physics
+        Vector Velocity{0.0f, 0.0f, 0.0f};        // +0x40 init_physics
+        Vector AngularVelocity{0.0f, 0.0f, 0.0f}; // +0x4c init_physics
         // +0x58 the client's CREATESHIP stores its own connection id here when the record is
         // marked by it (Freelancer.exe 0053b62f); every other creator leaves the constructor's 0.
         // No init reads it.
-        unsigned markedByPlayerID = 0;
+        unsigned MarkedByPlayerID = 0;
     };
 
     // Default argument: CSimple::`default constructor closure' (.text:06281440) pushes 0x3.
@@ -141,7 +141,7 @@ protected:
         bool operator()(CacheString const& left, CacheString const& right) const
         {
             // A pointer compare is the same unsigned 32-bit compare (SETC).
-            return left.m_Value < right.m_Value;
+            return left.Value < right.Value;
         }
     };
     std::set<CacheString, CacheStringLess> m_AttachedDamageObjs; // +0xbc
@@ -155,7 +155,7 @@ protected:
     // m_CachedRadius is the ctor's -1.0f sentinel.
     Vector m_CachedCenterOfMass;          // +0xd0 .. +0xdb
     float m_CachedRadius;                 // +0xdc .. +0xdf  -1.0f = not yet cached
-    unsigned m_TypeBits;          // +0xe0  arch m_ObjectType after open
+    unsigned m_TypeBits;          // +0xe0  arch objectType after open
 
     struct LayoutCheck;
 };

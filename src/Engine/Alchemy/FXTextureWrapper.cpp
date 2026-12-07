@@ -51,7 +51,7 @@ namespace AlchemyImpl
     // FUN_06244b80 (returns 0): FUN_06244b50 inlined.
     void FXTextureWrapper::SetTexture(const NameKey* key)
     {
-        if (m_TexCRC == key->crc)
+        if (m_TexCRC == key->CRC)
             return;
         if (m_Handle != -1 && g_TextureLibrary != nullptr)
         {
@@ -59,7 +59,7 @@ namespace AlchemyImpl
             m_Handle = -1;
         }
         m_TexCRC = 0;
-        m_TexCRC = key->crc;
+        m_TexCRC = key->CRC;
     }
 
     // FUN_06244df0. Unlike ReleaseHandle, retail does not test the library for null here.
@@ -71,8 +71,8 @@ namespace AlchemyImpl
         if (m_TexCRC == 0)
             return;
         NameKey key;
-        key.crc = m_TexCRC;
-        key.name = g_TexInfoKeyName;
+        key.CRC = m_TexCRC;
+        key.Name = g_TexInfoKeyName;
         void* record = nullptr;
         if (TexInfoLibrary()->FindTextureByCRC(&key, &record) < 0)
         {

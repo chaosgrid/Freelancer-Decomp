@@ -330,7 +330,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     {
         // The game window's client rect (DAT_0067eca0) as an inclusive view rect.
         RECT client;
-        GetClientRect(g_Client.window, &client);
+        GetClientRect(g_Client.Window, &client);
         int view[4];
         view[0] = 0;
         view[1] = 0;
@@ -554,7 +554,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     {
         // Slot 0x70; the result is ignored, but a record whose id it cleared to 0 is consumed.
         camera->HandleCommand70(command);
-        if (command->id == 0)
+        if (command->ID == 0)
             return true;
 
         // Slot 0x74; non-zero consumes the record.
@@ -566,7 +566,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     }
 
     // Ids up to 0xe stop here, unconsumed.
-    if (command->id <= (int)USER_EVENTS)
+    if (command->ID <= (int)USER_EVENTS)
         return false;
 
     if (camera == nullptr)
@@ -588,20 +588,20 @@ bool SpaceSendCommand(SpaceCommand* command)
 bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID)
 {
     SpaceCommand command = {};
-    command.id = USER_SET_TARGET;
-    command.objectID = objectID;
-    command.subObjectID = subObjectID;
-    command.postedFlag = 1;
+    command.ID = USER_SET_TARGET;
+    command.ObjectID = objectID;
+    command.SubObjectID = subObjectID;
+    command.PostedFlag = 1;
     return SpaceSendCommand(&command);
 }
 
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
 {
     SpaceCommand command = {};
-    command.id = USER_ACTIVATE_ITEM;
-    command.equipID = equipID;
-    command.activateSubOp = subOp;
-    command.postedFlag = 1;
+    command.ID = USER_ACTIVATE_ITEM;
+    command.EquipID = equipID;
+    command.ActivateSubOp = subOp;
+    command.PostedFlag = 1;
     return SpaceSendCommand(&command);
 }
 

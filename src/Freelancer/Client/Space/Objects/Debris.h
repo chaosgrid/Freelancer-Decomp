@@ -28,13 +28,13 @@ struct DebrisArch
     // static initialiser of the default record (LAB_00530960).
     DebrisArch();
 
-    float lifetimeMin;    // +0x00  lifetime = min[, max]; default 0
-    float lifetimeMax;     // +0x04  default FLT_MAX (0x7f7fffff); max < min -> min
-    int deathMethod;       // +0x08  death_method: "exploding" 0, "vanishing" 1; default 1
-    IDString explosion;   // +0x0c  explosion = nickname (CreateID)
-    IDString trail;       // +0x10  trail = effect nickname (CreateID)
-    float linearDrag;      // +0x14  linear_drag
-    Vector angularDrag;    // +0x18  angular_drag = x, y, z
+    float LifetimeMin;    // +0x00  lifetime = min[, max]; default 0
+    float LifetimeMax;     // +0x04  default FLT_MAX (0x7f7fffff); max < min -> min
+    int DeathMethod;       // +0x08  death_method: "exploding" 0, "vanishing" 1; default 1
+    IDString Explosion;   // +0x0c  explosion = nickname (CreateID)
+    IDString Trail;       // +0x10  trail = effect nickname (CreateID)
+    float LinearDrag;      // +0x14  linear_drag
+    Vector AngularDrag;    // +0x18  angular_drag = x, y, z
 };
 
 // FUN_00530a20 -- read one [Debris] section. A nickname already in the table is kept and,

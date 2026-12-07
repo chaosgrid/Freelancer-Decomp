@@ -39,13 +39,13 @@ void GFSetSceneAmbient(float r, float g, float b);
 // RoomControl ctor clears it (FUN_004546d0).
 struct GFFogState
 {
-    unsigned char on;       // +0x00 DAT_0066d2a8
-    unsigned color;          // +0x04 DAT_0066d2ac, 0x00RRGGBB
-    float start;             // +0x08 DAT_0066d2b0
-    float end;               // +0x0c DAT_0066d2b4
-    float density;           // +0x10 DAT_0066d2b8
-    unsigned tableMode;      // +0x14 DAT_0066d2bc
-    unsigned vertexMode;     // +0x18 DAT_0066d2c0
+    unsigned char On;       // +0x00 DAT_0066d2a8
+    unsigned Color;          // +0x04 DAT_0066d2ac, 0x00RRGGBB
+    float Start;             // +0x08 DAT_0066d2b0
+    float End;               // +0x0c DAT_0066d2b4
+    float Density;           // +0x10 DAT_0066d2b8
+    unsigned TableMode;      // +0x14 DAT_0066d2bc
+    unsigned VertexMode;     // +0x18 DAT_0066d2c0
 };
 
 extern GFFogState g_GFFog;

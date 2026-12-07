@@ -28,8 +28,8 @@ void MissionNNPath::StartTimer()
     g_ContentNextUniqueID = id + 1;
     m_TimerID = id;
     pub::Controller::TimerExpired timer;
-    timer.param1 = id;
-    timer.param2 = 0;
+    timer.Param1 = id;
+    timer.Param2 = 0;
     pub::SetTimer(m_Mission->GetControllerID(), timer, 1.0f);
 }
 
@@ -47,7 +47,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
     case Message::BASE_EXIT:
         if (m_State == NN_PATH_TIMER_RUNNING &&
-            owner->GetPlayerID() == static_cast<pub::Controller::BaseMessage const*>(messageParms)->playerID &&
+            owner->GetPlayerID() == static_cast<pub::Controller::BaseMessage const*>(messageParms)->PlayerID &&
             (owner->GetPlayerID() & ID_VALUE_MASK) != 0)
             m_State = NN_PATH_SUSPENDED;
         return m_State;
@@ -58,8 +58,8 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
             return m_State;
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->shipID != owner->GetPlayerState()->GetShipID() ||
-            (lane->shipID & ID_VALUE_MASK) == 0)
+        if (lane->ShipID != owner->GetPlayerState()->GetShipID() ||
+            (lane->ShipID & ID_VALUE_MASK) == 0)
             return m_State;
         m_State = NN_PATH_SUSPENDED;
         SendObjectives(true, false);
@@ -72,8 +72,8 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
             return m_State;
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->shipID != owner->GetPlayerState()->GetShipID() ||
-            (lane->shipID & ID_VALUE_MASK) == 0)
+        if (lane->ShipID != owner->GetPlayerState()->GetShipID() ||
+            (lane->ShipID & ID_VALUE_MASK) == 0)
             return m_State;
         StartTimer();
         m_State = NN_PATH_TIMER_RUNNING;
@@ -88,7 +88,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         return m_State;
 
     case Message::SPACE_ENTER:
-        if (owner->GetPlayerID() != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->playerID ||
+        if (owner->GetPlayerID() != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->PlayerID ||
             (owner->GetPlayerID() & ID_VALUE_MASK) == 0)
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
@@ -102,7 +102,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         break;
 
     case Message::SPACE_EXIT:
-        if (owner->GetPlayerID() == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->playerID &&
+        if (owner->GetPlayerID() == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
             (owner->GetPlayerID() & ID_VALUE_MASK) != 0)
             m_TargetObjectID = 0;
         return m_State;
@@ -117,14 +117,14 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
         pub::Controller::SystemEnterMessage const* const systemEnter =
             static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
-        if (systemEnter->playerID != owner->GetPlayerID() || FindContentPlayerState(owner->GetPlayerID()) == nullptr)
+        if (systemEnter->PlayerID != owner->GetPlayerID() || FindContentPlayerState(owner->GetPlayerID()) == nullptr)
             return m_State;
-        if (systemEnter->systemID != m_SystemID)
+        if (systemEnter->SystemID != m_SystemID)
         {
             m_TargetObjectID = 0;
             return m_State;
         }
-        if (m_Label.length != 0)
+        if (m_Label.Length != 0)
             m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
         launched = true;
         break;
@@ -132,7 +132,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
 
     case Message::TIMER_EXPIRED:
         // This path's timer, not while docked.
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->param1 != m_TimerID ||
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->Param1 != m_TimerID ||
             m_State == NN_PATH_SUSPENDED)
             return m_State;
         break;
@@ -141,10 +141,10 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
         pub::Controller::PlayerMissionChangedMessage const* const changed =
             static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
-        if (changed->playerID != owner->GetPlayerID())
+        if (changed->PlayerID != owner->GetPlayerID())
             return m_State;
-        if (changed->missionControllerID != owner->GetControllerID() &&
-            (changed->missionControllerID & ID_VALUE_MASK) != 0)
+        if (changed->MissionControllerID != owner->GetControllerID() &&
+            (changed->MissionControllerID & ID_VALUE_MASK) != 0)
             return m_State;
         break;
     }
@@ -164,7 +164,7 @@ void MissionNNPath::Save(FILE* file)
 {
     fprintf(file, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", m_TravelIDs, m_TargetIDs,
             (double)m_Position.x, (double)m_Position.y,
-            (double)m_Position.z, m_Label.data, m_SystemID);
+            (double)m_Position.z, m_Label.Data, m_SystemID);
 }
 
 // FUN_06f1c430. The position is read in the order 4, 3, 2.
@@ -204,7 +204,7 @@ void MissionNNPath::Rebuild()
     bool const hasShip = owner->GetPlayerState()->GetShipObject() != nullptr;
     if (system->GetSystemID() == m_SystemID)
     {
-        if (hasShip && m_Label.length != 0)
+        if (hasShip && m_Label.Length != 0)
         {
             if ((m_TargetObjectID & ID_VALUE_MASK) == 0)
             {
@@ -261,7 +261,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 
     std::vector<pub::Player::MissionObjective> sent((size_t)count);
     for (int slot = 0; slot < count; ++slot)
-        sent[(size_t)slot].type = 1;
+        sent[(size_t)slot].Type = 1;
 
     int index = 0;
     std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
@@ -286,8 +286,8 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
         {
             objective->SetObjectiveType(index != 0 ? 9u : 0xau);
         }
-        sent[(size_t)index].type = objective->GetObjective().type;
-        sent[(size_t)index].description = objective->GetObjective().description;
+        sent[(size_t)index].Type = objective->GetObjective().Type;
+        sent[(size_t)index].Description = objective->GetObjective().Description;
         ++index;
     }
 

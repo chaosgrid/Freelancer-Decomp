@@ -111,8 +111,8 @@ int GetPlayerWaypointMaxIDRetail()
     int maxID = 0;
     for (int slot = 0; slot < g_PlayerWaypointCount; ++slot)
     {
-        if (g_PlayerWaypoints[slot].autoID > maxID)
-            maxID = g_PlayerWaypoints[slot].autoID;
+        if (g_PlayerWaypoints[slot].AutoID > maxID)
+            maxID = g_PlayerWaypoints[slot].AutoID;
     }
     return maxID;
 }
@@ -189,15 +189,15 @@ bool AddPlayerWaypointRetail(Vector const& pos, unsigned systemID, unsigned obje
     if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
     PlayerWaypointRecord& record = g_PlayerWaypoints[g_PlayerWaypointCount];
-    record.pos = pos;
-    record.systemID = systemID;
-    record.objectID = objectID;
-    record.autoID = maxID + 1;
+    record.Pos = pos;
+    record.SystemID = systemID;
+    record.ObjectID = objectID;
+    record.AutoID = maxID + 1;
     g_PlayerWaypointCount = g_PlayerWaypointCount + 1;
     return true;
 }
 
-// FUN_004c4610 -- the player ship archetype's m_HoldSize (+0x100); used with
+// FUN_004c4610 -- the player ship archetype's holdSize (+0x100); used with
 // get_cargo_space_occupied (FUN_004c4640) to compute remaining cargo space.
 float GetPlayerShipHoldSizeRetail()
 {
@@ -205,7 +205,7 @@ float GetPlayerShipHoldSizeRetail()
     if (GetPlayerShipArchetypeIDRetail() == 0)
         return 0.0f;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
-    return shipArch->m_HoldSize;
+    return shipArch->HoldSize;
 }
 
 unsigned GetPlayerCharacterID()
@@ -307,48 +307,48 @@ CClientShipGameobj* SpawnPlayerShip()
     // covers the rest of retail's stores.
     CShip::CreateParms parms{};
     InitCreateParmsScratchRetail(&parms);
-    parms.dockingBaseID = 0;
-    parms.vibeID = 0xffffffff;
+    parms.DockingBaseID = 0;
+    parms.VibeID = 0xffffffff;
 
-    parms.id = g_PlayerCharacterID;
-    parms.objDB = GetClientObjDB();
-    parms.ownerPlayer = g_PlayerConnectionID;
+    parms.ID = g_PlayerCharacterID;
+    parms.ObjDB = GetClientObjDB();
+    parms.OwnerPlayer = g_PlayerConnectionID;
 
     // FUN_004c4670: the player's reputation vibe (DAT_0061226c).
-    parms.vibeID = (unsigned)GetPlayerRepVibeRetail();
+    parms.VibeID = (unsigned)GetPlayerRepVibeRetail();
 
     // The costume from FUN_004c3de0 (DAT_006728e4).
     unsigned const* const comParts = GetPlayerComCostumePartsRetail();
-    parms.spaceCostume.m_PartIDs[0] = comParts[0];
-    parms.spaceCostume.m_PartIDs[1] = comParts[1];
-    parms.spaceCostume.m_PartIDs[2] = comParts[2];
-    parms.spaceCostume.m_PartIDs[3] = comParts[3];
-    parms.spaceCostume.m_AccessoryCount = GetPlayerComCostumeAccessoryCountRetail();
+    parms.SpaceCostume.PartIDs[0] = comParts[0];
+    parms.SpaceCostume.PartIDs[1] = comParts[1];
+    parms.SpaceCostume.PartIDs[2] = comParts[2];
+    parms.SpaceCostume.PartIDs[3] = comParts[3];
+    parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCountRetail();
     unsigned const* const comAccessories = GetPlayerComCostumeAccessoriesRetail();
-    for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
-        parms.spaceCostume.m_AccessoryIDs[index] = comAccessories[index];
+    for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
+        parms.SpaceCostume.AccessoryIDs[index] = comAccessories[index];
 
-    parms.voiceID = GetPlayerVoiceIDRetail(); // FUN_004c4650 (DAT_00673360)
+    parms.VoiceID = GetPlayerVoiceIDRetail(); // FUN_004c4650 (DAT_00673360)
     // FUN_004c4f70 (DAT_00673380) is a health fraction.
-    parms.hitPts = GetPlayerHealthScaleRetail() * shipArch->m_HitPts;
+    parms.HitPts = GetPlayerHealthScaleRetail() * shipArch->HitPts;
 
-    parms.equipment = EquipDescVector(GetPlayerEquipDescListRetail());
-    parms.archGroupDescs = GetPlayerCollisionGroupListRetail();
+    parms.Equipment = EquipDescVector(GetPlayerEquipDescListRetail());
+    parms.ArchGroupDescs = GetPlayerCollisionGroupListRetail();
 
     // GetRank's return value is ignored (it writes the out value on every path).
     int const vibeID = GetPlayerRepVibeRetail();
     unsigned rank = 0;
     Reputation::Vibe::GetRank(vibeID, rank);
-    parms.rank = rank;
+    parms.Rank = rank;
     // Not reproduced: retail's wcscpy of the character's name (DAT_006732f0) into +0xb8.
     // Nothing on this path reads +0xb8..+0xe7 (only CSolar::init does), and the port's
     // CreateParms has named CSolar fields there instead.
 
     ship->Init(parms);
 
-    ship->GetArchetype()->m_Companion->Load(1);
+    ship->GetArchetype()->Companion->Load(1);
 
-    Archetype::LoadMountedEquipmentCompanions(&parms.equipment, 1);
+    Archetype::LoadMountedEquipmentCompanions(&parms.Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
     go->PostCreateInit();

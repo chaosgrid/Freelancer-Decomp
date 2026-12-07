@@ -15,16 +15,16 @@ namespace CmnGoods
     // Costume's inline operator=, as retail expands it wherever a Costume is assigned
     // (CostumeHint::operator=, CharacterProperties::init / operator= / unmarshal): only `count`
     // accessory ids are copied (signed loop). Retail quirk kept: no bound, so a count above 8
-    // writes past m_AccessoryIDs; ids past the count keep their old values.
+    // writes past accessoryIDs; ids past the count keep their old values.
     inline void AssignCostume(Costume& dest, Costume const& src)
     {
-        dest.m_PartIDs[0] = src.m_PartIDs[0];
-        dest.m_PartIDs[1] = src.m_PartIDs[1];
-        dest.m_PartIDs[2] = src.m_PartIDs[2];
-        dest.m_PartIDs[3] = src.m_PartIDs[3];
-        dest.m_AccessoryCount = src.m_AccessoryCount;
-        for (int index = 0; index < (int)dest.m_AccessoryCount; ++index)
-            dest.m_AccessoryIDs[index] = src.m_AccessoryIDs[index];
+        dest.PartIDs[0] = src.PartIDs[0];
+        dest.PartIDs[1] = src.PartIDs[1];
+        dest.PartIDs[2] = src.PartIDs[2];
+        dest.PartIDs[3] = src.PartIDs[3];
+        dest.AccessoryCount = src.AccessoryCount;
+        for (int index = 0; index < (int)dest.AccessoryCount; ++index)
+            dest.AccessoryIDs[index] = src.AccessoryIDs[index];
     }
 
     const unsigned PATH_CHARS = 0x104;

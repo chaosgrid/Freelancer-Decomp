@@ -120,17 +120,17 @@ namespace AlchemyImpl
         // and its destructor advances the EH state before each Release (06251564).
         struct CollideRampCleanup
         {
-            INestedSingleRamp** m_Slots[4];
-            unsigned long m_Remaining;
+            INestedSingleRamp** Slots[4];
+            unsigned long Remaining;
 
             ~CollideRampCleanup() noexcept(false) { ReleaseRemaining(); }
 
             void ReleaseRemaining()
             {
-                while (m_Remaining != 0)
+                while (Remaining != 0)
                 {
-                    --m_Remaining;
-                    ReleaseDescriptorSlot(*m_Slots[m_Remaining]);
+                    --Remaining;
+                    ReleaseDescriptorSlot(*Slots[Remaining]);
                 }
             }
         };
@@ -143,7 +143,7 @@ namespace AlchemyImpl
     {
         CollideRampCleanup cleanup = {{&m_GravityRamp, nullptr, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp);
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     CFXGravityFieldPropertySet::~CFXGravityFieldPropertySet()
@@ -157,7 +157,7 @@ namespace AlchemyImpl
         CollideRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_AIR_MAGNITUDE, &m_MagnitudeRamp);
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     CFXAirFieldPropertySet::~CFXAirFieldPropertySet()
@@ -177,11 +177,11 @@ namespace AlchemyImpl
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &m_RadiusRamp);
         struct ChildReference
         {
-            IDAComponent* child;
+            IDAComponent* Child;
             ~ChildReference() noexcept(false)
             {
-                if (child != nullptr)
-                    child->Release();
+                if (Child != nullptr)
+                    Child->Release();
             }
         };
         {
@@ -189,19 +189,19 @@ namespace AlchemyImpl
             ChildReference childReference = {nullptr};
             IRampSingle* child = nullptr;
             MakeRampSingle(1.0f, &child);
-            childReference.child = child;
+            childReference.Child = child;
             ramp->AddKey(0.0f, child);
             m_FalloffRamp = ramp;
         }
         {
             ChildReference childReference = {nullptr};
-            m_FalloffRamp->GetKeyValue(0, &childReference.child);
-            IRampSingle* const child = static_cast<IRampSingle*>(childReference.child);
+            m_FalloffRamp->GetKeyValue(0, &childReference.Child);
+            IRampSingle* const child = static_cast<IRampSingle*>(childReference.Child);
             const float endValue = 0.001f;
             child->AddKey(1.0f, &endValue);
             child->SetMode(3);
         }
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     // FUN_062373c0.
@@ -220,7 +220,7 @@ namespace AlchemyImpl
         CollideRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_MAGNITUDE, &m_MagnitudeRamp);
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     CFXTurbulenceFieldPropertySet::~CFXTurbulenceFieldPropertySet() noexcept(false)
@@ -237,7 +237,7 @@ namespace AlchemyImpl
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     CFXCollideFieldPropertySet::~CFXCollideFieldPropertySet() noexcept(false)
@@ -251,7 +251,7 @@ namespace AlchemyImpl
     {
         CollideRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(60.1f, &m_RadiusRamp);
-        cleanup.m_Remaining = 0;
+        cleanup.Remaining = 0;
     }
 
     CFXDustFieldPropertySet::~CFXDustFieldPropertySet()

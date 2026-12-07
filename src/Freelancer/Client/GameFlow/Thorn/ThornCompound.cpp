@@ -62,13 +62,13 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
         *DALib::g_Engine->GetInstancePosition(instance));
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(instance));
-    Matrix const offsetTransposed = Transposed(m_Offset.m_Orient);
+    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
 
     Matrix product;
     ThornCompoundMath()->MulMatrix(product, localOrient,
                                    offsetTransposed);
     Vector rotated;
-    ThornCompoundMath()->TransformMatrix(rotated, product, m_Offset.m_Pos);
+    ThornCompoundMath()->TransformMatrix(rotated, product, m_Offset.Pos);
 
     outPos.x = localPos.x - rotated.x;
     outPos.y = localPos.y - rotated.y;
@@ -80,12 +80,12 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 Vector CThornCompound::InstancePosFromLocal() const
 {
     Vector rotated;
-    ThornCompoundMath()->TransformMatrix(rotated, m_Local.m_Orient,
-                                         m_Offset.m_Pos);
+    ThornCompoundMath()->TransformMatrix(rotated, m_Local.Orient,
+                                         m_Offset.Pos);
     Vector world;
-    world.x = rotated.x + m_Local.m_Pos.x;
-    world.y = rotated.y + m_Local.m_Pos.y;
-    world.z = rotated.z + m_Local.m_Pos.z;
+    world.x = rotated.x + m_Local.Pos.x;
+    world.y = rotated.y + m_Local.Pos.y;
+    world.z = rotated.z + m_Local.Pos.z;
     return world;
 }
 
@@ -93,8 +93,8 @@ Vector CThornCompound::InstancePosFromLocal() const
 Matrix CThornCompound::InstanceOrientFromLocal() const
 {
     Matrix product;
-    ThornCompoundMath()->MulMatrix(product, m_Local.m_Orient,
-                                   m_Offset.m_Orient);
+    ThornCompoundMath()->MulMatrix(product, m_Local.Orient,
+                                   m_Offset.Orient);
     return product;
 }
 
@@ -108,8 +108,8 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GF
       m_Category(-1),
       m_Offset(inOffset)
 {
-    m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(m_Local.m_Orient);
+    m_Local.Pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(m_Local.Orient);
     int slot = 0;
     for (; slot < MOTION_SLOTS; ++slot)
     {
@@ -150,18 +150,18 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     if (slot == -1)
         return GR_OK;
 
-    m_EventID[slot] = desc->common.uniqueID;
+    m_EventID[slot] = desc->Common.UniqueID;
     m_Playing[slot] = 1;
     unsigned long const playbackID = DALib::g_Anim->PlayScript(
-        m_AnimScript, m_Instance, desc->animation, nullptr, nullptr);
+        m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
     m_Playback[slot] = playbackID;
     if (playbackID == COMPOUND_NO_PLAYBACK)
         return GR_OK;
 
-    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->common.eventFlags,
-                              desc->startTime, desc->timeScale,
-                              AsOpaqueDword(desc->transTime), AsOpaqueDword(desc->weight),
-                              AsOpaqueDword(desc->transScale), nullptr);
+    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->Common.EventFlags,
+                              desc->StartTime, desc->TimeScale,
+                              AsOpaqueDword(desc->TransTime), AsOpaqueDword(desc->Weight),
+                              AsOpaqueDword(desc->TransScale), nullptr);
     return GR_OK;
 }
 
@@ -176,7 +176,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Playing[index] != 0 && m_EventID[index] == desc->common.uniqueID)
+        if (m_Playing[index] != 0 && m_EventID[index] == desc->Common.UniqueID)
         {
             slot = index;
             break;
@@ -203,9 +203,9 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    ConnectEntityHardpoints(desc->common.primaryIndex, desc->hardpoint,
-                            desc->common.secondaryIndex, desc->parentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->common.primaryIndex, 1);
+    ConnectEntityHardpoints(desc->Common.PrimaryIndex, desc->Hardpoint,
+                            desc->Common.SecondaryIndex, desc->ParentHardpoint);
+    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 1);
     return GR_OK;
 }
 
@@ -213,9 +213,9 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    DisconnectEntityHardpoints(desc->common.primaryIndex, desc->hardpoint,
-                               desc->common.secondaryIndex, desc->parentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->common.primaryIndex, 0);
+    DisconnectEntityHardpoints(desc->Common.PrimaryIndex, desc->Hardpoint,
+                               desc->Common.SecondaryIndex, desc->ParentHardpoint);
+    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 0);
     return GR_OK;
 }
 
@@ -253,14 +253,14 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
 
             Vector rotated;
             ThornCompoundMath()->TransformMatrix(rotated, instOrient,
-                                                 info.position);
+                                                 info.Position);
             Vector world;
             world.x = rotated.x + instPos.x;
             world.y = rotated.y + instPos.y;
             world.z = rotated.z + instPos.z;
             Matrix product;
             ThornCompoundMath()->MulMatrix(product, instOrient,
-                                           info.orient);
+                                           info.Orient);
             out->translation = world;
             out->rotation = product;
             return GR_OK;
@@ -284,8 +284,8 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
     Transform const* in = transform12;
-    m_Local.m_Pos = in->translation;
-    m_Local.m_Orient = in->rotation;
+    m_Local.Pos = in->translation;
+    m_Local.Orient = in->rotation;
     Vector const world = InstancePosFromLocal();
     Matrix const worldOrient = InstanceOrientFromLocal();
 
@@ -313,7 +313,7 @@ Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
 // LAB_004514f0.
 Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 {
-    m_Local.m_Pos = *position;
+    m_Local.Pos = *position;
     Vector const world = InstancePosFromLocal();
     const InstanceIndex inst = m_Instance;
     Vector enginePos = GetFrame().TransFromFrame(world);
@@ -325,7 +325,7 @@ Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 // LAB_004515b0.
 Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
 {
-    m_Local.m_Orient = *orient9;
+    m_Local.Orient = *orient9;
     Matrix engineOrient = GetFrame().TransFromFrame(InstanceOrientFromLocal());
     const InstanceIndex inst = m_Instance;
     DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
@@ -349,7 +349,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     const InstanceIndex inst = m_Instance;
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(inst));
-    Matrix const offsetTransposed = Transposed(m_Offset.m_Orient);
+    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
     Matrix product;
     ThornCompoundMath()->MulMatrix(product, localOrient,
                                    offsetTransposed);

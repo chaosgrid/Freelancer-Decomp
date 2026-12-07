@@ -145,10 +145,10 @@ private:
 
     // +0x34: the ring the ship enters the lane at -- get_lane_start's `Self` and go_tradelane's
     // m_EntranceRing; get_type / get_id are called on it. AttachDirective() resolves it from the
-    // op's m_TradeLaneID.
+    // op's tradeLaneID.
     IObjInspect const* m_EntranceRing;
 
-    // +0x38: go_tradelane's m_ExitRing. AttachDirective() resolves it from the op's m_ExitRingID;
+    // +0x38: go_tradelane's m_ExitRing. AttachDirective() resolves it from the op's exitRingID;
     // when that is 0, Update's state 0 fills it from get_lane_start's OutLane (.text:062cf02f).
     IObjInspect const* m_ExitRing;
 

@@ -160,16 +160,16 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
 
     ToolTipHoverInfo record;
     record.Reset();
-    record.m_IDs = 0x45e;
-    record.m_IDsAlt = 0x45e;
+    record.IDs = 0x45e;
+    record.IDsAlt = 0x45e;
     // In the base's "Cityscape" room (runtime +0x38) the ids are 0x3a0 instead.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     BaseData* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&
         runtime->GetRoomID() == MakeLocationID(base->GetBaseID(), "Cityscape"))
     {
-        record.m_IDs = 0x3a0;
-        record.m_IDsAlt = 0x3a0;
+        record.IDs = 0x3a0;
+        record.IDsAlt = 0x3a0;
     }
 
     // Eight seconds.

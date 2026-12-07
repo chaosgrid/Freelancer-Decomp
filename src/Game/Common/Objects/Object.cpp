@@ -540,7 +540,7 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (std::vector<CObject*>::iterator it = hierarchy.m_Items.begin(); it != hierarchy.m_Items.end(); ++it)
+    for (std::vector<CObject*>::iterator it = hierarchy.Items.begin(); it != hierarchy.Items.end(); ++it)
     {
         CObject* const obj = *it;
         if (PhySys::GetCollisionState(obj))
@@ -573,7 +573,7 @@ float CObject::GetMass() const
     // FUN_062ada60. No null test on the archetype.
     if (m_BodyPtr != nullptr)
         return PhySys::GetMass(this);
-    return m_Archetype->m_Mass;
+    return m_Archetype->Mass;
 }
 
 Vector CObject::GetAngularVelocity() const
@@ -626,8 +626,8 @@ long CObject::PartToInst(unsigned partID) const
         return m_EngineInstanceID;
     for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
     {
-        if (it->partID == partID)
-            return it->engineInstanceID;
+        if (it->PartID == partID)
+            return it->EngineInstanceID;
     }
     return -1;
 }
@@ -669,8 +669,8 @@ unsigned CObject::InstToPart(long engineInst) const
     // FUN_0627d220. No m_SurfaceManager test, unlike part_to_inst.
     for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
     {
-        if (it->engineInstanceID == engineInst)
-            return it->partID;
+        if (it->EngineInstanceID == engineInst)
+            return it->PartID;
     }
     return 0;
 }
@@ -680,8 +680,8 @@ bool CObject::IsShieldPart(unsigned partID) const
     // FUN_0627d250
     for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
     {
-        if (it->partID == partID)
-            return it->shieldPart != 0;
+        if (it->PartID == partID)
+            return it->ShieldPart != 0;
     }
     return false;
 }
@@ -691,9 +691,9 @@ bool CObject::FlagPartAsShield(unsigned partID)
     // FUN_062ad4c0
     for (std::vector<PartMapEntry>::iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
     {
-        if (it->partID == partID)
+        if (it->PartID == partID)
         {
-            it->shieldPart = 1;
+            it->ShieldPart = 1;
             return true;
         }
     }
@@ -705,8 +705,8 @@ bool CObject::GetSurfaceExtents(Vector& outMin, Vector& outMax) const
     // FUN_062ad470. m_PhyPart +0x58, its extents at +0x08 / +0x14.
     if (m_PhyPart == nullptr)
         return false;
-    outMin = m_PhyPart->m_ExtentsMin;
-    outMax = m_PhyPart->m_ExtentsMax;
+    outMin = m_PhyPart->ExtentsMin;
+    outMax = m_PhyPart->ExtentsMax;
     return true;
 }
 
@@ -747,7 +747,7 @@ void CObject::EnableCollisionsR(bool enable)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (std::vector<CObject*>::iterator it = hierarchy.m_Items.begin(); it != hierarchy.m_Items.end(); ++it)
+    for (std::vector<CObject*>::iterator it = hierarchy.Items.begin(); it != hierarchy.Items.end(); ++it)
     {
         CObject* const obj = *it;
         if (obj->m_BodyPtr != nullptr)

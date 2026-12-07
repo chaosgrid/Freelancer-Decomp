@@ -120,7 +120,7 @@ CRDLNode* CNullNode::Clone() const
 void CNullNode::Execute(CTextRenderContext&, bool) {}
 void CNullNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 void CNullNode::GetElementSize(int& outSize) const { outSize = 0; }
 void CNullNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
@@ -135,7 +135,7 @@ CTRANode::CTRANode() : CRDLNode()
 {
     // RVA 0xC8650. Attrs starts as DAT_0640957c (DEFAULT_TEXT_ATTRIBS_PACKED), not 0. Unused08 is
     // left uninitialized by retail (never read anywhere); the port zeroes it.
-    m_Attrs.packed = DEFAULT_TEXT_ATTRIBS_PACKED;
+    m_Attrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_Unused08 = 0;
     m_Mask = 0;
     m_DefaultMask = 0;
@@ -147,7 +147,7 @@ CTRANode::CTRANode(const TextRenderAttributes& inAttrs, unsigned int inMask, uns
     // RVA 0xC8670. Attrs is masked (NOT a straight copy); +0x08 is not written (the port
     // zeroes it).
     m_Mask = inMask;
-    m_Attrs.packed = inAttrs.packed & inMask;
+    m_Attrs.Packed = inAttrs.Packed & inMask;
     m_DefaultMask = inDefaultMask;
     m_Unused08 = 0;
 }
@@ -174,7 +174,7 @@ void CTRANode::SetAttributes(const TextRenderAttributes& inAttrs, unsigned int i
 {
     // RVA 0xC86A0. Attrs is masked, as in the 3-arg constructor.
     m_Mask = inMask;
-    m_Attrs.packed = inAttrs.packed & inMask;
+    m_Attrs.Packed = inAttrs.Packed & inMask;
 }
 
 // Retail accessors (ICF-folded one-liners): +0x04 attributes, +0x0C mask, +0x10 default mask.
@@ -196,19 +196,19 @@ void CTRANode::Execute(CTextRenderContext& ctx, bool)
     // RVA 0xC86C0. m_DefaultMask selects the bits inherited from the context's default
     // attributes (the attribute-stack top, or m_DefaultAttrs); Mask selects the bits this node
     // applies at all; bits outside Mask are left untouched in the context.
-    unsigned long currentSrc = ctx.GetDefaultAttributes().packed;
-    unsigned long merged = (m_Attrs.packed & ~m_DefaultMask) | (currentSrc & m_DefaultMask);
+    unsigned long currentSrc = ctx.GetDefaultAttributes().Packed;
+    unsigned long merged = (m_Attrs.Packed & ~m_DefaultMask) | (currentSrc & m_DefaultMask);
     merged &= m_Mask;
-    unsigned long prevCurrent = ctx.GetCurrentAttributes().packed;
+    unsigned long prevCurrent = ctx.GetCurrentAttributes().Packed;
     TextRenderAttributes newAttrs;
-    newAttrs.packed = merged | (prevCurrent & ~m_Mask);
+    newAttrs.Packed = merged | (prevCurrent & ~m_Mask);
     ctx.SetCurrentAttributes(newAttrs);
 }
 
 void CTRANode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
     // RVA 0xC9AF0
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 
 void CTRANode::GetElementSize(int& outSize) const
@@ -350,7 +350,7 @@ void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) c
     {
         VisualSize size;
         ctx.GetTextVisualSize(m_Text.c_str(), size, index);
-        outPos = size.width;
+        outPos = size.Width;
     }
     else
     {
@@ -503,7 +503,7 @@ void CTextPtrNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos
     {
         VisualSize size;
         ctx.GetTextVisualSize(m_TextPtr, size, index);
-        outPos = size.width;
+        outPos = size.Width;
     }
     else
     {
@@ -574,7 +574,7 @@ void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
 
 void CAttribStackNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 void CAttribStackNode::GetElementSize(int& outSize) const { outSize = 0; }
 void CAttribStackNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
@@ -620,17 +620,17 @@ void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) cons
     // .text:06329640. Both axes are scaled by the one image scale (DAT_063ed66c).
     if (m_Img == nullptr)
     {
-        size.height = 0;
-        size.width = 0;
-        size.ascent = 0;
-        size.descent = 0;
+        size.Height = 0;
+        size.Width = 0;
+        size.Ascent = 0;
+        size.Descent = 0;
         return;
     }
-    size.width = (int)((double)g_RichTextImageScale * (double)m_Img->m_Width);
-    const int scaledHeight = (int)((double)g_RichTextImageScale * (double)m_Img->m_Height);
-    size.descent = 0;
-    size.ascent = scaledHeight;
-    size.height = scaledHeight;
+    size.Width = (int)((double)g_RichTextImageScale * (double)m_Img->Width);
+    const int scaledHeight = (int)((double)g_RichTextImageScale * (double)m_Img->Height);
+    size.Descent = 0;
+    size.Ascent = scaledHeight;
+    size.Height = scaledHeight;
 }
 
 void CImageNode::GetElementSize(int& outSize) const
@@ -717,14 +717,14 @@ void CPositionNode::Execute(CTextRenderContext& ctx, bool)
 void CPositionNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
     // .text:063297c0
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
     if (m_RelH)
     {
-        size.width = (int)m_PosH;
+        size.Width = (int)m_PosH;
     }
     if (m_RelV)
     {
-        size.height = (int)m_PosV;
+        size.Height = (int)m_PosV;
     }
 }
 
@@ -751,9 +751,9 @@ void CParagraphNode::Execute(CTextRenderContext&, bool)
 void CParagraphNode::GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const
 {
     // .text:06329880: a line break measures as an empty run one text line tall.
-    size.width = 0;
-    size.height = ctx.GetCellHeight();
-    ctx.GetFontMetrics(size.ascent, size.descent);
+    size.Width = 0;
+    size.Height = ctx.GetCellHeight();
+    ctx.GetFontMetrics(size.Ascent, size.Descent);
 }
 
 void CParagraphNode::GetElementSize(int& outSize) const { outSize = 0; }
@@ -804,7 +804,7 @@ void CJustifyNode::Execute(CTextRenderContext&, bool)
 
 void CJustifyNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 void CJustifyNode::GetElementSize(int& outSize) const { outSize = 0; }
 void CJustifyNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
@@ -875,7 +875,7 @@ void CClipNode::Execute(CTextRenderContext& ctx, bool)
 
 void CClipNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 void CClipNode::GetElementSize(int& outSize) const { outSize = 0; }
 void CClipNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
@@ -919,7 +919,7 @@ void CStyleNode::Execute(CTextRenderContext& ctx, bool draw)
 
 void CStyleNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    size.width = 0; size.height = 0; size.ascent = 0; size.descent = 0;
+    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
 void CStyleNode::GetElementSize(int& outSize) const { outSize = 0; }
 void CStyleNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
@@ -950,9 +950,9 @@ void CRDLRefNode::Update(float dt)
 {
     // .text:06329b70. No null tests.
     RdlListNode* const sentinel = m_List.GetNodeList();
-    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
+    for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
-        cur->node->Update(dt);
+        cur->Node->Update(dt);
     }
 }
 
@@ -975,10 +975,10 @@ void CRDLRefNode::GetElementSize(int& outSize) const
     // .text:06329ba0: the referenced list's get_element_count inlined.
     RdlListNode* const sentinel = m_List.GetNodeList();
     int accum = 0;
-    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
+    for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
         int nodeSize = 0;
-        cur->node->GetElementSize(nodeSize);
+        cur->Node->GetElementSize(nodeSize);
         accum += nodeSize;
     }
     outSize = accum;

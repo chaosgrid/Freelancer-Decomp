@@ -82,8 +82,8 @@ namespace
 
     struct FactoryEntry
     {
-        char const* name;
-        PCreateFactoryFn create;
+        char const* Name;
+        PCreateFactoryFn Create;
     };
 
     // FUN_06eeec50: stricmp chain in this order; each name has its own operator new
@@ -126,9 +126,9 @@ IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void c
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)
     {
-        if (_stricmp(name, g_Factories[index].name) == 0)
+        if (_stricmp(name, g_Factories[index].Name) == 0)
         {
-            return g_Factories[index].create(g_Factories[index].name, controllerID, parms);
+            return g_Factories[index].Create(g_Factories[index].Name, controllerID, parms);
         }
     }
 

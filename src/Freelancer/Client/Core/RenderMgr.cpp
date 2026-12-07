@@ -100,8 +100,8 @@ namespace
                 return false;
         }
 
-        // m_ColorBpp is DAT_00679bd0, g_RenderDither DAT_0061085c.
-        const int ditherEnable = (g_Display.m_ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
+        // colorBpp is DAT_00679bd0, g_RenderDither DAT_0061085c.
+        const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
         FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
         FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter); // DAT_00610860
 
@@ -165,7 +165,7 @@ bool RenderMgrApplyGamma()
     if (pipe->QueryInterface(Iids::g_GammaControl, reinterpret_cast<void**>(&gamma)) == 0)
     {
         // Result unread.
-        gamma->SetGammaEnable((unsigned char)g_Display.m_Fullscreen);
+        gamma->SetGammaEnable((unsigned char)g_Display.Fullscreen);
         ok = gamma->SetGammaFunction(RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE, g_RenderGamma,
                                       0.0f, 1.0f, 0.0f) >= 0;
     }
@@ -205,36 +205,36 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
     if (pipeline == nullptr)
         return false;
-    if (mode->m_Width == 0 || mode->m_Height == 0)
+    if (mode->Width == 0 || mode->Height == 0)
         return false;
 
     DisplaySettings local;
-    memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
+    memcpy(&local, mode, offsetof(DisplaySettings, Options));
     g_RenderPostCreate = false; // DAT_00610864
 
-    if (local.m_Fullscreen == 0)
+    if (local.Fullscreen == 0)
     {
         // Windowed -- adapter format and depth, and never larger than the desktop.
-        local.m_ColorBpp = -1;
-        local.m_DepthBpp = -1;
+        local.ColorBpp = -1;
+        local.DepthBpp = -1;
         RECT desktop;
         GetWindowRect(GetDesktopWindow(), &desktop);
         const unsigned desktopRight = (unsigned)desktop.right;
-        if (desktopRight < (unsigned)local.m_Width ||
-            (unsigned)desktop.bottom < (unsigned)local.m_Height)
+        if (desktopRight < (unsigned)local.Width ||
+            (unsigned)desktop.bottom < (unsigned)local.Height)
         {
-            local.m_Width = (int)desktopRight;
-            local.m_Height = (int)((desktopRight * 3) >> 2);
+            local.Width = (int)desktopRight;
+            local.Height = (int)((desktopRight * 3) >> 2);
         }
     }
 
-    local.m_DepthBpp = -1;
-    local.m_ModeField00 = -1;
+    local.DepthBpp = -1;
+    local.ModeField00 = -1;
     bool laidOut = false;
-    if (local.m_Fullscreen != 0)
+    if (local.Fullscreen != 0)
     {
-        ApplyGameWindowLayout(hwnd, true, (unsigned)local.m_Width,
-                              (unsigned)local.m_Height);
+        ApplyGameWindowLayout(hwnd, true, (unsigned)local.Width,
+                              (unsigned)local.Height);
         laidOut = true;
     }
 
@@ -242,8 +242,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
         0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
-              g_RenderMgrCppPath, 0x240, local.m_Width, local.m_Height, local.m_ColorBpp,
-              local.m_DepthBpp);
+              g_RenderMgrCppPath, 0x240, local.Width, local.Height, local.ColorBpp,
+              local.DepthBpp);
         return false;
     }
 
@@ -258,8 +258,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
     }
 
     if (!laidOut)
-        ApplyGameWindowLayout(hwnd, out->m_Fullscreen != 0, (unsigned)out->m_Width,
-                              (unsigned)out->m_Height);
+        ApplyGameWindowLayout(hwnd, out->Fullscreen != 0, (unsigned)out->Width,
+                              (unsigned)out->Height);
 
     // Restore the FPU precision the renderer wants if the device changed it.
     const unsigned int control = _control87(0, 0);
@@ -296,9 +296,9 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
     }
     // The current client state's slot 11 Resize: SpaceApp.cpp, GF.cpp /
     // MenuNavState.cpp (shared LAB_00437400), MissionBriefing.cpp.
-    if (g_Client.currentState != nullptr)
+    if (g_Client.CurrentState != nullptr)
     {
-        g_Client.currentState->Resize((int)g_RenderSurfaceWidth,
+        g_Client.CurrentState->Resize((int)g_RenderSurfaceWidth,
                                        (int)g_RenderSurfaceHeight);
     }
     MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,
@@ -322,11 +322,11 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
     ApplyGameWindowLayout(hwnd, false, 10, 10);
     if (DALib::g_Pipeline != nullptr && restoreWindowedMode)
     {
-        if (g_Display.m_Width != 0 && g_Display.m_Height != 0 && g_Display.m_Fullscreen != 0)
+        if (g_Display.Width != 0 && g_Display.Height != 0 && g_Display.Fullscreen != 0)
         {
             DisplaySettings windowed;
-            memcpy(&windowed, &g_Display, offsetof(DisplaySettings, m_Options));
-            windowed.m_Fullscreen = 0;
+            memcpy(&windowed, &g_Display, offsetof(DisplaySettings, Options));
+            windowed.Fullscreen = 0;
             SetRenderModeWithFallback(hwnd, &windowed);
         }
         DALib::g_VertexBuffer->VBMgrReleaseAll();  // +0x10
@@ -341,16 +341,16 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
-    int width = display->m_Width;
+    int width = display->Width;
     if (width == 0)
         width = 0x280;
-    int height = display->m_Height;
+    int height = display->Height;
     if (height == 0)
         height = 0x1e0;
 
     int x = 0;
     int y = 0;
-    if (display->m_Fullscreen == 0)
+    if (display->Fullscreen == 0)
     {
         RECT rc = {0, 0, width, height};
         x = CW_USEDEFAULT;
@@ -437,25 +437,25 @@ bool RenderMgrFrameReadyToDraw()
 bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
 {
     DisplaySettings local;
-    memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
+    memcpy(&local, mode, offsetof(DisplaySettings, Options));
     bool ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
     if (ok)
         return true;
 
-    if (local.m_Fullscreen == 0)
+    if (local.Fullscreen == 0)
     {
-        if (g_Display.m_Width == 0)
+        if (g_Display.Width == 0)
         {
             ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
             return ok;
         }
-        if (g_Display.m_Height != 0)
+        if (g_Display.Height != 0)
         {
             const int FORMATS[3] = {0x20, 0x18, 0x10};
             for (unsigned index = 0; index < 3; ++index)
             {
-                local.m_ColorBpp = FORMATS[index];
-                local.m_DepthBpp = -1;
+                local.ColorBpp = FORMATS[index];
+                local.DepthBpp = -1;
                 ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
                 if (ok)
                     return true;
@@ -463,7 +463,7 @@ bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
         }
     }
 
-    if (g_Display.m_Width != 0 && g_Display.m_Height != 0)
+    if (g_Display.Width != 0 && g_Display.Height != 0)
         return RenderMgrCreateBuffers(hwnd, &g_Display, &g_Display);
     ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
     return ok;
@@ -476,27 +476,27 @@ bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
 bool SelectInitialRenderMode(HWND hwnd, const DisplaySettings* mode, char fullscreen)
 {
     DisplaySettings local;
-    local.m_ModeField00 = -1;
-    local.m_RefreshRate = 0x3c;
-    local.m_StencilBpp = 0;
-    local.m_Interval = 1;
-    local.m_BufferCount = 2;
-    local.m_Border = 1;
+    local.ModeField00 = -1;
+    local.RefreshRate = 0x3c;
+    local.StencilBpp = 0;
+    local.Interval = 1;
+    local.BufferCount = 2;
+    local.Border = 1;
 
     unsigned width;
     unsigned height;
     int format;
-    if (mode->m_Width != 0 && mode->m_Height != 0)
+    if (mode->Width != 0 && mode->Height != 0)
     {
-        memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
-        width = (unsigned)local.m_Width;
-        height = (unsigned)local.m_Height;
-        format = local.m_ColorBpp;
+        memcpy(&local, mode, offsetof(DisplaySettings, Options));
+        width = (unsigned)local.Width;
+        height = (unsigned)local.Height;
+        format = local.ColorBpp;
     }
     else
     {
-        // Local.width/height/m_ColorBpp stay unset: every rung below writes them.
-        local.m_Fullscreen = fullscreen;
+        // Local.width/height/colorBpp stay unset: every rung below writes them.
+        local.Fullscreen = fullscreen;
         unsigned long videoMemory = 0;
         DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
         width = 0x320;
@@ -533,13 +533,13 @@ bool SelectInitialRenderMode(HWND hwnd, const DisplaySettings* mode, char fullsc
         {0x320, 0x258, (unsigned)format},
         {0x320, 0x258, 0x10},
     };
-    local.m_DepthBpp = -1;
+    local.DepthBpp = -1;
     bool ok = false;
     for (unsigned index = 0; index < 3; ++index)
     {
-        local.m_Width = (int)rungs[index][0];
-        local.m_Height = (int)rungs[index][1];
-        local.m_ColorBpp = (int)rungs[index][2];
+        local.Width = (int)rungs[index][0];
+        local.Height = (int)rungs[index][1];
+        local.ColorBpp = (int)rungs[index][2];
         ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
         if (ok)
             break;

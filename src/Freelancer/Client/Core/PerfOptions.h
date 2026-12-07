@@ -23,10 +23,10 @@
 
 struct PerfDisplaySettings
 {
-    int width;      // retail display struct +0x08
-    int height;     // +0x0c
-    int colorBpp;   // +0x10
-    int depthBpp;   // +0x14
+    int Width;      // retail display struct +0x08
+    int Height;     // +0x0c
+    int ColorBpp;   // +0x10
+    int DepthBpp;   // +0x14
 };
 
 // Retail option record is 0x1c bytes: vtable, name, IDS name, IDS info, value, applied,
@@ -36,12 +36,12 @@ struct PerfDisplaySettings
 // the PE, so the "value parsed" hook is dropped too. See docs/deviations.md, PerfOptions.
 struct PerfOption
 {
-    char const* name;           // +0x04
-    int         idsName;        // +0x08
-    int         idsInfo;        // +0x0c
-    float       value;          // +0x10  last parsed / assigned
-    float       applied;        // +0x14  last applied; -1 means "never" (retail 0xbf800000)
-    void        (*apply)(float);
+    char const* Name;           // +0x04
+    int         IDsName;        // +0x08
+    int         IDsInfo;        // +0x0c
+    float       Value;          // +0x10  last parsed / assigned
+    float       Applied;        // +0x14  last applied; -1 means "never" (retail 0xbf800000)
+    void        (*Apply)(float);
 };
 
 // FUN_005b36b0 / FUN_005b3770 — exact name match, as in retail (byte compare, not _stricmp).

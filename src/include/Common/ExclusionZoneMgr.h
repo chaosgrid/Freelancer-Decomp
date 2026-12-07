@@ -45,28 +45,28 @@ struct COMMON_API AsteroidExclusionZone
     // VC6 had none, and retail exports exactly the copy assignment.
     AsteroidExclusionZone& operator=(AsteroidExclusionZone const&) = default;
 
-    Universe::IZone const* m_ZonePtr;   // +0x00 — IZone const* (get_zone returns it as such)
+    Universe::IZone const* ZonePtr;   // +0x00 — IZone const* (get_zone returns it as such)
     // Despite the "m_MaxDist" name, this is a LIVE per-frame proximity cache, not a static
     // config value: update_dist() (Common.dll.c 94101-94154) overwrites it every call with
     // (distance-to-observer minus zone radius)^2 (or 0 if inside/unrecognized shape), and
     // AsteroidExclusionZoneMgr::is_cliasteroid_excluded/is_cmnasteroid_excluded
     // (ExclusionZoneMgr.cpp) compare it against the Mgr's static m_MaxCliDist/m_MaxDynDist. Ctor default
     // 10000000.0f (0x4b189680) is a "far away" sentinel before the first update_dist call.
-    float         m_MaxDistSq;          // +0x04
-    unsigned char m_ExcludeBillboards; // +0x08 — read by is_billboard_excluded (ExclusionZoneMgr.cpp)
+    float         MaxDistSq;          // +0x04
+    unsigned char ExcludeBillboards; // +0x08 — read by is_billboard_excluded (ExclusionZoneMgr.cpp)
     // +0x09 — a second per-zone flag: is_dynamic_asteroid_excluded (0x062bc370) and the inlined
     // AsteroidExclusionZoneMgr::is_excluded case 3 (0x062bbe70) read byte[Zone+0x9] to gate the
     // InZone() test; the ctor (0x062bc480) and push_back's raw-alloc path (0x062bbde0) zero it.
     // Set by CAsteroidField::load's exclusion-zone parsing.
-    unsigned char m_ExcludeDynamicAsteroids; // +0x09 — read by is_dynamic_asteroid_excluded
+    unsigned char ExcludeDynamicAsteroids; // +0x09 — read by is_dynamic_asteroid_excluded
     // padding +0x0A..+0x0B
     // "empty_cube_frequency" of the [Exclusion Zones] entry (CAsteroidField::load 062a4fc0 stores
     // it when >= 0). is_cliasteroid_excluded / is_cmnasteroid_excluded hand it out when it is
     // >= 0.
-    float         m_EmptyCubeFrequency; // +0x0C — default -1.0f
+    float         EmptyCubeFrequency; // +0x0C — default -1.0f
     // "billboard_count" (CAsteroidField::load 062a4f40 stores float(ftol(value)) when > 0);
     // normalize_billboard_density rescales it, is_billboard_excluded hands it out.
-    float         m_BillboardCount;     // +0x10 — default -1.0f
+    float         BillboardCount;     // +0x10 — default -1.0f
 
     AsteroidExclusionZone();
     // .text:062a8920: an empty RET shared with ~NebulaExclusionZone; retail exports it.
@@ -87,18 +87,18 @@ struct COMMON_API NebulaExclusionZone
     // VC6 had none, and retail exports exactly the copy assignment.
     NebulaExclusionZone& operator=(NebulaExclusionZone const&) = default;
 
-    Universe::IZone const* m_ZonePtr;   // +0x00
+    Universe::IZone const* ZonePtr;   // +0x00
     // NOTE: despite sharing AsteroidExclusionZone's field name/offset, this is NOT a static
     // per-zone config limit here -- update_dist() (Common.dll.c 94511-94545) overwrites it every
     // call with the current shell-distance-squared (0 if inside the shell, computed distance^2
     // otherwise), and NebulaExclusionZoneMgr::is_in_exclusion_zone reads it back as a live proximity
     // cache (`Zone->MaxDistSq <= 10.0f`, ExclusionZoneMgr.cpp). Ctor default 10000000.0f
     // (0x4b189680) is just a "far away" sentinel before the first update_dist call.
-    float         m_MaxDistSq;          // +0x04
+    float         MaxDistSq;          // +0x04
     // "fog_far" from the nebula INI: get_fog_far .text:06261da0 (FLD [this+8]) and
     // set_fog_far .text:0631d940; freelancer.exe stores it inline (.text:00505bcd).
-    float         m_FogFar;             // +0x08 — default -1.0f
-    IDString     m_ZoneShellName;      // +0x0C — CreateID of the "zone_shell" mesh name
+    float         FogFar;             // +0x08 — default -1.0f
+    IDString     ZoneShellName;      // +0x0C — CreateID of the "zone_shell" mesh name
 
     NebulaExclusionZone();
     // .text:062a8920: an empty RET shared with ~AsteroidExclusionZone; retail exports it.
@@ -213,7 +213,7 @@ public:
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
-    // update_dist inlined on every zone with a m_ZonePtr (no null test of Observer), then the
+    // update_dist inlined on every zone with a zonePtr (no null test of Observer), then the
     // zones sorted by MaxDistSq.
     void Sort(Vector const* observer) override;  // retail: sort
 

@@ -70,17 +70,17 @@ constexpr int EFFECT_LOD_TABLE_ROWS = 8;
 
 struct EffectTypeInfo
 {
-    char const* nickname;     // +0x00  "EFT_*"
-    float priority;           // +0x04
-    float genericPriority;    // +0x08
-    int lodType;              // +0x0C  index into EFT_LOD_* / EffectLOD row
-    float radius;             // +0x10
-    unsigned char visibilityOffscreen; // +0x14  EXIST_OFFSCREEN
-    unsigned char updateOffscreen;     // +0x15  UPDATE_OFFSCREEN
-    float runTime;            // +0x18  <0 → EffectArch flags bit0
-    float fps;                // +0x1C
-    float pbubbleNear;        // +0x20
-    float pbubbleFar;         // +0x24
+    char const* Nickname;     // +0x00  "EFT_*"
+    float Priority;           // +0x04
+    float GenericPriority;    // +0x08
+    int LODType;              // +0x0C  index into EFT_LOD_* / EffectLOD row
+    float Radius;             // +0x10
+    unsigned char VisibilityOffscreen; // +0x14  EXIST_OFFSCREEN
+    unsigned char UpdateOffscreen;     // +0x15  UPDATE_OFFSCREEN
+    float RunTime;            // +0x18  <0 → EffectArch flags bit0
+    float Fps;                // +0x1C
+    float PbubbleNear;        // +0x20
+    float PbubbleFar;         // +0x24
 };
 
 struct ICamera;
@@ -88,9 +88,9 @@ struct ICamera;
 // One EffectLOD row: max_lod_screen_size / min_lod_screen_size / min_screen_size.
 struct EffectLODSizes
 {
-    float m_MaxLODScreenSize;
-    float m_MinLODScreenSize;
-    float m_MinScreenSize;
+    float MaxLODScreenSize;
+    float MinLODScreenSize;
+    float MinScreenSize;
 
     // FUN_0042da00 (on the row) — screen size = Radius / Distance * ZNear *
     // XScaleOverNear (camera slots +0x20 / +0x2c); at or below min_screen_size -> *Out = 0, false;

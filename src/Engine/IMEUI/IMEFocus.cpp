@@ -58,27 +58,27 @@ namespace
 // Constructor unwind 06716cc0 destroys the completed list subobject via 06711a00.
 struct IMEListConstructionGuard
 {
-    explicit IMEListConstructionGuard(IMEFocus* inOwner) : owner(inOwner), complete(false) {}
+    explicit IMEListConstructionGuard(IMEFocus* inOwner) : Owner(inOwner), Complete(false) {}
     ~IMEListConstructionGuard()
     {
-        if (complete)
+        if (Complete)
             return;
-        IMEBoxNode* node = owner->m_ListHead->next;
-        while (node != owner->m_ListHead)
+        IMEBoxNode* node = Owner->m_ListHead->Next;
+        while (node != Owner->m_ListHead)
         {
-            IMEBoxNode* next = node->next;
-            node->prev->next = next;
-            next->prev = node->prev;
+            IMEBoxNode* next = node->Next;
+            node->Prev->Next = next;
+            next->Prev = node->Prev;
             delete node;
-            --owner->m_NumBoxes;
+            --Owner->m_NumBoxes;
             node = next;
         }
-        delete owner->m_ListHead;
-        owner->m_ListHead = nullptr;
-        owner->m_NumBoxes = 0;
+        delete Owner->m_ListHead;
+        Owner->m_ListHead = nullptr;
+        Owner->m_NumBoxes = 0;
     }
-    IMEFocus* owner;
-    bool complete;
+    IMEFocus* Owner;
+    bool Complete;
 };
 
 // Helpers local to this file.
@@ -213,9 +213,9 @@ IMEFocus::IMEFocus(HWND window)
     m_ListAllocator = (BYTE)reinterpret_cast<UINT_PTR>(window);
 
     IMEBoxNode* dummy = new IMEBoxNode();
-    dummy->next = dummy;
-    dummy->prev = dummy;
-    dummy->box = NULL;
+    dummy->Next = dummy;
+    dummy->Prev = dummy;
+    dummy->Box = NULL;
     m_ListHead = dummy;
     m_NumBoxes = 0;
     IMEListConstructionGuard constructionGuard(this);
@@ -243,23 +243,23 @@ IMEFocus::IMEFocus(HWND window)
     RECT rc;
     GetClientRect(window, &rc);
     IMEUI_SetScreenSize(rc.right, rc.bottom);
-    constructionGuard.complete = true;
+    constructionGuard.Complete = true;
 }
 
 IMEFocus::IMEFocus(const IMEFocus& other)
 {
     m_ListAllocator = other.m_ListAllocator;
     IMEBoxNode* dummy = new IMEBoxNode();
-    dummy->next = dummy;
-    dummy->prev = dummy;
-    dummy->box = NULL;
+    dummy->Next = dummy;
+    dummy->Prev = dummy;
+    dummy->Box = NULL;
     m_ListHead = dummy;
     m_NumBoxes = 0;
-    for (IMEBoxNode* source = other.m_ListHead->next; source != other.m_ListHead; source = source->next)
+    for (IMEBoxNode* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
     {
-        IMEBoxNode* node = new IMEBoxNode{dummy, dummy->prev, source->box};
-        dummy->prev->next = node;
-        dummy->prev = node;
+        IMEBoxNode* node = new IMEBoxNode{dummy, dummy->Prev, source->Box};
+        dummy->Prev->Next = node;
+        dummy->Prev = node;
         ++m_NumBoxes;
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
@@ -274,12 +274,12 @@ IMEFocus::~IMEFocus() noexcept(false)
 {
     IMEListConstructionGuard destructionGuard(this);
     SetFocus(nullptr, false);
-    IMEBoxNode* node = m_ListHead->next;
+    IMEBoxNode* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
-        IMEBoxNode* next = node->next;
-        node->prev->next = next;
-        next->prev = node->prev;
+        IMEBoxNode* next = node->Next;
+        node->Prev->Next = next;
+        next->Prev = node->Prev;
         delete node;
         --m_NumBoxes;
         node = next;
@@ -289,37 +289,37 @@ IMEFocus::~IMEFocus() noexcept(false)
     delete m_ListHead;
     m_ListHead = NULL;
     m_NumBoxes = 0;
-    destructionGuard.complete = true;
+    destructionGuard.Complete = true;
 }
 
 IMEFocus& IMEFocus::operator=(const IMEFocus& other)
 {
     if (this != &other)
     {
-        IMEBoxNode* node = m_ListHead->next;
-        IMEBoxNode* source = other.m_ListHead->next;
+        IMEBoxNode* node = m_ListHead->Next;
+        IMEBoxNode* source = other.m_ListHead->Next;
         while (node != m_ListHead && source != other.m_ListHead)
         {
-            node->box = source->box;
-            node = node->next;
-            source = source->next;
+            node->Box = source->Box;
+            node = node->Next;
+            source = source->Next;
         }
         while (node != m_ListHead)
         {
-            IMEBoxNode* next = node->next;
-            node->prev->next = next;
-            next->prev = node->prev;
+            IMEBoxNode* next = node->Next;
+            node->Prev->Next = next;
+            next->Prev = node->Prev;
             delete node;
             --m_NumBoxes;
             node = next;
         }
         while (source != other.m_ListHead)
         {
-            IMEBoxNode* added = new IMEBoxNode{m_ListHead, m_ListHead->prev, source->box};
-            m_ListHead->prev->next = added;
-            m_ListHead->prev = added;
+            IMEBoxNode* added = new IMEBoxNode{m_ListHead, m_ListHead->Prev, source->Box};
+            m_ListHead->Prev->Next = added;
+            m_ListHead->Prev = added;
             ++m_NumBoxes;
-            source = source->next;
+            source = source->Next;
         }
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
@@ -403,11 +403,11 @@ void IMEFocus::Draw(void* context)
 {
     if (m_RevertLevel3Drawing)
         IMEUI_Render(true, false);
-    IMEBoxNode* node = m_ListHead->next;
+    IMEBoxNode* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
-        node->box->Draw(context);
-        node = node->next;
+        node->Box->Draw(context);
+        node = node->Next;
     }
     IMEUI_Render(!m_RevertLevel3Drawing, true);
 }
@@ -422,23 +422,23 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     HMODULE module = LoadLibraryW(L"ImeUi.dll");
     if (module == nullptr)
         module = LoadLibraryA("ImeUi.dll");
-    g_DefaultAppearance.symbolFont = &g_SymbolFont;
-    g_DefaultAppearance.symbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
-    g_DefaultAppearance.symbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
-    g_DefaultAppearance.symbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
-    g_DefaultAppearance.symbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
-    g_DefaultAppearance.symbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
-    g_DefaultAppearance.symbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
-    g_DefaultAppearance.candidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
-    g_DefaultAppearance.candidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
-    g_DefaultAppearance.candidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
-    g_DefaultAppearance.compositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
-    g_DefaultAppearance.compositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
-    g_DefaultAppearance.compositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
-    g_DefaultAppearance.compositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
-    g_DefaultAppearance.compositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
-    g_DefaultAppearance.compositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
-    g_DefaultAppearance.compositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
+    g_DefaultAppearance.SymbolFont = &g_SymbolFont;
+    g_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
+    g_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
+    g_DefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
+    g_DefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
+    g_DefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
+    g_DefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
+    g_DefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
+    g_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
+    g_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
+    g_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
+    g_DefaultAppearance.CompositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
+    g_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
+    g_DefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
+    g_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
+    g_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
+    g_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
     return &g_DefaultAppearance;
 }
 
@@ -451,12 +451,12 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
 {
     if (index < 0)
         return NULL;
-    IMEBoxNode* node = m_ListHead->next;
+    IMEBoxNode* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
         if (--index < 0)
-            return node->box;
-        node = node->next;
+            return node->Box;
+        node = node->Next;
     }
     return NULL;
 }
@@ -495,13 +495,13 @@ IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
         SetFocus(inputBox, false);
 
     IMEBoxNode* head = m_ListHead;
-    IMEBoxNode* prev = head->prev;
+    IMEBoxNode* prev = head->Prev;
     IMEBoxNode* node = new IMEBoxNode();
-    node->next = head;
-    node->prev = prev;
-    head->prev = node;
-    prev->next = node;
-    node->box = inputBox;
+    node->Next = head;
+    node->Prev = prev;
+    head->Prev = node;
+    prev->Next = node;
+    node->Box = inputBox;
     ++m_NumBoxes;
     return inputBox;
 }
@@ -511,10 +511,10 @@ IMEInputBox* IMEFocus::RemoveInputBox(int index)
     if (index < 0)
         return NULL;
     IMEBoxNode* head = m_ListHead;
-    IMEBoxNode* node = head->next;
+    IMEBoxNode* node = head->Next;
     while (node != head)
     {
-        IMEInputBox* box = node->box;
+        IMEInputBox* box = node->Box;
         if (--index < 0)
         {
             if (m_ActiveInputBox == box)
@@ -523,13 +523,13 @@ IMEInputBox* IMEFocus::RemoveInputBox(int index)
                     box->OnKillFocus();
                 m_ActiveInputBox = NULL;
             }
-            node->prev->next = node->next;
-            node->next->prev = node->prev;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
             delete node;
             --m_NumBoxes;
             return box;
         }
-        node = node->next;
+        node = node->Next;
     }
     return NULL;
 }
@@ -539,23 +539,23 @@ IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
     if (inputBox == NULL || m_ListHead == NULL)
         return NULL;
     IMEBoxNode* head = m_ListHead;
-    IMEBoxNode* node = head->next;
+    IMEBoxNode* node = head->Next;
     while (node != head)
     {
-        if (node->box == inputBox)
+        if (node->Box == inputBox)
         {
             if (m_ActiveInputBox == inputBox)
             {
                 inputBox->OnKillFocus();
                 m_ActiveInputBox = NULL;
             }
-            node->prev->next = node->next;
-            node->next->prev = node->prev;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
             delete node;
             --m_NumBoxes;
             return inputBox;
         }
-        node = node->next;
+        node = node->Next;
     }
     return NULL;
 }

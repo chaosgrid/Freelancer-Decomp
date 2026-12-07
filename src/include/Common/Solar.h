@@ -32,7 +32,7 @@ public:
     // and the one their unwind funclets (Unwind@06d613f4, Unwind@06d614a9) jump to.
     struct CreateParms : public CEqObj::CreateParms
     {
-        std::list<char const*> continualAnims; // retail +0xe4 anim-name list
+        std::list<char const*> ContinualAnims; // retail +0xe4 anim-name list
     };
 
     // 0x062b7560, ?init@CSolar@@QAEXABUCreateParms@1@@Z: public and not virtual, on CSolar's

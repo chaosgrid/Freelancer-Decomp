@@ -117,27 +117,27 @@ inline Genresult GetMaterialBlock(IRenderPipeline* pipeline, float* block)
 // Retail size 0x8.
 struct IBScratch
 {
-    void* indexBuffer;          // IRPIndexBuffer handle
-    unsigned long bias;         // RendComp: VMeshData+0x1C + VMeshRef.indexStart;
+    void* IndexBuffer;          // IRPIndexBuffer handle
+    unsigned long Bias;         // RendComp: VMeshData+0x1C + VMeshRef.IndexStart;
 };
 
 // Borrowed context for Bind, Teardown and Submit.
 struct MaterialSubmitContext
 {
-    InstanceIndex inst;
-    const Transform* world;
-    const Transform* view;
-    const RpVertexSrcDesc* sourceVertices; // +0x0C
-    unsigned short* indices;    // deformable2 0
-    VBListing* vbListing;
-    IBScratch* ibScratch;
-    IMaterial* replacedMaterial; // Original facegroup material while an override draws.
-    void* materialContext; // Material-specific context; meaning remains unknown.
+    InstanceIndex Inst;
+    const Transform* World;
+    const Transform* View;
+    const RpVertexSrcDesc* SourceVertices; // +0x0C
+    unsigned short* Indices;    // deformable2 0
+    VBListing* VertexListing;
+    IBScratch* IndexScratch;
+    IMaterial* ReplacedMaterial; // Original facegroup material while an override draws.
+    void* MaterialContext; // Material-specific context; meaning remains unknown.
 };
 
-static_assert(offsetof(MaterialSubmitContext, sourceVertices) == 0x0C, "ctx+0x0C source vertices");
-static_assert(offsetof(MaterialSubmitContext, indices) == 0x10, "ctx+0x10 indices");
-static_assert(offsetof(MaterialSubmitContext, vbListing) == 0x14, "ctx+0x14 listing");
-static_assert(offsetof(MaterialSubmitContext, ibScratch) == 0x18, "ctx+0x18 IB scratch");
-static_assert(offsetof(MaterialSubmitContext, replacedMaterial) == 0x1C, "ctx+0x1C material");
+static_assert(offsetof(MaterialSubmitContext, SourceVertices) == 0x0C, "ctx+0x0C source vertices");
+static_assert(offsetof(MaterialSubmitContext, Indices) == 0x10, "ctx+0x10 indices");
+static_assert(offsetof(MaterialSubmitContext, VertexListing) == 0x14, "ctx+0x14 listing");
+static_assert(offsetof(MaterialSubmitContext, IndexScratch) == 0x18, "ctx+0x18 IB scratch");
+static_assert(offsetof(MaterialSubmitContext, ReplacedMaterial) == 0x1C, "ctx+0x1C material");
 static_assert(sizeof(MaterialSubmitContext) == 0x24, "submit context 0x24");

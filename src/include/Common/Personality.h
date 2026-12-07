@@ -44,29 +44,29 @@ public:
     // Retail size 0x58.
     struct COMMON_API EvadeDodgeUseStruct
     {
-        float   evadeActivateRange;                      // +0x00  500.0
-        float   evadeDodgeStyleWeightWaggle;             // +0x04  0.0
-        float   evadeDodgeStyleWeightWaggleRandom;       // +0x08  0.0
-        float   evadeDodgeStyleWeightSlide;              // +0x0C  0.0
-        float   evadeDodgeStyleWeightCorkscrew;          // +0x10  0.0
-        float   evadeDodgeConeAngle;                     // +0x14  pi/4
-        float   evadeDodgeConeAngleVariancePercent;      // +0x18  0.0
-        float   evadeDodgeWaggleAxisConeAngle;           // +0x1C  0.0
-        float   evadeDodgeRollAngle;                     // +0x20  0.0
-        float   evadeDodgeIntervalTime;                  // +0x24  1.0
-        float   evadeDodgeIntervalTimeVariancePercent;   // +0x28  0.0
-        float   evadeDodgeDistance;                      // +0x2C  100.0
-        float   evadeDodgeTime;                          // +0x30  10.0
-        float   evadeDodgeSlideThrottle;                 // +0x34  0.6
-        float   evadeDodgeTurnThrottle;                  // +0x38  0.6
-        float   evadeDodgeCorkscrewTurnThrottle;         // +0x3C  0.15
-        float   evadeDodgeCorkscrewRollThrottle;         // +0x40  1.0
-        uint8_t evadeDodgeCorkscrewRollFlipDirection;   // +0x44  0
+        float   EvadeActivateRange;                      // +0x00  500.0
+        float   EvadeDodgeStyleWeightWaggle;             // +0x04  0.0
+        float   EvadeDodgeStyleWeightWaggleRandom;       // +0x08  0.0
+        float   EvadeDodgeStyleWeightSlide;              // +0x0C  0.0
+        float   EvadeDodgeStyleWeightCorkscrew;          // +0x10  0.0
+        float   EvadeDodgeConeAngle;                     // +0x14  pi/4
+        float   EvadeDodgeConeAngleVariancePercent;      // +0x18  0.0
+        float   EvadeDodgeWaggleAxisConeAngle;           // +0x1C  0.0
+        float   EvadeDodgeRollAngle;                     // +0x20  0.0
+        float   EvadeDodgeIntervalTime;                  // +0x24  1.0
+        float   EvadeDodgeIntervalTimeVariancePercent;   // +0x28  0.0
+        float   EvadeDodgeDistance;                      // +0x2C  100.0
+        float   EvadeDodgeTime;                          // +0x30  10.0
+        float   EvadeDodgeSlideThrottle;                 // +0x34  0.6
+        float   EvadeDodgeTurnThrottle;                  // +0x38  0.6
+        float   EvadeDodgeCorkscrewTurnThrottle;         // +0x3C  0.15
+        float   EvadeDodgeCorkscrewRollThrottle;         // +0x40  1.0
+        uint8_t EvadeDodgeCorkscrewRollFlipDirection;   // +0x44  0
         // +0x45..+0x47 alignment padding: the ctor never writes it, operator= copies it.
-        float   evadeDodgeDirectionWeightLeft;           // +0x48  0.0
-        float   evadeDodgeDirectionWeightRight;          // +0x4C  0.0
-        float   evadeDodgeDirectionWeightUp;             // +0x50  0.0
-        float   evadeDodgeDirectionWeightDown;           // +0x54  0.0
+        float   EvadeDodgeDirectionWeightLeft;           // +0x48  0.0
+        float   EvadeDodgeDirectionWeightRight;          // +0x4C  0.0
+        float   EvadeDodgeDirectionWeightUp;             // +0x50  0.0
+        float   EvadeDodgeDirectionWeightDown;           // +0x54  0.0
 
         EvadeDodgeUseStruct();
         EvadeDodgeUseStruct& operator=(EvadeDodgeUseStruct const& other);
@@ -77,21 +77,21 @@ public:
     // Retail size 0x3c.
     struct COMMON_API EvadeBreakUseStruct
     {
-        float evadeBreakTime;                             // +0x00  3.0
-        float evadeBreakIntervalTime;                     // +0x04  100000.0
-        float evadeBreakAfterburnerDelay;                 // +0x08  0.0
-        float evadeBreakAfterburnerDelayVariancePercent;  // +0x0C  0.0
-        float evadeBreakDirectionWeightLeft;              // +0x10  0.0
-        float evadeBreakDirectionWeightRight;             // +0x14  0.0
-        float evadeBreakDirectionWeightUp;                // +0x18  0.0
-        float evadeBreakDirectionWeightDown;              // +0x1C  0.0
-        float evadeBreakRollThrottle;                     // +0x20  0.0
-        float evadeBreakTurnThrottle;                     // +0x24  1.0
-        float evadeBreakStyleWeightSideways;              // +0x28  0.0
-        float evadeBreakStyleWeightOutrun;                // +0x2C  0.0
-        float evadeBreakStyleWeightReverse;               // +0x30  0.0
-        float evadeBreakAttemptReverseTime;               // +0x34  4.0
-        float evadeBreakReverseDistance;                  // +0x38  150.0
+        float EvadeBreakTime;                             // +0x00  3.0
+        float EvadeBreakIntervalTime;                     // +0x04  100000.0
+        float EvadeBreakAfterburnerDelay;                 // +0x08  0.0
+        float EvadeBreakAfterburnerDelayVariancePercent;  // +0x0C  0.0
+        float EvadeBreakDirectionWeightLeft;              // +0x10  0.0
+        float EvadeBreakDirectionWeightRight;             // +0x14  0.0
+        float EvadeBreakDirectionWeightUp;                // +0x18  0.0
+        float EvadeBreakDirectionWeightDown;              // +0x1C  0.0
+        float EvadeBreakRollThrottle;                     // +0x20  0.0
+        float EvadeBreakTurnThrottle;                     // +0x24  1.0
+        float EvadeBreakStyleWeightSideways;              // +0x28  0.0
+        float EvadeBreakStyleWeightOutrun;                // +0x2C  0.0
+        float EvadeBreakStyleWeightReverse;               // +0x30  0.0
+        float EvadeBreakAttemptReverseTime;               // +0x34  4.0
+        float EvadeBreakReverseDistance;                  // +0x38  150.0
 
         EvadeBreakUseStruct();
         EvadeBreakUseStruct& operator=(EvadeBreakUseStruct const& other);
@@ -102,31 +102,31 @@ public:
     // Retail size 0x60.
     struct COMMON_API BuzzHeadTowardUseStruct
     {
-        float   buzzMaxTimeToHeadAway;                       // +0x00  4.0
-        float   buzzHeadTowardStyleWeightStraightTo;         // +0x04  0.0
-        float   buzzHeadTowardStyleWeightSlide;              // +0x08  0.0
-        float   buzzHeadTowardStyleWeightWaggle;             // +0x0C  0.0
-        float   buzzMinDistanceToHeadToward;                 // +0x10  200.0
-        float   buzzMinDistanceToHeadTowardVariancePercent;  // +0x14  1.0
-        float   buzzHeadTowardEngineThrottle;                // +0x18  1.0
-        float   buzzHeadTowardTurnThrottle;                  // +0x1C  1.0
-        float   buzzHeadTowardRollThrottle;                  // +0x20  0.0
-        uint8_t buzzHeadTowardRollFlipDirection;            // +0x24  0
+        float   BuzzMaxTimeToHeadAway;                       // +0x00  4.0
+        float   BuzzHeadTowardStyleWeightStraightTo;         // +0x04  0.0
+        float   BuzzHeadTowardStyleWeightSlide;              // +0x08  0.0
+        float   BuzzHeadTowardStyleWeightWaggle;             // +0x0C  0.0
+        float   BuzzMinDistanceToHeadToward;                 // +0x10  200.0
+        float   BuzzMinDistanceToHeadTowardVariancePercent;  // +0x14  1.0
+        float   BuzzHeadTowardEngineThrottle;                // +0x18  1.0
+        float   BuzzHeadTowardTurnThrottle;                  // +0x1C  1.0
+        float   BuzzHeadTowardRollThrottle;                  // +0x20  0.0
+        uint8_t BuzzHeadTowardRollFlipDirection;            // +0x24  0
         // +0x25..+0x27 alignment padding
-        float   buzzDodgeDirectionWeightLeft;                // +0x28  0.0
-        float   buzzDodgeDirectionWeightRight;               // +0x2C  0.0
-        float   buzzDodgeDirectionWeightUp;                  // +0x30  0.0
-        float   buzzDodgeDirectionWeightDown;                // +0x34  0.0
-        float   buzzDodgeTurnThrottle;                       // +0x38  1.0
-        float   buzzDodgeConeAngle;                          // +0x3C  pi/4
-        float   buzzDodgeConeAngleVariancePercent;           // +0x40  0.0
-        float   buzzDodgeWaggleAxisConeAngle;                // +0x44  0.0
-        float   buzzDodgeRollAngle;                          // +0x48  0.0
-        float   buzzDodgeIntervalTime;                       // +0x4C  2.0
-        float   buzzDodgeIntervalTimeVariancePercent;        // +0x50  0.0
-        float   buzzSlideThrottle;                           // +0x54  1.0
-        float   buzzSlideIntervalTime;                       // +0x58  2.0
-        float   buzzSlideIntervalTimeVariancePercent;        // +0x5C  0.4
+        float   BuzzDodgeDirectionWeightLeft;                // +0x28  0.0
+        float   BuzzDodgeDirectionWeightRight;               // +0x2C  0.0
+        float   BuzzDodgeDirectionWeightUp;                  // +0x30  0.0
+        float   BuzzDodgeDirectionWeightDown;                // +0x34  0.0
+        float   BuzzDodgeTurnThrottle;                       // +0x38  1.0
+        float   BuzzDodgeConeAngle;                          // +0x3C  pi/4
+        float   BuzzDodgeConeAngleVariancePercent;           // +0x40  0.0
+        float   BuzzDodgeWaggleAxisConeAngle;                // +0x44  0.0
+        float   BuzzDodgeRollAngle;                          // +0x48  0.0
+        float   BuzzDodgeIntervalTime;                       // +0x4C  2.0
+        float   BuzzDodgeIntervalTimeVariancePercent;        // +0x50  0.0
+        float   BuzzSlideThrottle;                           // +0x54  1.0
+        float   BuzzSlideIntervalTime;                       // +0x58  2.0
+        float   BuzzSlideIntervalTimeVariancePercent;        // +0x5C  0.4
 
         BuzzHeadTowardUseStruct();
         BuzzHeadTowardUseStruct& operator=(BuzzHeadTowardUseStruct const& other);
@@ -137,20 +137,20 @@ public:
     // Retail size 0x34.
     struct COMMON_API BuzzPassByUseStruct
     {
-        float   buzzPassByStyleWeightStraightBy;   // +0x00  0.0
-        float   buzzPassByStyleWeightBreakAway;    // +0x04  0.0
-        float   buzzPassByStyleWeightEngineKill;   // +0x08  0.0
-        float   buzzDistanceToPassBy;              // +0x0C  100.0
-        float   buzzPassByTime;                    // +0x10  3.0
-        uint8_t buzzDropBombOnPassBy;             // +0x14  0
+        float   BuzzPassByStyleWeightStraightBy;   // +0x00  0.0
+        float   BuzzPassByStyleWeightBreakAway;    // +0x04  0.0
+        float   BuzzPassByStyleWeightEngineKill;   // +0x08  0.0
+        float   BuzzDistanceToPassBy;              // +0x0C  100.0
+        float   BuzzPassByTime;                    // +0x10  3.0
+        uint8_t BuzzDropBombOnPassBy;             // +0x14  0
         // +0x15..+0x17 alignment padding
-        float   buzzBreakDirectionWeightLeft;      // +0x18  0.0
-        float   buzzBreakDirectionWeightRight;     // +0x1C  0.0
-        float   buzzBreakDirectionWeightUp;        // +0x20  0.0
-        float   buzzBreakDirectionWeightDown;      // +0x24  0.0
-        float   buzzBreakDirectionConeAngle;       // +0x28  0.0    INI value as is (no GDegToRad)
-        float   buzzBreakTurnThrottle;             // +0x2C  1.0
-        float   buzzPassByRollThrottle;            // +0x30  0.0
+        float   BuzzBreakDirectionWeightLeft;      // +0x18  0.0
+        float   BuzzBreakDirectionWeightRight;     // +0x1C  0.0
+        float   BuzzBreakDirectionWeightUp;        // +0x20  0.0
+        float   BuzzBreakDirectionWeightDown;      // +0x24  0.0
+        float   BuzzBreakDirectionConeAngle;       // +0x28  0.0    INI value as is (no GDegToRad)
+        float   BuzzBreakTurnThrottle;             // +0x2C  1.0
+        float   BuzzPassByRollThrottle;            // +0x30  0.0
 
         BuzzPassByUseStruct();
         BuzzPassByUseStruct& operator=(BuzzPassByUseStruct const& other);
@@ -161,14 +161,14 @@ public:
     // Retail size 0x1c.
     struct COMMON_API TrailUseStruct
     {
-        float   trailLockConeAngle;       // +0x00  pi/6
-        float   trailBreakTime;           // +0x04  2.5
-        float   trailMinNoLockTime;       // +0x08  4.0
-        float   trailBreakRollThrottle;   // +0x0C  0.0
-        uint8_t trailBreakAfterburner;   // +0x10  0
+        float   TrailLockConeAngle;       // +0x00  pi/6
+        float   TrailBreakTime;           // +0x04  2.5
+        float   TrailMinNoLockTime;       // +0x08  4.0
+        float   TrailBreakRollThrottle;   // +0x0C  0.0
+        uint8_t TrailBreakAfterburner;   // +0x10  0
         // +0x11..+0x13 alignment padding
-        float   trailMaxTurnThrottle;     // +0x14  1.0
-        float   trailDistance;            // +0x18  150.0
+        float   TrailMaxTurnThrottle;     // +0x14  1.0
+        float   TrailDistance;            // +0x18  150.0
 
         TrailUseStruct();
         TrailUseStruct& operator=(TrailUseStruct const& other);
@@ -179,9 +179,9 @@ public:
     // Retail size 0xc.
     struct COMMON_API StrafeUseStruct
     {
-        float strafeRunAwayDistance;   // +0x00  150.0
-        float strafeAttackThrottle;    // +0x04  1.0
-        float strafeTurnThrottle;      // +0x08  1.0
+        float StrafeRunAwayDistance;   // +0x00  150.0
+        float StrafeAttackThrottle;    // +0x04  1.0
+        float StrafeTurnThrottle;      // +0x08  1.0
 
         StrafeUseStruct();
         StrafeUseStruct& operator=(StrafeUseStruct const& other);
@@ -192,11 +192,11 @@ public:
     // Retail size 0x14.
     struct COMMON_API EngineKillUseStruct
     {
-        float engineKillSearchTime;          // +0x00  6.0
-        float engineKillFaceTime;            // +0x04  3.0
-        float engineKillUseAfterburner;      // +0x08  0.0    TRUE/FALSE stored as 1.0f/0.0f (FILD)
-        float engineKillAfterburnerTime;     // +0x0C  0.5
-        float engineKillMaxTargetDistance;   // +0x10  700.0
+        float EngineKillSearchTime;          // +0x00  6.0
+        float EngineKillFaceTime;            // +0x04  3.0
+        float EngineKillUseAfterburner;      // +0x08  0.0    TRUE/FALSE stored as 1.0f/0.0f (FILD)
+        float EngineKillAfterburnerTime;     // +0x0C  0.5
+        float EngineKillMaxTargetDistance;   // +0x10  700.0
 
         EngineKillUseStruct();
         EngineKillUseStruct& operator=(EngineKillUseStruct const& other);
@@ -207,12 +207,12 @@ public:
     // Retail size 0x18.
     struct COMMON_API RepairUseStruct
     {
-        float useShieldRepairPreDelay;          // +0x00  2.0
-        float useShieldRepairAtDamagePercent;   // +0x04  0.5
-        float useShieldRepairPostDelay;         // +0x08  3.0
-        float useHullRepairPreDelay;            // +0x0C  1.0
-        float useHullRepairAtDamagePercent;     // +0x10  0.5
-        float useHullRepairPostDelay;           // +0x14  1.0
+        float UseShieldRepairPreDelay;          // +0x00  2.0
+        float UseShieldRepairAtDamagePercent;   // +0x04  0.5
+        float UseShieldRepairPostDelay;         // +0x08  3.0
+        float UseHullRepairPreDelay;            // +0x0C  1.0
+        float UseHullRepairAtDamagePercent;     // +0x10  0.5
+        float UseHullRepairPostDelay;           // +0x14  1.0
 
         RepairUseStruct();
         RepairUseStruct& operator=(RepairUseStruct const& other);
@@ -229,22 +229,22 @@ public:
             FIRE_STYLE_MULTIPLE = 0,
             FIRE_STYLE_SINGLE = 1,
         };
-        int32_t fireStyle;                                // +0x00  0    "fire_style": 0 MULTIPLE, 1 anything else
-        float   gunFireIntervalTime;                      // +0x04  0.0
-        float   gunFireIntervalVariancePercent;           // +0x08  0.5
-        float   gunFireBurstIntervalTime;                 // +0x0C  1.5
-        float   gunFireBurstIntervalVariancePercent;      // +0x10  0.1
-        float   gunFireNoBurstIntervalTime;               // +0x14  0.1
-        float   gunFireAccuracyConeAngle;                 // +0x18  0.0
-        float   gunFireAccuracyPower;                     // +0x1C  1.0
-        float   gunFireAccuracyPowerNpc;                  // +0x20  6.0
-        float   gunRangeThreshold;                        // +0x24  1.0
-        float   gunRangeThresholdVariancePercent;         // +0x28  0.2
-        float   gunTargetPointSwitchTime;                 // +0x2C  1.5
-        float   autoTurretIntervalTime;                   // +0x30  0.0
-        float   autoTurretBurstIntervalTime;              // +0x34  1.0
-        float   autoTurretNoBurstIntervalTime;            // +0x38  0.0
-        float   autoTurretBurstIntervalVariancePercent;   // +0x3C  0.1
+        int32_t GunFireStyle;                                // +0x00  0    "fire_style": 0 MULTIPLE, 1 anything else
+        float   GunFireIntervalTime;                      // +0x04  0.0
+        float   GunFireIntervalVariancePercent;           // +0x08  0.5
+        float   GunFireBurstIntervalTime;                 // +0x0C  1.5
+        float   GunFireBurstIntervalVariancePercent;      // +0x10  0.1
+        float   GunFireNoBurstIntervalTime;               // +0x14  0.1
+        float   GunFireAccuracyConeAngle;                 // +0x18  0.0
+        float   GunFireAccuracyPower;                     // +0x1C  1.0
+        float   GunFireAccuracyPowerNpc;                  // +0x20  6.0
+        float   GunRangeThreshold;                        // +0x24  1.0
+        float   GunRangeThresholdVariancePercent;         // +0x28  0.2
+        float   GunTargetPointSwitchTime;                 // +0x2C  1.5
+        float   AutoTurretIntervalTime;                   // +0x30  0.0
+        float   AutoTurretBurstIntervalTime;              // +0x34  1.0
+        float   AutoTurretNoBurstIntervalTime;            // +0x38  0.0
+        float   AutoTurretBurstIntervalVariancePercent;   // +0x3C  0.1
 
         GunUseStruct();
         GunUseStruct& operator=(GunUseStruct const& other);
@@ -255,9 +255,9 @@ public:
     // Retail size 0xc.
     struct COMMON_API MineUseStruct
     {
-        float mineLaunchInterval;    // +0x00  0.0
-        float mineLaunchConeAngle;   // +0x04  pi/8
-        float mineLaunchRange;       // +0x08  400.0
+        float MineLaunchInterval;    // +0x00  0.0
+        float MineLaunchConeAngle;   // +0x04  pi/8
+        float MineLaunchRange;       // +0x08  400.0
 
         MineUseStruct();
         MineUseStruct& operator=(MineUseStruct const& other);
@@ -268,16 +268,16 @@ public:
     // Retail size 0x24.
     struct COMMON_API MissileUseStruct
     {
-        float   missileLaunchRange;                     // +0x00  -1.0
-        uint8_t missileLaunchAllowOutOfRange;          // +0x04  0
+        float   MissileLaunchRange;                     // +0x00  -1.0
+        uint8_t MissileLaunchAllowOutOfRange;          // +0x04  0
         // +0x05..+0x07 alignment padding
-        float   missileLaunchIntervalTime;              // +0x08  5.0
-        float   missileLaunchIntervalVariancePercent;   // +0x0C  0.4
-        float   missileLaunchConeAngle;                 // +0x10  pi/8
-        float   antiCruiseMissileMinDistance;           // +0x14  150.0
-        float   antiCruiseMissileMaxDistance;           // +0x18  2500.0
-        float   antiCruiseMissilePreFireDelay;          // +0x1C  2.0
-        float   antiCruiseMissileIntervalTime;          // +0x20  5.0
+        float   MissileLaunchIntervalTime;              // +0x08  5.0
+        float   MissileLaunchIntervalVariancePercent;   // +0x0C  0.4
+        float   MissileLaunchConeAngle;                 // +0x10  pi/8
+        float   AntiCruiseMissileMinDistance;           // +0x14  150.0
+        float   AntiCruiseMissileMaxDistance;           // +0x18  2500.0
+        float   AntiCruiseMissilePreFireDelay;          // +0x1C  2.0
+        float   AntiCruiseMissileIntervalTime;          // +0x20  5.0
 
         MissileUseStruct();
         MissileUseStruct& operator=(MissileUseStruct const& other);
@@ -290,23 +290,23 @@ public:
     // Retail size 0x44.
     struct COMMON_API DamageReactionStruct
     {
-        float evadeBreakDamageTriggerPercent;       // +0x00  1.0
-        float evadeDodgeMoreDamageTriggerPercent;   // +0x04  0.2
-        float dropMinesDamageTriggerPercent;        // +0x08  1.0
-        float dropMinesDamageTriggerTime;           // +0x0C  1.0
-        float engineKillFaceDamageTriggerPercent;   // +0x10  1.0
-        float engineKillFaceDamageTriggerTime;      // +0x14  2.0
-        float rollDamageTriggerPercent;             // +0x18  1.0
-        float rollDamageTriggerTime;                // +0x1C  1.0
-        float afterburnerDamageTriggerPercent;      // +0x20  1.0
-        float afterburnerDamageTriggerTime;         // +0x24  1.5
-        float brakeReverseDamageTriggerPercent;     // +0x28  1.0
-        float fireMissilesDamageTriggerPercent;     // +0x2C  1.0
-        float fireMissilesDamageTriggerTime;        // +0x30  0.5
-        float fireGunsDamageTriggerPercent;         // +0x34  1.0
-        float fireGunsDamageTriggerTime;            // +0x38  1.0
-        float field3C;   // +0x3C  not written by retail ctor; copied by operator=; no loader key, no reader
-        float field40;   // +0x40  not written by retail ctor; copied by operator=; no loader key, no reader
+        float EvadeBreakDamageTriggerPercent;       // +0x00  1.0
+        float EvadeDodgeMoreDamageTriggerPercent;   // +0x04  0.2
+        float DropMinesDamageTriggerPercent;        // +0x08  1.0
+        float DropMinesDamageTriggerTime;           // +0x0C  1.0
+        float EngineKillFaceDamageTriggerPercent;   // +0x10  1.0
+        float EngineKillFaceDamageTriggerTime;      // +0x14  2.0
+        float RollDamageTriggerPercent;             // +0x18  1.0
+        float RollDamageTriggerTime;                // +0x1C  1.0
+        float AfterburnerDamageTriggerPercent;      // +0x20  1.0
+        float AfterburnerDamageTriggerTime;         // +0x24  1.5
+        float BrakeReverseDamageTriggerPercent;     // +0x28  1.0
+        float FireMissilesDamageTriggerPercent;     // +0x2C  1.0
+        float FireMissilesDamageTriggerTime;        // +0x30  0.5
+        float FireGunsDamageTriggerPercent;         // +0x34  1.0
+        float FireGunsDamageTriggerTime;            // +0x38  1.0
+        float Field3C;   // +0x3C  not written by retail ctor; copied by operator=; no loader key, no reader
+        float Field40;   // +0x40  not written by retail ctor; copied by operator=; no loader key, no reader
 
         DamageReactionStruct();
         DamageReactionStruct& operator=(DamageReactionStruct const& other);
@@ -317,10 +317,10 @@ public:
     // Retail size 0x10.
     struct COMMON_API MissileReactionStruct
     {
-        float evadeBreakMissileReactionTime;       // +0x00  0.0
-        float evadeSlideMissileReactionTime;       // +0x04  0.0
-        float evadeAfterburnMissileReactionTime;   // +0x08  0.0
-        float evadeMissileDistance;                // +0x0C  250.0
+        float EvadeBreakMissileReactionTime;       // +0x00  0.0
+        float EvadeSlideMissileReactionTime;       // +0x04  0.0
+        float EvadeAfterburnMissileReactionTime;   // +0x08  0.0
+        float EvadeMissileDistance;                // +0x0C  250.0
 
         MissileReactionStruct();
         MissileReactionStruct& operator=(MissileReactionStruct const& other);
@@ -331,8 +331,8 @@ public:
     // Retail size 0x8.
     struct COMMON_API CountermeasureUseStruct
     {
-        float countermeasureActiveTime;     // +0x00  1.0
-        float countermeasureUnactiveTime;   // +0x04  0.0
+        float CountermeasureActiveTime;     // +0x00  1.0
+        float CountermeasureUnactiveTime;   // +0x04  0.0
 
         CountermeasureUseStruct();
         CountermeasureUseStruct& operator=(CountermeasureUseStruct const& other);
@@ -343,34 +343,34 @@ public:
     // Retail size 0x58.
     struct COMMON_API FormationUseStruct
     {
-        float    forceAttackFormationActiveTime;            // +0x00  1.0
-        float    forceAttackFormationUnactiveTime;          // +0x04  0.0
-        float    breakFormationDamageTriggerPercent;        // +0x08  1.0
-        float    breakFormationDamageTriggerTime;           // +0x0C  4.0
-        float    breakApartFormationDamageTriggerPercent;   // +0x10  1.0
-        float    breakApartFormationDamageTriggerTime;      // +0x14  4.0
-        float    breakFormationMissileReactionTime;         // +0x18  0.0
-        float    breakApartFormationMissileReactionTime;    // +0x1C  4.0
+        float    ForceAttackFormationActiveTime;            // +0x00  1.0
+        float    ForceAttackFormationUnactiveTime;          // +0x04  0.0
+        float    BreakFormationDamageTriggerPercent;        // +0x08  1.0
+        float    BreakFormationDamageTriggerTime;           // +0x0C  4.0
+        float    BreakApartFormationDamageTriggerPercent;   // +0x10  1.0
+        float    BreakApartFormationDamageTriggerTime;      // +0x14  4.0
+        float    BreakFormationMissileReactionTime;         // +0x18  0.0
+        float    BreakApartFormationMissileReactionTime;    // +0x1C  4.0
         // The bytes between the uint8_t fields and the next float are alignment
         // padding: the ctor never writes them, operator= copies them.
-        uint8_t  breakApartFormationOnBuzzHeadToward;      // +0x20  0
-        float    breakFormationOnBuzzHeadTowardTime;        // +0x24  4.0
-        uint8_t  regroupFormationOnBuzzHeadToward;         // +0x28  0
-        uint8_t  breakApartFormationOnBuzzPassBy;          // +0x29  0
-        float    breakFormationOnBuzzPassByTime;            // +0x2C  4.0
-        uint8_t  regroupFormationOnBuzzPassBy;             // +0x30  0
-        uint8_t  breakApartFormationOnEvadeDodge;          // +0x31  0
-        float    breakFormationOnEvadeDodgeTime;            // +0x34  4.0
-        uint8_t  regroupFormationOnEvadeDodge;             // +0x38  0
-        uint8_t  breakApartFormationOnEvadeBreak;          // +0x39  0
-        float    breakFormationOnEvadeBreakTime;            // +0x3C  4.0
-        uint8_t  regroupFormationOnEvadeBreak;             // +0x40  0
+        uint8_t  BreakApartFormationOnBuzzHeadToward;      // +0x20  0
+        float    BreakFormationOnBuzzHeadTowardTime;        // +0x24  4.0
+        uint8_t  RegroupFormationOnBuzzHeadToward;         // +0x28  0
+        uint8_t  BreakApartFormationOnBuzzPassBy;          // +0x29  0
+        float    BreakFormationOnBuzzPassByTime;            // +0x2C  4.0
+        uint8_t  RegroupFormationOnBuzzPassBy;             // +0x30  0
+        uint8_t  BreakApartFormationOnEvadeDodge;          // +0x31  0
+        float    BreakFormationOnEvadeDodgeTime;            // +0x34  4.0
+        uint8_t  RegroupFormationOnEvadeDodge;             // +0x38  0
+        uint8_t  BreakApartFormationOnEvadeBreak;          // +0x39  0
+        float    BreakFormationOnEvadeBreakTime;            // +0x3C  4.0
+        uint8_t  RegroupFormationOnEvadeBreak;             // +0x40  0
         // 0 BREAK_AWAY_FROM_CENTER, 1 ..._AFTERBURNER, 2 BRAKE_REVERSE, 3 OUTRUN, 5 NOTHING.
-        int32_t  formationExitMode;                         // +0x44  5
-        float    formationExitTopTurnBreakAwayThrottle;     // +0x48  1.0
-        float    formationExitRollOutrunThrottle;           // +0x4C  0
-        float    formationExitMaxTime;                      // +0x50  0
-        uint8_t  leaderMakesMeTougher;                     // +0x54  0
+        int32_t  FormationExitMode;                         // +0x44  5
+        float    FormationExitTopTurnBreakAwayThrottle;     // +0x48  1.0
+        float    FormationExitRollOutrunThrottle;           // +0x4C  0
+        float    FormationExitMaxTime;                      // +0x50  0
+        uint8_t  LeaderMakesMeTougher;                     // +0x54  0
 
         FormationUseStruct();
         FormationUseStruct& operator=(FormationUseStruct const& other);
@@ -411,7 +411,7 @@ public:
             ATTACK_CLASS_END = 12,
         };
 
-        // AttackPreference::weaponFlags, the weapon keywords of "attack_preference".
+        // AttackPreference::WeaponFlags, the weapon keywords of "attack_preference".
         enum AttackWeapon
         {
             ATTACK_WEAPON_GUNS = 1,
@@ -449,67 +449,67 @@ public:
         // Retail size 0xc.
         struct AttackPreference
         {
-            int32_t  shipClass;   // +0x0
-            float    range;       // +0x4
-            uint32_t weaponFlags; // +0x8
+            int32_t  ShipClass;   // +0x0
+            float    Range;       // +0x4
+            uint32_t WeaponFlags; // +0x8
         };
 
         // +0x000  0. The selector get_range_threshold_value (062a87e0) maps to a range: 1 ->
         // 3333.33, 2 -> 1666.67, else 5000; TargetManager applies the same 5000 x 2/3 / 1/3
         // tiers to the target proximity limit (Sys+0x1824). No [JobBlock] key writes it.
-        int32_t  rangeThreshold;
-        int32_t  sceneToughnessThreshold;   // +0x004  2
-        int32_t  targetToughnessPreference; // +0x008  2
+        int32_t  RangeThreshold;
+        int32_t  SceneToughnessThreshold;   // +0x004  2
+        int32_t  TargetToughnessPreference; // +0x008  2
         // +0x00C: TargetManager fires combat_drift_event once the owner is this far from its
         // attack anchor. Content recognises "combat_drift_distance" in [JobBlock] but never
         // stores it, so the ctor default always applies.
-        float    combatDriftDistance;       // +0x00C  10000.0
+        float    CombatDriftDistance;       // +0x00C  10000.0
         // +0x010: 12 records plus the terminator record. The ctor writes record 0 =
         // {11, 5000.0, 0xF} and record 1's class = 12 only; the port zeroes the rest.
-        AttackPreference attackPreferences[13]; // +0x010
+        AttackPreference AttackPreferences[13]; // +0x010
         // +0x0AC: "attack_subtarget_order" (0 GUNS .. 5 HULL, 6 ANYTHING), terminated by 7.
         // The ctor writes {6, 7}; the port zeroes the rest.
-        int32_t  attackSubtargetOrder[8];   // +0x0AC
-        uint8_t  waitForLeaderTarget;      // +0x0CC  never written by the ctor; the port zeroes it
-        float    maximumLeaderTargetDistance; // +0x0D0  5000.0
-        int32_t  fieldTargeting;            // +0x0D4  FieldTargeting, ctor ALWAYS
-        int32_t  lootPreference;            // +0x0D8  0   LootPreference mask
-        int32_t  lootFleeThreshold;         // +0x0DC  2
+        int32_t  AttackSubtargetOrder[8];   // +0x0AC
+        uint8_t  WaitForLeaderTarget;      // +0x0CC  never written by the ctor; the port zeroes it
+        float    MaximumLeaderTargetDistance; // +0x0D0  5000.0
+        int32_t  FieldTargetingMode;            // +0x0D4  FieldTargeting, ctor ALWAYS
+        int32_t  LootPreferenceMask;            // +0x0D8  0   LootPreference mask
+        int32_t  LootFleeThreshold;         // +0x0DC  2
         // +0x0E0 / +0x0E4: the faction's "scan_for_cargo" archetype ids (Content NpcShip
         // 06f33ae1); LootBehavior matches a commodity's good id against them.
-        int32_t  scanForCargoCount;         // +0x0E0  0
-        uint32_t scanForCargo[16];          // +0x0E4  never written by the ctor; the port zeroes it
-        int32_t  fleeSceneThreatStyle;      // +0x124  3
-        float    fleeWhenHullDamagedPercent; // +0x128 0
-        uint8_t  fleeWhenLeaderFleesStyle; // +0x12C  1
-        uint8_t  fleeNoWeaponsStyle;       // +0x12D  1
-        uint8_t  allowPlayerTargeting;     // +0x12E  1
+        int32_t  ScanForCargoCount;         // +0x0E0  0
+        uint32_t ScanForCargo[16];          // +0x0E4  never written by the ctor; the port zeroes it
+        int32_t  FleeSceneThreatStyle;      // +0x124  3
+        float    FleeWhenHullDamagedPercent; // +0x128 0
+        uint8_t  FleeWhenLeaderFleesStyle; // +0x12C  1
+        uint8_t  FleeNoWeaponsStyle;       // +0x12D  1
+        uint8_t  AllowPlayerTargeting;     // +0x12E  1
         // +0x130: seeded from SCAN_CHANCE_DEFAULT; Content's PatrolGuides compares it
         // against that sentinel before using it as the scan chance.
-        float    scanChance;                // +0x130  -1.0
-        uint8_t  forceAttackFormation;     // +0x134  0
-        uint8_t  forceAttackFormationSet;  // +0x135  0   set to 1 with the key
+        float    ScanChance;                // +0x130  -1.0
+        uint8_t  ForceAttackFormation;     // +0x134  0
+        uint8_t  ForceAttackFormationSet;  // +0x135  0   set to 1 with the key
 
         JobStruct();
         JobStruct& operator=(JobStruct const& other);
     };
 
-    EvadeDodgeUseStruct     m_EvadeDodgeParams;    // +0x000  size 0x58
-    EvadeBreakUseStruct     m_EvadeBreakParams;    // +0x058  size 0x3C
-    BuzzHeadTowardUseStruct m_BuzzHeadParams;      // +0x094  size 0x60
-    BuzzPassByUseStruct     m_BuzzPassParams;      // +0x0F4  size 0x34
-    TrailUseStruct          m_TrailParams;         // +0x128  size 0x1C
-    StrafeUseStruct         m_StrafeParams;        // +0x144  size 0x0C
-    EngineKillUseStruct     m_EngineKillParams;    // +0x150  size 0x14
-    RepairUseStruct         m_RepairParams;        // +0x164  size 0x18
-    GunUseStruct            m_GunParams;           // +0x17C  size 0x40
-    MineUseStruct           m_MineParams;          // +0x1BC  size 0x0C
-    MissileUseStruct        m_MissileParams;       // +0x1C8  size 0x24
-    DamageReactionStruct    m_DamageReaction;      // +0x1EC  size 0x44
-    MissileReactionStruct   m_MissileReaction;     // +0x230  size 0x10
-    CountermeasureUseStruct m_CMParams;            // +0x240  size 0x08
-    FormationUseStruct      m_FormationParams;     // +0x248  size 0x58
-    JobStruct               m_JobParams;           // +0x2A0  size 0x138
+    EvadeDodgeUseStruct     EvadeDodgeParams;    // +0x000  size 0x58
+    EvadeBreakUseStruct     EvadeBreakParams;    // +0x058  size 0x3C
+    BuzzHeadTowardUseStruct BuzzHeadParams;      // +0x094  size 0x60
+    BuzzPassByUseStruct     BuzzPassParams;      // +0x0F4  size 0x34
+    TrailUseStruct          TrailParams;         // +0x128  size 0x1C
+    StrafeUseStruct         StrafeParams;        // +0x144  size 0x0C
+    EngineKillUseStruct     EngineKillParams;    // +0x150  size 0x14
+    RepairUseStruct         RepairParams;        // +0x164  size 0x18
+    GunUseStruct            GunParams;           // +0x17C  size 0x40
+    MineUseStruct           MineParams;          // +0x1BC  size 0x0C
+    MissileUseStruct        MissileParams;       // +0x1C8  size 0x24
+    DamageReactionStruct    DamageReaction;      // +0x1EC  size 0x44
+    MissileReactionStruct   MissileReaction;     // +0x230  size 0x10
+    CountermeasureUseStruct CMParams;            // +0x240  size 0x08
+    FormationUseStruct      FormationParams;     // +0x248  size 0x58
+    JobStruct               JobParams;           // +0x2A0  size 0x138
 
     Personality();
     Personality& operator=(Personality const& other);

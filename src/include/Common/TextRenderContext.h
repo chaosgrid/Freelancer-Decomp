@@ -15,10 +15,10 @@
 // ============================================================================
 struct VisualSize
 {
-    int width;      // +0x00
-    int height;     // +0x04
-    int ascent;     // +0x08
-    int descent;    // +0x0C
+    int Width;      // +0x00
+    int Height;     // +0x04
+    int Ascent;     // +0x08
+    int Descent;    // +0x0C
 };
 
 // The bit fields of TextRenderAttributes::Packed (the "data" / "mask" of an RDLX <TRA> node):
@@ -46,7 +46,7 @@ enum TextAttr : unsigned int
 // ============================================================================
 struct TextRenderAttributes
 {
-    unsigned long packed;   // +0x00  packed attributes (font/style/color)
+    unsigned long Packed;   // +0x00  packed attributes (font/style/color)
 };
 
 // LineParser32 and TextFile32 (INI infrastructure) are declared in INIReader.h and
@@ -70,11 +70,11 @@ public:
     // helper FUN_0632d510 copies every dword except +0x04, which nothing ever writes or reads.
     struct State
     {
-        unsigned long attributes;   // +0x00  m_CurrentAttrs (TRC+0x1C)
-        unsigned long unused04;     // +0x04  never written or read by retail
-        int posV;                   // +0x08  TRC+0x2C
-        int posH;                   // +0x0C  TRC+0x30
-        RECT clipRect;              // +0x10  get_clip_rect / set_clip_rect
+        unsigned long Attributes;   // +0x00  m_CurrentAttrs (TRC+0x1C)
+        unsigned long Unused04;     // +0x04  never written or read by retail
+        int PosV;                   // +0x08  TRC+0x2C
+        int PosH;                   // +0x0C  TRC+0x30
+        RECT ClipRect;              // +0x10  get_clip_rect / set_clip_rect
     };
 
     // Layout recovered from SetStandardFont (Common.dll 0xc6570): +0x00 is a char*, +0x04 a
@@ -82,12 +82,12 @@ public:
     // LOGFONTA, reads exactly these.
     struct FontDesc
     {
-        char const* name;       // +0x00
-        unsigned long size;     // +0x04 — scaled by the RichText screen factor before use
-        unsigned char bold;    // +0x08
-        unsigned char italic;  // +0x09
-        unsigned char underline; // +0x0A
-        unsigned char unused0B; // alignment byte, never read
+        char const* Name;       // +0x00
+        unsigned long Size;     // +0x04 — scaled by the RichText screen factor before use
+        unsigned char Bold;    // +0x08
+        unsigned char Italic;  // +0x09
+        unsigned char Underline; // +0x0A
+        unsigned char Unused0B; // alignment byte, never read
         // 0x0C bytes: DeviceTRC::static_set_font builds one in a 0x0C-byte stack frame for
         // the LOGFONT builder FUN_063277f0.
     };
@@ -102,8 +102,8 @@ public:
 
         // ImageNode::GetVisualSize reads both through the base pointer;
         // DeviceTRC::BMPImage's ctor (FUN_06327880) fills them.
-        float m_Width;    // +0x04
-        float m_Height;   // +0x08
+        float Width;    // +0x04
+        float Height;   // +0x08
     };
 
     virtual ~CTextRenderContext();
@@ -234,8 +234,8 @@ public:
     class WinFont
     {
     public:
-        // LAB_063277b0: zeroes m_LogFont and m_FontHandle, leaves m_UnscaledSize and Metrics. The dtor
-        // FUN_063277d0 deletes m_FontHandle if set. They are mFont's element ctor/dtor.
+        // LAB_063277b0: zeroes logFont and fontHandle, leaves unscaledSize and Metrics. The dtor
+        // FUN_063277d0 deletes fontHandle if set. They are mFont's element ctor/dtor.
         WinFont();
         ~WinFont();
 
@@ -244,10 +244,10 @@ public:
         // TextRenderContext.cpp.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
-        LOGFONTA m_LogFont;           // +0x00
-        int m_UnscaledSize;           // +0x3C  FUN_063277f0 stashes the unscaled size here; FILD (signed)
-        HFONT m_FontHandle;           // +0x40
-        TEXTMETRICA m_Metrics;        // +0x44
+        LOGFONTA LogFont;           // +0x00
+        int UnscaledSize;           // +0x3C  FUN_063277f0 stashes the unscaled size here; FILD (signed)
+        HFONT FontHandle;           // +0x40
+        TEXTMETRICA Metrics;        // +0x44
     };
 
     // Static methods

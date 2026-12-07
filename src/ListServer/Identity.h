@@ -21,32 +21,32 @@
 
 struct HostProperty
 {
-    std::string name;
-    std::string value;          // UTF-8, control characters replaced by spaces
+    std::string Name;
+    std::string Value;          // UTF-8, control characters replaced by spaces
 };
 
 // What the client's de-duplication compares: the text between the fifth and the sixth ':' of
 // gameOpts, and the number after the sixth as atoi reads it.
 struct ServerIdentity
 {
-    std::string signature;
-    unsigned long id;
+    std::string Signature;
+    unsigned long ID;
 
     bool operator<(const ServerIdentity& other) const
     {
-        return signature != other.signature ? signature < other.signature : id < other.id;
+        return Signature != other.Signature ? Signature < other.Signature : ID < other.ID;
     }
-    bool operator==(const ServerIdentity& other) const { return signature == other.signature && id == other.id; }
+    bool operator==(const ServerIdentity& other) const { return Signature == other.Signature && ID == other.ID; }
 };
 
 struct HostEntry
 {
-    unsigned long long serial;  // registration order; the first column of its row
-    std::string address;        // the registering connection's IPv4 address as DirectPlay reports it
-    std::vector<HostProperty> properties;   // of item 0, the session
-    bool hasIdentity;           // gameOpts carries an identity the client reads
-    ServerIdentity identity;
-    bool listed;                // put into pages; false while another address holds the identity
+    unsigned long long Serial;  // registration order; the first column of its row
+    std::string Address;        // the registering connection's IPv4 address as DirectPlay reports it
+    std::vector<HostProperty> Properties;   // of item 0, the session
+    bool HasIdentity;           // gameOpts carries an identity the client reads
+    ServerIdentity Identity;
+    bool Listed;                // put into pages; false while another address holds the identity
 };
 
 // The identity a row with this gameOpts gives the client; false when the client drops such a row
@@ -58,7 +58,7 @@ class IdentityTable
 public:
     IdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries);
 
-    // Takes up an entry that registers or changes its identity: sets entry.listed.
+    // Takes up an entry that registers or changes its identity: sets entry.Listed.
     void Attach(HostEntry& entry, unsigned long connectionNumber);
     // Gives up an entry's identity (the entry goes, or its identity changes).
     void Detach(const HostEntry& entry);
@@ -72,11 +72,11 @@ public:
 private:
     struct Record
     {
-        std::string holder;                     // the holding address
-        std::set<unsigned long long> entries;   // every entry with the identity, oldest first
-        unsigned long holderEntries;            // those of the holder
-        bool held;                              // the holder has none; the hold runs since releasedAt
-        DWORD releasedAt;
+        std::string Holder;                     // the holding address
+        std::set<unsigned long long> Entries;   // every entry with the identity, oldest first
+        unsigned long HolderEntries;            // those of the holder
+        bool Held;                              // the holder has none; the hold runs since releasedAt
+        DWORD ReleasedAt;
     };
     typedef std::map<ServerIdentity, Record>::iterator RecordIterator;
 

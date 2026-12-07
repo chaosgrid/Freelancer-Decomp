@@ -16,9 +16,9 @@
 // ---------------------------------------------------------------------------
 struct RTCSliderSetting
 {
-    unsigned nameID;
-    float threshold;
-    int compareMode;
+    unsigned NameID;
+    float Threshold;
+    int CompareMode;
 };
 
 namespace RtcSlider

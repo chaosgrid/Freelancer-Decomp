@@ -38,69 +38,69 @@ namespace
 // multiplier's default leaking into the field it feeds; not a plausible price, but what retail
 // stores.
 MarketGoodInfo::MarketGoodInfo()
-    : goodID(0)
-    , price(1.0f)
-    , minInventory(0)
-    , maxInventory(0)
-    , type(TRANSACTION_BUY_AND_SELL)
-    , minLevel(0.0f)
-    , minRep(-1.0f)
+    : GoodID(0)
+    , Price(1.0f)
+    , MinInventory(0)
+    , MaxInventory(0)
+    , Type(TRANSACTION_BUY_AND_SELL)
+    , MinLevel(0.0f)
+    , MinRep(-1.0f)
 {
 }
 
 // 06264980. The copy ctor (06261de0) and operator= (06261f20) are defaulted in the header.
 BaseData::BaseData()
-    : m_BaseID(0)
-    , m_StartRoomID(0)
-    , m_PriceVariance(0.0f)
-    , m_ShipRepairCost(0.33f)
+    : BaseID(0)
+    , StartRoomID(0)
+    , PriceVariance(0.0f)
+    , ShipRepairCost(0.33f)
 {
 }
 
 // 06264a40
 BaseData::~BaseData()
 {
-    for (std::list<RoomData*>::iterator it = m_Rooms.begin(); it != m_Rooms.end(); ++it)
+    for (std::list<RoomData*>::iterator it = Rooms.begin(); it != Rooms.end(); ++it)
         delete *it;
-    m_Rooms.clear();
+    Rooms.clear();
 }
 
 unsigned BaseData::GetBaseID() const
 {
-    return m_BaseID;
+    return BaseID;
 }
 
 float BaseData::GetPriceVariance() const
 {
-    return m_PriceVariance;
+    return PriceVariance;
 }
 
 float BaseData::GetShipRepairCost() const
 {
-    return m_ShipRepairCost;
+    return ShipRepairCost;
 }
 
 unsigned BaseData::GetStartLocation() const
 {
-    return m_StartRoomID;
+    return StartRoomID;
 }
 
 std::map<unsigned, MarketGoodInfo> const* BaseData::GetMarket() const
 {
     // .text:06261dc0 (+0x10)
-    return &m_Market;
+    return &Market;
 }
 
 std::list<RoomData*>* BaseData::GetRoomDataList()
 {
     // .text:06261dd0 (+0x24)
-    return &m_Rooms;
+    return &Rooms;
 }
 
 std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
 {
     // .text:06261dd0 (the same body as get_room_data_list).
-    return &m_Rooms;
+    return &Rooms;
 }
 
 // 0x06264b60 (ordinal 3623). An all-default line (constants .rdata:06399410 / 06399408 /
@@ -117,17 +117,17 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
     }
 
     MarketGoodInfo entry;
-    entry.goodID = goodID;
+    entry.GoodID = goodID;
     // No null test of the good. The product is exact in a double, so it truncates as the x87
     // one does.
-    entry.price = (float)(int)((double)GoodList::FindByID(goodID)->m_Price * priceMult);
-    entry.minInventory = minInventory;
-    entry.maxInventory = maxInventory;
-    entry.type = type;
-    entry.minLevel = minLevel;
-    entry.minRep = minRep;
+    entry.Price = (float)(int)((double)GoodList::FindByID(goodID)->Price * priceMult);
+    entry.MinInventory = minInventory;
+    entry.MaxInventory = maxInventory;
+    entry.Type = type;
+    entry.MinLevel = minLevel;
+    entry.MinRep = minRep;
 
-    m_Market[goodID] = entry;
+    Market[goodID] = entry;
 }
 
 // 0x06264d80 -- [Base]/[BaseInfo] block.
@@ -140,16 +140,16 @@ void BaseData::ReadBaseBlock(INIReader* reader)
         if (reader->IsValue("start_room"))
         {
             char combined[0x100];
-            sprintf(combined, "%X_%s", m_BaseID, reader->GetValueString());
-            m_StartRoomID = CreateID(combined);
+            sprintf(combined, "%X_%s", BaseID, reader->GetValueString());
+            StartRoomID = CreateID(combined);
         }
         else if (reader->IsValue("price_variance"))
         {
-            m_PriceVariance = reader->GetValueFloat(0);
+            PriceVariance = reader->GetValueFloat(0);
         }
         else if (reader->IsValue("ship_repair_cost"))
         {
-            m_ShipRepairCost = reader->GetValueFloat(0);
+            ShipRepairCost = reader->GetValueFloat(0);
         }
         else
         {
@@ -157,7 +157,7 @@ void BaseData::ReadBaseBlock(INIReader* reader)
                   g_BaseDataSource, 0x89, reader->GetFileName());
         }
     }
-    if (m_StartRoomID == 0)
+    if (StartRoomID == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base ini file %s\n",
               g_BaseDataSource, 0x90, reader->GetFileName());
@@ -172,7 +172,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
 {
     // VC6 new: a (possibly null) pointer is appended either way.
     RoomData* room = new (std::nothrow) RoomData();
-    m_Rooms.push_back(room);
+    Rooms.push_back(room);
 
     std::string nickname;
     std::string file;
@@ -192,8 +192,8 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     {
         // init malloc_strcpy's both strings; RoomData::destroy frees them.
         char combined[0x100];
-        sprintf(combined, "%X_%s", m_BaseID, nickname.c_str());
-        room->Init(m_BaseID, CreateID(combined), nickname.c_str(), file.c_str());
+        sprintf(combined, "%X_%s", BaseID, nickname.c_str());
+        room->Init(BaseID, CreateID(combined), nickname.c_str(), file.c_str());
     }
     else
     {
@@ -206,7 +206,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
 // 0x06265100. BaseId is stored before the open.
 void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
 {
-    m_BaseID = newBaseID;
+    BaseID = newBaseID;
 
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_Data);
@@ -330,9 +330,9 @@ void BaseDataList::Load()
     for (std::list<BaseData*>::iterator baseIt = m_Bases.begin(); baseIt != m_Bases.end(); ++baseIt)
     {
         BaseData* data = *baseIt;
-        m_ByID.insert(std::pair<unsigned const, BaseData*>(data->m_BaseID, data));
-        for (std::list<RoomData*>::iterator roomIt = data->m_Rooms.begin();
-             roomIt != data->m_Rooms.end(); ++roomIt)
+        m_ByID.insert(std::pair<unsigned const, BaseData*>(data->BaseID, data));
+        for (std::list<RoomData*>::iterator roomIt = data->Rooms.begin();
+             roomIt != data->Rooms.end(); ++roomIt)
         {
             m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->GetRoomID(), *roomIt));
         }
@@ -386,7 +386,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 unsigned goodID = 0;
                 CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
                 if (info != nullptr)
-                    goodID = info->m_ID;
+                    goodID = info->ID;
 
                 // Retail assembles the record only once it has decided to keep the line.
                 float valueLevel = 0.0f;        // index 1  -> record+0x14
@@ -425,20 +425,20 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 if (keep)
                 {
                     MarketGoodInfo market;
-                    market.goodID = goodID;
+                    market.GoodID = goodID;
                     // No null test of the good; the product of two floats is exact in a
                     // double, so it truncates as the x87 one does.
                     double const product =
-                        (double)GoodList::FindByID(goodID)->m_Price * valuePriceMult;
-                    market.price = (float)(int)product;
-                    market.minInventory = valueMinInventory;
-                    market.maxInventory = valueMaxInventory;
-                    market.type = (TransactionType)valueType;
-                    market.minLevel = valueLevel;
-                    market.minRep = valueRep;
+                        (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
+                    market.Price = (float)(int)product;
+                    market.MinInventory = valueMinInventory;
+                    market.MaxInventory = valueMaxInventory;
+                    market.Type = (TransactionType)valueType;
+                    market.MinLevel = valueLevel;
+                    market.MinRep = valueRep;
 
                     // Assign-over-existing, not insert-if-absent.
-                    current->m_Market[goodID] = market;
+                    current->Market[goodID] = market;
                 }
             }
             else

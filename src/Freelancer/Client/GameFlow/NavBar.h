@@ -45,16 +45,16 @@ struct NavBarButton
     // FUN_0043fd00 -- everything 0 except bRoomSwitch = 1; Position is left unwritten.
     NavBarButton();
 
-    unsigned char disabled;         // +0x00 ctor 0
-    unsigned char roomSwitch;       // +0x01 ctor 1: a room button ("ButtonControlN"), else a
+    unsigned char Disabled;         // +0x00 ctor 0
+    unsigned char RoomSwitch;       // +0x01 ctor 1: a room button ("ButtonControlN"), else a
                                      // service tab ("RoomControlN")
-    std::string name;                // +0x04 hotspot name, the m_INIValues key
-    char const* idsName;             // +0x14 the IDS_HOTSPOT_* name looked up in DAT_00610c80
-    CWinControl* control;             // +0x18 the RoomControlN / ButtonControlN child
-    RoomButtonInfo const* hotspot;   // +0x1c the RoomData hotspot, null for the launch tab
-    unsigned char open;             // +0x20 its service window is open (slid out)
-    Vector position;               // +0x24 the laid-out offset (FUN_0043e210)
-    unsigned type;                   // +0x30 a location id (room buttons) or hotspot behaviour
+    std::string Name;                // +0x04 hotspot name, the m_INIValues key
+    char const* IDsName;             // +0x14 the IDS_HOTSPOT_* name looked up in DAT_00610c80
+    CWinControl* Control;             // +0x18 the RoomControlN / ButtonControlN child
+    RoomButtonInfo const* Hotspot;   // +0x1c the RoomData hotspot, null for the launch tab
+    unsigned char Open;             // +0x20 its service window is open (slid out)
+    Vector Position;               // +0x24 the laid-out offset (FUN_0043e210)
+    unsigned Type;                   // +0x30 a location id (room buttons) or hotspot behaviour
 };
 
 class CNavBar : public CWinControl, public CButtonMover, public CButtonScaler  // retail: NavBar

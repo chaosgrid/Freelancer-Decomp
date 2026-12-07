@@ -214,7 +214,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int count = 0;
     MetaNode<MissionVendorProperties>* node = nullptr;
-    while (bucket->m_List.Traverse(node, true))
+    while (bucket->List.Traverse(node, true))
         ++count;
 
     if (count == 0)
@@ -395,7 +395,7 @@ void CNNMissionVendor::LoadOffers()
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int count = 0;
     MetaNode<MissionVendorProperties>* node = nullptr;
-    while (bucket->m_List.Traverse(node, true))
+    while (bucket->List.Traverse(node, true))
         ++count;
 
     m_Offers = new MissionVendorProperties[count];
@@ -405,8 +405,8 @@ void CNNMissionVendor::LoadOffers()
     node = nullptr;
     for (int index = 0; index < count; ++index)
     {
-        bucket->m_List.Traverse(node, true);
-        m_Offers[index] = *node->data; // ??4MissionVendorProperties@@
+        bucket->List.Traverse(node, true);
+        m_Offers[index] = *node->Data; // ??4MissionVendorProperties@@
     }
 
     m_ScrollOffset = 0;

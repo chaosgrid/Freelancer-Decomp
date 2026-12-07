@@ -23,7 +23,7 @@ class IVP_Compact_Surface;
 
 namespace PhyArch
 {
-    // Retail Part (0x30 bytes): the mapped value of Archetype::Root::m_PhyParts (+0x48); retail
+    // Retail Part (0x30 bytes): the mapped value of Archetype::Root::phyParts (+0x48); retail
     // get_phy_part returns map node+0x10. Every special member below is a retail export.
     struct COMMON_API Part
     {
@@ -44,17 +44,17 @@ namespace PhyArch
         void Clear();  // retail: clear
 
         // +0x00: 1 from the ctor and clear(), 0 from a '!fxd' chunk (.text:06280095).
-        unsigned char m_NotFixed;
+        unsigned char NotFixed;
         // +0x04: the 'surf' chunk -- an IVP compact surface read into a 16-byte aligned block
         // (FUN_06343fc0(size, 0x10)); its byte size is the dword at +0x1c shifted right by 8.
-        IVP_Compact_Surface* m_Surface;
-        Vector m_ExtentsMin;                  // +0x08 'exts'
-        Vector m_ExtentsMax;                  // +0x14 'exts'
-        std::vector<unsigned> m_HardpointIDs; // +0x20 'hpid' (retail: allocator byte, vector at +0x24)
+        IVP_Compact_Surface* Surface;
+        Vector ExtentsMin;                  // +0x08 'exts'
+        Vector ExtentsMax;                  // +0x14 'exts'
+        std::vector<unsigned> HardpointIDs; // +0x20 'hpid' (retail: allocator byte, vector at +0x24)
     };
 
     // Retail ?LoadSurfaces@PhyArch@@YA_NPBDAAV?$map@IUPart@PhyArch@@...@std@@@Z: fills the
-    // caller's map, which is Archetype::Root::m_PhyParts (+0x48). Modern std::map, same shape.
+    // caller's map, which is Archetype::Root::phyParts (+0x48). Modern std::map, same shape.
     COMMON_API bool __cdecl LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts);
 
     // 0x202d0: lazy-initialized default Part with unit box extents (-0.5..+0.5).

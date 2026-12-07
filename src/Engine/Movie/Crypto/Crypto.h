@@ -30,29 +30,29 @@
 // their adds are XOR, kind 2 multiplies through Pairs, kind 3 through shiftXorModulus.
 struct MovieField
 {
-    unsigned int limbCount;            // +0x000 dwords per group (Movie_GroupBytes, FUN_06ac3110 / 3140)
-    unsigned int bitCount;             // +0x004 1 for kind 1; the bit count walked by kinds 2 and 3 (FUN_06ac36d0, 3b80)
-    unsigned int kind;                 // +0x008 1, 2 or 3; every helper switches on it
-    unsigned int* scratch;             // +0x00C kind 1: Scratch of Movie_MultiplyModulo (FUN_06ac3490)
-    unsigned int* modulus;             // +0x010 kind 1: modulus record (FUN_06ac3d40)
+    unsigned int LimbCount;            // +0x000 dwords per group (Movie_GroupBytes, FUN_06ac3110 / 3140)
+    unsigned int BitCount;             // +0x004 1 for kind 1; the bit count walked by kinds 2 and 3 (FUN_06ac36d0, 3b80)
+    unsigned int Kind;                 // +0x008 1, 2 or 3; every helper switches on it
+    unsigned int* Scratch;             // +0x00C kind 1: Scratch of Movie_MultiplyModulo (FUN_06ac3490)
+    unsigned int* Modulus;             // +0x010 kind 1: modulus record (FUN_06ac3d40)
     unsigned int Field_0x14;           // +0x014 no reader or writer in the port
-    unsigned int pairCount;            // +0x018 kind 2: entries at Pairs (FUN_06ac38d0)
-    unsigned short* pairs;             // +0x01C kind 2: two bit positions per entry (FUN_06ac38d0); 0 after FUN_06ac32b0
-    unsigned int traceBit;             // +0x020 kind 3: the single set bit FUN_06ac3b80 starts from; 0 after FUN_06ac32b0
-    unsigned int shiftXorModulus[0x40]; // +0x024 kind 3: Modulus of MultiplyLimbsShiftXor (FUN_06ac3490, 3300)
-    unsigned int topShift;             // +0x124 kinds 2 and 3: unused high bits of the last limb (FUN_06ac38d0, 3b80)
-    unsigned int topMask;              // +0x128 kind 2: mask ANDed into the last limb (FUN_06ac36d0, 38d0)
-    unsigned int one[0x40];            // +0x12C the field's one: kind 1 copies the modulus record's at +0x1144 (FUN_06ac32b0)
+    unsigned int PairCount;            // +0x018 kind 2: entries at Pairs (FUN_06ac38d0)
+    unsigned short* Pairs;             // +0x01C kind 2: two bit positions per entry (FUN_06ac38d0); 0 after FUN_06ac32b0
+    unsigned int TraceBit;             // +0x020 kind 3: the single set bit FUN_06ac3b80 starts from; 0 after FUN_06ac32b0
+    unsigned int ShiftXorModulus[0x40]; // +0x024 kind 3: Modulus of MultiplyLimbsShiftXor (FUN_06ac3490, 3300)
+    unsigned int TopShift;             // +0x124 kinds 2 and 3: unused high bits of the last limb (FUN_06ac38d0, 3b80)
+    unsigned int TopMask;              // +0x128 kind 2: mask ANDed into the last limb (FUN_06ac36d0, 38d0)
+    unsigned int One[0x40];            // +0x12C the field's one: kind 1 copies the modulus record's at +0x1144 (FUN_06ac32b0)
 };
 
-static_assert(offsetof(MovieField, kind) == 0x8, "FUN_06ac3490 reads [field+8]");
-static_assert(offsetof(MovieField, modulus) == 0x10, "FUN_06ac30a0 passes [field+0x10] as the modulus");
-static_assert(offsetof(MovieField, pairs) == 0x1C, "FUN_06ac32b0 zeros field+0x1C");
-static_assert(offsetof(MovieField, traceBit) == 0x20, "FUN_06ac32b0 zeros field+0x20");
-static_assert(offsetof(MovieField, shiftXorModulus) == 0x24, "FUN_06ac3490 passes field+0x24");
-static_assert(offsetof(MovieField, topShift) == 0x124, "FUN_06ac38d0 reads [field+0x124]");
-static_assert(offsetof(MovieField, topMask) == 0x128, "FUN_06ac36d0 ANDs [field+0x128]");
-static_assert(offsetof(MovieField, one) == 0x12C, "FUN_06ac32b0 copies into field+0x12C");
+static_assert(offsetof(MovieField, Kind) == 0x8, "FUN_06ac3490 reads [field+8]");
+static_assert(offsetof(MovieField, Modulus) == 0x10, "FUN_06ac30a0 passes [field+0x10] as the modulus");
+static_assert(offsetof(MovieField, Pairs) == 0x1C, "FUN_06ac32b0 zeros field+0x1C");
+static_assert(offsetof(MovieField, TraceBit) == 0x20, "FUN_06ac32b0 zeros field+0x20");
+static_assert(offsetof(MovieField, ShiftXorModulus) == 0x24, "FUN_06ac3490 passes field+0x24");
+static_assert(offsetof(MovieField, TopShift) == 0x124, "FUN_06ac38d0 reads [field+0x124]");
+static_assert(offsetof(MovieField, TopMask) == 0x128, "FUN_06ac36d0 ANDs [field+0x128]");
+static_assert(offsetof(MovieField, One) == 0x12C, "FUN_06ac32b0 copies into field+0x12C");
 static_assert(sizeof(MovieField) == 0x22C, "field+0x22C is the next member of the 0x439C context");
 
 // The record Movie_CommitFieldPair (FUN_06ac8200) fills. The FieldHolder / FieldBlock arguments
@@ -60,27 +60,27 @@ static_assert(sizeof(MovieField) == 0x22C, "field+0x22C is the next member of th
 // Retail size 0x204.
 struct MovieFieldRecord
 {
-    MovieField* field;       // +0x000 stored by FUN_06ac8200
-    unsigned int left[0x40];  // +0x004 copy of FUN_06ac8200's Left
-    unsigned int right[0x40]; // +0x104 copy of FUN_06ac8200's Right
+    MovieField* Field;       // +0x000 stored by FUN_06ac8200
+    unsigned int Left[0x40];  // +0x004 copy of FUN_06ac8200's Left
+    unsigned int Right[0x40]; // +0x104 copy of FUN_06ac8200's Right
 };
 
 // The 0x439C-byte object FUN_06ac2910 allocates and FUN_06ac2970 fills from the six
 // five-limb constants at .rdata:06ada788..06ada7ec.
 struct MovieFieldContext
 {
-    unsigned int modulusLimbs[5];      // +0x0000 06ada788; source of the modulus record
-    unsigned int pairLeft[5];          // +0x0014 06ada7b0 reduced; Left of FUN_06ac8200
-    unsigned int pairRight[5];         // +0x0028 06ada7c4 reduced; Right of FUN_06ac8200
-    unsigned int element[10];          // +0x003C 06ada7d8 and 06ada7ec reduced; checked by FUN_06ac8010, expanded by FUN_06ac5d70
-    unsigned int divisor[5];           // +0x0064 06ada79c; source of divisorReciprocal
-    unsigned int modulus[0x491];       // +0x0078 modulus record built by FUN_06ac3d40
-    unsigned int scratch[0x8C7];       // +0x12BC Field.Scratch (0x231C bytes)
-    MovieFieldRecord record;          // +0x35D8
-    MovieField field;                 // +0x37DC
-    unsigned int divisorCount;         // +0x3A08 5
-    unsigned int divisorReciprocal[2]; // +0x3A0C StoreLeadingReciprocal of Divisor
-    unsigned int rows[0x262];          // +0x3A14 table filled by FUN_06ac5d70, read by FUN_06ac5610
+    unsigned int ModulusLimbs[5];      // +0x0000 06ada788; source of the modulus record
+    unsigned int PairLeft[5];          // +0x0014 06ada7b0 reduced; Left of FUN_06ac8200
+    unsigned int PairRight[5];         // +0x0028 06ada7c4 reduced; Right of FUN_06ac8200
+    unsigned int Element[10];          // +0x003C 06ada7d8 and 06ada7ec reduced; checked by FUN_06ac8010, expanded by FUN_06ac5d70
+    unsigned int Divisor[5];           // +0x0064 06ada79c; source of divisorReciprocal
+    unsigned int Modulus[0x491];       // +0x0078 modulus record built by FUN_06ac3d40
+    unsigned int Scratch[0x8C7];       // +0x12BC Field.Scratch (0x231C bytes)
+    MovieFieldRecord Record;          // +0x35D8
+    MovieField Field;                 // +0x37DC
+    unsigned int DivisorCount;         // +0x3A08 5
+    unsigned int DivisorReciprocal[2]; // +0x3A0C StoreLeadingReciprocal of Divisor
+    unsigned int Rows[0x262];          // +0x3A14 table filled by FUN_06ac5d70, read by FUN_06ac5610
 };
 
 // FUN_06ac2690. stdcall, RET 0xC. Up to 100 rounds; 1 only when a witness is found.
@@ -179,18 +179,18 @@ long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, i
 // Retail size 0x231c.
 struct MovieModScratch
 {
-    unsigned int leftWindow[0x144];       // +0x0000 0x06ac4160: Movie_EvaluateWindow of Left
-    unsigned int leftMark[0xA];           // +0x0510 its mark bytes
-    unsigned int rightWindow[0x145];      // +0x0538 the second operand's window (AlignOddSlot may start it one dword later)
-    unsigned int rightMark[0xA];          // +0x0A4C its mark bytes
-    unsigned int product[0x289];          // +0x0A74 product of the multiply; ReduceLimbsModulo's Input
-    unsigned int tempA[0x80];             // +0x1498 ReduceLimbsModulo
-    unsigned int tempB[0x80];             // +0x1698 ReduceLimbsModulo
-    unsigned int shifted[0x80];           // +0x1898 ReduceLimbsModulo: the input shifted by the record's shift
-    unsigned int reduceProduct[0xD8];     // +0x1A98 ReduceLimbsModulo: low window product
-    unsigned int reduceProductHigh[0xD8]; // +0x1DF8 ReduceLimbsModulo: high window product (reduceProduct + 0x360)
-    unsigned int pairBase[0x6D];          // +0x2158 ReduceLimbsModulo: window of the partial result
-    unsigned int pairTail[4];             // +0x230C its mark bytes
+    unsigned int LeftWindow[0x144];       // +0x0000 0x06ac4160: Movie_EvaluateWindow of Left
+    unsigned int LeftMark[0xA];           // +0x0510 its mark bytes
+    unsigned int RightWindow[0x145];      // +0x0538 the second operand's window (AlignOddSlot may start it one dword later)
+    unsigned int RightMark[0xA];          // +0x0A4C its mark bytes
+    unsigned int Product[0x289];          // +0x0A74 product of the multiply; ReduceLimbsModulo's Input
+    unsigned int TempA[0x80];             // +0x1498 ReduceLimbsModulo
+    unsigned int TempB[0x80];             // +0x1698 ReduceLimbsModulo
+    unsigned int Shifted[0x80];           // +0x1898 ReduceLimbsModulo: the input shifted by the record's shift
+    unsigned int ReduceProduct[0xD8];     // +0x1A98 ReduceLimbsModulo: low window product
+    unsigned int ReduceProductHigh[0xD8]; // +0x1DF8 ReduceLimbsModulo: high window product (reduceProduct + 0x360)
+    unsigned int PairBase[0x6D];          // +0x2158 ReduceLimbsModulo: window of the partial result
+    unsigned int PairTail[4];             // +0x230C its mark bytes
 };
 
 // 0x06ac4080. RET 0xC.
@@ -547,25 +547,25 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
 // Retail size 0x120.
 struct RngState
 {
-    unsigned int magic;
-    unsigned int size;
-    unsigned int flags;
-    unsigned int step;
-    unsigned int index;
-    unsigned int mode;
+    unsigned int Magic;
+    unsigned int Size;
+    unsigned int Flags;
+    unsigned int Step;
+    unsigned int Index;
+    unsigned int Mode;
     unsigned int Field_0x18;
     unsigned int Field_0x1C;
-    unsigned char buffer[0x100];
+    unsigned char Buffer[0x100];
 };
 
 // Counts are bit lengths. Final leaves the 16-byte digest at +0x58.
 struct Md4Context
 {
-    unsigned int state[4];
-    unsigned int bitCountLow;
-    unsigned int bitCountHigh;
-    unsigned char buffer[64];
-    unsigned char digest[16];
+    unsigned int State[4];
+    unsigned int BitCountLow;
+    unsigned int BitCountHigh;
+    unsigned char Buffer[64];
+    unsigned char Digest[16];
 };
 
 // 0x06ace800. RET 0x10. Null state returns 0 and writes nothing.
@@ -625,10 +625,10 @@ void __stdcall Md4Transform(unsigned int* state, const unsigned int* block);
 struct Sha1Context
 {
     unsigned char Field_0x00[0x18];
-    unsigned int state[5];
-    unsigned int byteCountHigh;
-    unsigned int byteCountLow;
-    unsigned char block[64];
+    unsigned int State[5];
+    unsigned int ByteCountHigh;
+    unsigned int ByteCountLow;
+    unsigned char Block[64];
 };
 
 // Byte-swaps each of the 16 block words, expands them to 80, folds the block into State.

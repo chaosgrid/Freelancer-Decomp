@@ -69,7 +69,7 @@ protected:
     // .text:062ad340 (ordinal 2444, protected virtual, slot 4). When IsControllerEnabled(),
     // bActive and m_CurrentNudge is non-zero (length squared compared with 0.0, not with
     // NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world space (CI3DMathEngine::Rotate by
-    // the ship's transform), scaled by Archetype::Ship::m_NudgeForce and pushed.
+    // the ship's transform), scaled by Archetype::Ship::nudgeForce and pushed.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
@@ -101,8 +101,8 @@ public:
 
 protected:
     // .text:062bb960 (ordinal 2447, protected virtual, slot 4). While m_CurrentStrafe is set:
-    // drains Archetype::Ship::m_StrafePowerUsage * dt from CShip::m_ThrustPower (or, when the pool
-    // cannot cover it, drops m_CurrentStrafe to STRAFE_NONE) and pushes m_StrafeForce along -/+ the
+    // drains Archetype::Ship::strafePowerUsage * dt from CShip::m_ThrustPower (or, when the pool
+    // cannot cover it, drops m_CurrentStrafe to STRAFE_NONE) and pushes strafeForce along -/+ the
     // ship's X column (Left/Right) or +/- its Y column (Up/Down).
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;

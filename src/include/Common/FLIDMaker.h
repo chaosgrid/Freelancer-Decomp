@@ -47,7 +47,7 @@ COMMON_API unsigned int __cdecl CreateID(char const* name);
 struct IDString  // retail: ID_String
 {
 public:
-    unsigned int m_ID;
+    unsigned int ID;
 
     COMMON_API void Clear();  // retail: clear
     COMMON_API bool IsEmpty() const;

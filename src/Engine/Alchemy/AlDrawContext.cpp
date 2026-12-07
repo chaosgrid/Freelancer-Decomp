@@ -147,18 +147,18 @@ namespace AlchemyImpl
     // Basic/Rect/Perp/Oriented/Dust use *4/*6; Beam uses *5/*0x18.
     void ComputeDrawBufferHints()
     {
-        unsigned long vertices = g_Defaults.basicPoolSize * 4;
-        unsigned long indices = g_Defaults.basicPoolSize * 6;
-        vertices = MaxSignedDword(vertices, g_Defaults.rectPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.rectPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.perpPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.perpPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.orientedPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.orientedPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.dustPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.dustPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.beamPoolSize * 5);
-        indices = MaxSignedDword(indices, g_Defaults.beamPoolSize * 0x18);
+        unsigned long vertices = g_Defaults.BasicPoolSize * 4;
+        unsigned long indices = g_Defaults.BasicPoolSize * 6;
+        vertices = MaxSignedDword(vertices, g_Defaults.RectPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.RectPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.PerpPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.PerpPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.OrientedPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.OrientedPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.DustPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.DustPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.BeamPoolSize * 5);
+        indices = MaxSignedDword(indices, g_Defaults.BeamPoolSize * 0x18);
         SetAlchemyMaxVertices(vertices);
         SetAlchemyMaxIndices(indices);
     }
@@ -238,7 +238,7 @@ namespace AlchemyImpl
         vert->x = x;
         vert->y = y;
         vert->z = z;
-        vert->diffuse = diffuse;
+        vert->Diffuse = diffuse;
         vert->u = u;
         vert->v = v;
         m_LockedVerts = vert + 1;
@@ -471,9 +471,9 @@ namespace AlchemyImpl
         unsigned long list = 0;
         for (list = 0; list < BATCH_LIST_COUNT; ++list)
         {
-            g_BatchLists[list].head = nullptr;
-            g_BatchLists[list].tail = nullptr;
-            g_BatchLists[list].count = 0;
+            g_BatchLists[list].Head = nullptr;
+            g_BatchLists[list].Tail = nullptr;
+            g_BatchLists[list].Count = 0;
         }
     }
 
@@ -489,23 +489,23 @@ namespace AlchemyImpl
     // FUN_06201c70 (and the IAlchemy slot LAB_06202480, the same body): append to
     // list[ListIndex] through the appearance's own links.
     //   list.Tail = A;
-    //   empty (old tail 0): list.Head = A, A.next = 0, A.prev = 0;
-    //   else: oldTail.next = A, A.next = 0, A.prev = oldTail;
+    //   empty (old tail 0): list.Head = A, A.Next = 0, A.Prev = 0;
+    //   else: oldTail.Next = A, A.Next = 0, A.Prev = oldTail;
     //   ++list.Count; return 0.
     // No bounds check, no null check, no AddRef.
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance)
     {
         BatchList& list = g_BatchLists[listIndex];
         IGenericFx* node = AsFXNode(appearance);
-        IGenericFx* oldTail = list.tail;
-        list.tail = node;
+        IGenericFx* oldTail = list.Tail;
+        list.Tail = node;
         if (oldTail == nullptr)
-            list.head = node;
+            list.Head = node;
         else
-            BatchLinksOf(oldTail)->m_BatchNext = node;
-        BatchLinksOf(node)->m_BatchNext = nullptr;
-        BatchLinksOf(node)->m_BatchPrev = oldTail;
-        list.count += 1;
+            BatchLinksOf(oldTail)->SetBatchNext(node);
+        BatchLinksOf(node)->SetBatchNext(nullptr);
+        BatchLinksOf(node)->SetBatchPrev(oldTail);
+        list.Count += 1;
         return GR_OK;
     }
 
@@ -522,7 +522,7 @@ namespace AlchemyImpl
         unsigned long list = 0;
         for (list = 0; list < BATCH_LIST_COUNT; ++list)
         {
-            IGenericFx* head = g_BatchLists[list].head;
+            IGenericFx* head = g_BatchLists[list].Head;
             if (head == nullptr)
                 continue;
             unsigned long totalVerts = 0;
@@ -536,14 +536,14 @@ namespace AlchemyImpl
                 member->GetQueuedIndexCount(&indices);
                 totalVerts += verts;
                 totalIndices += indices;
-                member = BatchLinksOf(member)->m_BatchNext;
+                member = BatchLinksOf(member)->GetBatchNext();
             }
             head->BeginBatchedDraw(totalVerts, totalIndices);
             member = head;
             while (member != nullptr)
             {
                 member->FillBatchedGeometry();
-                member = BatchLinksOf(member)->m_BatchNext;
+                member = BatchLinksOf(member)->GetBatchNext();
             }
             head->EndBatchedDraw();
         }

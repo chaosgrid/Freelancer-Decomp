@@ -99,7 +99,7 @@ CAttachedEquip::~CAttachedEquip()
 int CAttachedEquip::GetToughness() const
 {
     // RVA 0x33200; no null check.
-    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->m_Toughness;
+    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->Toughness;
 }
 
 bool CAttachedEquip::Update(float dt, unsigned flags)
@@ -145,8 +145,8 @@ bool CAttachedEquip::Connect(char const* hpName)
     // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
     PhyArch::Part const* const part = parent->GetPhyPart();
     if (part != nullptr &&
-        std::find(part->m_HardpointIDs.begin(), part->m_HardpointIDs.end(), hpCRC) !=
-            part->m_HardpointIDs.end())
+        std::find(part->HardpointIDs.begin(), part->HardpointIDs.end(), hpCRC) !=
+            part->HardpointIDs.end())
     {
         m_Attachment = new CNonPhysAttachment();
     }
@@ -170,12 +170,12 @@ void CAttachedEquip::Disconnect()
             ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
             Archetype::CAttachedEquipmentArchetype const* attachedArch =
                 static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
-            parentPush.x = parentPush.x * attachedArch->m_ParentImpulse; // Arch+0x7c
-            parentPush.y = parentPush.y * attachedArch->m_ParentImpulse;
-            parentPush.z = parentPush.z * attachedArch->m_ParentImpulse;
-            childPush.x = childPush.x * attachedArch->m_ChildImpulse;    // Arch+0x78
-            childPush.y = childPush.y * attachedArch->m_ChildImpulse;
-            childPush.z = childPush.z * attachedArch->m_ChildImpulse;
+            parentPush.x = parentPush.x * attachedArch->ParentImpulse; // Arch+0x7c
+            parentPush.y = parentPush.y * attachedArch->ParentImpulse;
+            parentPush.z = parentPush.z * attachedArch->ParentImpulse;
+            childPush.x = childPush.x * attachedArch->ChildImpulse;    // Arch+0x78
+            childPush.y = childPush.y * attachedArch->ChildImpulse;
+            childPush.z = childPush.z * attachedArch->ChildImpulse;
             m_Debris = m_Attachment->Disconnect(this, true);
             if (m_Debris != nullptr)
             {

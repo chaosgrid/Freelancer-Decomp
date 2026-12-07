@@ -19,7 +19,7 @@ extern unsigned char g_DevNavMapTeleport;
 extern unsigned char g_DevNavMapZoneOutlines;
 
 // Reads [Developer] of IniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
-// above, run_when_inactive into g_Display.m_PresentWhenInactive, menu_layout_frames into
+// above, run_when_inactive into g_Display.presentWhenInactive, menu_layout_frames into
 // g_UIPageLayoutFrames (DAT_0067dbc4), and every `option = <name>, <value>` into the value of
 // the option table rows of that name (g_Display.options). WinMain calls it once, after
 // LoadStartupConfig has scattered the option defaults and the spew log is open, before anything

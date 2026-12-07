@@ -69,44 +69,44 @@ struct NavMapItem
     // FUN_0048dd40
     ~NavMapItem();
 
-    int kind;                   // +0x00 FUN_00491f90 argument 1
-    int type;                   // +0x04 argument 2 (bit 2 = a universe-view system)
-    CClientMeshHolder mesh;     // +0x08 "...\SpaceObjects\<name>.3db"
-    Vector position;          // +0x30 arguments 3..5
-    float size;                 // +0x3c argument 6 (the universe view passes a random
+    int Kind;                   // +0x00 FUN_00491f90 argument 1
+    int Type;                   // +0x04 argument 2 (bit 2 = a universe-view system)
+    CClientMeshHolder Mesh;     // +0x08 "...\SpaceObjects\<name>.3db"
+    Vector Position;          // +0x30 arguments 3..5
+    float Size;                 // +0x3c argument 6 (the universe view passes a random
                                 //       3000..4999): the marker's size -- FUN_00496600 scales
                                 //       the mesh by it, FUN_00496d40 picks within it;
                                 //       FUN_004a1710 pulses it as restSize + 1000 * wave
-    float restSize;             // +0x40 argument 6 again: the size a star pulses around
-    float heading;              // +0x44 argument 10: the marker's heading in degrees
+    float RestSize;             // +0x40 argument 6 again: the size a star pulses around
+    float Heading;              // +0x44 argument 10: the marker's heading in degrees
                                 //       (FUN_00491410 the player, FUN_004917c0 moons /
                                 //       planets facing the system centre; else 0)
-    unsigned char shown;       // +0x48 1 at creation; universe view: visit bit 0
-    int stridName;              // +0x4c argument 8 (ISystem slot 3 / the object's ids_name)
-    int idsInfo;                // +0x50 argument 9
-    int variant;                // +0x54 0. A star (Kind 0): rand() * 7 >> 15, the FUN_004a1710
+    unsigned char Shown;       // +0x48 1 at creation; universe view: visit bit 0
+    int StridName;              // +0x4c argument 8 (ISystem slot 3 / the object's ids_name)
+    int IDsInfo;                // +0x50 argument 9
+    int Variant;                // +0x54 0. A star (Kind 0): rand() * 7 >> 15, the FUN_004a1710
                                 //       tint scheme 0..6. A waypoint marker (Kind 3 / 4,
                                 //       FUN_00496e50): the number it shows (0 none, -1 for a
                                 //       best-path stop that is not a numbered one)
-    int ordinal;                // +0x58 0; a waypoint marker's slot + 1, then the waypoint's
+    int Ordinal;                // +0x58 0; a waypoint marker's slot + 1, then the waypoint's
                                 //       autoID (FUN_00496e50)
     // +0x5c -- retail {wchar_t* (msvcrt malloc), capacity}, freed with free by FUN_0048dd40.
     // Update shows it as a Kind 4 item's tool tip when it is non-null and not empty. Nothing
     // in NavMap.cpp writes it (only FUN_00491f90's null); the port's empty string stands for
     // both retail's null and L"", which Update treats alike. TODO: meaning / writer.
-    std::wstring tooltipText;
-    Universe::ISystem const* system; // +0x64 the universe view's system
-    float pulseRate;            // +0x68 universe view: (rand() * 100 >> 15 + 1) * 0.01
-    float pulsePhase;           // +0x6c universe view: (rand() * 900 >> 15 + 100) * 0.001;
+    std::wstring TooltipText;
+    Universe::ISystem const* System; // +0x64 the universe view's system
+    float PulseRate;            // +0x68 universe view: (rand() * 100 >> 15 + 1) * 0.01
+    float PulsePhase;           // +0x6c universe view: (rand() * 900 >> 15 + 100) * 0.001;
                                 //       FUN_004a1710 advances it by dt * pulseRate, wraps > 1
-    unsigned id;                // +0x70 argument 11
-    unsigned char visit;        // +0x74 argument 12
-    FontString* label;         // +0x78 heap Font::String (operator new(0x34))
-    float labelWidth;           // +0x7c not written by the ctor; FUN_004997d0: the label's
+    unsigned ID;                // +0x70 argument 11
+    unsigned char Visit;        // +0x74 argument 12
+    FontString* Label;         // +0x78 heap Font::String (operator new(0x34))
+    float LabelWidth;           // +0x7c not written by the ctor; FUN_004997d0: the label's
                                 //       pixel width (IFont slot 8)
-    unsigned char labelStarred; // +0x80 0; FUN_004997d0: the label text carries the "*"
+    unsigned char LabelStarred; // +0x80 0; FUN_004997d0: the label text carries the "*"
                                 //       prefix (copied from labelCrowded when it changes)
-    unsigned char labelCrowded; // +0x81 0; FUN_00499c20 sets it on a placed label another one
+    unsigned char LabelCrowded; // +0x81 0; FUN_00499c20 sets it on a placed label another one
                                 //       could not fit beside, FUN_004999d0 clears every one in
                                 //       the zoomed view
 
@@ -119,18 +119,18 @@ private:
 // both already scaled by m_SystemScale.
 struct NavMapSegment
 {
-    Vector start; // +0x00
-    Vector end;   // +0x0c
+    Vector Start; // +0x00
+    Vector End;   // +0x0c
 };
 
 // One trade lane ring of the system view, 0x7c bytes (FUN_004917c0).
 struct NavMapRing
 {
-    FixedString<32> nickname;  // +0x00 (FUN_00420750); FUN_004981f0 empties it when chained
-    Vector pos;          // +0x24 unscaled
-    unsigned archetypeID;  // +0x30
-    FixedString<32> nextRing;  // +0x34 next_ring (FUN_00420750)
-    FixedString<32> prevRing;  // +0x58 prev_ring (FUN_00417c50, capacity 0x20)
+    FixedString<32> Nickname;  // +0x00 (FUN_00420750); FUN_004981f0 empties it when chained
+    Vector Pos;          // +0x24 unscaled
+    unsigned ArchetypeID;  // +0x30
+    FixedString<32> NextRing;  // +0x34 next_ring (FUN_00420750)
+    FixedString<32> PrevRing;  // +0x58 prev_ring (FUN_00417c50, capacity 0x20)
 };
 
 // One placed label (FUN_0049a2f0): its rect in screen fractions (the width and height grown by
@@ -141,17 +141,17 @@ struct NavMapLabelRect
     float y;           // +0x04
     float w;           // +0x08 W * 1.4 (DAT_005d2ee8)
     float h;           // +0x0c H * 1.4
-    NavMapItem* item; // +0x10
+    NavMapItem* Item; // +0x10
 };
 
 // One row of the known-bases list, 0x18 bytes (FUN_004a2370): the system's id, the base's [Object] position (unscaled) and the indices of its name in m_BaseNames
 // and its system's name in m_SystemNames.
 struct NavMapBaseEntry
 {
-    unsigned systemID; // +0x00 ISystem slot 0
-    Vector pos;      // +0x04 SystemObject::Pos
-    int baseIndex;     // +0x10
-    int systemIndex;   // +0x14
+    unsigned SystemID; // +0x00 ISystem slot 0
+    Vector Pos;      // +0x04 SystemObject::Pos
+    int BaseIndex;     // +0x10
+    int SystemIndex;   // +0x14
 };
 
 // One jump link of the universe view (FUN_004976e0: operator new(0x10)). Held by pointer in
@@ -159,12 +159,12 @@ struct NavMapBaseEntry
 // FUN_0048e650's second list erase), exactly as retail does.
 struct NavMapJumpLink
 {
-    NavMapItem* from;          // +0x00
-    NavMapItem* to;            // +0x04
-    unsigned char forward;     // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
+    NavMapItem* From;          // +0x00
+    NavMapItem* To;            // +0x04
+    unsigned char Forward;     // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
                                 // never read
-    unsigned char bothWays;    // +0x09 set when the reverse pair is added
-    int kind;                   // +0x0c 0; 1 = both ends on the waypoint route, 2 = both on
+    unsigned char BothWays;    // +0x09 set when the reverse pair is added
+    int Kind;                   // +0x0c 0; 1 = both ends on the waypoint route, 2 = both on
                                 //       the best path (or the player's system)
 };
 
@@ -178,7 +178,7 @@ enum NavMapItemKind : int
     NAV_MAP_ITEM_BEST_PATH = 4   // a best-path stop marker
 };
 
-// NavMapItem::variant of a universe-view star: the pulse tint picked at random, named by the
+// NavMapItem::Variant of a universe-view star: the pulse tint picked at random, named by the
 // channels the pulse keeps full (the others take the pulse level).
 enum NavMapStarTint : int
 {
@@ -235,14 +235,14 @@ struct NavMapColorVertex
     float x;
     float y;
     float z;
-    unsigned long diffuse;
+    unsigned long Diffuse;
 };
 struct NavMapTexVertex
 {
     float x;
     float y;
     float z;
-    unsigned long diffuse;
+    unsigned long Diffuse;
     float u;
     float v;
 };
@@ -499,7 +499,7 @@ private:
                                         //        width in map units
     float m_MapExtentZ;                   // +0x4ac ctor / universe view 112000.0f; half height
     unsigned m_SolarTypeMask;             // +0x4b0 ctor 0x2020bdff -- FUN_004917c0 adds a system
-                                        //        object only when its solar m_ObjectType has a
+                                        //        object only when its solar objectType has a
                                         //        bit in here (0x20000000 alone never)
     NavMapItem* m_PlayerItem;            // +0x4b4 ctor 0; FUN_00491410's player marker
     // +0x4b8 / +0x644 -- the waypoint (Kind 3) and best-path (Kind 4) marker items of
@@ -718,7 +718,7 @@ private:
     CWinControl* m_CloseInfocardText;      // +0xf40 "NavMapCloseInfocardText"
     int m_FilterModeBeforeInfoCard;       // +0xf44 ctor 0; the filter mode ShowInfoCard saves
                                         //        before the info card (mode 6) opens
-    float m_SystemScale;                  // +0xf48 ctor / universe view 1.0f; the m_NavMapScale
+    float m_SystemScale;                  // +0xf48 ctor / universe view 1.0f; the navMapScale
     CWinControl* m_BaseTexts[15];          // +0xf4c "NavMapBaseText%d"
     CWinControl* m_BaseSystemTexts[15];    // +0xf88 "NavMapBaseSystemText%d"
     CUIScroll* m_BaseListScroll;           // +0xfc4 "NavMapBaseListScroll"
@@ -804,10 +804,10 @@ void NavMapPostPendingOpen();
 // One group member's map position (0x18 bytes), IClient slot 96 REQUEST_GROUP_POSITIONS.
 struct NavMapGroupMember
 {
-    Vector pos;      // +0x00 the record's own, or the docked base's (FUN_0048d780)
-    unsigned baseID;   // +0x0c the base it is docked at (0 in space)
-    unsigned systemID; // +0x10
-    int repID;         // +0x14 its reputation id (Reputation::Vibe::GetName)
+    Vector Pos;      // +0x00 the record's own, or the docked base's (FUN_0048d780)
+    unsigned BaseID;   // +0x0c the base it is docked at (0 in space)
+    unsigned SystemID; // +0x10
+    int RepID;         // +0x14 its reputation id (Reputation::Vibe::GetName)
 };
 static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
 

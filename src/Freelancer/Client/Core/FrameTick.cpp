@@ -104,7 +104,7 @@ void TickClientFrame(double deltaSeconds)
 
     // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
     int nextState = CLIENT_STATE_STAY;
-    IEnvironment* currentState = g_Client.currentState;
+    IEnvironment* currentState = g_Client.CurrentState;
     bool forceIntro = false;
 
     // The server went away this frame while the current state is not the IntroFocus
@@ -129,7 +129,7 @@ void TickClientFrame(double deltaSeconds)
             else
             {
                 nextState = currentState->Update((float)deltaSeconds);
-                currentState = g_Client.currentState;
+                currentState = g_Client.CurrentState;
             }
         }
         // A quit pending now (set before or by the slot 14) forces the intro.
@@ -151,7 +151,7 @@ void TickClientFrame(double deltaSeconds)
     if (nextState != CLIENT_STATE_STAY)
     {
         currentState = EnterClientState(nextState, currentState);
-        g_Client.currentState = currentState;
+        g_Client.CurrentState = currentState;
     }
 
     if (currentState == nullptr)

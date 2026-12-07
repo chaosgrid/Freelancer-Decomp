@@ -155,7 +155,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 
     FileSystemDesc desc;
     desc.Init(g_NameHeader, g_NameFileSystem);
-    desc.m_Implementation = g_NameDos;
+    desc.Implementation = g_NameDos;
     const int headerHandle = fileSystem->OpenByDesc(&desc); // +0x7C
     if (headerHandle == -1)
         return (Genresult)0xFFFFFFFA;
@@ -172,7 +172,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     m_Flags = header[2];
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    desc.m_Path = g_NameFrames;
+    desc.Path = g_NameFrames;
     const int framesHandle = fileSystem->OpenByDesc(&desc); // +0x7C
     if (framesHandle == -1)
         return (Genresult)0xFFFFFFFA;
@@ -614,8 +614,8 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
 // LAB_0661e800. No null checks of Desc / Out.
 Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    if (desc->size != AGG_DESC_SIZE_CHANNEL_ARCHETYPE ||
-        std::strcmp(desc->interfaceName, m_Name) != 0)
+    if (desc->Size != AGG_DESC_SIZE_CHANNEL_ARCHETYPE ||
+        std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

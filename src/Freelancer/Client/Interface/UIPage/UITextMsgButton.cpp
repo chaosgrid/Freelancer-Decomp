@@ -44,7 +44,7 @@ CUITextMsgButton::CUITextMsgButton()
     , m_Field4c4(0)
 {
     // Inlined into FUN_0059c580. Retail leaves +0x498..+0x4a4 and +0x4c0 to Create.
-    m_CaptionAttrs.packed = 0;
+    m_CaptionAttrs.Packed = 0;
 }
 
 CUITextMsgButton::~CUITextMsgButton()
@@ -118,22 +118,22 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
         static_cast<UIPayloadTextMsgButton const*>(data);
     if (payload != nullptr)
     {
-        m_LocalWidth = payload->right;
-        m_NormWidth = payload->right;
-        m_LocalHeight = payload->bottom;
-        m_NormHeight = payload->bottom;
+        m_LocalWidth = payload->Right;
+        m_NormWidth = payload->Right;
+        m_LocalHeight = payload->Bottom;
+        m_NormHeight = payload->Bottom;
 
-        if (payload->extraID != 0)
+        if (payload->ExtraID != 0)
         {
             // Appends, with no trailing-paragraph trim here.
-            LoadIDsIntoRdl((unsigned)payload->extraID, m_TextBodyList);
+            LoadIDsIntoRdl((unsigned)payload->ExtraID, m_TextBodyList);
         }
         else
         {
-            CTextNode text(payload->captionUTF16, -1);
+            CTextNode text(payload->CaptionUTF16, -1);
             RdlAppendNode(m_TextBodyList, text.Clone());
         }
-        m_MessageArg = payload->extraInt;
+        m_MessageArg = payload->ExtraInt;
     }
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
@@ -141,7 +141,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     // Retail (0x0059a098 `mov eax,[edi+14h]`) reads the style name from the payload even when
     // it skipped the null payload above (0x00599fa6). The port reads it only with a payload;
     // without one the button gets no mesh, as for the style "<none>".
-    char const* const styleName = (payload != nullptr) ? payload->styleName : nullptr;
+    char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
         if (strcmp(styleName, "<default>") == 0)
@@ -163,7 +163,7 @@ void CUITextMsgButton::Draw()
     bool const hovered = Win3DGetHover() == this;
     unsigned long pulseARGB = 0;
     NNUIPulseBlendFromARGB(&pulseARGB, g_NNPaletteAmber);
-    unsigned char* const attrs = reinterpret_cast<unsigned char*>(&m_CaptionAttrs.packed);
+    unsigned char* const attrs = reinterpret_cast<unsigned char*>(&m_CaptionAttrs.Packed);
 
     bool relayout = false;
     if (m_Interactive != 0)
@@ -181,13 +181,13 @@ void CUITextMsgButton::Draw()
                 relayout = true;
             }
         }
-        else if (((m_CaptionAttrs.packed ^ UI_TEXT_MSG_BUTTON_IDLE_ATTRS.packed) & 0xffffff00) != 0)
+        else if (((m_CaptionAttrs.Packed ^ UI_TEXT_MSG_BUTTON_IDLE_ATTRS.Packed) & 0xffffff00) != 0)
         {
             m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
             relayout = true;
         }
     }
-    else if (((m_CaptionAttrs.packed ^ UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS.packed) & 0xffffff00) != 0)
+    else if (((m_CaptionAttrs.Packed ^ UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS.Packed) & 0xffffff00) != 0)
     {
         m_CaptionAttrs = UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS;
         relayout = true;
@@ -214,9 +214,9 @@ bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_0059a3d0 (RET 4): a single left press on an interactive button tells the parent and
     // is consumed.
-    if (event->action != WIN3D_MOUSE_PRESS)
+    if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (m_Interactive == 0)
         return false;

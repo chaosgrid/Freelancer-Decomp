@@ -80,7 +80,7 @@ CSimple::CSimple(CSimple const& other)
 {
     // Retail quirk kept: m_SelfWatchable (+0x9c) copies only the raw Head, sharing the source's
     // watcher chain.
-    m_SelfWatchable.m_Head = other.m_SelfWatchable.m_Head;
+    m_SelfWatchable.Head = other.m_SelfWatchable.Head;
 }
 
 CSimple::~CSimple()
@@ -110,7 +110,7 @@ void CSimple::Open(Archetype::CRootArchetype* arch)
     // FUN_00539bc0). m_TypeBits (+0xe0) is seeded from the archetype (no null test).
     CObject::Open(arch);
     if (m_TypeBits == 0)
-        m_TypeBits = GetArchetype()->m_ObjectType;
+        m_TypeBits = GetArchetype()->ObjectType;
 }
 
 void CSimple::CachePhysicalProps()
@@ -134,7 +134,7 @@ void CSimple::CachePhysicalProps()
 float CSimple::GetMaxHitPts() const
 {
     // FUN_062b5fb0. No null test.
-    return GetArchetype()->m_HitPts;
+    return GetArchetype()->HitPts;
 }
 
 float CSimple::GetHitPts() const
@@ -152,7 +152,7 @@ void CSimple::SetHitPts(float newHitPts)
 double CSimple::GetRelativeHealth() const
 {
     // FUN_062b5fe0. Unrounded in ST0; no null or zero test on the archetype.
-    return (double)m_HitPts / GetArchetype()->m_HitPts;
+    return (double)m_HitPts / GetArchetype()->HitPts;
 }
 
 void CSimple::UnmakePhysical()
@@ -209,7 +209,7 @@ unsigned CSimple::GetName() const
 {
     // FUN_062b5f70 (ICF-shared with CShip). The first get_name slot; CObject has none. No null
     // test.
-    return (unsigned)GetArchetype()->m_IDsName;
+    return (unsigned)GetArchetype()->IDsName;
 }
 
 bool CSimple::IsTargetable() const
@@ -221,30 +221,30 @@ bool CSimple::IsTargetable() const
 void CSimple::Init(CreateParms const& parms)
 {
     // FUN_062b5b60. No null tests on Archetype or DALib::g_Engine. connect is vtable +0x90.
-    m_ID = parms.id;
-    Connect(parms.objDB);
-    m_OwnerPlayer = parms.ownerPlayer;
+    m_ID = parms.ID;
+    Connect(parms.ObjDB);
+    m_OwnerPlayer = parms.OwnerPlayer;
 
     // -1.0f (exact bit compare) means "archetype max".
-    if (parms.hitPts == HIT_PTS_USE_MAX)
+    if (parms.HitPts == HIT_PTS_USE_MAX)
     {
-        m_HitPts = GetArchetype()->m_HitPts;
+        m_HitPts = GetArchetype()->HitPts;
     }
     // NaN goes on to the max check, and is kept.
-    else if (!(parms.hitPts < 0.0f))
+    else if (!(parms.HitPts < 0.0f))
     {
-        float const archMax = GetArchetype()->m_HitPts;
-        if (!(archMax < parms.hitPts))
+        float const archMax = GetArchetype()->HitPts;
+        if (!(archMax < parms.HitPts))
         {
-            m_HitPts = parms.hitPts;
+            m_HitPts = parms.HitPts;
         }
         else
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
                   "init_hit_pts (%f) greater than max (%f)",
-                  g_CSimpleSource, 0x45, GetArchetype()->m_Nickname.GetString(), m_ID,
-                  (double)parms.hitPts, (double)archMax);
+                  g_CSimpleSource, 0x45, GetArchetype()->Nickname.GetString(), m_ID,
+                  (double)parms.HitPts, (double)archMax);
             m_HitPts = archMax;
         }
     }
@@ -253,18 +253,18 @@ void CSimple::Init(CreateParms const& parms)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
               "Negative init_hit_pts (%f)",
-              g_CSimpleSource, 0x3b, GetArchetype()->m_Nickname.GetString(), m_ID,
-              (double)parms.hitPts);
+              g_CSimpleSource, 0x3b, GetArchetype()->Nickname.GetString(), m_ID,
+              (double)parms.HitPts);
         m_HitPts = HIT_PTS_NEGATIVE_FALLBACK;
     }
 
-    m_WorldPosition = parms.pos;
-    CopyMatrix9(m_Orientation, parms.orient);
+    m_WorldPosition = parms.Pos;
+    CopyMatrix9(m_Orientation, parms.Orient);
 
     // The engine instance was made by whoever created this object (see CSimple::open).
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
 
-    InitPhysics(parms.velocity, parms.angularVelocity);   // vtable +0x9c
+    InitPhysics(parms.Velocity, parms.AngularVelocity);   // vtable +0x9c
 }
 
 void CSimple::UpdateZones(float dt, unsigned int flags)

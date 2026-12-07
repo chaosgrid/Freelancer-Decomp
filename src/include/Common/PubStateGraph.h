@@ -20,10 +20,10 @@ enum
 
 struct IStateGraph
 {
-    int id;
-    int type;
-    char name[STATE_GRAPH_NAME_CHARS];
-    float weights[STATE_GRAPH_BEHAVIORS][STATE_GRAPH_BEHAVIORS];
+    int ID;
+    int Type;
+    char Name[STATE_GRAPH_NAME_CHARS];
+    float Weights[STATE_GRAPH_BEHAVIORS][STATE_GRAPH_BEHAVIORS];
 };
 
 namespace pub

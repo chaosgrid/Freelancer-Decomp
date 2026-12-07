@@ -57,8 +57,8 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     {
         mesh->Release();
         NameKey archName;
-        archName.name = name;
-        archName.crc = DACOM_CRC::GetCRC32(name);
+        archName.Name = name;
+        archName.CRC = DACOM_CRC::GetCRC32(name);
         ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
         IVMeshPart* library = nullptr;
         // This query ABI accepts the const IID as an opaque mutable token.

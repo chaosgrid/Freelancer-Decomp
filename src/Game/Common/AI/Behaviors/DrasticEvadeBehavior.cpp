@@ -86,7 +86,7 @@ int CDrasticEvadeBehavior::OnUpdate()
         // Same accumulate/compare; FUN_062e89a0 with full reverse while running, 0 when expired.
         double const timer = (double)m_DeltaTime + (double)m_Elapsed;
         m_Elapsed = (float)timer;
-        ThrustManager* const thrust = &m_SysMgr->m_Thrust;
+        ThrustManager* const thrust = &m_SysMgr->Thrust;
         if (timer < (double)m_Duration)
         {
             thrust->SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
@@ -107,10 +107,10 @@ bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp
 {
     pub::AI::CDirectiveDrasticEvadeOp const* const op =
         static_cast<pub::AI::CDirectiveDrasticEvadeOp const*>(directiveOp);
-    m_EvadeMode = (int)op->m_Mode;
+    m_EvadeMode = (int)op->Mode;
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
-        m_NudgeOffset = op->m_Nudge;
+        m_NudgeOffset = op->Nudge;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_Duration = op->m_Duration;
+    m_Duration = op->Duration;
     return true;
 }

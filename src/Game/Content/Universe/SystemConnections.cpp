@@ -45,9 +45,9 @@ void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
 {
     for (int index = 0; index < 10; ++index)
     {
-        enumerator.object[index].Clear();
+        enumerator.Object[index].Clear();
     }
-    enumerator.count = 0;
+    enumerator.Count = 0;
 }
 
 // DAT_06fd0818: set by the first FUN_06f2a400 and never cleared.
@@ -154,13 +154,13 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
         fprintf(file, "[SystemConnections]\n\n");
         for (SystemPathsFrom::const_iterator to = from->second.begin(); to != from->second.end(); ++to)
         {
-            fprintf(file, "Path = %s, %s", names.find(from->first)->second.data,
-                    names.find(to->first)->second.data);
+            fprintf(file, "Path = %s, %s", names.find(from->first)->second.Data,
+                    names.find(to->first)->second.Data);
             if (writePathSystems)
             {
                 for (std::list<unsigned int>::const_iterator it = to->second.begin();
                      it != to->second.end(); ++it)
-                    fprintf(file, ", %s", names.find(*it)->second.data);
+                    fprintf(file, ", %s", names.find(*it)->second.Data);
             }
             fprintf(file, "\n");
         }
@@ -215,11 +215,11 @@ unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int 
     ResetConnectionEnumerator(enumerator);
     if (pub::System::EnumerateConnections(systemID, enumerator, (ConnectionType)type) == 0)
     {
-        for (int index = 0; index < (int)enumerator.count; ++index)
+        for (int index = 0; index < (int)enumerator.Count; ++index)
         {
-            if (enumerator.gotoSystemID[index] == nextSystemID)
+            if (enumerator.GotoSystemID[index] == nextSystemID)
             {
-                result = enumerator.objectID[index];
+                result = enumerator.ObjectID[index];
                 break;
             }
         }
@@ -255,11 +255,11 @@ int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* 
     if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
         return -2;
 
-    for (int index = 0; index < (int)enumerator.count; ++index)
+    for (int index = 0; index < (int)enumerator.Count; ++index)
     {
-        if (enumerator.objectID[index] == objectID)
+        if (enumerator.ObjectID[index] == objectID)
         {
-            *outPosition = enumerator.pos[index];
+            *outPosition = enumerator.Pos[index];
             return 0;
         }
     }
@@ -274,11 +274,11 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
     if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
         return -2;
 
-    for (int index = 0; index < (int)enumerator.count; ++index)
+    for (int index = 0; index < (int)enumerator.Count; ++index)
     {
-        if (enumerator.objectID[index] == objectID)
+        if (enumerator.ObjectID[index] == objectID)
         {
-            *outGotoSystemID = enumerator.gotoSystemID[index];
+            *outGotoSystemID = enumerator.GotoSystemID[index];
             return 0;
         }
     }
@@ -378,11 +378,11 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
     ResetConnectionEnumerator(enumerator);
     if (pub::System::EnumerateConnections(systemID, enumerator, type) != 0)
         return;
-    for (int index = 0; index < (int)enumerator.count; ++index)
+    for (int index = 0; index < (int)enumerator.Count; ++index)
     {
         // The goto system is appended unless the object is locked.
-        unsigned int const gotoSystemID = enumerator.gotoSystemID[index];
-        if (!IsContentGateLocked(&ANY_PLAYER_ID, &enumerator.objectID[index]))
+        unsigned int const gotoSystemID = enumerator.GotoSystemID[index];
+        if (!IsContentGateLocked(&ANY_PLAYER_ID, &enumerator.ObjectID[index]))
             out->push_back(gotoSystemID);
     }
 }
@@ -446,7 +446,7 @@ void __cdecl WriteSystemPathTables()
                 continue;
             FixedString<0x10> nickname;
             nickname = reader.GetValueString(0);
-            pub::GetSystemID(systemID, nickname.data);
+            pub::GetSystemID(systemID, nickname.Data);
             names.insert(std::map<unsigned int, FixedString<0x10>>::value_type(systemID, nickname));
         }
     }

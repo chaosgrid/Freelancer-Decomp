@@ -24,19 +24,19 @@ using namespace CmnAiSteer;
 // Helpers local to this file.
 namespace
 {
-    // Shared body of FUN_062e4350 / FUN_062e4d00 when both m_CachedFlags have bit 0x30000:
+    // Shared body of FUN_062e4350 / FUN_062e4d00 when both cachedFlags have bit 0x30000:
     // distance between cached positions minus the sum of the cached radii, clamped to
     // >= 0, returned unrounded. Each RefreshPos is retail's inlined guard, re-checks
     // included.
     double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
         target->RefreshPos();
-        Vector const targetPos = target->m_CachedPos;
+        Vector const targetPos = target->CachedPos;
         target->RefreshPos();
-        float const targetRadius = target->m_CachedRadius;
+        float const targetRadius = target->CachedRadius;
 
         elem->RefreshPos();
-        Vector const& elemPos = elem->m_CachedPos;
+        Vector const& elemPos = elem->CachedPos;
 
         double const dx = (double)elemPos.x - targetPos.x;
         double const dy = (double)elemPos.y - targetPos.y;
@@ -48,7 +48,7 @@ namespace
 
         elem->RefreshPos();
         // Unrounded; NaN is kept.
-        double const clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+        double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
         if (clearance < 0.0)
             return 0.0;
         return clearance;
@@ -64,16 +64,16 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     // Bounding-box corner cache, guarded by +0x7f (set before the calls). Retail uses
     // slot +0x10 (get_orientation), ICF-folded with get_transform; the callee reads a
     // whole Transform, so the port calls get_transform().
-    if (self->m_CornersValid == 0)
+    if (self->CornersValid == 0)
     {
-        self->m_CornersValid = 1;
+        self->CornersValid = 1;
         Vector minimum;
         Vector maximum;
-        self->m_Iface->GetArchetypeExtents(minimum, maximum);
-        TransformBoundingBoxCorners(self->m_Iface->GetTransform(), minimum, maximum, self->m_CachedCorners);
+        self->Iface->GetArchetypeExtents(minimum, maximum);
+        TransformBoundingBoxCorners(self->Iface->GetTransform(), minimum, maximum, self->CachedCorners);
     }
 
-    Vector const& elemPos = self->m_Iface->GetTransform().translation;
+    Vector const& elemPos = self->Iface->GetTransform().translation;
     Vector const& targetPos = target->GetPosition();
 
     Vector dir{ targetPos.x - elemPos.x, targetPos.y - elemPos.y, targetPos.z - elemPos.z };
@@ -89,7 +89,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     self->RefreshPos();
 
     // The ray starts on Elem's bounding sphere, facing the target.
-    float const radius = self->m_CachedRadius;
+    float const radius = self->CachedRadius;
     Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
     Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
 
@@ -137,7 +137,7 @@ bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
     // Unrounded clearance; less or equal is in range, unordered is not.
     double const clearance = haveBoth
         ? ComputeCachedRadialClearance(elem, target)
-        : EstimateLeadInterceptDistance(elem, target->m_Iface);
+        : EstimateLeadInterceptDistance(elem, target->Iface);
     return clearance <= threshold;
 }
 
@@ -150,7 +150,7 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
 
     return haveBoth
         ? ComputeCachedRadialClearance(elem, target)
-        : EstimateLeadInterceptDistance(elem, target->m_Iface);
+        : EstimateLeadInterceptDistance(elem, target->Iface);
 }
 
 // FUN_062e4500 (three arguments). The overload of
@@ -178,7 +178,7 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
         targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
         elem->RefreshPos();
-        Vector const& elemPos = elem->m_CachedPos;
+        Vector const& elemPos = elem->CachedPos;
 
         double const dx = (double)elemPos.x - targetPos.x;
         double const dy = (double)elemPos.y - targetPos.y;
@@ -190,7 +190,7 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
         elem->RefreshPos();
 
         // NaN is kept.
-        clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+        clearance = dist - ((double)elem->CachedRadius + targetRadius);
         if (clearance < 0.0)
             clearance = 0.0;
     }
@@ -226,7 +226,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
     elem->RefreshPos();
-    Vector const& elemPos = elem->m_CachedPos;
+    Vector const& elemPos = elem->CachedPos;
 
     double const dx = (double)elemPos.x - targetPos.x;
     double const dy = (double)elemPos.y - targetPos.y;
@@ -238,7 +238,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     elem->RefreshPos();
 
     // Unrounded; NaN is returned as is.
-    double const clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+    double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
     if (clearance < 0.0)
         return 0.0;
     return clearance;
@@ -313,7 +313,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 
     Vector ownerHeading{ 0.0f, 0.0f, 0.0f };
     {
-        Vector const col2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        Vector const col2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         ownerHeading = -col2;
     }
 
@@ -338,7 +338,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     }
 
     elem->RefreshPos();
-    Vector const& elemCentre = elem->m_CachedPos;
+    Vector const& elemCentre = elem->CachedPos;
 
     // From the target to Elem.
     Vector dir{ elemCentre.x - targetCentre.x,
@@ -383,7 +383,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
     elem->RefreshPos();
     // Sum order (dx*dx + dz*dz) + dy*dy; only the distance is rounded.
-    Vector const& elemPos = elem->m_CachedPos;
+    Vector const& elemPos = elem->CachedPos;
     double const dx = (double)elemPos.x - point.x;
     double const dy = (double)elemPos.y - point.y;
     double const dz = (double)elemPos.z - point.z;
@@ -391,7 +391,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 
     // Retail re-checks the guard here.
     elem->RefreshPos();
-    return (double)dist - elem->m_CachedRadius;
+    return (double)dist - elem->CachedRadius;
 }
 
 // FUN_062e4f60. See AISteerInternal.h's declaration for the operand order; names
@@ -400,8 +400,8 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
     // (Vector::operator-); (-a)*(-b) == a*b exactly, so the port drops the negations.
-    Vector const refForward = MatrixColumn2(reference->m_Iface->GetTransform().rotation);
-    Vector const targetForward = MatrixColumn2(target->m_Iface->GetTransform().rotation);
+    Vector const refForward = MatrixColumn2(reference->Iface->GetTransform().rotation);
+    Vector const targetForward = MatrixColumn2(target->Iface->GetTransform().rotation);
     float const headingDot = (float)DotZyx(refForward, targetForward);
 
     // Reference first, then Target.
@@ -409,9 +409,9 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     target->RefreshPos();
 
     Vector direction;
-    direction.x = target->m_CachedPos.x - reference->m_CachedPos.x;
-    direction.y = target->m_CachedPos.y - reference->m_CachedPos.y;
-    direction.z = target->m_CachedPos.z - reference->m_CachedPos.z;
+    direction.x = target->CachedPos.x - reference->CachedPos.x;
+    direction.y = target->CachedPos.y - reference->CachedPos.y;
+    direction.z = target->CachedPos.z - reference->CachedPos.z;
 
     // A real sqrt here, not the fast-length idiom; compared unrounded against 0.01f
     // (.rdata:0639e6b8), not-greater zeroes. Only the normalised components round.
@@ -434,7 +434,7 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 
     // Retail re-fetches the reference's forward axis instead of reusing it; the
     // cosine stays unrounded through the clamp and compare.
-    Vector const refForwardAgain = MatrixColumn2(reference->m_Iface->GetTransform().rotation);
+    Vector const refForwardAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const refHeading{ -refForwardAgain.x, -refForwardAgain.y, -refForwardAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
@@ -514,7 +514,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 
     // The target centre in Elem's local space (InverseTransform, +0x3c).
     Vector localPos;
-    Acquire3DMathEngine()->InverseTransform(localPos, elem->m_Iface->GetTransform(), targetCentre);
+    Acquire3DMathEngine()->InverseTransform(localPos, elem->Iface->GetTransform(), targetCentre);
 
     // Fast length of the unrounded squared length against the double 1e-5
     // (DAT_0639f418); only "less" answers (1, 0, 0).
@@ -581,7 +581,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 
     // Back to world space (Rotate, +0x30).
     Vector world;
-    Acquire3DMathEngine()->Rotate(world, elem->m_Iface->GetTransform(), direction);
+    Acquire3DMathEngine()->Rotate(world, elem->Iface->GetTransform(), direction);
     *out = world;
     return out;
 }

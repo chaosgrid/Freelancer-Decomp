@@ -70,40 +70,40 @@ public:
     int DACOM_API Draw() override
     {
         NameKey key;
-        key.name = nullptr;
-        key.crc = m_Blob->crc;
+        key.Name = nullptr;
+        key.CRC = m_Blob->CRC;
         VmeshData* data = VMeshDataFind(&key);
         if (data == nullptr)
             return (int)0xFFFFFFF8;
-        VmeshGroup* group = data->m_Group;
+        VmeshGroup* group = data->Group;
         if (group == nullptr)
             return -1;
         if (group->EnsureVB() < 0)
             return -1;
         VBListing listing;
-        listing.vertexBuffer = data->m_VertexBuffer;
-        listing.fvf = data->m_Fvf;
-        listing.baseVertex = data->m_BaseVertex;
+        listing.VertexBuffer = data->VertexBuffer;
+        listing.Fvf = data->Fvf;
+        listing.BaseVertex = data->BaseVertex;
         unsigned int startIndex = 0;
         void* const scratchIB = (void*)((intptr_t)-1);
         g_IndexBuffer->CopyIndices(scratchIB, &startIndex,
                                    (const unsigned short*)((const unsigned char*)m_Blob + sizeof(VwireDataHeader)),
-                                   m_Blob->count);
-        g_IndexBuffer->SelectIB(scratchIB, m_Blob->ibBias + listing.baseVertex, 0, 0);
+                                   m_Blob->Count);
+        g_IndexBuffer->SelectIB(scratchIB, m_Blob->IBBias + listing.BaseVertex, 0, 0);
         IRPDraw* draw = g_Draw;
-        return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->numVertices, startIndex, m_Blob->count);
+        return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->NumVertices, startIndex, m_Blob->Count);
     }
 
     // FUN_06c2f7e0 (thiscall in retail): the VMeshData header for the blob's CRC, or 0.
     void* DACOM_API GetMeshData() override
     {
         NameKey key;
-        key.name = nullptr;
-        key.crc = m_Blob->crc;
+        key.Name = nullptr;
+        key.CRC = m_Blob->CRC;
         VmeshData* data = VMeshDataFind(&key);
         if (data == nullptr)
             return nullptr;
-        return data->m_Header;
+        return data->Header;
     }
 };
 
@@ -389,7 +389,7 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
 Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != 0x18 || std::strcmp(extended->interfaceName, m_Name) != 0)
+    if (extended->Size != 0x18 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -400,7 +400,7 @@ Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->InitAggregate(extended->outer, extended->innerOut);
+    object->InitAggregate(extended->Outer, extended->InnerOut);
     *out = static_cast<IEngineComponent*>(object);
     return GR_OK;
 }

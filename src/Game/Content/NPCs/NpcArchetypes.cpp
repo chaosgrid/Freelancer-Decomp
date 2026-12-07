@@ -26,18 +26,18 @@ NpcShipArchMap g_NpcShipArchs;
 NpcCharacterDescMap g_SpecificNpcs;
 
 NpcShipArch::NpcShipArch()
-    : m_ShipArchetype(0)
-    , m_Loadout(0)
-    , m_StateGraph(-1)
-    , m_Level(0)
+    : ShipArchetype(0)
+    , Loadout(0)
+    , StateGraph(-1)
+    , Level(0)
 {
-    m_Nickname.Clear();
-    m_Pilot.Clear();
+    Nickname.Clear();
+    Pilot.Clear();
 }
 
 int NpcShipArch::GetLevel() const
 {
-    return m_Level;
+    return Level;
 }
 
 // FUN_06f32510.
@@ -56,24 +56,24 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
         {
             if (reader->IsValue("nickname"))
             {
-                key.m_ID = CreateID(reader->GetValueString(0));
-                arch.m_Nickname.m_ID = key.m_ID;
+                key.ID = CreateID(reader->GetValueString(0));
+                arch.Nickname.ID = key.ID;
             }
             else if (reader->IsValue("ship_archetype"))
             {
-                pub::GetShipID(arch.m_ShipArchetype, reader->GetValueString(0));
+                pub::GetShipID(arch.ShipArchetype, reader->GetValueString(0));
             }
             else if (reader->IsValue("pilot"))
             {
-                arch.m_Pilot.m_ID = CreateID(reader->GetValueString(0));
+                arch.Pilot.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("loadout"))
             {
-                pub::GetLoadoutID(arch.m_Loadout, reader->GetValueString(0));
+                pub::GetLoadoutID(arch.Loadout, reader->GetValueString(0));
             }
             else if (reader->IsValue("state_graph"))
             {
-                arch.m_StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(0),
+                arch.StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(0),
                                                                    pub::StateGraph::LEADER);
             }
             else if (reader->IsValue("npc_class"))
@@ -82,9 +82,9 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
                 {
                     unsigned int classID = CreateID(reader->GetValueString(index));
                     std::vector<unsigned int>::iterator found =
-                        std::find(arch.m_NpcClasses.begin(), arch.m_NpcClasses.end(), classID);
-                    if (found == arch.m_NpcClasses.end())
-                        arch.m_NpcClasses.push_back(classID);
+                        std::find(arch.NpcClasses.begin(), arch.NpcClasses.end(), classID);
+                    if (found == arch.NpcClasses.end())
+                        arch.NpcClasses.push_back(classID);
                 }
             }
             else if (reader->IsValue("level"))
@@ -92,11 +92,11 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
                 char const* text = reader->GetValueString(0);
                 while ((*text < '0' || *text > '9') && *text != '\0')
                     ++text;
-                arch.m_Level = MsvcrtAtoi(text);
+                arch.Level = MsvcrtAtoi(text);
             }
         }
 
-        map->insert(NpcShipArchMap::value_type(key.m_ID, arch));
+        map->insert(NpcShipArchMap::value_type(key.ID, arch));
     }
 }
 
@@ -120,7 +120,7 @@ NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipAr
 {
     for (NpcShipArchMap::iterator it = map->begin(); it != map->end(); ++it)
     {
-        if (it->second.m_ShipArchetype == shipArchetype)
+        if (it->second.ShipArchetype == shipArchetype)
             return &it->second;
     }
     return nullptr;
@@ -129,29 +129,29 @@ NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipAr
 // FUN_06f31390.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 {
-    outCostume->m_PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
-    outCostume->m_PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
+    outCostume->PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
+    outCostume->PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
     for (unsigned int index = 2; !reader->IsValueEmpty(index); ++index)
     {
-        outCostume->m_AccessoryIDs[outCostume->m_AccessoryCount] =
+        outCostume->AccessoryIDs[outCostume->AccessoryCount] =
             pub::GF::GetAccessory(reader->GetValueString(index));
-        ++outCostume->m_AccessoryCount;
+        ++outCostume->AccessoryCount;
     }
-    return outCostume->m_PartIDs[0] != 0 && outCostume->m_PartIDs[1] != 0;
+    return outCostume->PartIDs[0] != 0 && outCostume->PartIDs[1] != 0;
 }
 
 // FUN_06f32920.
 NpcCharacterDesc::NpcCharacterDesc()
 {
-    m_Appearance.m_PartIDs[0] = 0;
-    m_Appearance.m_PartIDs[1] = 0;
-    m_Appearance.m_PartIDs[2] = 0;
-    m_Appearance.m_PartIDs[3] = 0;
-    m_Appearance.m_AccessoryCount = 0;
-    m_Voice = 0;
-    m_IndividualName = 0;
-    m_Affiliation = 0xFFFFFFFF;
-    m_Nickname.Clear();
+    Appearance.PartIDs[0] = 0;
+    Appearance.PartIDs[1] = 0;
+    Appearance.PartIDs[2] = 0;
+    Appearance.PartIDs[3] = 0;
+    Appearance.AccessoryCount = 0;
+    Voice = 0;
+    IndividualName = 0;
+    Affiliation = 0xFFFFFFFF;
+    Nickname.Clear();
 }
 
 // FUN_06f32950.
@@ -161,55 +161,55 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     {
         int costumeID;
         if (pub::GetCostumeID(costumeID, reader->GetValueString()) == 0)
-            pub::GF::GetCostumeByID(costumeID, m_Appearance);
+            pub::GF::GetCostumeByID(costumeID, Appearance);
         return true;
     }
     if (reader->IsValue("head"))
     {
-        m_Appearance.m_PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(), 1);
+        Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(), 1);
         return true;
     }
     if (reader->IsValue("body"))
     {
-        m_Appearance.m_PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(), 0);
+        Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(), 0);
         return true;
     }
     if (reader->IsValue("lefthand"))
     {
-        m_Appearance.m_PartIDs[2] = pub::GF::GetBodyPart(reader->GetValueString(), 2);
+        Appearance.PartIDs[2] = pub::GF::GetBodyPart(reader->GetValueString(), 2);
         return true;
     }
     if (reader->IsValue("righthand"))
     {
-        m_Appearance.m_PartIDs[3] = pub::GF::GetBodyPart(reader->GetValueString(), 3);
+        Appearance.PartIDs[3] = pub::GF::GetBodyPart(reader->GetValueString(), 3);
         return true;
     }
     if (reader->IsValue("accessory"))
     {
-        m_Appearance.m_AccessoryIDs[m_Appearance.m_AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
-        ++m_Appearance.m_AccessoryCount;
+        Appearance.AccessoryIDs[Appearance.AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
+        ++Appearance.AccessoryCount;
         return true;
     }
     if (reader->IsValue("nickname"))
     {
         unsigned int id = CreateID(reader->GetValueString());
-        outNickname->m_ID = id;
-        m_Nickname.m_ID = id;
+        outNickname->ID = id;
+        Nickname.ID = id;
         return true;
     }
     if (reader->IsValue("voice"))
     {
-        pub::GetVoiceID(m_Voice, reader->GetValueString());
+        pub::GetVoiceID(Voice, reader->GetValueString());
         return true;
     }
     if (reader->IsValue("individual_name"))
     {
-        m_IndividualName = reader->GetValueInt(0);
+        IndividualName = reader->GetValueInt(0);
         return true;
     }
     if (reader->IsValue("affiliation"))
     {
-        pub::Reputation::GetReputationGroup(m_Affiliation, reader->GetValueString());
+        pub::Reputation::GetReputationGroup(Affiliation, reader->GetValueString());
         return true;
     }
     return false;
@@ -218,7 +218,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
 // FUN_06f32b50.
 bool NpcCharacterDesc::IsComplete() const
 {
-    return m_Appearance.m_PartIDs[1] != 0 && m_Voice != 0 && m_IndividualName != 0;
+    return Appearance.PartIDs[1] != 0 && Voice != 0 && IndividualName != 0;
 }
 
 // FUN_06f32b70.
@@ -237,7 +237,7 @@ namespace
     // FmtStr::Val::Value of a value node read as the dword retail loads ([node+4]).
     int NameValue(FmtStr::Val const* node)
     {
-        return (int)node->value;
+        return (int)node->Value;
     }
 } // namespace
 
@@ -246,26 +246,26 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, 
 {
     *outB = 1;
     *outA = 1;
-    switch (second->m_MadLibID)
+    switch (second->GetMadLibID())
     {
     case 0x3f18:
     case 0x3f21:
     case 0x3f22:
     {
-        FmtStr::Val const* node = second->m_Head->m_Next;
+        FmtStr::Val const* node = second->GetHead()->Next;
         *outA = NameValue(node);
-        *outB = NameValue(node->m_Next);
+        *outB = NameValue(node->Next);
         return true;
     }
     case 0x3f23:
     {
-        FmtStr::Val const* node = second->m_Head;
+        FmtStr::Val const* node = second->GetHead();
         *outA = NameValue(node);
-        *outB = NameValue(node->m_Next);
+        *outB = NameValue(node->Next);
         return true;
     }
     case 0x3f1e:
-        *outB = NameValue(second->m_Head->m_Next->m_Next->m_Next);
+        *outB = NameValue(second->GetHead()->Next->Next->Next);
         return true;
     default:
         return false;
@@ -276,9 +276,9 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, 
 bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* second, int* out)
 {
     *out = 1;
-    if (second->m_MadLibID != 0x3f1a && second->m_MadLibID != 0x3f1c)
+    if (second->GetMadLibID() != 0x3f1a && second->GetMadLibID() != 0x3f1c)
         return false;
-    *out = NameValue(second->m_Head->m_Next->m_Next);
+    *out = NameValue(second->GetHead()->Next->Next);
     return true;
 }
 
@@ -286,17 +286,17 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* seco
 bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
 {
     *out = 1;
-    switch (first->m_MadLibID)
+    switch (first->GetMadLibID())
     {
     case 0x3f17:
     case 0x3f19:
     case 0x3f1b:
     case 0x3f1d:
     case 0x3f20:
-        *out = NameValue(first->m_Head->m_Next->m_Next);
+        *out = NameValue(first->GetHead()->Next->Next);
         return true;
     case 0x3f24:
-        *out = NameValue(first->m_Head->m_Next);
+        *out = NameValue(first->GetHead()->Next);
         return true;
     default:
         return false;
@@ -307,17 +307,17 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, in
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
 {
     *out = -1;
-    switch (first->m_MadLibID)
+    switch (first->GetMadLibID())
     {
     case 0x3f17:
     case 0x3f19:
     case 0x3f1b:
     case 0x3f1d:
     case 0x3f20:
-        *out = NameValue(first->m_Head->m_Next->m_Next->m_Next);
+        *out = NameValue(first->GetHead()->Next->Next->Next);
         return true;
     case 0x3f24:
-        *out = NameValue(first->m_Head->m_Next->m_Next);
+        *out = NameValue(first->GetHead()->Next->Next);
         return true;
     default:
         return false;
@@ -334,23 +334,23 @@ bool __cdecl RollNpcNameValue(FmtStr const* /*First*/, FmtStr const* /*Second*/,
 // FUN_06f31430.
 MsnNpc::MsnNpc()
 {
-    affiliation = 0xFFFFFFFF;
-    individualName = 0;
-    npcShipArch.Clear();
+    Affiliation = 0xFFFFFFFF;
+    IndividualName = 0;
+    NpcShipArch.Clear();
     Field_0x0C.Clear();
-    appearance.m_PartIDs[0] = 0;
-    appearance.m_PartIDs[1] = 0;
-    appearance.m_PartIDs[2] = 0;
-    appearance.m_PartIDs[3] = 0;
-    appearance.m_AccessoryCount = 0;
-    voice = 0;
-    nickname.Clear();
+    Appearance.PartIDs[0] = 0;
+    Appearance.PartIDs[1] = 0;
+    Appearance.PartIDs[2] = 0;
+    Appearance.PartIDs[3] = 0;
+    Appearance.AccessoryCount = 0;
+    Voice = 0;
+    Nickname.Clear();
 }
 
 // FUN_06f31470.
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
-    npc->voice = 0;
+    npc->Voice = 0;
 
     // A length + char[0x50] stack string in retail; the voice name is truncated to 0x4f.
     char voiceName[0x50];
@@ -361,19 +361,19 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         if (reader->IsValue("nickname"))
         {
             unsigned int id = CreateID(reader->GetValueString());
-            outNickname->m_ID = id;
-            npc->nickname.m_ID = id;
+            outNickname->ID = id;
+            npc->Nickname.ID = id;
         }
         else if (reader->IsValue("space_costume"))
         {
             // FUN_06f31390 inlined without its result.
-            npc->appearance.m_PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
-            npc->appearance.m_PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
+            npc->Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
+            npc->Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
             for (unsigned int index = 2; !reader->IsValueEmpty(index); ++index)
             {
-                npc->appearance.m_AccessoryIDs[npc->appearance.m_AccessoryCount] =
+                npc->Appearance.AccessoryIDs[npc->Appearance.AccessoryCount] =
                     pub::GF::GetAccessory(reader->GetValueString(index));
-                ++npc->appearance.m_AccessoryCount;
+                ++npc->Appearance.AccessoryCount;
             }
         }
         else if (reader->IsValue("voice"))
@@ -388,19 +388,19 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
                 memcpy(voiceName, value, length);
             }
             voiceName[length] = '\0';
-            pub::GetVoiceID(npc->voice, voiceName);
+            pub::GetVoiceID(npc->Voice, voiceName);
         }
         else if (reader->IsValue("npc_ship_arch"))
         {
-            npc->npcShipArch.m_ID = CreateID(reader->GetValueString());
+            npc->NpcShipArch.ID = CreateID(reader->GetValueString());
         }
         else if (reader->IsValue("affiliation"))
         {
-            pub::Reputation::GetReputationGroup(npc->affiliation, reader->GetValueString());
+            pub::Reputation::GetReputationGroup(npc->Affiliation, reader->GetValueString());
         }
         else if (reader->IsValue("individual_name"))
         {
-            npc->individualName = reader->GetValueInt(0);
+            npc->IndividualName = reader->GetValueInt(0);
         }
     }
 

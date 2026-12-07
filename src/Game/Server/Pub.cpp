@@ -207,11 +207,11 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
     CmnAsteroid::LootableZoneEntry const* const loot = zone->GetLootableInfo();
     if (loot == nullptr)
         return 0;
-    outAsteroidLoot = loot->asteroidLootCommodityID;  // +0x08
-    outDynamicLoot = loot->dynamicLootCommodityID;    // +0x0c
-    outDifficulty = loot->asteroidLootDifficulty;      // +0x20
-    outCountMin = loot->asteroidLootCountMin;         // +0x10
-    outCountMax = loot->asteroidLootCountMax;         // +0x14
+    outAsteroidLoot = loot->AsteroidLootCommodityID;  // +0x08
+    outDynamicLoot = loot->DynamicLootCommodityID;    // +0x0c
+    outDifficulty = loot->AsteroidLootDifficulty;      // +0x20
+    outCountMin = loot->AsteroidLootCountMin;         // +0x10
+    outCountMax = loot->AsteroidLootCountMax;         // +0x14
     return 0;
 }
 
@@ -263,7 +263,7 @@ SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID) {
     outNameID = 0;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return -2;
-    outNameID = sys->m_StridName;
+    outNameID = sys->StridName;
     return 0;
 }
 
@@ -290,21 +290,21 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
     int const count = sys->GetConnectionCount();
     for (int index = 0; index < count; ++index) {
         Universe::SystemConnection record;
-        record.object.Clear();
+        record.Object.Clear();
         sys->GetConnection((unsigned int)index, &record);
         if (connectionType == CONN_TYPE_JUMP_GATE) {
-            if (record.gateType != Universe::SOLAR_GATE_JUMP_GATE) continue;
+            if (record.GateType != Universe::SOLAR_GATE_JUMP_GATE) continue;
         } else if (connectionType == CONN_TYPE_JUMP_HOLE) {
-            if (record.gateType != Universe::SOLAR_GATE_JUMP_HOLE) continue;
+            if (record.GateType != Universe::SOLAR_GATE_JUMP_HOLE) continue;
         } else if (connectionType != CONN_TYPE_ALL) {
             continue;
         }
-        unsigned int const slot = enumerator.count;
-        enumerator.gotoSystemID[slot] = record.gotoSystemID;
-        enumerator.object[slot] = record.object;
-        enumerator.objectID[slot] = record.objectID;
-        enumerator.pos[slot] = record.pos;
-        ++enumerator.count;
+        unsigned int const slot = enumerator.Count;
+        enumerator.GotoSystemID[slot] = record.GotoSystemID;
+        enumerator.Object[slot] = record.Object;
+        enumerator.ObjectID[slot] = record.ObjectID;
+        enumerator.Pos[slot] = record.Pos;
+        ++enumerator.Count;
     }
     return 0;
 }
@@ -323,22 +323,22 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
     int const count = sys->GetObjectCount();
     for (int index = 0; index < count; ++index) {
         Universe::SystemObject record;
-        record.nickname.Clear();
-        record.reputation.Clear();
-        record.nextRing.Clear();
-        record.prevRing.Clear();
+        record.Nickname.Clear();
+        record.Reputation.Clear();
+        record.NextRing.Clear();
+        record.PrevRing.Clear();
         sys->GetSystemObject((unsigned int)index, &record);
 
         SysObj object;
-        strncpy(object.nickname, record.nickname.data, 0x20);
-        object.pos = record.pos;
-        object.archetypeID = record.archetypeID;
-        object.idsName = record.idsName;
-        object.idsInfo = record.idsInfo;
-        strncpy(object.reputation, record.reputation.data, 0x20);
-        object.dockWith = record.dockWith;
-        object.gotoValue = record.gotoValue;
-        object.systemID = systemID;
+        strncpy(object.Nickname, record.Nickname.Data, 0x20);
+        object.Pos = record.Pos;
+        object.ArchetypeID = record.ArchetypeID;
+        object.IDsName = record.IDsName;
+        object.IDsInfo = record.IDsInfo;
+        strncpy(object.Reputation, record.Reputation.Data, 0x20);
+        object.DockWith = record.DockWith;
+        object.GotoValue = record.GotoValue;
+        object.SystemID = systemID;
         if (!enumerator.OnObject(&object)) break;
     }
     return result;
@@ -362,8 +362,8 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
     std::list<Universe::SystemZone>::const_iterator it = zones->begin();
     std::list<Universe::SystemZone>::const_iterator end = zones->end();
     for (; it != end; ++it) {
-        reader.SetState(it->state);
-        unsigned int zoneID = it->zone->GetID();      // zone vt+0x04
+        reader.SetState(it->ReaderState);
+        unsigned int zoneID = it->Zone->GetID();      // zone vt+0x04
         enumerator.OnZone(&zoneID, &reader);
     }
     result = 0;
@@ -400,13 +400,13 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
     query.center = position;
     query.radius = radius;
     SpatialQueryResult hits;
-    hits.capacity = 0x800;
-    hits.count = 0;
+    hits.Capacity = 0x800;
+    hits.Count = 0;
     SpatialFill(tree, &query, &hits);
 
-    for (unsigned int index = 0; index < hits.count; ++index) {
+    for (unsigned int index = 0; index < hits.Count; ++index) {
         if (outCount >= maxZones) break;
-        Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.items[index]);
+        Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.Items[index]);
         if (SphereCull(query, zone)) continue;
         outZones[outCount] = zone->GetID();       // zone vt+0x04
         ++outCount;
@@ -433,13 +433,13 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
     query.angleY = angleY;
     query.distance = distance;
     SpatialQueryResult hits;
-    hits.capacity = 0x800;
-    hits.count = 0;
+    hits.Capacity = 0x800;
+    hits.Count = 0;
     SpatialFillFrustum(tree, &query, &hits);
 
-    for (unsigned int index = 0; index < hits.count; ++index) {
+    for (unsigned int index = 0; index < hits.Count; ++index) {
         if (outCount >= maxZones) break;
-        Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.items[index]);
+        Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.Items[index]);
         if (FrustumCull(query, zone)) continue;
         outZones[outCount] = zone->GetID();       // zone vt+0x04
         ++outCount;
@@ -466,8 +466,8 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->GetData();
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.find(goodID);
-    outInv = (it != base->m_Market.end()) ? it->second.minInventory : 0;
+    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    outInv = (it != base->Market.end()) ? it->second.MinInventory : 0;
     return 0;
 }
 
@@ -479,13 +479,13 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->GetData();
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.find(goodID);
-    if (it != base->m_Market.end()) {
-        outPrice = it->second.price;
+    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    if (it != base->Market.end()) {
+        outPrice = it->second.Price;
         return 0;
     }
     // A miss falls back to the nominal GoodInfo+0x58, with no null test.
-    outPrice = GoodList::FindByID(goodID)->m_Price;
+    outPrice = GoodList::FindByID(goodID)->Price;
     return 0;
 }
 
@@ -494,7 +494,7 @@ SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice) {
     if ((goodID & 0x3fffffff) == 0) return -4;
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return -4;
-    outPrice = good->m_Price;
+    outPrice = good->Price;
     return 0;
 }
 
@@ -503,7 +503,7 @@ SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice) {
 SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist) {
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return -4;
-    outDist = (unsigned int)good->m_JumpDist;
+    outDist = (unsigned int)good->JumpDist;
     return 0;
 }
 
@@ -515,10 +515,10 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->GetData();
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.find(goodID);
-    if (it != base->m_Market.end()) {
-        outDemand = (it->second.type == TRANSACTION_BUY_AND_SELL ||
-                     it->second.type == TRANSACTION_DEMAND_ONLY);
+    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    if (it != base->Market.end()) {
+        outDemand = (it->second.Type == TRANSACTION_BUY_AND_SELL ||
+                     it->second.Type == TRANSACTION_DEMAND_ONLY);
     }
     return 0;
 }
@@ -526,18 +526,18 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
 // The two commodity filters. Retail feeds GoodList::find_by_id the id out of the mapped
 // value (+0x00), not the map key, and requires the commodity category (GoodInfo+0x4c == 0).
 static bool MarketGoodIsCommodity(MarketGoodInfo const& entry) {
-    CGoodInfo const* info = GoodList::FindByID(entry.goodID);
-    return info != nullptr && info->m_Category == (unsigned int)GOOD_CATEGORY_COMMODITY;
+    CGoodInfo const* info = GoodList::FindByID(entry.GoodID);
+    return info != nullptr && info->Category == (unsigned int)GOOD_CATEGORY_COMMODITY;
 }
 
 static bool MarketGoodForSale(MarketGoodInfo const& entry) {
     return MarketGoodIsCommodity(entry) &&
-           (entry.type == TRANSACTION_BUY_AND_SELL || entry.type == TRANSACTION_SALE_ONLY);
+           (entry.Type == TRANSACTION_BUY_AND_SELL || entry.Type == TRANSACTION_SALE_ONLY);
 }
 
 static bool MarketGoodInDemand(MarketGoodInfo const& entry) {
     return MarketGoodIsCommodity(entry) &&
-           (entry.type == TRANSACTION_BUY_AND_SELL || entry.type == TRANSACTION_DEMAND_ONLY);
+           (entry.Type == TRANSACTION_BUY_AND_SELL || entry.Type == TRANSACTION_DEMAND_ONLY);
 }
 
 // pub::Market::GetNumCommoditiesForSale -- retail 0x38710 (helper FUN_06d12d90).
@@ -548,8 +548,8 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     if (!entry) return -4;
     BaseData* base = entry->GetData();
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.begin();
-         it != base->m_Market.end(); ++it) {
+    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
+         it != base->Market.end(); ++it) {
         if (MarketGoodForSale(it->second))
             count++;
     }
@@ -567,13 +567,13 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
     BaseData* base = entry->GetData();
     int const maxCount = *inOutCount;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.begin();
-         it != base->m_Market.end(); ++it) {
+    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
+         it != base->Market.end(); ++it) {
         if (!MarketGoodForSale(it->second))
             continue;
         if (count >= maxCount)
             continue;
-        outGoods[count++] = it->second.goodID;
+        outGoods[count++] = it->second.GoodID;
     }
     *inOutCount = count;
     return 0;
@@ -587,8 +587,8 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     if (!entry) return -4;
     BaseData* base = entry->GetData();
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.begin();
-         it != base->m_Market.end(); ++it) {
+    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
+         it != base->Market.end(); ++it) {
         if (MarketGoodInDemand(it->second))
             count++;
     }
@@ -605,13 +605,13 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
     BaseData* base = entry->GetData();
     int const maxCount = *inOutCount;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->m_Market.begin();
-         it != base->m_Market.end(); ++it) {
+    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
+         it != base->Market.end(); ++it) {
         if (!MarketGoodInDemand(it->second))
             continue;
         if (count >= maxCount)
             continue;
-        outGoods[count++] = it->second.goodID;
+        outGoods[count++] = it->second.GoodID;
     }
     *inOutCount = count;
     return 0;

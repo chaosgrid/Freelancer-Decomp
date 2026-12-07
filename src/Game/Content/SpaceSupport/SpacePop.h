@@ -22,14 +22,14 @@ struct SpacePopExclusionSphere
     float x;
     float y;
     float z;
-    float radius;
+    float Radius;
 };
 
 // DAT_06fd0e54 (allocator byte; first/last/end at DAT_06fd0e58/5c/60): SpacePop's exclusion
 // spheres; static init LAB_06f5a4e0, atexit FUN_06f5a510.
 extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
-// SpawnRequest::zoneList, the zone list of FUN_06f5b000 a heartbeat request serves.
+// SpawnRequest::ZoneList, the zone list of FUN_06f5b000 a heartbeat request serves.
 enum SpawnZoneList
 {
     SPAWN_ZONES_AT_SHIP = 0,     // the zones at the ship (also every arrival)
@@ -47,19 +47,19 @@ struct SpawnRequest
     // lane (FUN_06f5beb0), 0 for the heartbeat population (FUN_06f5b690). With it set the
     // spawner takes every encounter, SuppressHails the created ships and, in single player,
     // sets the first block's +0x108 (TU29 SpawnFormation).
-    bool arrival;
+    bool Arrival;
     // +0x04: which zone list of FUN_06f5b000 the heartbeat request serves: 0 the zones at the
     // ship, 1 the additive zones within 2000, 2 the zones ahead (FUN_06f5b690); 0 for arrivals.
     // Read by the TU53 trade-lane spawn placement (SpawnPlacement.cpp): 0 searches the lanes
     // near the ship when its zone is a trade lane and avoids the end rings, non-zero always
     // takes a middle ring, 2 drops the 3750 ring offset.
-    unsigned int zoneList;
-    unsigned int controllerID;              // +0x08 g_SpacePopControllerID
-    CContentPlayerShip* playerShip;         // +0x0c the ship the population is for
-    SpaceObjPlacement placement;           // +0x10 orientation, position at +0x34
-    Vector velocity;                        // +0x40 the ship's linear velocity (0 = none)
+    unsigned int ZoneList;
+    unsigned int ControllerID;              // +0x08 g_SpacePopControllerID
+    CContentPlayerShip* PlayerShip;         // +0x0c the ship the population is for
+    SpaceObjPlacement Placement;           // +0x10 orientation, position at +0x34
+    Vector Velocity;                        // +0x40 the ship's linear velocity (0 = none)
     // +0x4c: a copy of g_SpacePopExclusionSpheres (the ctor's vector assignment).
-    std::vector<SpacePopExclusionSphere> exclusionSpheres;
+    std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
     // FUN_06f63a80: retail writes the identity placement first and then overwrites it with
     // the by-value argument.

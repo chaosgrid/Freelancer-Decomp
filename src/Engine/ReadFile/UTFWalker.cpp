@@ -159,10 +159,10 @@ UTFWalker::UTFWalker(bool node2CIn)
 
 UTFWalker::~UTFWalker()
 {
-    while (m_FirstBlock.next != nullptr)
+    while (m_FirstBlock.Next != nullptr)
     {
-        UTFFindBlock* block = m_FirstBlock.next;
-        m_FirstBlock.next = block->next;
+        UTFFindBlock* block = m_FirstBlock.Next;
+        m_FirstBlock.Next = block->Next;
         delete block;
     }
 }
@@ -226,9 +226,9 @@ UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned l
     if (extra != 0xFFFFFFFF)
     {
         const UTFFindSlot* slot = SlotFromID(extra);
-        if (slot == nullptr || slot->next == nullptr)
+        if (slot == nullptr || slot->Next == nullptr)
             return nullptr;
-        node = slot->last;
+        node = slot->Last;
     }
     else
     {
@@ -245,7 +245,7 @@ bool UTFWalker::CloseHandle(UTFHandle* handle)
 {
     if (handle != nullptr)
     {
-        handle->m_Node = nullptr;
+        handle->Node = nullptr;
         m_FreeCount = m_FreeCount + 1;
     }
     return true;
@@ -255,9 +255,9 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
 {
     const unsigned char* node = nullptr;
     if (baseValue == 0)
-        node = m_RootHandle->m_Node;
+        node = m_RootHandle->Node;
     else if (baseValue != 0xFFFFFFFF)
-        node = (reinterpret_cast<const UTFHandle*>(baseValue))->m_Node;
+        node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
 
     const char* lastSeparator = nullptr;
     const char* scan = pattern;
@@ -282,7 +282,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
             std::memcpy(directory, pattern, length);
             directory[length] = '\0';
             if (node == nullptr)
-                node = m_RootHandle->m_Node;
+                node = m_RootHandle->Node;
             if (node != nullptr)
                 node = WalkPath(node, directory);
         }
@@ -293,7 +293,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         return -1;
     }
 
-    const unsigned char* root = m_RootHandle->m_Node;
+    const unsigned char* root = m_RootHandle->Node;
     const unsigned char* first = nullptr;
     unsigned long remaining = 0;
     if (m_Node2C)
@@ -313,32 +313,32 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     for (;;)
     {
         slotIndex = 0;
-        while (slotIndex < 4 && block->slots[slotIndex].next != nullptr)
+        while (slotIndex < 4 && block->Slots[slotIndex].Next != nullptr)
         {
             slotIndex = slotIndex + 1;
             index = index + 1;
         }
         if (slotIndex < 4)
             break;
-        if (block->next == nullptr)
+        if (block->Next == nullptr)
         {
             UTFFindBlock* added =
                 new (std::nothrow) UTFFindBlock{};
-            block->next = added;
+            block->Next = added;
             if (added == nullptr)
             {
                 m_LastError = ERROR_OUT_OF_STRUCTURES;
                 return -1;
             }
         }
-        block = block->next;
+        block = block->Next;
     }
 
-    UTFFindSlot* slot = &block->slots[slotIndex];
-    slot->next = first;
-    slot->last = nullptr;
-    std::strncpy(slot->pattern, mask, 0x104);
-    slot->remaining = remaining;
+    UTFFindSlot* slot = &block->Slots[slotIndex];
+    slot->Next = first;
+    slot->Last = nullptr;
+    std::strncpy(slot->Pattern, mask, 0x104);
+    slot->Remaining = remaining;
     const unsigned long id = index + 1;
     if (FindNext(id, out) == 0)
     {
@@ -351,37 +351,37 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
 int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
 {
     UTFFindSlot* slot = SlotFromID(id);
-    if (slot == nullptr || slot->next == nullptr)
+    if (slot == nullptr || slot->Next == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    if (slot->next == m_RootHandle->m_Node)
+    if (slot->Next == m_RootHandle->Node)
     {
         m_LastError = ERROR_NO_MORE_FILES;
         return 0;
     }
-    const char* mask = slot->pattern;
+    const char* mask = slot->Pattern;
     const bool all = mask[0] == '*' &&
                       (mask[1] == '\0' ||
                        ReadUTFDword(reinterpret_cast<const unsigned char*>(mask), 0) ==
                            0x002A2E2A);
-    if (!all && MatchUTFWildcard(RecordName(slot->next), mask) == 0)
+    if (!all && MatchUTFWildcard(RecordName(slot->Next), mask) == 0)
     {
         for (;;)
         {
             AdvanceSlot(slot);
-            if (slot->next == m_RootHandle->m_Node)
+            if (slot->Next == m_RootHandle->Node)
             {
                 m_LastError = ERROR_NO_MORE_FILES;
                 return 0;
             }
-            if (MatchUTFWildcard(RecordName(slot->next), mask) != 0)
+            if (MatchUTFWildcard(RecordName(slot->Next), mask) != 0)
                 break;
         }
     }
 
-    const unsigned char* record = slot->next;
+    const unsigned char* record = slot->Next;
     if (m_Node2C)
     {
         // 06b71d25..06b71d98: raw flags, the packed times, size +0x1c.
@@ -418,7 +418,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     }
     out->cFileName[length] = '\0';
     out->cAlternateFileName[0] = '\0';
-    slot->last = record;
+    slot->Last = record;
     AdvanceSlot(slot);
     return 1;
 }
@@ -426,12 +426,12 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
 int UTFWalker::FindClose(unsigned long id)
 {
     UTFFindSlot* slot = SlotFromID(id);
-    if (slot == nullptr || slot->next == nullptr)
+    if (slot == nullptr || slot->Next == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    slot->next = nullptr;
+    slot->Next = nullptr;
     return 1;
 }
 
@@ -452,7 +452,7 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
     }
     if (handleValue == 0xFFFFFFFF)
         return false;
-    const unsigned char* node = (reinterpret_cast<const UTFHandle*>(handleValue))->m_Node;
+    const unsigned char* node = (reinterpret_cast<const UTFHandle*>(handleValue))->Node;
     if (node == nullptr)
         return false;
     if (creation != nullptr)
@@ -482,15 +482,15 @@ const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
 {
     const unsigned char* node = nullptr;
     if (baseValue != 0 && baseValue != 0xFFFFFFFF)
-        node = (reinterpret_cast<const UTFHandle*>(baseValue))->m_Node;
+        node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
     if (node == nullptr)
-        node = m_RootHandle->m_Node;
+        node = m_RootHandle->Node;
     return node;
 }
 
 const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char* directory) const
 {
-    const unsigned char* root = m_RootHandle->m_Node;
+    const unsigned char* root = m_RootHandle->Node;
     if (m_Node2C)
     {
         const unsigned char* record = root + ReadUTFDword(directory, 0x10);
@@ -498,7 +498,7 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
         {
             if (CallDacomStricmp(name, RecordName(record)) == 0)
                 return record;
-            record = m_RootHandle->m_Node + ReadUTFDword(record, 0);
+            record = m_RootHandle->Node + ReadUTFDword(record, 0);
         }
         return nullptr;
     }
@@ -506,7 +506,7 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     const unsigned long end = offset + ReadUTFDword(directory, 0x08) * 0x0C;
     while (offset < end)
     {
-        const unsigned char* record = m_RootHandle->m_Node + offset;
+        const unsigned char* record = m_RootHandle->Node + offset;
         if (CallDacomStricmp(name, RecordName(record)) == 0)
             return record;
         offset = offset + 0x0C;
@@ -550,20 +550,20 @@ UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
         std::list<UTFHandle>::iterator it = m_Handles.begin();
         while (it != m_Handles.end())
         {
-            if (it->m_Node == nullptr)
+            if (it->Node == nullptr)
             {
                 m_FreeCount = m_FreeCount - 1;
-                it->m_Node = node;
-                it->m_Position = 0;
+                it->Node = node;
+                it->Position = 0;
                 return &*it;
             }
             ++it;
         }
     }
     UTFHandle handle;
-    handle.m_Node2C = m_Node2C;
-    handle.m_Node = node;
-    handle.m_Position = 0;
+    handle.Node2C = m_Node2C;
+    handle.Node = node;
+    handle.Position = 0;
     m_Handles.push_back(handle);
     return &m_Handles.back();
 }
@@ -574,26 +574,26 @@ UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
     UTFFindBlock* block = &m_FirstBlock;
     while (index >= 4)
     {
-        block = block->next;
+        block = block->Next;
         if (block == nullptr)
             return nullptr;
         index = index - 4;
     }
-    return &block->slots[index];
+    return &block->Slots[index];
 }
 
 void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
     if (m_Node2C)
     {
-        slot->next = m_RootHandle->m_Node + ReadUTFDword(slot->next, 0);
+        slot->Next = m_RootHandle->Node + ReadUTFDword(slot->Next, 0);
         return;
     }
-    if (slot->remaining > 1)
+    if (slot->Remaining > 1)
     {
-        slot->remaining = slot->remaining - 1;
-        slot->next = slot->next + 0x0C;
+        slot->Remaining = slot->Remaining - 1;
+        slot->Next = slot->Next + 0x0C;
         return;
     }
-    slot->next = m_RootHandle->m_Node;
+    slot->Next = m_RootHandle->Node;
 }

@@ -29,13 +29,13 @@ public:
     // Retail size 0x6c.
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned long asteroidID;    // +0x5c -> this+0xe8
+        unsigned long AsteroidID;    // +0x5c -> this+0xe8
         // The id of the owning asteroid cube: the cube's populate fills it (.text:062a6331)
         // and init() copies it to this+0xec (.text:062a290a).
-        unsigned cubeID;             // +0x60 -> this+0xec
-        bool mine;                  // +0x64 -> this+0xf0 (CAsteroid::is_mine)
-        bool instantKill;           // +0x65 -> this+0xf1 (CAsteroid::is_instant_kill) (+0x66/+0x67: alignment)
-        CmnAsteroid::AsteroidField const* ownerField; // +0x68 -> this+0xf8 (get_owner_field)
+        unsigned CubeID;             // +0x60 -> this+0xec
+        bool Mine;                  // +0x64 -> this+0xf0 (CAsteroid::is_mine)
+        bool InstantKill;           // +0x65 -> this+0xf1 (CAsteroid::is_instant_kill) (+0x66/+0x67: alignment)
+        CmnAsteroid::AsteroidField const* OwnerField; // +0x68 -> this+0xf8 (get_owner_field)
     };
 
     CAsteroid();
@@ -96,10 +96,10 @@ public:
     // Retail size 0x1c.
     struct CreateParms
     {
-        unsigned systemID;          // +0x00
-        Vector velocity;            // +0x04
+        unsigned SystemID;          // +0x00
+        Vector Velocity;            // +0x04
 
-        Vector angularVelocity;     // +0x10
+        Vector AngularVelocity;     // +0x10
     };
 
     CDynamicAsteroid();

@@ -271,7 +271,7 @@ bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005a0650: a capturing control takes every left-button event; otherwise the event
     // is taken when the cached mouse ray hits this control.
-    if (m_Captured != 0 && event->button == WIN3D_MOUSE_LEFT)
+    if (m_Captured != 0 && event->Button == WIN3D_MOUSE_LEFT)
         return true;
     Vector ray;
     return HitTest(Win3DGetMouseRay(&ray));
@@ -431,10 +431,10 @@ void CWinControl::ShowToolTip()
     // ToolTip's +0xf4) is this control. Retail leaves the world position / half extents
     // (+0x48..+0x5f) as stack garbage; the port zeroes them.
     ToolTipHoverInfo info;
-    info.m_AuxField = 0;                // +0x44
-    info.m_Live = 0;                   // +0x60
-    info.m_IDs = (int)reinterpret_cast<intptr_t>(this); // +0x00
-    info.m_IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
+    info.AuxField = 0;                // +0x44
+    info.Live = 0;                   // +0x60
+    info.IDs = (int)reinterpret_cast<intptr_t>(this); // +0x00
+    info.IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
     NNToolTipFeedHover(&info);        // FUN_004be370
 }
 
@@ -473,14 +473,14 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
-        key.name = name;
-        key.crc = DACOM_CRC::GetCRC32(name);
+        key.Name = name;
+        key.CRC = DACOM_CRC::GetCRC32(name);
         HardpointInfo hardpoint;
         if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
         {
             Transform local;
-            local.rotation = hardpoint.orient;
-            local.translation = hardpoint.position;
+            local.rotation = hardpoint.Orient;
+            local.translation = hardpoint.Position;
             *outXform = local;
             outXform->translation.x = m_Offset.x + outXform->translation.x;
             outXform->translation.y = m_Offset.y + outXform->translation.y;

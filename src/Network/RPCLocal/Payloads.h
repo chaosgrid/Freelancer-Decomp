@@ -47,12 +47,12 @@ typedef bool (*RPCMarshalFn)(CDAPacket* packet, const unsigned int* args, unsign
 typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
 struct RPCPayloadCodec {
-    unsigned short channel;
-    unsigned short opcode;
-    const char* name;              // the retail FLPACKET_* string
-    unsigned short payloadSize;    // registry size minus the 0x20 base
-    RPCMarshalFn marshal;
-    RPCDeliverFn deliver;
+    unsigned short Channel;
+    unsigned short Opcode;
+    const char* Name;              // the retail FLPACKET_* string
+    unsigned short PayloadSize;    // registry size minus the 0x20 base
+    RPCMarshalFn Marshal;
+    RPCDeliverFn Deliver;
 };
 
 // nullptr for a channel/opcode with no codec.
@@ -142,17 +142,17 @@ inline unsigned int RPCStringLength(const char* text) {
 struct PayloadCommonUpdateObject {
     // <- argument struct +0x28 (byte). freelancer.exe stores it as the ship's
     // BehaviorIndex; the IServer direction sends SSPObjUpdateInfo::State.
-    unsigned char state;
+    unsigned char State;
     unsigned char Pad_0x01[3];
-    unsigned int objectID;       // +0x04  <- argument struct +0x00
-    Vector position;             // +0x08  <- FUN_06d8f510 (3-dword copier), struct +0x14
-    Quaternion orientation;      // +0x14  <- FUN_06d8f4f0 (4-dword copier), struct +0x04
+    unsigned int ObjectID;       // +0x04  <- argument struct +0x00
+    Vector Position;             // +0x08  <- FUN_06d8f510 (3-dword copier), struct +0x14
+    Quaternion Orientation;      // +0x14  <- FUN_06d8f4f0 (4-dword copier), struct +0x04
     // Both floats (the receiver uses FLD/FST). freelancer.exe's handler passes the first to
     // PhySys::RCSet as the update time and the second to CShip::set_throttle; the IServer
     // direction narrows SSPObjUpdateInfo's double Timestamp into the first and copies its
     // throttleBits into the second.
-    float timestamp;             // +0x24  <- argument struct +0x20
-    float throttle;              // +0x28  <- argument struct +0x24
+    float Timestamp;             // +0x24  <- argument struct +0x20
+    float Throttle;              // +0x28  <- argument struct +0x24
 };
 
 // The argument struct (0x2c bytes, same fields in a different order) is
@@ -166,9 +166,9 @@ struct PayloadCommonUpdateObject {
 // copied into a block the packet owns (freed by the dtor FUN_06d9b020) and copied back out
 // on receipt.
 struct PayloadCommonFireWeapon {
-    unsigned int objectID;                    // +0x00
-    Vector targetPos;                         // +0x04
-    RetailVector<unsigned short> hardpoints; // +0x10  element stride 2
+    unsigned int ObjectID;                    // +0x00
+    Vector TargetPos;                         // +0x04
+    RetailVector<unsigned short> Hardpoints; // +0x10  element stride 2
 };
 
 // ch1 op 0x04 FLPACKET_COMMON_SETTARGET, packet size 0x2c -> payload 0x0c.
@@ -176,10 +176,10 @@ struct PayloadCommonFireWeapon {
 // Reordered: both 32-bit ids first, the 16-bit sub-object ids behind; XSetTarget
 // interleaves them.
 struct PayloadCommonSetTarget {
-    unsigned int objectID;          // +0x00  <- XSetTarget +0x00
-    unsigned int targetObjectID;    // +0x04  <- XSetTarget +0x08
-    unsigned short subObjID;        // +0x08  <- XSetTarget +0x04
-    unsigned short targetSubObjID;  // +0x0a  <- XSetTarget +0x0c
+    unsigned int ObjectID;          // +0x00  <- XSetTarget +0x00
+    unsigned int TargetObjectID;    // +0x04  <- XSetTarget +0x08
+    unsigned short SubObjID;        // +0x08  <- XSetTarget +0x04
+    unsigned short TargetSubObjID;  // +0x0a  <- XSetTarget +0x0c
 };
 
 // ch1 op 0x05 FLPACKET_COMMON_CHATMSG, packet size 0x30 -> payload 0x10.
@@ -188,29 +188,29 @@ struct PayloadCommonSetTarget {
 struct PayloadCommonChatMsg {
     // TODO: semantics unproven. The sender's 1st explicit argument; the IClient-direction
     // receiver does not forward it (it pushes the literal 1).
-    unsigned int targetID;   // +0x00
+    unsigned int TargetID;   // +0x00
     // TODO: semantics unproven. Forwarded as the chat slot's 2nd argument.
-    unsigned int senderID;   // +0x04
-    unsigned int size;         // +0x08  operator new() argument and memcpy length
-    void* buffer;              // +0x0c  owned by the packet
+    unsigned int SenderID;   // +0x04
+    unsigned int Size;         // +0x08  operator new() argument and memcpy length
+    void* Buffer;              // +0x0c  owned by the packet
 };
 
 // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP, packet size 0x28 -> payload 0x08.
 // Sender 0x06d8bbb0 (IClient+0x004), receiver case 8. Mirrors XActivateEquip with the
 // bool and the 16-bit id swapped round.
 struct PayloadCommonActivateEquip {
-    unsigned int objectID;     // +0x00  <- XActivateEquip +0x00
-    unsigned char activate;   // +0x04  <- XActivateEquip +0x06
+    unsigned int ObjectID;     // +0x00  <- XActivateEquip +0x00
+    unsigned char Activate;   // +0x04  <- XActivateEquip +0x06
     unsigned char Pad_0x05;    // +0x05
-    unsigned short equipID;    // +0x06  <- XActivateEquip +0x04
+    unsigned short EquipID;    // +0x06  <- XActivateEquip +0x04
 };
 
 // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE, packet size 0x28 -> payload 0x08.
 // Sender 0x06d8bc10 (IClient+0x008), receiver case 0xe. Same order as XActivateCruise.
 struct PayloadCommonActivateCruise {
-    unsigned int objectID;     // +0x00
-    unsigned char activate;   // +0x04
-    unsigned char disruptCruise;  // +0x05  TODO: semantics unproven (XActivateCruise +0x05)
+    unsigned int ObjectID;     // +0x00
+    unsigned char Activate;   // +0x04
+    unsigned char DisruptCruise;  // +0x05  TODO: semantics unproven (XActivateCruise +0x05)
     unsigned char Pad_0x06[2]; // +0x06
 };
 static_assert(sizeof(PayloadCommonActivateCruise) == 0x08, "ACTIVATECRUISE payload 0x08");
@@ -218,10 +218,10 @@ static_assert(sizeof(PayloadCommonActivateCruise) == 0x08, "ACTIVATECRUISE paylo
 // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE, packet size 0x30 -> payload 0x10.
 // Sender 0x06d8bcb0 (IClient+0x018), receiver case 0xf. Same order as XGoTradelane.
 struct PayloadCommonGoTradelane {
-    unsigned int objectID;       // +0x00
-    unsigned int tradelaneRing1; // +0x04
-    unsigned int tradelaneRing2; // +0x08
-    unsigned char midLane;    // +0x0c  XGoTradelane +0x0c; both builders pass go_tradelane's fastExit
+    unsigned int ObjectID;       // +0x00
+    unsigned int TradelaneRing1; // +0x04
+    unsigned int TradelaneRing2; // +0x08
+    unsigned char MidLane;    // +0x0c  XGoTradelane +0x0c; both builders pass go_tradelane's fastExit
     unsigned char Pad_0x0d[3];   // +0x0d
 };
 
@@ -230,9 +230,9 @@ struct PayloadCommonGoTradelane {
 // IClient's four-argument slot serializes only the ship id (the rings stay zero); the
 // IServerImpl sender 06d8e770 writes all three. Both receivers forward all three.
 struct PayloadCommonStopTradelane {
-    unsigned int shipID;   // +0x00  <- the sender's 2nd argument
-    unsigned int tradelaneRing1;   // +0x04  entrance ring (IServer); zero (IClient)
-    unsigned int tradelaneRing2;   // +0x08  exit ring (IServer); zero (IClient)
+    unsigned int ShipID;   // +0x00  <- the sender's 2nd argument
+    unsigned int TradelaneRing1;   // +0x04  entrance ring (IServer); zero (IClient)
+    unsigned int TradelaneRing2;   // +0x08  exit ring (IServer); zero (IClient)
 };
 
 // The buffer family -- ch1 ops 0x11, 0x13, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1c, packet
@@ -252,9 +252,9 @@ struct PayloadCommonStopTradelane {
 //     borrower, so it must be delivered before the call returns.
 // The wire decoders (0x06da62d0, 0x06da5bc0) set the flag on the block they allocate.
 struct PayloadCommonBuffer {
-    void* buffer;              // +0x00  sender's 2nd argument
-    unsigned int size;         // +0x04  sender's 3rd argument
-    unsigned char ownsBuffer; // +0x08  the destructor frees buffer when set
+    void* Buffer;              // +0x00  sender's 2nd argument
+    unsigned int Size;         // +0x04  sender's 3rd argument
+    unsigned char OwnsBuffer; // +0x08  the destructor frees buffer when set
     unsigned char Pad_0x09[3]; // +0x09
 };
 static_assert(sizeof(PayloadCommonBuffer) == 0x0c, "buffer-family payload 0x0c");
@@ -265,16 +265,16 @@ static_assert(sizeof(PayloadCommonBuffer) == 0x0c, "buffer-family payload 0x0c")
 // bitmask in payload+0x00; receiver sub-switch at 0x06d8375d. Each sub-type writes only
 // the fields it needs and leaves the rest at the constructor's zeros.
 struct PayloadCommonPlayerTrade {
-    unsigned int subType;       // +0x00  1, 2, 4, 8, 0x10, 0x20, 0x40 or 0x80
-    unsigned int reason;    // +0x04  sub-type 2 only. TODO: semantics unproven.
-    unsigned int shipID;    // +0x08  every sub-type except 2. TODO: semantics unproven.
-    unsigned int money;         // +0x0c  sub-type 4 only (SetTradeMoney)
-    unsigned char accepted;    // +0x10  sub-type 0x40 only (AcceptTrade)
+    unsigned int SubType;       // +0x00  1, 2, 4, 8, 0x10, 0x20, 0x40 or 0x80
+    unsigned int Reason;    // +0x04  sub-type 2 only. TODO: semantics unproven.
+    unsigned int ShipID;    // +0x08  every sub-type except 2. TODO: semantics unproven.
+    unsigned int Money;         // +0x0c  sub-type 4 only (SetTradeMoney)
+    unsigned char Accepted;    // +0x10  sub-type 0x40 only (AcceptTrade)
     unsigned char Pad_0x11[3];  // +0x11
-    unsigned int equipArchID;   // +0x14  sub-types 8 / 0x10  <- EquipDesc +0x04
-    unsigned int equipCount;    // +0x18  sub-types 8 / 0x10  <- EquipDesc +0x14
-    float equipStatus;          // +0x1c  sub-type 8 only     <- EquipDesc +0x10
-    unsigned short equipID;     // +0x20  sub-types 8 / 0x10  <- EquipDesc +0x02
+    unsigned int EquipArchID;   // +0x14  sub-types 8 / 0x10  <- EquipDesc +0x04
+    unsigned int EquipCount;    // +0x18  sub-types 8 / 0x10  <- EquipDesc +0x14
+    float EquipStatus;          // +0x1c  sub-type 8 only     <- EquipDesc +0x10
+    unsigned short EquipID;     // +0x20  sub-types 8 / 0x10  <- EquipDesc +0x02
     unsigned short Pad_0x22;    // +0x22
 };
 
@@ -282,18 +282,18 @@ struct PayloadCommonPlayerTrade {
 // Sender 0x06d8bdb0 (IClient+0x020), receiver caseD_14 at 0x06d83a1c. Same order as
 // XJettisonCargo.
 struct PayloadCommonJettisonCargo {
-    unsigned int objectID;    // +0x00
-    unsigned short itemID;    // +0x04
+    unsigned int ObjectID;    // +0x00
+    unsigned short ItemID;    // +0x04
     unsigned short Pad_0x06;  // +0x06
-    unsigned int count;       // +0x08
+    unsigned int Count;       // +0x08
 };
 static_assert(sizeof(PayloadCommonJettisonCargo) == 0x0c, "JETTISONCARGO payload 0x0c");
 
 // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS, packet size 0x28 -> payload 0x08.
 // Sender 0x06d8bc60 (IClient+0x00c), receiver caseD_15 at 0x06d8399c.
 struct PayloadCommonActivateThrusters {
-    unsigned int objectID;      // +0x00
-    unsigned char activate;    // +0x04
+    unsigned int ObjectID;      // +0x00
+    unsigned char Activate;    // +0x04
     unsigned char Pad_0x05[3];  // +0x05
 };
 static_assert(sizeof(PayloadCommonActivateThrusters) == 0x08, "ACTIVATETHRUSTERS payload 0x08");
@@ -303,24 +303,24 @@ static_assert(sizeof(PayloadCommonActivateThrusters) == 0x08, "ACTIVATETHRUSTERS
 // Each FmtStr is sized, allocated and FmtStr::flatten'ed (COMMON.DLL); the receiver
 // unflattens it.
 struct PayloadCommonPopUpDialog {
-    unsigned int sizeA;     // +0x00  flattened size of the 1st FmtStr
-    void* bufferA;          // +0x04  flattened bytes of the 1st FmtStr
-    unsigned int sizeB;     // +0x08  flattened size of the 2nd FmtStr
-    void* bufferB;          // +0x0c  flattened bytes of the 2nd FmtStr
+    unsigned int SizeA;     // +0x00  flattened size of the 1st FmtStr
+    void* BufferA;          // +0x04  flattened bytes of the 1st FmtStr
+    unsigned int SizeB;     // +0x08  flattened size of the 2nd FmtStr
+    void* BufferB;          // +0x0c  flattened bytes of the 2nd FmtStr
     // +0x10  button bits (1 yes, 2 no, 4 later, 8 ok/close): server -> client the buttons
     // to show (freelancer.exe NnMissionMessagePopUp), client -> server the one clicked
     // (IServerImpl::PopUpDialog's only field).
-    unsigned int buttons;
+    unsigned int Buttons;
 };
 
 // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS, packet size 0x38 -> payload 0x18.
 // Sender 0x06d8be10 (IClient+0x014), receiver caseD_1d at 0x06d8326a. Same shape as
 // XTractorObjects; the id vector's ELEMENTS are copied into the packet.
 struct PayloadCommonTractorObjects {
-    unsigned int objectID;                  // +0x00
-    unsigned short tractorEquipID;          // +0x04
+    unsigned int ObjectID;                  // +0x00
+    unsigned short TractorEquipID;          // +0x04
     unsigned short Pad_0x06;                // +0x06
-    RetailVector<unsigned int> targetIDs;  // +0x08  element stride 4
+    RetailVector<unsigned int> TargetIDs;  // +0x08  element stride 4
 };
 
 // payload 0x0c: ch2 0x3d FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE. The first dword is the
@@ -328,11 +328,11 @@ struct PayloadCommonTractorObjects {
 // +0x04 and dword at +0x08 are written by the sender directly. Registry size 0x2c.
 // Retail size 0xc.
 struct PayloadServerRemoteObjectCargoUpdate {
-    unsigned int equipHandle;    // +0x00, owned by the packet
+    unsigned int EquipHandle;    // +0x00, owned by the packet
     // +0x04  IClient::SendServerRemoteObjectCargoUpdate's flag: Server.dll always passes 1,
     // freelancer.exe's FUN_0053deb0 never reads it. TODO: meaning.
-    unsigned char flag;
-    unsigned int objectID;       // +0x08  the ship whose cargo is synced (Server passes Ship->Id)
+    unsigned char Flag;
+    unsigned int ObjectID;       // +0x08  the ship whose cargo is synced (Server passes Ship->Id)
 };
 
 // The three channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
@@ -385,16 +385,16 @@ static_assert(sizeof(PayloadServerDwordPair) == 0x08, "ch2 dword-pair payload 0x
 // payload 0x08: a sized blob the packet owns, written by FUN_06d97b00 (block at
 // packet+0x24, length at packet+0x20); the destructor (e.g. FUN_06d974c0) frees it.
 struct PayloadServerBlob {
-    unsigned int size;   // +0x00
-    void* buffer;        // +0x04  owned by the packet
+    unsigned int Size;   // +0x00
+    void* Buffer;        // +0x04  owned by the packet
 };
 static_assert(sizeof(PayloadServerBlob) == 0x08, "ch2 blob payload 0x08");
 
 // payload 0x08: the same blob, fields reversed, written by FUN_06d90a00. Only
 // GFUPDATEAMBIENTSCRIPT uses it; its receiver reads the reversed order.
 struct PayloadServerBlobReversed {
-    void* buffer;        // +0x00  owned by the packet
-    unsigned int size;   // +0x04
+    void* Buffer;        // +0x00  owned by the packet
+    unsigned int Size;   // +0x04
 };
 static_assert(sizeof(PayloadServerBlobReversed) == 0x08, "ch2 reversed-blob payload 0x08");
 
@@ -404,7 +404,7 @@ static_assert(sizeof(PayloadServerBlobReversed) == 0x08, "ch2 reversed-blob payl
 // (PayloadServerFloat, the view of the original's shared float codec) under the name of
 // IClient::SendServerSetHullStatus's argument.
 struct PayloadServerSetHullStatus {
-    float hullStatus;           // +0x00
+    float HullStatus;           // +0x00
 };
 
 // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT, size 0x28 -> payload 0x08.
@@ -412,8 +412,8 @@ struct PayloadServerSetHullStatus {
 // The receiver delivers through the statics .data:0x06dbb824/0x06dbb828, writing the
 // second field as a zero-extended dword. ServerDestroyObjectInfo is in IClientArgs.h.
 struct PayloadServerDestroyObject {
-    unsigned int objectID;      // +0x00  <- arg struct +0x00
-    unsigned char destroyType;   // +0x04  <- arg struct +0x04 (0 vanish, 1 destroyed)
+    unsigned int ObjectID;      // +0x00  <- arg struct +0x00
+    unsigned char DestroyType;   // +0x04  <- arg struct +0x04 (0 vanish, 1 destroyed)
 };
 
 // ch2 0x07 FLPACKET_SERVER_LAUNCH, size 0x48 -> payload 0x28.
@@ -422,11 +422,11 @@ struct PayloadServerDestroyObject {
 // then the Quaternion from arg+0x0c (FUN_06d8f4f0, 4-dword copier); the receiver is the
 // strict inverse.
 struct PayloadServerLaunch {
-    unsigned int shipID;            // +0x00  <- arg +0x00
-    unsigned int launchObjID;       // +0x04  <- arg +0x04, the object launched from
-    unsigned int launchPosIndex;    // +0x08  <- arg +0x08, its launch_pos index (-1: none)
-    Vector position;            // +0x0c  <- arg +0x1c (FUN_06d8f510)
-    Quaternion orientation;     // +0x18  <- arg +0x0c (FUN_06d8f4f0)
+    unsigned int ShipID;            // +0x00  <- arg +0x00
+    unsigned int LaunchObjID;       // +0x04  <- arg +0x04, the object launched from
+    unsigned int LaunchPosIndex;    // +0x08  <- arg +0x08, its launch_pos index (-1: none)
+    Vector Position;            // +0x0c  <- arg +0x1c (FUN_06d8f510)
+    Quaternion Orientation;     // +0x18  <- arg +0x0c (FUN_06d8f4f0)
 };
 
 // ServerLaunchInfo (the argument struct, built by Server.dll's IServerImpl::PlayerLaunch)
@@ -458,8 +458,8 @@ static_assert(sizeof(ServerSystemSwitchOutInfo) == sizeof(PayloadServerDwordPair
 // ch2 0x27 FLPACKET_SERVER_REQUESTCREATESHIPRESP, size 0x28 -> payload 0x08.
 // Sender 0x06d8a130 (IClient+0x0f4, three arguments), receiver caseD_27 at 0x06d819b1.
 struct PayloadServerRequestCreateShipResp {
-    unsigned char success;   // +0x00  <- 2nd argument, truncated to a byte
-    unsigned int shipID;    // +0x04  <- 3rd argument
+    unsigned char Success;   // +0x00  <- 2nd argument, truncated to a byte
+    unsigned int ShipID;    // +0x04  <- 3rd argument
 };
 
 // ch2 0x2c FLPACKET_SERVER_CREATEMINE, size 0x68 -> payload 0x48.
@@ -467,25 +467,25 @@ struct PayloadServerRequestCreateShipResp {
 // Eighteen fields; the wire swaps the groups at arg+0x10 and arg+0x1c and carries arg+0x0c
 // as a word (the receiver leaves the upper half of its local untouched).
 struct PayloadServerCreateMine {
-    unsigned int objID;    // +0x00  <- arg +0x00
-    unsigned int archetypeNickname;    // +0x04  <- arg +0x04
-    unsigned int ownerID;    // +0x08  <- arg +0x08
-    unsigned short subObjID;  // +0x0c  <- arg +0x0c (word only)
+    unsigned int ObjID;    // +0x00  <- arg +0x00
+    unsigned int ArchetypeNickname;    // +0x04  <- arg +0x04
+    unsigned int OwnerID;    // +0x08  <- arg +0x08
+    unsigned short SubObjID;  // +0x0c  <- arg +0x0c (word only)
     unsigned short Pad_0x0e;
-    unsigned int orientWBits;    // +0x10  <- arg +0x1c
-    unsigned int orientXBits;    // +0x14  <- arg +0x20
-    unsigned int orientYBits;    // +0x18  <- arg +0x24
-    unsigned int orientZBits;    // +0x1c  <- arg +0x28
-    unsigned int posXBits;    // +0x20  <- arg +0x10
-    unsigned int posYBits;    // +0x24  <- arg +0x14
-    unsigned int posZBits;    // +0x28  <- arg +0x18
-    unsigned int velXBits;    // +0x2c  <- arg +0x2c
-    unsigned int velYBits;    // +0x30  <- arg +0x30
-    unsigned int velZBits;    // +0x34  <- arg +0x34
-    unsigned int angVelXBits;    // +0x38  <- arg +0x38
-    unsigned int angVelYBits;    // +0x3c  <- arg +0x3c
-    unsigned int angVelZBits;    // +0x40  <- arg +0x40
-    unsigned int ownerPlayer;    // +0x44  <- arg +0x44
+    unsigned int OrientWBits;    // +0x10  <- arg +0x1c
+    unsigned int OrientXBits;    // +0x14  <- arg +0x20
+    unsigned int OrientYBits;    // +0x18  <- arg +0x24
+    unsigned int OrientZBits;    // +0x1c  <- arg +0x28
+    unsigned int PosXBits;    // +0x20  <- arg +0x10
+    unsigned int PosYBits;    // +0x24  <- arg +0x14
+    unsigned int PosZBits;    // +0x28  <- arg +0x18
+    unsigned int VelXBits;    // +0x2c  <- arg +0x2c
+    unsigned int VelYBits;    // +0x30  <- arg +0x30
+    unsigned int VelZBits;    // +0x34  <- arg +0x34
+    unsigned int AngVelXBits;    // +0x38  <- arg +0x38
+    unsigned int AngVelYBits;    // +0x3c  <- arg +0x3c
+    unsigned int AngVelZBits;    // +0x40  <- arg +0x40
+    unsigned int OwnerPlayer;    // +0x44  <- arg +0x44
 };
 static_assert(sizeof(PayloadServerCreateMine) == 0x48, "CREATEMINE payload 0x48");
 
@@ -498,25 +498,25 @@ static_assert(sizeof(PayloadServerCreateMine) == 0x48, "CREATEMINE payload 0x48"
 // block the packet owns (FUN_06d97470). The receiver rebuilds the EquipDesc with the
 // setters and interns the hardpoint with StringAlloc before set_hardpoint.
 struct PayloadServerSetAddItem {
-    unsigned int archID;            // +0x00  <- EquipDesc +0x04
-    int count;                      // +0x04  <- EquipDesc +0x14
-    unsigned int hardpointSize;     // +0x08  <- strlen(EquipDesc.Hardpoint) + 1, or 0
-    unsigned int addResult;        // +0x0c  <- the slot's 2nd argument. TODO: unproven.
-    unsigned int id;                // +0x10  <- EquipDesc +0x02, zero-extended from a word
-    float health;                   // +0x14  <- EquipDesc +0x10
-    unsigned char equipped;        // +0x18  <- EquipDesc +0x0c
-    unsigned char mission;         // +0x19  <- EquipDesc +0x18
+    unsigned int ArchID;            // +0x00  <- EquipDesc +0x04
+    int Count;                      // +0x04  <- EquipDesc +0x14
+    unsigned int HardpointSize;     // +0x08  <- strlen(EquipDesc.Hardpoint) + 1, or 0
+    unsigned int AddResult;        // +0x0c  <- the slot's 2nd argument. TODO: unproven.
+    unsigned int ID;                // +0x10  <- EquipDesc +0x02, zero-extended from a word
+    float Health;                   // +0x14  <- EquipDesc +0x10
+    unsigned char Equipped;        // +0x18  <- EquipDesc +0x0c
+    unsigned char Mission;         // +0x19  <- EquipDesc +0x18
     unsigned char Pad_0x1a[2];
-    char* hardpoint;                // +0x1c  owned by the packet, nullptr when internal
+    char* Hardpoint;                // +0x1c  owned by the packet, nullptr when internal
 };
 
 // ch2 0x2f FLPACKET_SERVER_SETREMOVEITEM, size 0x2c -> payload 0x0c.
 // Sender 0x06d88670 (IClient+0x06c, four arguments), receiver caseD_2f at 0x06d81aa0.
 // Wire order is not argument order: A2 (a word) first, then A3, then A1.
 struct PayloadServerSetRemoveItem {
-    unsigned int itemID;    // +0x00  <- 3rd argument, zero-extended from a word
-    unsigned int count;    // +0x04  <- 4th argument
-    unsigned int removeResult;    // +0x08  <- 2nd argument
+    unsigned int ItemID;    // +0x00  <- 3rd argument, zero-extended from a word
+    unsigned int Count;    // +0x04  <- 4th argument
+    unsigned int RemoveResult;    // +0x08  <- 2nd argument
 };
 
 // payload 0x10: four dwords, the view of the original's shared shape-6 codec. For
@@ -524,9 +524,9 @@ struct PayloadServerSetRemoveItem {
 // bits; the codec moves them as dwords, which is why they are not declared float.
 struct PayloadServerFourDwords {
     unsigned int Field_0x00;
-    unsigned int xBits;
-    unsigned int yBits;
-    unsigned int zBits;
+    unsigned int XBits;
+    unsigned int YBits;
+    unsigned int ZBits;
 };
 static_assert(sizeof(PayloadServerFourDwords) == 0x10, "four-dword payload 0x10");
 
@@ -535,10 +535,10 @@ static_assert(sizeof(PayloadServerFourDwords) == 0x10, "four-dword payload 0x10"
 // MineExplosion (IClientArgs.h, built by MedMine::update), order preserved both ways,
 // the Vector as raw bits.
 struct PayloadServerExplodeAsteroidMine {
-    unsigned int mineID;            // +0x00
-    unsigned int offsetXBits;       // +0x04
-    unsigned int offsetYBits;       // +0x08
-    unsigned int offsetZBits;       // +0x0c
+    unsigned int MineID;            // +0x00
+    unsigned int OffsetXBits;       // +0x04
+    unsigned int OffsetYBits;       // +0x08
+    unsigned int OffsetZBits;       // +0x0c
 };
 static_assert(sizeof(PayloadServerExplodeAsteroidMine) == sizeof(PayloadServerFourDwords),
               "EXPLODEASTEROIDMINE payload 0x10");
@@ -548,9 +548,9 @@ static_assert(sizeof(PayloadServerExplodeAsteroidMine) == sizeof(PayloadServerFo
 // Width asymmetry: the sender widens arg+0x04 (a byte) to a dword and carries arg+0x08 as a
 // word; the receiver writes back a byte and a zero-extended dword.
 struct PayloadServerSetMissionObjectiveState {
-    unsigned int missionID;    // +0x00  <- arg +0x00
-    unsigned int objectiveIndex;    // +0x04  <- arg +0x04, zero-extended from a byte
-    unsigned short state;  // +0x08  <- arg +0x08 (word)
+    unsigned int MissionID;    // +0x00  <- arg +0x00
+    unsigned int ObjectiveIndex;    // +0x04  <- arg +0x04, zero-extended from a byte
+    unsigned short State;  // +0x08  <- arg +0x08 (word)
 };
 
 // ServerMissionObjectiveStateInfo is in IClientArgs.h (built by Server.dll's
@@ -564,9 +564,9 @@ struct PayloadServerSetMissionObjectiveState {
 // Sender 0x06d8bfe0 (IClient+0x150), receiver caseD_3c at 0x06d82b55.
 // The middle field travels as a zero-extended dword and comes back as a word.
 struct PayloadServerRepairObject {
-    unsigned int objectID;    // +0x00  <- arg +0x00
-    unsigned int equipID;    // +0x04  <- arg +0x04, zero-extended from a word
-    unsigned int points;    // +0x08  <- arg +0x08
+    unsigned int ObjectID;    // +0x00  <- arg +0x00
+    unsigned int EquipID;    // +0x04  <- arg +0x04, zero-extended from a word
+    unsigned int Points;    // +0x08  <- arg +0x08
 };
 
 // ServerRepairObjectInfo (the argument struct, also read by freelancer.exe /
@@ -576,14 +576,14 @@ struct PayloadServerRepairObject {
 // Sender 0x06d8c170 (IClient+0x15c), receiver caseD_41 at 0x06d82c04. Straight copy both
 // ways, mixed widths.
 struct PayloadServerBurnFuse {
-    unsigned int sourceID;
-    unsigned int objectID;
-    unsigned int fuseID;
-    unsigned short subObjID;
+    unsigned int SourceID;
+    unsigned int ObjectID;
+    unsigned int FuseID;
+    unsigned short SubObjID;
     unsigned short Pad_0x0e;
-    unsigned int atTBits;
-    unsigned int lifetimeBits;
-    unsigned char lit;
+    unsigned int AtTBits;
+    unsigned int LifetimeBits;
+    unsigned char Lit;
     unsigned char Pad_0x19[3];
 };
 
@@ -591,10 +591,10 @@ struct PayloadServerBurnFuse {
 // Sender 0x06d8a9e0 (IClient+0x14c, five arguments), receiver caseD_44 at 0x06d81918.
 // The receiver zero-extends the first byte and sign-extends the other two.
 struct PayloadServerRequestReturned {
-    unsigned int shipID;    // +0x00  <- 2nd argument
-    unsigned char requestType;   // +0x04  <- 3rd argument, delivered zero-extended
-    signed char response;     // +0x05  <- 4th argument, delivered sign-extended
-    signed char extra;     // +0x06  <- 5th argument, delivered sign-extended
+    unsigned int ShipID;    // +0x00  <- 2nd argument
+    unsigned char RequestType;   // +0x04  <- 3rd argument, delivered zero-extended
+    signed char Response;     // +0x05  <- 4th argument, delivered sign-extended
+    signed char Extra;     // +0x06  <- 5th argument, delivered sign-extended
     unsigned char Pad_0x07;
 };
 
@@ -609,8 +609,8 @@ struct PayloadServerDwordByte {
 // Sender 0x06d8ace0 (IClient+0x12c), receiver caseD_46 at 0x06d82420, which zero-extends
 // the byte into IClient::SendServerMarkObj's markType.
 struct PayloadServerMarkObj {
-    unsigned int objectID;          // +0x00  <- 2nd argument
-    unsigned char markType;         // +0x04  <- 3rd argument, truncated to a byte
+    unsigned int ObjectID;          // +0x00  <- 2nd argument
+    unsigned char MarkType;         // +0x04  <- 3rd argument, truncated to a byte
 };
 
 // ch2 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION, size 0x2c -> payload 0x0c.
@@ -620,9 +620,9 @@ struct PayloadServerMarkObj {
 // ch2 0x4a FLPACKET_SERVER_SETGUIDEDTARGET, size 0x2c -> payload 0x0c.
 // Sender 0x06d8a800 (IClient+0x0d4, four arguments), receiver caseD_4a at 0x06d83048.
 struct PayloadServerSetGuidedTarget {
-    unsigned int guidedID;    // +0x00  <- 2nd argument
-    unsigned int targetID;    // +0x04  <- 3rd argument
-    unsigned short targetSubObjID;  // +0x08  <- 4th argument, truncated to a word
+    unsigned int GuidedID;    // +0x00  <- 2nd argument
+    unsigned int TargetID;    // +0x04  <- 3rd argument
+    unsigned short TargetSubObjID;  // +0x08  <- 4th argument, truncated to a word
 };
 
 // ch2 0x4b FLPACKET_SERVER_SET_CAMERA, size 0x44 -> payload 0x24.
@@ -639,7 +639,7 @@ struct PayloadServerSetGuidedTarget {
 // with a literal 1 in the only field. Receiver caseD_1 at 0x06d816d8 is the one channel-2
 // case without a leading 1: g_RealClient->vt[+0x2c](payload+0x00).
 struct PayloadServerConnectResponse {
-    unsigned int clientID;    // +0x00  always the literal 1
+    unsigned int ClientID;    // +0x00  always the literal 1
 };
 
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED, size 0x30 -> payload 0x10.
@@ -647,10 +647,10 @@ struct PayloadServerConnectResponse {
 // hole: neither side touches +0x04, so retail delivers stack garbage there; the port zeroes
 // it (as for CREATEMINE and REPAIROBJECT).
 struct PayloadServerCharSelectVerified {
-    unsigned int vibeHandle;    // +0x00
+    unsigned int VibeHandle;    // +0x00
     unsigned int Unused_0x04;   // +0x04  never written, never read
-    unsigned int serverTimeLo;    // +0x08
-    unsigned int serverTimeHi;    // +0x0c
+    unsigned int ServerTimeLo;    // +0x08
+    unsigned int ServerTimeHi;    // +0x0c
 };
 static_assert(sizeof(PayloadServerCharSelectVerified) == 0x10, "CHARSELECTVERIFIED payload 0x10");
 
@@ -667,20 +667,20 @@ static_assert(sizeof(PayloadServerCharSelectVerified) == 0x10, "CHARSELECTVERIFI
 // Sender 0x06d8c600 (IClient+0x1e4); receiver caseD_53 at 0x06d8133f reads the three
 // dwords back with FLD/FSTP -- a Vector rebuilt on its stack and passed by address.
 struct PayloadServerFormationUpdate {
-    unsigned int leaderID;    // +0x00  <- 2nd argument, delivered by value
-    Vector offset;              // +0x04  <- the 3rd argument's first three floats
+    unsigned int LeaderID;    // +0x00  <- 2nd argument, delivered by value
+    Vector Offset;              // +0x04  <- the 3rd argument's first three floats
 };
 
 // ch2 0x57 FLPACKET_SERVER_SET_MUSIC, size 0x38 -> payload 0x18.
 // Sender 0x06d8c660 (IClient+0x1e8) serializes six of its seven arguments (not the session
 // id). Receiver caseD_57 at 0x06d81372 zero-extends the byte and passes the float by value.
 struct PayloadServerSetMusic {
-    unsigned int spaceMusic;    // +0x00
-    unsigned int dangerMusic;    // +0x04
-    unsigned int battleMusic;    // +0x08
-    unsigned int overrideMusic;    // +0x0c
-    unsigned char noLoop;   // +0x10  delivered zero-extended
-    float fade;           // +0x14  FLD/FSTP in the sender
+    unsigned int SpaceMusic;    // +0x00
+    unsigned int DangerMusic;    // +0x04
+    unsigned int BattleMusic;    // +0x08
+    unsigned int OverrideMusic;    // +0x0c
+    unsigned char NoLoop;   // +0x10  delivered zero-extended
+    float Fade;           // +0x14  FLD/FSTP in the sender
 };
 
 // ===========================================================================
@@ -702,10 +702,10 @@ struct PayloadServerSetMusic {
 // packet+0x24, value into packet+0x28). kind 2 passes a null string, kind 0 two nulls, so
 // only kind 1 carries one.
 struct PayloadServerPlayerList {
-    unsigned int kind;          // +0x00  0, 1 or 2; the ctor's 3 means "nothing to send"
-    wchar_t* name;              // +0x04  malloc'd copy, freed by the packet
-    unsigned int playerID;    // +0x08
-    unsigned char alreadyPresent;   // +0x0c  delivered as bool: SETNZ against zero
+    unsigned int Kind;          // +0x00  0, 1 or 2; the ctor's 3 means "nothing to send"
+    wchar_t* Name;              // +0x04  malloc'd copy, freed by the packet
+    unsigned int PlayerID;    // +0x08
+    unsigned char AlreadyPresent;   // +0x0c  delivered as bool: SETNZ against zero
     unsigned char Pad_0x0d[3];
 };
 
@@ -713,11 +713,11 @@ struct PayloadServerPlayerList {
 // RemoteClient / RemoteServer encode and decode the same discriminator.
 
 // MISCOBJUPDATE's two containers are the standard ones:
-//   * m_Text is retail's VC6 basic_string<unsigned short> -- wide: the MSVCP60 imports are
+//   * text is retail's VC6 basic_string<unsigned short> -- wide: the MSVCP60 imports are
 //     the `@G` instantiation (_Split [06db315c], _Grow [06db316c], _Eos [06db3158], _Nullstr
 //     [06db3190]), the encoder doubles the character count, and the decoder allocates
 //     len*2+2 and measures with wcslen. The port holds std::wstring.
-//   * m_IDs is retail's VC6 std::vector<unsigned int> at packet+0x58; FUN_06d98cf0 is
+//   * ids is retail's VC6 std::vector<unsigned int> at packet+0x58; FUN_06d98cf0 is
 //     vector::insert(_Last, 1, value), i.e. push_back.
 // Both are members of CServerMiscObjUpdatePacket (PacketRegistry.cpp), built
 // by its constructor (retail 0x06d9edc0).
@@ -751,25 +751,25 @@ struct PayloadServerPlayerList {
 //   0x06d8c3e0 IClient+0x1dc  mask 0x0084  slot 119
 //   0x06d8c330 IClient+0x1e0  mask 0x0100  slot 120 (const std::vector<uint>&)
 struct PayloadServerMiscObjUpdate {
-    unsigned short m_Flags;             // +0x00  ctor zeroes this word and nothing more
-    unsigned int m_PlayerID;          // +0x04  flag 0x0004
-    unsigned int m_ObjectID;          // +0x08  flag 0x0008
-    unsigned short m_Rank;        // +0x0c  flag 0x0040
-    unsigned int m_SystemID;          // +0x10  flag 0x0080
-    unsigned int m_GroupID;          // +0x14  flag 0x0001
-    unsigned int m_MissionID;          // +0x18  flag 0x0002
-    unsigned int m_MissionSetBy;          // +0x1c  flag 0x0002
-    // Offsets from here on are retail's; the port's members after m_Text sit wherever
+    unsigned short Flags;             // +0x00  ctor zeroes this word and nothing more
+    unsigned int PlayerID;          // +0x04  flag 0x0004
+    unsigned int ObjectID;          // +0x08  flag 0x0008
+    unsigned short Rank;        // +0x0c  flag 0x0040
+    unsigned int SystemID;          // +0x10  flag 0x0080
+    unsigned int GroupID;          // +0x14  flag 0x0001
+    unsigned int MissionID;          // +0x18  flag 0x0002
+    unsigned int MissionSetBy;          // +0x1c  flag 0x0002
+    // Offsets from here on are retail's; the port's members after text sit wherever
     // std::wstring's size puts them.
-    std::wstring m_Text;                // +0x20  flag 0x0010
+    std::wstring Text;                // +0x20  flag 0x0010
 
     unsigned int Field_0x30;          // +0x30  zeroed by the ctor, no sender ever writes it
-    unsigned int m_Affiliation;          // +0x34  flag 0x0020; the ctor seeds it with -1
-    std::vector<unsigned int> m_IDs;    // +0x38  flag 0x0100
-    // Low byte of the m_IDs element count, stored by every FUN_06d98cf0 push_back (0 when
+    unsigned int Affiliation;          // +0x34  flag 0x0020; the ctor seeds it with -1
+    std::vector<unsigned int> IDs;    // +0x38  flag 0x0100
+    // Low byte of the ids element count, stored by every FUN_06d98cf0 push_back (0 when
     // Begin is null). The encoder writes it before the elements and the decoder uses it as
     // the loop bound, so a zero here drops the whole array on the wire.
-    unsigned char m_IDCount;         // +0x48
+    unsigned char IDCount;         // +0x48
 
     // FUN_06d98b20. Defined in PayloadChannel2.cpp.
     void SetText(const std::wstring& source);
@@ -809,7 +809,7 @@ const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;   // slot 120
 // Retail's 0x1c-byte DamageList image: a 0x0c std::list header whose 0x14-byte nodes
 // (operator new(0x14) at 06d90413 / 06d90324) hold a 0x0c DamageEntry, then a byte at +0x0c
 // (m_Destroyed, hence the byte copy) and three dwords +0x10 / +0x14 / +0x18 (DamageCause,
-// InflictorId, m_InflictorOwner). The create-object header codec FUN_06da4020 builds the
+// InflictorId, inflictorOwner). The create-object header codec FUN_06da4020 builds the
 // default entry: +0x00 = COMMON.DLL SUBOBJ_ID_NONE stored as a word, +0x04 = -1.0f
 // (DamageEntry's untouched health), +0x08 = 0; the encoder FUN_06da3720 ships
 // word(+0x00), dword(+0x08), float(+0x04).
@@ -821,13 +821,13 @@ const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;   // slot 120
 // retail's payload 0x20, so the class is sized as the 0x20 header plus this struct
 // (PacketRegistry.cpp) and holds it as a typed member.
 struct PayloadServerDamageObject {
-    unsigned int objectID;        // +0x00  the 2nd argument, by value
-    DamageList damage;              // +0x04
+    unsigned int ObjectID;        // +0x00  the 2nd argument, by value
+    DamageList Damage;              // +0x04
 };
 // The offset contract, not retail's byte count: the payload starts right after the
 // 0x20-byte packet header, and the list object follows the one argument dword.
 static_assert(sizeof(CDAPacket) == 0x20, "payload starts at packet+0x20");
-static_assert(offsetof(PayloadServerDamageObject, damage) == sizeof(unsigned int),
+static_assert(offsetof(PayloadServerDamageObject, Damage) == sizeof(unsigned int),
               "DAMAGEOBJECT: the DamageList follows the by-value argument dword");
 
 // ===========================================================================
@@ -849,46 +849,46 @@ static_assert(offsetof(PayloadServerDamageObject, damage) == sizeof(unsigned int
 
 // The record as it travels: FUN_06d93280 copies 0x46 bytes; the 0x50 node pads it to 0x48.
 struct RPCLootWireRecord {
-    unsigned int lootID;        // +0x00 <- record+0x00
-    unsigned int contentsNickname;        // +0x04 <- record+0x04
-    unsigned int contentsHitPtsBits;        // +0x08 <- record+0x08
-    unsigned short units;      // +0x0c <- record+0x0c
-    unsigned int containerNickname;        // +0x10 <- record+0x10
-    unsigned int hitPtsBits;        // +0x14 <- record+0x14
-    unsigned int nameOverride;        // +0x18 <- record+0x18
-    unsigned int posXBits;        // +0x1c <- record+0x1c
-    unsigned int posYBits;        // +0x20 <- record+0x20
-    unsigned int posZBits;        // +0x24 <- record+0x24
-    unsigned int velXBits;        // +0x28 <- record+0x38
-    unsigned int velYBits;        // +0x2c <- record+0x3c
-    unsigned int velZBits;        // +0x30 <- record+0x40
-    unsigned int orientWBits;        // +0x34 <- record+0x28  (sender seeds it with 1.0f)
-    unsigned int orientYBits;        // +0x38 <- record+0x30  (receiver puts it back at +0x2c)
-    unsigned int orientXBits;        // +0x3c <- record+0x2c  (receiver puts it back at +0x30)
-    unsigned int orientZBits;        // +0x40 <- record+0x34
-    unsigned char markedBy;       // +0x44 <- record+0x46
-    unsigned char temporary;       // +0x45 <- record+0x45
+    unsigned int LootID;        // +0x00 <- record+0x00
+    unsigned int ContentsNickname;        // +0x04 <- record+0x04
+    unsigned int ContentsHitPtsBits;        // +0x08 <- record+0x08
+    unsigned short Units;      // +0x0c <- record+0x0c
+    unsigned int ContainerNickname;        // +0x10 <- record+0x10
+    unsigned int HitPtsBits;        // +0x14 <- record+0x14
+    unsigned int NameOverride;        // +0x18 <- record+0x18
+    unsigned int PosXBits;        // +0x1c <- record+0x1c
+    unsigned int PosYBits;        // +0x20 <- record+0x20
+    unsigned int PosZBits;        // +0x24 <- record+0x24
+    unsigned int VelXBits;        // +0x28 <- record+0x38
+    unsigned int VelYBits;        // +0x2c <- record+0x3c
+    unsigned int VelZBits;        // +0x30 <- record+0x40
+    unsigned int OrientWBits;        // +0x34 <- record+0x28  (sender seeds it with 1.0f)
+    unsigned int OrientYBits;        // +0x38 <- record+0x30  (receiver puts it back at +0x2c)
+    unsigned int OrientXBits;        // +0x3c <- record+0x2c  (receiver puts it back at +0x30)
+    unsigned int OrientZBits;        // +0x40 <- record+0x34
+    unsigned char MarkedBy;       // +0x44 <- record+0x46
+    unsigned char Temporary;       // +0x45 <- record+0x45
 };
 
 // Retail size 0x50.
 struct RPCLootWireNode {
-    RPCLootWireNode* next;         // +0x00
-    RPCLootWireNode* prev;         // +0x04
-    RPCLootWireRecord value;       // +0x08
+    RPCLootWireNode* Next;         // +0x00
+    RPCLootWireNode* Prev;         // +0x04
+    RPCLootWireRecord Value;       // +0x08
 };
 
 // Retail size 0xc.
 struct RPCLootWireList {
-    unsigned char allocator;        // +0x00
-    RPCLootWireNode* head;         // +0x04
-    unsigned int size;              // +0x08
+    unsigned char Allocator;        // +0x00
+    RPCLootWireNode* Head;         // +0x04
+    unsigned int Size;              // +0x08
 };
 
 // Retail size 0x14.
 struct PayloadServerCreateLoot {
-    unsigned int ownerID;        // +0x00 <- argument+0x00
-    unsigned char kind;       // +0x04 <- low byte of argument+0x04
-    RPCLootWireList items;         // +0x08
+    unsigned int OwnerID;        // +0x00 <- argument+0x00
+    unsigned char Kind;       // +0x04 <- low byte of argument+0x04
+    RPCLootWireList Items;         // +0x08
 };
 
 // The argument struct is Server.dll's ServerCreateLootRequest (CreateInfo.h). The
@@ -903,25 +903,25 @@ struct PayloadServerCreateLoot {
 // each way, strict inverses; the argument struct is 0x48 too, only the order differs. The
 // literal 1 travels by reference on both sides.
 struct PayloadServerCreateCounter {
-    unsigned int archetypeNickname;        // +0x00 <- argument+0x04
-    unsigned int objID;        // +0x04 <- argument+0x00
-    unsigned int ownerPlayer;        // +0x08 <- argument+0x44
-    unsigned int ownerID;        // +0x0c <- argument+0x08
-    unsigned short subObjID;      // +0x10 <- argument+0x0c, a word on both sides
+    unsigned int ArchetypeNickname;        // +0x00 <- argument+0x04
+    unsigned int ObjID;        // +0x04 <- argument+0x00
+    unsigned int OwnerPlayer;        // +0x08 <- argument+0x44
+    unsigned int OwnerID;        // +0x0c <- argument+0x08
+    unsigned short SubObjID;      // +0x10 <- argument+0x0c, a word on both sides
     unsigned short Pad_0x12;        // +0x12
-    unsigned int orientWBits;        // +0x14 <- argument+0x1c
-    unsigned int orientXBits;        // +0x18 <- argument+0x20
-    unsigned int orientYBits;        // +0x1c <- argument+0x24
-    unsigned int orientZBits;        // +0x20 <- argument+0x28
-    unsigned int posXBits;        // +0x24 <- argument+0x10
-    unsigned int posYBits;        // +0x28 <- argument+0x14
-    unsigned int posZBits;        // +0x2c <- argument+0x18
-    unsigned int velXBits;        // +0x30 <- argument+0x2c
-    unsigned int velYBits;        // +0x34 <- argument+0x30
-    unsigned int velZBits;        // +0x38 <- argument+0x34
-    unsigned int angVelXBits;        // +0x3c <- argument+0x38
-    unsigned int angVelYBits;        // +0x40 <- argument+0x3c
-    unsigned int angVelZBits;        // +0x44 <- argument+0x40
+    unsigned int OrientWBits;        // +0x14 <- argument+0x1c
+    unsigned int OrientXBits;        // +0x18 <- argument+0x20
+    unsigned int OrientYBits;        // +0x1c <- argument+0x24
+    unsigned int OrientZBits;        // +0x20 <- argument+0x28
+    unsigned int PosXBits;        // +0x24 <- argument+0x10
+    unsigned int PosYBits;        // +0x28 <- argument+0x14
+    unsigned int PosZBits;        // +0x2c <- argument+0x18
+    unsigned int VelXBits;        // +0x30 <- argument+0x2c
+    unsigned int VelYBits;        // +0x34 <- argument+0x30
+    unsigned int VelZBits;        // +0x38 <- argument+0x34
+    unsigned int AngVelXBits;        // +0x3c <- argument+0x38
+    unsigned int AngVelYBits;        // +0x40 <- argument+0x3c
+    unsigned int AngVelZBits;        // +0x44 <- argument+0x40
 };
 static_assert(sizeof(PayloadServerCreateCounter) == 0x48, "CREATECOUNTER payload 0x48");
 
@@ -935,22 +935,22 @@ static_assert(sizeof(PayloadServerCreateCounter) == 0x48, "CREATECOUNTER payload
 // way, strict inverses, a rotation: the argument's first eight dwords go to payload+0x18..,
 // its tail +0x20..+0x34 to payload+0x00..+0x14. The literal 1 travels by reference.
 struct PayloadServerCreateGuided {
-    unsigned int ownerPlayer;        // +0x00 <- argument+0x2c
-    unsigned int archetypeNickname;        // +0x04 <- argument+0x28
-    unsigned int ownerID;        // +0x08 <- argument+0x30
-    unsigned short subObjID;      // +0x0c <- argument+0x34, a word on both sides
+    unsigned int OwnerPlayer;        // +0x00 <- argument+0x2c
+    unsigned int ArchetypeNickname;        // +0x04 <- argument+0x28
+    unsigned int OwnerID;        // +0x08 <- argument+0x30
+    unsigned short SubObjID;      // +0x0c <- argument+0x34, a word on both sides
     unsigned short Pad_0x0e;        // +0x0e
-    unsigned int targetID;        // +0x10 <- argument+0x20
-    unsigned short targetSubObjID;      // +0x14 <- argument+0x24, a word on both sides
+    unsigned int TargetID;        // +0x10 <- argument+0x20
+    unsigned short TargetSubObjID;      // +0x14 <- argument+0x24, a word on both sides
     unsigned short Pad_0x16;        // +0x16
-    unsigned int objID;        // +0x18 <- argument+0x00
-    unsigned int posXBits;        // +0x1c <- argument+0x04
-    unsigned int posYBits;        // +0x20 <- argument+0x08
-    unsigned int posZBits;        // +0x24 <- argument+0x0c
-    unsigned int orientWBits;        // +0x28 <- argument+0x10
-    unsigned int orientXBits;        // +0x2c <- argument+0x14
-    unsigned int orientYBits;        // +0x30 <- argument+0x18
-    unsigned int orientZBits;        // +0x34 <- argument+0x1c
+    unsigned int ObjID;        // +0x18 <- argument+0x00
+    unsigned int PosXBits;        // +0x1c <- argument+0x04
+    unsigned int PosYBits;        // +0x20 <- argument+0x08
+    unsigned int PosZBits;        // +0x24 <- argument+0x0c
+    unsigned int OrientWBits;        // +0x28 <- argument+0x10
+    unsigned int OrientXBits;        // +0x2c <- argument+0x14
+    unsigned int OrientYBits;        // +0x30 <- argument+0x18
+    unsigned int OrientZBits;        // +0x34 <- argument+0x1c
 };
 static_assert(sizeof(PayloadServerCreateGuided) == 0x38, "CREATEGUIDED payload 0x38");
 
@@ -972,14 +972,14 @@ static_assert(sizeof(PayloadServerCreateGuided) == 0x38, "CREATEGUIDED payload 0
 //   receiver 0 -> argument+0x114 = 2, else 1
 // Retail size 0x1c.
 struct PayloadServerRequestSpaceScript {
-    unsigned int objectID;        // +0x00 <- argument+0x000
-    unsigned int nameSize;          // +0x04 = strlen(argument+0x004) + 1
-    unsigned int posXBits;        // +0x08 <- argument+0x108
-    unsigned int posYBits;        // +0x0c <- argument+0x10c
-    unsigned int posZBits;        // +0x10 <- argument+0x110
-    unsigned char cameraModeWire;       // +0x14 <- the enum remap above
+    unsigned int ObjectID;        // +0x00 <- argument+0x000
+    unsigned int NameSize;          // +0x04 = strlen(argument+0x004) + 1
+    unsigned int PosXBits;        // +0x08 <- argument+0x108
+    unsigned int PosYBits;        // +0x0c <- argument+0x10c
+    unsigned int PosZBits;        // +0x10 <- argument+0x110
+    unsigned char CameraModeWire;       // +0x14 <- the enum remap above
     unsigned char Pad_0x15[3];      // +0x15
-    char* name;                     // +0x18  owned by the packet
+    char* Name;                     // +0x18  owned by the packet
 };
 
 // The argument record (ServerRequestSpaceScriptInfo, 0x118) and REQUEST_SPACE_SCRIPT_NAME_SIZE
@@ -1015,8 +1015,8 @@ struct PayloadServerRequestSpaceScript {
 // allocates the array as operator new(Reputation::group_count() * 8) and fills it through
 // Reputation::Vibe::Get.
 struct RPCRelation {
-    unsigned int groupID;        // +0x00  Reputation::Relation::GroupId
-    unsigned int feelingBits;        // +0x04  Reputation::Relation::Feeling, as float bits
+    unsigned int GroupID;        // +0x00  Reputation::Relation::GroupId
+    unsigned int FeelingBits;        // +0x04  Reputation::Relation::Feeling, as float bits
 };
 static_assert(sizeof(RPCRelation) == 0x08, "reputation relation element is 8 bytes");
 static_assert(sizeof(RPCRelation) == sizeof(::Reputation::Relation),
@@ -1026,16 +1026,16 @@ static_assert(sizeof(RPCRelation) == sizeof(::Reputation::Relation),
 // allocated 8-byte element -- std::list<Relation*>, not std::list<Relation>. The receiver
 // copies the pair out and frees the value straight away.
 struct RPCRelationNode {
-    RPCRelationNode* next;         // +0x00
-    RPCRelationNode* prev;         // +0x04
-    RPCRelation* value;            // +0x08
+    RPCRelationNode* Next;         // +0x00
+    RPCRelationNode* Prev;         // +0x04
+    RPCRelation* Value;            // +0x08
 };
 
 // Retail size 0xc.
 struct RPCRelationList {
-    unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
-    RPCRelationNode* m_Head;         // +0x04  dummy node; next == prev == itself when empty
-    unsigned int m_Size;              // +0x08
+    unsigned char Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
+    RPCRelationNode* Head;         // +0x04  dummy node; next == prev == itself when empty
+    unsigned int Size;              // +0x08
 
     // The node half alone: FUN_06d8cad0's insert of a value the caller already allocated --
     // the decoders (06d91b5a / 06d925a2) new(8) the element before reading into it, so a
@@ -1051,26 +1051,26 @@ struct RPCRelationList {
 // ===========================================================================
 // Retail size 0x48.
 struct PayloadServerSetReputation {
-    unsigned int nameASize;         // +0x00  flattened size of arg+0x18
-    void* nameABuffer;              // +0x04
-    unsigned int nameBSize;         // +0x08  flattened size of arg+0x30
-    void* nameBBuffer;              // +0x0c
-    float attitude;                 // +0x10  <- arg+0x04 ; ctor seeds 0
+    unsigned int NameASize;         // +0x00  flattened size of arg+0x18
+    void* NameABuffer;              // +0x04
+    unsigned int NameBSize;         // +0x08  flattened size of arg+0x30
+    void* NameBBuffer;              // +0x0c
+    float Attitude;                 // +0x10  <- arg+0x04 ; ctor seeds 0
     // +0x14..+0x24 are the codec's five presence-flag constants, not payload fields: the
     // ctor seeds 1, 2, 4, 8, 0x10, and the original's two codec slots (LAB_06d91ed0 /
     // LAB_06d92350) read these values to test against the mask byte at +0x34.
-    unsigned int maskAffiliation;        // +0x14  ctor seeds 1
-    unsigned int maskNames;        // +0x18  ctor seeds 2
-    unsigned int maskDisplayName;        // +0x1c  ctor seeds 4
-    unsigned int maskRelationsByte;        // +0x20  ctor seeds 8
-    unsigned int maskRelationsWord;        // +0x24  ctor seeds 0x10
-    RPCRelationList relations;     // +0x28  (FUN_06d92760 / FUN_06d927e0)
-    unsigned char flags;       // +0x34  the presence mask; ctor clears it, the encoder
+    unsigned int MaskAffiliation;        // +0x14  ctor seeds 1
+    unsigned int MaskNames;        // +0x18  ctor seeds 2
+    unsigned int MaskDisplayName;        // +0x1c  ctor seeds 4
+    unsigned int MaskRelationsByte;        // +0x20  ctor seeds 8
+    unsigned int MaskRelationsWord;        // +0x24  ctor seeds 0x10
+    RPCRelationList Relations;     // +0x28  (FUN_06d92760 / FUN_06d927e0)
+    unsigned char Flags;       // +0x34  the presence mask; ctor clears it, the encoder
                                     //        rebuilds it
-    unsigned int vibeHandle;        // +0x38  <- arg+0x00
-    unsigned int affiliation;        // +0x3c  <- arg+0x08 ; ctor seeds 0xffffffff
-    unsigned int displayNameLength; // +0x40  FUN_06d92710: wcslen(arg+0x48) + 1, in wchar_t
-    wchar_t* displayName;           // +0x44  operator new((len+1)*4) -- see the note below
+    unsigned int VibeHandle;        // +0x38  <- arg+0x00
+    unsigned int Affiliation;        // +0x3c  <- arg+0x08 ; ctor seeds 0xffffffff
+    unsigned int DisplayNameLength; // +0x40  FUN_06d92710: wcslen(arg+0x48) + 1, in wchar_t
+    wchar_t* DisplayName;           // +0x44  operator new((len+1)*4) -- see the note below
 };
 
 // The argument struct (ServerSetReputationInfo, IClientArgs.h) is built on the stack by
@@ -1089,9 +1089,9 @@ struct PayloadServerSetReputation {
 // ===========================================================================
 // Retail size 0x14.
 struct PayloadServerSetGroupFeelings {
-    char* name;                     // +0x00  FUN_06d91850: operator new(strlen+1) + strncpy
-    unsigned int nameSize;          // +0x04  strlen(arg+0x00) + 1
-    RPCRelationList relations;     // +0x08  (FUN_06d91ca0 / FUN_06d91d20)
+    char* Name;                     // +0x00  FUN_06d91850: operator new(strlen+1) + strncpy
+    unsigned int NameSize;          // +0x04  strlen(arg+0x00) + 1
+    RPCRelationList Relations;     // +0x08  (FUN_06d91ca0 / FUN_06d91d20)
 };
 
 // ServerSetGroupFeelingsInfo (the slot 82 argument) is in IClientArgs.h.
@@ -1104,10 +1104,10 @@ struct PayloadServerSetGroupFeelings {
 // ===========================================================================
 // Retail size 0x10.
 struct PayloadServerReplaceMissionObjective {
-    unsigned int missionID;        // +0x00  <- arg+0x00
-    unsigned int state;             // +0x04  zero-extended from the byte at arg+0x20
-    unsigned int textSize;          // +0x08
-    void* textBuffer;               // +0x0c
+    unsigned int MissionID;        // +0x00  <- arg+0x00
+    unsigned int State;             // +0x04  zero-extended from the byte at arg+0x20
+    unsigned int TextSize;          // +0x08
+    void* TextBuffer;               // +0x0c
 };
 
 // ServerReplaceMissionObjectiveInfo is in IClientArgs.h (built by
@@ -1121,9 +1121,9 @@ struct PayloadServerReplaceMissionObjective {
 // ===========================================================================
 // Retail size 0xc.
 struct PayloadServerSetMissionMessage {
-    unsigned int textSize;          // +0x00
-    void* textBuffer;               // +0x04
-    unsigned int type;        // +0x08  <- arg+0x18
+    unsigned int TextSize;          // +0x00
+    void* TextBuffer;               // +0x04
+    unsigned int Type;        // +0x08  <- arg+0x18
 };
 
 // ServerSetMissionMessageInfo == SetMissionMessageInfo is in IClientArgs.h (built by
@@ -1137,22 +1137,22 @@ struct PayloadServerSetMissionMessage {
 // holding one more flattened FmtStr and a state byte.
 // ===========================================================================
 struct RPCMissionObjectiveRecord {
-    unsigned char state;            // +0x00
-    unsigned int textSize;          // +0x04
-    void* textBuffer;               // +0x08
+    unsigned char State;            // +0x00
+    unsigned int TextSize;          // +0x04
+    void* TextBuffer;               // +0x08
 };
 
 // Retail size 0xc.
 struct RPCMissionObjectiveNode {
-    RPCMissionObjectiveNode* next; // +0x00
-    RPCMissionObjectiveNode* prev; // +0x04
-    RPCMissionObjectiveRecord* value;  // +0x08  a pointer, not an inline value
+    RPCMissionObjectiveNode* Next; // +0x00
+    RPCMissionObjectiveNode* Prev; // +0x04
+    RPCMissionObjectiveRecord* Value;  // +0x08  a pointer, not an inline value
 };
 
 struct RPCMissionObjectiveList {
-    unsigned char m_Allocator;        // +0x00
-    RPCMissionObjectiveNode* m_Head; // +0x04
-    unsigned int m_Size;              // +0x08
+    unsigned char Allocator;        // +0x00
+    RPCMissionObjectiveNode* Head; // +0x04
+    unsigned int Size;              // +0x08
 
     // Takes ownership of record (retail hands FUN_06d8fc10 the operator new(0xc) block it
     // just filled, and the packet destructor frees it).
@@ -1161,15 +1161,15 @@ struct RPCMissionObjectiveList {
 
 // Retail size 0x28.
 struct PayloadServerSetMissionObjectives {
-    unsigned int missionID;        // +0x00  <- arg+0x00
-    unsigned int missionType;        // +0x04  zero-extended from the byte at arg+0x3c
-    unsigned int textASize;         // +0x08  flattened size of arg+0x0c
-    void* textABuffer;              // +0x0c
-    unsigned int textBSize;         // +0x10  flattened size of arg+0x24
-    void* textBBuffer;              // +0x14
-    unsigned int count;             // +0x18  not written directly: FUN_06d8fc10 bumps it on
+    unsigned int MissionID;        // +0x00  <- arg+0x00
+    unsigned int MissionType;        // +0x04  zero-extended from the byte at arg+0x3c
+    unsigned int TextASize;         // +0x08  flattened size of arg+0x0c
+    void* TextABuffer;              // +0x0c
+    unsigned int TextBSize;         // +0x10  flattened size of arg+0x24
+    void* TextBBuffer;              // +0x14
+    unsigned int Count;             // +0x18  not written directly: FUN_06d8fc10 bumps it on
                                     //        every push_back, in lockstep with the list size
-    RPCMissionObjectiveList objectives;  // +0x1c
+    RPCMissionObjectiveList Objectives;  // +0x1c
 };
 
 // ServerMissionObjectiveEntry / ServerSetMissionObjectivesInfo (the slot 72 argument) are
@@ -1194,9 +1194,9 @@ struct PayloadServerSetMissionObjectives {
 // CRPCLocalCostumeHint in PayloadChannel2.cpp.
 // Retail size 0xc.
 struct PayloadServerLoadHint {
-    void* buffer;                   // +0x00  FUN_06d90a00: operator new(size) + the copy
-    unsigned int size;              // +0x04
-    unsigned int kind;              // +0x08  <- BaseHint::Kind at hint+0x04
+    void* Buffer;                   // +0x00  FUN_06d90a00: operator new(size) + the copy
+    unsigned int Size;              // +0x04
+    unsigned int Kind;              // +0x08  <- BaseHint::Kind at hint+0x04
 };
 
 // ===========================================================================
@@ -1215,16 +1215,16 @@ struct PayloadServerLoadHint {
 // (truncated to a word), Health +0x10, bMission +0x18 -- matching EquipDesc.h. The
 // session id is by reference on both sides.
 //
-// The hardpoint and m_Equipped never travel: the receiver uses make_internal() and
+// The hardpoint and equipped never travel: the receiver uses make_internal() and
 // set_equipped(false).
 // Retail size 0x14.
 struct PayloadServerObjectCargoUpdate {
-    unsigned int objectID;          // +0x00  <- the sender's 2nd dword argument
-    unsigned int archID;            // +0x04  <- EquipDesc+0x04
-    unsigned short equipID;         // +0x08  <- EquipDesc+0x02
-    unsigned short count;           // +0x0a  <- EquipDesc+0x14, word-truncated
-    float status;                   // +0x0c  <- EquipDesc+0x10
-    unsigned char mission;         // +0x10  <- EquipDesc+0x18
+    unsigned int ObjectID;          // +0x00  <- the sender's 2nd dword argument
+    unsigned int ArchID;            // +0x04  <- EquipDesc+0x04
+    unsigned short EquipID;         // +0x08  <- EquipDesc+0x02
+    unsigned short Count;           // +0x0a  <- EquipDesc+0x14, word-truncated
+    float Status;                   // +0x0c  <- EquipDesc+0x10
+    unsigned char Mission;         // +0x10  <- EquipDesc+0x18
 };
 
 // ===========================================================================
@@ -1240,12 +1240,12 @@ struct PayloadServerObjectCargoUpdate {
 // ===========================================================================
 // Retail size 0x34.
 struct RPCCostume {
-    unsigned int head;        // +0x00
-    unsigned int body;        // +0x04
-    unsigned int leftHand;        // +0x08
-    unsigned int rightHand;        // +0x0c
-    unsigned int ids[8];            // +0x10 .. +0x2f
-    int count;                      // +0x30
+    unsigned int Head;        // +0x00
+    unsigned int Body;        // +0x04
+    unsigned int LeftHand;        // +0x08
+    unsigned int RightHand;        // +0x0c
+    unsigned int IDs[8];            // +0x10 .. +0x2f
+    int Count;                      // +0x30
 };
 
 // ch2 0x4f FLPACKET_SERVER_SENDCOMM -- registry 0x78, payload 0x58.
@@ -1274,17 +1274,17 @@ struct RPCCostume {
 //     constructor FUN_06d9eab0 defaults it to 1.
 // Retail size 0x58.
 struct PayloadServerSendComm {
-    unsigned int senderID;        // +0x00 <- A1
-    unsigned int receiverID;        // +0x04 <- A2
-    unsigned int voiceID;        // +0x08 <- A3
-    RPCCostume commCostume;          // +0x0c .. +0x3f <- A4..A16
-    unsigned int captionIDs;        // +0x40 <- A17
-    unsigned int* textIDs;           // +0x44    operator new(A19 << 2), copied from A18
-    unsigned char textCount;      // +0x48 <- LOW BYTE of A19
-    unsigned int permutationIDs;        // +0x4c <- A20
+    unsigned int SenderID;        // +0x00 <- A1
+    unsigned int ReceiverID;        // +0x04 <- A2
+    unsigned int VoiceID;        // +0x08 <- A3
+    RPCCostume CommCostume;          // +0x0c .. +0x3f <- A4..A16
+    unsigned int CaptionIDs;        // +0x40 <- A17
+    unsigned int* TextIDs;           // +0x44    operator new(A19 << 2), copied from A18
+    unsigned char TextCount;      // +0x48 <- LOW BYTE of A19
+    unsigned int PermutationIDs;        // +0x4c <- A20
     // A float, moved as its raw bits (FLD/FSTP in retail).
-    unsigned int durationBits;    // +0x50 <- A21
-    unsigned char receiverIsOwnShip;       // +0x54 <- LOW BYTE of A22; never read back
+    unsigned int DurationBits;    // +0x50 <- A21
+    unsigned char ReceiverIsOwnShip;       // +0x54 <- LOW BYTE of A22; never read back
 };
 
 // The channel-2 codecs live in PayloadChannel2.cpp. The payloads of 0x03 CHARACTERINFO,
@@ -1359,59 +1359,59 @@ struct PayloadClientDwordQuad {
 // ch3 0x19 REQREMOVEITEM: IServer::ReqRemoveItem(ushort, int, uint), the equip id
 // zero-extended into the first dword.
 struct PayloadClientReqRemoveItem {
-    unsigned int equipID;         // +0x00  read back as a word
-    unsigned int count;           // +0x04
+    unsigned int EquipID;         // +0x00  read back as a word
+    unsigned int Count;           // +0x04
 };
 
 // ch3 0x2b CARGOSCAN: IServer::SPScanCargo(uint const&, uint const&, uint).
 struct PayloadClientScanCargo {
-    unsigned int scannerID;       // +0x00
-    unsigned int targetID;        // +0x04
+    unsigned int ScannerID;       // +0x00
+    unsigned int TargetID;        // +0x04
 };
 
 // ch3 0x3e LAUNCHCOMPLETE: Common's CLaunchAction hands the ship IObjAffect slot 28 the base
 // object's id; freelancer.exe's LAB_005471f0 forwards it with the ship's own id.
 struct PayloadClientLaunchComplete {
-    unsigned int baseObjID;       // +0x00
-    unsigned int shipID;          // +0x04
+    unsigned int BaseObjID;       // +0x00
+    unsigned int ShipID;          // +0x04
 };
 
 // ch3 0x43 JUMPINCOMPLETE: Common's CJumpInAction hands IObjAffect slot 29 the arrival system's
 // id; freelancer.exe's LAB_00547220 forwards it with the ship's own id.
 struct PayloadClientJumpInComplete {
-    unsigned int systemID;        // +0x00
-    unsigned int shipID;          // +0x04
+    unsigned int SystemID;        // +0x00
+    unsigned int ShipID;          // +0x04
 };
 
 // ch3 0x3f HAIL: the target panel's comm button sends (own ship, hailed object, own system).
 struct PayloadClientHail {
-    unsigned int shipID;          // +0x00
-    unsigned int targetID;        // +0x04
-    unsigned int systemID;        // +0x08
+    unsigned int ShipID;          // +0x00
+    unsigned int TargetID;        // +0x04
+    unsigned int SystemID;        // +0x08
 };
 static_assert(sizeof(PayloadClientHail) == sizeof(PayloadClientDwordTriple),
               "HAIL payload 0x0c");
 
 // ch3 0x37 COMMCOMPLETE: the comm HUD reports (sender, receiver, last line's id, result).
 struct PayloadClientCommComplete {
-    unsigned int senderID;        // +0x00
-    unsigned int receiverID;      // +0x04
-    unsigned int msgID;           // +0x08
-    unsigned int result;          // +0x0c  CommResult
+    unsigned int SenderID;        // +0x00
+    unsigned int ReceiverID;      // +0x04
+    unsigned int MsgID;           // +0x08
+    unsigned int Result;          // +0x0c  CommResult
 };
 
 // ch3 0x12 GFGOODBUY: IServer::GFGoodBuy(SGFGoodBuyInfo const&, uint); the sender copies the
 // struct's four dwords straight through (MarshalGFGoodBuy), the receiver rebuilds it
 // in the same order.
 struct PayloadClientGFGoodBuy {
-    unsigned int baseID;          // +0x00  SGFGoodBuyInfo+0x00
-    unsigned int null04;          // +0x04  SGFGoodBuyInfo+0x04, always 0 from the client
-    unsigned int goodID;          // +0x08  SGFGoodBuyInfo+0x08
-    unsigned int count;           // +0x0c  SGFGoodBuyInfo+0x0c
+    unsigned int BaseID;          // +0x00  SGFGoodBuyInfo+0x00
+    unsigned int Null04;          // +0x04  SGFGoodBuyInfo+0x04, always 0 from the client
+    unsigned int GoodID;          // +0x08  SGFGoodBuyInfo+0x08
+    unsigned int Count;           // +0x0c  SGFGoodBuyInfo+0x0c
 };
 static_assert(sizeof(PayloadClientGFGoodBuy) == sizeof(PayloadClientDwordQuad),
               "GFGOODBUY payload 0x10");
-static_assert(offsetof(PayloadClientGFGoodBuy, count) == 0x0c, "GFGOODBUY payload +0x0c");
+static_assert(offsetof(PayloadClientGFGoodBuy, Count) == 0x0c, "GFGOODBUY payload +0x0c");
 
 // --- per-opcode shapes ----------------------------------------------------
 
@@ -1427,9 +1427,9 @@ static_assert(offsetof(PayloadClientGFGoodBuy, count) == 0x0c, "GFGOODBUY payloa
 // Deviation: retail copies the whole stack window, so bytes past each string's NUL are
 // uninitialised; the marshal zeroes the payload first.
 struct PayloadClientLogin {
-    wchar_t accountName[0x100];   // +0x000  wcscpy'd, receiver re-caps it at 0x28 wchars
-    wchar_t password[0x100];      // +0x200  wcscpy'd from SLoginInfo+0xa0, re-capped at 0x10
-    unsigned char createFlag;     // +0x400  <- SLoginInfo+0xc0
+    wchar_t AccountName[0x100];   // +0x000  wcscpy'd, receiver re-caps it at 0x28 wchars
+    wchar_t Password[0x100];      // +0x200  wcscpy'd from SLoginInfo+0xa0, re-capped at 0x10
+    unsigned char CreateFlag;     // +0x400  <- SLoginInfo+0xc0
     unsigned char Pad_0x401[3];
 };
 static_assert(sizeof(PayloadClientLogin) == 0x404, "LOGIN payload 0x404");
@@ -1439,14 +1439,14 @@ static_assert(sizeof(PayloadClientLogin) == 0x404, "LOGIN payload 0x404");
 // Identity mapping of SSPMunitionCollisionInfo; the receiver rebuilds the struct
 // field by field on its own stack and calls IServer+0xd4 (slot 53) with it.
 struct PayloadClientMunCollision {
-    unsigned int projectileArchID;
-    unsigned int attackerID;
-    unsigned int objectID;        // +0x08
-    unsigned short subObjID;    // +0x0c  the only 2-byte write on either side
+    unsigned int ProjectileArchID;
+    unsigned int AttackerID;
+    unsigned int ObjectID;        // +0x08
+    unsigned short SubObjID;    // +0x0c  the only 2-byte write on either side
     unsigned short Pad_0x0e;
-    unsigned int hitPosX;
-    unsigned int hitPosY;
-    unsigned int hitPosZ;
+    unsigned int HitPosX;
+    unsigned int HitPosY;
+    unsigned int HitPosZ;
 };
 
 // ch3 0x06 FLPACKET_CLIENT_SELECTCHARACTER, size 0x220 -> payload 0x200, and
@@ -1459,8 +1459,8 @@ struct PayloadClientMunCollision {
 // size 0x28 -> payload 0x08. Senders 0x06d8d500 / 0x06d8d550.
 // The session id (2nd argument) is dropped; the bool 3rd argument travels as a byte.
 struct PayloadClientInfoRequest {
-    unsigned int id;              // +0x00  base / location id
-    unsigned char full;          // +0x04
+    unsigned int ID;              // +0x00  base / location id
+    unsigned char Full;          // +0x04
     unsigned char Pad_0x05[3];
 };
 static_assert(sizeof(PayloadClientInfoRequest) == 0x08, "REQUEST*INFO payload 0x08");
@@ -1470,21 +1470,21 @@ static_assert(sizeof(PayloadClientInfoRequest) == 0x08, "REQUEST*INFO payload 0x
 // The sender swaps the two halves of SSPObjCollisionInfo, so the object's own id leads on
 // the wire; the receiver swaps them back.
 struct PayloadClientObjCollision {
-    unsigned int objectID;          // +0x00  <- SSPObjCollisionInfo+0x08
-    unsigned short subObjID;        // +0x04  <- +0x0c
+    unsigned int ObjectID;          // +0x00  <- SSPObjCollisionInfo+0x08
+    unsigned short SubObjID;        // +0x04  <- +0x0c
     unsigned short Pad_0x06;
-    unsigned int targetObjectID;    // +0x08  <- +0x00
-    unsigned short targetSubObjID;  // +0x0c  <- +0x04
+    unsigned int TargetObjectID;    // +0x08  <- +0x00
+    unsigned short TargetSubObjID;  // +0x0c  <- +0x04
     unsigned short Pad_0x0e;
-    unsigned int damageBits;        // +0x10  <- +0x10
+    unsigned int DamageBits;        // +0x10  <- +0x10
 };
 
 // ch3 0x14 FLPACKET_CLIENT_MISSIONRESPONSE, size 0x2c -> payload 0x0c.
 // Sender IServerImpl::MissionResponse 0x06d8da80, receiver caseD_14.
 struct PayloadClientMissionResponse {
-    unsigned int offerID;         // +0x00  <- 1st argument
-    unsigned int offerKind;       // +0x04  <- 2nd argument (ulong)
-    unsigned char accepted;      // +0x08  <- 3rd argument
+    unsigned int OfferID;         // +0x00  <- 1st argument
+    unsigned int OfferKind;       // +0x04  <- 2nd argument (ulong)
+    unsigned char Accepted;      // +0x08  <- 3rd argument
     unsigned char Pad_0x09[3];
 };
 
@@ -1494,13 +1494,13 @@ struct PayloadClientMissionResponse {
 // copy. Receiver caseD_18 calls IServer+0x78 (slot 30) as
 //   ReqAddItem(payload+0x00, payload+0x14, payload+0x04, payload+0x0c, payload+0x10, Session).
 struct PayloadClientReqAddItem {
-    unsigned int archID;          // +0x00
-    int count;                    // +0x04
-    unsigned int hardpointSize;   // +0x08  written by FUN_06d9a160
-    float health;                 // +0x0c
-    unsigned char mounted;       // +0x10
+    unsigned int ArchID;          // +0x00
+    int Count;                    // +0x04
+    unsigned int HardpointSize;   // +0x08  written by FUN_06d9a160
+    float Health;                 // +0x0c
+    unsigned char Mounted;       // +0x10
     unsigned char Pad_0x11[3];
-    char* hardpoint;              // +0x14  packet-owned copy
+    char* Hardpoint;              // +0x14  packet-owned copy
 };
 
 // ch3 0x1a FLPACKET_CLIENT_REQMODIFYITEM, size 0x38 -> payload 0x18.
@@ -1508,13 +1508,13 @@ struct PayloadClientReqAddItem {
 // payload+0x04). The first three fields are in a different order from REQADDITEM: Count
 // leads, the equip id sits at +0x08.
 struct PayloadClientReqModifyItem {
-    int count;                    // +0x00
-    unsigned int hardpointSize;   // +0x04  written by FUN_06d9a5f0
-    unsigned int equipID;         // +0x08  zero-extended from a ushort, read back as a word
-    float health;                 // +0x0c
-    unsigned char mounted;       // +0x10
+    int Count;                    // +0x00
+    unsigned int HardpointSize;   // +0x04  written by FUN_06d9a5f0
+    unsigned int EquipID;         // +0x08  zero-extended from a ushort, read back as a word
+    float Health;                 // +0x0c
+    unsigned char Mounted;       // +0x10
     unsigned char Pad_0x11[3];
-    char* hardpoint;              // +0x14  packet-owned copy
+    char* Hardpoint;              // +0x14  packet-owned copy
 };
 
 // ch3 0x1e FLPACKET_CLIENT_SAVEGAME, size 0x228 -> payload 0x208.
@@ -1522,22 +1522,22 @@ struct PayloadClientReqModifyItem {
 // FUN_06d9aab0 copies count*2 bytes, block at payload+0x200, wide-character count at
 // payload+0x204. Receiver caseD_1e calls IServer+0xe8 (slot 58) and never reads the count.
 struct PayloadClientSaveGame {
-    unsigned char charID[0x200];      // +0x000  a CHARACTER_ID
-    wchar_t* description;             // +0x200  packet-owned wide string copy
-    unsigned int descriptionCount;    // +0x204  in wide characters, including the NUL
+    unsigned char CharID[0x200];      // +0x000  a CHARACTER_ID
+    wchar_t* Description;             // +0x200  packet-owned wide string copy
+    unsigned int DescriptionCount;    // +0x204  in wide characters, including the NUL
 };
 
 // ch3 0x20 FLPACKET_CLIENT_MINEASTEROID, size 0x3c -> payload 0x1c.
 // Sender IServerImpl::MineAsteroid 0x06d8dcf0 flattens the Vector inline; receiver
 // caseD_20 rebuilds it on its own stack and calls IServer+0xf8 (slot 62).
 struct PayloadClientMineAsteroid {
-    unsigned int systemID;        // +0x00
-    float positionX;              // +0x04  <- Vector+0x00
-    float positionY;              // +0x08
-    float positionZ;              // +0x0c
-    unsigned int lootID;          // +0x10
-    unsigned int secondaryLoot;   // +0x14
-    unsigned int quantity;        // +0x18
+    unsigned int SystemID;        // +0x00
+    float PositionX;              // +0x04  <- Vector+0x00
+    float PositionY;              // +0x08
+    float PositionZ;              // +0x0c
+    unsigned int LootID;          // +0x10
+    unsigned int SecondaryLoot;   // +0x14
+    unsigned int Quantity;        // +0x18
 };
 
 // ===========================================================================
@@ -1573,20 +1573,20 @@ struct PayloadClientDbgCreateShip {
     unsigned int Field_0x10;        // +0x10  dword; codec-only (no sender in release)
     Vector Field_0x14;              // +0x14  FUN_06d8f510; codec-only (no sender in release)
     Vector Field_0x20;              // +0x20  FUN_06d8f510; codec-only (no sender in release)
-    Quaternion orientation;         // +0x2c  FUN_06d8f4f0, ctor default {1,0,0,0}
+    Quaternion Orientation;         // +0x2c  FUN_06d8f4f0, ctor default {1,0,0,0}
     unsigned int Field_0x3c;        // +0x3c  dword; codec-only (no sender in release)
-    wchar_t* nameChars;             // +0x40  packet-owned
-    unsigned int nameCharCount;     // +0x44  in wide characters
-    unsigned int blockASize;        // +0x48  in bytes
-    unsigned int blockBSize;        // +0x4c  in bytes
+    wchar_t* NameChars;             // +0x40  packet-owned
+    unsigned int NameCharCount;     // +0x44  in wide characters
+    unsigned int BlockASize;        // +0x48  in bytes
+    unsigned int BlockBSize;        // +0x4c  in bytes
     unsigned int Field_0x50;        // +0x50  dword; codec-only (no sender in release)
     unsigned int Field_0x54;        // +0x54  dword; codec-only (no sender in release)
     unsigned int Field_0x58;        // +0x58  dword; codec-only (no sender in release)
     unsigned int Field_0x5c;        // +0x5c  dword; codec-only (no sender in release)
-    unsigned int dwordArrayCount;   // +0x60  element count, not a byte count
-    unsigned int* dwordArray;       // +0x64  packet-owned
-    void* blockA;                   // +0x68  packet-owned
-    void* blockB;                   // +0x6c  packet-owned
+    unsigned int DwordArrayCount;   // +0x60  element count, not a byte count
+    unsigned int* DwordArray;       // +0x64  packet-owned
+    void* BlockA;                   // +0x68  packet-owned
+    void* BlockB;                   // +0x6c  packet-owned
 };
 
 // ch3 0x25 FLPACKET_CLIENT_DBGDESTROYOBJECT, size 0x28 -> payload 0x08.
@@ -1604,8 +1604,8 @@ struct PayloadClientDbgDestroyObject {
 // (slot 44) as
 // TradeResponse(payload+0x04, payload+0x00, Session).
 struct PayloadClientBlob {
-    unsigned int size;            // +0x00
-    void* buffer;                 // +0x04  packet-owned copy
+    unsigned int Size;            // +0x00
+    void* Buffer;                 // +0x04  packet-owned copy
 };
 static_assert(sizeof(PayloadClientBlob) == 0x08, "TRADERESPONSE payload 0x08");
 
@@ -1619,7 +1619,7 @@ static_assert(sizeof(PayloadClientBlob) == 0x08, "TRADERESPONSE payload 0x08");
 // Debug-only type with no sender in rpclocal, so nothing fixes the dword's meaning.
 struct PayloadClientDbgConsole {
     unsigned int Field_0x00;      // +0x00  codec-only: no sender in release, the dispatcher FDUMPs the type
-    char text[128];          // +0x04  fixed 128-byte run, sent in full
+    char Text[128];          // +0x04  fixed 128-byte run, sent in full
 };
 
 // ch3 0x31 FLPACKET_CLIENT_REQUEST_EVENT, size 0x34 -> payload 0x14.
@@ -1628,22 +1628,22 @@ struct PayloadClientDbgConsole {
 // fields are IObjAffect::RequestEvent's arguments: freelancer.exe's LAB_00546df0 sends the
 // ship's own id, *targetID, *secondID and flag; Server.dll passes them on to the ship.
 struct PayloadClientRequestEvent {
-    unsigned char eventType;      // +0x00  <- int, truncated
+    unsigned char EventType;      // +0x00  <- int, truncated
     unsigned char Pad_0x01[3];
-    unsigned int shipID;
-    unsigned int targetID;
-    unsigned int secondID;
-    unsigned char flag;          // +0x10  <- ulong, truncated
+    unsigned int ShipID;
+    unsigned int TargetID;
+    unsigned int SecondID;
+    unsigned char Flag;          // +0x10  <- ulong, truncated
     unsigned char Pad_0x11[3];
 };
 
 // ch3 0x32 FLPACKET_CLIENT_REQUEST_CANCEL, size 0x30 -> payload 0x10.
 // Sender IServerImpl::RequestCancel 0x06d8eb60, same truncation habit.
 struct PayloadClientRequestCancel {
-    unsigned char eventType;      // +0x00  <- int, truncated
+    unsigned char EventType;      // +0x00  <- int, truncated
     unsigned char Pad_0x01[3];
-    unsigned int shipID;
-    unsigned int targetID;
+    unsigned int ShipID;
+    unsigned int TargetID;
     unsigned char Field_0x0c;     // +0x0c  <- IServer::RequestCancel Arg3 (byte); lands in DOCK_CANCEL msg[2], which
                                   // Content never reads
     unsigned char Pad_0x0d[3];
@@ -1658,39 +1658,39 @@ struct PayloadClientRequestCancel {
 // The wire name window is 0x80 bytes while SCreateCharacterInfo::Name is 0x30 (retail's
 // wcsncpy count exceeds the field; it stops at the NUL and pads).
 struct PayloadClientCreateNewChar {
-    wchar_t name[0x40];           // +0x00 .. +0x7f
-    unsigned int factionID;      // +0x80  <- SCreateCharacterInfo+0x30
-    unsigned int baseID;      // +0x84  <- +0x34
-    unsigned int packageID;      // +0x88  <- +0x38
-    unsigned int pilotID;      // +0x8c  <- +0x3c
+    wchar_t Name[0x40];           // +0x00 .. +0x7f
+    unsigned int FactionID;      // +0x80  <- SCreateCharacterInfo+0x30
+    unsigned int BaseID;      // +0x84  <- +0x34
+    unsigned int PackageID;      // +0x88  <- +0x38
+    unsigned int PilotID;      // +0x8c  <- +0x3c
 };
 
 // ch3 0x3d FLPACKET_CLIENT_BADLANDSOBJCOLLISION, size 0x2c -> payload 0x0c.
 // Sender IServerImpl::SPBadLandsObjCollision 0x06d8d760 rotates the three fields of
 // SSPBadLandsObjCollisionInfo; receiver caseD_3d rotates them back.
 struct PayloadClientBadLandsObjCollision {
-    unsigned int objectID;        // +0x00  <- SSPBadLandsObjCollisionInfo+0x04
-    unsigned short subObjID;    // +0x04  <- +0x08
+    unsigned int ObjectID;        // +0x00  <- SSPBadLandsObjCollisionInfo+0x04
+    unsigned short SubObjID;    // +0x04  <- +0x08
     unsigned short Pad_0x06;
-    unsigned int badLandsObjID;      // +0x08  <- +0x00
+    unsigned int BadLandsObjID;      // +0x08  <- +0x00
 };
 static_assert(sizeof(PayloadClientBadLandsObjCollision) == 0x0c, "BADLANDSOBJCOLLISION payload 0x0c");
 
 // ch3 0x40 FLPACKET_CLIENT_REQUEST_USE_ITEM, size 0x28 -> payload 0x08.
 // Sender IServerImpl::SPRequestUseItem 0x06d8ec20, identity mapping of SSPUseItem.
 struct PayloadClientUseItem {
-    unsigned int objectID;        // +0x00
-    unsigned short itemID;        // +0x04
-    unsigned short count;         // +0x06
+    unsigned int ObjectID;        // +0x00
+    unsigned short ItemID;        // +0x04
+    unsigned short Count;         // +0x06
 };
 
 // ch3 0x44 FLPACKET_CLIENT_REQINVINCIBILITY, size 0x28 -> payload 0x08.
 // Sender IServerImpl::SPRequestInvincibility 0x06d8ec80 writes the reason at +0x04 and the
 // bool at +0x05, the reverse of the argument order; receiver caseD_44 crosses them back.
 struct PayloadClientInvincibility {
-    unsigned int shipID;          // +0x00
-    unsigned char reason;         // +0x04  InvincibilityReason, one byte on the wire
-    unsigned char invincible;    // +0x05
+    unsigned int ShipID;          // +0x00
+    unsigned char Reason;         // +0x04  InvincibilityReason, one byte on the wire
+    unsigned char Invincible;    // +0x05
     unsigned char Pad_0x06[2];
 };
 static_assert(sizeof(PayloadClientInvincibility) == 0x08, "REQINVINCIBILITY payload 0x08");
@@ -1721,12 +1721,12 @@ bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
 }
 
 struct RPCServerBoundCodec {
-    unsigned short channel;
-    unsigned short opcode;
-    const char* name;              // the retail FLPACKET_* string
-    unsigned short payloadSize;    // registry size minus the 0x20 base
-    RPCMarshalFn marshal;         // nullptr for the debug types retail never sends
-    RPCServerBoundDeliverFn deliver;
+    unsigned short Channel;
+    unsigned short Opcode;
+    const char* Name;              // the retail FLPACKET_* string
+    unsigned short PayloadSize;    // registry size minus the 0x20 base
+    RPCMarshalFn Marshal;         // nullptr for the debug types retail never sends
+    RPCServerBoundDeliverFn Deliver;
 };
 
 // The channel-3 codecs live in src/Network/RPCLocal/PayloadChannel3.cpp.

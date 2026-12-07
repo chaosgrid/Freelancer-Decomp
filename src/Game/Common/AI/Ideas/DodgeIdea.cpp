@@ -64,8 +64,8 @@ CDodgeIdea::CDodgeIdea()
     , m_ChaseSpeedScale(1.0f)
 {
     // Retail inlines the DirectionPicker init (+0x14..+0x33) identically to
-    // BreakAwayIdea's, except for m_AlongWatchedHeading's constant.
-    m_Picker.m_AlongWatchedHeading = 0;
+    // BreakAwayIdea's, except for alongWatchedHeading's constant.
+    m_Picker.AlongWatchedHeading = 0;
 }
 
 // FUN_062d88c0.
@@ -83,14 +83,14 @@ void CDodgeIdea::Commit()
     // Retail zeroes the same stack scratch twice, once before each call; Handle + 0x18
     // is recomputed per call and never tested.
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
+    m_Handle->Thrust.SetNudgeDirection(zeroVector);
 
     zeroVector.x = 0.0f;
     zeroVector.y = 0.0f;
     zeroVector.z = 0.0f;
-    m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
+    m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
-    m_Handle->m_Thrust.SetThrustersActive(false);
+    m_Handle->Thrust.SetThrustersActive(false);
 
     m_DodgeDistanceScale = 0.0f;
 }
@@ -134,7 +134,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     SystemManager* const sys = m_Handle;
     IBehaviorManager* const manager = m_Context;
-    AITarget* const navRecord = &sys->m_SelfTarget;
+    AITarget* const navRecord = &sys->SelfTarget;
 
     // Reroll runs only when the unrounded difference is <= 0 (unordered skips).
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
@@ -164,7 +164,7 @@ int CDodgeIdea::Update(float deltaTime)
             // Not ported: retail then computes, per m_Field98, a vector from +0x9c/+0xa8
             // (or -column 2) into stack slots that every later path overwrites before
             // reading. All helpers involved are pure, so the work is dead.
-            sys->m_SelfTarget.RefreshPos();
+            sys->SelfTarget.RefreshPos();
 
             switch (m_DodgeStyle)
             {
@@ -240,16 +240,16 @@ int CDodgeIdea::Update(float deltaTime)
                 else
                 {
                     // A watched object replaces -column 2 with FUN_062e6150's result,
-                    // copied (m_AlongWatchedHeading set) or negated (m_AlongWatchedHeading clear).
+                    // copied (alongWatchedHeading set) or negated (alongWatchedHeading clear).
                     Matrix const& current = *IfaceOrientation(sys);
                     Vector forward{ -current.e[0][2], -current.e[1][2], -current.e[2][2] };
                     IObjRW* const watched =
-                        WatchedObject(m_Picker.m_Watcher);
+                        WatchedObject(m_Picker.Watcher);
                     if (watched != nullptr)
                     {
                         Vector direction;
                         GetNegatedIfaceDirection(&direction, watched);
-                        if (m_Picker.m_AlongWatchedHeading != 0)
+                        if (m_Picker.AlongWatchedHeading != 0)
                             forward = direction;
                         else
                             forward = Vector{ -direction.x, -direction.y, -direction.z };
@@ -257,7 +257,7 @@ int CDodgeIdea::Update(float deltaTime)
                     BuildOrientationBasis(basis, *IfaceOrientation(sys), forward, nullptr);
                 }
 
-                if (!sys->m_SelfTarget.m_Iface->IsPlayer())
+                if (!sys->SelfTarget.Iface->IsPlayer())
                 {
                     BuildRandomSpreadFrame(m_WorkingFrame, basis, angle1, m_RollAngle);
                     break;
@@ -265,7 +265,7 @@ int CDodgeIdea::Update(float deltaTime)
                 // Player ship: spread the perpendicular frame (0x3f7fbe77 == 0.999f) with
                 // bank 0 when both tests pass, else a fresh get_transform() with m_RollAngle.
                 Matrix perpendicular;
-                if (sys->m_Thrust.CheckSteeringGate() &&
+                if (sys->Thrust.CheckSteeringGate() &&
                     BuildPerpendicularFrame(m_PreferredForward, &perpendicular, 0.999f, nullptr))
                 {
                     BuildRandomSpreadFrame(m_WorkingFrame, perpendicular, angle1, 0.0f);
@@ -304,7 +304,7 @@ int CDodgeIdea::Update(float deltaTime)
     // caseD_4 (062d8178).
     if (pathfind->GetAvoidRecordKind() == AVOID_RECORD_POINT)
     {
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
         Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }
@@ -312,11 +312,11 @@ int CDodgeIdea::Update(float deltaTime)
     // With a watched object and a non-player ship, the clearance blend may replace
     // the throttle.
     float throttleCommand = m_Throttle;
-    IObjRW* const target = WatchedObject(m_Picker.m_Watcher);
-    if (target != nullptr && !sys->m_SelfTarget.m_Iface->IsPlayer())
+    IObjRW* const target = WatchedObject(m_Picker.Watcher);
+    if (target != nullptr && !sys->SelfTarget.Iface->IsPlayer())
     {
         float const clearance = (float)GetInterceptClearanceOfIface(navRecord, target);
-        if (m_Picker.m_AlongWatchedHeading != 0)
+        if (m_Picker.AlongWatchedHeading != 0)
         {
             IObjInspect const* const selfIface = ObjInspectOf(m_Object);
             float value = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
@@ -338,20 +338,20 @@ int CDodgeIdea::Update(float deltaTime)
 
     // FUN_062e8850 / FUN_062e8840 are SystemManagerTimerTable::IsTimer4Active /
     // IsTimer5Active (byte flags at Timers+0x68 / +0x78).
-    if (sys->m_Timers.IsTimer4Active())
+    if (sys->Timers.IsTimer4Active())
     {
         m_DamageAfterburner = 1;
-        sys->m_Thrust.SetThrustersActive(true);
+        sys->Thrust.SetThrustersActive(true);
         throttleCommand = 1.0f;
     }
     else
     {
         if (m_DamageAfterburner != 0)
-            sys->m_Thrust.SetThrustersActive(false);
+            sys->Thrust.SetThrustersActive(false);
         m_DamageAfterburner = 0;
     }
 
-    sys->m_Thrust.SetThrottle(throttleCommand, THROTTLE_MODE_ENGINE);
+    sys->Thrust.SetThrottle(throttleCommand, THROTTLE_MODE_ENGINE);
 
     // Second dispatch on m_DodgeStyle (0 and 1 share a body).
     switch (m_DodgeStyle)
@@ -375,10 +375,10 @@ int CDodgeIdea::Update(float deltaTime)
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);
         axisThrottle = limited;
 
-        if (sys->m_Timers.IsTimer5Active())
+        if (sys->Timers.IsTimer5Active())
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
-        sys->m_Thrust.SetAxisThrottle(axisThrottle);
+        sys->Thrust.SetAxisThrottle(axisThrottle);
         return IDEA_RESULT_RUNNING;
     }
 
@@ -407,13 +407,13 @@ int CDodgeIdea::Update(float deltaTime)
             VecNormalize3(&cross, &normalized);
             Vector const nudge{ m_SlideThrottle * normalized.x, m_SlideThrottle * normalized.y,
                                 m_SlideThrottle * normalized.z };
-            sys->m_Thrust.BlendNudgeDirection(nudge, deltaTime);
+            sys->Thrust.BlendNudgeDirection(nudge, deltaTime);
         }
         else
         {
             Matrix const& second = *IfaceOrientation(sys);
             Vector const right{ second.e[0][0], second.e[1][0], second.e[2][0] };
-            sys->m_Thrust.SetNudgeDirection(right);
+            sys->Thrust.SetNudgeDirection(right);
         }
 
         Vector const upHint{ 0.0f, 1.0f, 0.0f };
@@ -436,17 +436,17 @@ int CDodgeIdea::Update(float deltaTime)
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);
         axisThrottle = limited;
 
-        if (sys->m_Timers.IsTimer5Active())
+        if (sys->Timers.IsTimer5Active())
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
-        sys->m_Thrust.SetAxisThrottle(axisThrottle);
+        sys->Thrust.SetAxisThrottle(axisThrottle);
         return IDEA_RESULT_RUNNING;
     }
 
     case DODGE_STYLE_CORKSCREW:
     {
         Vector transformed = TransformVectorByMatrix(*IfaceOrientation(sys), m_VectorCc);
-        sys->m_Thrust.SetAxisThrottle(transformed);
+        sys->Thrust.SetAxisThrottle(transformed);
         return IDEA_RESULT_RUNNING;
     }
 

@@ -50,8 +50,8 @@ namespace Universe
 // vptr). A bare ObjectHandle, not an Object3D: its destructor releases nothing.
 struct StarSphereLayer
 {
-    CMeshHolder m_Holder;
-    CacheString m_Name;
+    CMeshHolder Holder;
+    CacheString Name;
 
     // FUN_00552fd0 -- load the layer's mesh when it is not bound yet.
     void Load();
@@ -61,7 +61,7 @@ struct StarSphereLayer
 //   Layers[0] (+0x00, name DAT_00679910) = [Background] nebulae
 //   Layers[1] (+0x14, name DAT_00679924) = [Background] basic_stars
 //   Layers[2] (+0x28, name DAT_00679938) = [Background] complex_stars / file
-// StarSphereBackground::m_DesiredQuality / m_CurrentQuality: which of the three layers are loaded.
+// StarSphereBackground::DesiredQuality / currentQuality: which of the three layers are loaded.
 enum StarSphereQuality
 {
     STAR_SPHERE_QUALITY_OFF = 0,          // no layer
@@ -72,9 +72,9 @@ enum StarSphereQuality
 
 struct StarSphereBackground
 {
-    StarSphereLayer m_Layers[3];
-    int m_CurrentQuality; // +0x3c  DAT_0067993c
-    int m_DesiredQuality; // +0x40  DAT_00679940, written by the star_sphere perf option
+    StarSphereLayer Layers[3];
+    int CurrentQuality; // +0x3c  DAT_0067993c
+    int DesiredQuality; // +0x40  DAT_00679940, written by the star_sphere perf option
 
     StarSphereBackground();  // FUN_00552b80
     ~StarSphereBackground(); // FUN_00552c70

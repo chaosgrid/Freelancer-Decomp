@@ -16,13 +16,13 @@ public:
     // Retail size 0x74.
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned ownerID;    // +0x5c → this+0xe4
-        int nameID;          // +0x60 → this+0xe8  (IDS override; 0 → falls back to ContentsArch->IdsName)
-        Archetype::CEquipmentArchetype const* contentsArch; // +0x64 → this+0xec (pre-resolved pointer, not an id)
-        unsigned units;      // +0x68 → this+0xf0
-        float contentsHitPts; // +0x6c → this+0xf4
-        bool canAITractor;  // +0x70 → this+0xfc
-        bool temporary;     // +0x71 → this+0xfd (+0x72/+0x73: alignment)
+        unsigned OwnerID;    // +0x5c → this+0xe4
+        int NameID;          // +0x60 → this+0xe8  (IDS override; 0 → falls back to ContentsArch->IdsName)
+        Archetype::CEquipmentArchetype const* ContentsArch; // +0x64 → this+0xec (pre-resolved pointer, not an id)
+        unsigned Units;      // +0x68 → this+0xf0
+        float ContentsHitPts; // +0x6c → this+0xf4
+        bool CanAITractor;  // +0x70 → this+0xfc
+        bool Temporary;     // +0x71 → this+0xfd (+0x72/+0x73: alignment)
     };
 
     // Default argument: CLoot::`default constructor closure' (.text:0629d7f0) pushes 0x803.

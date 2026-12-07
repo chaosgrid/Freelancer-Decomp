@@ -180,8 +180,8 @@ FlashLight::FlashLight(Vector const* inColor, Vector const* inMinColor, float pe
 void FlashLight::SetFrame(Csys const& frame)
 {
     // FUN_00557810.
-    m_Orient = frame.m_Orient;
-    m_Pos = frame.m_Pos;
+    m_Orient = frame.Orient;
+    m_Pos = frame.Pos;
 }
 
 void FlashLight::Update(float delta)
@@ -305,8 +305,8 @@ FlashLightSet::~FlashLightSet()
         FlashLightEntry* entry = *it;
         if (entry == nullptr)
             continue;
-        if (entry->light != nullptr)
-            delete entry->light;
+        if (entry->Light != nullptr)
+            delete entry->Light;
         delete entry;
     }
 }
@@ -320,8 +320,8 @@ void FlashLightSet::Clear()
         FlashLightEntry* entry = *it;
         if (entry == nullptr)
             continue;
-        if (entry->light != nullptr)
-            delete entry->light;
+        if (entry->Light != nullptr)
+            delete entry->Light;
         delete entry;
     }
     m_Entries.clear();
@@ -337,8 +337,8 @@ void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
     MatrixSetIdentity(identity);
     light->SetOrient(identity);
     light->SetPos({0.0f, 0.0f, 0.0f});
-    entry->light = light;
-    entry->hardpointIndex = hardpointIndex;
+    entry->Light = light;
+    entry->HardpointIndex = hardpointIndex;
     m_Entries.push_back(entry);
 }
 
@@ -349,15 +349,15 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
     for (; it != m_Entries.end(); ++it)
     {
         FlashLightEntry* entry = *it;
-        Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->hardpointIndex));
+        Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->HardpointIndex));
         // Retail reads get_info twice.
         Csys local;
-        local.m_Pos = hardpoints->GetInfo(entry->hardpointIndex).position;
-        local.m_Orient = hardpoints->GetInfo(entry->hardpointIndex).orient;
+        local.Pos = hardpoints->GetInfo(entry->HardpointIndex).Position;
+        local.Orient = hardpoints->GetInfo(entry->HardpointIndex).Orient;
         Csys const placed = world.TransFromFrame(local);
-        entry->light->SetOrient(placed.m_Orient);
-        entry->light->SetPos(placed.m_Pos);
-        entry->light->Update(delta);
+        entry->Light->SetOrient(placed.Orient);
+        entry->Light->SetPos(placed.Pos);
+        entry->Light->Update(delta);
     }
 }
 
@@ -374,7 +374,7 @@ void FlashLightSet::Draw(ICamera* camera)
             g_FlashlightBatchOverflow = true;
             break;
         }
-        batch[count] = (*it)->light;
+        batch[count] = (*it)->Light;
         ++count;
     }
     if (count > 0)
@@ -437,12 +437,12 @@ void LoadFlashlightTextures()
 
     NameKey query;
     // .rdata 0x005db6f8.
-    query.name = "bulb";
-    query.crc = DACOM_CRC::GetCRC32("bulb");
+    query.Name = "bulb";
+    query.CRC = DACOM_CRC::GetCRC32("bulb");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightBulbTexture);
 
-    query.name = "shine";
-    query.crc = DACOM_CRC::GetCRC32("shine");
+    query.Name = "shine";
+    query.CRC = DACOM_CRC::GetCRC32("shine");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightShineTexture);
 
     DALib::g_TextureLib->GarbageCollect(group);

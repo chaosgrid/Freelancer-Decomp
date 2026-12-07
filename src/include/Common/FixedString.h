@@ -12,8 +12,8 @@
 template <unsigned n>
 struct FixedString  // retail: TString
 {
-    unsigned length;
-    char data[n];
+    unsigned Length;
+    char Data[n];
 
     // The empty string: length 0, then the terminator at data[0]; the rest of data is left as
     // it is. The original writes these two stores inline wherever it default-constructs a
@@ -21,8 +21,8 @@ struct FixedString  // retail: TString
     // member function, so that FixedString stays an aggregate inside packet and save records.
     void Clear()
     {
-        length = 0;
-        data[0] = '\0';
+        Length = 0;
+        Data[0] = '\0';
     }
 
     // freelancer.exe 0x004c9610 (inlined per-N template instantiation): compares data against a
@@ -31,13 +31,13 @@ struct FixedString  // retail: TString
     bool operator==(char const* str) const
     {
         if (str == nullptr)
-            return length == 0;
+            return Length == 0;
         unsigned i = 0;
         for (;; ++i)
         {
-            if (data[i] != str[i])
+            if (Data[i] != str[i])
                 return false;
-            if (data[i] == '\0')
+            if (Data[i] == '\0')
                 return true;
         }
     }
@@ -50,16 +50,16 @@ struct FixedString  // retail: TString
     {
         if (str == nullptr)
         {
-            length = 0;
-            data[0] = '\0';
+            Length = 0;
+            Data[0] = '\0';
             return *this;
         }
         unsigned len = (unsigned)strlen(str);
         if (len >= n)
             len = n - 1;
-        memcpy(data, str, len);
-        data[len] = '\0';
-        length = len;
+        memcpy(Data, str, len);
+        Data[len] = '\0';
+        Length = len;
         return *this;
     }
 
@@ -69,12 +69,12 @@ struct FixedString  // retail: TString
     {
         if (tail == nullptr)
             return;
-        unsigned int const room = n - length;
+        unsigned int const room = n - Length;
         unsigned int count = (unsigned int)strlen(tail);
         if (count >= room)
             count = room - 1;
-        memcpy(data + length, tail, count);
-        data[length + count] = '\0';
-        length += count;
+        memcpy(Data + Length, tail, count);
+        Data[Length + count] = '\0';
+        Length += count;
     }
 };

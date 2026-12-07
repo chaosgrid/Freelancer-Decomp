@@ -93,7 +93,7 @@ void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
     EnterCriticalSection(&m_Cs);
     for (std::list<CDPMessage*>::iterator it = m_Messages.begin(); it != m_Messages.end();)
     {
-        if ((*it)->m_SenderID == id)
+        if ((*it)->SenderID == id)
         {
             if (dest.m_Messages.empty())
                 SetEvent(dest.m_EmptyEvent);

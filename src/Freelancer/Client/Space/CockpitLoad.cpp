@@ -68,7 +68,7 @@ bool InitPlayerCockpitSlice()
     // Retail tests only the first character -- the path pointer itself is never null-tested.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
-        static_cast<Archetype::CCliShipArchetype*>(arch->m_Companion)->GetCockpitINI().m_Value;
+        static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->GetCockpitINI().Value;
 
     char fullPath[MAX_PATH];
     if (cockpitPath[0] == '\0')

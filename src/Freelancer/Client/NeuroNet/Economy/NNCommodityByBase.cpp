@@ -149,19 +149,19 @@ void BuildCommodityByBaseRows(unsigned archID)
     for (Universe::IBase* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
     {
-        unsigned const spaceObjectID = base->m_SpaceObjectID;
-        Universe::ISystem const* system = Universe::GetSystem(base->m_SystemID);
+        unsigned const spaceObjectID = base->SpaceObjectID;
+        Universe::ISystem const* system = Universe::GetSystem(base->SystemID);
         if (system == nullptr || spaceObjectID == 0)
             continue;
 
-        if (!IsCommodityByBaseListedName(base->m_StridName))
+        if (!IsCommodityByBaseListedName(base->StridName))
             continue;
 
         // The player's visit flags (nothing written on a miss) OR the object's own visit byte;
         // bit 4 (known) is required.
         unsigned char visitFlags = 0;
         GetPlayerVisitFlagsRetail(spaceObjectID, &visitFlags, 0, 0);
-        visitFlags = (unsigned char)(visitFlags | base->m_SpaceObjectVisit);
+        visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
 
@@ -175,16 +175,16 @@ void BuildCommodityByBaseRows(unsigned archID)
 
         if (g_CommodityByBaseBaseNames.find(spaceObjectID) == g_CommodityByBaseBaseNames.end())
         {
-            GetIDsStringWWithRawFallback((unsigned)base->m_StridName,
+            GetIDsStringWWithRawFallback((unsigned)base->StridName,
                                          g_NNTextScratchB, g_NNTextScratchCapacity);
             g_CommodityByBaseBaseNames.insert(
                 std::pair<unsigned const, std::wstring>(spaceObjectID, g_NNTextScratchB));
         }
 
-        BaseData* data = BaseDataListGet()->GetBaseData(base->m_NicknameID);
+        BaseData* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
             continue;
-        std::map<unsigned, MarketGoodInfo> const* market = &data->m_Market;
+        std::map<unsigned, MarketGoodInfo> const* market = &data->Market;
 
         // Without a market entry the good list's price is used and "sells" is false -- unless
         // the archetype has no good at all, which leaves price 0 and "sells" true.
@@ -194,8 +194,8 @@ void BuildCommodityByBaseRows(unsigned archID)
         std::map<unsigned, MarketGoodInfo>::const_iterator entry = market->find(goodID);
         if (entry != market->end())
         {
-            price = (int)entry->second.price;
-            if (entry->second.maxInventory == 0)
+            price = (int)entry->second.Price;
+            if (entry->second.MaxInventory == 0)
                 baseSells = false;
         }
         else
@@ -203,15 +203,15 @@ void BuildCommodityByBaseRows(unsigned archID)
             CGoodInfo const* good = GoodList::FindByArchetype(archID);
             if (good != nullptr)
             {
-                price = (int)good->m_Price;
+                price = (int)good->Price;
                 baseSells = false;
             }
         }
 
         CommodityByBaseRow row;
-        row.spaceObjectID = spaceObjectID;
-        row.price = price;
-        row.baseSells = baseSells;
+        row.SpaceObjectID = spaceObjectID;
+        row.Price = price;
+        row.BaseSells = baseSells;
         g_CommodityByBaseRows.push_back(row);
     }
 }
@@ -239,62 +239,62 @@ void SortCommodityByBaseRows(int column)
 
             if (column == COMMODITY_COLUMN_BASE)
             {
-                wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.spaceObjectID);
-                wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.spaceObjectID);
+                wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
+                wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
                 if (_wcsicmp(nameA, nameB) > 0)
                     swap = true;
             }
             else if (column == 1)
             {
-                if (a.price > b.price)
+                if (a.Price > b.Price)
                 {
                     swap = false;
                 }
-                else if (a.price < b.price)
+                else if (a.Price < b.Price)
                 {
                     swap = true;
                 }
                 else
                 {
-                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.spaceObjectID);
-                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.spaceObjectID);
+                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
+                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
                     if (_wcsicmp(nameA, nameB) > 0)
                         swap = true;
                 }
             }
             else if (column == COMMODITY_COLUMN_SYSTEM)
             {
-                wchar_t const* systemB = CommodityByBaseName(g_CommodityByBaseSystemNames, b.spaceObjectID);
-                wchar_t const* systemA = CommodityByBaseName(g_CommodityByBaseSystemNames, a.spaceObjectID);
+                wchar_t const* systemB = CommodityByBaseName(g_CommodityByBaseSystemNames, b.SpaceObjectID);
+                wchar_t const* systemA = CommodityByBaseName(g_CommodityByBaseSystemNames, a.SpaceObjectID);
                 int const systemOrder = _wcsicmp(systemA, systemB);
                 if (systemOrder != 0)
                 {
                     if (systemOrder > 0)
                         swap = true;
                 }
-                else if (a.price > b.price)
+                else if (a.Price > b.Price)
                 {
                     swap = false;
                 }
-                else if (a.price < b.price)
+                else if (a.Price < b.Price)
                 {
                     swap = true;
                 }
                 else
                 {
-                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.spaceObjectID);
-                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.spaceObjectID);
+                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
+                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
                     if (_wcsicmp(nameA, nameB) > 0)
                         swap = true;
                 }
             }
             else
             {
-                if (a.baseSells && !b.baseSells)
+                if (a.BaseSells && !b.BaseSells)
                     swap = false;
-                else if (!a.baseSells && b.baseSells)
+                else if (!a.BaseSells && b.BaseSells)
                     swap = true;
-                else if (a.price < b.price)
+                else if (a.Price < b.Price)
                     swap = true;
             }
 
@@ -321,18 +321,18 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
 
         // FUN_004779a0 prefixes ids 0x2140.
         wcscpy(g_NNTextScratchB, L"\n");
-        FormatGroupedNumber(g_NNTextScratchA, row.price, -1);
+        FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         wcscat(g_NNTextScratchB, L" ");
 
         wcscat(g_NNTextScratchB,
-               CommodityByBaseName(g_CommodityByBaseBaseNames, row.spaceObjectID));
+               CommodityByBaseName(g_CommodityByBaseBaseNames, row.SpaceObjectID));
         wcscat(g_NNTextScratchB, L", ");
 
         wcscat(g_NNTextScratchB,
-               CommodityByBaseName(g_CommodityByBaseSystemNames, row.spaceObjectID));
+               CommodityByBaseName(g_CommodityByBaseSystemNames, row.SpaceObjectID));
 
-        if (row.baseSells)
+        if (row.BaseSells)
         {
             GetIDsStringWWithRawFallback(IDS_BASE_SELLS_ITEM_SUFFIX, g_NNTextScratchA, g_NNTextScratchCapacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -389,7 +389,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
         if (equip != nullptr)
         {
             wcscat(g_NNTextScratchB, L" - ");
-            GetIDsStringWWithRawFallback((unsigned)equip->m_IDsName, g_NNTextScratchA,
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, g_NNTextScratchA,
                                          g_NNTextScratchCapacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
         }
@@ -451,31 +451,31 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
         sprintf(name, "CommodityByBasePrice%d", line);
         Vector const pricePosition = {CBB_PRICE_X, y, 0.0f};
-        controls.price = CreateTextControl(name, "ItemName", &pricePosition, nullptr,
+        controls.Price = CreateTextControl(name, "ItemName", &pricePosition, nullptr,
                                            CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
                                            CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
-        controls.price->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.Price->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBuySellPrice%d", line);
         Vector const buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
-        controls.buySell = CreateTextControl(name, "ItemName", &buySellPosition, nullptr,
+        controls.BuySell = CreateTextControl(name, "ItemName", &buySellPosition, nullptr,
                                              CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
                                              CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
-        controls.buySell->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.BuySell->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBaseBase%d", line);
         Vector const basePosition = {CBB_BASE_X, y, 0.0f};
-        controls.base = CreateTextControl(name, "ItemName", &basePosition, nullptr,
+        controls.Base = CreateTextControl(name, "ItemName", &basePosition, nullptr,
                                           CBB_BASE_WIDTH, CBB_TEXT_HEIGHT,
                                           CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
-        controls.base->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.Base->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBaseSystem%d", line);
         Vector const systemPosition = {CBB_SYSTEM_X, y, 0.0f};
-        controls.system = CreateTextControl(name, "ItemName", &systemPosition, nullptr,
+        controls.System = CreateTextControl(name, "ItemName", &systemPosition, nullptr,
                                             CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
                                             CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
-        controls.system->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+        controls.System->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
 
     {
@@ -513,36 +513,36 @@ void CNNCommodityByBase::RefreshRows()
         CommodityByBaseRowControls& controls = m_Rows[line];
         if (row >= count)
         {
-            controls.base->HideAndDeactivate();
-            controls.price->HideAndDeactivate();
-            controls.system->HideAndDeactivate();
-            controls.buySell->HideAndDeactivate();
+            controls.Base->HideAndDeactivate();
+            controls.Price->HideAndDeactivate();
+            controls.System->HideAndDeactivate();
+            controls.BuySell->HideAndDeactivate();
             continue;
         }
 
-        controls.base->ShowAndActivate();
-        controls.price->ShowAndActivate();
-        controls.system->ShowAndActivate();
-        controls.buySell->ShowAndActivate();
+        controls.Base->ShowAndActivate();
+        controls.Price->ShowAndActivate();
+        controls.System->ShowAndActivate();
+        controls.BuySell->ShowAndActivate();
 
         CommodityByBaseRow const& data = g_CommodityByBaseRows[row];
 
-        FormatGroupedNumber(g_NNTextScratchB, data.price, -1);
-        controls.price->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
+        controls.Price->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
-        unsigned const sellsIDs = data.baseSells ? 0x3d9u : 0x3dau;
-        controls.buySell->SetProperty(TEXT_PROP_SET_IDS, sellsIDs, 0);
+        unsigned const sellsIDs = data.BaseSells ? 0x3d9u : 0x3dau;
+        controls.BuySell->SetProperty(TEXT_PROP_SET_IDS, sellsIDs, 0);
 
-        controls.base->SetProperty(
+        controls.Base->SetProperty(
             0x1d,
             reinterpret_cast<uintptr_t>(
-                CommodityByBaseName(g_CommodityByBaseBaseNames, data.spaceObjectID)),
+                CommodityByBaseName(g_CommodityByBaseBaseNames, data.SpaceObjectID)),
             0);
 
-        controls.system->SetProperty(
+        controls.System->SetProperty(
             0x1d,
             reinterpret_cast<uintptr_t>(
-                CommodityByBaseName(g_CommodityByBaseSystemNames, data.spaceObjectID)),
+                CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID)),
             0);
     }
 
@@ -606,14 +606,14 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
     for (int line = 0; line < 13; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (a != reinterpret_cast<uintptr_t>(controls.base) &&
-            a != reinterpret_cast<uintptr_t>(controls.price) &&
-            a != reinterpret_cast<uintptr_t>(controls.system) &&
-            a != reinterpret_cast<uintptr_t>(controls.buySell))
+        if (a != reinterpret_cast<uintptr_t>(controls.Base) &&
+            a != reinterpret_cast<uintptr_t>(controls.Price) &&
+            a != reinterpret_cast<uintptr_t>(controls.System) &&
+            a != reinterpret_cast<uintptr_t>(controls.BuySell))
             continue;
 
         // Read before the close; no bounds test, as in retail.
-        unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].spaceObjectID;
+        unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
         Close();
         NavMapRequestFocus(id, 0); // FUN_004a2aa0
         return 1;
@@ -683,20 +683,20 @@ void CNNCommodityByBase::Update()
     for (int line = 0; line < 13; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (controls.base == nullptr || !controls.base->HasFlag(WIN3D_VISIBLE))
+        if (controls.Base == nullptr || !controls.Base->HasFlag(WIN3D_VISIBLE))
             continue;
         unsigned long color = g_NNPaletteCyan;
-        if (controls.base->HitTest(&ray) || controls.buySell->HitTest(&ray) ||
-            controls.price->HitTest(&ray) || controls.system->HitTest(&ray))
+        if (controls.Base->HitTest(&ray) || controls.BuySell->HitTest(&ray) ||
+            controls.Price->HitTest(&ray) || controls.System->HitTest(&ray))
         {
             unsigned long pulse = 0;
             NNUIPulseBlendARGB(&pulse);
             color = pulse;
         }
-        controls.base->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.buySell->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.price->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-        controls.system->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        controls.Base->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        controls.BuySell->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        controls.Price->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        controls.System->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
     }
 }
 

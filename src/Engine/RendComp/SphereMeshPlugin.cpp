@@ -217,21 +217,21 @@ public:
                         if (count > 8)
                         {
                             ShadingPropertyValue value;
-                            value.m_Type = 0;
-                            value.m_Payload0 = 0;
+                            value.Type = 0;
+                            value.Payload0 = 0;
                             candidate->GetParameterValue(8, &value);
-                            BitCopy(m_Scale, value.m_Payload0); // a pointer for types 5-7
-                            if (value.m_Type == MATERIAL_PARAM_STRING || value.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+                            BitCopy(m_Scale, value.Payload0); // a pointer for types 5-7
+                            if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
                             {
-                                if (value.m_Payload0 != 0)
+                                if (value.Payload0 != 0)
                                     HeapFree(GetProcessHeap(), 0,
-                                             (void*)value.m_Payload0);
+                                             (void*)value.Payload0);
                             }
-                            else if (value.m_Type == MATERIAL_PARAM_COMPONENT)
+                            else if (value.Type == MATERIAL_PARAM_COMPONENT)
                             {
                                 IDAComponent* component =
-                                    reinterpret_cast<IDAComponent*>(value.m_Payload0);
-                                value.m_Payload0 = 0;
+                                    reinterpret_cast<IDAComponent*>(value.Payload0);
+                                value.Payload0 = 0;
                                 if (component != nullptr)
                                     component->Release();
                             }
@@ -275,8 +275,8 @@ public:
         {
             IMaterial* previous = m_Materials[index];
             NameKey query;
-            query.name = m_MaterialNames[index];
-            query.crc = DACOM_CRC::GetCRC32(query.name);
+            query.Name = m_MaterialNames[index];
+            query.CRC = DACOM_CRC::GetCRC32(query.Name);
             if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)
             {
                 m_Materials[index] = nullptr;
@@ -364,40 +364,40 @@ namespace
 // A material slot; the first slot also owns the shared sphere geometry.
 struct SphereMaterialSlot
 {
-    IMaterial* m_Material;        // +0x00
-    unsigned long m_BaseVertex;   // +0x04 FUN_06c2c690 argument 4; IMaterial::Submit Start
-    unsigned long m_VertexCount;  // +0x08 vertices written by FUN_06c2c690; Submit Count
-    unsigned short* m_Indices;    // +0x0C realloc'd by FUN_06c2c690, freed by FUN_06c2c660;
+    IMaterial* Material;        // +0x00
+    unsigned long BaseVertex;   // +0x04 FUN_06c2c690 argument 4; IMaterial::Submit Start
+    unsigned long VertexCount;  // +0x08 vertices written by FUN_06c2c690; Submit Count
+    unsigned short* Indices;    // +0x0C realloc'd by FUN_06c2c690, freed by FUN_06c2c660;
                                 //       the submit context's CPU indices (+0x10)
-    unsigned long m_IndexCount;   // +0x10 indices written by FUN_06c2c690; Submit IndexSpan
+    unsigned long IndexCount;   // +0x10 indices written by FUN_06c2c690; Submit IndexSpan
 
     SphereMaterialSlot()
-        : m_Material(nullptr)
-        , m_BaseVertex(0)
-        , m_VertexCount(0)
-        , m_Indices(nullptr)
-        , m_IndexCount(0)
+        : Material(nullptr)
+        , BaseVertex(0)
+        , VertexCount(0)
+        , Indices(nullptr)
+        , IndexCount(0)
     {
     }
 
     // FUN_06c2c660.
     void ReleaseContents()
     {
-        if (m_Material != nullptr)
+        if (Material != nullptr)
         {
-            m_Material->Release();
-            m_Material = nullptr;
+            Material->Release();
+            Material = nullptr;
         }
-        std::free(m_Indices);
-        m_Indices = nullptr;
+        std::free(Indices);
+        Indices = nullptr;
     }
 
     // One index store of FUN_06c2c690: the value (ftol of a float index) as a word at
     // Indices[IndexCount], then IndexCount + 1.
     void PushIndex(int value)
     {
-        m_Indices[m_IndexCount] = (unsigned short)value;
-        m_IndexCount += 1;
+        Indices[IndexCount] = (unsigned short)value;
+        IndexCount += 1;
     }
 
     // One vertex store of FUN_06c2c690 at BaseVertex + VertexCount: position = normal * Radius
@@ -406,18 +406,18 @@ struct SphereMaterialSlot
     void WriteVertex(RpVertexSrcDesc* desc, float nx, float ny, float nz, float radius, double s,
                      double t)
     {
-        const unsigned long vertex = m_VertexCount + m_BaseVertex;
+        const unsigned long vertex = VertexCount + BaseVertex;
         float* position = (float*)(
-            (unsigned char*)(desc->position.base) + vertex * 0xC);
+            (unsigned char*)(desc->Position.Base) + vertex * 0xC);
         position[0] = nx * radius;
         position[1] = ny * radius;
         position[2] = nz * radius;
         float* normal =
-            (float*)((unsigned char*)(desc->normal.base) + vertex * 0xC);
+            (float*)((unsigned char*)(desc->Normal.Base) + vertex * 0xC);
         normal[0] = nx;
         normal[1] = ny;
         normal[2] = nz;
-        float* tex = (float*)((unsigned char*)(desc->tex[0].base));
+        float* tex = (float*)((unsigned char*)(desc->Tex[0].Base));
         tex[vertex * 2] = (float)s;
         tex[vertex * 2 + 1] = (float)t;
     }
@@ -426,9 +426,9 @@ struct SphereMaterialSlot
                     unsigned long /*Count*/, RpVertexSrcDesc* desc)
     {
         const float k = (float)(1.0 / std::sqrt(3.0));
-        m_BaseVertex = inBaseVertex;
-        m_VertexCount = 0;
-        m_IndexCount = 0;
+        BaseVertex = inBaseVertex;
+        VertexCount = 0;
+        IndexCount = 0;
 
         float corner[4][3];
         for (int row = 0; row < 4; ++row)
@@ -491,8 +491,8 @@ struct SphereMaterialSlot
             break;
         }
 
-        m_Indices = (unsigned short*)(
-            std::realloc(m_Indices, (size_t)((1u << level) * 0xCu)));
+        Indices = (unsigned short*)(
+            std::realloc(Indices, (size_t)((1u << level) * 0xCu)));
         const int half = (int)((float)level * 0.5f);
         const int n = 1 << half;
         const float step = (float)(1.0 / (double)n);
@@ -562,7 +562,7 @@ struct SphereMaterialSlot
                     s += step;
                     if (s > 1.0)
                         s = 1.0;
-                    m_VertexCount += 1;
+                    VertexCount += 1;
                 }
                 t += halfStep;
                 if (t > 1.0)
@@ -655,7 +655,7 @@ struct SphereMaterialSlot
                 s += step;
                 if (s > 1.0)
                     s = 1.0;
-                m_VertexCount += 1;
+                VertexCount += 1;
             }
             t += step;
             if (t > 1.0)
@@ -803,20 +803,20 @@ public:
         }
         m_MaterialSlots.clear();
         m_VertexCount = 0;
-        if (m_Desc.position.base != nullptr)
+        if (m_Desc.Position.Base != nullptr)
         {
-            std::free((unsigned char*)m_Desc.position.base);
-            m_Desc.position.base = nullptr;
+            std::free((unsigned char*)m_Desc.Position.Base);
+            m_Desc.Position.Base = nullptr;
         }
-        if (m_Desc.normal.base != nullptr)
+        if (m_Desc.Normal.Base != nullptr)
         {
-            std::free((unsigned char*)m_Desc.normal.base);
-            m_Desc.normal.base = nullptr;
+            std::free((unsigned char*)m_Desc.Normal.Base);
+            m_Desc.Normal.Base = nullptr;
         }
-        if (m_Desc.tex[0].base != nullptr)
+        if (m_Desc.Tex[0].Base != nullptr)
         {
-            std::free((unsigned char*)(m_Desc.tex[0].base));
-            m_Desc.tex[0].base = nullptr;
+            std::free((unsigned char*)(m_Desc.Tex[0].Base));
+            m_Desc.Tex[0].Base = nullptr;
         }
         return 0;
     }
@@ -835,8 +835,8 @@ public:
         m_LevelMax = 9;
         m_VertexCount = 0;
         std::memset(&m_Desc, 0, sizeof(m_Desc));
-        m_Desc.srcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
-        m_Desc.flags = 0;
+        m_Desc.SrcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
+        m_Desc.Flags = 0;
         m_Radius = 1.0f;
         if (m_Arch == nullptr)
             return 0;
@@ -848,7 +848,7 @@ public:
         {
             SphereMaterialSlot* slot = new SphereMaterialSlot();
             IMaterial* material = m_Arch->GetMaterials()[index];
-            slot->m_Material = material;
+            slot->Material = material;
             if (material != nullptr)
                 material->AddRef();
             m_MaterialSlots.push_back(slot);
@@ -867,10 +867,10 @@ public:
         for (unsigned long index = 0; index < m_Arch->GetSides(); ++index)
         {
             SphereMaterialSlot* slot = *walk;
-            IMaterial* previous = slot->m_Material;
-            slot->m_Material = m_Arch->GetMaterials()[index];
-            if (slot->m_Material != nullptr)
-                slot->m_Material->AddRef();
+            IMaterial* previous = slot->Material;
+            slot->Material = m_Arch->GetMaterials()[index];
+            if (slot->Material != nullptr)
+                slot->Material->AddRef();
             if (previous != nullptr)
                 previous->Release();
             ++walk;
@@ -899,26 +899,26 @@ public:
         if ((level % 2) != 0)
             count += n * n;
         m_VertexCount = count;
-        m_Desc.position.base = (unsigned char*)(
-            std::realloc((unsigned char*)m_Desc.position.base, m_VertexCount * 0xC));
-        m_Desc.normal.base = (unsigned char*)(
-            std::realloc((unsigned char*)m_Desc.normal.base, m_VertexCount * 0xC));
-        m_Desc.tex[0].base = (unsigned char*)(
-            std::realloc((unsigned char*)(m_Desc.tex[0].base), m_VertexCount * 0xC));
-        m_Desc.srcCount = 0;
+        m_Desc.Position.Base = (unsigned char*)(
+            std::realloc((unsigned char*)m_Desc.Position.Base, m_VertexCount * 0xC));
+        m_Desc.Normal.Base = (unsigned char*)(
+            std::realloc((unsigned char*)m_Desc.Normal.Base, m_VertexCount * 0xC));
+        m_Desc.Tex[0].Base = (unsigned char*)(
+            std::realloc((unsigned char*)(m_Desc.Tex[0].Base), m_VertexCount * 0xC));
+        m_Desc.SrcCount = 0;
         SphereMaterialSlot* geometry = *m_MaterialSlots.begin();
         geometry->Tessellate(m_Radius, 0, level, 0, m_VertexCount, &m_Desc);
-        m_Desc.srcCount = geometry->m_VertexCount;
-        m_Desc.position.count = m_Desc.srcCount;
-        m_Desc.position.stride = 0xC;
-        m_Desc.position.byteSize = 0xC;
-        m_Desc.normal.stride = 0xC;
-        m_Desc.normal.byteSize = 0xC;
-        m_Desc.tex[0].stride = 8;
-        m_Desc.tex[0].byteSize = 8;
+        m_Desc.SrcCount = geometry->VertexCount;
+        m_Desc.Position.Count = m_Desc.SrcCount;
+        m_Desc.Position.Stride = 0xC;
+        m_Desc.Position.ByteSize = 0xC;
+        m_Desc.Normal.Stride = 0xC;
+        m_Desc.Normal.ByteSize = 0xC;
+        m_Desc.Tex[0].Stride = 8;
+        m_Desc.Tex[0].ByteSize = 8;
         m_Flags = (m_Flags & ~2ul) | 1ul;
-        m_Desc.normal.count = m_Desc.srcCount;
-        m_Desc.tex[0].count = m_Desc.srcCount;
+        m_Desc.Normal.Count = m_Desc.SrcCount;
+        m_Desc.Tex[0].Count = m_Desc.SrcCount;
     }
 
     bool Draw(ICamera* camera, const Transform* mat, IMaterial* override)
@@ -1014,26 +1014,26 @@ public:
 
         IVertexBufferManager* vbManager = g_VBManager;
         VertexMemoryLock lock;
-        if (vbManager->LockVertexMemory(m_Desc.srcFvf, m_Desc.srcCount, &lock) >= 0)
+        if (vbManager->LockVertexMemory(m_Desc.SrcFvf, m_Desc.SrcCount, &lock) >= 0)
         {
-            vbManager->CopyVertexData(lock.vertices, lock.listing.fvf, &m_Desc, 0, m_Desc.srcCount);
+            vbManager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, &m_Desc, 0, m_Desc.SrcCount);
             vbManager->UnlockVertexMemory(&lock);
         }
         else
-            lock.listing.vertexBuffer = nullptr;
+            lock.Listing.VertexBuffer = nullptr;
 
         const float halfPi = (float)(3.141592653589793 * 0.5);
         // Context +0x18 is never written by retail (a stack leftover); the port passes 0.
         MaterialSubmitContext context;
-        context.inst = m_InstID;
-        context.world = nullptr;
-        context.view = view;
-        context.sourceVertices = &m_Desc;
-        context.indices = nullptr;
-        context.vbListing = &lock.listing;
-        context.ibScratch = nullptr;
-        context.replacedMaterial = nullptr;
-        context.materialContext = nullptr;
+        context.Inst = m_InstID;
+        context.World = nullptr;
+        context.View = view;
+        context.SourceVertices = &m_Desc;
+        context.Indices = nullptr;
+        context.VertexListing = &lock.Listing;
+        context.IndexScratch = nullptr;
+        context.ReplacedMaterial = nullptr;
+        context.MaterialContext = nullptr;
 
         Transform rotation;
         SphereFaceRotation(rotation, 0, halfPi);
@@ -1043,14 +1043,14 @@ public:
         for (int face = 0; face < 6; ++face)
         {
             SphereMaterialSlot* geometry = *first;
-            IMaterial* material = (*walk)->m_Material;
-            context.replacedMaterial = nullptr;
+            IMaterial* material = (*walk)->Material;
+            context.ReplacedMaterial = nullptr;
             if (override != nullptr)
             {
-                context.replacedMaterial = material;
+                context.ReplacedMaterial = material;
                 material = override;
             }
-            context.indices = geometry->m_Indices;
+            context.Indices = geometry->Indices;
             unsigned char draw = 1;
             if (face != bestFace)
             {
@@ -1079,12 +1079,12 @@ public:
                 }
                 else
                     g_Pipeline->SetWorld(&faceWorld);
-                context.world = &faceWorld;
+                context.World = &faceWorld;
                 if (material != nullptr)
                 {
                     material->Bind(&context);
-                    material->Submit(&context, D3DPT_TRIANGLELIST, geometry->m_BaseVertex, geometry->m_VertexCount, 0,
-                                     geometry->m_IndexCount, 0);
+                    material->Submit(&context, D3DPT_TRIANGLELIST, geometry->BaseVertex, geometry->VertexCount, 0,
+                                     geometry->IndexCount, 0);
                     material->Teardown(&context);
                 }
             }
@@ -1101,8 +1101,8 @@ public:
         if (m_HasAtmosphere == 0 || override != nullptr || g_SphereNoAtmosphere != 0)
             return true;
 
-        IMaterial* atmosphere = (*walk)->m_Material;
-        context.replacedMaterial = nullptr;
+        IMaterial* atmosphere = (*walk)->Material;
+        context.ReplacedMaterial = nullptr;
         const double atmosphereLimit = (double)invDistance * scaledRadius;
         double atmosphereThreshold = atmosphereLimit;
         if (atmosphereLimit > 0.57735026918962573)
@@ -1115,7 +1115,7 @@ public:
                                (double)toCamera.x * corners[corner].x;
             visible[corner] = (dot > atmosphereThreshold) ? 1 : 0;
         }
-        context.materialContext = g_Engine; // DAT_06c37d4c
+        context.MaterialContext = g_Engine; // DAT_06c37d4c
         Transform atmosphereWorld;
         for (int face = 0; face < 6; ++face)
         {
@@ -1134,13 +1134,13 @@ public:
             SphereFaceRotation(rotation, face, halfPi);
             MathEngineCached(g_MathSphere)->MulTransform(oriented, *world, rotation);
             atmosphereWorld = oriented;
-            context.world = &atmosphereWorld;
+            context.World = &atmosphereWorld;
             if (atmosphere == nullptr)
                 continue;
 
             atmosphere->Bind(&context);
-            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, geometry->m_BaseVertex, geometry->m_VertexCount, 0,
-                               geometry->m_IndexCount, 0);
+            atmosphere->Submit(&context, D3DPT_TRIANGLELIST, geometry->BaseVertex, geometry->VertexCount, 0,
+                               geometry->IndexCount, 0);
             atmosphere->Teardown(&context);
         }
         return true;
@@ -1253,8 +1253,8 @@ public:
             if (position == index)
             {
                 SphereMaterialSlot* slot = *walk;
-                IMaterial* previous = slot->m_Material;
-                slot->m_Material = material;
+                IMaterial* previous = slot->Material;
+                slot->Material = material;
                 if (material != nullptr)
                     material->AddRef();
                 if (previous != nullptr)
@@ -1276,7 +1276,7 @@ public:
         {
             if (position == index)
             {
-                IMaterial* material = (*walk)->m_Material;
+                IMaterial* material = (*walk)->Material;
                 *out = material;
                 if (material != nullptr)
                     material->AddRef();
@@ -1481,7 +1481,7 @@ public:
 Genresult DACOM_API CSphereMeshFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     RenderPluginDesc* extended = reinterpret_cast<RenderPluginDesc*>(desc);
-    if (extended->size != 0x10 || std::strcmp(extended->name, m_Name) != 0)
+    if (extended->Size != 0x10 || std::strcmp(extended->Name, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -1493,7 +1493,7 @@ Genresult DACOM_API CSphereMeshFactory::CreateInstance(Aggdesc* desc, void** out
         return GR_OUT_OF_MEMORY;
     }
     Genresult result = GR_OK;
-    if (extended->parent == nullptr || extended->engine == nullptr)
+    if (extended->Parent == nullptr || extended->Engine == nullptr)
         result = GR_INVALID_PARMS;
     if (result != GR_OK)
     {

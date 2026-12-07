@@ -26,10 +26,17 @@ int g_DrawCallCount = 0;
 static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
 
 // Static initializers LAB_005a28c0 / LAB_005a2900.
-ImmedBatcher g_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                               nullptr, 0, 0, 1, 0}; // DAT_0067dd90
-ImmedBatcher g_ImmedBatchB = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                               nullptr, 0, 0, 1, 0}; // DAT_0067dd68
+ImmedBatcher g_ImmedBatchA; // DAT_0067dd90
+ImmedBatcher g_ImmedBatchB; // DAT_0067dd68
+
+void ImmedBatcher::Rewind()
+{
+    m_Dirty = 0;
+    m_VertCount = 0;
+    m_IndexCount = 0;
+    m_VertCursor = m_VertBase;
+    m_IndexCursor = m_IndexBase;
+}
 
 // Types and helpers local to this file.
 namespace
@@ -47,22 +54,12 @@ namespace
     void ResetImmedBatchDirty()
     {
         // FUN_005a29b0
-        if (g_ImmedBatchA.m_Dirty != 0)
-        {
-            g_ImmedBatchA.m_Dirty = 0;
-            g_ImmedBatchA.m_VertCount = 0;
-            g_ImmedBatchA.m_IndexCount = 0;
-            g_ImmedBatchA.m_VertCursor = g_ImmedBatchA.m_VertBase;
-            g_ImmedBatchA.m_IndexCursor = g_ImmedBatchA.m_IndexBase;
-        }
-        if (g_ImmedBatchB.m_Dirty == 0)
+        if (g_ImmedBatchA.IsDirty())
+            g_ImmedBatchA.Rewind();
+        if (!g_ImmedBatchB.IsDirty())
             return;
 
-        g_ImmedBatchB.m_Dirty = 0;
-        g_ImmedBatchB.m_VertCount = 0;
-        g_ImmedBatchB.m_IndexCount = 0;
-        g_ImmedBatchB.m_VertCursor = g_ImmedBatchB.m_VertBase;
-        g_ImmedBatchB.m_IndexCursor = g_ImmedBatchB.m_IndexBase;
+        g_ImmedBatchB.Rewind();
     }
 
     // {state, value} tables the flush walks until a zero state: DAT_005e6014 (render states
@@ -70,8 +67,8 @@ namespace
     // stage 0 and then stage 1).
     struct ImmedStatePair
     {
-        int state;
-        int value;
+        int State;
+        int Value;
     };
     ImmedStatePair const g_ImmedRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
     ImmedStatePair const g_ImmedRsOff[] = {{0x8d, 0}, {0, 0}};
@@ -84,19 +81,19 @@ namespace
     // back when it goes out of scope.
     struct ImmedStateSaver
     {
-        IRenderPipeline* pipe;
-        int state;
-        int saved;
+        IRenderPipeline* Pipe;
+        int State;
+        int Saved;
 
-        explicit ImmedStateSaver(int inState) : pipe(DALib::g_Pipeline), state(inState), saved(0)
+        explicit ImmedStateSaver(int inState) : Pipe(DALib::g_Pipeline), State(inState), Saved(0)
         {
-            pipe->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
-            pipe->SetRenderState((D3DRENDERSTATETYPE)state, 0);
+            Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
+            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, 0);
         }
 
         ~ImmedStateSaver()
         {
-            pipe->SetRenderState((D3DRENDERSTATETYPE)state, saved);
+            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
         }
     };
 
@@ -144,24 +141,24 @@ void ImmedBatcher::Flush()
 
     RpVertexSrcDesc desc;
     memset(&desc, 0, sizeof(desc));
-    desc.flags = 2;
-    desc.position.base = reinterpret_cast<unsigned char const*>(m_VertBase);
-    desc.position.byteSize = 0xc;
-    desc.position.stride = sizeof(ImmedVertex);
-    desc.diffuse.base = reinterpret_cast<unsigned char const*>(&m_VertBase->color);
-    desc.diffuse.byteSize = 4;
-    desc.diffuse.stride = sizeof(ImmedVertex);
-    desc.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-    desc.srcCount = (unsigned int)m_VertCount;
+    desc.Flags = 2;
+    desc.Position.Base = reinterpret_cast<unsigned char const*>(m_VertBase);
+    desc.Position.ByteSize = 0xc;
+    desc.Position.Stride = sizeof(ImmedVertex);
+    desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(&m_VertBase->Color);
+    desc.Diffuse.ByteSize = 4;
+    desc.Diffuse.Stride = sizeof(ImmedVertex);
+    desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+    desc.SrcCount = (unsigned int)m_VertCount;
 
-    for (ImmedStatePair const* pair = g_ImmedRsOn; pair->state != 0; ++pair)
-        DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
+    for (ImmedStatePair const* pair = g_ImmedRsOn; pair->State != 0; ++pair)
+        DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     {
         ImmedStateSaver lightingSaver(0x89);
-        for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
-            DALib::g_Pipeline->SetTextureStageState(0, pair->state, pair->value);
-        for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
-            DALib::g_Pipeline->SetTextureStageState(1, pair->state, pair->value);
+        for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
+            DALib::g_Pipeline->SetTextureStageState(0, pair->State, pair->Value);
+        for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
+            DALib::g_Pipeline->SetTextureStageState(1, pair->State, pair->Value);
 
         // The first non-zero result skips the rest; the draw's own result is not read.
         unsigned int vbOffset = 0;
@@ -180,8 +177,8 @@ void ImmedBatcher::Flush()
         }
 
         // The perspective again after an ortho flush; the saver restores RS 0x89 last.
-        for (ImmedStatePair const* pair = g_ImmedRsOff; pair->state != 0; ++pair)
-            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
+        for (ImmedStatePair const* pair = g_ImmedRsOff; pair->State != 0; ++pair)
+            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
         if (m_Ortho != 0)
             Win3DApplyCamera(AsCamera(winCamera));
     }
@@ -303,7 +300,7 @@ void Win3DImmedBatchCreateAll()
     // FUN_005a2970
     g_ImmedBatchA.Create();
     g_ImmedBatchB.Create();
-    g_ImmedBatchB.m_Ortho = 1;
+    g_ImmedBatchB.SetOrtho(1);
 }
 
 void Win3DImmedBatchDestroyAll()

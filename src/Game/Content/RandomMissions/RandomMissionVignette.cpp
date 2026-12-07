@@ -49,9 +49,9 @@ namespace
     // 1, 2, 4 of DAT_06fd3b68).
     struct RmVignetteEntryCookies
     {
-        unsigned int leaveArea;     // DAT_06fd3b64: CRmProximityLeaveTrigger of the combat area
-        unsigned int reenterArea;   // DAT_06fd3b60: CRmProximityTrigger back into the area
-        unsigned int countdown;     // DAT_06fd3b5c: CRmTimerTrigger of the countdown
+        unsigned int LeaveArea;     // DAT_06fd3b64: CRmProximityLeaveTrigger of the combat area
+        unsigned int ReenterArea;   // DAT_06fd3b60: CRmProximityTrigger back into the area
+        unsigned int Countdown;     // DAT_06fd3b5c: CRmTimerTrigger of the countdown
     };
 
     RmVignetteEntryCookies const& GetRmVignetteEntryCookies()
@@ -70,7 +70,7 @@ namespace
         for (std::vector<RmShipGroup>::const_iterator it = groups->begin(); it != groups->end();
              ++it)
         {
-            if (it->required != 0 && it->spawned == 0)
+            if (it->Required != 0 && it->Spawned == 0)
                 return true;
         }
         return false;
@@ -80,16 +80,16 @@ namespace
     // else the ships'.
     Vector const* RmMainBattleCenter(CRmVignetteOffer const* offer)
     {
-        if (offer->m_Solars.IsActive())
-            return &offer->m_Solars.m_Position;
-        return &offer->m_Ships.m_Position;
+        if (offer->Solars.IsActive())
+            return &offer->Solars.Position;
+        return &offer->Ships.Position;
     }
 
     // FUN_06f931c0 / FUN_06f930a0: the objective of Key in a component's map (insert of
     // {Key, null} when missing, as operator[]).
     CRmParamText* RmComponentObjective(CRmOfferComponent* component, int key)
     {
-        return component->GetMutableObjectives().m_Objectives[key];
+        return component->GetMutableObjectives().Objectives[key];
     }
 } // namespace
 
@@ -129,10 +129,10 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
 int CRmShipCountTrigger::CountAlive()
 {
     int count = 0;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->m_Records.begin();
-         it != m_Records->m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
+         it != m_Records->Records.end(); ++it)
     {
-        if ((*it)->m_Hostile && (*it)->m_State == RM_RECORD_ALIVE)
+        if ((*it)->Hostile && (*it)->State == RM_RECORD_ALIVE)
             ++count;
     }
     return count;
@@ -165,12 +165,12 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
 
     // The record of the damaged object, of this trigger's kind.
     ObjectDamagedMessage const* damage =
-        static_cast<ObjectDamagedMessage const*>(controller->m_DataPtr);
+        static_cast<ObjectDamagedMessage const*>(controller->DataPtr);
     CRmSpawnRecord* record = nullptr;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->m_Records.begin();
-         it != m_Records->m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
+         it != m_Records->Records.end(); ++it)
     {
-        if ((*it)->m_ObjectID == damage->objID)
+        if ((*it)->ObjectID == damage->ObjID)
         {
             record = *it;
             break;
@@ -178,23 +178,23 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
     }
     if (record == nullptr)
         return true;
-    if (static_cast<CRmShipRecord*>(record)->m_Kind != m_Kind)
+    if (static_cast<CRmShipRecord*>(record)->Kind != m_Kind)
         return true;
 
     // -100.0 is DAT_06fbcab8; relativeDamage is hit points lost / max (Server 06ceb5d8).
     // Retail keeps both products on the x87 stack and truncates them with _ftol; the doubles
     // below are x87 registers as well (/arch:IA32), so they round the same way.
-    unsigned int const objectID = record->m_ObjectID;
+    unsigned int const objectID = record->ObjectID;
     float current = 0.0f;
     float maximum = 0.0f;
     pub::SpaceObj::GetHealth(objectID, current, maximum);
     int const health = (int)((double)current /
                                         (double)maximum * -100.0);
     int const damagePercent =
-        (int)((double)damage->relativeDamage * -100.0);
+        (int)((double)damage->RelativeDamage * -100.0);
     if (damagePercent - health < m_Threshold)
     {
-        SetActivator(record->m_ObjectID);
+        SetActivator(record->ObjectID);
         SetState(2);
     }
     return true;
@@ -204,15 +204,15 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
 int CRmShipHealthTrigger::GetLowestHealth()
 {
     int lowest = -1;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->m_Records.begin();
-         it != m_Records->m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
+         it != m_Records->Records.end(); ++it)
     {
         CRmSpawnRecord* const record = *it;
-        if (!record->m_Hostile || record->m_State != RM_RECORD_ALIVE)
+        if (!record->Hostile || record->State != RM_RECORD_ALIVE)
             continue;
-        if (static_cast<CRmShipRecord*>(record)->m_Kind != m_Kind)
+        if (static_cast<CRmShipRecord*>(record)->Kind != m_Kind)
             continue;
-        unsigned int const objectID = record->m_ObjectID;
+        unsigned int const objectID = record->ObjectID;
         float current = 0.0f;
         float maximum = 0.0f;
         pub::SpaceObj::GetHealth(objectID, current, maximum);
@@ -235,15 +235,15 @@ void CRmVignetteMachine::ClearShipTargets()
     RemoveObjective(RM_OBJ_KILL_SHIPS);
     RemoveObjective(RM_OBJ_KILL_BIG_SHIPS);
     CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-    for (std::list<CRmSpawnRecord*>::iterator it = flagged.m_Records.begin();
-         it != flagged.m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
+         it != flagged.Records.end(); ++it)
     {
-        CRmSpawnRecord* const record = m_Ships->GetMutableRecords().FindByID((*it)->m_ObjectID);
-        record->m_Flags = 0;
+        CRmSpawnRecord* const record = m_Ships->GetMutableRecords().FindByID((*it)->ObjectID);
+        record->Flags = 0;
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->m_ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, 0);
     }
 }
 
@@ -253,15 +253,15 @@ void CRmVignetteMachine::ClearSolarTargets()
     RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
     RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
     CRmRecordList flagged = m_Solars->Query(-1, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-    for (std::list<CRmSpawnRecord*>::iterator it = flagged.m_Records.begin();
-         it != flagged.m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
+         it != flagged.Records.end(); ++it)
     {
-        CRmSpawnRecord* const record = m_Solars->GetMutableRecords().FindByID((*it)->m_ObjectID);
-        record->m_Flags = 0;
+        CRmSpawnRecord* const record = m_Solars->GetMutableRecords().FindByID((*it)->ObjectID);
+        record->Flags = 0;
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->m_ObjectID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, 0);
     }
 }
 
@@ -270,25 +270,25 @@ void CRmVignetteMachine::ClearSolarTargets()
 void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComponent* component,
                                                 unsigned int cookie)
 {
-    std::vector<RmShipGroup>::iterator group = component->m_Groups.begin();
-    while (group != component->m_Groups.end() && group->serial != serial)
+    std::vector<RmShipGroup>::iterator group = component->Groups.begin();
+    while (group != component->Groups.end() && group->Serial != serial)
         ++group;
-    if (group->spawned != 0)
+    if (group->Spawned != 0)
         return;
-    if (group->clearPriorTargets != 0)
+    if (group->ClearPriorTargets != 0)
         ClearShipTargets();
 
-    SpawnShipGroup(&*group, group != component->m_Groups.begin());
-    CRmRecordList members = m_Ships->QueryGroup(group->serial);
+    SpawnShipGroup(&*group, group != component->Groups.begin());
+    CRmRecordList members = m_Ships->QueryGroup(group->Serial);
     MarkGroupTargets(&members, &component->GetMutableObjectives());
 
     // The first-spawn comm sequences. A positive attitude is a friendly group; unordered goes
     // to the hostile side.
-    if (group->attitude > 0.0f)
+    if (group->Attitude > 0.0f)
     {
         if (!m_FriendlySpawnSent)
         {
-            m_VignetteOffer->m_General.SendConversations(RM_COMM_FIRST_FRIENDLY_SPAWN, this, nullptr);
+            m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_FRIENDLY_SPAWN, this, nullptr);
             m_FriendlySpawnSent = 1;
         }
     }
@@ -296,10 +296,10 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     {
         bool defensive = false;
         bool big = false;
-        for (std::list<CRmSpawnRecord*>::iterator it = members.m_Records.begin();
-             it != members.m_Records.end(); ++it)
+        for (std::list<CRmSpawnRecord*>::iterator it = members.Records.begin();
+             it != members.Records.end(); ++it)
         {
-            int const kind = static_cast<CRmShipRecord*>(*it)->m_Kind;
+            int const kind = static_cast<CRmShipRecord*>(*it)->Kind;
             if (kind == RM_SHIP_KIND_DEFENSIVE)
                 defensive = true;
             else if (kind == RM_SHIP_KIND_BIG)
@@ -307,12 +307,12 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
         }
         if (!m_BigShipSpawnSent && big)
         {
-            m_VignetteOffer->m_General.SendConversations(RM_COMM_FIRST_BIG_SHIP_SPAWN, this, nullptr);
+            m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_BIG_SHIP_SPAWN, this, nullptr);
             m_BigShipSpawnSent = 1;
         }
         else if (!m_DefensiveShipSpawnSent && defensive)
         {
-            m_VignetteOffer->m_General.SendConversations(RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, this,
+            m_VignetteOffer->General.SendConversations(RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, this,
                                                      nullptr);
             m_DefensiveShipSpawnSent = 1;
         }
@@ -321,25 +321,25 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     // The next group not spawned yet gets a trigger for "all ships dead" and, by its
     // spawnTriggerMode, a delayed cookie (2) or a "spawnTriggerParam ships left" trigger (3).
     std::vector<RmShipGroup>::iterator next = group + 1;
-    while (next != component->m_Groups.end() && next->spawned != 0)
+    while (next != component->Groups.end() && next->Spawned != 0)
         ++next;
-    if (next == component->m_Groups.end())
+    if (next == component->Groups.end())
         return;
 
     CRmShipCountTrigger* allDead =
         new CRmShipCountTrigger(cookie, GetID(), &m_Ships->GetMutableRecords(), 0);
-    allDead->SetActivator(next->serial);
+    allDead->SetActivator(next->Serial);
     AddAndRecordStateMachine(allDead);
-    if (next->spawnTriggerMode == RM_SPAWN_WAVE_DELAY)
+    if (next->SpawnTriggerMode == RM_SPAWN_WAVE_DELAY)
     {
-        CRmCookieMessage delayed(next->serial);
-        SendDelayedMessageToMe(&delayed, (float)next->spawnTriggerParam, SMMS_SELF, 0);
+        CRmCookieMessage delayed(next->Serial);
+        SendDelayedMessageToMe(&delayed, (float)next->SpawnTriggerParam, SMMS_SELF, 0);
     }
-    else if (next->spawnTriggerMode == RM_SPAWN_SHIPS_LEFT)
+    else if (next->SpawnTriggerMode == RM_SPAWN_SHIPS_LEFT)
     {
         CRmShipCountTrigger* fewLeft =
-            new CRmShipCountTrigger(cookie, GetID(), &m_Ships->GetMutableRecords(), next->spawnTriggerParam);
-        fewLeft->SetActivator(next->serial);
+            new CRmShipCountTrigger(cookie, GetID(), &m_Ships->GetMutableRecords(), next->SpawnTriggerParam);
+        fewLeft->SetActivator(next->Serial);
         AddAndRecordStateMachine(fewLeft);
     }
 }
@@ -348,17 +348,17 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
 void CRmVignetteMachine::OnFlaggedShipsLost(unsigned int objectID)
 {
     CRmShipRecord* record = static_cast<CRmShipRecord*>(m_Ships->GetMutableRecords().FindByID(objectID));
-    int const kind = record->m_Kind;
+    int const kind = record->Kind;
     if (kind == RM_SHIP_KIND_BIG)
     {
         CRmRecordList left = m_Ships->Query(RM_SHIP_KIND_BIG, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-        if (left.m_Records.size() == 0)
+        if (left.Records.size() == 0)
             RemoveObjective(RM_OBJ_KILL_BIG_SHIPS);
     }
     else if (kind == RM_SHIP_KIND_DEFENSIVE)
     {
         CRmRecordList left = m_Ships->Query(RM_SHIP_KIND_DEFENSIVE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-        if (left.m_Records.size() == 0)
+        if (left.Records.size() == 0)
             RemoveObjective(RM_OBJ_KILL_SHIPS);
     }
 }
@@ -388,9 +388,9 @@ void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsign
     if (player->GetShipObject() == nullptr)
         return;
     if (systemID == GetSystemID())
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_IN_SPACE_IN_SYSTEM, this, player);
+        m_VignetteOffer->General.SendConversations(RM_COMM_IN_SPACE_IN_SYSTEM, this, player);
     else
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_IN_SPACE_NOT_IN_SYSTEM, this, player);
+        m_VignetteOffer->General.SendConversations(RM_COMM_IN_SPACE_NOT_IN_SYSTEM, this, player);
 }
 
 // FUN_06f90b70. Retail reads Members' first record without an empty test; the spawn always
@@ -401,10 +401,10 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
 
     // The first member flagged as a target (Flags bit 1).
     CRmShipRecord* flagged = nullptr;
-    for (std::list<CRmSpawnRecord*>::iterator it = members->m_Records.begin();
-         it != members->m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = members->Records.begin();
+         it != members->Records.end(); ++it)
     {
-        if (((*it)->m_Flags & RM_RECORD_FLAG_TARGET) != 0)
+        if (((*it)->Flags & RM_RECORD_FLAG_TARGET) != 0)
         {
             flagged = static_cast<CRmShipRecord*>(*it);
             break;
@@ -413,20 +413,20 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
     if (flagged != nullptr)
     {
         // Defensive ships 6, any other kind 7.
-        int const key = (flagged->m_Kind != RM_SHIP_KIND_DEFENSIVE ? 1 : 0) + RM_OBJ_KILL_SHIPS;
+        int const key = (flagged->Kind != RM_SHIP_KIND_DEFENSIVE ? 1 : 0) + RM_OBJ_KILL_SHIPS;
         std::vector<CRmObjective*>::iterator active = FindObjective(key);
-        unsigned int const systemID = m_Offer->m_System->GetSystemID();
+        unsigned int const systemID = m_Offer->MissionSystem->GetSystemID();
         if (active == m_ActiveObjectives.end())
         {
             // The component's objective marks the members; AddObjective is inlined in retail.
-            static_cast<CRmObjectiveType3*>(map->m_Objectives[key])
+            static_cast<CRmObjectiveType3*>(map->Objectives[key])
                 ->SetTargetRecords(members, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
-            AddObjective(key, static_cast<CRmObjective*>(map->m_Objectives[key]));
+            AddObjective(key, static_cast<CRmObjective*>(map->Objectives[key]));
         }
         else
         {
             // The active objective marks every alive flagged ship of the kind.
-            CRmRecordList sameKind = m_Ships->Query(flagged->m_Kind, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+            CRmRecordList sameKind = m_Ships->Query(flagged->Kind, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
             static_cast<CRmObjectiveType3*>(*active)
                 ->SetTargetRecords(&sameKind, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
             RebuildObjective((*active)->GetKey());
@@ -437,10 +437,10 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
 
     // A hostile group (unordered attitude is not) gets the component's objective 8 when
     // nothing was marked above and none of 8, 6, 7 is active.
-    CRmSpawnRecord* const first = members->m_Records.front();
-    if (!(first->m_Attitude < 0.0f))
+    CRmSpawnRecord* const first = members->Records.front();
+    if (!(first->Attitude < 0.0f))
         return;
-    if (map->m_Objectives.find(RM_OBJ_DONT_KILL_SHIPS) == map->m_Objectives.end())
+    if (map->Objectives.find(RM_OBJ_DONT_KILL_SHIPS) == map->Objectives.end())
         return;
     if (marked)
         return;
@@ -451,7 +451,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
     if (FindObjective(RM_OBJ_KILL_BIG_SHIPS) != m_ActiveObjectives.end())
         return;
     AddObjective(RM_OBJ_DONT_KILL_SHIPS,
-                 static_cast<CRmObjective*>(map->m_Objectives[RM_OBJ_DONT_KILL_SHIPS]));
+                 static_cast<CRmObjective*>(map->Objectives[RM_OBJ_DONT_KILL_SHIPS]));
 }
 
 // =======================================================================================
@@ -519,7 +519,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_CONVERSATION))
     {
         CRmConversationBase* const conversation =
-            static_cast<CRmConversationMessage const*>(message)->m_Conversation;
+            static_cast<CRmConversationMessage const*>(message)->Conversation;
         if (conversation->IsValid())
             g_GcsConversationManager->Add(conversation);
         return true;
@@ -529,22 +529,22 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SPACE_ENTER))
     {
         pub::Controller::SpaceEnterMessage const* spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->m_DataPtr);
-        SendSystemConversations(spaceEnter->playerID, spaceEnter->systemID);
+            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->DataPtr);
+        SendSystemConversations(spaceEnter->PlayerID, spaceEnter->SystemID);
         return true;
     }
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SYSTEM_ENTER))
     {
         pub::Controller::SystemEnterMessage const* systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(controller->m_DataPtr);
-        SendSystemConversations(systemEnter->playerID, systemEnter->systemID);
+            static_cast<pub::Controller::SystemEnterMessage const*>(controller->DataPtr);
+        SendSystemConversations(systemEnter->PlayerID, systemEnter->SystemID);
         return true;
     }
 
     // Controller message 0xa {player} of a mapped player.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::GROUP_MEMBER_JOINED))
     {
-        unsigned int const* playerID = static_cast<unsigned int const*>(controller->m_DataPtr);
+        unsigned int const* playerID = static_cast<unsigned int const*>(controller->DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         if (playerMap->find(*playerID) == playerMap->end())
             return true;
@@ -555,7 +555,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     // A player left (DAT_06fd3b70).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
-        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->m_PlayerID;
+        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
         if (it == playerMap->end())
@@ -570,9 +570,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::PLAYER_LOAD))
     {
         pub::Controller::PlayerLoadMessage const* load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->m_DataPtr);
+            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(load->playerID);
+        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(load->PlayerID);
         if (it == playerMap->end())
             return true;
         SetPlayerAttitudes(it->second);
@@ -588,7 +588,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         if (!m_AreaReached)
             return true;
         CContentPlayerState* player = FindContentPlayerStateByShip(
-            &static_cast<pub::Controller::DockEventMessage const*>(controller->m_DataPtr)->shipID);
+            &static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr)->ShipID);
         if (player == nullptr)
             return true;
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
@@ -603,31 +603,31 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     // mode) marks it -- the active one rebuilt, else the offer's added. Record not null-tested.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_CRITICAL_LOOT_SPAWNED))
     {
-        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->m_ObjectID;
+        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(lootID));
-        if (record->m_Kind != RM_LOOT_CRITICAL)
+        if (record->Kind != RM_LOOT_CRITICAL)
             return true;
         ClearShipTargets();
         ClearSolarTargets();
         SetState(RM_STATE_CRITICAL_LOOT);
         int key = 0;
-        if (record->m_CriticalLootMode == RM_CRITICAL_LOOT_DESTROY)
+        if (record->CriticalLootMode == RM_CRITICAL_LOOT_DESTROY)
             key = RM_OBJ_DESTROY_LOOT;
-        else if (record->m_CriticalLootMode == RM_CRITICAL_LOOT_TRACTOR ||
-                 record->m_CriticalLootMode == RM_CRITICAL_LOOT_RETURN)
+        else if (record->CriticalLootMode == RM_CRITICAL_LOOT_TRACTOR ||
+                 record->CriticalLootMode == RM_CRITICAL_LOOT_RETURN)
             key = RM_OBJ_TRACTOR_LOOT;
         else
             return true;
 
         Vector where;
         Matrix orientation;
-        pub::SpaceObj::GetLocation(record->m_ObjectID, where, orientation);
+        pub::SpaceObj::GetLocation(record->ObjectID, where, orientation);
         unsigned int systemID = 0;
-        pub::SpaceObj::GetSystem(record->m_ObjectID, systemID);
+        pub::SpaceObj::GetSystem(record->ObjectID, systemID);
         std::vector<CRmObjective*>::iterator active = FindObjective(key);
         if (active != m_ActiveObjectives.end())
         {
-            CRmRecordList critical = m_Loot->Query(record->m_CriticalLootMode, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
+            CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
             static_cast<CRmObjectiveType3*>(*active)
                 ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
             RebuildObjective((*active)->GetKey());
@@ -635,11 +635,11 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         else
         {
             CRmRecordList critical;
-            critical.m_Records.push_back(record);
-            static_cast<CRmObjectiveType3*>(RmComponentObjective(&m_VignetteOffer->m_General, key))
+            critical.Records.push_back(record);
+            static_cast<CRmObjectiveType3*>(RmComponentObjective(&m_VignetteOffer->General, key))
                 ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
             AddObjective(key, static_cast<CRmObjective*>(
-                                  RmComponentObjective(&m_VignetteOffer->m_General, key)));
+                                  RmComponentObjective(&m_VignetteOffer->General, key)));
         }
         return true;
     }
@@ -650,13 +650,13 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
         ObjectDestroyedMessage const* destroyed =
-            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
+            static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         std::map<unsigned int, CContentPlayerState*>::iterator it =
-            playerMap->find(destroyed->ownerPlayer);
+            playerMap->find(destroyed->OwnerPlayer);
         if (it == playerMap->end())
             return true;
-        Vector const* killed = &destroyed->position;
+        Vector const* killed = &destroyed->Position;
         Vector const delta = SubtractVectors(*killed, m_Position);
         // x87 sum in retail's order.
         double const distanceSq = ((double)delta.x * delta.x +
@@ -666,7 +666,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             return true;
         if (m_Mission->DecrementPlayerCount() > 0)
             return true;
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_GLOBAL_FAIL_OTHER, this, it->second);
+        m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_FAIL_OTHER, this, it->second);
         m_FailReason = pub::SinglePlayer() ? RM_FAIL_PLAYER_LOST_SP : RM_FAIL_PLAYER_LOST_MP;
         SetState(RM_STATE_FAILED);
         return true;
@@ -674,37 +674,37 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 
     // The players left the combat area: the countdown objective 9, a trigger back into the
     // area, the countdown timer and the 5 s tick DAT_06fd3b7c.
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.leaveArea))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.LeaveArea))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         m_LeftAreaTime = (float)GetContentGameTime();
-        m_VignetteOffer->m_General.SendConversations(
-            RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->m_Activator));
+        m_VignetteOffer->General.SendConversations(
+            RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->Activator));
         CRmObjectiveType4* countdown = new CRmObjectiveType4();
         countdown->SetObjectiveType(0xda);
         countdown->SetStrID(
-            RmComponentObjective(&m_VignetteOffer->m_General, RM_OBJ_RETURN_TO_BATTLE)->GetStrID());
-        unsigned int const systemID = m_VignetteOffer->m_System->GetSystemID();
+            RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->GetStrID());
+        unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
         countdown->SetCountdown((int)g_RmMultiplayerDelay, systemID, 0x44d,
                                 m_Position);
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
-        AddMachine(new CRmProximityTrigger(cookies.reenterArea, GetID(),
-                                           m_VignetteOffer->m_System->GetSystemID(), &m_Position,
+        AddMachine(new CRmProximityTrigger(cookies.ReenterArea, GetID(),
+                                           m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,
                                            m_AreaRadius - 250.0f, GetMissionPlayers()));
-        AddMachine(new CRmTimerTrigger(cookies.countdown, GetID(), g_RmMultiplayerDelay));
+        AddMachine(new CRmTimerTrigger(cookies.Countdown, GetID(), g_RmMultiplayerDelay));
         CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
         SendDelayedMessageToMe(&tick, 5.0f, SMMS_BROADCAST, 0);
         return true;
     }
 
     // Back in the area: the countdown objective removed and deleted, a new leave trigger.
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.reenterArea))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.ReenterArea))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        m_VignetteOffer->m_General.SendConversations(
-            RM_COMM_REENTERED_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->m_Activator));
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        m_VignetteOffer->General.SendConversations(
+            RM_COMM_REENTERED_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->Activator));
         SendPlaceholderObjectives();
         std::vector<CRmObjective*>::iterator active = FindObjective(RM_OBJ_RETURN_TO_BATTLE);
         if (active != m_ActiveObjectives.end())
@@ -714,8 +714,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             if (countdown != nullptr)
                 delete countdown;
         }
-        AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.leaveArea, GetID(),
-                                                     m_VignetteOffer->m_System->GetSystemID(), &m_Position,
+        AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
+                                                     m_VignetteOffer->MissionSystem->GetSystemID(), &m_Position,
                                                      m_AreaRadius + 250.0f, GetMissionPlayers()));
         m_LeftAreaTime = -1.0f;
         return true;
@@ -723,10 +723,10 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 
     // The countdown ran out: fails when (g_RmMultiplayerDelay - 1.0) <= the time since the
     // players left; unordered does not fail.
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.countdown))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.Countdown))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         if (m_LeftAreaTime == -1.0f)
             return true;
         double const now = GetContentGameTime();
@@ -735,8 +735,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         double const limit = (double)g_RmMultiplayerDelay - 1.0;
         if (limit > elapsed || limit != limit || elapsed != elapsed)
             return true;
-        m_VignetteOffer->m_General.SendConversations(
-            RM_COMM_GLOBAL_FAIL_COMBAT_RANGE, this, FindContentPlayerStateByShip(&fired->m_Activator));
+        m_VignetteOffer->General.SendConversations(
+            RM_COMM_GLOBAL_FAIL_COMBAT_RANGE, this, FindContentPlayerStateByShip(&fired->Activator));
         m_FailReason = pub::SinglePlayer() ? RM_FAIL_LEFT_COMBAT_SP : RM_FAIL_LEFT_COMBAT_MP;
         SetState(RM_STATE_FAILED);
         m_LeftAreaTime = -1.0f;
@@ -759,7 +759,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
                                  (double)elapsed;
         if (!(remaining > 0.0))
             return true;
-        unsigned int const systemID = m_VignetteOffer->m_System->GetSystemID();
+        unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
         static_cast<CRmObjectiveType4*>(countdown)
             ->SetCountdown((int)remaining, systemID, 0x44d, m_Position);
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
@@ -771,7 +771,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     // A ship destroyed (DAT_06fd3ba8): its loot.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SHIP_DESTROYED))
     {
-        unsigned int const objectID = static_cast<CRmShipMessage const*>(message)->m_ObjectID;
+        unsigned int const objectID = static_cast<CRmShipMessage const*>(message)->ObjectID;
         SpawnRecordLoot(m_Ships->GetMutableRecords().FindByID(objectID));
         return true;
     }
@@ -788,21 +788,21 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     SendImmediateMessage(&started, static_cast<CMessageHandler*>(m_Mission)->GetID());
 
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
-    if (vignette->m_TargetShips.IsActive())
+    if (vignette->TargetShips.IsActive())
     {
-        unsigned int const systemID = vignette->m_System->GetSystemID();
-        CRmParamText* const guide = RmComponentObjective(&vignette->m_General, RM_OBJ_GUIDE_TO_PRE_BATTLE);
+        unsigned int const systemID = vignette->MissionSystem->GetSystemID();
+        CRmParamText* const guide = RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_PRE_BATTLE);
         static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d,
-                                                          vignette->m_TargetShips.m_Position);
+                                                          vignette->TargetShips.Position);
         AddObjective(RM_OBJ_GUIDE_TO_PRE_BATTLE, static_cast<CRmObjective*>(guide));
         SetState(RM_STATE_PRE_BATTLE);
     }
     else
     {
         Vector const* center = RmMainBattleCenter(vignette);
-        unsigned int const systemID = vignette->m_System->GetSystemID();
+        unsigned int const systemID = vignette->MissionSystem->GetSystemID();
         CRmParamText* const guide =
-            RmComponentObjective(&vignette->m_General, RM_OBJ_GUIDE_TO_MAIN_BATTLE);
+            RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_MAIN_BATTLE);
         static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d, *center);
         AddObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, static_cast<CRmObjective*>(guide));
         SetState(RM_STATE_APPROACH_MAIN);
@@ -828,14 +828,14 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
     // 2500 is DAT_06fbc2c4, 10000 DAT_06fbc2ec.
     if (RmIsEnterEvent(event))
     {
-        m_Position = m_VignetteOffer->m_TargetShips.m_Position;
+        m_Position = m_VignetteOffer->TargetShips.Position;
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieTargetNear, GetID(),
-                                                m_VignetteOffer->m_System->GetSystemID(),
-                                                &m_VignetteOffer->m_TargetShips.m_Position, 2500.0f,
+                                                m_VignetteOffer->MissionSystem->GetSystemID(),
+                                                &m_VignetteOffer->TargetShips.Position, 2500.0f,
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieTargetFar, GetID(),
-                                                m_VignetteOffer->m_System->GetSystemID(),
-                                                &m_VignetteOffer->m_TargetShips.m_Position, 10000.0f,
+                                                m_VignetteOffer->MissionSystem->GetSystemID(),
+                                                &m_VignetteOffer->TargetShips.Position, 10000.0f,
                                                 GetMissionPlayers()));
         return true;
     }
@@ -843,9 +843,9 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
     // A player within 10000: the population is kept out of the target's 10000 sphere.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetFar))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        Vector const& target = m_VignetteOffer->m_TargetShips.m_Position;
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        Vector const& target = m_VignetteOffer->TargetShips.Position;
         SpacePopAddExclusionSphere(target.x, target.y, target.z, 10000.0f);
         m_AreaReached = 1;
         return true;
@@ -854,10 +854,10 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
     // A player within 2500.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetNear))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        m_VignetteOffer->m_General.SendConversations(
-            RM_COMM_PRE_BATTLE_SPAWN_RANGE, this, FindContentPlayerStateByShip(&fired->m_Activator));
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        m_VignetteOffer->General.SendConversations(
+            RM_COMM_PRE_BATTLE_SPAWN_RANGE, this, FindContentPlayerStateByShip(&fired->Activator));
         RemoveObjective(RM_OBJ_GUIDE_TO_PRE_BATTLE);
         SetState(RM_STATE_TARGET_BATTLE);
         return true;
@@ -874,44 +874,44 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
 
     // The first target group spawns, the delayed ones (mode 1) get their cookie after
-    // spawnTriggerParam seconds; the end condition by m_EndTriggerMode.
+    // spawnTriggerParam seconds; the end condition by endTriggerMode.
     if (RmIsEnterEvent(event))
     {
-        AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.leaveArea, GetID(),
-                                                     vignette->m_System->GetSystemID(),
-                                                     &vignette->m_TargetShips.m_Position,
+        AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
+                                                     vignette->MissionSystem->GetSystemID(),
+                                                     &vignette->TargetShips.Position,
                                                      m_AreaRadius + 250.0f, GetMissionPlayers()));
-        std::vector<RmShipGroup>& groups = vignette->m_TargetShips.m_Groups;
+        std::vector<RmShipGroup>& groups = vignette->TargetShips.Groups;
         if (!groups.empty())
         {
-            SpawnGroupWithTriggers(groups.front().serial, &vignette->m_TargetShips, cookieNextGroup);
-            for (std::vector<RmShipGroup>::iterator it = m_VignetteOffer->m_TargetShips.m_Groups.begin() + 1;
-                 it != m_VignetteOffer->m_TargetShips.m_Groups.end(); ++it)
+            SpawnGroupWithTriggers(groups.front().Serial, &vignette->TargetShips, cookieNextGroup);
+            for (std::vector<RmShipGroup>::iterator it = m_VignetteOffer->TargetShips.Groups.begin() + 1;
+                 it != m_VignetteOffer->TargetShips.Groups.end(); ++it)
             {
-                if (it->spawnTriggerMode != RM_SPAWN_PHASE_DELAY)
+                if (it->SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
                     continue;
-                CRmCookieMessage delayed(it->serial);
-                SendDelayedMessageToMe(&delayed, (float)it->spawnTriggerParam,
+                CRmCookieMessage delayed(it->Serial);
+                SendDelayedMessageToMe(&delayed, (float)it->SpawnTriggerParam,
                                            SMMS_SELF, 0);
             }
         }
-        RmEndTriggerMode const mode = m_VignetteOffer->m_TargetShips.m_EndTriggerMode;
+        RmEndTriggerMode const mode = m_VignetteOffer->TargetShips.EndTriggerMode;
         if (mode == RM_END_TIMER)
         {
             AddAndRecordStateMachine(new CRmTimerTrigger(
                 cookieTargetDone, GetID(),
-                (float)m_VignetteOffer->m_TargetShips.m_EndTriggerParam));
+                (float)m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_COUNT)
         {
             AddAndRecordStateMachine(new CRmShipCountTrigger(cookieTargetDone, GetID(), &m_Ships->GetMutableRecords(),
-                                                    m_VignetteOffer->m_TargetShips.m_EndTriggerParam));
+                                                    m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_HEALTH)
         {
             AddAndRecordStateMachine(new CRmShipHealthTrigger(cookieTargetDone, GetID(),
                                                      &m_Ships->GetMutableRecords(),
-                                                     m_VignetteOffer->m_TargetShips.m_EndTriggerParam, 2));
+                                                     m_VignetteOffer->TargetShips.EndTriggerParam, 2));
         }
         return true;
     }
@@ -920,35 +920,35 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     // objective 3 marks the main battle (as key 2, at the front).
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetDone))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_TargetShips.m_Groups))
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
             return true;
         // Built and kept to the end unread, as retail.
         CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
         bool noneAlive = false;
         {
             CRmRecordList alive = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
-            noneAlive = alive.m_Records.size() == 0;
+            noneAlive = alive.Records.size() == 0;
         }
         if (noneAlive)
         {
-            if (!RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+            if (!RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
             {
                 SetState(RM_STATE_SUCCEEDED);
                 return true;
             }
-            m_VignetteOffer->m_General.SendConversations(RM_COMM_KILLED_ALL_GOING_TO_MAIN, this, nullptr);
+            m_VignetteOffer->General.SendConversations(RM_COMM_KILLED_ALL_GOING_TO_MAIN, this, nullptr);
         }
         else
         {
-            m_VignetteOffer->m_General.SendConversations(RM_COMM_NOT_KILLED_ALL_GOING_TO_MAIN, this,
+            m_VignetteOffer->General.SendConversations(RM_COMM_NOT_KILLED_ALL_GOING_TO_MAIN, this,
                                                      nullptr);
         }
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
-        unsigned int const systemID = m_VignetteOffer->m_System->GetSystemID();
+        unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
         CRmParamText* const guide =
-            RmComponentObjective(&m_VignetteOffer->m_TargetShips, RM_OBJ_GUIDE_TO_MAIN_FROM_PRE);
+            RmComponentObjective(&m_VignetteOffer->TargetShips, RM_OBJ_GUIDE_TO_MAIN_FROM_PRE);
         static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d, *center);
         InsertObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, static_cast<CRmObjective*>(guide),
                         m_ActiveObjectives.begin());
@@ -959,9 +959,9 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     // The next target group, unless every group spawned and no target objective is left.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieNextGroup))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        if (!RmHasUnspawnedGroup(&m_VignetteOffer->m_TargetShips.m_Groups))
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        if (!RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
         {
             if (FindObjective(RM_OBJ_KILL_BIG_SHIPS) == m_ActiveObjectives.end() &&
                 FindObjective(RM_OBJ_KILL_BIG_SOLAR) == m_ActiveObjectives.end() &&
@@ -969,15 +969,15 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
                 FindObjective(RM_OBJ_KILL_OTHER_SOLARS) == m_ActiveObjectives.end())
                 return true;
         }
-        SpawnGroupWithTriggers(fired->m_Activator, &m_VignetteOffer->m_TargetShips, cookieNextGroup);
+        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->TargetShips, cookieNextGroup);
         return true;
     }
 
     // A delayed target group (DAT_06fd3b78).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
-        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->m_Cookie,
-                               &m_VignetteOffer->m_TargetShips, cookieNextGroup);
+        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
+                               &m_VignetteOffer->TargetShips, cookieNextGroup);
         return true;
     }
 
@@ -989,8 +989,8 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     // at most the countdown is active, the main battle starts (or state 5 with no main ships).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
-        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->m_ObjectID);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_TargetShips.m_Groups))
+        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
             return true;
         if (m_ActiveObjectives.size() != 0)
         {
@@ -1004,14 +1004,14 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
             RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
             m_LeftAreaTime = -1.0f;
         }
-        if (!RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+        if (!RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
         {
             SetState(RM_STATE_SUCCEEDED);
             return true;
         }
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_KILLED_ALL_GOING_TO_MAIN, this, nullptr);
+        m_VignetteOffer->General.SendConversations(RM_COMM_KILLED_ALL_GOING_TO_MAIN, this, nullptr);
         AddObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE,
-                     static_cast<CRmObjective*>(RmComponentObjective(&m_VignetteOffer->m_TargetShips,
+                     static_cast<CRmObjective*>(RmComponentObjective(&m_VignetteOffer->TargetShips,
                                                                      RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)));
         SetState(RM_STATE_APPROACH_MAIN);
         return true;
@@ -1026,22 +1026,22 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     m_AreaRadius = g_RmVignetteOuterRadius;
     RefHandle<CObjListDirective> stayInRange;
-    CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.pointer);
-    static_cast<CObjListStayInRange*>(stayInRange.pointer)
+    CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
+    static_cast<CObjListStayInRange*>(stayInRange.Pointer)
         ->SetSphere(RmMainBattleCenter(m_VignetteOffer.Get()), 2000.0f);
     RefHandle<CObjListDirective> gotoCenter;
-    CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoCenter.pointer);
-    static_cast<CObjListGotoVec*>(gotoCenter.pointer)
+    CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoCenter.Pointer);
+    static_cast<CObjListGotoVec*>(gotoCenter.Pointer)
         ->SetDestination(RmMainBattleCenter(m_VignetteOffer.Get()), 750.0f, -1.0f, 0, false, true);
     CRmRecordList alive = m_Ships->Query(0, 2, 0);
-    for (std::list<CRmSpawnRecord*>::iterator it = alive.m_Records.begin();
-         it != alive.m_Records.end(); ++it)
+    for (std::list<CRmSpawnRecord*>::iterator it = alive.Records.begin();
+         it != alive.Records.end(); ++it)
     {
-        CContentNpcShip* const ship = (*it)->m_NpcShip;
+        CContentNpcShip* const ship = (*it)->NpcShip;
         RemoveFromFormation(ship);
         ship->CancelDirectives();
-        ship->AddDirective(stayInRange.pointer);
-        ship->AddDirective(gotoCenter.pointer);
+        ship->AddDirective(stayInRange.Pointer);
+        ship->AddDirective(gotoCenter.Pointer);
         ship->RestartDirectives();
     }
     return true;
@@ -1080,18 +1080,18 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
             (*it)->SetPosition(center);
         }
         m_Position = center;
-        if (m_VignetteOffer->m_TargetShips.IsActive())
+        if (m_VignetteOffer->TargetShips.IsActive())
         {
             AddAndRecordStateMachine(new CRmProximityLeaveTrigger(
-                cookies.leaveArea, GetID(), m_VignetteOffer->m_System->GetSystemID(),
+                cookies.LeaveArea, GetID(), m_VignetteOffer->MissionSystem->GetSystemID(),
                 RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + 250.0f, GetMissionPlayers()));
         }
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainShips, GetID(),
-                                                m_VignetteOffer->m_System->GetSystemID(),
+                                                m_VignetteOffer->MissionSystem->GetSystemID(),
                                                 RmMainBattleCenter(m_VignetteOffer.Get()), 7500.0f,
                                                 GetMissionPlayers()));
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainFar, GetID(),
-                                                m_VignetteOffer->m_System->GetSystemID(),
+                                                m_VignetteOffer->MissionSystem->GetSystemID(),
                                                 RmMainBattleCenter(m_VignetteOffer.Get()), 10000.0f,
                                                 GetMissionPlayers()));
         return true;
@@ -1101,8 +1101,8 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     // target, loot or dock objective left, state 5.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
-        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->m_ObjectID);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
             return true;
         if (FindObjective(RM_OBJ_KILL_BIG_SHIPS) != m_ActiveObjectives.end() ||
             FindObjective(RM_OBJ_KILL_BIG_SOLAR) != m_ActiveObjectives.end() ||
@@ -1123,30 +1123,30 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     // nothing else is left, state 5. Record not null-tested.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SOLAR_DESTROYED))
     {
-        unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->m_ObjectID;
+        unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->ObjectID;
         CRmSolarRecord* record = static_cast<CRmSolarRecord*>(m_Solars->GetMutableRecords().FindByID(solarID));
         size_t typeLeft = 0;
         {
-            CRmRecordList left = m_Solars->Query(record->m_SolarType, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-            typeLeft = left.m_Records.size();
+            CRmRecordList left = m_Solars->Query(record->SolarType, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+            typeLeft = left.Records.size();
         }
         if (typeLeft != 0)
             return true;
-        if (record->m_SolarType == RM_SOLAR_BIG)
+        if (record->SolarType == RM_SOLAR_BIG)
             RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
-        else if (record->m_SolarType == RM_SOLAR_DEFENSIVE)
+        else if (record->SolarType == RM_SOLAR_DEFENSIVE)
             RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
         size_t anyLeft = 0;
         {
             CRmRecordList left = m_Solars->Query(-1, 2, 2);
-            anyLeft = left.m_Records.size();
+            anyLeft = left.Records.size();
         }
         if (anyLeft != 0)
             return true;
         if (m_ActiveObjectives.size() == 1 &&
             FindObjective(RM_OBJ_DONT_KILL_SHIPS) != m_ActiveObjectives.end())
             RemoveObjective(RM_OBJ_DONT_KILL_SHIPS);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
             return true;
         if (FindObjective(RM_OBJ_DESTROY_LOOT) != m_ActiveObjectives.end() ||
             FindObjective(RM_OBJ_TRACTOR_LOOT) != m_ActiveObjectives.end() ||
@@ -1175,13 +1175,13 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     // A player within 7500: the solars spawn, a trigger at 2500 for the ships.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainShips))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_MAIN_BATTLE_SOLAR_SPAWN_RANGE, this,
-                                                 FindContentPlayerStateByShip(&fired->m_Activator));
-        SpawnSolars(&m_VignetteOffer->m_Solars.m_Solars);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        m_VignetteOffer->General.SendConversations(RM_COMM_MAIN_BATTLE_SOLAR_SPAWN_RANGE, this,
+                                                 FindContentPlayerStateByShip(&fired->Activator));
+        SpawnSolars(&m_VignetteOffer->Solars.Solars);
         AddAndRecordStateMachine(new CRmProximityTrigger(cookieMainNear, GetID(),
-                                                m_VignetteOffer->m_System->GetSystemID(),
+                                                m_VignetteOffer->MissionSystem->GetSystemID(),
                                                 RmMainBattleCenter(m_VignetteOffer.Get()), 2500.0f,
                                                 GetMissionPlayers()));
         return true;
@@ -1190,8 +1190,8 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     // A player within 10000.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainFar))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
         SpacePopAddExclusionSphere(center->x, center->y, center->z, 10000.0f);
         m_AreaReached = 1;
@@ -1201,10 +1201,10 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     // A player within 2500.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieMainNear))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_MAIN_BATTLE_SHIP_SPAWN_RANGE, this,
-                                                 FindContentPlayerStateByShip(&fired->m_Activator));
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        m_VignetteOffer->General.SendConversations(RM_COMM_MAIN_BATTLE_SHIP_SPAWN_RANGE, this,
+                                                 FindContentPlayerStateByShip(&fired->Activator));
         SetState(RM_STATE_MAIN_BATTLE);
         return true;
     }
@@ -1230,40 +1230,40 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     {
         m_AreaRadius = 3500.0f;
         CRmRecordList others = m_Solars->Query(1, 2, 2);
-        if (others.m_Records.size() != 0)
+        if (others.Records.size() != 0)
         {
             CRmParamText* const kill =
-                RmComponentObjective(&m_VignetteOffer->m_Solars, RM_OBJ_KILL_OTHER_SOLARS);
+                RmComponentObjective(&m_VignetteOffer->Solars, RM_OBJ_KILL_OTHER_SOLARS);
             static_cast<CRmObjectiveType3*>(kill)->SetTargetRecords(
-                &others, GetMissionPlayers(), 2, m_VignetteOffer->m_System->GetSystemID(), m_Position);
+                &others, GetMissionPlayers(), 2, m_VignetteOffer->MissionSystem->GetSystemID(), m_Position);
             AddObjective(RM_OBJ_KILL_OTHER_SOLARS, static_cast<CRmObjective*>(kill));
         }
         CRmRecordList big = m_Solars->Query(0, 2, 2);
-        if (big.m_Records.size() != 0)
+        if (big.Records.size() != 0)
         {
             CRmParamText* const kill =
-                RmComponentObjective(&m_VignetteOffer->m_Solars, RM_OBJ_KILL_BIG_SOLAR);
+                RmComponentObjective(&m_VignetteOffer->Solars, RM_OBJ_KILL_BIG_SOLAR);
             static_cast<CRmObjectiveType3*>(kill)->SetTargetRecords(
-                &big, GetMissionPlayers(), 2, m_VignetteOffer->m_System->GetSystemID(), m_Position);
+                &big, GetMissionPlayers(), 2, m_VignetteOffer->MissionSystem->GetSystemID(), m_Position);
             AddObjective(RM_OBJ_KILL_BIG_SOLAR, static_cast<CRmObjective*>(kill));
         }
-        if (!m_VignetteOffer->m_Ships.m_Groups.empty())
+        if (!m_VignetteOffer->Ships.Groups.empty())
         {
-            std::vector<RmShipGroup>::iterator first = m_VignetteOffer->m_Ships.m_Groups.begin();
-            if (first->spawnTriggerMode != RM_SPAWN_PHASE_DELAY)
-                SpawnGroupWithTriggers(first->serial, &m_VignetteOffer->m_Ships, cookieNextGroup);
+            std::vector<RmShipGroup>::iterator first = m_VignetteOffer->Ships.Groups.begin();
+            if (first->SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
+                SpawnGroupWithTriggers(first->Serial, &m_VignetteOffer->Ships, cookieNextGroup);
             for (std::vector<RmShipGroup>::iterator it = first;
-                 it != m_VignetteOffer->m_Ships.m_Groups.end(); ++it)
+                 it != m_VignetteOffer->Ships.Groups.end(); ++it)
             {
-                if (it->spawnTriggerMode != RM_SPAWN_PHASE_DELAY)
+                if (it->SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
                     continue;
-                CRmCookieMessage delayed(it->serial);
-                SendDelayedMessageToMe(&delayed, (float)it->spawnTriggerParam,
+                CRmCookieMessage delayed(it->Serial);
+                SendDelayedMessageToMe(&delayed, (float)it->SpawnTriggerParam,
                                            SMMS_SELF, 0);
             }
         }
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(
-            cookies.leaveArea, GetID(), m_VignetteOffer->m_System->GetSystemID(),
+            cookies.LeaveArea, GetID(), m_VignetteOffer->MissionSystem->GetSystemID(),
             RmMainBattleCenter(m_VignetteOffer.Get()), m_AreaRadius + 250.0f, GetMissionPlayers()));
         return true;
     }
@@ -1271,19 +1271,19 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     // The next main group.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieNextGroup))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
-        if (!RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups) && !HasTargetObjectives())
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
+        if (!RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups) && !HasTargetObjectives())
             return true;
-        SpawnGroupWithTriggers(fired->m_Activator, &m_VignetteOffer->m_Ships, cookieNextGroup);
+        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->Ships, cookieNextGroup);
         return true;
     }
 
     // A delayed main group (DAT_06fd3b78).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
-        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->m_Cookie,
-                               &m_VignetteOffer->m_Ships, cookieNextGroup);
+        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
+                               &m_VignetteOffer->Ships, cookieNextGroup);
         return true;
     }
 
@@ -1313,8 +1313,8 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     // The flagged ships of a group died (DAT_06fd3ba0).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
-        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->m_ObjectID);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+        OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
             return true;
         return Tail::Run(this);
     }
@@ -1322,23 +1322,23 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     // A solar destroyed (DAT_06fd3b9c).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SOLAR_DESTROYED))
     {
-        unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->m_ObjectID;
+        unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->ObjectID;
         CRmSolarRecord* record = static_cast<CRmSolarRecord*>(m_Solars->GetMutableRecords().FindByID(solarID));
         bool typeGone = false;
         {
-            CRmRecordList left = m_Solars->Query(record->m_SolarType, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-            typeGone = left.m_Records.empty();
+            CRmRecordList left = m_Solars->Query(record->SolarType, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
+            typeGone = left.Records.empty();
         }
         if (!typeGone)
             return true;
-        if (record->m_SolarType == RM_SOLAR_BIG)
+        if (record->SolarType == RM_SOLAR_BIG)
             RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
-        else if (record->m_SolarType == RM_SOLAR_DEFENSIVE)
+        else if (record->SolarType == RM_SOLAR_DEFENSIVE)
             RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
         if (m_ActiveObjectives.size() == 1 &&
             FindObjective(RM_OBJ_DONT_KILL_SHIPS) != m_ActiveObjectives.end())
             RemoveObjective(RM_OBJ_DONT_KILL_SHIPS);
-        if (RmHasUnspawnedGroup(&m_VignetteOffer->m_Ships.m_Groups))
+        if (RmHasUnspawnedGroup(&m_VignetteOffer->Ships.Groups))
             return true;
         return Tail::Run(this);
     }
@@ -1359,7 +1359,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     // FindContentPlayerState call's result is unused, as retail.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
-        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->m_PlayerID;
+        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
         if (it == playerMap->end())
@@ -1367,13 +1367,13 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         if (!it->second->HasShip())
             return false;
         CRmRecordList held = m_Loot->Query(0, 2, 0, 4, playerID);
-        if (held.m_Records.empty())
+        if (held.Records.empty())
             return false;
 
-        CRmLootRecord* const record = static_cast<CRmLootRecord*>(held.m_Records.front());
-        FindContentPlayerState(record->m_HolderID);
-        unsigned int const shipID = FindContentPlayerState(record->m_HolderID)->GetShipID();
-        CRmLootMessage drop(RM_MSG_DROP_LOOT, record->m_ObjectID, shipID);
+        CRmLootRecord* const record = static_cast<CRmLootRecord*>(held.Records.front());
+        FindContentPlayerState(record->HolderID);
+        unsigned int const shipID = FindContentPlayerState(record->HolderID)->GetShipID();
+        CRmLootMessage drop(RM_MSG_DROP_LOOT, record->ObjectID, shipID);
         SendImmediateMessage(&drop, static_cast<CMessageHandler*>(m_Loot)->GetID());
         return false;
     }
@@ -1383,8 +1383,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     {
         static void Send(CRmVignetteMachine* machine, CRmLootRecord* record)
         {
-            unsigned int const shipID = FindContentPlayerState(record->m_HolderID)->GetShipID();
-            CRmLootMessage drop(RM_MSG_DROP_LOOT, record->m_ObjectID, shipID);
+            unsigned int const shipID = FindContentPlayerState(record->HolderID)->GetShipID();
+            CRmLootMessage drop(RM_MSG_DROP_LOOT, record->ObjectID, shipID);
             machine->SendImmediateMessage(&drop,
                                             static_cast<CMessageHandler*>(machine->m_Loot)->GetID());
         }
@@ -1397,8 +1397,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_PICKED_UP))
     {
         CRmLootMessage const* picked = static_cast<CRmLootMessage const*>(message);
-        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(picked->m_ObjectID));
-        int const mode = record->m_CriticalLootMode;
+        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(picked->ObjectID));
+        int const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
         {
             Drop::Send(this, record);
@@ -1406,7 +1406,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         }
         if (mode != RM_CRITICAL_LOOT_TRACTOR && mode != RM_CRITICAL_LOOT_RETURN)
             return true;
-        CContentPlayerState* picker = FindContentPlayerStateByShip(&picked->m_Value);
+        CContentPlayerState* picker = FindContentPlayerStateByShip(&picked->Value);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         if (playerMap->find(picker->GetPlayerID()) == playerMap->end())
         {
@@ -1421,8 +1421,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         }
 
         // The dock object of the offer base (FUN_06eac4d0) nearest the holder's ship.
-        CContentPlayerState* holder = FindContentPlayerState(record->m_HolderID);
-        CContentBase* base = FindContentBaseInfo(&m_VignetteOffer->m_OfferBase);
+        CContentPlayerState* holder = FindContentPlayerState(record->HolderID);
+        CContentBase* base = FindContentBaseInfo(&m_VignetteOffer->OfferBase);
         Vector shipPosition;
         holder->GetShipObject()->GetPosition(&shipPosition);
         unsigned int const dockID = base->FindDockObject(&shipPosition);
@@ -1431,7 +1431,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         pub::SpaceObj::GetLocation(dockID, where, orientation);
         std::vector<unsigned int> dock;
         dock.push_back(dockID);
-        CRmParamText* const returnObject = RmComponentObjective(&m_VignetteOffer->m_General, RM_OBJ_RETURN_LOOT);
+        CRmParamText* const returnObject = RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_LOOT);
         static_cast<CRmObjectiveType3*>(returnObject)->SetTargets(
             &dock, GetMissionPlayers(), base->GetSystemInfo()->GetSystemID(), where);
         AddObjective(RM_OBJ_RETURN_LOOT, static_cast<CRmObjective*>(returnObject));
@@ -1443,22 +1443,22 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     // the mode (no end test on the find, as retail).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_DROPPED))
     {
-        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->m_ObjectID;
+        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(lootID));
-        int const mode = record->m_CriticalLootMode;
+        int const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_RETURN)
         {
             RemoveObjective(RM_OBJ_RETURN_LOOT);
             RemoveObjective(RM_OBJ_TRACTOR_LOOT);
             Vector where;
             Matrix orientation;
-            pub::SpaceObj::GetLocation(record->m_ObjectID, where, orientation);
+            pub::SpaceObj::GetLocation(record->ObjectID, where, orientation);
             unsigned int systemID = 0;
-            pub::SpaceObj::GetSystem(record->m_ObjectID, systemID);
+            pub::SpaceObj::GetSystem(record->ObjectID, systemID);
             CRmRecordList single;
-            single.m_Records.push_back(record);
+            single.Records.push_back(record);
             CRmParamText* const tractor =
-                RmComponentObjective(&m_VignetteOffer->m_General, RM_OBJ_TRACTOR_LOOT);
+                RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_TRACTOR_LOOT);
             static_cast<CRmObjectiveType3*>(tractor)->SetTargetRecords(
                 &single, GetMissionPlayers(), 2, systemID, where);
             AddObjective(RM_OBJ_TRACTOR_LOOT, static_cast<CRmObjective*>(tractor));
@@ -1468,12 +1468,12 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             return true;
         Vector where;
         Matrix orientation;
-        pub::SpaceObj::GetLocation(record->m_ObjectID, where, orientation);
+        pub::SpaceObj::GetLocation(record->ObjectID, where, orientation);
         unsigned int systemID = 0;
-        pub::SpaceObj::GetSystem(record->m_ObjectID, systemID);
+        pub::SpaceObj::GetSystem(record->ObjectID, systemID);
         std::vector<CRmObjective*>::iterator active =
             FindObjective(mode == RM_CRITICAL_LOOT_DESTROY ? RM_OBJ_DESTROY_LOOT : RM_OBJ_TRACTOR_LOOT);
-        CRmRecordList critical = m_Loot->Query(record->m_CriticalLootMode, 2, 0, 2, 0);
+        CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, 2, 0, 2, 0);
         CRmObjective* const objective = *active;
         static_cast<CRmObjectiveType3*>(objective)
             ->SetTargetRecords(&critical, GetMissionPlayers(), 2, systemID, where);
@@ -1487,8 +1487,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     {
         CRmLootMessage const* destroyed = static_cast<CRmLootMessage const*>(message);
         CRmLootRecord* record =
-            static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(destroyed->m_ObjectID));
-        int const mode = record->m_CriticalLootMode;
+            static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(destroyed->ObjectID));
+        int const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
         {
             RemoveObjective(RM_OBJ_DESTROY_LOOT);
@@ -1498,8 +1498,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         if (mode != RM_CRITICAL_LOOT_TRACTOR && mode != RM_CRITICAL_LOOT_RETURN)
             return true;
         RemoveObjective(RM_OBJ_TRACTOR_LOOT);
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT, this,
-                                                 FindContentPlayerStateByShip(&destroyed->m_Value));
+        m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT, this,
+                                                 FindContentPlayerStateByShip(&destroyed->Value));
         m_FailReason = mode == RM_CRITICAL_LOOT_TRACTOR ? RM_FAIL_TRACTOR_LOOT_DESTROYED
                                                         : RM_FAIL_RETURN_LOOT_DESTROYED;
         SetState(RM_STATE_FAILED);
@@ -1509,9 +1509,9 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     // The loot destroyed otherwise (DAT_06fd3b80); the reason is unchanged for another mode.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_LOST))
     {
-        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->m_ObjectID;
+        unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(lootID));
-        int const mode = record->m_CriticalLootMode;
+        int const mode = record->CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
             m_FailReason = RM_FAIL_DESTROY_LOOT_LOST;
         else if (mode == RM_CRITICAL_LOOT_TRACTOR)
@@ -1528,13 +1528,13 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
         ObjectDestroyedMessage const* destroyed =
-            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
+            static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        if (playerMap->find(destroyed->ownerPlayer) == playerMap->end())
+        if (playerMap->find(destroyed->OwnerPlayer) == playerMap->end())
             return false;
         CRmRecordList critical = m_Loot->Query(0, 2, 0, 0, 0);
-        CRmLootRecord* const first = static_cast<CRmLootRecord*>(critical.m_Records.front());
-        if (first->m_State == RM_RECORD_TRACTORED && first->m_HolderID == destroyed->ownerPlayer)
+        CRmLootRecord* const first = static_cast<CRmLootRecord*>(critical.Records.front());
+        if (first->State == RM_RECORD_TRACTORED && first->HolderID == destroyed->OwnerPlayer)
         {
             m_FailReason = RM_FAIL_LOOT_HOLDER_DIED;
             SetState(RM_STATE_FAILED);
@@ -1548,10 +1548,10 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     {
         CRmLootPlayerMessage const* docked = static_cast<CRmLootPlayerMessage const*>(message);
         CRmLootRecord* record =
-            static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(docked->m_ObjectID));
-        if (record->m_CriticalLootMode != RM_CRITICAL_LOOT_RETURN)
+            static_cast<CRmLootRecord*>(m_Loot->GetMutableRecords().FindByID(docked->ObjectID));
+        if (record->CriticalLootMode != RM_CRITICAL_LOOT_RETURN)
             return true;
-        if (docked->m_BaseID == m_VignetteOffer->m_OfferBase)
+        if (docked->BaseID == m_VignetteOffer->OfferBase)
         {
             RemoveObjective(RM_OBJ_RETURN_LOOT);
             SetState(RM_STATE_SUCCEEDED);
@@ -1570,7 +1570,7 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
     {
-        m_VignetteOffer->m_General.SendConversations(RM_COMM_GLOBAL_SUCCESS, this, nullptr);
+        m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_SUCCESS, this, nullptr);
         CStateMachineMessage timeout(SMM_TIMEOUT);
         SendDelayedMessageToMe(&timeout, 5.0f, SMMS_SELF, 0);
         return true;
@@ -1583,10 +1583,10 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.reenterArea))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.ReenterArea))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         return true;
     }
     return false;
@@ -1609,10 +1609,10 @@ bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.reenterArea))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.ReenterArea))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         return true;
     }
     return false;
@@ -1627,10 +1627,10 @@ bool CRmVignetteMachine::HandleDone(CSMEventData const* event)
         Shutdown();
         return true;
     }
-    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.reenterArea))
+    if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.ReenterArea))
     {
-        if (fired->m_Final)
-            RemoveMachine(fired->m_Sender);
+        if (fired->Final)
+            RemoveMachine(fired->Sender);
         return true;
     }
     return false;

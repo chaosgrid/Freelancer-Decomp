@@ -115,22 +115,22 @@ namespace
                                                        int placement, BaseNpc const* npc)
     {
         BarCharacterDesc desc;                                             // FUN_06ea7bf0
-        desc.playerID = player->GetPlayerID();
-        desc.affiliation = npc->m_Desc.m_Affiliation;
-        desc.individualName = npc->m_Desc.m_IndividualName;
-        desc.appearance.m_PartIDs[0] = npc->m_Desc.m_Appearance.m_PartIDs[0];
-        desc.appearance.m_PartIDs[1] = npc->m_Desc.m_Appearance.m_PartIDs[1];
-        desc.appearance.m_PartIDs[2] = npc->m_Desc.m_Appearance.m_PartIDs[2];
-        desc.appearance.m_PartIDs[3] = npc->m_Desc.m_Appearance.m_PartIDs[3];
-        desc.appearance.m_AccessoryCount = npc->m_Desc.m_Appearance.m_AccessoryCount;
-        for (int index = 0; index < (int)desc.appearance.m_AccessoryCount; ++index)
-            desc.appearance.m_AccessoryIDs[index] = npc->m_Desc.m_Appearance.m_AccessoryIDs[index];
-        desc.voice = npc->m_Desc.m_Voice;
-        desc.roomID = roomID;
-        desc.placement = placement;
-        desc.nickname = npc->m_Desc.m_Nickname;
+        desc.PlayerID = player->GetPlayerID();
+        desc.Affiliation = npc->Desc.Affiliation;
+        desc.IndividualName = npc->Desc.IndividualName;
+        desc.Appearance.PartIDs[0] = npc->Desc.Appearance.PartIDs[0];
+        desc.Appearance.PartIDs[1] = npc->Desc.Appearance.PartIDs[1];
+        desc.Appearance.PartIDs[2] = npc->Desc.Appearance.PartIDs[2];
+        desc.Appearance.PartIDs[3] = npc->Desc.Appearance.PartIDs[3];
+        desc.Appearance.AccessoryCount = npc->Desc.Appearance.AccessoryCount;
+        for (int index = 0; index < (int)desc.Appearance.AccessoryCount; ++index)
+            desc.Appearance.AccessoryIDs[index] = npc->Desc.Appearance.AccessoryIDs[index];
+        desc.Voice = npc->Desc.Voice;
+        desc.RoomID = roomID;
+        desc.Placement = placement;
+        desc.Nickname = npc->Desc.Nickname;
         // The nickname's string, clamped to 31 characters (null -> empty).
-        desc.role = npc->m_Desc.m_Nickname.GetString();
+        desc.Role = npc->Desc.Nickname.GetString();
 
         BarCharacterList::iterator character = base->AddBarCharacter(&desc);   // FUN_06ea9340
         BarOffer offer;                                                    // EH state 0
@@ -163,19 +163,19 @@ namespace
         std::vector<BaseFaction>::iterator faction = factions.begin();
         while (faction != factions.end())
         {
-            if (!(faction->weight <= 0.0f) && !faction->npcs.empty())
+            if (!(faction->Weight <= 0.0f) && !faction->Npcs.empty())
             {
-                std::vector<unsigned int>::iterator id = faction->npcs.begin();
-                while (id != faction->npcs.end())
+                std::vector<unsigned int>::iterator id = faction->Npcs.begin();
+                while (id != faction->Npcs.end())
                 {
                     // FUN_06f7b0f0 (map::find), not tested.
-                    std::vector<unsigned int> const& rooms = base->GetNpcs().find(*id)->second.m_Rooms;
+                    std::vector<unsigned int> const& rooms = base->GetNpcs().find(*id)->second.Rooms;
                     if (!rooms.empty() && std::find(rooms.begin(), rooms.end(), roomID) == rooms.end())
-                        id = faction->npcs.erase(id);                       // FUN_06f69a10
+                        id = faction->Npcs.erase(id);                       // FUN_06f69a10
                     else
                         ++id;
                 }
-                if (!faction->npcs.empty())
+                if (!faction->Npcs.empty())
                 {
                     ++faction;
                     continue;
@@ -191,8 +191,8 @@ namespace
         {
             BaseFaction* picked = PickByWeight(
                 factions.data(), factions.data() + factions.size(),
-                [](BaseFaction const& entry) { return entry.weight; });
-            std::vector<unsigned int>* npcs = &picked->npcs;
+                [](BaseFaction const& entry) { return entry.Weight; });
+            std::vector<unsigned int>* npcs = &picked->Npcs;
             unsigned int* npcID = PickUniform(npcs);
             BaseNpc const* npc = &base->GetNpcs().find(*npcID)->second;          // FUN_06f7b0f0
             int* placement = PickUniform(placements);
@@ -228,17 +228,17 @@ namespace
             static_cast<pub::Controller::LocationMessage const*>(parms);
         if (messageID == pub::Controller::Message::LOCATION_ENTER)
         {
-            CContentPlayerState* state = FindContentPlayerState(msg->playerID);    // FUN_06f49b00
+            CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);    // FUN_06f49b00
             if (state == nullptr)
                 return;
             CContentBase* base = state->GetBaseRecord();                    // FUN_06f47980
             if (base == nullptr)
                 return;
             std::vector<int> placements;
-            CollectBasePopPlacements(msg->locationID, &placements);                  // FUN_06eb4720
+            CollectBasePopPlacements(msg->LocationID, &placements);                  // FUN_06eb4720
 
             // Placements the player already has a character or a lock on are dropped.
-            unsigned int roomID = msg->locationID;
+            unsigned int roomID = msg->LocationID;
             BaseRoomState* roomState = base->FindRoomState(&roomID);       // FUN_06eac110
             if (roomState != nullptr)
             {
@@ -256,18 +256,18 @@ namespace
             // The characters, kept per player when there are any (insert: an existing entry
             // stays as it is).
             std::vector<BarCharacterList::iterator> characters;
-            SpawnBasePopCharacters(&placements, state, base, msg->locationID, &characters);   // FUN_06eb2ca0
+            SpawnBasePopCharacters(&placements, state, base, msg->LocationID, &characters);   // FUN_06eb2ca0
             if (!characters.empty())
-                m_PlayerNpcs.insert(std::make_pair(msg->playerID, characters));      // FUN_06eb3620
+                m_PlayerNpcs.insert(std::make_pair(msg->PlayerID, characters));      // FUN_06eb3620
         }
         else if (messageID == pub::Controller::Message::LOCATION_EXIT)
         {
             std::map<unsigned int, std::vector<BarCharacterList::iterator>>::iterator found =
-                m_PlayerNpcs.find(msg->playerID);                                    // FUN_06f7b0f0
+                m_PlayerNpcs.find(msg->PlayerID);                                    // FUN_06f7b0f0
             if (found == m_PlayerNpcs.end())
                 return;
             // Neither the state nor its base is tested.
-            CContentBase* base = FindContentPlayerState(msg->playerID)->GetBaseRecord();
+            CContentBase* base = FindContentPlayerState(msg->PlayerID)->GetBaseRecord();
             for (std::vector<BarCharacterList::iterator>::iterator it = found->second.begin();
                  it != found->second.end(); ++it)
             {

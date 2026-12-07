@@ -189,7 +189,7 @@ private:
     // Transform begins with its 3x3 Matrix. Retail reads the result at +0x8,
     // +0x14 and +0x20 (column 2) and also block-copies all nine floats.
     static Matrix const& FetchHandleBasis(IObjInspect const* handle);           // Record.Iface->vtbl[0xc]()
-    static Matrix const& FetchNavCandidateBasis(SystemManager* sysMgr);      // SysMgr->m_SelfTarget.Iface->vtbl[0xc]()
+    static Matrix const& FetchNavCandidateBasis(SystemManager* sysMgr);      // SysMgr->selfTarget.Iface->vtbl[0xc]()
 
     // ---- The fourteen retail setter addresses on Dodge/m_BreakAway, each a bare store
     // ---- at a fixed offset, written as plain assignments at the call sites:
@@ -206,13 +206,13 @@ private:
     // ----   .text:063275d0  [+0x34]  -> DodgeIdea::m_IntervalTime / BreakAwayIdea::m_BreakStyle
     // ----   .text:063275f0  [+0x38]  -> DodgeIdea::m_IntervalTimeVariancePercent
     // ----   FUN_062d76b0    [+0x4/8/c/10 of the passed sub-object, which is
-    // ----                    <Idea>+0x14] -> DirectionPicker::m_WeightLeft/Right/Up/Down
+    // ----                    <Idea>+0x14] -> DirectionPicker::weightLeft/Right/Up/Down
     // ----                    on Dodge's and on m_BreakAway's own Picker.
     // ----   FUN_062d9490    [+0x94]  -> DodgeIdea::Throttle / BreakAwayIdea::m_TurnThrottle
     // ----   FUN_062d88c0    [+0x58]  -> DodgeIdea::SetField58 (Vector + m_Field64 = 1)
 
     // Candidate-relative angular metric, .text:062c68bf-062c68de and its two
-    // twins: retail's `FUN_062e1e20(Basis, &NavRecord.m_CachedPos, &CandidatePos)`
+    // twins: retail's `FUN_062e1e20(Basis, &NavRecord.cachedPos, &CandidatePos)`
     // is VectorOps.h's AngleToBasisZColumn3; Basis is NavRecord.Iface->
     // get_transform(), fetched after both pointer pushes. Returns the unrounded
     // ST0 value the three FCOMP sites compare.
@@ -252,8 +252,8 @@ private:
 
     // Names below +0x314 come from the personality keys RecomputeApproach() (.text:062c5dd0)
     // copies in: SysMgr+0x1584 is the SystemManager's pub::AI::Personality, so +0x1618.. is
-    // its [BuzzHeadTowardBlock] (m_BuzzHeadParams) and +0x1678.. its [BuzzPassByBlock]
-    // (m_BuzzPassParams) -- the key names are Content's loader keys (PubAI.h).
+    // its [BuzzHeadTowardBlock] (buzzHeadParams) and +0x1678.. its [BuzzPassByBlock]
+    // (buzzPassParams) -- the key names are Content's loader keys (PubAI.h).
 
     // +0x318. The buzz stage, 0/1/2. Ctor 0; RecomputeApproach() and the
     // pass-by timeout reset it to 0. Proof of the three meanings (Update(), .text:062c62a0):

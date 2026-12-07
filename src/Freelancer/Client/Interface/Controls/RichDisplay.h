@@ -73,11 +73,11 @@ struct DebugWindow;
 // BaseRichTextWin +0x3d4 -- the memory DC, its bitmap and the object it replaced.
 struct RichTextSurface
 {
-    HDC m_Dc;                  // +0x00
-    HBITMAP m_Bitmap;          // +0x04
-    HGDIOBJ m_PreviousObject;  // +0x08
-    int m_Width;               // +0x0c
-    int m_Height;              // +0x10
+    HDC Dc;                  // +0x00
+    HBITMAP Bitmap;          // +0x04
+    HGDIOBJ PreviousObject;  // +0x08
+    int Width;               // +0x0c
+    int Height;              // +0x10
 
     // FUN_00579390 (thiscall) -- the replaced object selected back, the bitmap and the DC
     // deleted, all five fields reset (sizes -1).
@@ -311,8 +311,8 @@ enum RichTextCase
 // TextRenderAttributes of which every copy moves only the first dword).
 struct RichEditCell
 {
-    wchar_t ch;                     // +0x00
-    TextRenderAttributes attr;      // +0x04
+    wchar_t Ch;                     // +0x00
+    TextRenderAttributes Attr;      // +0x04
 };
 
 class CRichTextEditWin : public CRichTextWin, public CEventHandler  // retail: RichTextEditWin

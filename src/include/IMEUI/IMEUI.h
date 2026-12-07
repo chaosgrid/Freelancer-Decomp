@@ -62,12 +62,12 @@ public:
     void SetBlink(bool blink);
 
 public:
-    bool m_Show;               // +0x00
-    DWORD m_BlinkTimestamp;       // +0x04
-    bool m_CaretState;         // +0x08
-    int m_NX;                   // +0x0C
-    int m_NY;                   // +0x10
-    bool m_Blink;              // +0x14
+    bool Visible;               // +0x00
+    DWORD BlinkTimestamp;       // +0x04
+    bool CaretState;         // +0x08
+    int NX;                   // +0x0C
+    int NY;                   // +0x10
+    bool Blink;              // +0x14
 };
 
 class IMEUI_API CInputBox
@@ -190,34 +190,34 @@ enum IMESymbolPosition
 // Retail size 0x3c.
 struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 {
-    unsigned symbolOnColor;                 // +0x00, resource 1
-    unsigned symbolOffColor;                // +0x04, resource 2
-    unsigned symbolBackgroundColor;         // +0x08, resource 3
-    BYTE symbolHeight;                     // +0x0c, resource 4
-    BYTE symbolAlpha;                      // +0x0d, resource 6
-    BYTE symbolPosition;                   // +0x0e, resource 5
+    unsigned SymbolOnColor;                 // +0x00, resource 1
+    unsigned SymbolOffColor;                // +0x04, resource 2
+    unsigned SymbolBackgroundColor;         // +0x08, resource 3
+    BYTE SymbolHeight;                     // +0x0c, resource 4
+    BYTE SymbolAlpha;                      // +0x0d, resource 6
+    BYTE SymbolPosition;                   // +0x0e, resource 5
     BYTE Reserved0F;
-    CImeUiFont_Base* symbolFont;             // +0x10
-    unsigned candidateTextColor;            // +0x14, resource 7
-    unsigned candidateSelectedTextColor;    // +0x18, resource 8
-    unsigned candidateColor;               // +0x1c, resource 9 (candidate font color)
-    unsigned compositionInputColor;         // +0x20, resource 10
-    unsigned compositionTargetColor;        // +0x24, resource 11
-    unsigned compositionConvertedColor;     // +0x28, resource 12
-    unsigned compositionTargetConvertedColor; // +0x2c, resource 13
-    unsigned compositionErrorColor;         // +0x30, resource 14
-    BYTE compositionAlpha;                 // +0x34, resource 15
+    CImeUiFont_Base* SymbolFont;             // +0x10
+    unsigned CandidateTextColor;            // +0x14, resource 7
+    unsigned CandidateSelectedTextColor;    // +0x18, resource 8
+    unsigned CandidateColor;               // +0x1c, resource 9 (candidate font color)
+    unsigned CompositionInputColor;         // +0x20, resource 10
+    unsigned CompositionTargetColor;        // +0x24, resource 11
+    unsigned CompositionConvertedColor;     // +0x28, resource 12
+    unsigned CompositionTargetConvertedColor; // +0x2c, resource 13
+    unsigned CompositionErrorColor;         // +0x30, resource 14
+    BYTE CompositionAlpha;                 // +0x34, resource 15
     BYTE Reserved35[3];
-    unsigned compositionColor;              // +0x38, resource 16 (composition font color)
+    unsigned CompositionColor;              // +0x38, resource 16 (composition font color)
 };
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
 // Intrusive list node -- retail operator_new(0xc) in IMEFocus ctor.
 struct IMEBoxNode
 {
-    IMEBoxNode* next; // +0x00
-    IMEBoxNode* prev; // +0x04
-    IMEInputBox* box;  // +0x08
+    IMEBoxNode* Next; // +0x00
+    IMEBoxNode* Prev; // +0x04
+    IMEInputBox* Box;  // +0x08
 };
 
 // One of the sixteen 0x20-byte XYZRHW/color vertices of the IME on/off symbol (FUN_06715600),
@@ -227,8 +227,8 @@ struct IMEToolbarVertex
     float x;
     float y;
     float z;
-    float rhw;
-    unsigned color;
+    float Rhw;
+    unsigned Color;
     unsigned Reserved[3];
 };
 static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");

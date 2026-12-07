@@ -27,10 +27,10 @@ void MovieOldSbhImage()
     {
         return;
     }
-    g_MovieOldSbhFirst.next = &g_MovieOldSbhFirst;
-    g_MovieOldSbhFirst.prev = &g_MovieOldSbhFirst;
-    g_MovieOldSbhFirst.region = MovieOldSbhSentinelValue();
-    g_MovieOldSbhFirst.regionLimit = MovieOldSbhSentinelValue();
+    g_MovieOldSbhFirst.Next = &g_MovieOldSbhFirst;
+    g_MovieOldSbhFirst.Prev = &g_MovieOldSbhFirst;
+    g_MovieOldSbhFirst.Region = MovieOldSbhSentinelValue();
+    g_MovieOldSbhFirst.RegionLimit = MovieOldSbhSentinelValue();
     g_MovieOldSbhRover = &g_MovieOldSbhFirst;
     g_MovieOldSbhImageReady = 1;
 }
@@ -41,42 +41,42 @@ namespace
     // FUN_06ad4d1c. MEM_RELEASE the region. The static descriptor's region is set back to -1.
     void MovieOldSbhRelease(MovieOldSbhDesc* desc)
     {
-        VirtualFree(desc->region, 0, 0x8000);
+        VirtualFree(desc->Region, 0, 0x8000);
         if (g_MovieOldSbhRover == desc)
         {
-            g_MovieOldSbhRover = desc->prev;
+            g_MovieOldSbhRover = desc->Prev;
         }
         if (desc != &g_MovieOldSbhFirst)
         {
-            desc->prev->next = desc->next;
-            desc->next->prev = desc->prev;
+            desc->Prev->Next = desc->Next;
+            desc->Next->Prev = desc->Prev;
             HeapFree(g_MovieCrtHeap, 0, desc);
             return;
         }
-        desc->region = MovieOldSbhSentinelValue();
+        desc->Region = MovieOldSbhSentinelValue();
     }
 
     // FUN_06ad4d72. Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
     void MovieOldSbhTrim(int limit)
     {
         MovieOldSbhImage();
-        MovieOldSbhDesc* desc = g_MovieOldSbhFirst.prev;
+        MovieOldSbhDesc* desc = g_MovieOldSbhFirst.Prev;
         for (;;)
         {
-            if (desc->region != MovieOldSbhSentinelValue())
+            if (desc->Region != MovieOldSbhSentinelValue())
             {
                 int freed = 0;
-                uint32_t* pair = &desc->pageInfo[0x3FF * 2];
+                uint32_t* pair = &desc->PageInfo[0x3FF * 2];
                 int pageOff = 0x3FF000;
                 for (;;)
                 {
-                    if (pair[0] == 0xF0 && VirtualFree(desc->region + pageOff, 0x1000, 0x4000) != 0)
+                    if (pair[0] == 0xF0 && VirtualFree(desc->Region + pageOff, 0x1000, 0x4000) != 0)
                     {
                         pair[0] = 0xFFFFFFFF;
                         g_MovieOldSbhFullPages = g_MovieOldSbhFullPages - 1;
-                        if (desc->commitCursor == nullptr || desc->commitCursor > pair)
+                        if (desc->CommitCursor == nullptr || desc->CommitCursor > pair)
                         {
-                            desc->commitCursor = pair;
+                            desc->CommitCursor = pair;
                         }
                         freed = freed + 1;
                         limit = limit - 1;
@@ -93,10 +93,10 @@ namespace
                     }
                 }
                 MovieOldSbhDesc* current = desc;
-                desc = desc->prev;
-                if (freed != 0 && current->pageInfo[0] == 0xFFFFFFFF)
+                desc = desc->Prev;
+                if (freed != 0 && current->PageInfo[0] == 0xFFFFFFFF)
                 {
-                    uint32_t* scan = &current->pageInfo[2];
+                    uint32_t* scan = &current->PageInfo[2];
                     int count = 1;
                     while (count < 0x400 && *scan == 0xFFFFFFFF)
                     {
@@ -109,7 +109,7 @@ namespace
                     }
                 }
             }
-            if (desc == g_MovieOldSbhFirst.prev)
+            if (desc == g_MovieOldSbhFirst.Prev)
             {
                 return;
             }
@@ -126,7 +126,7 @@ MovieOldSbhDesc* MovieOldSbhInit()
 {
     MovieOldSbhImage();
     MovieOldSbhDesc* desc = nullptr;
-    if (g_MovieOldSbhFirst.region == MovieOldSbhSentinelValue())
+    if (g_MovieOldSbhFirst.Region == MovieOldSbhSentinelValue())
     {
         desc = &g_MovieOldSbhFirst;
     }
@@ -158,27 +158,27 @@ MovieOldSbhDesc* MovieOldSbhInit()
     }
     if (desc == &g_MovieOldSbhFirst)
     {
-        if (desc->next == nullptr)
+        if (desc->Next == nullptr)
         {
-            desc->next = desc;
+            desc->Next = desc;
         }
-        if (desc->prev == nullptr)
+        if (desc->Prev == nullptr)
         {
-            desc->prev = desc;
+            desc->Prev = desc;
         }
     }
     else
     {
-        desc->next = &g_MovieOldSbhFirst;
-        desc->prev = g_MovieOldSbhFirst.prev;
-        g_MovieOldSbhFirst.prev = desc;
-        desc->prev->next = desc;
+        desc->Next = &g_MovieOldSbhFirst;
+        desc->Prev = g_MovieOldSbhFirst.Prev;
+        g_MovieOldSbhFirst.Prev = desc;
+        desc->Prev->Next = desc;
     }
-    desc->regionLimit = region + 0x400000;
-    uint32_t* pair = desc->pageInfo;
-    desc->commitCursor = &desc->pageInfo[0x10 * 2];
-    desc->region = region;
-    desc->rover = pair;
+    desc->RegionLimit = region + 0x400000;
+    uint32_t* pair = desc->PageInfo;
+    desc->CommitCursor = &desc->PageInfo[0x10 * 2];
+    desc->Region = region;
+    desc->Rover = pair;
     int index = 0;
     do
     {
@@ -195,7 +195,7 @@ MovieOldSbhDesc* MovieOldSbhInit()
     } while (index < 0x400);
     memset(region, 0, 0x10000);
     uint8_t* page = region;
-    while (page < desc->region + 0x10000)
+    while (page < desc->Region + 0x10000)
     {
         page[0xF8] = (uint8_t)(page[0xF8] | 0xFF);
         *(uint8_t**)page = page + 8;
@@ -213,11 +213,11 @@ uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPa
     MovieOldSbhDesc* desc = start;
     for (;;)
     {
-        if ((uint8_t*)block > desc->region && (uint8_t*)block < desc->regionLimit)
+        if ((uint8_t*)block > desc->Region && (uint8_t*)block < desc->RegionLimit)
         {
             break;
         }
-        desc = desc->next;
+        desc = desc->Next;
         if (desc == start)
         {
             return nullptr;
@@ -241,8 +241,8 @@ uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPa
 // FUN_06ad4e8b. Add the freed class back onto the page and trim after 0x20 full pages.
 void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 {
-    int index = (int)((page - desc->region) >> 12);
-    uint32_t* pair = desc->pageInfo + (index * 2);
+    int index = (int)((page - desc->Region) >> 12);
+    uint32_t* pair = desc->PageInfo + (index * 2);
     pair[0] = pair[0] + *header;
     *header = 0;
     pair[1] = 0xF1;
@@ -392,14 +392,14 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
     MovieOldSbhDesc* desc = start;
     for (;;)
     {
-        if (desc->region != MovieOldSbhSentinelValue())
+        if (desc->Region != MovieOldSbhSentinelValue())
         {
-            uint32_t* end = desc->pastEnd;
-            uint32_t* pair = desc->rover;
+            uint32_t* end = desc->PastEnd;
+            uint32_t* pair = desc->Rover;
             if ((uint8_t*)pair < (uint8_t*)end)
             {
-                int byteOff = (int)((uint8_t*)pair - (uint8_t*)desc->pageInfo);
-                uint8_t* page = desc->region + ((byteOff >> 3) << 12);
+                int byteOff = (int)((uint8_t*)pair - (uint8_t*)desc->PageInfo);
+                uint8_t* page = desc->Region + ((byteOff >> 3) << 12);
                 while ((uint8_t*)pair < (uint8_t*)end)
                 {
                     if ((int)pair[0] >= (int)classValue && pair[1] > classValue)
@@ -409,7 +409,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
                         {
                             g_MovieOldSbhRover = desc;
                             pair[0] = pair[0] - classValue;
-                            desc->rover = pair;
+                            desc->Rover = pair;
                             return block;
                         }
                         pair[1] = classValue;
@@ -418,9 +418,9 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
                     page = page + 0x1000;
                 }
             }
-            uint32_t* stop = desc->rover;
-            pair = desc->pageInfo;
-            uint8_t* page = desc->region;
+            uint32_t* stop = desc->Rover;
+            pair = desc->PageInfo;
+            uint8_t* page = desc->Region;
             while ((uint8_t*)pair < (uint8_t*)stop)
             {
                 if ((int)pair[0] >= (int)classValue && pair[1] > classValue)
@@ -430,7 +430,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
                     {
                         g_MovieOldSbhRover = desc;
                         pair[0] = pair[0] - classValue;
-                        desc->rover = pair;
+                        desc->Rover = pair;
                         return block;
                     }
                     pair[1] = classValue;
@@ -439,7 +439,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
                 pair = pair + 2;
             }
         }
-        desc = desc->next;
+        desc = desc->Next;
         if (desc == start)
         {
             break;
@@ -450,11 +450,11 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
     desc = first;
     for (;;)
     {
-        if (desc->region != MovieOldSbhSentinelValue() && desc->commitCursor != nullptr)
+        if (desc->Region != MovieOldSbhSentinelValue() && desc->CommitCursor != nullptr)
         {
             break;
         }
-        desc = desc->next;
+        desc = desc->Next;
         if (desc != first)
             continue;
 
@@ -463,20 +463,20 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         {
             return nullptr;
         }
-        uint8_t* page = created->region;
+        uint8_t* page = created->Region;
         page[8] = (uint8_t)classValue;
         *(uint8_t**)page = page + classValue + 8;
         *(uint32_t*)(page + 4) = 0xF0 - classValue;
         g_MovieOldSbhRover = created;
-        uint32_t* firstPair = created->pageInfo;
+        uint32_t* firstPair = created->PageInfo;
         firstPair[0] = firstPair[0] - (unsigned int)(uint8_t)classValue;
         return page + 0x100;
     }
 
-    uint32_t* cursor = desc->commitCursor;
+    uint32_t* cursor = desc->CommitCursor;
     int count = 0;
-    int byteOff = (int)((uint8_t*)cursor - (uint8_t*)desc->pageInfo);
-    uint8_t* page = desc->region + ((byteOff >> 3) << 12);
+    int byteOff = (int)((uint8_t*)cursor - (uint8_t*)desc->PageInfo);
+    uint8_t* page = desc->Region + ((byteOff >> 3) << 12);
     uint32_t* scan = cursor;
     if (*scan == 0xFFFFFFFF)
     {
@@ -514,7 +514,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         } while (left != 0);
     }
     g_MovieOldSbhRover = desc;
-    uint32_t* limit = desc->pastEnd;
+    uint32_t* limit = desc->PastEnd;
     uint32_t* nextFree = info;
     while ((uint8_t*)nextFree < (uint8_t*)limit)
     {
@@ -526,14 +526,14 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
     }
     if ((uint8_t*)nextFree < (uint8_t*)limit)
     {
-        desc->commitCursor = nextFree;
+        desc->CommitCursor = nextFree;
     }
     else
     {
-        desc->commitCursor = nullptr;
+        desc->CommitCursor = nullptr;
     }
     page[8] = (uint8_t)classValue;
-    desc->rover = cursor;
+    desc->Rover = cursor;
     cursor[0] = cursor[0] - classValue;
     *(uint32_t*)(page + 4) = *(uint32_t*)(page + 4) - classValue;
     *(uint8_t**)page = page + classValue + 8;

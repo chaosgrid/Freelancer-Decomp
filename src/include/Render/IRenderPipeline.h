@@ -224,11 +224,11 @@ struct IRenderPipeline : IDAComponent
 // stream's Count or the trailing srcCount.
 struct RpVertexStream
 {
-    const unsigned char* base;       // +0x00
-    unsigned int byteSize;           // +0x04  bytes of the element (0xc position, 4 colour, ...)
-    unsigned int stride;             // +0x08  bytes between two vertices of this stream
-    const unsigned long* indexArray; // +0x0c  one DWORD per vertex when Flags & 4 (indexed)
-    unsigned int count;              // +0x10  vertices in the stream
+    const unsigned char* Base;       // +0x00
+    unsigned int ByteSize;           // +0x04  bytes of the element (0xc position, 4 colour, ...)
+    unsigned int Stride;             // +0x08  bytes between two vertices of this stream
+    const unsigned long* IndexArray; // +0x0c  one DWORD per vertex when Flags & 4 (indexed)
+    unsigned int Count;              // +0x10  vertices in the stream
 };
 
 enum RpVertexSrcFlags
@@ -239,36 +239,36 @@ enum RpVertexSrcFlags
 
 struct RpVertexSrcDesc
 {
-    unsigned int flags;              // +0x00  RpVertexSrcFlags
-    RpVertexStream position;        // +0x04
-    RpVertexStream normal;          // +0x18
-    RpVertexStream diffuse;         // +0x2c
-    RpVertexStream tex[2];          // +0x40 / +0x54  texcoord sets 0 and 1
-    unsigned int srcFvf;             // +0x68
-    unsigned int srcCount;           // +0x6c
+    unsigned int Flags;              // +0x00  RpVertexSrcFlags
+    RpVertexStream Position;        // +0x04
+    RpVertexStream Normal;          // +0x18
+    RpVertexStream Diffuse;         // +0x2c
+    RpVertexStream Tex[2];          // +0x40 / +0x54  texcoord sets 0 and 1
+    unsigned int SrcFvf;             // +0x68
+    unsigned int SrcCount;           // +0x6c
 };
 
 static_assert(sizeof(RpVertexSrcDesc) == 0x70, "FRpVertexSrcDesc is 0x70 bytes");
-static_assert(offsetof(RpVertexSrcDesc, normal) == 0x18, "FRpVertexSrcDesc +0x18 normal");
-static_assert(offsetof(RpVertexSrcDesc, diffuse) == 0x2c, "FRpVertexSrcDesc +0x2c diffuse");
-static_assert(offsetof(RpVertexSrcDesc, tex) == 0x40, "FRpVertexSrcDesc +0x40 texcoords");
-static_assert(offsetof(RpVertexSrcDesc, srcFvf) == 0x68, "FRpVertexSrcDesc +0x68 source FVF");
+static_assert(offsetof(RpVertexSrcDesc, Normal) == 0x18, "FRpVertexSrcDesc +0x18 normal");
+static_assert(offsetof(RpVertexSrcDesc, Diffuse) == 0x2c, "FRpVertexSrcDesc +0x2c diffuse");
+static_assert(offsetof(RpVertexSrcDesc, Tex) == 0x40, "FRpVertexSrcDesc +0x40 texcoords");
+static_assert(offsetof(RpVertexSrcDesc, SrcFvf) == 0x68, "FRpVertexSrcDesc +0x68 source FVF");
 
 // Borrowed vertex-buffer handle and draw offset.
 // Retail size 0xc.
 struct VBListing
 {
-    void* vertexBuffer;
-    unsigned long fvf;
-    unsigned long baseVertex;
+    void* VertexBuffer;
+    unsigned long Fvf;
+    unsigned long BaseVertex;
 };
 
 // RP8 writes the listing and locked memory; materials borrow the listing prefix.
 // Retail size 0x10.
 struct VertexMemoryLock
 {
-    VBListing listing;
-    void* vertices;
+    VBListing Listing;
+    void* Vertices;
 };
 
 struct IVertexBufferManager : IDAComponent

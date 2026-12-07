@@ -11,14 +11,14 @@
 // Common.dll's set_arch_id, set_count, set_status, set_id, set_equipped and set_hardpoint or
 // make_internal, which is what names them.
 struct RPCEquipWireRecord {
-    unsigned int archID;          // +0x00 EquipDesc +0x04 (m_ArchID)
-    int count;                    // +0x04 EquipDesc +0x14
-    float health;                 // +0x08 EquipDesc +0x10 (m_Health; set_status / get_status)
-    unsigned short id;            // +0x0c EquipDesc +0x02
-    unsigned char equipped;       // +0x0e EquipDesc +0x0c, raw byte
+    unsigned int ArchID;          // +0x00 EquipDesc +0x04 (m_ArchID)
+    int Count;                    // +0x04 EquipDesc +0x14
+    float Health;                 // +0x08 EquipDesc +0x10 (m_Health; set_status / get_status)
+    unsigned short ID;            // +0x0c EquipDesc +0x02
+    unsigned char Equipped;       // +0x0e EquipDesc +0x0c, raw byte
     // +0x0f: EquipDesc +0x18 (bMission), set and read back raw only by ch2 0x03 CHARACTERINFO
     // (rpclocal sender 06d89d72, receiver 06d848fa); every other user zeroes or copies it.
-    unsigned char mission;        // +0x0f EquipDesc::bMission
-    unsigned short hardpointSize; // +0x10 strlen + 1; 0 for internal equipment
-    char* hardpoint;              // +0x14 owned by the record: operator new(hardpointSize)
+    unsigned char Mission;        // +0x0f EquipDesc::bMission
+    unsigned short HardpointSize; // +0x10 strlen + 1; 0 for internal equipment
+    char* Hardpoint;              // +0x14 owned by the record: operator new(hardpointSize)
 };

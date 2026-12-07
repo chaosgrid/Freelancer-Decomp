@@ -213,8 +213,8 @@ namespace
         Archetype::Explosion* explosion = Archetype::GetExplosion(explosionName);
         if (explosion == nullptr)
             return;
-        outHull = explosion->m_HullDamage;
-        outEnergy = explosion->m_EnergyDamage;
+        outHull = explosion->HullDamage;
+        outEnergy = explosion->EnergyDamage;
     }
 
     float EnergyFromHullAndEnergy(float hull, float energy)
@@ -228,15 +228,15 @@ namespace
         const HPAttachmentType hp = gen->GetHPType();
         EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
-        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, gen->m_MaxCapacity, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->m_RegenerationRate, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->m_RebuildPowerDraw, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, gen->MaxCapacity, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->RegenerationRate, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->RebuildPowerDraw, emitLabels, emitValues);
     }
 
     void BuildThruster(RenderDisplayList& outRdl, Archetype::CThrusterArchetype* thruster, bool emitLabels,
                        bool emitValues)
     {
-        EmitIntStat(outRdl, IDS_THRUSTER_DRAIN, thruster->m_PowerUsage, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_THRUSTER_DRAIN, thruster->PowerUsage, emitLabels, emitValues);
 
         EmitLabel(IDS_THRUSTER_TOP_SPEED, emitLabels);
         wchar_t valueBuf[256];
@@ -247,7 +247,7 @@ namespace
         else
         {
             const float speed =
-                (thruster->m_MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
+                (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
             EmitFloat2Newline(valueBuf, speed);
         }
         wcscat(g_DealerStatLine, valueBuf);
@@ -272,9 +272,9 @@ namespace
     {
         EmitClassAndLevel(outRdl, MaxGunHPType(gun), emitLabels, emitValues);
 
-        if (gun->m_ProjectileArchetype.IsEmpty())
+        if (gun->ProjectileArchetype.IsEmpty())
             return;
-        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(gun->m_ProjectileArchetype);
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(gun->ProjectileArchetype);
         if (projEquip == nullptr)
             return;
         if (projEquip->GetClassType() != Archetype::A_CLASS_MUNITION)
@@ -284,33 +284,33 @@ namespace
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
-        LoadExplosionDamage(mun->m_ExplosionArch, explHull, explEnergy);
+        LoadExplosionDamage(mun->ExplosionArch, explHull, explEnergy);
 
         // Retail adds munition hull into the explosion-hull scratch before energy uses it.
-        const float hullTotal = explHull + mun->m_HullDamage;
+        const float hullTotal = explHull + mun->HullDamage;
         const float energyTotal =
-            EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->m_EnergyDamage);
+            EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->EnergyDamage);
 
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // Range lines. MuzzleVelocity kept separately; guided path leaves m_SeekerRange on the
+        // Range lines. MuzzleVelocity kept separately; guided path leaves seekerRange on the
         // FPU for the first displayed value.
-        const float muzzleVelocity = gun->m_MuzzleVelocity;
-        const float simpleRange = mun->m_Lifetime * muzzleVelocity;
+        const float muzzleVelocity = gun->MuzzleVelocity;
+        const float simpleRange = mun->Lifetime * muzzleVelocity;
 
         float firstRange = simpleRange;
         float secondRange = muzzleVelocity;
 
-        if (emitValues && !mun->m_Motor.IsEmpty())
+        if (emitValues && !mun->Motor.IsEmpty())
         {
-            Archetype::MotorData const* motor = Archetype::GetMotor(mun->m_Motor.m_ID);
-            if (motor != nullptr && motor->m_Lifetime > 0.0f)
+            Archetype::MotorData const* motor = Archetype::GetMotor(mun->Motor.ID);
+            if (motor != nullptr && motor->Lifetime > 0.0f)
             {
-                const float guided = mun->m_SeekerRange
-                                     + (motor->m_Lifetime - motor->m_Delay) * motor->m_Accel
+                const float guided = mun->SeekerRange
+                                     + (motor->Lifetime - motor->Delay) * motor->Accel
                                      + muzzleVelocity;
-                firstRange = mun->m_SeekerRange;
+                firstRange = mun->SeekerRange;
                 secondRange = guided;
             }
         }
@@ -319,26 +319,26 @@ namespace
         EmitIntStatWithUnit(outRdl, IDS_PROJECTILE_SPEED, secondRange, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
 
         float refire = 0.0f;
-        if (gun->m_RefireDelay > 0.0f)
-            refire = 1.0f / gun->m_RefireDelay;
+        if (gun->RefireDelay > 0.0f)
+            refire = 1.0f / gun->RefireDelay;
         EmitFloatStat(outRdl, IDS_REFIRE_RATE, refire, emitLabels, emitValues);
 
-        if (mun->m_Seeker == 0)
+        if (mun->Seeker == 0)
         {
-            EmitIntStat(outRdl, IDS_ENERGY_USAGE, gun->m_PowerUsage, emitLabels, emitValues);
+            EmitIntStat(outRdl, IDS_ENERGY_USAGE, gun->PowerUsage, emitLabels, emitValues);
         }
         else
         {
-            EmitFloatStat(outRdl, IDS_TURN_RATE, mun->m_MaxAngularVelocity, emitLabels, emitValues);
+            EmitFloatStat(outRdl, IDS_TURN_RATE, mun->MaxAngularVelocity, emitLabels, emitValues);
         }
     }
 
     void BuildMineDropper(RenderDisplayList& outRdl, Archetype::CMineDropperArchetype* dropper,
                           bool emitLabels, bool emitValues)
     {
-        if (dropper->m_ProjectileArchetype.IsEmpty())
+        if (dropper->ProjectileArchetype.IsEmpty())
             return;
-        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->m_ProjectileArchetype);
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->ProjectileArchetype);
         if (projEquip == nullptr)
             return;
         if (projEquip->GetClassType() != Archetype::A_CLASS_MINE)
@@ -348,25 +348,25 @@ namespace
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
-        LoadExplosionDamage(mine->m_ExplosionArch, explHull, explEnergy);
+        LoadExplosionDamage(mine->ExplosionArch, explHull, explEnergy);
 
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explHull, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyFromHullAndEnergy(explHull, explEnergy), emitLabels,
                     emitValues);
-        EmitIntStatWithUnit(outRdl, IDS_TOP_SPEED, mine->m_TopSpeed, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_TOP_SPEED, mine->TopSpeed, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
     }
 
     void BuildCounterMeasureStats(RenderDisplayList& outRdl, Archetype::CCounterMeasureArchetype* cm,
                                   bool emitLabels, bool emitValues)
     {
-        EmitIntStatWithUnit(outRdl, IDS_DECOY_RANGE, cm->m_Range, IDS_UNIT_METERS, emitLabels, emitValues);
-        EmitPercentStat(outRdl, IDS_DECOY_EFFECTIVENESS, cm->m_DiversionPctg, emitLabels, emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_DECOY_RANGE, cm->Range, IDS_UNIT_METERS, emitLabels, emitValues);
+        EmitPercentStat(outRdl, IDS_DECOY_EFFECTIVENESS, cm->DiversionPctg, emitLabels, emitValues);
     }
 
     void BuildCmDropper(RenderDisplayList& outRdl, Archetype::CCounterMeasureDropperArchetype* dropper,
                         bool emitLabels, bool emitValues)
     {
-        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->m_ProjectileArchetype);
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->ProjectileArchetype);
         if (projEquip == nullptr)
             return;
         if (projEquip->GetClassType() != Archetype::A_CLASS_COUNTER_MEASURE)
@@ -378,23 +378,23 @@ namespace
     void BuildHitPtsConsumable(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
                                unsigned labelIDs, bool emitLabels, bool emitValues)
     {
-        EmitIntStat(outRdl, labelIDs, equip->m_HitPts, emitLabels, emitValues);
+        EmitIntStat(outRdl, labelIDs, equip->HitPts, emitLabels, emitValues);
     }
 
     void BuildExplosionProjectile(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
                                   bool emitLabels, bool emitValues)
     {
-        if (equip->m_ExplosionArch.IsEmpty())
+        if (equip->ExplosionArch.IsEmpty())
             return;
-        Archetype::Explosion* explosion = Archetype::GetExplosion(equip->m_ExplosionArch);
+        Archetype::Explosion* explosion = Archetype::GetExplosion(equip->ExplosionArch);
         if (explosion == nullptr)
             return;
 
-        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explosion->m_HullDamage, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explosion->HullDamage, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT,
-                    EnergyFromHullAndEnergy(explosion->m_HullDamage, explosion->m_EnergyDamage),
+                    EnergyFromHullAndEnergy(explosion->HullDamage, explosion->EnergyDamage),
                     emitLabels, emitValues);
-        EmitIntStatWithUnit(outRdl, IDS_EXPLOSION_RANGE, explosion->m_Radius, IDS_UNIT_METERS, emitLabels, emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_EXPLOSION_RANGE, explosion->Radius, IDS_UNIT_METERS, emitLabels, emitValues);
     }
 
     void BuildDefaultNewline(RenderDisplayList& outRdl)

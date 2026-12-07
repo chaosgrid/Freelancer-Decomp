@@ -43,17 +43,17 @@ struct COMMON_API GoodDesc
     // VC6 had none, and retail exports exactly the copy assignment.
     GoodDesc& operator=(GoodDesc const&) = default;
 
-    GoodDesc() : goodID(0), count(-1), price(1.0f), field0C(1.0f) {}
+    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field0C(1.0f) {}
 
     // ??2/??3GoodDesc: class-scope allocation, a bare jump to msvcrt malloc/free
     // (listing 0x9d560 / 0x9d570, ICF-shared with CEquip's).
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
 
-    unsigned goodID;   // +0x00  default 0; match key for add_good_item's combine check
-    int count;         // +0x04  default -1; accumulated by add_good_item when combining
-    float price;       // +0x08  default 1.0
-    float field0C;     // +0x0C default 1.0; add_good_item stores it, put_GoodDescList marshals it; nothing reads it
+    unsigned GoodID;   // +0x00  default 0; match key for add_good_item's combine check
+    int Count;         // +0x04  default -1; accumulated by add_good_item when combining
+    float Price;       // +0x08  default 1.0
+    float Field0C;     // +0x0C default 1.0; add_good_item stores it, put_GoodDescList marshals it; nothing reads it
 };
 
 // OwnerList<GoodDesc>::free releases each element through ??3GoodDesc (.text:0627be93).
@@ -202,38 +202,38 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     CGoodInfo();
     ~CGoodInfo();
 
-    // .text:06270230: true when m_AttachmentArchetype (+0x84) is a non-empty string.
+    // .text:06270230: true when attachmentArchetype (+0x84) is a non-empty string.
     // retail: has_visual_attachment
-    bool HasVisualAttachment() const { return m_AttachmentArchetype.m_Value[0] != '\0'; }
+    bool HasVisualAttachment() const { return AttachmentArchetype.Value[0] != '\0'; }
 
-    unsigned m_ID;                    // nickname CreateID
-    unsigned m_Category;              // GoodCategory
-    unsigned m_ArchID;                // equipment / hull arch
-    unsigned m_ShipArchID;
-    float m_Price;
-    float m_GoodBuyPrice;
-    float m_BadBuyPrice;
-    float m_GoodSellPrice;
-    float m_BadSellPrice;
-    int m_JumpDist;                   // default 50
-    bool m_Combinable;
+    unsigned ID;                    // nickname CreateID
+    unsigned Category;              // GoodCategory
+    unsigned ArchID;                // equipment / hull arch
+    unsigned ShipArchID;
+    float Price;
+    float GoodBuyPrice;
+    float BadBuyPrice;
+    float GoodSellPrice;
+    float BadSellPrice;
+    int JumpDist;                   // default 50
+    bool Combinable;
     // +0x74..+0x84: CacheStrings (the ctor CacheString::clear's each, 0626ff79-0626ffa2;
     // read_Good_block StringAlloc's into them).
-    CacheString m_ShopArchetype;          // +0x74
-    CacheString m_ItemIcon;               // +0x78
-    CacheString m_MaterialLibrary;        // +0x7c
-    CacheString m_HPChild;                // +0x80
-    CacheString m_AttachmentArchetype;    // +0x84
-    int m_IDsName;
-    int m_IDsInfo;
-    unsigned m_HullGoodID;                // +0x90
+    CacheString ShopArchetype;          // +0x74
+    CacheString ItemIcon;               // +0x78
+    CacheString MaterialLibrary;        // +0x7c
+    CacheString HPChild;                // +0x80
+    CacheString AttachmentArchetype;    // +0x84
+    int IDsName;
+    int IDsInfo;
+    unsigned HullGoodID;                // +0x90
     // Retail +0x94 / +0xa0 / +0xac: three std::list<EquipDesc> filled by "addon" (no slot or
     // anything else / "mid" / "high"). Kept as vectors; only the order of the elements matters.
-    std::vector<EquipDesc> m_AddonLow;
-    std::vector<EquipDesc> m_AddonMid;
-    std::vector<EquipDesc> m_AddonHigh;
-    unsigned m_FreeAmmoArchID;            // +0xb8
-    int m_FreeAmmoCount;                  // +0xbc
+    std::vector<EquipDesc> AddonLow;
+    std::vector<EquipDesc> AddonMid;
+    std::vector<EquipDesc> AddonHigh;
+    unsigned FreeAmmoArchID;            // +0xb8
+    int FreeAmmoCount;                  // +0xbc
 };
 
 // Retail layout (ctor 0x06270250, destroy 0x062704a0, find_by_* 0x062711d0..0x06271300):

@@ -102,8 +102,8 @@ namespace
     // The five TextMsgButtons: caption IDS and ProcessMessage command.
     struct MainColumnSlot
     {
-        unsigned labelIDs;
-        int command;
+        unsigned LabelIDs;
+        int Command;
     };
 
     MainColumnSlot const g_MainColumnSlots[5] = {
@@ -144,9 +144,9 @@ namespace
     // absolutely (DAT_0067af04..DAT_0067af14), the page's methods read them through `this`.
     struct SingleSelectStatic
     {
-        char const* nickname;
-        char const* mesh;
-        Vector offset;
+        char const* Nickname;
+        char const* Mesh;
+        Vector Offset;
     };
 
     SingleSelectStatic const g_SingleSelectStatics[5] = {
@@ -177,11 +177,11 @@ void CPageCharacterSelectSingle::BuildStatics()
     for (int index = 0; index < 5; ++index)
     {
         SingleSelectStatic const& slot = g_SingleSelectStatics[index];
-        CWin3D* const created = WinFactoryCreate(slot.nickname, "StaticControl", this, nullptr);
+        CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
         StaticSlot(index) = created;
         if (index < 3 && created == nullptr)
             continue;
-        static_cast<CNNStaticControl*>(created)->Init(slot.mesh, &slot.offset, nullptr, &zero, 0, 0,
+        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, 0, 0,
                                                      0, 1, 1, 0, 1, 0, 0, 0, &zero);
     }
 }
@@ -205,7 +205,7 @@ bool MenuNavState::StartSinglePlayer()
     g_LoginMgr.SetLoginName(L"SinglePlayer");
     g_LoginMgr.SetLoginPassword(L"");
     g_LoginMgr.SetServerPassword(L"");
-    if (!ConnectToServer(g_Display.m_INIPath.m_Text))
+    if (!ConnectToServer(g_Display.INIPath.Text))
         return false;
     if (!LoginToServer())
         return false;
@@ -366,7 +366,7 @@ void MenuNavState::EnterState(int state)
             }
             else
             {
-                m_CharacterID = restart->id;
+                m_CharacterID = restart->ID;
                 m_HasCharacterPick = 1;
                 m_CurrentState = MENU_STATE_ENTER_GAME;
             }
@@ -375,9 +375,9 @@ void MenuNavState::EnterState(int state)
 
     case MENU_STATE_FLASHER:
         // Minimise, run Flasher.exe and wait for it, maximise again.
-        ShowWindow(g_Client.window, SW_MINIMIZE);
+        ShowWindow(g_Client.Window, SW_MINIMIZE);
         _spawnl(_P_WAIT, "Flasher.exe", "Flasher.exe", nullptr);
-        ShowWindow(g_Client.window, SW_MAXIMIZE);
+        ShowWindow(g_Client.Window, SW_MAXIMIZE);
         break;
 
     case MENU_STATE_SINGLE_CHARACTER_SELECT:
@@ -448,9 +448,9 @@ void MenuNavState::EnterMainMenu()
     for (int index = 0; index < 5; ++index)
     {
         wchar_t caption[0x40];
-        GetIDsStringWWithRawFallback(g_MainColumnSlots[index].labelIDs, caption, 0x40);
+        GetIDsStringWWithRawFallback(g_MainColumnSlots[index].LabelIDs, caption, 0x40);
         column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
-                                   g_MainColumnSlots[index].command);
+                                   g_MainColumnSlots[index].Command);
     }
     for (int index = 0; index < 5; ++index)
     {
@@ -473,7 +473,7 @@ void MenuNavState::EnterMainMenu()
         GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
         // The version word is the high half of g_Client.packedVersion (DAT_0067ecba).
         unsigned const versionWord =
-            ((unsigned)g_Client.packedVersion >> 16) & 0xffff;
+            ((unsigned)g_Client.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
@@ -506,7 +506,7 @@ void MenuNavState::EnterLogin()
     g_LoginMgr.SetCreateAccount(1);
     // The login name is the account's signature of the current server's +0x64 string.
     g_LoginMgr.SetLoginName(std::wstring(
-        account.GetServerSignature(g_LoginMgr.GetCurrentServer().serverSig.c_str())
+        account.GetServerSignature(g_LoginMgr.GetCurrentServer().ServerSig.c_str())
             .c_str()));
     g_LoginMgr.SetLoginPassword(std::wstring(L""));
     if (LoginToServer())
@@ -527,7 +527,7 @@ void MenuNavState::EnterGame()
     LoadingScreenStart();
     // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
     // IntroFocus::Init entered is left.
-    if (GetIntroConfigState()->drawScripts && g_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
+    if (GetIntroConfigState()->DrawScripts && g_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
     if (m_HasCharacterPick != 0)
@@ -541,7 +541,7 @@ void MenuNavState::EnterGame()
             g_LoginMgr.FindAutoSaveCharacter();
         if (autoSave != nullptr)
         {
-            CharacterID const local = autoSave->id;
+            CharacterID const local = autoSave->ID;
             selected = g_LoginMgr.SelectCharacterByID(local);
         }
     }
@@ -689,7 +689,7 @@ int MenuNavState::Update(float deltaSeconds)
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (characterPage.GetLoadRequested() != 0)
         {
-            if (GetIntroConfigState()->drawScripts)
+            if (GetIntroConfigState()->DrawScripts)
                 LeaveIntroBase();
             if (g_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
                 SetClientLocationNoServerNotify(false);
@@ -753,7 +753,7 @@ int MenuNavState::Update(float deltaSeconds)
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
         if (singlePage.GetLoadRequested() != 0)
         {
-            if (GetIntroConfigState()->drawScripts)
+            if (GetIntroConfigState()->DrawScripts)
                 LeaveIntroBase();
             singlePage.SetIntroBaseLeft(1);
         }
@@ -784,7 +784,7 @@ int MenuNavState::Update(float deltaSeconds)
     {
         return transitionCode;
     }
-    if (!GetIntroConfigState()->drawScripts)
+    if (!GetIntroConfigState()->DrawScripts)
         return transitionCode;
 
     // Capped at 0.2 (DAT_005cf100); unordered is kept.
@@ -987,17 +987,17 @@ namespace
 
             // Image slot 1 on DAT_0067bf4c; the result is not read.
             m_Nav.SetActivePage(nullptr);
-            m_Nav.LoadLogoImage(GetIntroConfigState()->logo.text);
+            m_Nav.LoadLogoImage(GetIntroConfigState()->Logo.Text);
 
             // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
             // is entered.
             // LocationController+0x5a is set before any base work, so LoadLocationBase returns
             // before server synchronization or looking up the player's as-yet-unset system id.
-            if (!GetIntroConfigState()->drawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
+            if (!GetIntroConfigState()->DrawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
                 return true;
 
             // DAT_0067bf40 is intro.ini's pick.
-            int const pick = GetIntroConfigState()->introBasePick;
+            int const pick = GetIntroConfigState()->IntroBasePick;
             SetClientLocationNoServerNotify(true); // DAT_00668762 = 1
             char const* baseNickname = "Intro1_Base";
             if (pick == 1)

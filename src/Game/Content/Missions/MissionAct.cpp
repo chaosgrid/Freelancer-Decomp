@@ -47,19 +47,19 @@ namespace
 // FUN_06ec9530.
 float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
 {
-    if (_stricmp(name.data, "REP_HOSTILE_MAXIMUM") == 0)
+    if (_stricmp(name.Data, "REP_HOSTILE_MAXIMUM") == 0)
         return -1.0f;
-    if (_stricmp(name.data, "REP_HOSTILE_THRESHOLD") == 0)
+    if (_stricmp(name.Data, "REP_HOSTILE_THRESHOLD") == 0)
         return -0.6f;
-    if (_stricmp(name.data, "REP_NEUTRAL_HOSTILE") == 0)
+    if (_stricmp(name.Data, "REP_NEUTRAL_HOSTILE") == 0)
         return -0.2f;
-    if (_stricmp(name.data, "REP_NEUTRAL") == 0)
+    if (_stricmp(name.Data, "REP_NEUTRAL") == 0)
         return 0.0f;
-    if (_stricmp(name.data, "REP_NEUTRAL_FRIENDLY") == 0)
+    if (_stricmp(name.Data, "REP_NEUTRAL_FRIENDLY") == 0)
         return 0.2f;
-    if (_stricmp(name.data, "REP_FRIEND_THRESHOLD") == 0)
+    if (_stricmp(name.Data, "REP_FRIEND_THRESHOLD") == 0)
         return 0.6f;
-    if (_stricmp(name.data, "REP_FRIEND_MAXIMUM") == 0)
+    if (_stricmp(name.Data, "REP_FRIEND_MAXIMUM") == 0)
         return 1.0f;
     return -2.0f;
 }
@@ -238,12 +238,12 @@ void CActRandomPopSphere::Parse(INIReader& reader)
     FixedString<0x40> modeName;
     modeName.Clear();
     modeName = reader.GetValueString(4);
-    if (_stricmp(modeName.data, "on") == 0)
+    if (_stricmp(modeName.Data, "on") == 0)
     {
         m_Mode = RANDOM_POP_SPHERE_ON;
         return;
     }
-    if (_stricmp(modeName.data, "off") == 0)
+    if (_stricmp(modeName.Data, "off") == 0)
         m_Mode = RANDOM_POP_SPHERE_OFF;
 }
 
@@ -436,7 +436,7 @@ void CActForceLand::Parse(INIReader& reader)
     FixedString<0x20> name;
     name.Clear();
     name = reader.GetValueString(0);
-    pub::GetBaseID(m_BaseID, name.data);
+    pub::GetBaseID(m_BaseID, name.Data);
 }
 
 // LAB_06ec8ae0.
@@ -558,7 +558,7 @@ void CActSetOffer::Parse(INIReader& reader)
 bool CActSetOffer::Execute()
 {
     ResetMadLib(m_Mission->GetMutableMissionOffer(), m_OfferID);
-    if (m_Mission->GetMissionOffer().m_MadLibID != 1 && m_Mission->GetMissionOffer().m_MadLibID != 0)
+    if (m_Mission->GetMissionOffer().GetMadLibID() != 1 && m_Mission->GetMissionOffer().GetMadLibID() != 0)
         pub::Player::DisplayMissionMessage(m_Mission->GetPlayerID(), m_Mission->GetMissionOffer(),
                                            MISSION_MSG_HISTORY, true);
     m_Mission->RenumberAllObjectives();
@@ -658,8 +658,8 @@ bool CActDisableEnc::Execute()
     std::list<MissionRandEnc>::iterator it = m_Mission->GetMutableRandEncs().begin();
     for (; it != m_Mission->GetMutableRandEncs().end(); ++it)
     {
-        if (strcmp(it->nickname.data, m_Encounter.data) == 0)
-            it->enabled = 0;
+        if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
+            it->Enabled = 0;
     }
     return true;
 }
@@ -684,10 +684,10 @@ bool CActEnableEnc::Execute()
     std::list<MissionRandEnc>::iterator it = m_Mission->GetMutableRandEncs().begin();
     for (; it != m_Mission->GetMutableRandEncs().end(); ++it)
     {
-        if (strcmp(it->nickname.data, m_Encounter.data) == 0)
+        if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
         {
-            it->populator->Reset(it->params);
-            it->enabled = 1;
+            it->Populator->Reset(it->Params);
+            it->Enabled = 1;
         }
     }
     return true;
@@ -1067,13 +1067,13 @@ CActPlayMusic::CActPlayMusic(CMissionScript* inMission)
     : CAct(inMission)
     , m_Cancel(0)
 {
-    m_Music.spaceMusic = 0;
-    m_Music.dangerMusic = 0;
-    m_Music.battleMusic = 0;
-    m_Music.overrideMusic = 0;
-    m_Music.playOnce = 0;
+    m_Music.SpaceMusic = 0;
+    m_Music.DangerMusic = 0;
+    m_Music.BattleMusic = 0;
+    m_Music.OverrideMusic = 0;
+    m_Music.PlayOnce = 0;
     float const noFade = -1.0f;
-    m_Music.fadeBits = BitCast<unsigned int>(noFade);
+    m_Music.FadeBits = BitCast<unsigned int>(noFade);
 }
 
 // LAB_06ecd160: slots 0..3 are the track ids, 4 the fade, 5 the bool at +0x1c.
@@ -1084,7 +1084,7 @@ void CActPlayMusic::Parse(INIReader& reader)
         m_Cancel = 1;
         return;
     }
-    unsigned int* const ids[4] = {&m_Music.spaceMusic, &m_Music.dangerMusic, &m_Music.battleMusic, &m_Music.overrideMusic};
+    unsigned int* const ids[4] = {&m_Music.SpaceMusic, &m_Music.DangerMusic, &m_Music.BattleMusic, &m_Music.OverrideMusic};
     for (unsigned int slot = 0; slot < 4; ++slot)
     {
         if (!reader.IsValueEmpty(slot) && _stricmp(reader.GetValueString(slot), "none") != 0)
@@ -1093,10 +1093,10 @@ void CActPlayMusic::Parse(INIReader& reader)
     if (!reader.IsValueEmpty(4) && _stricmp(reader.GetValueString(4), "none") != 0)
     {
         float const fade = reader.GetValueFloat(4);
-        m_Music.fadeBits = BitCast<unsigned int>(fade);
+        m_Music.FadeBits = BitCast<unsigned int>(fade);
     }
     if (!reader.IsValueEmpty(5) && _stricmp(reader.GetValueString(5), "none") != 0)
-        m_Music.playOnce = reader.GetValueBool(5) ? 1 : 0;
+        m_Music.PlayOnce = reader.GetValueBool(5) ? 1 : 0;
 }
 
 // LAB_06ecd310.
@@ -1152,8 +1152,8 @@ void CActPlayerCanTradelane::Parse(INIReader& reader)
     for (unsigned int slot = 1; !reader.IsValueEmpty(slot); slot += 2)
     {
         TlrException pair;
-        pair.firstRingID = pub::GetNicknameID(reader.GetValueString(slot));
-        pair.secondRingID = pub::GetNicknameID(reader.GetValueString(slot + 1));
+        pair.FirstRingID = pub::GetNicknameID(reader.GetValueString(slot));
+        pair.SecondRingID = pub::GetNicknameID(reader.GetValueString(slot + 1));
         m_Exceptions.push_back(pair);
     }
 }
@@ -1197,7 +1197,7 @@ bool CActDisableFriendlyFire::Execute()
         std::list<FixedString<0x30>>::const_iterator known = m_Mission->GetFriendlyFireOffLabels().begin();
         for (; known != m_Mission->GetFriendlyFireOffLabels().end(); ++known)
         {
-            if (strcmp(known->data, it->data) == 0)
+            if (strcmp(known->Data, it->Data) == 0)
             {
                 listed = true;
                 break;
@@ -1341,7 +1341,7 @@ bool CActCallThorn::Execute()
         return false;
     int const scriptMode = m_Mode;
     pub::SpaceObj::RequestSpaceScript(targetID, m_Position, scriptMode, m_Mission->GetPlayerID(),
-                                      m_Script.data);
+                                      m_Script.Data);
     if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return true;
     m_Mission->SetCutsceneActive(1);
@@ -1379,7 +1379,7 @@ void CActCloak::Parse(INIReader& reader)
 // list (first match wins).
 bool CActCloak::Execute()
 {
-    unsigned int const key = CreateID(m_Formation.data);
+    unsigned int const key = CreateID(m_Formation.Data);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
         m_Mission->GetLabelObjects().lower_bound(key);
     while (member != m_Mission->GetLabelObjects().upper_bound(key))
@@ -1389,7 +1389,7 @@ bool CActCloak::Execute()
         bool listedFlag = false;
         while (listed != m_Mission->GetMutableDecloakedNames().end())
         {
-            if (strcmp(listed->data, name.data) == 0)
+            if (strcmp(listed->Data, name.Data) == 0)
             {
                 listedFlag = true;
                 break;
@@ -1408,8 +1408,8 @@ bool CActCloak::Execute()
 
         pub::SpaceObj::EQInfo info;
         memset(&info, 0, sizeof(info));
-        info.type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        info.equipID = m_Cloak;
+        info.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        info.EquipID = m_Cloak;
         pub::SpaceObj::ActivateEquipment(member->second, &info);
         ++member;
     }
@@ -1449,9 +1449,9 @@ void CActLockDock::Parse(INIReader& reader)
 // FUN_06f6d1c0 / FUN_06f6d220. Even "Everyone" locks for the mission player only.
 bool CActLockDock::Execute()
 {
-    unsigned int const gateID = pub::GetNicknameID(m_Gate.data);
+    unsigned int const gateID = pub::GetNicknameID(m_Gate.Data);
     unsigned int const noPlayer = 0; // DAT_06fb4654
-    if (strcmp(m_Target.data, "Player") == 0)
+    if (strcmp(m_Target.Data, "Player") == 0)
     {
         unsigned int const playerID = m_Mission->GetPlayerID();
         if (m_Mode == LOCK_DOCK_LOCK)
@@ -1466,7 +1466,7 @@ bool CActLockDock::Execute()
         }
         return true;
     }
-    if (strcmp(m_Target.data, "Everyone") != 0)
+    if (strcmp(m_Target.Data, "Everyone") != 0)
         return true;
 
     unsigned int const playerID = m_Mission->GetPlayerID();
@@ -1552,7 +1552,7 @@ bool CActLightFuse::Execute()
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
     if ((objectID & ID_VALUE_MASK) == 0)
         return false;
-    pub::SpaceObj::LightFuse(objectID, m_Fuse.data, m_Delay);
+    pub::SpaceObj::LightFuse(objectID, m_Fuse.Data, m_Delay);
     return true;
 }
 
@@ -1582,17 +1582,17 @@ void CActAddAmbient::Parse(INIReader& reader)
 bool CActAddAmbient::Execute()
 {
     AmbientScriptDescription desc;
-    desc.roomID = m_RoomID;
-    desc.scriptID = 1;
-    desc.flags = 0;
-    desc.name = m_Path.data;
-    desc.filter = m_Mission->GetPlayerID();
+    desc.RoomID = m_RoomID;
+    desc.ScriptID = 1;
+    desc.Flags = 0;
+    desc.Name = m_Path.Data;
+    desc.Filter = m_Mission->GetPlayerID();
     m_Handle = (int)pub::GF::AmbientScriptCreate(desc);
     MissionAmbientScene scene;
-    scene.path = m_Path;
-    scene.handle = m_Handle;
-    scene.roomID = m_RoomID;
-    scene.baseID = m_BaseID;
+    scene.Path = m_Path;
+    scene.Handle = m_Handle;
+    scene.RoomID = m_RoomID;
+    scene.BaseID = m_BaseID;
     m_Mission->AddAmbientScene(scene);
     return true;
 }
@@ -1616,9 +1616,9 @@ bool CActRemoveAmbient::Execute()
     std::list<MissionAmbientScene>::iterator it = m_Mission->GetMutableAmbientScenes().begin();
     for (; it != m_Mission->GetMutableAmbientScenes().end(); ++it)
     {
-        if (_stricmp(it->path.data, m_Path.data) != 0)
+        if (_stricmp(it->Path.Data, m_Path.Data) != 0)
             continue;
-        unsigned long sceneHandle = (unsigned long)it->handle;
+        unsigned long sceneHandle = (unsigned long)it->Handle;
         pub::GF::AmbientScriptDestroy(&sceneHandle);
         m_Mission->GetMutableAmbientScenes().erase(it);
         return true;
@@ -1651,8 +1651,8 @@ void CActAddRTC::Parse(INIReader& reader)
 bool CActAddRTC::Execute()
 {
     MissionRTC record;
-    record.path = m_Path;
-    record.repeatable = m_Repeatable;
+    record.Path = m_Path;
+    record.Repeatable = m_Repeatable;
     m_Mission->StartRTCScript(&record);
     m_Mission->AddRTCScript(record);
     return true;
@@ -1668,8 +1668,8 @@ namespace
     // DAT_06fce300: 10 {name, value} pairs (0x50 bytes), null names skipped.
     struct FleeModeName
     {
-        char const* name;
-        int value;
+        char const* Name;
+        int Value;
     };
     FleeModeName const g_FleeModeNames[10] = {
         {"no_flee", 0}, {"normal_flee", 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
@@ -1692,11 +1692,11 @@ void CActPilotParams::Parse(INIReader& reader)
     char const* const mode = reader.GetValueString(1);
     for (int index = 0; index < 10; ++index)
     {
-        if (g_FleeModeNames[index].name == nullptr)
+        if (g_FleeModeNames[index].Name == nullptr)
             continue;
-        if (_stricmp(mode, g_FleeModeNames[index].name) == 0)
+        if (_stricmp(mode, g_FleeModeNames[index].Name) == 0)
         {
-            m_FleeMode = g_FleeModeNames[index].value;
+            m_FleeMode = g_FleeModeNames[index].Value;
             return;
         }
     }
@@ -1734,17 +1734,17 @@ void CActPopUpDialog::Parse(INIReader& reader)
     FixedString<0x40> kind;
     kind.Clear();
     kind = reader.GetValueString(2);
-    if (_stricmp(kind.data, "YES_NO") == 0)
+    if (_stricmp(kind.Data, "YES_NO") == 0)
     {
         m_Buttons = POP_UP_BUTTON_YES | POP_UP_BUTTON_NO;
         return;
     }
-    if (_stricmp(kind.data, "YES_NO_LATER") == 0)
+    if (_stricmp(kind.Data, "YES_NO_LATER") == 0)
     {
         m_Buttons = POP_UP_BUTTON_YES | POP_UP_BUTTON_NO | POP_UP_BUTTON_LATER;
         return;
     }
-    if (_stricmp(kind.data, "CLOSE") == 0)
+    if (_stricmp(kind.Data, "CLOSE") == 0)
         m_Buttons = POP_UP_BUTTON_CLOSE;
 }
 
@@ -1902,7 +1902,7 @@ bool CActSetLifeTime::Execute()
         named->SetLifeTime(m_LifeTime);
         return true;
     }
-    unsigned int const labelID = CreateID(m_Label.data);
+    unsigned int const labelID = CreateID(m_Label.Data);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
     for (; it != m_Mission->GetNpcObjects().end(); ++it)
     {
@@ -1947,13 +1947,13 @@ bool CActGiveMb::Execute()
     if (meta == m_Mission->GetMetaBehaviors().end())
         return true;
     ship->CancelDirectives();                                            // FUN_06f57740
-    std::list<CMetaBehavior*> const& items = meta->second.items;
+    std::list<CMetaBehavior*> const& items = meta->second.Items;
     if (items.empty())
         return true;
     CMetaBehavior* const first = items.front();
-    first->m_Ship = ship;
+    first->Ship = ship;
     ship->SetGuideFromDesc(first, true);                                 // FUN_06f34af0
-    first->m_Ship = nullptr;
+    first->Ship = nullptr;
     return true;
 }
 
@@ -1983,7 +1983,7 @@ bool CActGiveObjList::Execute()
     CContentShipBase* ship = named;
     if (ship == nullptr)
     {
-        if (_stricmp("Player", m_Npc.data) != 0)
+        if (_stricmp("Player", m_Npc.Data) != 0)
             return true;
         ship = m_Mission->GetPlayerState()->GetShipObject();
         if (ship == nullptr)
@@ -1995,7 +1995,7 @@ bool CActGiveObjList::Execute()
     // Only an NPC (the player's own ship id matches) reaches the guide call.
     if (ship->GetSpaceObjID() != m_Mission->GetPlayerState()->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
-    ship->SetDirectives(&it->second.m_Items, 0);
+    ship->SetDirectives(&it->second.Items, 0);
     return true;
 }
 
@@ -2036,7 +2036,7 @@ void CActInvulnerable::Parse(INIReader& reader)
 // back to a system object of that name (FUN_06f73ac0).
 bool CActInvulnerable::Execute()
 {
-    unsigned int const key = CreateID(m_Label.data);
+    unsigned int const key = CreateID(m_Label.Data);
     if (key == PLAYER_LABEL_ID)
     {
         if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
@@ -2070,7 +2070,7 @@ bool CActInvulnerable::Execute()
         std::list<MissionInvulnerable>::iterator listed = m_Mission->GetMutableInvulnerables().begin();
         for (; listed != m_Mission->GetMutableInvulnerables().end(); ++listed)
         {
-            if (strcmp(listed->nickname.data, name.data) == 0)
+            if (strcmp(listed->Nickname.Data, name.Data) == 0)
             {
                 listedFlag = true;
                 break;
@@ -2081,9 +2081,9 @@ bool CActInvulnerable::Execute()
             if (!listedFlag)
             {
                 MissionInvulnerable record;
-                record.nickname = name;
-                record.maxHPLoss = m_MaxHPLoss;
-                record.playerCanDamage = m_PlayerCanDamage;
+                record.Nickname = name;
+                record.MaxHPLoss = m_MaxHPLoss;
+                record.PlayerCanDamage = m_PlayerCanDamage;
                 m_Mission->GetMutableInvulnerables().push_back(record);
             }
         }
@@ -2129,7 +2129,7 @@ void CActMarkObj::Parse(INIReader& reader)
 bool CActMarkObj::Execute()
 {
     bool result = true;
-    unsigned int const key = CreateID(m_Label.data);
+    unsigned int const key = CreateID(m_Label.Data);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
         m_Mission->GetLabelObjects().lower_bound(key);
     if (member == m_Mission->GetLabelObjects().end())
@@ -2148,20 +2148,20 @@ bool CActMarkObj::Execute()
         CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
         if (npc != nullptr)
         {
-            name = npc->GetNickname().data;
+            name = npc->GetNickname().Data;
         }
         else
         {
             MissionSolar* const solar = m_Mission->FindSolarByID(&member->second);
             if (solar != nullptr)
             {
-                name = solar->m_Nickname.data;
+                name = solar->Nickname.Data;
             }
             else
             {
                 MissionLoot* const loot = m_Mission->FindLootByID(&member->second);
                 if (loot != nullptr)
-                    name = loot->m_Nickname.data;
+                    name = loot->Nickname.Data;
             }
         }
         if ((member->second & ID_VALUE_MASK) != 0)
@@ -2205,17 +2205,17 @@ bool CActJumper::Execute()
         CMissionShip* const ship = m_Mission->FindMissionShip(&npc->GetNickname());
         if (ship == nullptr)
             continue;
-        ship->m_Jumper = m_Jumper;
+        ship->Jumper = m_Jumper;
         if (m_Jumper != 0)
         {
             FixedString<0x30> name;
             name.Clear();
-            name = npc->GetNickname().data;
+            name = npc->GetNickname().Data;
             if (m_Mission->FindJumperNpc(&name) == nullptr)
             {
                 MissionJumper jumper;
-                jumper.npc = npc;
-                jumper.state = JUMPER_IN_SYSTEM;
+                jumper.Npc = npc;
+                jumper.State = JUMPER_IN_SYSTEM;
                 m_Mission->AddJumper(jumper);
             }
         }
@@ -2270,28 +2270,28 @@ void CActSendComm::Parse(INIReader& reader)
         if (!reader.IsValueEmpty(6))
         {
             if (_stricmp(reader.GetValueString(6), "NO_HEAD") != 0)
-                m_SpeakerCostume.m_PartIDs[0] =
+                m_SpeakerCostume.PartIDs[0] =
                     (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), 1);
             else
-                m_SpeakerCostume.m_PartIDs[0] = 0;
-            m_SpeakerCostume.m_PartIDs[1] =
+                m_SpeakerCostume.PartIDs[0] = 0;
+            m_SpeakerCostume.PartIDs[1] =
                 (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), 0);
             int index = 8;
             // Retail (06ec4b60) stores every further value, so a ninth accessory overwrites
             // AccessoryCount and the next ones land past the costume; the port stops at the
-            // eight m_AccessoryIDs.
-            while (!reader.IsValueEmpty(index) && m_SpeakerCostume.m_AccessoryCount < 8)
+            // eight accessoryIDs.
+            while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < 8)
             {
-                m_SpeakerCostume.m_AccessoryIDs[m_SpeakerCostume.m_AccessoryCount] =
+                m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
                     (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
-                ++m_SpeakerCostume.m_AccessoryCount;
+                ++m_SpeakerCostume.AccessoryCount;
                 ++index;
             }
-            if (_stricmp(m_Receiver.data, "Player") == 0)
+            if (_stricmp(m_Receiver.Data, "Player") == 0)
                 m_Mission->AddDialogCostume(&m_SpeakerCostume);
         }
     }
-    if (reader.IsValueEmpty(6) && _stricmp(m_Receiver.data, "Player") == 0)
+    if (reader.IsValueEmpty(6) && _stricmp(m_Receiver.Data, "Player") == 0)
     {
         Costume* const npcCostume = m_Mission->GetMissionCostume(&m_Sender);
         if (npcCostume != nullptr)
@@ -2306,7 +2306,7 @@ bool CActSendComm::Execute()
     bool result = true;
     unsigned int const senderID = m_Mission->GetLabelObjectID(&m_Sender);
     bool anyone = false;
-    if (_stricmp(m_Receiver.data, "anyone") == 0)
+    if (_stricmp(m_Receiver.Data, "anyone") == 0)
         anyone = true;
     unsigned int const receiverID = m_Mission->GetLabelObjectID(&m_Receiver);
     unsigned int const senderMasked = senderID & ID_VALUE_MASK;
@@ -2331,7 +2331,7 @@ bool CActSendComm::Execute()
     else if (receiverID == m_Mission->GetPlayerState()->GetShipID() && receiverMasked == 0)
         commDuration = 1.0f;
 
-    if (m_SpeakerCostume.m_PartIDs[0] != 0)
+    if (m_SpeakerCostume.PartIDs[0] != 0)
         system->SendComm(senderID, receiverID, m_TextID, m_VoiceID, m_CaptionIDs, &m_SpeakerCostume,
                          commDuration);
     else
@@ -2369,21 +2369,21 @@ void CActEtherComm::Parse(INIReader& reader)
     if (value < -1 || value == 0 || value > 10)
         m_Duration = -1;
     if (_stricmp(reader.GetValueString(5), "NO_HEAD") != 0)
-        m_SpeakerCostume.m_PartIDs[0] =
+        m_SpeakerCostume.PartIDs[0] =
             (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(5), 1);
     else
-        m_SpeakerCostume.m_PartIDs[0] = 0;
-    m_SpeakerCostume.m_PartIDs[1] =
+        m_SpeakerCostume.PartIDs[0] = 0;
+    m_SpeakerCostume.PartIDs[1] =
         (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), 0);
     int index = 7;
     // Retail (06ec88e4) stores every further value, so a ninth accessory overwrites
     // AccessoryCount and the next ones land past the costume; the port stops at the eight
-    // m_AccessoryIDs.
-    while (!reader.IsValueEmpty(index) && m_SpeakerCostume.m_AccessoryCount < 8)
+    // accessoryIDs.
+    while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < 8)
     {
-        m_SpeakerCostume.m_AccessoryIDs[m_SpeakerCostume.m_AccessoryCount] =
+        m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
             (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
-        ++m_SpeakerCostume.m_AccessoryCount;
+        ++m_SpeakerCostume.AccessoryCount;
         ++index;
     }
     m_Mission->AddDialogCostume(&m_SpeakerCostume);
@@ -2598,15 +2598,15 @@ namespace
         void NotifyCargo(unsigned int const& inGoodID, int count, unsigned short id) override
         {
             (void)count;
-            if (m_GoodID != inGoodID || m_Found != 0)
+            if (GoodID != inGoodID || Found != 0)
                 return;
-            m_SubObjID = id;
-            m_Found = 1;
+            SubObjID = id;
+            Found = 1;
         }
 
-        unsigned int m_GoodID = 0;          // +0x04
-        unsigned char m_Found = 0;         // +0x08
-        unsigned short m_SubObjID = 0;      // +0x0a (SUBOBJ_ID_NONE)
+        unsigned int GoodID = 0;          // +0x04
+        unsigned char Found = 0;         // +0x08
+        unsigned short SubObjID = 0;      // +0x0a (SUBOBJ_ID_NONE)
     };
 } // namespace
 
@@ -2634,15 +2634,15 @@ bool CActRemoveCargo::Execute()
     if (record == nullptr)
         return true;
     unsigned int goodID = 0;
-    pub::TranslateArchToGood(record->m_Info.equipArchID, goodID);
+    pub::TranslateArchToGood(record->Info.EquipArchID, goodID);
     CCargoGoodFinder finder;
-    finder.m_GoodID = goodID;
-    finder.m_Found = 0;
-    finder.m_SubObjID = SUBOBJ_ID_NONE;
+    finder.GoodID = goodID;
+    finder.Found = 0;
+    finder.SubObjID = SUBOBJ_ID_NONE;
     pub::Player::EnumerateCargo(m_Mission->GetPlayerID(), finder);
-    if ((finder.m_SubObjID & ID_VALUE_MASK) == 0)
+    if ((finder.SubObjID & ID_VALUE_MASK) == 0)
         return true;
-    pub::Player::RemoveCargo(m_Mission->GetPlayerID(), finder.m_SubObjID,
+    pub::Player::RemoveCargo(m_Mission->GetPlayerID(), finder.SubObjID,
                              (unsigned int)m_Count);
     return true;
 }
@@ -2757,9 +2757,9 @@ namespace
         {
             if (m_Found != 0)
                 return true;
-            if (_stricmp(object->nickname, m_Label.data) != 0)
+            if (_stricmp(object->Nickname, m_Label.Data) != 0)
                 return true;
-            m_Position = object->pos;
+            m_Position = object->Pos;
             m_Found = 1;
             return false;
         }
@@ -2835,8 +2835,8 @@ bool CActNNPath::Execute()
     path.m_TravelIDs = m_TravelIDs;
     path.m_TargetIDs = m_TargetIDs;
     path.m_SystemID = (m_SystemID & ID_VALUE_MASK) != 0 ? m_SystemID : system->GetSystemID();
-    if (m_Label.length != 0)
-        path.m_Label = m_Label.data;
+    if (m_Label.Length != 0)
+        path.m_Label = m_Label.Data;
     path.m_State = 1;
     path.m_Active = 1;
     return true;
@@ -2912,7 +2912,7 @@ void CActSetRep::Parse(INIReader& reader)
 bool CActSetRep::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
-    bool const player = strcmp(m_Label.data, "Player") == 0;
+    bool const player = strcmp(m_Label.Data, "Player") == 0;
     if ((objectID & ID_VALUE_MASK) == 0 && !player)
         return false;
     if ((m_GroupID & ID_VALUE_MASK) == 0)
@@ -3115,8 +3115,8 @@ bool CActSetVibeLbl::Execute()
         {
             if (!sIt->HasLabel(&m_LabelB))
                 continue;
-            if ((npcA->GetSpaceObjID() & ID_VALUE_MASK) != 0 && (sIt->m_SpaceObjID & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), sIt->m_SpaceObjID, m_Lo, m_Hi);
+            if ((npcA->GetSpaceObjID() & ID_VALUE_MASK) != 0 && (sIt->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), sIt->SpaceObjID, m_Lo, m_Hi);
         }
     }
     std::list<MissionSolar>::iterator sIt = m_Mission->GetMutableMissionSolars().begin();
@@ -3130,8 +3130,8 @@ bool CActSetVibeLbl::Execute()
             CContentNpcShip* const npcB = bIt->second;
             if (!npcB->HasLabel(m_LabelB))
                 continue;
-            if ((sIt->m_SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->GetSpaceObjID() & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(sIt->m_SpaceObjID, npcB->GetSpaceObjID(), m_Lo, m_Hi);
+            if ((sIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->GetSpaceObjID() & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(sIt->SpaceObjID, npcB->GetSpaceObjID(), m_Lo, m_Hi);
         }
     }
     return true;
@@ -3234,7 +3234,7 @@ namespace
         std::list<MissionShipGroup>::iterator it = script->GetMutableMissionShips().begin();
         for (; it != script->GetMutableMissionShips().end(); ++it)
         {
-            if (strcmp(name->data, it->nickname.data) == 0)
+            if (strcmp(name->Data, it->Nickname.Data) == 0)
                 break;
         }
         return it;
@@ -3362,22 +3362,22 @@ bool CActSpawnShip::Execute()
     if (it == m_Mission->GetMutableMissionShips().end())
         return true;
     MissionShipGroup group = *it;
-    std::vector<CMissionShip>::iterator slot = group.ships.begin();
-    for (; slot != group.ships.end(); ++slot)
-        slot->m_HitPoints = slot->m_OriginalHitPoints;
+    std::vector<CMissionShip>::iterator slot = group.Ships.begin();
+    for (; slot != group.Ships.end(); ++slot)
+        slot->HitPoints = slot->OriginalHitPoints;
     if (m_ObjList != 0)
     {
         if (m_ObjList != CreateID("no_ol"))
-            group.ships.front().m_InitObjectives.m_ID = m_ObjList;
+            group.Ships.front().InitObjectives.ID = m_ObjList;
         if (m_Position != 0)
         {
-            group.relPos = 0;
-            group.position = m_Placement.translation;
+            group.RelPos = 0;
+            group.Position = m_Placement.translation;
         }
         if (m_Orientation != 0)
-            group.orientation = m_Placement.rotation;
+            group.Orientation = m_Placement.rotation;
         if (m_Rename != 0)
-            group.ships.front().m_Nickname = m_NewNickname.data;
+            group.Ships.front().Nickname = m_NewNickname.Data;
     }
     m_Mission->SpawnMissionShipGroup(&group);
     return true;
@@ -3431,28 +3431,28 @@ bool CActSpawnShipRel::Execute()
     std::list<MissionShipGroup>::iterator it = m_Mission->GetMutableMissionShips().begin();
     for (; it != m_Mission->GetMutableMissionShips().end(); ++it)
     {
-        std::vector<CMissionShip>::iterator slot = it->ships.begin();
-        for (; slot != it->ships.end(); ++slot)
+        std::vector<CMissionShip>::iterator slot = it->Ships.begin();
+        for (; slot != it->Ships.end(); ++slot)
         {
-            if (strcmp(m_Name.data, slot->m_Nickname.data) == 0)
+            if (strcmp(m_Name.Data, slot->Nickname.Data) == 0)
                 break;
-            if (strcmp(m_Name.data, it->nickname.data) == 0)
+            if (strcmp(m_Name.Data, it->Nickname.Data) == 0)
                 break;
         }
-        if (slot == it->ships.end())
+        if (slot == it->Ships.end())
             continue;
         MissionShipGroup group = *it;
-        group.ships.clear();
-        group.ships.push_back(*slot);
+        group.Ships.clear();
+        group.Ships.push_back(*slot);
         if (m_ObjList != 0)
         {
             if (m_ObjList != CreateID("no_ol"))
-                group.ships.front().m_InitObjectives.m_ID = m_ObjList;
+                group.Ships.front().InitObjectives.ID = m_ObjList;
             unsigned int const relObjID = m_Mission->GetLabelObjectID(&m_RelObj);
-            ComputeSpawnPlacement(&m_Mode, &relObjID, &m_Offset, m_Heading, &group.orientation,
-                                  &group.position);
+            ComputeSpawnPlacement(&m_Mode, &relObjID, &m_Offset, m_Heading, &group.Orientation,
+                                  &group.Position);
             if (m_Rename != 0)
-                group.ships.front().m_Nickname = m_NewNickname.data;
+                group.Ships.front().Nickname = m_NewNickname.Data;
         }
         m_Mission->SpawnMissionShipGroup(&group);
     }
@@ -3507,7 +3507,7 @@ bool CActSpawnSolar::Execute()
     std::list<MissionSolar>::iterator it = m_Mission->GetMutableMissionSolars().begin();
     for (; it != m_Mission->GetMutableMissionSolars().end(); ++it)
     {
-        if (strcmp(it->m_Nickname.data, m_Name.data) == 0)
+        if (strcmp(it->Nickname.Data, m_Name.Data) == 0)
             break;
     }
     if (it == m_Mission->GetMutableMissionSolars().end())
@@ -3515,7 +3515,7 @@ bool CActSpawnSolar::Execute()
     if (m_Position != 0)
     {
         if (m_Orientation == 0)
-            m_Placement.rotation = it->m_Orientation;
+            m_Placement.rotation = it->Orientation;
         m_Mission->SpawnMissionSolar(&m_Name, &m_Placement);
         return true;
     }
@@ -3546,18 +3546,18 @@ bool CActSpawnFormation::Execute()
     std::list<MissionShipGroup>::iterator it = FindShipGroup(m_Mission, &m_Name);
     if (it == m_Mission->GetMutableMissionShips().end())
         return true;
-    std::vector<CMissionShip>::iterator slot = it->ships.begin();
-    for (; slot != it->ships.end(); ++slot)
-        slot->m_HitPoints = slot->m_OriginalHitPoints;
+    std::vector<CMissionShip>::iterator slot = it->Ships.begin();
+    for (; slot != it->Ships.end(); ++slot)
+        slot->HitPoints = slot->OriginalHitPoints;
     if (m_Position == 0)
     {
         m_Mission->SpawnMissionShipGroup(&*it);
         return true;
     }
     MissionShipGroup group = *it;
-    group.position = m_Placement.translation;
+    group.Position = m_Placement.translation;
     if (m_Orientation != 0)
-        group.orientation = m_Placement.rotation;
+        group.Orientation = m_Placement.rotation;
     m_Mission->SpawnMissionShipGroup(&group);
     return true;
 }
@@ -3584,7 +3584,7 @@ bool CActSpawnLoot::Execute()
     std::list<MissionLoot>::iterator it = m_Mission->GetMutableMissionLoots().begin();
     for (; it != m_Mission->GetMutableMissionLoots().end(); ++it)
     {
-        if (strcmp(m_Name.data, it->m_Nickname.data) == 0)
+        if (strcmp(m_Name.Data, it->Nickname.Data) == 0)
             break;
     }
     if (it == m_Mission->GetMutableMissionLoots().end())
@@ -3595,9 +3595,9 @@ bool CActSpawnLoot::Execute()
         return true;
     }
     MissionLoot loot = *it;
-    loot.m_Info.position = m_Placement.translation;
+    loot.Info.Position = m_Placement.translation;
     if (m_Orientation != 0)
-        loot.m_Info.orientation = m_Placement.rotation;
+        loot.Info.Orientation = m_Placement.rotation;
     m_Mission->SpawnMissionLoot(&loot);
     return true;
 }
@@ -3636,8 +3636,8 @@ bool CActStartDialog::Execute()
     if (m_DelayPending != 0)
     {
         MissionTimer timer;
-        timer.remaining = (float)m_DelaySeconds;
-        timer.action = this;
+        timer.Remaining = (float)m_DelaySeconds;
+        timer.Action = this;
         m_Mission->AddTimer(timer);
         m_DelayPending = 0;
         return true;

@@ -23,17 +23,17 @@
 // a run of ring segments plus the bounding sphere of their vertices.
 struct TexturePanelPiece
 {
-    int firstSegment; // +0x00  the previous piece's lastSegment (0 for piece 0)
-    int lastSegment;  // +0x04  ftol(1e-4f + (P + 1) * m_NumSegments / PieceCount)
-    Vector center;  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
-    float radius;     // +0x14  |bbox max - Center| -- slot 8 GetPieceFloat
+    int FirstSegment; // +0x00  the previous piece's lastSegment (0 for piece 0)
+    int LastSegment;  // +0x04  ftol(1e-4f + (P + 1) * m_NumSegments / PieceCount)
+    Vector Center;  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
+    float Radius;     // +0x14  |bbox max - Center| -- slot 8 GetPieceFloat
 };
 
 struct TexturePanelsListNode
 {
-    TexturePanelsListNode* next; // +0x00
-    TexturePanelsListNode* prev; // +0x04
-    NebulaClouds* clouds;        // +0x08
+    TexturePanelsListNode* Next; // +0x00
+    TexturePanelsListNode* Prev; // +0x04
+    NebulaClouds* Clouds;        // +0x08
 };
 
 // Retail IPlanetRing : Universe::IZoneImmersion (single primary base).
@@ -122,9 +122,9 @@ void TexturePanelsDestroyAll();
 // instance at the tail).
 struct TexturePanelsGlobalNode
 {
-    TexturePanelsGlobalNode* next;
-    TexturePanelsGlobalNode* prev;
-    CTexturePanels* panels;
+    TexturePanelsGlobalNode* Next;
+    TexturePanelsGlobalNode* Prev;
+    CTexturePanels* Panels;
 };
 
 // FUN_00509f20 hands out &DAT_0067505c; its callers read the root's +4, the sentinel node.

@@ -21,15 +21,15 @@ struct FXMLNode
     // 0x1001d130: Magic 'LMXD'; frees the two arrays.
     void Free();
 
-    unsigned long m_Magic;        // +0x00 'TLMX' (0x584d4c54) while alive
-    char* m_Name;                 // +0x04
-    wchar_t* m_Text;              // +0x08 the last text of the element; no message reads it
-    unsigned long m_AttrCount;    // +0x0c
-    char** m_Names;               // +0x10 null when AttrCount is 0
-    wchar_t** m_Values;           // +0x14 null when AttrCount is 0
-    FXMLNode* m_Next;             // +0x18 next sibling
-    FXMLNode* m_FirstChild;       // +0x1c
-    FXMLNode* m_Parent;           // +0x20
+    unsigned long Magic;        // +0x00 'TLMX' (0x584d4c54) while alive
+    char* Name;                 // +0x04
+    wchar_t* Text;              // +0x08 the last text of the element; no message reads it
+    unsigned long AttrCount;    // +0x0c
+    char** Names;               // +0x10 null when AttrCount is 0
+    wchar_t** Values;           // +0x14 null when AttrCount is 0
+    FXMLNode* Next;             // +0x18 next sibling
+    FXMLNode* FirstChild;       // +0x1c
+    FXMLNode* Parent;           // +0x20
 };
 
 constexpr unsigned long GUN_XML_NODE_MAGIC = 0x584d4c54;     // 'TLMX'

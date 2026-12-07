@@ -595,7 +595,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     bool steered = false;
 
     Vector const frameForward = MatrixColumn2(workingFrame);
-    Vector const ifaceForward = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+    Vector const ifaceForward = MatrixColumn2(elem->Iface->GetTransform().rotation);
 
     // Mode != 0: 0.98f at DAT_063a0784; greater, equal or unordered returns false, else
     // BankVector is taken into the iface's local frame (engine slot +0x38).
@@ -607,7 +607,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
                                (double)(frameForward.y) * ifaceForward.y;
         if (!(aligned < (double)(0.98f)))
             return false;
-        Transform const& xform = elem->m_Iface->GetTransform();
+        Transform const& xform = elem->Iface->GetTransform();
         Vector local;
         Acquire3DMathEngine()->TransposeTransform(local, xform.rotation, bankVector);
         bankLocal = local;
@@ -620,11 +620,11 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     Matrix newFrame = workingFrame;
 
     // Retail re-reads the iface transform for every column it uses.
-    Vector const ifaceForward2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+    Vector const ifaceForward2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
     float const absTargetAlign = (float)(std::fabs(
         ((double)(ifaceForward2.x) * targetDir.x + (double)(ifaceForward2.z) * targetDir.z) +
         (double)(ifaceForward2.y) * targetDir.y));
-    Vector const ifaceUp = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
+    Vector const ifaceUp = MatrixColumn1(elem->Iface->GetTransform().rotation);
 
     // 0.999f at DAT_063a0780; greater goes to the tail. An up-dot that is not less than 0
     // (including unordered) steers; less asks is_player (+0xbc).
@@ -633,7 +633,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     {
         double const upDot = ((double)(ifaceUp.x) * targetDir.x + (double)(ifaceUp.z) * targetDir.z) +
                              (double)(ifaceUp.y) * targetDir.y;
-        steer = !(upDot < 0.0) || elem->m_Iface->IsPlayer();
+        steer = !(upDot < 0.0) || elem->Iface->IsPlayer();
     }
 
     if (steer)
@@ -645,13 +645,13 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         float rollScale = 0.0f;
 
         // 0.707f at DAT_063a0768; FUN_062c5a70 negates exactly.
-        Vector const ifaceForward3 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        Vector const ifaceForward3 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         Vector const negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
         Matrix perpFrame;
         if (BuildPerpendicularFrame(negForward3, &perpFrame, 0.707f, &targetDir))
         {
             Vector const perpRight = MatrixColumn0(perpFrame);
-            Transform const& xform = elem->m_Iface->GetTransform();
+            Transform const& xform = elem->Iface->GetTransform();
             Vector localRight;
             Acquire3DMathEngine()->TransposeTransform(localRight, xform.rotation, perpRight);
 
@@ -685,11 +685,11 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         if (absRollScale > (double)(0.01f))
         {
             bankAngle = 0.0f;
-            elem->m_Iface->GetThrottle(bankAngle);
+            elem->Iface->GetThrottle(bankAngle);
             bankAngle = std::fabs(bankAngle);
             if (bankAngle < 0.4f)
                 bankAngle = 0.4f;
-            double const maxBank = elem->m_Iface->GetMaxBankAngle();
+            double const maxBank = elem->Iface->GetMaxBankAngle();
             bankAngle = (float)(maxBank * bankAngle * absRollScale);
             if (rollScale < 0.0f)
                 bankAngle = -bankAngle;
@@ -698,14 +698,14 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         float const cosAbsBank = X87CosF(std::fabs((double)(bankAngle)));
 
         // (double)0.9999f at DAT_063a04e0.
-        Vector const ifaceForward4 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        Vector const ifaceForward4 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         double const absForwardDot = std::fabs(
             ((double)(ifaceForward4.z) * targetDir.z + (double)(ifaceForward4.y) * targetDir.y) +
             (double)(ifaceForward4.x) * targetDir.x);
         if (absForwardDot < (double)(0.9999f) && absRollScale > (double)(0.01f))
         {
             // Right = cross(F, T).
-            Vector const f5 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const f5 = MatrixColumn2(elem->Iface->GetTransform().rotation);
             Vector right;
             right.x = (float)((double)(f5.z) * targetDir.y - (double)(f5.y) * targetDir.z);
             right.y = (float)((double)(f5.x) * targetDir.z - (double)(f5.z) * targetDir.x);
@@ -714,7 +714,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             BankNormalizeOrZero(right);
 
             // Retail normalizes Right a second time into a separate local.
-            Vector const ifaceRight = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            Vector const ifaceRight = MatrixColumn0(elem->Iface->GetTransform().rotation);
             Vector rightAgain = right;
             BankNormalizeOrZero(rightAgain);
 
@@ -731,7 +731,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             newFrame.e[2][0] = right.z;
 
             // Up = cross(Right, F).
-            Vector const f6 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const f6 = MatrixColumn2(elem->Iface->GetTransform().rotation);
             Vector up;
             up.x = (float)((double)(right.z) * f6.y - (double)(right.y) * f6.z);
             up.y = (float)((double)(right.x) * f6.z - (double)(right.z) * f6.x);
@@ -741,7 +741,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             newFrame.e[0][1] = up.x;
             newFrame.e[1][1] = up.y;
             newFrame.e[2][1] = up.z;
-            Vector const f7 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const f7 = MatrixColumn2(elem->Iface->GetTransform().rotation);
             newFrame.e[0][2] = f7.x;
             newFrame.e[1][2] = f7.y;
             newFrame.e[2][2] = f7.z;
@@ -758,7 +758,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             }
 
             // Clamped as AngleCos above.
-            Vector const ifaceRight2 = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            Vector const ifaceRight2 = MatrixColumn0(elem->Iface->GetTransform().rotation);
             Vector const newRight = MatrixColumn0(newFrame);
             double const rotDot = BankDot(newRight, ifaceRight2);
             float rotCos = (float)(rotDot);
@@ -771,19 +771,19 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             // Not-less (including unordered) goes straight to the angle test.
             float signProbe = 0.0f;
             bool angleTest = true;
-            Vector const ifaceUp2 = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
+            Vector const ifaceUp2 = MatrixColumn1(elem->Iface->GetTransform().rotation);
             double const absUpDot = std::fabs(
                 ((double)(ifaceUp2.z) * targetDir.z + (double)(ifaceUp2.y) * targetDir.y) +
                 (double)(ifaceUp2.x) * targetDir.x);
             if (absUpDot < (double)(0.9999f))
             {
-                Vector const u3 = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
+                Vector const u3 = MatrixColumn1(elem->Iface->GetTransform().rotation);
                 Vector upCross;
                 upCross.x = (float)((double)(u3.y) * targetDir.z - (double)(u3.z) * targetDir.y);
                 upCross.y = (float)((double)(u3.z) * targetDir.x - (double)(u3.x) * targetDir.z);
                 upCross.z = (float)((double)(u3.x) * targetDir.y - (double)(u3.y) * targetDir.x);
 
-                Vector const f8 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+                Vector const f8 = MatrixColumn2(elem->Iface->GetTransform().rotation);
                 double const signDot = ((double)(f8.z) * upCross.z + (double)(f8.y) * upCross.y) +
                                        (double)(f8.x) * upCross.x;
                 signProbe = (float)(signDot);
@@ -822,9 +822,9 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
             // get_angular_speed_Z is +0xf4, the 3-arg get_angular_distance_travelled +0xe8;
             // 1000.0f at DAT_063a0760, the double 0.3141592741012573 at DAT_063a0778.
-            float const angularSpeed = elem->m_Iface->GetAngularSpeedZ(1.0f);
+            float const angularSpeed = elem->Iface->GetAngularSpeedZ(1.0f);
             double const denom =
-                (double)(elem->m_Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, 1000.0f)) +
+                (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, 1000.0f)) +
                 0.3141592741012573;
 
             // Unordered gives 1.0; 0.005f at DAT_063a0770.
@@ -846,9 +846,9 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         else
         {
             // BuildPerpendicularFrame's result is ignored.
-            Vector const ifaceRightF = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            Vector const ifaceRightF = MatrixColumn0(elem->Iface->GetTransform().rotation);
             bankLocal.z = (float)(-BankDot(ifaceRightF, targetDir));
-            Vector const ifaceForwardF = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const ifaceForwardF = MatrixColumn2(elem->Iface->GetTransform().rotation);
             Vector const negForwardF{ -ifaceForwardF.x, -ifaceForwardF.y, -ifaceForwardF.z };
             BuildPerpendicularFrame(negForwardF, &newFrame, 0.707f, &targetDir);
         }
@@ -857,13 +857,13 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     // WorkingFrame is still the caller's, unmodified, at this point.
     Vector const tailForward = MatrixColumn2(workingFrame);
     Vector const negTailForward{ -tailForward.x, -tailForward.y, -tailForward.z };
-    Transform const& tailXform = elem->m_Iface->GetTransform();
+    Transform const& tailXform = elem->Iface->GetTransform();
     Vector const tailUp = MatrixColumn1(newFrame);
     Matrix finalFrame;
     BuildOrientationBasis(finalFrame, tailXform.rotation, negTailForward, &tailUp);
     workingFrame = finalFrame;
 
-    bankVector = TransformVectorByMatrix(elem->m_Iface->GetTransform().rotation, bankLocal);
+    bankVector = TransformVectorByMatrix(elem->Iface->GetTransform().rotation, bankLocal);
 
     return steered;
 }
@@ -873,15 +873,15 @@ namespace CmnAiSteer
     // The own ship's position cache: retail inlines AITarget::RefreshPos on Sys+0x14fc.
     Vector CachedIfacePosition(SystemManager* sys)
     {
-        sys->m_SelfTarget.RefreshPos();
-        return sys->m_SelfTarget.m_CachedPos;
+        sys->SelfTarget.RefreshPos();
+        return sys->SelfTarget.CachedPos;
     }
 
-    // m_SelfTarget.Iface slot 0xc (get_transform), whose Transform opens with the orientation
+    // selfTarget.Iface slot 0xc (get_transform), whose Transform opens with the orientation
     // Matrix. Retail has no null test.
     Matrix const* IfaceOrientation(SystemManager* sys)
     {
-        return &sys->m_SelfTarget.m_Iface->GetTransform().rotation;
+        return &sys->SelfTarget.Iface->GetTransform().rotation;
     }
 
     // Iface slot 0xc is IObjInspect::get_transform() everywhere and takes no arguments. At

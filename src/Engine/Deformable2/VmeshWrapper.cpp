@@ -80,20 +80,20 @@ CI3DMathEngine* AcquireMathEngine()
 // three {pipeline, state, old value} triples and restores them in reverse order on return.
 struct SavedRenderState
 {
-    IRenderPipeline* pipeline;
-    D3DRENDERSTATETYPE state;
-    int old;
+    IRenderPipeline* Pipeline;
+    D3DRENDERSTATETYPE State;
+    int Old;
 
     SavedRenderState(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState)
-        : pipeline(inPipeline)
-        , state(inState)
-        , old(0)
+        : Pipeline(inPipeline)
+        , State(inState)
+        , Old(0)
     {
-        pipeline->GetRenderState(state, &old);
+        Pipeline->GetRenderState(State, &Old);
     }
     ~SavedRenderState()
     {
-        pipeline->SetRenderState(state, old);
+        Pipeline->SetRenderState(State, Old);
     }
     SavedRenderState(const SavedRenderState&) = delete;
     SavedRenderState& operator=(const SavedRenderState&) = delete;

@@ -167,7 +167,7 @@ private:
     // which the cruise thrust equals the engine's full-throttle thrust. Disengaging zeroes it.
     float m_CruiseRampElapsed;
     // Cruise charge time in seconds. It counts up from 0 while cruise is engaged; cruise is
-    // charged when it reaches the archetype's m_CruiseChargeTime. A disruption sets it to
+    // charged when it reaches the archetype's cruiseChargeTime. A disruption sets it to
     // -g_CruiseDisruptTime; it then counts up to 0 while cruise is off, or on through the charge
     // while cruise is engaged.
     float m_CruiseChargeTimeElapsed;

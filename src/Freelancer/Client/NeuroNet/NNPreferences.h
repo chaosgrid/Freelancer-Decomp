@@ -57,21 +57,21 @@ enum PrefPage
 // One optlist.ini row (0x18 bytes); FUN_004afe30 initialises every int to -1 and every byte to 0.
 struct PrefOption
 {
-    int m_ID;                 // +0x00 ids of the caption, also the option's key
-    int m_InfoIDs;            // +0x04 the rollover text
-    int m_DefaultValue;            // +0x08 -1: none
-    int m_Minimum;                // +0x0c
-    int m_Maximum;                // +0x10
-    unsigned char m_Slider;  // +0x14 slider (else toggle)
-    unsigned char m_DisabledInGame;   // +0x15
-    unsigned char m_Header;  // +0x16 caption only
+    int ID;                 // +0x00 ids of the caption, also the option's key
+    int InfoIDs;            // +0x04 the rollover text
+    int DefaultValue;            // +0x08 -1: none
+    int Minimum;                // +0x0c
+    int Maximum;                // +0x10
+    unsigned char Slider;  // +0x14 slider (else toggle)
+    unsigned char DisabledInGame;   // +0x15
+    unsigned char Header;  // +0x16 caption only
 
     // FUN_004afd80 (RET 8) -- one optlist.ini "option" line into the row; Seed also seeds
     // the matching perf option.
     void ParseLine(INIReader& reader, bool seed);
 };
 
-// KeyRow::bindingKind.
+// KeyRow::BindingKind.
 enum KeyBindingKind
 {
     KEY_BINDING_NONE = 0,           // no command
@@ -83,32 +83,32 @@ enum KeyBindingKind
 // One key map row (0x2c bytes) -- the primary and the alternate binding and the command data.
 struct KeyRow
 {
-    KeyBindingLookup primary; // +0x00
-    KeyBindingLookup alt;     // +0x0c
-    int nameIDs;          // +0x18
-    int infoIDs;          // +0x1c
-    unsigned commandID;   // +0x20
-    int bindingKind;      // +0x24 KeyBindingKind
-    unsigned char editable; // +0x28
+    KeyBindingLookup Primary; // +0x00
+    KeyBindingLookup Alt;     // +0x0c
+    int NameIDs;          // +0x18
+    int InfoIDs;          // +0x1c
+    unsigned CommandID;   // +0x20
+    int BindingKind;      // +0x24 KeyBindingKind
+    unsigned char Editable; // +0x28
 };
 
 // Retail +0x8cc: ten {Width, Height, Bpp} modes (five resolutions at 16 bpp, then at 32).
 struct PrefVideoMode
 {
-    int width;
-    int height;
-    int bpp;
+    int Width;
+    int Height;
+    int Bpp;
 };
 
 // The 0x18-byte record IRenderPipeline slot 10 fills (rp8 FUN_06d084f2 writes +0x00..+0x10).
 struct PipelineDisplayMode
 {
-    int index;       // +0x00
-    int width;       // +0x04
-    int height;      // +0x08
-    int refreshRate; // +0x0c
-    int format;      // +0x10 FUN_005b7010(0) before the call
-    int field14;     // +0x14 seeded with FUN_005b7010(0) before the call; rp8 FUN_06d084f2 writes only
+    int Index;       // +0x00
+    int Width;       // +0x04
+    int Height;      // +0x08
+    int RefreshRate; // +0x0c
+    int Format;      // +0x10 FUN_005b7010(0) before the call
+    int Field14;     // +0x14 seeded with FUN_005b7010(0) before the call; rp8 FUN_06d084f2 writes only
                      // +0x00..+0x10; never read
 };
 

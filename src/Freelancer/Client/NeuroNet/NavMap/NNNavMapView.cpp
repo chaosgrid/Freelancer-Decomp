@@ -75,9 +75,9 @@ namespace
     // in the FPU and stored as a float), on-screen x, and the y both share (z 0).
     struct NavMapSlide
     {
-        CWinControl* control;
-        float offX;
-        float onX;
+        CWinControl* Control;
+        float OffX;
+        float OnX;
         float y;
     };
 
@@ -403,11 +403,11 @@ void CNNNavMap::EnterUniverseView()
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         NavMapItem* const item = *it;
-        if (item->kind != NAV_MAP_ITEM_SOLAR)
+        if (item->Kind != NAV_MAP_ITEM_SOLAR)
             continue;
-        if (item->system->GetID() != playerSystem)
+        if (item->System->GetID() != playerSystem)
             continue;
-        m_PlayerItem->position = item->position;
+        m_PlayerItem->Position = item->Position;
         break;
     }
 
@@ -566,11 +566,11 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
     for (int index = 0; index < 17; ++index)
     {
         NavMapSlide const& slide = slides[index];
-        Vector const off = {slide.offX, slide.y, 0.0f};
-        Vector const on = {slide.onX, slide.y, 0.0f};
+        Vector const off = {slide.OffX, slide.y, 0.0f};
+        Vector const on = {slide.OnX, slide.y, 0.0f};
         if (open != 0)
-            CButtonMover::AddButton(slide.control, &off, &on);
+            CButtonMover::AddButton(slide.Control, &off, &on);
         else
-            CButtonMover::AddButton(slide.control, &on, &off);
+            CButtonMover::AddButton(slide.Control, &on, &off);
     }
 }

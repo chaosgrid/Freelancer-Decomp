@@ -185,7 +185,7 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
 }
 
 // FUN_06f98380: linear interpolation between the entries around Difficulty on the x87
-// stack, truncated before RoundRmMoney; the money difference and lo.money are ints.
+// stack, truncated before RoundRmMoney; the money difference and lo.Money are ints.
 unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 {
     std::map<float, int>::iterator hi = g_RmDiff2Money.begin();
@@ -401,7 +401,7 @@ void CRandomMissionGenerator::Load(INIReader* reader)
         {
             node.Load(reader);
         }
-        m_Nodes.insert(std::make_pair(node.m_NodeID, node));
+        m_Nodes.insert(std::make_pair(node.NodeID, node));
     }
     Link();                                                             // FUN_06f9dd50
     m_Loaded = true;
@@ -419,10 +419,10 @@ void CRandomMissionGenerator::Link()
          it != m_Nodes.end(); ++it)
     {
         CRmVignetteNode& parent = it->second;
-        for (unsigned int index = 0; index < parent.m_Children.size(); ++index)
+        for (unsigned int index = 0; index < parent.Children.size(); ++index)
         {
-            CRmVignetteNode& child = m_Nodes[parent.m_Children[index]];
-            child.m_Parents.insert(child.m_Parents.end(), parent.m_NodeID);  // FUN_06eb5770
+            CRmVignetteNode& child = m_Nodes[parent.Children[index]];
+            child.Parents.insert(child.Parents.end(), parent.NodeID);  // FUN_06eb5770
         }
     }
 
@@ -430,24 +430,24 @@ void CRandomMissionGenerator::Link()
     for (;;)
     {
         CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;           // FUN_06f7b0f0
-        if (node.m_Parents.empty())
+        if (node.Parents.empty())
             break;
-        m_RootNodeID = node.m_Parents[0];
+        m_RootNodeID = node.Parents[0];
     }
 
     for (std::map<unsigned int, CRmVignetteNode>::iterator it = m_Nodes.begin();
          it != m_Nodes.end(); ++it)
     {
         CRmVignetteNode& node = it->second;
-        if (node.m_Implemented)
+        if (node.Implemented)
             continue;
-        for (unsigned int index = 0; index < node.m_Children.size(); ++index)
+        for (unsigned int index = 0; index < node.Children.size(); ++index)
         {
-            CRmVignetteNode& child = m_Nodes.find(node.m_Children[index])->second;
-            if (child.m_Implemented)
+            CRmVignetteNode& child = m_Nodes.find(node.Children[index])->second;
+            if (child.Implemented)
             {
-                child.m_Implemented = false;
-                DisableChildren(&child.m_Children);
+                child.Implemented = false;
+                DisableChildren(&child.Children);
             }
         }
     }
@@ -456,8 +456,8 @@ void CRandomMissionGenerator::Link()
          it != m_Nodes.end(); ++it)
     {
         CRmVignetteNode& node = it->second;
-        if (node.m_Implemented && node.m_Children.empty())
-            m_LeafNodeIDs.insert(m_LeafNodeIDs.end(), node.m_NodeID);        // FUN_06f937c0
+        if (node.Implemented && node.Children.empty())
+            m_LeafNodeIDs.insert(m_LeafNodeIDs.end(), node.NodeID);        // FUN_06f937c0
     }
 
     PropagateDifficultyWindows(m_RootNodeID);
@@ -470,10 +470,10 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
     for (unsigned int index = 0; index < childIDs->size(); ++index)
     {
         CRmVignetteNode& child = m_Nodes.find((*childIDs)[index])->second;
-        if (child.m_Implemented)
+        if (child.Implemented)
         {
-            child.m_Implemented = false;
-            DisableChildren(&child.m_Children);
+            child.Implemented = false;
+            DisableChildren(&child.Children);
         }
     }
 }
@@ -485,47 +485,47 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
 void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 {
     CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
-    if (node.m_Windows.IsEmpty())
+    if (node.Windows.IsEmpty())
     {
         bool found = false;
-        for (std::list<CRmDifficultyWindow>::const_iterator it = node.m_Windows.GetWindows().begin();
-             it != node.m_Windows.GetWindows().end(); ++it)
+        for (std::list<CRmDifficultyWindow>::const_iterator it = node.Windows.GetWindows().begin();
+             it != node.Windows.GetWindows().end(); ++it)
         {
-            if (it->Equals(&node.m_Params.GetDifficulty()))
+            if (it->Equals(&node.Params.GetDifficulty()))
             {
                 found = true;
                 break;
             }
         }
         if (!found)
-            node.m_Windows.PushBack(&node.m_Params.GetDifficulty());
+            node.Windows.PushBack(&node.Params.GetDifficulty());
     }
 
-    for (unsigned int index = 0; index < node.m_Children.size(); ++index)
+    for (unsigned int index = 0; index < node.Children.size(); ++index)
     {
-        CRmVignetteNode& child = m_Nodes.find(node.m_Children[index])->second;
+        CRmVignetteNode& child = m_Nodes.find(node.Children[index])->second;
 
         CRmDifficultyWindowList shifted;                                // FUN_06fa0350 copy
-        shifted.SetWindows(node.m_Windows.GetWindows());
+        shifted.SetWindows(node.Windows.GetWindows());
         if (shifted.IsEmpty())
         {
-            shifted.AddUnique(&child.m_Params.GetDifficulty());
+            shifted.AddUnique(&child.Params.GetDifficulty());
         }
         else
         {
             for (std::list<CRmDifficultyWindow>::iterator it = shifted.GetMutableWindows().begin();
                  it != shifted.GetMutableWindows().end(); ++it)
             {
-                it->Add(&child.m_Params.GetDifficulty());
+                it->Add(&child.Params.GetDifficulty());
             }
         }
         for (std::list<CRmDifficultyWindow>::const_iterator it = shifted.GetWindows().begin();
              it != shifted.GetWindows().end(); ++it)
         {
-            child.m_Windows.AddUnique(&*it);
+            child.Windows.AddUnique(&*it);
         }
 
-        PropagateDifficultyWindows(child.m_NodeID);
+        PropagateDifficultyWindows(child.NodeID);
     }
 }
 
@@ -620,8 +620,8 @@ void CRmDifficultyWindowList::PushBack(CRmDifficultyWindow const* window)
 }
 
 RmOfferTextEntry::RmOfferTextEntry()
-    : strID(0)
-    , form(RM_OFFER_TEXT_DEFAULT)
+    : StrID(0)
+    , Form(RM_OFFER_TEXT_DEFAULT)
 {
 }
 
@@ -658,7 +658,7 @@ void CRmOfferText::Parse(INIReader* reader)
         char const* token = reader->GetValueString(index);
         if (MsvcrtAtoi(token) != 0)
         {
-            entry->strID = reader->GetValueInt(index);
+            entry->StrID = reader->GetValueInt(index);
             ++index;
             while (!reader->IsValueEmpty(index))
             {
@@ -666,13 +666,13 @@ void CRmOfferText::Parse(INIReader* reader)
                 int row = 0;
                 for (; row < 15; ++row)
                 {
-                    if (g_RmTextParamNames[row].name != nullptr &&
-                        _stricmp(name, g_RmTextParamNames[row].name) == 0)
+                    if (g_RmTextParamNames[row].Name != nullptr &&
+                        _stricmp(name, g_RmTextParamNames[row].Name) == 0)
                         break;
                 }
                 if (row == 15)
                     break;
-                entry->params.insert(entry->params.end(), g_RmTextParamNames[row].value);
+                entry->Params.insert(entry->Params.end(), g_RmTextParamNames[row].Value);
                 ++index;
             }
             newEntry = true;
@@ -680,9 +680,9 @@ void CRmOfferText::Parse(INIReader* reader)
         else
         {
             if (_stricmp(token, "singular") == 0)
-                entry->form = RM_OFFER_TEXT_SINGULAR;
+                entry->Form = RM_OFFER_TEXT_SINGULAR;
             else if (_stricmp(token, "plural") == 0)
-                entry->form = RM_OFFER_TEXT_PLURAL;
+                entry->Form = RM_OFFER_TEXT_PLURAL;
             ++index;
         }
     }
@@ -705,26 +705,26 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
     for (std::vector<RmOfferTextEntry>::iterator entry = m_Entries.begin(); entry != m_Entries.end();
          ++entry)
     {
-        bool const has1 = std::find(entry->params.begin(), entry->params.end(), 1) !=
-                           entry->params.end();
+        bool const has1 = std::find(entry->Params.begin(), entry->Params.end(), 1) !=
+                           entry->Params.end();
         bool build = false;
-        if (entry->form == RM_OFFER_TEXT_SINGULAR)
+        if (entry->Form == RM_OFFER_TEXT_SINGULAR)
         {
             if (has1 && flag1)
                 build = true;
-            else if (std::find(entry->params.begin(), entry->params.end(), 2) !=
-                     entry->params.end())
+            else if (std::find(entry->Params.begin(), entry->Params.end(), 2) !=
+                     entry->Params.end())
                 build = flag2;
         }
-        else if (entry->form == RM_OFFER_TEXT_PLURAL)
+        else if (entry->Form == RM_OFFER_TEXT_PLURAL)
         {
             if (has1 && !flag1)
                 build = true;
-            else if (std::find(entry->params.begin(), entry->params.end(), 2) !=
-                     entry->params.end())
+            else if (std::find(entry->Params.begin(), entry->Params.end(), 2) !=
+                     entry->Params.end())
                 build = !flag2;
         }
-        else if (entry->form == RM_OFFER_TEXT_DEFAULT)
+        else if (entry->Form == RM_OFFER_TEXT_DEFAULT)
         {
             build = true;
         }
@@ -732,9 +732,9 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
             continue;
 
         FmtStr part;
-        part.BeginMadLib((unsigned int)entry->strID);
-        for (std::vector<int>::iterator param = entry->params.begin();
-             param != entry->params.end(); ++param)
+        part.BeginMadLib((unsigned int)entry->StrID);
+        for (std::vector<int>::iterator param = entry->Params.begin();
+             param != entry->Params.end(); ++param)
             source->GetTextParam(*param, &part);
         part.EndMadLib();
         out->AppendFmtStr(part);
@@ -783,81 +783,81 @@ char CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
         objective = (int)reinterpret_cast<intptr_t>(this);
 
     std::pair<std::map<int, CRmParamText>::iterator, bool> inserted =
-        m_Texts.insert(std::make_pair(objective, CRmParamText()));
+        Texts.insert(std::make_pair(objective, CRmParamText()));
     inserted.first->second.Parse(reader, index + 1);
     return 0;
 }
 
 // Inlined in FUN_06f98df0.
 RmCommLine::RmCommLine()
-    : speaker(1)
-    , length(0)
+    : Speaker(1)
+    , Length(0)
 {
-    text[0] = '\0';
+    Text[0] = '\0';
 }
 
 // Inlined in FUN_06f998c0.
 RmCommSequence::RmCommSequence()
-    : m_Trigger(0)
-    , m_Target(1)
+    : Trigger(0)
+    , Target(1)
     , Field_0x08(0.0f)
-    , m_MinDelay(0.0f)
-    , m_MaxDelay(0.0f)
+    , MinDelay(0.0f)
+    , MaxDelay(0.0f)
 {
 }
 
 // FUN_06f98df0: "comm_sequence = trigger, target, f, f, f, {speaker, text}...". No name
-// match keeps the default. For triggers 13..16 an unordered m_MaxDelay is not clamped, an
-// unordered m_MinDelay is.
+// match keeps the default. For triggers 13..16 an unordered maxDelay is not clamped, an
+// unordered minDelay is.
 void RmCommSequence::Parse(INIReader* reader)
 {
     char const* triggerName = reader->GetValueString(0);
     for (int row = 0; row < 17; ++row)
     {
-        if (g_RmCommTriggerNames[row].name != nullptr &&
-            _stricmp(triggerName, g_RmCommTriggerNames[row].name) == 0)
+        if (g_RmCommTriggerNames[row].Name != nullptr &&
+            _stricmp(triggerName, g_RmCommTriggerNames[row].Name) == 0)
         {
-            m_Trigger = g_RmCommTriggerNames[row].value;
+            Trigger = g_RmCommTriggerNames[row].Value;
             break;
         }
     }
     char const* targetName = reader->GetValueString(1);
     for (int row = 0; row < 12; ++row)
     {
-        if (g_RmCommTargetNames[row].name != nullptr &&
-            _stricmp(targetName, g_RmCommTargetNames[row].name) == 0)
+        if (g_RmCommTargetNames[row].Name != nullptr &&
+            _stricmp(targetName, g_RmCommTargetNames[row].Name) == 0)
         {
-            m_Target = g_RmCommTargetNames[row].value;
+            Target = g_RmCommTargetNames[row].Value;
             break;
         }
     }
     Field_0x08 = reader->GetValueFloat(2);
-    m_MinDelay = reader->GetValueFloat(3);
-    m_MaxDelay = reader->GetValueFloat(4);
-    if (m_Trigger == RM_COMM_GLOBAL_SUCCESS || m_Trigger == RM_COMM_GLOBAL_FAIL_COMBAT_RANGE ||
-        m_Trigger == RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT || m_Trigger == RM_COMM_GLOBAL_FAIL_OTHER)
+    MinDelay = reader->GetValueFloat(3);
+    MaxDelay = reader->GetValueFloat(4);
+    if (Trigger == RM_COMM_GLOBAL_SUCCESS || Trigger == RM_COMM_GLOBAL_FAIL_COMBAT_RANGE ||
+        Trigger == RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT || Trigger == RM_COMM_GLOBAL_FAIL_OTHER)
     {
-        if (m_MaxDelay > 5.0f)
+        if (MaxDelay > 5.0f)
         {
-            m_MaxDelay = 5.0f;
-            if (!(m_MinDelay < 5.0f))
-                m_MinDelay = 5.0f;
+            MaxDelay = 5.0f;
+            if (!(MinDelay < 5.0f))
+                MinDelay = 5.0f;
         }
     }
 
     unsigned int index = 5;
     while (!reader->IsValueEmpty(index))
     {
-        m_Lines.insert(m_Lines.end(), RmCommLine());
-        RmCommLine& line = m_Lines.back();
+        Lines.insert(Lines.end(), RmCommLine());
+        RmCommLine& line = Lines.back();
         char const* speakerName = reader->GetValueString(index);
         ++index;
         for (int row = 0; row < 12; ++row)
         {
-            if (g_RmCommTargetNames[row].name != nullptr &&
-                _stricmp(speakerName, g_RmCommTargetNames[row].name) == 0)
+            if (g_RmCommTargetNames[row].Name != nullptr &&
+                _stricmp(speakerName, g_RmCommTargetNames[row].Name) == 0)
             {
-                line.speaker = g_RmCommTargetNames[row].value;
+                line.Speaker = g_RmCommTargetNames[row].Value;
                 break;
             }
         }
@@ -865,17 +865,17 @@ void RmCommSequence::Parse(INIReader* reader)
         ++index;
         if (lineText == nullptr)
         {
-            line.length = 0;
-            line.text[0] = '\0';
+            line.Length = 0;
+            line.Text[0] = '\0';
         }
         else
         {
             unsigned int length = (unsigned int)strlen(lineText);
             if (length >= 0x40)
                 length = 0x3f;
-            memcpy(line.text, lineText, length);
-            line.text[length] = '\0';
-            line.length = length;
+            memcpy(line.Text, lineText, length);
+            line.Text[length] = '\0';
+            line.Length = length;
         }
     }
 }
@@ -990,11 +990,11 @@ char CRmVignetteParams::ParseKey(INIReader* reader)
 
 // Inlined in FUN_06f9ecb0 and FUN_06f9fc20.
 CRmVignetteNode::CRmVignetteNode()
-    : m_NodeID(0xffffffff)
-    , m_Implemented(true)
-    , m_FirstChildChance(-1.0f)
+    : NodeID(0xffffffff)
+    , Implemented(true)
+    , FirstChildChance(-1.0f)
 {
-    m_Nickname.Clear();
+    Nickname.Clear();
 }
 
 // LAB_06f99e40 (vtable slot 0).
@@ -1003,10 +1003,10 @@ void CRmVignetteNode::Load(INIReader* reader)
     while (reader->ReadValue())
     {
         if (!ParseCommonKey(reader))
-            m_Params.ParseKey(reader);
+            Params.ParseKey(reader);
     }
-    if (m_Params.GetWeight() == 0.0f)
-        m_Params.SetWeight(1.0f);
+    if (Params.GetWeight() == 0.0f)
+        Params.SetWeight(1.0f);
 }
 
 // FUN_06f99d60.
@@ -1014,23 +1014,23 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
 {
     if (reader->IsValue("node_id"))
     {
-        m_NodeID = (unsigned int)reader->GetValueInt(0);
+        NodeID = (unsigned int)reader->GetValueInt(0);
         return true;
     }
     if (reader->IsValue("child_node"))
     {
         unsigned int childID = (unsigned int)reader->GetValueInt(0);
-        m_Children.insert(m_Children.end(), childID);
+        Children.insert(Children.end(), childID);
         return true;
     }
     if (reader->IsValue("implemented"))
     {
-        m_Implemented = reader->GetValueBool(0);
+        Implemented = reader->GetValueBool(0);
         return true;
     }
     if (reader->IsValue("nickname") || reader->IsValue("documentation"))
     {
-        m_Nickname.m_ID = CreateID(reader->GetValueString());
+        Nickname.ID = CreateID(reader->GetValueString());
         return true;
     }
     return false;
@@ -1048,18 +1048,18 @@ namespace
 
 // FUN_06f9cac0.
 RmOfferQuery::RmOfferQuery()
-    : offerGroup(-1)
-    , enemyGroup(0xffffffff)
-    , reward(0)
-    , repReward(0.0f)
-    , repHit(0.0f)
-    , offerBase(0)
-    , difficulty(0.0f)
-    , objectiveZone(0)
-    , playerID(0)
-    , destSys(0)
+    : OfferGroup(-1)
+    , EnemyGroup(0xffffffff)
+    , Reward(0)
+    , RepReward(0.0f)
+    , RepHit(0.0f)
+    , OfferBase(0)
+    , Difficulty(0.0f)
+    , ObjectiveZone(0)
+    , PlayerID(0)
+    , DestSys(0)
 {
-    objectivePos = {0.0f, 0.0f, 0.0f};
+    ObjectivePos = {0.0f, 0.0f, 0.0f};
 }
 
 // LAB_06f99ea0. No length check on the 0x400-byte stack buffer, as in retail.
@@ -1067,7 +1067,7 @@ void CRmTreePath::Save(FILE* file)
 {
     char text[0x400];
     unsigned int length = 0;
-    for (std::vector<char>::const_iterator it = m_Bits.begin(); it != m_Bits.end(); ++it)
+    for (std::vector<char>::const_iterator it = Bits.begin(); it != Bits.end(); ++it)
     {
         text[length] = (*it == 0) ? 'F' : 'T';
         ++length;
@@ -1081,7 +1081,7 @@ void CRmTreePath::Load(INIReader* reader)
 {
     if (!reader->IsValue("tree_path"))
         return;
-    m_Bits.clear();
+    Bits.clear();
 
     char text[0x400];
     unsigned int length = 0;
@@ -1098,7 +1098,7 @@ void CRmTreePath::Load(INIReader* reader)
         }
     }
     for (unsigned int index = 0; index < length; ++index)
-        m_Bits.insert(m_Bits.end(), (char)(text[index] == 'T' ? 1 : 0));
+        Bits.insert(Bits.end(), (char)(text[index] == 'T' ? 1 : 0));
 }
 
 // Inlined at 06f9e9e0.
@@ -1129,28 +1129,28 @@ bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
     if (bit == 0)
         return false;
-    IDString const& nickname = node->m_Nickname;
-    if (nickname.m_ID == CreateID("random_mission"))
+    IDString const& nickname = node->Nickname;
+    if (nickname.ID == CreateID("random_mission"))
     {
         m_RandomMission = true;
         return true;
     }
-    if (nickname.m_ID == CreateID("destroy_solars_mission"))
+    if (nickname.ID == CreateID("destroy_solars_mission"))
     {
         m_DestroySolars = true;
         return true;
     }
-    if (nickname.m_ID == CreateID("assassinate_mission"))
+    if (nickname.ID == CreateID("assassinate_mission"))
     {
         m_Assassinate = true;
         return true;
     }
-    if (nickname.m_ID == CreateID("destroy_ships_mission"))
+    if (nickname.ID == CreateID("destroy_ships_mission"))
     {
         m_DestroyShips = true;
         return true;
     }
-    if (nickname.m_ID == CreateID("loot_item_mission"))
+    if (nickname.ID == CreateID("loot_item_mission"))
     {
         m_LootItem = true;
         return true;
@@ -1244,16 +1244,16 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 
     if (bit == 0)
         return false;
-    IDString const& nickname = node->m_Nickname;
+    IDString const& nickname = node->Nickname;
     for (int index = 0; index < 14; ++index)
     {
-        if (nickname.m_ID == CreateID(names[index]))
+        if (nickname.ID == CreateID(names[index]))
         {
             *flags[index] = true;
             return true;
         }
     }
-    if (nickname.m_ID == CreateID("branch"))
+    if (nickname.ID == CreateID("branch"))
         return true;
     nickname.IsEmpty();
     return false;
@@ -1366,16 +1366,16 @@ bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
     if (bit == 0)
         return false;
-    IDString const& nickname = node->m_Nickname;
+    IDString const& nickname = node->Nickname;
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
     {
-        if (nickname.m_ID == CreateID(g_RmAssassinateNodeNames[index]))
+        if (nickname.ID == CreateID(g_RmAssassinateNodeNames[index]))
         {
             m_Flags[index] = true;
             return true;
         }
     }
-    if (nickname.m_ID == CreateID("branch"))
+    if (nickname.ID == CreateID("branch"))
         return true;
     nickname.IsEmpty();
     return false;
@@ -1422,8 +1422,8 @@ namespace
     // {path, weight} entry of the tree path pick (8 bytes; a plain vector local in retail).
     struct RmWeightedPath
     {
-        CRmTreePath* path;
-        float weight;
+        CRmTreePath* Path;
+        float Weight;
     };
 } // namespace
 
@@ -1432,37 +1432,37 @@ namespace
 unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
 {
     WeightedVector<unsigned int> candidates;
-    unsigned int const offerGroup = (unsigned int)query->offerGroup;
+    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
     for (std::vector<unsigned int>::const_iterator leafIt = m_LeafNodeIDs.begin();
          leafIt != m_LeafNodeIDs.end(); ++leafIt)
     {
         CRmVignetteNode const& node = m_Nodes.find(*leafIt)->second;
-        std::vector<unsigned int> const& offerGroups = node.m_Params.GetOfferGroups();
+        std::vector<unsigned int> const& offerGroups = node.Params.GetOfferGroups();
         if (std::find(offerGroups.begin(), offerGroups.end(), offerGroup) == offerGroups.end())
             continue;
-        std::vector<unsigned int> const& hostileGroups = node.m_Params.GetHostileGroups();
-        if (std::find(hostileGroups.begin(), hostileGroups.end(), query->enemyGroup) ==
+        std::vector<unsigned int> const& hostileGroups = node.Params.GetHostileGroups();
+        if (std::find(hostileGroups.begin(), hostileGroups.end(), query->EnemyGroup) ==
             hostileGroups.end())
             continue;
-        float const difficulty = query->difficulty;
-        for (std::list<CRmDifficultyWindow>::const_iterator window = node.m_Windows.GetWindows().begin();
-             window != node.m_Windows.GetWindows().end(); ++window)
+        float const difficulty = query->Difficulty;
+        for (std::list<CRmDifficultyWindow>::const_iterator window = node.Windows.GetWindows().begin();
+             window != node.Windows.GetWindows().end(); ++window)
         {
             if (!window->IsInRange(difficulty))
                 continue;
 
-            candidates.m_Items.insert(candidates.m_Items.end(), 1,
-                                    std::pair<unsigned int, float>(node.m_NodeID,
-                                                                   node.m_Params.GetWeight()));
+            candidates.Items.insert(candidates.Items.end(), 1,
+                                    std::pair<unsigned int, float>(node.NodeID,
+                                                                   node.Params.GetWeight()));
             break;
         }
     }
 
-    if (candidates.m_Items.empty())
+    if (candidates.Items.empty())
         return 0xffffffff;
 
     std::pair<unsigned int, float> const* picked = candidates.Pick();
-    if (picked != candidates.m_Items.data() + candidates.m_Items.size())
+    if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
     // Retail returns the dword after the last candidate (undefined); the port returns -1. A
     // zero sum is unreachable while every node weight is forced non-zero (FUN_06f99e40), a
@@ -1480,38 +1480,38 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
     static std::list<char> choices;
 
     CRmVignetteNode const& node = m_Nodes.find(nodeID)->second;
-    if (node.m_Parents.empty())
+    if (node.Parents.empty())
     {
         outPaths->insert(outPaths->end(), CRmTreePath());
-        std::vector<char>& bits = outPaths->back().m_Bits;
+        std::vector<char>& bits = outPaths->back().Bits;
         for (std::list<char>::const_iterator it = choices.begin(); it != choices.end(); ++it)
             bits.insert(bits.end(), *it);
         return;
     }
 
-    for (std::vector<unsigned int>::const_iterator parentIt = node.m_Parents.begin();
-         parentIt != node.m_Parents.end(); ++parentIt)
+    for (std::vector<unsigned int>::const_iterator parentIt = node.Parents.begin();
+         parentIt != node.Parents.end(); ++parentIt)
     {
         CRmVignetteNode const& parent = m_Nodes.find(*parentIt)->second;
-        char const bit = (parent.m_Children.front() == nodeID) ? 1 : 0;
+        char const bit = (parent.Children.front() == nodeID) ? 1 : 0;
 
         std::list<CRmDifficultyWindow>::const_iterator parentWindow =
-            parent.m_Windows.GetWindows().begin();
-        while (parentWindow != parent.m_Windows.GetWindows().end() && !parentWindow->Overlaps(&window))
+            parent.Windows.GetWindows().begin();
+        while (parentWindow != parent.Windows.GetWindows().end() && !parentWindow->Overlaps(&window))
             ++parentWindow;
-        if (parentWindow == parent.m_Windows.GetWindows().end())
+        if (parentWindow == parent.Windows.GetWindows().end())
             continue;
 
-        std::vector<unsigned int> const& offerGroups = parent.m_Params.GetOfferGroups();
+        std::vector<unsigned int> const& offerGroups = parent.Params.GetOfferGroups();
         if (!offerGroups.empty() &&
             std::find(offerGroups.begin(), offerGroups.end(),
                       (unsigned int)offerGroup) == offerGroups.end())
             continue;
 
         choices.insert(choices.begin(), bit);
-        CRmDifficultyWindow const shifted(window.GetMin() - parent.m_Params.GetDifficulty().GetMax(),
-                                          window.GetMax() - parent.m_Params.GetDifficulty().GetMin());
-        CollectTreePaths(outPaths, parent.m_NodeID, shifted, offerGroup);
+        CRmDifficultyWindow const shifted(window.GetMin() - parent.Params.GetDifficulty().GetMax(),
+                                          window.GetMax() - parent.Params.GetDifficulty().GetMin());
+        CollectTreePaths(outPaths, parent.NodeID, shifted, offerGroup);
         choices.erase(choices.begin());
     }
 }
@@ -1525,29 +1525,29 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
          ++pathIt)
     {
         RmWeightedPath entry;
-        entry.path = &*pathIt;
-        entry.weight = 1.0f;
+        entry.Path = &*pathIt;
+        entry.Weight = 1.0f;
         weighted.insert(weighted.end(), entry);
-        float& weight = weighted.back().weight;
+        float& weight = weighted.back().Weight;
 
         unsigned int currentID = m_RootNodeID;
-        for (std::vector<char>::const_iterator bitIt = pathIt->m_Bits.begin();
-             bitIt != pathIt->m_Bits.end(); ++bitIt)
+        for (std::vector<char>::const_iterator bitIt = pathIt->Bits.begin();
+             bitIt != pathIt->Bits.end(); ++bitIt)
         {
             CRmVignetteNode const& node = m_Nodes.find(currentID)->second;
-            bool const uniform = (node.m_FirstChildChance == -1.0f);
+            bool const uniform = (node.FirstChildChance == -1.0f);
             double const chance =
-                uniform ? 1.0 / (double)node.m_Children.size()
-                         : (double)node.m_FirstChildChance;
+                uniform ? 1.0 / (double)node.Children.size()
+                         : (double)node.FirstChildChance;
             if (*bitIt == 1)
             {
                 weight = (float)(chance * weight);
-                currentID = node.m_Children[0];
+                currentID = node.Children[0];
             }
             else
             {
                 weight = (float)((1.0 - chance) * weight);
-                currentID = node.m_Children[1];
+                currentID = node.Children[1];
             }
         }
     }
@@ -1555,7 +1555,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
     double sum = 0.0;
     for (std::vector<RmWeightedPath>::const_iterator it = weighted.begin();
          it != weighted.end(); ++it)
-        sum += it->weight;
+        sum += it->Weight;
     float const total = (float)sum;
     if (sum == 0.0)
     {
@@ -1570,9 +1570,9 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
     for (std::vector<RmWeightedPath>::const_iterator it = weighted.begin();
          it != weighted.end(); ++it)
     {
-        accum += it->weight;
+        accum += it->Weight;
         if ((double)target <= accum)
-            return it->path;
+            return it->Path;
     }
     // Retail returns the dword after the last entry (undefined).
     return nullptr;
@@ -1591,8 +1591,8 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
 
     chosen = true;
     CRmTreePath* picked = PickTreePath(&paths);
-    if (&outPath->m_Bits != &picked->m_Bits)
-        outPath->m_Bits = picked->m_Bits;
+    if (&outPath->Bits != &picked->Bits)
+        outPath->Bits = picked->Bits;
     return chosen;
 }
 
@@ -1621,8 +1621,8 @@ namespace
     // The 0x10-byte candidate of FUN_06f98780.
     struct RmFormationSizeChoice
     {
-        RmShipSize size;
-        float weight;
+        RmShipSize Size;
+        float Weight;
     };
 
     // DAT_06fd3d88: the counter of the "Vignette_solar_%X" nicknames (FUN_06f9af40,
@@ -1671,19 +1671,19 @@ namespace
 // FUN_06f98780. The level flags (0x1a bytes) and the weight index (the count; at most 8 with
 // the eight values per rank of npcranktodiff.ini) have no bound check, as retail. The
 // class-id local is a bare vector<uint> in retail; FUN_06f357d0 reads only that vector,
-// which is EncounterShip::shipClasses here. The weighted pick is weighted_vector::Pick
+// which is EncounterShip::ShipClasses here. The weighted pick is weighted_vector::Pick
 // inlined.
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction)
 {
     EncounterShip line;
-    line.shipClasses.push_back(CreateID("class_fighter"));
+    line.ShipClasses.push_back(CreateID("class_fighter"));
     std::list<NpcShipArch*> archs;
     GetFactionShipLineArchs(faction, &line, &archs);
 
     unsigned char levels[0x1a] = {};
     for (std::list<NpcShipArch*>::const_iterator it = archs.begin(); it != archs.end(); ++it)
     {
-        int const level = (*it)->m_Level;
+        int const level = (*it)->Level;
         if (level != 0)
             levels[level] = 1;
     }
@@ -1720,10 +1720,10 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         if (count < 1)
             continue;
         RmFormationSizeChoice choice;
-        choice.size.difficulty = g_RmNpcRankToDifficulty[level][count - 1];
-        choice.size.level = level;
-        choice.size.count = count;
-        choice.weight = weights[count];
+        choice.Size.Difficulty = g_RmNpcRankToDifficulty[level][count - 1];
+        choice.Size.Level = level;
+        choice.Size.Count = count;
+        choice.Weight = weights[count];
         choices.insert(choices.end(), 1, choice);
     }
 
@@ -1731,23 +1731,23 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     {
         float sum = 0.0f;
         for (unsigned int index = 0; index < choices.size(); ++index)
-            sum += choices[index].weight;
+            sum += choices[index].Weight;
         if (sum != 0.0f)
         {
             float const target = (float)rand() * (1.0f / 32768.0f) * sum;
             float running = 0.0f;
             for (unsigned int index = 0; index < choices.size(); ++index)
             {
-                running += choices[index].weight;
+                running += choices[index].Weight;
                 if (target <= running)
                 {
-                    *out = choices[index].size;
+                    *out = choices[index].Size;
                     return;
                 }
             }
         }
     }
-    out->count = 0;
+    out->Count = 0;
 }
 
 // Variables local to this file.
@@ -1768,23 +1768,23 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
                           int otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
                           bool matchLevel)
 {
-    if (size.count == 0)
+    if (size.Count == 0)
         return false;
 
     unsigned int formationType = CreateID("fighters");
-    GetFactionProps(&groupID)->GetFormation(&formationType, &group->formation.m_ID);
-    int slotsLeft = (int)FindFormation(&group->formation.m_ID)->m_Slots.size();
+    GetFactionProps(&groupID)->GetFormation(&formationType, &group->Formation.ID);
+    int slotsLeft = (int)FindFormation(&group->Formation.ID)->Slots.size();
 
     EncounterShip classes;
-    std::vector<unsigned int>& classIDs = classes.shipClasses;
+    std::vector<unsigned int>& classIDs = classes.ShipClasses;
     unsigned int classID = CreateID("class_fighter");
     AppendUnique(&classIDs, classID);
 
     char levelClass[8];
-    if (size.level == 0)
+    if (size.Level == 0)
         std::strcpy(levelClass, "D1");
     else
-        std::sprintf(levelClass, "D%d", size.level);
+        std::sprintf(levelClass, "D%d", size.Level);
     classID = CreateID(levelClass);
     AppendUnique(&classIDs, classID);
 
@@ -1793,19 +1793,19 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         return false;
     if (matchLevel)
     {
-        if (size.level == 0)
+        if (size.Level == 0)
             return false;
-        if (std::abs(arch->m_Level - size.level) >= 2)
+        if (std::abs(arch->Level - size.Level) >= 2)
             return false;
     }
 
     CRmShipSpawn ship;
     bool const hasLoot = (loot != nullptr);
-    ship.m_RandomName = 1;
-    ship.m_Npc.affiliation = groupID;
-    ship.m_Npc.npcShipArch.m_ID = arch->m_Nickname.m_ID;
+    ship.RandomName = 1;
+    ship.Npc.Affiliation = groupID;
+    ship.Npc.NpcShipArch.ID = arch->Nickname.ID;
     bool first = true;
-    for (int index = 0; index < size.count; ++index)
+    for (int index = 0; index < size.Count; ++index)
     {
         int const slots = slotsLeft;
         --slotsLeft;
@@ -1816,28 +1816,28 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         {
             first = false;
             if (hasLoot)
-                ship.m_Loot.insert(ship.m_Loot.end(), 1, *loot);
-            ship.m_TargetFlags = firstTargetFlags;
-            ship.m_ShipKind = firstShipKind;
+                ship.Loot.insert(ship.Loot.end(), 1, *loot);
+            ship.TargetFlags = firstTargetFlags;
+            ship.ShipKind = firstShipKind;
             if (firstShipKind == RM_SHIP_KIND_BIG)
             {
-                ship.m_RandomName = 0;
-                ship.m_TargetName = targetName;
+                ship.RandomName = 0;
+                ship.TargetName = targetName;
             }
         }
         else
         {
-            ship.m_Loot.clear();
-            ship.m_TargetFlags = otherTargetFlags;
-            ship.m_ShipKind = otherShipKind;
-            ship.m_RandomName = 1;
-            ship.m_TargetName = nullptr;
+            ship.Loot.clear();
+            ship.TargetFlags = otherTargetFlags;
+            ship.ShipKind = otherShipKind;
+            ship.RandomName = 1;
+            ship.TargetName = nullptr;
         }
 
         std::sprintf(g_RmVignetteShipName, "Vignette_ship_%X", g_RmVignetteShipCounter);
         ++g_RmVignetteShipCounter;
-        ship.m_Nickname = g_RmVignetteShipName;
-        group->ships.insert(group->ships.end(), 1, ship);
+        ship.Nickname = g_RmVignetteShipName;
+        group->Ships.insert(group->Ships.end(), 1, ship);
     }
     return true;
 }
@@ -1851,33 +1851,33 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
 {
     component->SetActive(true);
     unsigned int const groupID =
-        friendly ? (unsigned int)query->offerGroup : query->enemyGroup;
+        friendly ? (unsigned int)query->OfferGroup : query->EnemyGroup;
 
-    component->m_Groups.insert(component->m_Groups.end(), 1, RmShipGroup());
-    RmShipGroup* const group = &component->m_Groups.back();
-    group->required = block->required;
-    group->clearPriorTargets = block->clearPriorTargets;
-    group->spawnTriggerMode = block->spawnTriggerMode;
-    group->spawnTriggerParam = block->spawnTriggerParam;
-    group->position = *position;
-    group->attitude = friendly ? 0.9f : -0.9f;
-    group->system = FindSystemInfo(&query->destSys);
+    component->Groups.insert(component->Groups.end(), 1, RmShipGroup());
+    RmShipGroup* const group = &component->Groups.back();
+    group->Required = block->Required;
+    group->ClearPriorTargets = block->ClearPriorTargets;
+    group->SpawnTriggerMode = block->SpawnTriggerMode;
+    group->SpawnTriggerParam = block->SpawnTriggerParam;
+    group->Position = *position;
+    group->Attitude = friendly ? 0.9f : -0.9f;
+    group->System = FindSystemInfo(&query->DestSys);
 
     int firstTargetFlags = 0;
     int otherTargetFlags = 0;
-    if (block->killAllShips != 0)
+    if (block->KillAllShips != 0)
     {
         firstTargetFlags = RM_RECORD_FLAG_TARGET;
         otherTargetFlags = RM_RECORD_FLAG_TARGET;
     }
-    if (block->hasTargetShip != 0)
+    if (block->HasTargetShip != 0)
     {
         firstTargetFlags = RM_RECORD_FLAG_TARGET;
         otherTargetFlags = 0;
     }
 
     bool lootFlag = true;
-    if (block->dropsCriticalLoot == 0)
+    if (block->DropsCriticalLoot == 0)
     {
         float const roll = (float)((double)rand() *
                                               (double)(1.0f / 32768.0f));
@@ -1888,41 +1888,41 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     RmLootSpawn const* lootArg = nullptr;
     if (lootFlag)
     {
-        loot.m_Info.canAITractor = 0;
-        if (block->dropsCriticalLoot != 0)
+        loot.Info.CanAITractor = 0;
+        if (block->DropsCriticalLoot != 0)
         {
             RmCriticalLoot* const critical =
-                PickCriticalLoot(groupID, (unsigned int)block->criticalLootMode);
-            loot.kind = RM_LOOT_CRITICAL;
-            loot.criticalLoot = critical;
-            loot.criticalLootMode = block->criticalLootMode;
-            loot.m_Info.equipArchID = critical->archetypeID;
-            loot.m_Info.units = 1;
+                PickCriticalLoot(groupID, (unsigned int)block->CriticalLootMode);
+            loot.Kind = RM_LOOT_CRITICAL;
+            loot.CriticalLoot = critical;
+            loot.CriticalLootMode = block->CriticalLootMode;
+            loot.Info.EquipArchID = critical->ArchetypeID;
+            loot.Info.Units = 1;
         }
         else
         {
             RmBonusLootEntry const* const bonus =
-                PickRmBonusLoot(query->enemyGroup, query->difficulty);
-            loot.kind = RM_LOOT_BONUS;
-            loot.criticalLoot = nullptr;
-            loot.criticalLootMode = RM_CRITICAL_LOOT_NONE;
-            loot.m_Info.equipArchID = bonus->archetype;
-            int const minimum = bonus->numToDropMin;
-            loot.m_Info.units = (unsigned int)(
-                RandomIndex(bonus->numToDropMax - minimum + 1) + minimum);
+                PickRmBonusLoot(query->EnemyGroup, query->Difficulty);
+            loot.Kind = RM_LOOT_BONUS;
+            loot.CriticalLoot = nullptr;
+            loot.CriticalLootMode = RM_CRITICAL_LOOT_NONE;
+            loot.Info.EquipArchID = bonus->Archetype;
+            int const minimum = bonus->NumToDropMin;
+            loot.Info.Units = (unsigned int)(
+                RandomIndex(bonus->NumToDropMax - minimum + 1) + minimum);
         }
-        loot.m_RelPos = 1;
-        loot.m_Info.systemID = query->destSys;
-        loot.m_RelPosOffset = {0.0f, 0.0f, 0.0f};
-        loot.m_Info.hitPtsScale = (float)(
+        loot.RelPos = 1;
+        loot.Info.SystemID = query->DestSys;
+        loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
+        loot.Info.HitPtsScale = (float)(
             (double)rand() * (double)(1.0f / 32768.0f) *
                 (double)0.7f +
             (double)0.3f);
         lootArg = &loot;
     }
 
-    int const firstShipKind = (block->hasTargetShip != 0) ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
-    return BuildRmShips(group, groupID, block->size, firstTargetFlags, otherTargetFlags,
+    int const firstShipKind = (block->HasTargetShip != 0) ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
+    return BuildRmShips(group, groupID, block->Size, firstTargetFlags, otherTargetFlags,
                         firstShipKind, 1, lootArg, targetName, !friendly);
 }
 
@@ -1948,11 +1948,11 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
 
-    offer->m_General.SetActive(true);
-    offer->m_Type = RM_MISSION_TYPE_DESTROY_SOLARS;
-    bool success = FillSolarSpawns(query, &offer->m_Solars);
-    Vector const position = query->objectivePos;
-    offer->m_Ships.m_Position = position;
+    offer->General.SetActive(true);
+    offer->Type = RM_MISSION_TYPE_DESTROY_SOLARS;
+    bool success = FillSolarSpawns(query, &offer->Solars);
+    Vector const position = query->ObjectivePos;
+    offer->Ships.Position = position;
 
     double divisor =
         (double)((int)m_HostileShipsAfter30S +
@@ -1961,100 +1961,100 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     if (!(1.0 <= divisor))
         divisor = 1.0;
     float const hostileShare =
-        (float)((double)0.6f / divisor * query->difficulty);
+        (float)((double)0.6f / divisor * query->Difficulty);
     float const friendlyShare = hostileShare * 0.5f;
 
     if (m_HostileShipsAtInstallation)
     {
         RmShipBlock block = {};
-        block.required = m_PkHostileShips;
-        block.killAllShips = m_PkHostileShips;
-        block.size.difficulty = 0.0f;
-        block.spawnTriggerParam = -1;
-        PickRmShipFormationSize(&block.size, hostileShare, query->enemyGroup);
+        block.Required = m_PkHostileShips;
+        block.KillAllShips = m_PkHostileShips;
+        block.Size.Difficulty = 0.0f;
+        block.SpawnTriggerParam = -1;
+        PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
-            BuildRmShipGroup(query, &offer->m_Ships, &block, &position, false, nullptr);
+            BuildRmShipGroup(query, &offer->Ships, &block, &position, false, nullptr);
         success = success && built;
     }
 
     if (m_FriendlyShipsAtInstallation)
     {
         RmShipBlock block = {};
-        block.size.difficulty = 0.0f;
-        block.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.spawnTriggerParam = 1;
-        PickRmShipFormationSize(&block.size, friendlyShare, (unsigned int)query->offerGroup);
+        block.Size.Difficulty = 0.0f;
+        block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+        block.SpawnTriggerParam = 1;
+        PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
         RmShipBlock friendly = block;
-        if (block.size.count == 0)
+        if (block.Size.Count == 0)
         {
-            if (block.size.level == 0)
-                friendly.size.level = 1;
-            friendly.size.count = 1;
+            if (block.Size.Level == 0)
+                friendly.Size.Level = 1;
+            friendly.Size.Count = 1;
         }
         bool const built =
-            BuildRmShipGroup(query, &offer->m_Ships, &friendly, &position, true, nullptr);
+            BuildRmShipGroup(query, &offer->Ships, &friendly, &position, true, nullptr);
         success = success && built;
     }
 
     if (m_HostileShipsAfter30S)
     {
         RmShipBlock block = {};
-        block.required = m_PkHostileShips;
-        block.killAllShips = m_PkHostileShips;
-        block.size.difficulty = 0.0f;
+        block.Required = m_PkHostileShips;
+        block.KillAllShips = m_PkHostileShips;
+        block.Size.Difficulty = 0.0f;
         if (m_HostileShipsAtInstallation)
         {
-            block.spawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.spawnTriggerParam = 1;
+            block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+            block.SpawnTriggerParam = 1;
         }
         else
         {
-            block.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            block.spawnTriggerParam = 8;
+            block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+            block.SpawnTriggerParam = 8;
         }
-        PickRmShipFormationSize(&block.size, hostileShare, query->enemyGroup);
+        PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
-            BuildRmShipGroup(query, &offer->m_Ships, &block, &position, false, nullptr);
+            BuildRmShipGroup(query, &offer->Ships, &block, &position, false, nullptr);
         success = success && built;
     }
 
     if (m_FriendlyShipsAfter30S)
     {
         RmShipBlock block = {};
-        block.size.difficulty = 0.0f;
-        block.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.spawnTriggerParam = 9;
-        PickRmShipFormationSize(&block.size, friendlyShare, (unsigned int)query->offerGroup);
+        block.Size.Difficulty = 0.0f;
+        block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+        block.SpawnTriggerParam = 9;
+        PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
         RmShipBlock friendly = block;
-        if (block.size.count == 0)
+        if (block.Size.Count == 0)
         {
-            if (block.size.level == 0)
-                friendly.size.level = 1;
-            friendly.size.count = 1;
+            if (block.Size.Level == 0)
+                friendly.Size.Level = 1;
+            friendly.Size.Count = 1;
         }
         bool const built =
-            BuildRmShipGroup(query, &offer->m_Ships, &friendly, &position, true, nullptr);
+            BuildRmShipGroup(query, &offer->Ships, &friendly, &position, true, nullptr);
         success = success && built;
     }
 
     if (m_HostileWaves)
     {
         RmShipBlock block = {};
-        block.killAllShips = m_PkHostileShips;
-        block.size.difficulty = 0.0f;
+        block.KillAllShips = m_PkHostileShips;
+        block.Size.Difficulty = 0.0f;
         if ((m_HostileShipsAtInstallation || m_HostileShipsAfter30S) && (rand() % 2) != 0)
         {
-            block.spawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.spawnTriggerParam = 1;
+            block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+            block.SpawnTriggerParam = 1;
         }
         else
         {
-            block.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            block.spawnTriggerParam = 0xf0;
+            block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+            block.SpawnTriggerParam = 0xf0;
         }
-        PickRmShipFormationSize(&block.size, hostileShare, query->enemyGroup);
+        PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
-            BuildRmShipGroup(query, &offer->m_Ships, &block, &position, false, nullptr);
+            BuildRmShipGroup(query, &offer->Ships, &block, &position, false, nullptr);
         success = success && built;
     }
 
@@ -2076,7 +2076,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
 bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
                                              CRmSolarComponent* solars) const
 {
-    solars->m_Position = query->objectivePos;
+    solars->Position = query->ObjectivePos;
     solars->SetActive(true);
 
     std::vector<int> types;
@@ -2094,12 +2094,12 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
         return false;
 
     unsigned long nestedProps = 0;
-    pub::System::GetNestedProperties(query->destSys, query->objectivePos, nestedProps);
+    pub::System::GetNestedProperties(query->DestSys, query->ObjectivePos, nestedProps);
 
     std::vector<std::pair<RmKillableSolar*, float>> entries;
     for (std::vector<int>::const_iterator type = types.begin(); type != types.end(); ++type)
     {
-        float scaled = query->difficulty;
+        float scaled = query->Difficulty;
         if (*type == RM_SOLAR_BIG)
         {
             if (m_HostileShipsAtInstallation)
@@ -2115,14 +2115,14 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
                 scaled = scaled * 0.39999998f;
         }
         RmKillableSolar* const entry = PickKillableSolar(
-            query->enemyGroup, *type, (unsigned int)nestedProps, scaled);
+            query->EnemyGroup, *type, (unsigned int)nestedProps, scaled);
         if (entry == nullptr)
             return false;
         entries.insert(entries.end(), 1, std::pair<RmKillableSolar*, float>(entry, scaled));
     }
 
-    SpawnSolars(query, query->enemyGroup, query->difficulty, formation, &entries,
-                &solars->m_Solars);
+    SpawnSolars(query, query->EnemyGroup, query->Difficulty, formation, &entries,
+                &solars->Solars);
     return true;
 }
 
@@ -2151,12 +2151,12 @@ namespace
             float const scaled = entry->second;
 
             int mode = 0;
-            if (arch->solarType == RM_SOLAR_BIG)
+            if (arch->SolarType == RM_SOLAR_BIG)
             {
                 if (pkBigSolar)
                     mode = RM_RECORD_FLAG_TARGET;
             }
-            else if (arch->solarType == RM_SOLAR_DEFENSIVE)
+            else if (arch->SolarType == RM_SOLAR_DEFENSIVE)
             {
                 if (pkDefensiveSolars)
                     mode = RM_RECORD_FLAG_TARGET;
@@ -2167,7 +2167,7 @@ namespace
             {
                 RmSolarFormationSlot const* const slot =
                     formation->GetSlot((unsigned int)slotIndex);
-                if (slot->solarType == arch->solarType && (used == 0.0f || committed < difficulty))
+                if (slot->SolarType == arch->SolarType && (used == 0.0f || committed < difficulty))
                 {
                     RmSolarSpawn solar;
 
@@ -2177,38 +2177,38 @@ namespace
                         (unsigned int)std::strlen(g_RmVignetteSolarName);
                     if (length > 0x2f)
                         length = 0x2f;
-                    std::memcpy(solar.m_Nickname.data, g_RmVignetteSolarName, length);
-                    solar.m_Nickname.data[length] = '\0';
-                    solar.m_Nickname.length = length;
+                    std::memcpy(solar.Nickname.Data, g_RmVignetteSolarName, length);
+                    solar.Nickname.Data[length] = '\0';
+                    solar.Nickname.Length = length;
 
-                    solar.m_Faction = enemyGroup;
-                    solar.m_Orientation = slot->orientation;
-                    solar.m_Position.x = slot->position.x + query->objectivePos.x;
-                    solar.m_Position.y = slot->position.y + query->objectivePos.y;
-                    solar.m_Position.z = slot->position.z + query->objectivePos.z;
-                    solar.m_ArchetypeID = arch->archetypeID;
-                    solar.m_LoadoutID = arch->loadoutID;
+                    solar.Faction = enemyGroup;
+                    solar.Orientation = slot->Orientation;
+                    solar.Position.x = slot->Position.x + query->ObjectivePos.x;
+                    solar.Position.y = slot->Position.y + query->ObjectivePos.y;
+                    solar.Position.z = slot->Position.z + query->ObjectivePos.z;
+                    solar.ArchetypeID = arch->ArchetypeID;
+                    solar.LoadoutID = arch->LoadoutID;
 
                     float const fractionCap = 0.999f;                                   // 0x3f7fbe77
-                    float fraction = (scaled - arch->difficultyMin) /
-                                     (arch->difficultyMax - arch->difficultyMin);
+                    float fraction = (scaled - arch->DifficultyMin) /
+                                     (arch->DifficultyMax - arch->DifficultyMin);
                     if (!(fraction < fractionCap))
                         fraction = fractionCap;
                     int const pilotIndex = (int)(
-                        (double)arch->pilotChoices * fraction);
+                        (double)arch->PilotChoices * fraction);
                     unsigned int pilotID = CreateID(g_RmSolarPilotNames[pilotIndex]);
-                    GetPilotPersonality(&pilotID, &solar.m_Personality);
+                    GetPilotPersonality(&pilotID, &solar.PilotPersonality);
 
-                    solar.attitude = -0.9f;
-                    solar.m_Pilot = 1;
-                    solar.destSys = query->destSys;
-                    solar.modeFlag = mode;
-                    solar.hitpoints = (int)(
-                        ((double)arch->hitpointsMax - arch->hitpointsMin) * fraction +
-                        arch->hitpointsMin);
-                    solar.loot.clear();
-                    solar.solarType = arch->solarType;
-                    solar.arch = arch;
+                    solar.Attitude = -0.9f;
+                    solar.Pilot = 1;
+                    solar.DestSys = query->DestSys;
+                    solar.ModeFlag = mode;
+                    solar.Hitpoints = (int)(
+                        ((double)arch->HitpointsMax - arch->HitpointsMin) * fraction +
+                        arch->HitpointsMin);
+                    solar.Loot.clear();
+                    solar.SolarType = arch->SolarType;
+                    solar.Arch = arch;
                     used = scaled + used;
                     outSolars->push_back(solar);
                 }
@@ -2240,35 +2240,35 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
 
-    offer->m_General.SetActive(true);
+    offer->General.SetActive(true);
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
         if (m_Flags[RM_ASN_BRING_BACK_LOOT])
-            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT;
+            offer->Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT;
         else if (m_Flags[RM_ASN_TRACTOR_IN_LOOT])
-            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT;
+            offer->Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT;
         else if (m_Flags[RM_ASN_DESTROY_LOOT])
-            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT;
+            offer->Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT;
         else
-            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP;
+            offer->Type = RM_MISSION_TYPE_ASSASSINATE_SHIP;
     }
     else
     {
-        offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
+        offer->Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
     }
 
     RmOfferQuery scaled = *query;
     if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] && m_Flags[RM_ASN_BRING_BACK_LOOT])
-        scaled.difficulty = scaled.difficulty * 0.9f;
+        scaled.Difficulty = scaled.Difficulty * 0.9f;
 
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
-        FactionNames* const names = GetFactionNames(&scaled.enemyGroup);
+        FactionNames* const names = GetFactionNames(&scaled.EnemyGroup);
         if (names->GetMaleFirstNames().IsEmpty())
             return false;
-        offer->m_TargetName.gender = 1;
+        offer->TargetName.Gender = 1;
         NpcNameRequest request;
-        if (!BuildNpcName(scaled.enemyGroup, &request, &offer->m_TargetName, true))
+        if (!BuildNpcName(scaled.EnemyGroup, &request, &offer->TargetName, true))
             return false;
     }
 
@@ -2289,15 +2289,15 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
     count = count + mainBattle;
     float share = 0.0f;
     if (count != 0)
-        share = (float)((double)scaled.difficulty /
+        share = (float)((double)scaled.Difficulty /
                                    (((double)count + 1.0) * 0.5));
 
     // The target ships replace the success byte; the ship groups are ANDed.
     bool success = true;
     if (m_Flags[RM_ASN_PRE_BATTLE])
-        success = FillTargetShips(&scaled, &offer->m_TargetShips, share, &offer->m_TargetName);
+        success = FillTargetShips(&scaled, &offer->TargetShips, share, &offer->TargetName);
     bool const ships =
-        FillShipGroups(&scaled, &offer->m_Ships, share, &offer->m_Solars, &offer->m_TargetName);
+        FillShipGroups(&scaled, &offer->Ships, share, &offer->Solars, &offer->TargetName);
     success = success && ships;
 
     if (*outOffer == offer)
@@ -2321,28 +2321,28 @@ namespace
                           unsigned char field02, unsigned char field03, unsigned char field04,
                           int field18, int field1c)
     {
-        block->required = field00;
-        block->hasTargetShip = field01;
-        block->killAllShips = field02;
-        block->clearPriorTargets = field03;
-        block->dropsCriticalLoot = field04;
-        block->size.difficulty = 0.0f;
-        block->size.level = 0;
-        block->size.count = 0;
-        block->criticalLootMode = RM_CRITICAL_LOOT_NONE;
-        block->spawnTriggerMode = field18;
-        block->spawnTriggerParam = field1c;
+        block->Required = field00;
+        block->HasTargetShip = field01;
+        block->KillAllShips = field02;
+        block->ClearPriorTargets = field03;
+        block->DropsCriticalLoot = field04;
+        block->Size.Difficulty = 0.0f;
+        block->Size.Level = 0;
+        block->Size.Count = 0;
+        block->CriticalLootMode = RM_CRITICAL_LOOT_NONE;
+        block->SpawnTriggerMode = field18;
+        block->SpawnTriggerParam = field1c;
     }
 
     // The friendly block fix of FUN_06f9c410 (as FUN_06f9a700).
     RmShipBlock CopyFriendlyRmShipBlock(RmShipBlock const* block)
     {
         RmShipBlock copy = *block;
-        if (block->size.count == 0)
+        if (block->Size.Count == 0)
         {
-            if (block->size.level == 0)
-                copy.size.level = 1;
-            copy.size.count = 1;
+            if (block->Size.Level == 0)
+                copy.Size.Level = 1;
+            copy.Size.Count = 1;
         }
         return copy;
     }
@@ -2371,10 +2371,10 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
 
     Vector const offset = RandomInsideRing(6000.0f, 6000.0f - 500.0f, 300.0f);
     Vector position;
-    position.x = query->objectivePos.x + offset.x;
-    position.y = query->objectivePos.y + offset.y;
-    position.z = query->objectivePos.z + offset.z;
-    targetShips->m_Position = position;
+    position.x = query->ObjectivePos.x + offset.x;
+    position.y = query->ObjectivePos.y + offset.y;
+    position.z = query->ObjectivePos.z + offset.z;
+    targetShips->Position = position;
 
     RmShipBlock block;
     if (m_Flags[RM_ASN_PK_ALL_SHIPS])
@@ -2385,13 +2385,13 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             endTriggerParam = 1;
         }
         ResetRmShipBlock(&block, 1, 0, 1, 0, 0, 0, -1);
-        PickRmShipFormationSize(&block.size, share, query->enemyGroup);
+        PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
         success = BuildRmShipGroup(query, targetShips, &block, &position, false, nullptr);
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE2])
         {
-            block.spawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-            block.spawnTriggerParam = 1;
-            PickRmShipFormationSize(&block.size, share, query->enemyGroup);
+            block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+            block.SpawnTriggerParam = 1;
+            PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, nullptr);
             success = success && built;
@@ -2414,7 +2414,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                     endTriggerMode = RM_END_NONE;
                 }
             }
-            PickRmShipFormationSize(&block.size, share, query->enemyGroup);
+            PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
             success = BuildRmShipGroup(query, targetShips, &block, &position, false, nullptr);
         }
         if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE])
@@ -2422,36 +2422,36 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             ResetRmShipBlock(&block, 1, 1, 0, 1, m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0, 0,
                              -1);
             if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
-                block.criticalLootMode = GetRmCriticalLootKind(m_Flags);
+                block.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
             if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
             {
-                std::vector<CRmShipSpawn> const& ships = targetShips->m_Groups.back().ships;
+                std::vector<CRmShipSpawn> const& ships = targetShips->Groups.back().Ships;
                 if (ships.size() > 1)
                 {
-                    block.spawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-                    block.spawnTriggerParam = 1;
+                    block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+                    block.SpawnTriggerParam = 1;
                 }
                 else
                 {
-                    block.spawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-                    block.spawnTriggerParam = 8;
+                    block.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+                    block.SpawnTriggerParam = 8;
                 }
             }
             else
             {
-                block.spawnTriggerMode = RM_SPAWN_DEFAULT;
+                block.SpawnTriggerMode = RM_SPAWN_DEFAULT;
             }
             endTriggerMode = RM_END_SHIP_HEALTH;
             endTriggerParam = 0x63;
-            PickRmShipFormationSize(&block.size, share * 1.5f, query->enemyGroup);
+            PickRmShipFormationSize(&block.Size, share * 1.5f, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, targetName);
             success = success && built;
         }
     }
 
-    targetShips->m_EndTriggerMode = endTriggerMode;
-    targetShips->m_EndTriggerParam = endTriggerParam;
+    targetShips->EndTriggerMode = endTriggerMode;
+    targetShips->EndTriggerParam = endTriggerParam;
     return success;
 }
 
@@ -2461,13 +2461,13 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
                                           float share, CRmSolarComponent* solars,
                                           NpcNameParams* targetName) const
 {
-    Vector const position = query->objectivePos;
+    Vector const position = query->ObjectivePos;
     bool success = true;
     if (m_Flags[RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE])
         success = FillDefensiveSolars(query, solars);
-    ships->m_Position = query->objectivePos;
+    ships->Position = query->ObjectivePos;
     float friendlyShare = share * 0.5f;
-    unsigned int const offerGroup = (unsigned int)query->offerGroup;
+    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
 
     RmShipBlock hostile;
     RmShipBlock friendly;
@@ -2477,14 +2477,14 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         ResetRmShipBlock(&friendly, 0, 0, 0, 0, 0, 2, 1);
         if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
         {
-            PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE])
         {
-            PickRmShipFormationSize(&friendly.size, friendlyShare, offerGroup);
+            PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built = BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
             success = success && built;
@@ -2493,35 +2493,35 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         {
             if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
             {
-                hostile.spawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-                hostile.spawnTriggerParam = 1;
+                hostile.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+                hostile.SpawnTriggerParam = 1;
             }
             else
             {
-                hostile.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-                hostile.spawnTriggerParam = 8;
+                hostile.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+                hostile.SpawnTriggerParam = 8;
             }
-            PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AFTER30S])
         {
-            friendly.spawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            friendly.spawnTriggerParam = 0x3c;
-            PickRmShipFormationSize(&friendly.size, friendlyShare, offerGroup);
+            friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+            friendly.SpawnTriggerParam = 0x3c;
+            PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built = BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
         {
-            hostile.required = 0;
-            hostile.killAllShips = 1;
-            hostile.spawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.spawnTriggerParam = 0xf0;
-            PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+            hostile.Required = 0;
+            hostile.KillAllShips = 1;
+            hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+            hostile.SpawnTriggerParam = 0xf0;
+            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
             return success && built;
@@ -2529,13 +2529,13 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (!m_Flags[RM_ASN_FRIENDLY_SHIPS_COME_IN_TO_WHOOP_UP])
             return success;
 
-        friendly.spawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-        friendly.spawnTriggerParam = 9;
-        PickRmShipFormationSize(&friendly.size, friendlyShare, offerGroup);
+        friendly.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+        friendly.SpawnTriggerParam = 9;
+        PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
         for (int wave = 0; wave < 3; ++wave)
         {
             if (wave != 0)
-                friendly.spawnTriggerParam = 0x19;
+                friendly.SpawnTriggerParam = 0x19;
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built =
                 BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
@@ -2548,7 +2548,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     {
         unsigned char const target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE] ? 1 : 0;
         ResetRmShipBlock(&hostile, target, 0, target, 0, 0, 0, -1);
-        PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+        PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
         success = success && built;
     }
@@ -2557,20 +2557,20 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         ResetRmShipBlock(&hostile, 1, 1, 0, 1, 0, 0, -1);
         if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
         {
-            hostile.spawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.spawnTriggerParam = 0x2d;
+            hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+            hostile.SpawnTriggerParam = 0x2d;
         }
         else
         {
-            hostile.spawnTriggerMode = RM_SPAWN_DEFAULT;
+            hostile.SpawnTriggerMode = RM_SPAWN_DEFAULT;
         }
-        hostile.dropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0;
+        hostile.DropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0;
         if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
-            hostile.criticalLootMode = GetRmCriticalLootKind(m_Flags);
+            hostile.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
         friendlyShare = share * 1.5f;
         if (!m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
             friendlyShare = friendlyShare * 1.3f;
-        PickRmShipFormationSize(&hostile.size, friendlyShare, query->enemyGroup);
+        PickRmShipFormationSize(&hostile.Size, friendlyShare, query->EnemyGroup);
         bool const built =
             BuildRmShipGroup(query, ships, &hostile, &position, false, targetName);
         success = success && built;
@@ -2578,7 +2578,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (m_Flags[RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS])
     {
         ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, 2, 0xf0);
-        PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+        PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
         success = success && built;
     }
@@ -2586,7 +2586,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         return success;
 
     ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, 2, 0x78);
-    PickRmShipFormationSize(&hostile.size, share, query->enemyGroup);
+    PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
     bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
     success = success && built;
     return success;
@@ -2598,7 +2598,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
 {
     int const count = RandomIndex(3) + 1;
     solars->SetActive(true);
-    solars->m_Position = query->objectivePos;
+    solars->Position = query->ObjectivePos;
 
     std::vector<int> types;
     int const type = 1;
@@ -2609,19 +2609,19 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
         return false;
 
     unsigned long nestedProps = 0;
-    pub::System::GetNestedProperties(query->destSys, query->objectivePos, nestedProps);
+    pub::System::GetNestedProperties(query->DestSys, query->ObjectivePos, nestedProps);
 
     std::vector<std::pair<RmKillableSolar*, float>> entries;
-    float const total = query->difficulty * 0.25f;
+    float const total = query->Difficulty * 0.25f;
     float const perSolar =
         (float)((double)total / (double)count);
     RmKillableSolar* const entry = PickKillableSolar(
-        query->enemyGroup, 1, (unsigned int)nestedProps, perSolar);
+        query->EnemyGroup, 1, (unsigned int)nestedProps, perSolar);
     if (entry == nullptr)
         return false;
     entries.insert(entries.end(), 1, std::pair<RmKillableSolar*, float>(entry, perSolar));
 
-    SpawnSolars(query, query->enemyGroup, total, formation, &entries, &solars->m_Solars);
+    SpawnSolars(query, query->EnemyGroup, total, formation, &entries, &solars->Solars);
     return true;
 }
 
@@ -2640,47 +2640,47 @@ void CRmAssassinateFilter::SpawnSolars(
 bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
                                          CRmTreePath* outPath)
 {
-    RegisterRmDestSystem(query->destSys);
+    RegisterRmDestSystem(query->DestSys);
     if (*outOffer != nullptr)
     {
         (*outOffer)->Release();
         *outOffer = nullptr;
     }
 
-    if (query->offerGroup == -1)
+    if (query->OfferGroup == -1)
         return false;
-    if (query->enemyGroup == 0xffffffff)
+    if (query->EnemyGroup == 0xffffffff)
         return false;
-    if (query->reward <= 0)
+    if (query->Reward <= 0)
         return false;
-    if (!(query->repReward > 0.0f))
+    if (!(query->RepReward > 0.0f))
         return false;
-    if (!(query->repHit < 0.0f))
+    if (!(query->RepHit < 0.0f))
         return false;
-    if (query->offerBase == 0)
+    if (query->OfferBase == 0)
         return false;
-    if (query->difficulty < 0.0f || std::isnan(query->difficulty))
+    if (query->Difficulty < 0.0f || std::isnan(query->Difficulty))
         return false;
-    if (query->difficulty > 100.0f)
+    if (query->Difficulty > 100.0f)
         return false;
-    if (query->objectiveZone == 0)
+    if (query->ObjectiveZone == 0)
         return false;
     {
-        double const x = query->objectivePos.x;
-        double const y = query->objectivePos.y;
-        double const z = query->objectivePos.z;
+        double const x = query->ObjectivePos.x;
+        double const y = query->ObjectivePos.y;
+        double const z = query->ObjectivePos.z;
         if (x * x + y * y + z * z == 0.0)
             return false;
     }
-    if (query->playerID == 0)
+    if (query->PlayerID == 0)
         return false;
-    if (query->destSys == 0)
+    if (query->DestSys == 0)
         return false;
 
     unsigned int const offerNodeID = PickOfferNode(query);
     if (offerNodeID == 0xffffffff)
         return false;
-    if (!ChooseTreePath(outPath, offerNodeID, query->difficulty, query->offerGroup))
+    if (!ChooseTreePath(outPath, offerNodeID, query->Difficulty, query->OfferGroup))
         return false;
     return BuildOfferFromPath(outPath, query, outOffer);
 }
@@ -2692,15 +2692,15 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
                                                  CRmOffer** outOffer)
 {
     CRmPathFilter* filter = new CRmPathFilter();
-    CSystemInfo* system = FindSystemInfo(&query->destSys);
-    unsigned int const zoneTypes = system->FindZone(query->objectiveZone)->m_VignetteType;
+    CSystemInfo* system = FindSystemInfo(&query->DestSys);
+    unsigned int const zoneTypes = system->FindZone(query->ObjectiveZone)->VignetteType;
 
     bool builtFlag = false;
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<char>::const_iterator bitIt = path->m_Bits.begin();
-    for (; bitIt != path->m_Bits.end(); ++bitIt)
+    std::vector<char>::const_iterator bitIt = path->Bits.begin();
+    for (; bitIt != path->Bits.end(); ++bitIt)
     {
-        if ((node->m_Params.GetAllowableZoneTypes() & zoneTypes) == 0)
+        if ((node->Params.GetAllowableZoneTypes() & zoneTypes) == 0)
             break;
         char const bit = *bitIt;
         if (filter->ApplyNode(node, bit) && filter->HasMissionType())
@@ -2709,29 +2709,29 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
             ::operator delete(static_cast<void*>(filter));
             filter = specialized;
         }
-        unsigned int const nextID = (bit == 1) ? node->m_Children[0] : node->m_Children[1];
+        unsigned int const nextID = (bit == 1) ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
     }
 
-    if (bitIt == path->m_Bits.end() && filter->CreateOffer(query, outOffer) &&
+    if (bitIt == path->Bits.end() && filter->CreateOffer(query, outOffer) &&
         *outOffer != nullptr)
     {
         CRmOffer* const offer = *outOffer;
-        offer->m_System = FindSystemInfo(&query->destSys);
-        offer->m_OfferGroup = query->offerGroup;
-        offer->m_HostileGroup = query->enemyGroup;
-        offer->m_Difficulty = RemapRmOfferDifficulty(query->difficulty);
-        offer->m_Reward = query->reward;
-        offer->m_RepHit = query->repHit;
-        offer->m_RepReward = query->repReward;
-        offer->m_OfferBase = query->offerBase;
-        unsigned int const offerGroup = (unsigned int)query->offerGroup;
-        offer->m_McCostume = GetFactionProps(&offerGroup)->GetMcCostume();
-        pub::GetVoiceID(offer->m_VoiceID, "mc_leg_m01");
+        offer->MissionSystem = FindSystemInfo(&query->DestSys);
+        offer->OfferGroup = query->OfferGroup;
+        offer->HostileGroup = query->EnemyGroup;
+        offer->Difficulty = RemapRmOfferDifficulty(query->Difficulty);
+        offer->Reward = query->Reward;
+        offer->RepHit = query->RepHit;
+        offer->RepReward = query->RepReward;
+        offer->OfferBase = query->OfferBase;
+        unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+        offer->McCostume = GetFactionProps(&offerGroup)->GetMcCostume();
+        pub::GetVoiceID(offer->VoiceID, "mc_leg_m01");
         BuildOfferTexts(query, path, filter, *outOffer, outOffer);
         // *OutOffer is read again; a local holder plus its by-value copy for FUN_06f9e770.
         CRmOffer* const built = *outOffer;
-        if (built->m_MachineType > 0 && built->m_MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
+        if (built->MachineType > 0 && built->MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         {
             RmRef<CRmOffer> holder(built);
             BuildCommSequences(path, holder);
@@ -2751,28 +2751,28 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
                                               CRmOffer* source, CRmOffer** outOffer)
 {
     CRmOffer* const offer = *outOffer;
-    FmtStr* const text = &offer->m_Text;
-    unsigned int const offerGroup = (unsigned int)query->offerGroup;
+    FmtStr* const text = &offer->Text;
+    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
     bool const offerGroupSingular = GetFactionProps(&offerGroup)->HasSingularNickname();
-    bool const hostileGroupSingular = GetFactionProps(&query->enemyGroup)->HasSingularNickname();
+    bool const hostileGroupSingular = GetFactionProps(&query->EnemyGroup)->HasSingularNickname();
 
     CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     CRmObjectiveText objectives;
     text->BeginMadLib(0x50001);
 
-    std::vector<char>::const_iterator bitIt = path->m_Bits.begin();
+    std::vector<char>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
-        std::map<int, CRmParamText> const& nodeTexts = node->m_Params.GetObjectiveText().m_Texts;
+        std::map<int, CRmParamText> const& nodeTexts = node->Params.GetObjectiveText().Texts;
         for (std::map<int, CRmParamText>::const_iterator it = nodeTexts.begin();
              it != nodeTexts.end(); ++it)
         {
             std::pair<std::map<int, CRmParamText>::iterator, bool> inserted =
-                objectives.m_Texts.insert(std::make_pair(it->first, CRmParamText()));
+                objectives.Texts.insert(std::make_pair(it->first, CRmParamText()));
             inserted.first->second = it->second;
         }
 
-        std::vector<CRmOfferText>& offerTexts = node->m_Params.GetMutableOfferTexts();
+        std::vector<CRmOfferText>& offerTexts = node->Params.GetMutableOfferTexts();
         if (!offerTexts.empty())
         {
             int const count = (int)offerTexts.size();
@@ -2788,14 +2788,14 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
             chosen->Build(offerGroupSingular, hostileGroupSingular, text, source);
         }
 
-        if (!node->m_Params.GetRewardText().IsEmpty())
-            offer->m_RewardText = node->m_Params.GetRewardText();
-        if (!node->m_Params.GetFailureText().IsEmpty())
-            offer->m_FailureText = node->m_Params.GetFailureText();
+        if (!node->Params.GetRewardText().IsEmpty())
+            offer->RewardText = node->Params.GetRewardText();
+        if (!node->Params.GetFailureText().IsEmpty())
+            offer->FailureText = node->Params.GetFailureText();
 
-        if (node->m_Children.empty())
+        if (node->Children.empty())
             break;
-        unsigned int const nextID = (*bitIt == 1) ? node->m_Children[0] : node->m_Children[1];
+        unsigned int const nextID = (*bitIt == 1) ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }
@@ -2814,13 +2814,13 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
 {
     RmRef<CRmOffer> holder(*outOffer);
     CRmVignetteOffer* const offer = static_cast<CRmVignetteOffer*>(holder.Get());
-    CRmObjectiveMap* const generalMap = &offer->m_General.GetMutableObjectives();
-    CRmObjectiveMap* const solarMap = &offer->m_Solars.GetMutableObjectives();
-    CRmObjectiveMap* const targetMap = &offer->m_TargetShips.GetMutableObjectives();
-    CRmObjectiveMap* const shipMap = &offer->m_Ships.GetMutableObjectives();
+    CRmObjectiveMap* const generalMap = &offer->General.GetMutableObjectives();
+    CRmObjectiveMap* const solarMap = &offer->Solars.GetMutableObjectives();
+    CRmObjectiveMap* const targetMap = &offer->TargetShips.GetMutableObjectives();
+    CRmObjectiveMap* const shipMap = &offer->Ships.GetMutableObjectives();
 
-    for (std::map<int, CRmParamText>::const_iterator it = texts->m_Texts.begin();
-         it != texts->m_Texts.end(); ++it)
+    for (std::map<int, CRmParamText>::const_iterator it = texts->Texts.begin();
+         it != texts->Texts.end(); ++it)
     {
         int key = it->first;
         CRmParamText* objective = nullptr;
@@ -2828,7 +2828,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
         {
             CRmObjectiveType2* const guide = new CRmObjectiveType2(&it->second);
-            guide->SetMarker(query->destSys, 0x44d, query->objectivePos);
+            guide->SetMarker(query->DestSys, 0x44d, query->ObjectivePos);
             objective = guide;
         }
         else
@@ -2893,7 +2893,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             delete objective;
             continue;
         }
-        map->m_Objectives.insert(std::make_pair(key, objective));
+        map->Objectives.insert(std::make_pair(key, objective));
     }
 }
 
@@ -2903,41 +2903,41 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<char>::const_iterator bitIt = path->m_Bits.begin();
+    std::vector<char>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
-        std::vector<RmCommSequence> const& sequences = node->m_Params.GetCommSequences();
+        std::vector<RmCommSequence> const& sequences = node->Params.GetCommSequences();
         for (std::vector<RmCommSequence>::const_iterator sequence = sequences.begin();
              sequence != sequences.end(); ++sequence)
         {
             {
                 CRmConversation local;
-                vignette->m_General.GetMutableConversations().insert(vignette->m_General.GetMutableConversations().end(),
+                vignette->General.GetMutableConversations().insert(vignette->General.GetMutableConversations().end(),
                                                        local);
             }
-            CRmConversation& conversation = vignette->m_General.GetMutableConversations().back();
-            conversation.SetTrigger(sequence->m_Trigger);
+            CRmConversation& conversation = vignette->General.GetMutableConversations().back();
+            conversation.SetTrigger(sequence->Trigger);
             double const fraction =
                 (double)std::rand() * (double)(3.0517578125e-05f);
             double const delay =
-                ((double)sequence->m_MaxDelay - (double)sequence->m_MinDelay) *
+                ((double)sequence->MaxDelay - (double)sequence->MinDelay) *
                     fraction +
-                (double)sequence->m_MinDelay;
+                (double)sequence->MinDelay;
             conversation.SetDelay((float)delay);
-            for (std::vector<RmCommLine>::const_iterator commLine = sequence->m_Lines.begin();
-                 commLine != sequence->m_Lines.end(); ++commLine)
+            for (std::vector<RmCommLine>::const_iterator commLine = sequence->Lines.begin();
+                 commLine != sequence->Lines.end(); ++commLine)
             {
                 CRmLine* const line = new CRmLine();
-                line->SetTargetKind(sequence->m_Target);
-                line->SetSpeakerKind(commLine->speaker);
-                line->SetText(commLine->text);
+                line->SetTargetKind(sequence->Target);
+                line->SetSpeakerKind(commLine->Speaker);
+                line->SetText(commLine->Text);
                 CGcsLine* const appended = line;
                 conversation.AppendLine(appended);
             }
         }
-        if (node->m_Children.empty())
+        if (node->Children.empty())
             break;
-        unsigned int const nextID = (*bitIt == 1) ? node->m_Children[0] : node->m_Children[1];
+        unsigned int const nextID = (*bitIt == 1) ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }

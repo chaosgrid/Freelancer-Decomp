@@ -52,7 +52,7 @@ HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, 
     IUnknown* instance = nullptr;
     if (outer != nullptr)
         return CLASS_E_NOAGGREGATION;
-    HRESULT result = g_GunClasses[m_ClassIndex].create(&instance);
+    HRESULT result = g_GunClasses[m_ClassIndex].Create(&instance);
     if (result < 0)
         return result;
     result = instance->QueryInterface(iid, object);

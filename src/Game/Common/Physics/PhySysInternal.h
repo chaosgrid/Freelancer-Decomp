@@ -138,8 +138,8 @@ private:
 // Retail size 0x38.
 struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 {
-    float maxDeltaPosition;        // +0x24  default 10.0f
-    float deltaOrientation;        // +0x28  default PI/2
+    float MaxDeltaPosition;        // +0x24  default 10.0f
+    float DeltaOrientation;        // +0x28  default PI/2
     float Field_0x2c;              // +0x2c  default 10.0f; only copied to IVP_Controller_Golem+0xc4 (never read there)
     float Field_0x30;              // +0x30  default 1e20f; only copied to IVP_Controller_Golem+0xc8 (never read there)
     float Field_0x34;              // +0x34  default 5.0f; only copied to IVP_Controller_Golem+0xcc (never read there)

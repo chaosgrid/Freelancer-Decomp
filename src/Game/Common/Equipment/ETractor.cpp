@@ -60,7 +60,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
     , m_Arms()
 {
-    // FUN_0629e030. Identity unless Owner is a ship (m_ObjectClass & 0x503) with a m_HPTractorSource
+    // FUN_0629e030. Identity unless Owner is a ship (m_ObjectClass & 0x503) with a hpTractorSource
     // hardpoint, which then supplies the ship-space Transform. Retail does not test the archetype
     // or hardpoint name; on failure it rewrites the same identity.
     m_HPXform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -72,11 +72,11 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype const*>(ownerObj->GetArchetype());
     long discardHandle = 0;
     HardpointInfo info;
-    if (FindHardpointPS(ownerObj->GetIndex(), shipArch->m_HPTractorSource.m_Value,
+    if (FindHardpointPS(ownerObj->GetIndex(), shipArch->HPTractorSource.Value,
                          discardHandle, info))
     {
-        m_HPXform.rotation = info.orient;
-        m_HPXform.translation = info.position;
+        m_HPXform.rotation = info.Orient;
+        m_HPXform.translation = info.Position;
     }
 }
 
@@ -117,7 +117,7 @@ bool CETractor::Update(float dt, unsigned flags)
 // FUN_0629e790
 float CETractor::GetRange() const
 {
-    return static_cast<Archetype::CTractorArchetype const*>(EquipArch())->m_MaxLength;
+    return static_cast<Archetype::CTractorArchetype const*>(EquipArch())->MaxLength;
 }
 
 int CETractor::CountActiveArms() const
@@ -214,7 +214,7 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 
     Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();   // [Target+0xec]
     // Only a positive volume is tested; full only when the unrounded remainder is strictly below.
-    float const volume = contentsArch->m_Volume;
+    float const volume = contentsArch->Volume;
     if (volume > 0.0f && shipOwner->GetCargoHoldRemaining() < volume)
         return TRACTOR_CARGO_FULL;
 

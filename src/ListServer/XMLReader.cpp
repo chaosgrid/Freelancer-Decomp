@@ -75,8 +75,8 @@ namespace
     {
         static const struct
         {
-            const char* text;
-            char character;
+            const char* Text;
+            char Character;
         } ENTITIES[] = {{"&quot;", '"'}, {"&amp;", '&'}, {"&lt;", '<'}, {"&gt;", '>'}};
         if (Peek() != '"')
         {
@@ -112,11 +112,11 @@ namespace
             bool known = false;
             for (const auto& entity : ENTITIES)
             {
-                const size_t size = strlen(entity.text);
-                if (m_Length - m_At < size || memcmp(m_Text + m_At, entity.text, size) != 0)
+                const size_t size = strlen(entity.Text);
+                if (m_Length - m_At < size || memcmp(m_Text + m_At, entity.Text, size) != 0)
                     continue;
 
-                *value += entity.character;
+                *value += entity.Character;
                 m_At += size;
                 known = true;
                 break;
@@ -145,9 +145,9 @@ bool NameEquals(const std::string& name, const char* other)
 
 int FindChild(const XMLMessage& document, int parent, const char* name)
 {
-    for (size_t index = 0; index < document.elements.size(); ++index)
+    for (size_t index = 0; index < document.Elements.size(); ++index)
     {
-        if (document.elements[index].parent == parent && NameEquals(document.elements[index].name, name))
+        if (document.Elements[index].Parent == parent && NameEquals(document.Elements[index].Name, name))
             return (int)index;
     }
     return -1;
@@ -155,19 +155,19 @@ int FindChild(const XMLMessage& document, int parent, const char* name)
 
 const std::string* FindAttribute(const XMLMessage& document, int element, const char* name)
 {
-    if (element < 0 || (size_t)element >= document.elements.size())
+    if (element < 0 || (size_t)element >= document.Elements.size())
         return nullptr;
-    for (const XMLAttribute& attribute : document.elements[element].attributes)
+    for (const XMLAttribute& attribute : document.Elements[element].Attributes)
     {
-        if (NameEquals(attribute.name, name))
-            return &attribute.value;
+        if (NameEquals(attribute.Name, name))
+            return &attribute.Value;
     }
     return nullptr;
 }
 
 bool ParseXML(const char* text, size_t length, XMLMessage* document, const char** error)
 {
-    document->elements.clear();
+    document->Elements.clear();
     Cursor cursor(text, length);
     int open[XML_MAX_DEPTH];    // the elements whose start tag has been read, innermost last
     int depth = 0;
@@ -198,7 +198,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             // An end tag: the start tag's name, exactly.
             cursor.Advance();
             std::string name;
-            if (depth == 0 || !cursor.ReadName(XML_MAX_ELEMENT_NAME, &name) || name != document->elements[open[depth - 1]].name)
+            if (depth == 0 || !cursor.ReadName(XML_MAX_ELEMENT_NAME, &name) || name != document->Elements[open[depth - 1]].Name)
             {
                 *error = "end tag does not match";
                 return false;
@@ -219,14 +219,14 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             *error = "too deep";
             return false;
         }
-        if (document->elements.size() == XML_MAX_ELEMENTS)
+        if (document->Elements.size() == XML_MAX_ELEMENTS)
         {
             *error = "too many elements";
             return false;
         }
         XMLElement element;
-        element.parent = depth > 0 ? open[depth - 1] : -1;
-        if (!cursor.ReadName(XML_MAX_ELEMENT_NAME, &element.name))
+        element.Parent = depth > 0 ? open[depth - 1] : -1;
+        if (!cursor.ReadName(XML_MAX_ELEMENT_NAME, &element.Name))
         {
             *error = "bad element name";
             return false;
@@ -256,7 +256,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             }
             // An attribute needs whitespace in front of it.
             XMLAttribute attribute;
-            if (cursor.GetAt() == before || !cursor.ReadName(XML_MAX_ATTRIBUTE_NAME, &attribute.name))
+            if (cursor.GetAt() == before || !cursor.ReadName(XML_MAX_ATTRIBUTE_NAME, &attribute.Name))
             {
                 *error = "bad attribute name";
                 return false;
@@ -269,20 +269,20 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             }
             cursor.Advance();
             cursor.SkipSpace();
-            if (!cursor.ReadValue(&attribute.value, error))
+            if (!cursor.ReadValue(&attribute.Value, error))
                 return false;
-            if (element.attributes.size() == XML_MAX_ATTRIBUTES)
+            if (element.Attributes.size() == XML_MAX_ATTRIBUTES)
             {
                 *error = "too many attributes";
                 return false;
             }
-            element.attributes.push_back(std::move(attribute));
+            element.Attributes.push_back(std::move(attribute));
         }
-        document->elements.push_back(std::move(element));
+        document->Elements.push_back(std::move(element));
         if (empty)
             rootDone = depth == 0;
         else
-            open[depth++] = (int)(document->elements.size() - 1);
+            open[depth++] = (int)(document->Elements.size() - 1);
     }
     cursor.SkipSpace();
     if (!cursor.AtEnd())

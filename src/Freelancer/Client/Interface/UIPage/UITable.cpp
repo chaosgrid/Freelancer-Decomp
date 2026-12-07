@@ -369,7 +369,7 @@ void CUITable::Update()
             ++i;
             continue;
         }
-        if (!m_RowEdges.empty() && i < m_RowEdges.size() && m_Rows[i].hoverable != 0)
+        if (!m_RowEdges.empty() && i < m_RowEdges.size() && m_Rows[i].Hoverable != 0)
         {
             m_HoveredRow = i;
             m_Hovered = 1;
@@ -417,16 +417,16 @@ void CUITable::Draw()
 bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00599090
-    if (event->button == WIN3D_MOUSE_LEFT)
+    if (event->Button == WIN3D_MOUSE_LEFT)
     {
-        if (event->action == WIN3D_MOUSE_PRESS)
+        if (event->Action == WIN3D_MOUSE_PRESS)
         {
             if (m_Hovered != 0)
             {
                 // Press on the hovered row: select it when it is both selectable and hoverable.
                 unsigned const row = m_HoveredRow;
-                if (!m_RowEdges.empty() && row < m_RowEdges.size() && m_Rows[row].selectable != 0
-                    && m_Rows[row].hoverable != 0)
+                if (!m_RowEdges.empty() && row < m_RowEdges.size() && m_Rows[row].Selectable != 0
+                    && m_Rows[row].Hoverable != 0)
                 {
                     m_SelectedRow = row;
                     m_Selected = 1;

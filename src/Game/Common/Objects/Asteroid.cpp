@@ -53,11 +53,11 @@ void CAsteroid::Init(CreateParms const& parms)
 {
     // FUN_062a28f0. Parms +0x5c/+0x60/+0x64/+0x65/+0x68 into +0xe8/+0xec/+0xf0/+0xf1/+0xf8.
     CSimple::Init(parms);
-    m_AsteroidID = parms.asteroidID;
-    m_CubeID = parms.cubeID;
-    m_Mine = parms.mine;
-    m_InstantKill = parms.instantKill;
-    m_OwnerField = parms.ownerField;
+    m_AsteroidID = parms.AsteroidID;
+    m_CubeID = parms.CubeID;
+    m_Mine = parms.Mine;
+    m_InstantKill = parms.InstantKill;
+    m_OwnerField = parms.OwnerField;
 }
 
 void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
@@ -66,22 +66,22 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     // AngularVelocity are never applied, as in retail.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.mass = 1000.0f;
-    phy.linearDamping = 1000000.0f;
-    phy.angularDamping.x = 1000000.0f;
-    phy.angularDamping.y = 1000000.0f;
-    phy.angularDamping.z = 1000000.0f;
-    phy.systemID = m_SystemID;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.physicalUnmoveable = 1;
-    phy.enableCollisions = 1;
+    phy.Mass = 1000.0f;
+    phy.LinearDamping = 1000000.0f;
+    phy.AngularDamping.x = 1000000.0f;
+    phy.AngularDamping.y = 1000000.0f;
+    phy.AngularDamping.z = 1000000.0f;
+    phy.SystemID = m_SystemID;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.PhysicalUnmoveable = 1;
+    phy.EnableCollisions = 1;
     // Retail's sprintf of "Asteroid" into the 8-byte Name writes its NUL into hasInertia
     // (+0x26), which is zeroed next anyway; 8 raw bytes give the same content without UB.
-    memcpy(phy.name, "Asteroid", 8);
-    phy.hasInertia = 0;
-    phy.inertia.x = 0.0f;
-    phy.inertia.y = 0.0f;
-    phy.inertia.z = 0.0f;
+    memcpy(phy.Name, "Asteroid", 8);
+    phy.HasInertia = 0;
+    phy.Inertia.x = 0.0f;
+    phy.Inertia.y = 0.0f;
+    phy.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(this, phy);
 }
 
@@ -164,7 +164,7 @@ void CDynamicAsteroid::Init(CreateParms const& parms)
 {
     // FUN_062a2a70. Forwards straight to the virtual init_physics (vtable +0x80, the last
     // slot); CDynamicAsteroid is not a CSimple.
-    InitPhysics(parms.velocity, parms.angularVelocity, parms.systemID);
+    InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
 void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
@@ -172,20 +172,20 @@ void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angular
     // FUN_062a2a90. As CAsteroid::init_physics: dead first pass skipped, velocities never applied.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.mass = 1.0f;
-    phy.linearDamping = 0.00001f;
-    phy.angularDamping.x = 0.0f;
-    phy.angularDamping.y = 0.0f;
-    phy.angularDamping.z = 0.0f;
-    phy.systemID = systemID;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.physicalUnmoveable = 0;
-    phy.enableCollisions = 1;
-    strcpy(phy.name, "DynAst");
-    phy.hasInertia = 0;
-    phy.inertia.x = 0.0f;
-    phy.inertia.y = 0.0f;
-    phy.inertia.z = 0.0f;
+    phy.Mass = 1.0f;
+    phy.LinearDamping = 0.00001f;
+    phy.AngularDamping.x = 0.0f;
+    phy.AngularDamping.y = 0.0f;
+    phy.AngularDamping.z = 0.0f;
+    phy.SystemID = systemID;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.PhysicalUnmoveable = 0;
+    phy.EnableCollisions = 1;
+    strcpy(phy.Name, "DynAst");
+    phy.HasInertia = 0;
+    phy.Inertia.x = 0.0f;
+    phy.Inertia.y = 0.0f;
+    phy.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(this, phy);
 }
 

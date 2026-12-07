@@ -91,16 +91,16 @@ namespace AlchemyImpl
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
 
         NameKey key;
-        key.name = g_TexNameUnknown;
-        key.crc = m_Descriptor->m_TextureCRC;
+        key.Name = g_TexNameUnknown;
+        key.CRC = m_Descriptor->TextureCRC;
         m_Texture.SetTexture(&key);
         if (m_Texture.GetHandle() == -1)
             m_Texture.Resolve();
-        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
+        if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
         {
             // Texture callbacks can publish a different live descriptor.
             const double positionValue = ForwardAppearanceSingleEval(
-                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
+                m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
             float position;
             StoreAlchemyFpuFloat(position, positionValue);
             const int frameCount = m_Texture.GetFrameCount();
@@ -137,37 +137,37 @@ namespace AlchemyImpl
         const PooledParticle* const head = m_InstanceListHead;
         if (head == nullptr)
             return GR_GENERIC;
-        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
         const double firstRadius = ForwardAppearanceSingleEval(
-            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime);
-        outSphere[0] = head->pos.x;
-        outSphere[1] = head->pos.y;
+            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime);
+        outSphere[0] = head->Pos.x;
+        outSphere[1] = head->Pos.y;
         outSphere[3] = (float)firstRadius;
-        outSphere[2] = head->pos.z;
+        outSphere[2] = head->Pos.z;
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
-            const float tailInnerTime = (float)((double)head->invDuration * head->age);
+            const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
             const double tailRadius = ForwardAppearanceSingleEval(
-                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
+                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
             float tailSphere[4];
-            tailSphere[0] = tail->pos.x;
-            tailSphere[1] = tail->pos.y;
+            tailSphere[0] = tail->Pos.x;
+            tailSphere[1] = tail->Pos.y;
             tailSphere[3] = (float)tailRadius;
-            tailSphere[2] = tail->pos.z;
+            tailSphere[2] = tail->Pos.z;
             MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
                 PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            const PooledParticle* particle = head->next;
-            for (; particle != tail; particle = particle->next)
+            const PooledParticle* particle = head->Next;
+            for (; particle != tail; particle = particle->Next)
             {
-                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const float innerTime = (float)((double)particle->InvDuration * particle->Age);
                 const double radius = ForwardAppearanceSingleEval(
-                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime);
+                    m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime);
                 float sphere[4];
-                sphere[0] = particle->pos.x;
-                sphere[1] = particle->pos.y;
+                sphere[0] = particle->Pos.x;
+                sphere[1] = particle->Pos.y;
                 sphere[3] = (float)radius;
-                sphere[2] = particle->pos.z;
+                sphere[2] = particle->Pos.z;
                 MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
                     PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
@@ -188,23 +188,23 @@ namespace AlchemyImpl
     // does here too.
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (g_PoolDust.m_FreeCount == 0)
+        if (g_PoolDust.FreeCount == 0)
             EvictOldestListParticle(&g_PoolDust);
 
         PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
         if (particle != nullptr)
         {
-            particle->pos = {six[0], six[1], six[2]};
-            particle->vel = {six[3], six[4], six[5]};
-            particle->appearance = this;
-            particle->age = age;
-            particle->duration = duration;
-            particle->invDuration = 1.0f / duration;
+            particle->Pos = {six[0], six[1], six[2]};
+            particle->Vel = {six[3], six[4], six[5]};
+            particle->Appearance = this;
+            particle->Age = age;
+            particle->Duration = duration;
+            particle->InvDuration = 1.0f / duration;
             ++m_LiveInstanceCount;
         }
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
-        Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos;
+        Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;
         CameraSpacePoint(&m_ViewXform, six, lastViewPos);
         return GR_OK;
     }
@@ -300,7 +300,7 @@ namespace AlchemyImpl
         {
             float frameBlock[5];
             std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
-            const unsigned long flags = m_Descriptor->m_Flags;
+            const unsigned long flags = m_Descriptor->Flags;
             if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
                 const double swap = LoadAppearanceScalar(frameBlock[1]);
@@ -317,26 +317,26 @@ namespace AlchemyImpl
             const float& v0 = frameBlock[2];
             const float& u1 = frameBlock[3];
             const float& v1 = frameBlock[4];
-            for (; particle != nullptr; particle = particle->next)
+            for (; particle != nullptr; particle = particle->Next)
             {
-                Vector* lastView = &static_cast<PooledDustParticle*>(particle)->lastViewPos;
+                Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
                 Vector c;
                 Shared3DMath()->TransformXform(c,
                     m_ViewXform,
-                    particle->pos);
+                    particle->Pos);
 
                 if (!(c.z > -1.0f) && !(lastView->z > -1.0f))
                 {
                     float innerTime;
                     StoreAlchemyFpuFloat(innerTime, (
-                        (double)particle->invDuration * particle->age));
+                        (double)particle->InvDuration * particle->Age));
                     float alpha;
                     StoreAlchemyFpuFloat(alpha, (ForwardAppearanceSingleEval(
-                            m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime) * fade));
+                            m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime) * fade));
                     float halfSize;
                     StoreAlchemyFpuFloat(halfSize, (
                         ForwardAppearanceSingleEval(
-                            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
+                            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
 
                     float mz;
                     StoreAlchemyFpuFloat(mz, ((double)c.z - lastView->z));
@@ -415,7 +415,7 @@ namespace AlchemyImpl
                     if (alpha > MIN_ALPHA)
                     {
                         const unsigned long color = ForwardAppearanceColorEval(
-                            m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+                            m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
                         const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
                         const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
                         const double firstZ = (double)c.z - dz;
@@ -425,7 +425,7 @@ namespace AlchemyImpl
                         {
                             AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - dx);
-                            vert->diffuse = diffuse;
+                            vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, firstY);
                             StoreAlchemyFpuFloat(vert->z, firstZ);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
@@ -440,7 +440,7 @@ namespace AlchemyImpl
                             AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + sideX);
                             const double secondY = (double)c.y + sideY;
-                            vert->diffuse = diffuse;
+                            vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, secondY);
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
@@ -455,7 +455,7 @@ namespace AlchemyImpl
                             AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - sideX);
                             const double thirdY = (double)c.y - sideY;
-                            vert->diffuse = diffuse;
+                            vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, thirdY);
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
@@ -473,7 +473,7 @@ namespace AlchemyImpl
                             AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + bx);
                             vert->z = lastZ;
-                            vert->diffuse = diffuse;
+                            vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, lastY);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
@@ -491,8 +491,8 @@ namespace AlchemyImpl
             if (g_DustDrawContext.End() != 0)
             {
                 ++g_DrawCounters[1];
-                CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
-                CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
+                CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
+                CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
                 const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[0]);
                 CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
                 Transform identity;

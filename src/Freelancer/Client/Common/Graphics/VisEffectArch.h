@@ -23,21 +23,21 @@ class INIReader;
 
 // Retail m_VisEffect (Client\cmn\VisEffectArch.cpp), 0x38 bytes, held by value in the map
 // DAT_00667df0. Default state from the map's node build (FUN_0042eaa0):
-// both vectors empty, has_alpha 0, RefCount 0, m_ALEHandle -1. Retail offsets in the comments;
+// both vectors empty, has_alpha 0, RefCount 0, aleHandle -1. Retail offsets in the comments;
 // the port's layout is its own (no VC6 ABI), and the ale name is held in a buffer rather than
 // as a StringAlloc'd CacheString.
 struct VisEffectArch
 {
     // +0x00  CacheString: the StringAlloc'd nickname FUN_0042dc40 stores; the node build clears
     // it first (the port's "").
-    char const* m_Nickname = "";
-    char m_AlchemyPath[MAX_PATH];      // +0x08  "alchemy", StringAlloc'd
-    unsigned long m_EffectCRC = 0;     // +0x04  "effect_crc" bit pattern (may be negative in source)
-    std::vector<std::string> m_Textures; // +0x0c..+0x18  "textures", one per key
-    bool m_HasAlpha = false;          // +0x1c  bit 0, "has_alpha"
-    int m_RefCount = 0;                // +0x20
-    int m_ALEHandle = -1;              // +0x24  FUN_00401160 handle, -1 = not loaded
-    std::vector<Archetype::CliMaterialEntry*> m_TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
+    char const* Nickname = "";
+    char AlchemyPath[MAX_PATH];      // +0x08  "alchemy", StringAlloc'd
+    unsigned long EffectCRC = 0;     // +0x04  "effect_crc" bit pattern (may be negative in source)
+    std::vector<std::string> Textures; // +0x0c..+0x18  "textures", one per key
+    bool HasAlpha = false;          // +0x1c  bit 0, "has_alpha"
+    int RefCount = 0;                // +0x20
+    int ALEHandle = -1;              // +0x24  FUN_00401160 handle, -1 = not loaded
+    std::vector<Archetype::CliMaterialEntry*> TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
 
     VisEffectArch() = default;
     // FUN_0042edb0 (the map node pair's destructor, m_VisEffect at pair + 4): a m_VisEffect still

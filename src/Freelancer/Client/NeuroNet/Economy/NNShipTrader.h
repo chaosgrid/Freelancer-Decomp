@@ -108,7 +108,7 @@ private:
     int m_RowRequiredLevels[3];        // +0x408 ftol(market minLevel)
     int m_RowIndices[3];               // +0x414 the row's market order
     int m_RankLevel;                   // +0x420 the rank level RefreshRows used
-    char const* m_RowMeshPaths[3];     // +0x424 the ship good's m_ItemIcon
+    char const* m_RowMeshPaths[3];     // +0x424 the ship good's itemIcon
     int m_RowNameIDs[3];               // +0x430 Archetype::Ship::IdsName
     CWinControl* m_RowClassTexts[3];    // +0x43c "ShipTraderShipClass%d"
 

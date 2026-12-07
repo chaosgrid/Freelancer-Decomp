@@ -106,7 +106,7 @@ int EffectTypeIndexFromName(char const* nickname)
     int index = 0;
     for (index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
-        if (strcmp(g_EffectTypeTable[index].nickname, nickname) == 0)
+        if (strcmp(g_EffectTypeTable[index].Nickname, nickname) == 0)
             break;
     }
     return index;
@@ -123,7 +123,7 @@ bool EffectTypeWithinPerf(int index)
     // FUN_004fd570: the row's Priority (no range test) against the perf level DAT_006129c8;
     // true when perf is below or equal, never when unordered.
     float const perf = GetPerfGenericEffectPerf();
-    float const priority = g_EffectTypeTable[index].priority;
+    float const priority = g_EffectTypeTable[index].Priority;
     return perf < priority || perf == priority;
 }
 
@@ -156,9 +156,9 @@ bool LoadEffectTypeSection(INIReader* reader)
         else if (current != nullptr)
         {
             if (reader->IsValue("priority"))
-                current->priority = reader->GetValueFloat(0);
+                current->Priority = reader->GetValueFloat(0);
             else if (reader->IsValue("generic_priority"))
-                current->genericPriority = reader->GetValueFloat(0);
+                current->GenericPriority = reader->GetValueFloat(0);
             else if (reader->IsValue("lod_type"))
             {
                 // get_value_string() is re-read every pass.
@@ -167,7 +167,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 {
                     if (_stricmp(reader->GetValueString(), g_EffectLODTypeNames[lod]) == 0)
                     {
-                        current->lodType = lod;
+                        current->LODType = lod;
                         break;
                     }
                 }
@@ -180,33 +180,33 @@ bool LoadEffectTypeSection(INIReader* reader)
                 if (radius < 0.0f)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: effect type (%s) has negative radius",
-                          SOURCE_FILE, 0x7c, current->nickname);
+                          SOURCE_FILE, 0x7c, current->Nickname);
                     radius = 1.0f;
                 }
-                current->radius = radius;
+                current->Radius = radius;
             }
             else if (reader->IsValue("visibility"))
             {
                 char const* value = reader->GetValueString();
-                current->visibilityOffscreen =
+                current->VisibilityOffscreen =
                     (unsigned char)(_stricmp(value, "EXIST_OFFSCREEN") == 0 ? 1 : 0);
             }
             else if (reader->IsValue("update"))
             {
                 char const* value = reader->GetValueString();
-                current->updateOffscreen =
+                current->UpdateOffscreen =
                     (unsigned char)(_stricmp(value, "UPDATE_OFFSCREEN") == 0 ? 1 : 0);
             }
             else if (reader->IsValue("run_time"))
-                current->runTime = reader->GetValueFloat(0);
+                current->RunTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fps"))
-                current->fps = reader->GetValueFloat(0);
+                current->Fps = reader->GetValueFloat(0);
             else if (reader->IsValue("pbubble"))
             {
                 // Warns only when far is strictly below near.
-                current->pbubbleNear = reader->GetValueFloat(0);
-                current->pbubbleFar = reader->GetValueFloat(1);
-                if (current->pbubbleFar < current->pbubbleNear)
+                current->PbubbleNear = reader->GetValueFloat(0);
+                current->PbubbleFar = reader->GetValueFloat(1);
+                if (current->PbubbleFar < current->PbubbleNear)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", SOURCE_FILE, 0xc1,
                           "pbubble ranges backwards");
@@ -216,7 +216,7 @@ bool LoadEffectTypeSection(INIReader* reader)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: EffectType (%s) has unknown parameter (%s)",
-                      SOURCE_FILE, 0xc7, current->nickname, reader->GetFileName());
+                      SOURCE_FILE, 0xc7, current->Nickname, reader->GetFileName());
             }
         }
         haveValue = reader->ReadValue();
@@ -253,11 +253,11 @@ bool LoadEffectLODSection(INIReader* reader)
     do
     {
         if (reader->IsValue("max_lod_screen_size"))
-            row->m_MaxLODScreenSize = reader->GetValueFloat(0);
+            row->MaxLODScreenSize = reader->GetValueFloat(0);
         else if (reader->IsValue("min_lod_screen_size"))
-            row->m_MinLODScreenSize = reader->GetValueFloat(0);
+            row->MinLODScreenSize = reader->GetValueFloat(0);
         else if (reader->IsValue("min_screen_size"))
-            row->m_MinScreenSize = reader->GetValueFloat(0);
+            row->MinScreenSize = reader->GetValueFloat(0);
         haveValue = reader->ReadValue();
     } while (haveValue);
     return true;
@@ -279,15 +279,15 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
         ((double)radius / distance) * (zNear * (double)xScale);
 
     // At or below min_screen_size (or NaN) the effect is not drawn.
-    if (!(screenSize > m_MinScreenSize))
+    if (!(screenSize > MinScreenSize))
     {
         *outBlend = 0.0f;
         return false;
     }
 
     // Clamped to [0, 1].
-    double blend = (screenSize - m_MinLODScreenSize) /
-                   ((double)m_MaxLODScreenSize - m_MinLODScreenSize);
+    double blend = (screenSize - MinLODScreenSize) /
+                   ((double)MaxLODScreenSize - MinLODScreenSize);
     if (blend > 1.0)
     {
         *outBlend = 1.0f;
@@ -303,8 +303,8 @@ bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outB
 {
     // FUN_0042dcd0. Retail's own null test; lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
-    if (info != nullptr && info->lodType > 0 && info->lodType < EFFECT_LOD_TYPE_COUNT)
-        return g_EffectLODTable[info->lodType].RowBlend(cam, distance, info->radius,
+    if (info != nullptr && info->LODType > 0 && info->LODType < EFFECT_LOD_TYPE_COUNT)
+        return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
                                                         outBlend);
     *outBlend = 1.0f;
     return true;

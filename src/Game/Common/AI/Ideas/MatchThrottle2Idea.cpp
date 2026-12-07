@@ -105,7 +105,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     if (watched == nullptr || m_Object == nullptr)
         return;
 
-    ThrustManager& thrust = m_Handle->m_Thrust;
+    ThrustManager& thrust = m_Handle->Thrust;
     if (m_MatchCruise == 0)
     {
         thrust.EngageCruise(false);
@@ -115,7 +115,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     bool cruise = false;
     watched->IsCruiseActive(cruise);
     Vector const velocity = watched->GetVelocity();
-    unsigned char const engaged = thrust.m_CruiseEngaged;           // Handle+0x2c
+    unsigned char const engaged = thrust.GetCruiseEngaged();           // Handle+0x2c
 
     if (cruise)
     {
@@ -137,13 +137,13 @@ void CMatchThrottle2Idea::Commit()
 {
     SystemManager* const sys = m_Handle;
     Vector const zero{ 0.0f, 0.0f, 0.0f };
-    sys->m_Thrust.SetNudgeDirection(zero);
+    sys->Thrust.SetNudgeDirection(zero);
     if (m_KeepThrottleOnCommit == 0)
     {
-        sys->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        sys->m_Thrust.EngageCruise(false);
+        sys->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        sys->Thrust.EngageCruise(false);
     }
-    sys->m_Thrust.SetThrustersActive(false);
+    sys->Thrust.SetThrustersActive(false);
     MatchPathfindOf(m_Context)->SetCachedTargetPosition(Vector{ 0.0f, 0.0f, 0.0f });
 }
 
@@ -177,15 +177,15 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     IObjRW* const owner = m_Object;
     SystemManager* const sys = m_Handle;
-    AITarget* const nav = &m_Handle->m_SelfTarget;
+    AITarget* const nav = &m_Handle->SelfTarget;
 
     // Own cached centre minus the watched position, each component rounded.
     nav->RefreshPos();
     Vector const& watchedPos = watched->GetPosition();
     Vector delta;
-    delta.z = nav->m_CachedPos.z - watchedPos.z;
-    delta.y = nav->m_CachedPos.y - watchedPos.y;
-    delta.x = nav->m_CachedPos.x - watchedPos.x;
+    delta.z = nav->CachedPos.z - watchedPos.z;
+    delta.y = nav->CachedPos.y - watchedPos.y;
+    delta.x = nav->CachedPos.x - watchedPos.x;
 
     // Distance by the 0x5f3759df trick: DistSq stays double except for the rounded
     // copy that supplies the bit pattern; DistSq * s * (1.5 - 0.5 * s * s * DistSq).
@@ -236,15 +236,15 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             // Standoff = max(radius, atmosphere) of the watched object (FUN_062e6010)
             // + own cached radius + m_Distance.
             nav->RefreshPos();
-            float const ownRadius = nav->m_CachedRadius;
+            float const ownRadius = nav->CachedRadius;
             float const standoff = (float)(
                 ((double)Behavior_GetIfaceMaxScalarAttribute(watched) + ownRadius) + m_Distance);
             // Unit vector from the watched centre to the own centre.
             nav->RefreshPos();
             Vector away;
-            away.z = nav->m_CachedPos.z - watchedCenter.z;
-            away.y = nav->m_CachedPos.y - watchedCenter.y;
-            away.x = nav->m_CachedPos.x - watchedCenter.x;
+            away.z = nav->CachedPos.z - watchedCenter.z;
+            away.y = nav->CachedPos.y - watchedCenter.y;
+            away.x = nav->CachedPos.x - watchedCenter.x;
             Vector awayDir;
             VecNormalize3(&away, &awayDir);
             // (Standoff * dir) rounded, then + the watched centre.
@@ -255,9 +255,9 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             aim.y = aim.y + watchedCenter.y;
             aim.z = aim.z + watchedCenter.z;
             nav->RefreshPos();
-            aim.x = aim.x - nav->m_CachedPos.x;
-            aim.y = aim.y - nav->m_CachedPos.y;
-            aim.z = aim.z - nav->m_CachedPos.z;
+            aim.x = aim.x - nav->CachedPos.x;
+            aim.y = aim.y - nav->CachedPos.y;
+            aim.z = aim.z - nav->CachedPos.z;
         }
         m_Position = watchedCenter;
     }
@@ -265,15 +265,15 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     {
         // The fixed point relative to the own centre.
         nav->RefreshPos();
-        aim.x = m_Position.x - nav->m_CachedPos.x;
-        aim.y = m_Position.y - nav->m_CachedPos.y;
-        aim.z = m_Position.z - nav->m_CachedPos.z;
+        aim.x = m_Position.x - nav->CachedPos.x;
+        aim.y = m_Position.y - nav->CachedPos.y;
+        aim.z = m_Position.z - nav->CachedPos.z;
     }
 
     // Both forward vectors: the watched one by FUN_062e6150, the own one as -column 2.
     Vector watchedFwd;
     GetNegatedIfaceDirection(&watchedFwd, watched);
-    Transform const& ownXf = sys->m_SelfTarget.m_Iface->GetTransform();
+    Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
     Vector ownFwd;
     ownFwd.x = -ownXf.rotation.e[0][2];
     ownFwd.y = -ownXf.rotation.e[1][2];
@@ -355,7 +355,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (BearingAngleToPoint(owner, m_Position) > m_MaxBearing &&                 // FUN_062e1c90
         GetSignedRadialClearanceToPoint(nav, m_Position) > 200.0f)              // FUN_062e4ea0
     {
-        sys->m_Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
+        sys->Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
     }
     else
     {
@@ -366,16 +366,16 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             throttle = 1.2f;                                        // 0x3f99999a
             mode = THROTTLE_MODE_CRUISE;
         }
-        if (m_AllowAfterburner != 0 || sys->m_Timers.IsTimer4Active())   // FUN_062e8850
+        if (m_AllowAfterburner != 0 || sys->Timers.IsTimer4Active())   // FUN_062e8850
         {
-            if (!sys->m_SelfTarget.m_Iface->IsPlayer() && mode == THROTTLE_MODE_ENGINE)
-                sys->m_Thrust.SetThrustersActive(throttle > 2.0f);
+            if (!sys->SelfTarget.Iface->IsPlayer() && mode == THROTTLE_MODE_ENGINE)
+                sys->Thrust.SetThrustersActive(throttle > 2.0f);
         }
         else
         {
-            sys->m_Thrust.SetThrustersActive(false);
+            sys->Thrust.SetThrustersActive(false);
         }
-        sys->m_Thrust.SetThrottle(throttle, mode);
+        sys->Thrust.SetThrottle(throttle, mode);
     }
 
     // No nudge matching while PathfindManager::m_AvoidRecordKind bit 0 is set or m_MatchNudge is
@@ -392,7 +392,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (!(nudgeLenD > 0.1f))
     {
         Vector const zero{ 0.0f, 0.0f, 0.0f };
-        sys->m_Thrust.SetNudgeDirection(zero);
+        sys->Thrust.SetNudgeDirection(zero);
         return IDEA_RESULT_RUNNING;
     }
 

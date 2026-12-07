@@ -128,10 +128,10 @@ CApproach2Player::CApproach2Player()
     // Retail quirk: the allocator byte is the high byte of this (read off the
     // pushed ECX).
     uint8_t allocator = (uint8_t)((uintptr_t)this >> 24);
-    m_Path.m_Allocator = allocator;
-    m_Path.m_Ptr = nullptr;
-    m_Path.m_Length = 0;
-    m_Path.m_Capacity = 0;
+    m_Path.Allocator = allocator;
+    m_Path.Ptr = nullptr;
+    m_Path.Length = 0;
+    m_Path.Capacity = 0;
     m_MciWindow = nullptr;
     m_Stopped = 1;
     m_Error = 0;
@@ -160,25 +160,25 @@ void CApproach2Player::Destroy()
         m_MciWindow = nullptr;
     }
 
-    char* text = m_Path.m_Ptr;
+    char* text = m_Path.Ptr;
     if (text != nullptr)
     {
         uint8_t ref = (uint8_t)text[-1];
         if (ref != 0 && ref != 0xFF)
         {
             text[-1] = (char)(ref - 1u);
-            m_Path.m_Ptr = nullptr;
-            m_Path.m_Length = 0;
-            m_Path.m_Capacity = 0;
+            m_Path.Ptr = nullptr;
+            m_Path.Length = 0;
+            m_Path.Capacity = 0;
             new (this) CApproach2Base;
             return;
         }
         MovieOperatorDelete(text - 1);
     }
 
-    m_Path.m_Ptr = nullptr;
-    m_Path.m_Length = 0;
-    m_Path.m_Capacity = 0;
+    m_Path.Ptr = nullptr;
+    m_Path.Length = 0;
+    m_Path.Capacity = 0;
     new (this) CApproach2Base;
 }
 
@@ -212,7 +212,7 @@ LRESULT CApproach2Player::HandleParentMessage(UINT message, WPARAM wParam, LPARA
     }
     else if (message == WM_CREATE)
     {
-        const char* fileName = m_Path.m_Ptr;
+        const char* fileName = m_Path.Ptr;
         if (fileName == nullptr)
         {
             fileName = g_Approach2EmptyFile;
@@ -260,7 +260,7 @@ bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
     }
 
     Approach2String* text = &this->m_Path;
-    char* existing = text->m_Ptr;
+    char* existing = text->Ptr;
     uint8_t ref = 0;
     bool shared = false;
     if (existing != nullptr)
@@ -277,16 +277,16 @@ bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
         if (length == 0)
         {
             existing[-1] = (char)(ref - 1u);
-            text->m_Ptr = nullptr;
-            text->m_Length = 0;
-            text->m_Capacity = 0;
+            text->Ptr = nullptr;
+            text->Length = 0;
+            text->Capacity = 0;
         }
         else
         {
             text->Grow(length);
-            char* dest = text->m_Ptr;
+            char* dest = text->Ptr;
             memcpy(dest, path, length);
-            text->m_Length = length;
+            text->Length = length;
             dest[length] = 0;
         }
     }
@@ -296,14 +296,14 @@ bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
     }
     else
     {
-        if (text->m_Capacity > 0x1F || text->m_Capacity < length)
+        if (text->Capacity > 0x1F || text->Capacity < length)
         {
             text->Release(1);
             text->Grow(length);
         }
-        char* dest = text->m_Ptr;
+        char* dest = text->Ptr;
         memcpy(dest, path, length);
-        text->m_Length = length;
+        text->Length = length;
         dest[length] = 0;
     }
 
@@ -402,32 +402,32 @@ uint8_t CApproach2Player::GetError()
 // 0x06ac1500. VC6 string tidy. FreeBuffers == 0 only zeros ptr/len/cap.
 void  Approach2String::Release(char freeBuffers)
 {
-    if (freeBuffers != 0 && m_Ptr != nullptr)
+    if (freeBuffers != 0 && Ptr != nullptr)
     {
-        uint8_t ref = (uint8_t)m_Ptr[-1];
+        uint8_t ref = (uint8_t)Ptr[-1];
         if (ref == 0 || ref == 0xFF)
         {
-            MovieOperatorDelete(m_Ptr - 1);
+            MovieOperatorDelete(Ptr - 1);
         }
         else
         {
-            m_Ptr[-1] = (char)(ref - 1u);
+            Ptr[-1] = (char)(ref - 1u);
         }
     }
-    m_Ptr = nullptr;
-    m_Length = 0;
-    m_Capacity = 0;
+    Ptr = nullptr;
+    Length = 0;
+    Capacity = 0;
 }
 
 // 0x06ac1550. VC6 basic_string grow.
 void Approach2String::Grow(uint32_t size)
 {
-    uint32_t capacity = size | 0x1F;
-    if (capacity > 0xFFFFFFFD)
+    uint32_t newCapacity = size | 0x1F;
+    if (newCapacity > 0xFFFFFFFD)
     {
-        capacity = size;
+        newCapacity = size;
     }
-    uint32_t allocBytes = capacity + 2;
+    uint32_t allocBytes = newCapacity + 2;
     if ((int32_t)allocBytes < 0)
     {
         allocBytes = 0;
@@ -440,27 +440,27 @@ void Approach2String::Grow(uint32_t size)
     }
     catch (...)
     {
-        block = Approach2StringGrowOnAllocFailure(size, &capacity);
+        block = Approach2StringGrowOnAllocFailure(size, &newCapacity);
     }
-    GrowInstall(block, capacity);
+    GrowInstall(block, newCapacity);
 }
 
 // 0x06ac15d0. Continuation after the allocation, a block of Grow: EBX = this, ESI = capacity,
 // [EBP+8] = block.
-void Approach2String::GrowInstall(uint8_t* block, uint32_t capacity)
+void Approach2String::GrowInstall(uint8_t* block, uint32_t newCapacity)
 {
-    uint32_t oldLength = m_Length;
+    uint32_t oldLength = Length;
     if (oldLength != 0)
     {
         uint32_t copyLength = oldLength;
-        if (oldLength > capacity)
+        if (oldLength > newCapacity)
         {
-            copyLength = capacity;
+            copyLength = newCapacity;
         }
-        memcpy(block + 1, m_Ptr, copyLength);
+        memcpy(block + 1, Ptr, copyLength);
     }
 
-    char* oldPtr = m_Ptr;
+    char* oldPtr = Ptr;
     if (oldPtr != nullptr)
     {
         uint8_t ref = (uint8_t)oldPtr[-1];
@@ -474,17 +474,17 @@ void Approach2String::GrowInstall(uint8_t* block, uint32_t capacity)
         }
     }
 
-    m_Length = 0;
+    Length = 0;
     char* newPtr = (char*)(block + 1);
-    m_Ptr = newPtr;
+    Ptr = newPtr;
     newPtr[-1] = 0;
-    this->m_Capacity = capacity;
-    uint32_t newLength = capacity;
-    if (oldLength <= capacity)
+    this->Capacity = newCapacity;
+    uint32_t newLength = newCapacity;
+    if (oldLength <= newCapacity)
     {
         newLength = oldLength;
     }
-    m_Length = newLength;
+    Length = newLength;
     newPtr[newLength] = 0;
 }
 

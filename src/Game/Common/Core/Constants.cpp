@@ -29,26 +29,26 @@ namespace
 
     struct FloatKey
     {
-        char const* name;
-        float* dest;
+        char const* Name;
+        float* Dest;
     };
 
     struct UintKey
     {
-        char const* name;
-        unsigned* dest;
+        char const* Name;
+        unsigned* Dest;
     };
 
     struct IntKey
     {
-        char const* name;
-        int* dest;
+        char const* Name;
+        int* Dest;
     };
 
     struct DoubleKey
     {
-        char const* name;
-        double* dest;
+        char const* Name;
+        double* Dest;
     };
 
     bool ApplyFloatKey(INIReader& reader, FloatKey const* keys, unsigned count)
@@ -56,10 +56,10 @@ namespace
         unsigned index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (reader.IsValue(keys[index].name))
+            if (reader.IsValue(keys[index].Name))
             {
-                if (keys[index].dest != nullptr)
-                    *keys[index].dest = reader.GetValueFloat(0);
+                if (keys[index].Dest != nullptr)
+                    *keys[index].Dest = reader.GetValueFloat(0);
                 return true;
             }
         }
@@ -71,10 +71,10 @@ namespace
         unsigned index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (reader.IsValue(keys[index].name))
+            if (reader.IsValue(keys[index].Name))
             {
-                if (keys[index].dest != nullptr)
-                    *keys[index].dest = CreateID(reader.GetValueString());
+                if (keys[index].Dest != nullptr)
+                    *keys[index].Dest = CreateID(reader.GetValueString());
                 return true;
             }
         }
@@ -86,11 +86,11 @@ namespace
         unsigned index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (reader.IsValue(keys[index].name))
+            if (reader.IsValue(keys[index].Name))
             {
-                if (keys[index].dest != nullptr)
+                if (keys[index].Dest != nullptr)
                     // MSVCRT ftol on the unrounded value.
-                    *keys[index].dest = (int)reader.ValueNum(0);
+                    *keys[index].Dest = (int)reader.ValueNum(0);
                 return true;
             }
         }
@@ -102,11 +102,11 @@ namespace
         unsigned index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (reader.IsValue(keys[index].name))
+            if (reader.IsValue(keys[index].Name))
             {
-                if (keys[index].dest != nullptr)
+                if (keys[index].Dest != nullptr)
                     // The unrounded value stored as a double.
-                    *keys[index].dest = reader.ValueNum(0);
+                    *keys[index].Dest = reader.ValueNum(0);
                 return true;
             }
         }
@@ -139,8 +139,8 @@ namespace
     // length). Read by nothing else in the module.
     struct FixedString80
     {
-        unsigned length;
-        char text[0x80];
+        unsigned Length;
+        char Text[0x80];
     };
 
     // FUN_06306020(dest, size, src): a null source copies nothing and returns 0 (the
@@ -161,8 +161,8 @@ namespace
     FixedString80 MakeTestString()
     {
         FixedString80 out;
-        out.text[0] = '\0';
-        out.length = CopyBounded(out.text, 0x80, "sample");
+        out.Text[0] = '\0';
+        out.Length = CopyBounded(out.Text, 0x80, "sample");
         return out;
     }
 
@@ -285,8 +285,8 @@ bool __cdecl ReadConstants(char const* relPath)
         {"PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE", &g_PlayerAttachedEquipHitPtsScale},
     };
     UintKey constantsIDs[] = {
-        {"SND_CARGO_JETTISONED", &g_SndCargoJettisoned.m_ID},
-        {"FIRE_FAILED_SOUND", &g_FireFailedSound.m_ID},
+        {"SND_CARGO_JETTISONED", &g_SndCargoJettisoned.ID},
+        {"FIRE_FAILED_SOUND", &g_FireFailedSound.ID},
     };
     IntKey constantsInts[] = {
         {"MAX_PLAYER_AMMO", &g_MaxPlayerAmmo},
@@ -321,8 +321,8 @@ bool __cdecl ReadConstants(char const* relPath)
     };
     // The two thruster sound keys are ID_String, so their id field is what the loader fills.
     UintKey thrusterIDs[] = {
-        {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_InteriorSoundName.m_ID},
-        {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_ExteriorSoundName.m_ID},
+        {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_InteriorSoundName.ID},
+        {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_ExteriorSoundName.ID},
     };
 
     FloatKey phyFloats[] = {
@@ -388,12 +388,12 @@ bool __cdecl ReadConstants(char const* relPath)
                     char const* const text = reader.GetValueString();
                     if (text == nullptr)
                     {
-                        g_TestString.length = 0;
-                        g_TestString.text[0] = '\0';
+                        g_TestString.Length = 0;
+                        g_TestString.Text[0] = '\0';
                     }
                     else
                     {
-                        g_TestString.length = CopyBounded(g_TestString.text, 0x80, text);
+                        g_TestString.Length = CopyBounded(g_TestString.Text, 0x80, text);
                     }
                     continue;
                 }

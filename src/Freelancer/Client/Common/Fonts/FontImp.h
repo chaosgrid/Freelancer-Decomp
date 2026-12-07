@@ -24,11 +24,11 @@ struct IFileSystem;
 // clears all three flags).
 struct FontDesc
 {
-    char const* face;  // +0x00 GDI face name
-    float fixedHeight; // +0x04 fixed_height (fraction of the screen height)
-    bool bold;        // +0x08 lfWeight 700 instead of 400
-    bool italic;      // +0x09 lfItalic
-    bool underline;   // +0x0a lfUnderline
+    char const* Face;  // +0x00 GDI face name
+    float FixedHeight; // +0x04 fixed_height (fraction of the screen height)
+    bool Bold;        // +0x08 lfWeight 700 instead of 400
+    bool Italic;      // +0x09 lfItalic
+    bool Underline;   // +0x0a lfUnderline
 };
 
 class CFontImp : public IFont  // retail: FontImp

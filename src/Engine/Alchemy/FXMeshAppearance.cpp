@@ -25,15 +25,15 @@ namespace AlchemyImpl
 #pragma float_control(except, on, push)
         __declspec(noinline) bool IsMeshParticleExpired(const PooledParticle& particle)
         {
-            return particle.age > particle.duration;
+            return particle.Age > particle.Duration;
         }
 
         // FUN_06206c40 rounds all three velocity products before position additions.
         __declspec(noinline) void MeshParticleStep(const PooledParticle& particle, float dt, float* out)
         {
-            const double z = (double)dt * particle.vel.z;
-            const double y = (double)dt * particle.vel.y;
-            const double x = (double)dt * particle.vel.x;
+            const double z = (double)dt * particle.Vel.z;
+            const double y = (double)dt * particle.Vel.y;
+            const double x = (double)dt * particle.Vel.x;
             out[0] = (float)x;
             out[1] = (float)y;
             out[2] = (float)z;
@@ -164,18 +164,18 @@ namespace AlchemyImpl
             if (count == 0)
             {
                 // The radius is written before the Z word is read.
-                outSphere[0] = particle->pos.x;
-                outSphere[1] = particle->pos.y;
+                outSphere[0] = particle->Pos.x;
+                outSphere[1] = particle->Pos.y;
                 outSphere[3] = 0.0f;
-                outSphere[2] = particle->pos.z;
+                outSphere[2] = particle->Pos.z;
             }
             else
             {
                 float center[3];
-                std::memcpy(center, &particle->pos.x, sizeof(center));
+                std::memcpy(center, &particle->Pos.x, sizeof(center));
                 MergeMeshBoundsPoint(outSphere, center);
             }
-            particle = particle->next;
+            particle = particle->Next;
             ++count;
         }
         if (g_G3DMath == nullptr)
@@ -235,7 +235,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_NAME_HASH)
             return CFXNodePropertySet::GetPropName(hash, out);
-        *out = m_MeshName.m_Buffer;
+        *out = m_MeshName.Buffer;
         return GR_OK;
     }
 
@@ -279,11 +279,11 @@ namespace AlchemyImpl
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
         // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is ReleaseAppearancePoolItem's mesh
         // branch).
-        if (g_PoolMesh.m_FreeCount == 0)
+        if (g_PoolMesh.FreeCount == 0)
         {
-            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.m_UsedHead);
+            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
             CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
-                oldest->appearance);
+                oldest->Appearance);
             UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
             if (owner->m_LiveInstanceCount != 0)
                 --owner->m_LiveInstanceCount;
@@ -316,7 +316,7 @@ namespace AlchemyImpl
         // FUN_004f6810, reads neither argument.
         CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->GetMeshID());
-        void* const meshNameArg = set->GetMeshName().m_Buffer;
+        void* const meshNameArg = set->GetMeshName().Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
         if (factory->CreateMesh(meshIDArg, meshNameArg, worldSix, &mesh) != 0)
         {
@@ -360,14 +360,14 @@ namespace AlchemyImpl
         {
             // The caller's Six (not the transformed copy); the mesh through FUN_062257b0
             // (AddRef, no Release of the old).
-            particle->pos = {six[0], six[1], six[2]};
-            particle->vel = {six[3], six[4], six[5]};
-            particle->appearance = this;
-            particle->duration = duration;
-            particle->age = age;
+            particle->Pos = {six[0], six[1], six[2]};
+            particle->Vel = {six[3], six[4], six[5]};
+            particle->Appearance = this;
+            particle->Duration = duration;
+            particle->Age = age;
             PooledMeshParticle* const meshParticle = static_cast<PooledMeshParticle*>(particle);
-            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->mesh), localMesh);
-            particle->invDuration = 1.0f / particle->duration;
+            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), localMesh);
+            particle->InvDuration = 1.0f / particle->Duration;
         }
 
         // FUN_06226690 appends the item to this+0xb4 -- a null item included, which faults
@@ -407,8 +407,8 @@ namespace AlchemyImpl
             PooledParticle* fieldParticle = m_InstanceListHead;
             while (fieldParticle != nullptr)
             {
-                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->pos.x, &fieldParticle->age);
-                fieldParticle = fieldParticle->next;
+                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->Pos.x, &fieldParticle->Age);
+                fieldParticle = fieldParticle->Next;
             }
             AsFXNode(*field)->EndField();
             ++field;
@@ -418,21 +418,21 @@ namespace AlchemyImpl
         PooledParticle* particle = m_InstanceListHead;
         while (particle != nullptr)
         {
-            particle->age += dt;
+            particle->Age += dt;
             if (!IsMeshParticleExpired(*particle))
             {
                 float step[3];
                 MeshParticleStep(*particle, dt, step);
-                particle->pos.x += step[0];
-                particle->pos.y += step[1];
-                particle->pos.z += step[2];
-                IFxMesh* const particleMesh = static_cast<PooledMeshParticle*>(particle)->mesh;
+                particle->Pos.x += step[0];
+                particle->Pos.y += step[1];
+                particle->Pos.z += step[2];
+                IFxMesh* const particleMesh = static_cast<PooledMeshParticle*>(particle)->Mesh;
                 particleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)dtBits));
-                particle = particle->next;
+                particle = particle->Next;
             }
             else
             {
-                PooledParticle* const next = particle->next;
+                PooledParticle* const next = particle->Next;
                 UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
                 --m_LiveInstanceCount;
                 ReleaseAppearancePoolItem(&g_PoolMesh, particle);
@@ -462,7 +462,7 @@ namespace AlchemyImpl
         PooledParticle* item = m_InstanceListHead;
         while (item != nullptr)
         {
-            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->mesh;
+            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
             if (mesh != nullptr)
             {
                 CI3DMathEngine* const math = Acquire3DMath();
@@ -472,11 +472,11 @@ namespace AlchemyImpl
                     Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        { 0.0f, 0.0f, 0.0f } };
                     {
-                        const float phase = item->age / item->duration;
+                        const float phase = item->Age / item->Duration;
                         set->GetParticleTransform()->Evaluate(m_AppearanceOuterTime, phase, &anim);
                     }
                     const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                          { item->pos.x, item->pos.y, item->pos.z } };
+                                          { item->Pos.x, item->Pos.y, item->Pos.z } };
                     Transform x;
                     math->MulTransform(x,
                                        *world,
@@ -494,12 +494,12 @@ namespace AlchemyImpl
                     Vector worldPos;
                     math->TransformXform(worldPos,
                                          *world,
-                                         item->pos); // +0x28
+                                         item->Pos); // +0x28
                     m.translation = worldPos;
                     mesh->SetTransform(&m);
                 }
             }
-            item = item->next;
+            item = item->Next;
         }
         return result;
     }
@@ -513,9 +513,9 @@ namespace AlchemyImpl
         PooledParticle* item = m_InstanceListHead;
         while (item != nullptr)
         {
-            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->mesh;
+            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
             mesh->Render(g_DrawCookie);
-            item = item->next;
+            item = item->Next;
         }
         return GR_OK;
     }

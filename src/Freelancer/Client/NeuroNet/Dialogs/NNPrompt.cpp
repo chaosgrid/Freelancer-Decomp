@@ -70,7 +70,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
     NNPromptPayload const* const payload = static_cast<NNPromptPayload const*>(data);
     // The payload is not null-tested.
-    m_Mode = payload->mode;
+    m_Mode = payload->Mode;
 
     // (0, 0, -1.7), NN_Error's frame mesh and argument list.
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -126,9 +126,9 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
     // A non-zero payload[0] replaces the default OK / Yes tool tip.
     int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? 0xd48 : 0;
-    if (payload->yesToolTipIDs != 0)
-        yesToolTip = payload->yesToolTipIDs;
-    int const noToolTip = payload->noToolTipIDs;
+    if (payload->YesToolTipIDs != 0)
+        yesToolTip = payload->YesToolTipIDs;
+    int const noToolTip = payload->NoToolTipIDs;
 
     // The boxes (FUN_005a1950), half extents {0.05, 0.017, 0}.
     Vector const buttonExtents = {0.05f, 0.017f, 0.0f};

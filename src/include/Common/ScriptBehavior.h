@@ -52,48 +52,48 @@ struct CharacterBehaviorDescription
     // again -- a no-op on a freshly constructed FmtStr. IdArray / StringArray (and the pad
     // bytes) are not written.
     CharacterBehaviorDescription()
-        : locationID(0), applySpatial(1), autoplay(0), genericScript(1), relocateLocationID(0), startRoomLocationID(0), bindSingleCharacter(1),
-          idArrayCount(0), stringArray2Count(0), dialogType(0), offerID(0), offerKind(0),
-          rtcID(0), filter(0)
+        : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
+          IDArrayCount(0), StringArray2Count(0), DialogType(0), OfferID(0), OfferKind(0),
+          RtcID(0), Filter(0)
     {
         for (int index = 0; index < 32; ++index)
         {
-            stringArray2[index] = nullptr;
-            stringArray2Dword[index] = 0;
+            StringArray2[index] = nullptr;
+            StringArray2Dword[index] = 0;
         }
     }
     // Content.dll FUN_06eacae0 (callers 06f011cb and the inlined copy at 06ea9e86-06ea9ecc):
     // FmtStr::destroy on +0x228 then +0x240, then the members' ~FmtStr (+0x240, +0x228).
     ~CharacterBehaviorDescription()
     {
-        nameFmtStr.Destroy();
-        descFmtStr.Destroy();
+        NameFmtStr.Destroy();
+        DescFmtStr.Destroy();
     }
 
-    int locationID;               // +0x00 → this+0x04
-    unsigned char applySpatial;  // +0x04 → this[8]
-    unsigned char autoplay;      // +0x05 → this[9]
-    unsigned char genericScript; // +0x06 → this[10]
-    unsigned relocateLocationID;  // +0x08 → this+0x0C
-    unsigned startRoomLocationID; // +0x0C → this+0x10
-    unsigned char bindSingleCharacter; // +0x10 → this[0x14]
-    unsigned idArray[32];         // +0x14 .. +0x93
-    char const* stringArray[32];  // +0x94 .. +0x113
-    int idArrayCount;             // +0x114
-    char const* stringArray2[32]; // +0x118 .. +0x197
-    unsigned stringArray2Dword[32]; // +0x198 .. +0x217
-    int stringArray2Count;        // +0x218
-    unsigned dialogType;          // +0x21C
-    unsigned offerID;             // +0x220 echoed by the client in IServer::MissionResponse
-    unsigned offerKind;           // +0x224 pub::Controller::MissionOfferKind
-    FmtStr nameFmtStr;            // +0x228
-    FmtStr descFmtStr;            // +0x240
-    unsigned rtcID;               // +0x258  retail trailing dword, copied into ScriptBehavior::Field25c
+    int LocationID;               // +0x00 → this+0x04
+    unsigned char ApplySpatial;  // +0x04 → this[8]
+    unsigned char Autoplay;      // +0x05 → this[9]
+    unsigned char GenericScript; // +0x06 → this[10]
+    unsigned RelocateLocationID;  // +0x08 → this+0x0C
+    unsigned StartRoomLocationID; // +0x0C → this+0x10
+    unsigned char BindSingleCharacter; // +0x10 → this[0x14]
+    unsigned IDArray[32];         // +0x14 .. +0x93
+    char const* StringArray[32];  // +0x94 .. +0x113
+    int IDArrayCount;             // +0x114
+    char const* StringArray2[32]; // +0x118 .. +0x197
+    unsigned StringArray2Dword[32]; // +0x198 .. +0x217
+    int StringArray2Count;        // +0x218
+    unsigned DialogType;          // +0x21C
+    unsigned OfferID;             // +0x220 echoed by the client in IServer::MissionResponse
+    unsigned OfferKind;           // +0x224 pub::Controller::MissionOfferKind
+    FmtStr NameFmtStr;            // +0x228
+    FmtStr DescFmtStr;            // +0x240
+    unsigned RtcID;               // +0x258  retail trailing dword, copied into ScriptBehavior::Field25c
     // +0x25C. pub::GF::CharacterBehaviorCreate reads it
     // (Server.dll .text:06d18043 `MOV EAX,[ESI+0x25c]`) and passes it on as the
     // behaviour record's session filter (FUN_06d122f0 .text:06d12452). init()
     // does not read it.
-    unsigned filter;
+    unsigned Filter;
 
     // Content.dll FUN_06f01ab0 (RET 8; callers FUN_06f00b90, inlined seven times in the bar
     // scene creator FUN_06ea9640; Content's GenericScripts.cpp): text is appended to the

@@ -52,9 +52,9 @@ public:
 // node whose sentinel is at +0xb8 and whose size is at +0xbc.
 struct EquipFXListNode
 {
-    EquipFXListNode* next;   // +0x00
-    EquipFXListNode* prev;   // +0x04
-    CClientEquip* wrapper;    // +0x08
+    EquipFXListNode* Next;   // +0x00
+    EquipFXListNode* Prev;   // +0x04
+    CClientEquip* Wrapper;    // +0x08
 };
 
 // FUN_00532170 -- IFLAppearance from DALib::g_Engine, RemoveInstanceValue(Key) when the query

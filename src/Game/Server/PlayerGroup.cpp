@@ -111,15 +111,15 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
     std::set<unsigned int>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
         GroupMsgPayload payload;
-        payload.msgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
-        payload.param = MakeChatID(playerID);
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
+        payload.Param = MakeChatID(playerID);
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
     }
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
         GroupMsgPayload payload;
-        payload.msgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
-        payload.param = MakeChatID(*it);
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
+        payload.Param = MakeChatID(*it);
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(playerID)), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
     }
@@ -192,15 +192,15 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     std::set<unsigned int>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
         GroupMsgPayload payload;
-        payload.msgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;      // 8
-        payload.param = MakeChatID(playerID);
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;      // 8
+        payload.Param = MakeChatID(playerID);
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
     }
     {
         GroupMsgPayload payload;
-        payload.msgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP; // 7
-        payload.param = MakeChatID(playerID);
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP; // 7
+        payload.Param = MakeChatID(playerID);
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(playerID)), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
     }
@@ -209,10 +209,10 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     g_ClientInterface->SendServerMiscObjUpdateMission(playerID, 0, 0);
 
     ServerSetMissionObjectivesInfo noObjectives;
-    noObjectives.missionID = 0;
-    noObjectives.entries = nullptr;
-    noObjectives.count = 0;
-    noObjectives.missionType = 0;
+    noObjectives.MissionID = 0;
+    noObjectives.Entries = nullptr;
+    noObjectives.Count = 0;
+    noObjectives.MissionType = 0;
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, 0);
@@ -286,8 +286,8 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
         GroupMsgPayload payload;
-        payload.msgType = (unsigned int)msgType;
-        payload.param = param;
+        payload.MsgType = (unsigned int)msgType;
+        payload.Param = param;
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), ChatID(GROUP_CHAT_SOURCE_ID),
                                                   sizeof(payload), &payload);
     }

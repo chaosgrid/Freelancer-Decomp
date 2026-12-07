@@ -65,19 +65,19 @@ private:
 // One row of the status panel's weapon list (retail element 0x24 bytes, FUN_004dd9e0).
 struct HUDStatusWeapon
 {
-    unsigned short subID;   // +0x00 CEquip +0x08
-    int ammoCount;          // +0x04 CELauncher::GetAmmoCount (slot +0xa0)
-    int idsName;            // +0x08 the launcher archetype's ids_name (Root +0x14)
-    unsigned char active;  // +0x0c CEquip::IsActive (slot +0x04)
-    std::string hardpoint;  // +0x10 EquipDesc +0x08 (VC6 std::string, 0x10 bytes)
-    int sortKey;            // +0x20 FUN_004dd730(Hardpoint): the DAT_00615240 row
+    unsigned short SubID;   // +0x00 CEquip +0x08
+    int AmmoCount;          // +0x04 CELauncher::GetAmmoCount (slot +0xa0)
+    int IDsName;            // +0x08 the launcher archetype's ids_name (Root +0x14)
+    unsigned char Active;  // +0x0c CEquip::IsActive (slot +0x04)
+    std::string Hardpoint;  // +0x10 EquipDesc +0x08 (VC6 std::string, 0x10 bytes)
+    int SortKey;            // +0x20 FUN_004dd730(Hardpoint): the DAT_00615240 row
 };
 
 // One entry of the hardpoint -> hp-type-row cache (retail element 0x14 bytes, FUN_004dd730).
 struct HUDStatusHPRow
 {
-    std::string hardpoint;  // +0x00 (VC6 std::string)
-    int row;                // +0x10
+    std::string Hardpoint;  // +0x00 (VC6 std::string)
+    int Row;                // +0x10
 };
 
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler  // retail: HUD_Status

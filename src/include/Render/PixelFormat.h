@@ -21,21 +21,21 @@
 // One colour channel of a descriptor.
 struct PixelFormatChannel
 {
-    unsigned long bits;  // +0x00
-    unsigned long mask;  // +0x04
-    unsigned long shift; // +0x08
-    unsigned long loss;  // +0x0c -- 8 - bits
+    unsigned long Bits;  // +0x00
+    unsigned long Mask;  // +0x04
+    unsigned long Shift; // +0x08
+    unsigned long Loss;  // +0x0c -- 8 - bits
 };
 
 struct PixelFormatDesc
 {
-    unsigned long id;            // +0x00
-    unsigned long bpp;           // +0x04
-    PixelFormatChannel red;      // +0x08
-    PixelFormatChannel green;    // +0x18
-    PixelFormatChannel blue;     // +0x28
-    PixelFormatChannel alpha;    // +0x38
-    unsigned long hasAlpha;      // +0x48 -- readers use its low byte
+    unsigned long ID;            // +0x00
+    unsigned long Bpp;           // +0x04
+    PixelFormatChannel Red;      // +0x08
+    PixelFormatChannel Green;    // +0x18
+    PixelFormatChannel Blue;     // +0x28
+    PixelFormatChannel Alpha;    // +0x38
+    unsigned long HasAlpha;      // +0x48 -- readers use its low byte
 };
 
 // D3DFORMAT per id; ids 10..21 are FourCC codes ('DXT1'..'DXT5' first).
@@ -110,21 +110,21 @@ inline bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned lo
     const PixelFormatDesc* desc = PixelFormatGetDesc(0);
     for (int index = 0; index < 9; ++index, ++desc)
     {
-        if (desc->bpp != bpp)
+        if (desc->Bpp != bpp)
             continue;
         // Only the low byte of +0x48 is compared.
-        const unsigned long hasAlpha = (unsigned char)desc->hasAlpha;
+        const unsigned long hasAlpha = (unsigned char)desc->HasAlpha;
         if ((alphaBits != 0 ? 1u : 0u) != hasAlpha)
             continue;
-        if (desc->red.bits != redBits)
+        if (desc->Red.Bits != redBits)
             continue;
-        if (desc->green.bits != greenBits)
+        if (desc->Green.Bits != greenBits)
             continue;
-        if (desc->red.bits != blueBits)
+        if (desc->Red.Bits != blueBits)
             continue;
-        if (desc->alpha.bits != alphaBits)
+        if (desc->Alpha.Bits != alphaBits)
             continue;
-        *outID = desc->id;
+        *outID = desc->ID;
         return true;
     }
     *outID = (unsigned long)PixelFormatFromD3D(0);

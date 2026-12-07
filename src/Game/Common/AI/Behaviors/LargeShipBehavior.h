@@ -116,7 +116,7 @@ public:
 
 private:
     float m_AverageGunRange;       // +0x2c. Ctor 1500.0f; OnEngage refreshes it from
-                                  // m_GunGroups.ComputeGunRangeStats's average when that succeeds.
+                                  // gunGroups.ComputeGunRangeStats's average when that succeeds.
                                   // No reader found.
     CMoveIdea m_Move;             // +0x30, ends +0xa8.
     CFaceIdea m_Face;             // +0xa8, ends +0x168.

@@ -40,9 +40,9 @@ struct CSystemInfo;
 // FUN_06f6f3e0).
 struct BaseNpcBribe
 {
-    int m_Cost;                   // +0x00 value 1; written before the zero test
-    unsigned int m_Group;         // +0x04 value 0, pub::Reputation::GetReputationGroup
-    int m_TextIDs;                // +0x08 value 2: copied into CBarBribeOffer::m_TextIDs
+    int Cost;                   // +0x00 value 1; written before the zero test
+    unsigned int Group;         // +0x04 value 0, pub::Reputation::GetReputationGroup
+    int TextIDs;                // +0x08 value 2: copied into CBarBribeOffer::TextIDs
                                 // (FUN_06ea8370), the mad-lib of the offer text.
 
     // FUN_06ed41c0 (thiscall, RET 4): false when the group is unknown or the cost is 0.
@@ -55,16 +55,16 @@ struct BaseNpcBribe
 // "know = v0, v1, v2, level" (0x10 bytes; vector at GF_NPC +0x64, FUN_06f69d50).
 struct BaseNpcKnow
 {
-    int m_Price;                  // +0x00 value 2: compared with the player's cash and
+    int Price;                  // +0x00 value 2: compared with the player's cash and
                                 // appended as an int (TU34 FUN_06f01600, FUN_06f01a30)
-    int m_InfoIDs;             // +0x04 value 1 (an ids number): the rumor record key, and
+    int InfoIDs;             // +0x04 value 1 (an ids number): the rumor record key, and
                                 // the string of mad-lib 0x3efe (FUN_06f01a30)
-    int m_OfferIDs;             // +0x08 value 0 (an ids number): the string of mad-lib
+    int OfferIDs;             // +0x08 value 0 (an ids number): the string of mad-lib
                                 // 0x3efd (FUN_06f01a30)
-    unsigned int m_RepLevel;      // +0x0c value 3, index into g_BaseNpcRepThresholds; picks
+    unsigned int RepLevel;      // +0x0c value 3, index into g_BaseNpcRepThresholds; picks
                                 // the generic script 0x26/0x26/0x27/0x28 (FUN_06f01600)
 
-    // FUN_06ed3fd0 (thiscall, RET 4): true when m_RepLevel < 4 (unsigned).
+    // FUN_06ed3fd0 (thiscall, RET 4): true when repLevel < 4 (unsigned).
     bool Parse(INIReader* reader);
     // FUN_06ed3f90 (thiscall, RET 8): Feeling reaches the level's threshold and the
     // player has no rumor record for InfoIds.
@@ -75,17 +75,17 @@ struct BaseNpcKnow
 // GF_NPC +0x74, FUN_06eae970). The caller zeroes the whole record before Parse.
 struct BaseNpcRumor
 {
-    int m_FromStage;              // +0x00 value 0, g_ContentStageNames lookup
-    int m_ToStage;                // +0x04 value 1, g_ContentStageNames lookup
-    int m_RepLevel;               // +0x08 value 2, index into g_BaseNpcRepThresholds
-    int m_IDs[8];                 // +0x0c values 3.. until the first empty value
+    int FromStage;              // +0x00 value 0, g_ContentStageNames lookup
+    int ToStage;                // +0x04 value 1, g_ContentStageNames lookup
+    int RepLevel;               // +0x08 value 2, index into g_BaseNpcRepThresholds
+    int IDs[8];                 // +0x0c values 3.. until the first empty value
 
     // FUN_06ed4010 (thiscall, RET 4): always true.
     bool Parse(INIReader* reader);
     // FUN_06ed4100 (thiscall, RET 8): 0 unless the player's mission number lies in
     // [FromStage, ToStage], Feeling reaches the level's threshold and the player has no
     // rumor record for Ids[0]; then 0x40 for a rumor bounded on both ends
-    // (FromStage > 0 and ToStage < 0x2a), else (m_RepLevel + 1) * 5.
+    // (FromStage > 0 and ToStage < 0x2a), else (repLevel + 1) * 5.
     int GetWeight(CContentPlayerState const* player, float feeling) const;
 };
 
@@ -96,9 +96,9 @@ extern float const g_BaseNpcRepThresholds[4];
 // "misn = type, min, max" (0x24 bytes; vector at GF_NPC +0x44, FUN_06eae680).
 struct BaseNpcMission
 {
-    float minDifficulty;        // +0x00 value 1, clamped to [0, 100]
-    float maxDifficulty;        // +0x04 value 2, clamped to [0, 100]
-    FixedString<24> type;           // +0x08 value 0
+    float MinDifficulty;        // +0x00 value 1, clamped to [0, 100]
+    float MaxDifficulty;        // +0x04 value 2, clamped to [0, 100]
+    FixedString<24> Type;           // +0x08 value 0
 };
 
 // One [GF_NPC] block of a base (0x94 bytes, the value of MBase +0x84). Built on the stack
@@ -106,12 +106,12 @@ struct BaseNpcMission
 // FUN_06eab000 (member-wise).
 struct BaseNpc
 {
-    NpcCharacterDesc m_Desc;                     // +0x00 body/head/voice/affiliation...
-    std::vector<BaseNpcMission> m_Missions;      // +0x44 "misn"
-    std::vector<BaseNpcBribe> m_Bribes;          // +0x54 "bribe"
-    std::vector<BaseNpcKnow> m_Knows;            // +0x64 "know"
-    std::vector<BaseNpcRumor> m_Rumors;          // +0x74 "rumor", "rumor_type2"
-    std::vector<unsigned int> m_Rooms;            // +0x84 "room", location ids
+    NpcCharacterDesc Desc;                     // +0x00 body/head/voice/affiliation...
+    std::vector<BaseNpcMission> Missions;      // +0x44 "misn"
+    std::vector<BaseNpcBribe> Bribes;          // +0x54 "bribe"
+    std::vector<BaseNpcKnow> Knows;            // +0x64 "know"
+    std::vector<BaseNpcRumor> Rumors;          // +0x74 "rumor", "rumor_type2"
+    std::vector<unsigned int> Rooms;            // +0x84 "room", location ids
 
     // FUN_06ea8370 (thiscall, RET 8): pick what this character offers Player -- a
     // mission, a bribe, a rumor or a piece of knowledge, weighted 30 / 20 / max rumor
@@ -135,10 +135,10 @@ struct CBaseFixture : public CContentRefObject
 {
     CBaseFixture();
 
-    BaseNpc* m_Npc;                  // +0x08 value 0, the owning base's GF_NPC
-    int m_Placement;                  // +0x0c value 1, pub::GF::GetCharacterPlacementByName
-    FixedString<64> m_Fidget;             // +0x10 value 2 (a .thn script in the data)
-    FixedString<32> m_Role;               // +0x54 value 3 ("bartender", "trader"...)
+    BaseNpc* Npc;                  // +0x08 value 0, the owning base's GF_NPC
+    int Placement;                  // +0x0c value 1, pub::GF::GetCharacterPlacementByName
+    FixedString<64> Fidget;             // +0x10 value 2 (a .thn script in the data)
+    FixedString<32> Role;               // +0x54 value 3 ("bartender", "trader"...)
 };
 
 // The fixture list of a room: list<CBaseFixture*> holding one reference per element.
@@ -156,15 +156,15 @@ public:
     void Add(CBaseFixture* fixture);
     void Clear();
 
-    std::list<CBaseFixture*> m_Fixtures;
+    std::list<CBaseFixture*> Fixtures;
 };
 
 // One [mRoom] (0x14 bytes; vector at MBase +0xa4, inserted by FUN_06eb04d0).
 struct BaseRoom
 {
-    unsigned int roomID = 0;            // +0x00 "nickname", pub::GF::FindLocation
-    int characterDensity = 0;           // +0x04 "character_density"
-    BaseFixtureList fixtures;          // +0x08 "fixture"
+    unsigned int RoomID = 0;            // +0x00 "nickname", pub::GF::FindLocation
+    int CharacterDensity = 0;           // +0x04 "character_density"
+    BaseFixtureList Fixtures;          // +0x08 "fixture"
 };
 
 // ---------------------------------------------------------------------------------------
@@ -175,20 +175,20 @@ struct BaseRoom
 // faction +0x14, FUN_06eaed70). The type is always "DestroyMission": value 0 is not read.
 struct BaseMissionType
 {
-    float minDifficulty;        // +0x00 value 1
-    float maxDifficulty;        // +0x04 value 2
-    FixedString<24> type;           // +0x08 "DestroyMission"
-    float weight;               // +0x24 value 3, 1.0 when empty
+    float MinDifficulty;        // +0x00 value 1
+    float MaxDifficulty;        // +0x04 value 2
+    FixedString<24> Type;           // +0x08 "DestroyMission"
+    float Weight;               // +0x24 value 3, 1.0 when empty
 };
 
 // One [BaseFaction] (0x28 bytes; vector at MBase +0x58, FUN_06eaf080; element dtor
 // FUN_06eb2150).
 struct BaseFaction
 {
-    unsigned int group = 0xffffffff;                // +0x00 "faction"
-    std::vector<unsigned int> npcs;                 // +0x04 "npc", unique CreateID ids
-    std::vector<BaseMissionType> missionTypes;     // +0x14 "mission_type"
-    float weight = 0.0f;                            // +0x24 "weight", -1.0 when absent
+    unsigned int Group = 0xffffffff;                // +0x00 "faction"
+    std::vector<unsigned int> Npcs;                 // +0x04 "npc", unique CreateID ids
+    std::vector<BaseMissionType> MissionTypes;     // +0x14 "mission_type"
+    float Weight = 0.0f;                            // +0x24 "weight", -1.0 when absent
 };
 
 // DAT_06fce379 / DAT_06fce378: .data bytes initialised to 1 and never written; a
@@ -202,9 +202,9 @@ extern bool g_BaseMissionTypesInMultiplayer;
 // cargo generator FUN_06f36050 (Cargo.cpp).
 struct BaseCommodity
 {
-    unsigned int goodID;        // +0x00
+    unsigned int GoodID;        // +0x00
     // +0x04: 1 for a good for sale; pub::Market::GetMinInventory for a good in demand.
-    unsigned int count;
+    unsigned int Count;
 };
 
 // MBase, the value of DAT_06fcee70 (0xb4 bytes). Derives from CommReferrable without

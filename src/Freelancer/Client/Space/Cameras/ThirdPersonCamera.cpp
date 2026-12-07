@@ -308,7 +308,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         if (ship != nullptr)
         {
             const Archetype::CCliShipArchetype* const companion = static_cast<const Archetype::CCliShipArchetype*>(
-                ship->GetArchetype()->m_Companion);
+                ship->GetArchetype()->Companion);
             if (companion != nullptr)
             {
                 m_AngularSlerpMultiplier = companion->GetCamAngularSlerp();               // +0x70 (retail +0x74)
@@ -346,10 +346,10 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         HardpointInfo info;
         if (FindHardpointPS(WatchedObject(this)->GetIndex(), "HpCockpit", hardpointHandle, info))
         {
-            m_HardpointPos.x = info.position.x;
-            m_HardpointPos.y = info.position.y;
-            m_HardpointPos.z = info.position.z;
-            m_HardpointOrient = info.orient;
+            m_HardpointPos.x = info.Position.x;
+            m_HardpointPos.y = info.Position.y;
+            m_HardpointPos.z = info.Position.z;
+            m_HardpointOrient = info.Orient;
         }
         else
         {

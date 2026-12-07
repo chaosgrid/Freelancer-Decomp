@@ -31,11 +31,11 @@ enum NNPathLegKind
 // with ObjectB's), a kind 1 leg one objective at PointB with the path target's reputation.
 struct NNPathLeg
 {
-    int kind;                                             // +0x00
-    Vector pointA;                                        // +0x04
-    Vector pointB;                                        // +0x10
-    unsigned int objectA;                                 // +0x1c
-    unsigned int objectB;                                 // +0x20
+    int Kind;                                             // +0x00
+    Vector PointA;                                        // +0x04
+    Vector PointB;                                        // +0x10
+    unsigned int ObjectA;                                 // +0x1c
+    unsigned int ObjectB;                                 // +0x20
 };
 
 // MissionNNPath::State.

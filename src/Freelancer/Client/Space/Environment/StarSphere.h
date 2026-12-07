@@ -24,15 +24,15 @@ struct CStarSphere;
 // Star-glow CacheString-ish record (0x50). Shape name: length@+0, chars@+4 (0x20).
 struct StarGlowDesc
 {
-    unsigned m_ShapeLen;       // +0x00  FUN_00417c50 return length
-    char m_ShapeName[0x20];    // +0x04
-    float m_Scale;             // +0x24
-    ColorRGB m_InnerColor;     // +0x28
-    ColorRGB m_OuterColor;     // +0x34
-    float m_Alpha;             // +0x40
-    unsigned m_Field44;        // +0x44  zeroed by the ctor and Load's inline init (0x00511202), never read
-    TexShape const* m_Shape;  // +0x48  resolved from ShapeName on first use (LAB_00511690)
-    unsigned char m_ShapeAlpha; // +0x4c the shape's texture has alpha
+    unsigned ShapeLen;       // +0x00  FUN_00417c50 return length
+    char ShapeName[0x20];    // +0x04
+    float Scale;             // +0x24
+    ColorRGB InnerColor;     // +0x28
+    ColorRGB OuterColor;     // +0x34
+    float Alpha;             // +0x40
+    unsigned Field44;        // +0x44  zeroed by the ctor and Load's inline init (0x00511202), never read
+    TexShape const* Shape;  // +0x48  resolved from ShapeName on first use (LAB_00511690)
+    unsigned char ShapeAlpha; // +0x4c the shape's texture has alpha
 
     // FUN_0050c950 — parse [star_glow] nickname into Desc from IniPath. Returns 0 on ok.
     int LoadFromINI(char const* iniPath, char const* nickname);
@@ -51,12 +51,12 @@ static_assert(sizeof(StarGlowDesc) == 0x50, "star_glow desc 0x50");
 // Retail size 0x18.
 struct SunCoronaSlot
 {
-    float m_X;                 // +0x00
-    float m_Y;                 // +0x04
-    float m_U;                 // +0x08
-    float m_V;                 // +0x0c
-    float m_Alpha;             // +0x10
-    unsigned char m_Touched;  // +0x14 set by the pass that updated Alpha this frame
+    float x;                 // +0x00
+    float y;                 // +0x04
+    float u;                 // +0x08
+    float v;                 // +0x0c
+    float Alpha;             // +0x10
+    unsigned char Touched;  // +0x14 set by the pass that updated Alpha this frame
 
     // FUN_00512460 -- the alpha approaches (1 - param1) * param4, clamped to [0, 1].
     void ApproachAlpha(float param1, float stepUp, float stepDown, float param4);
@@ -127,18 +127,18 @@ public:
 // the element's index; the draw FUN_00510160 reads them in this order.
 struct StarSpine
 {
-    float cos;               // +0x00 direction, cos(index * 2pi / count)
-    float sin;               // +0x04 direction, sin(...)
-    float length;            // +0x08 times radius_scale at load
-    float width;             // +0x0c times radius_scale at load
-    ColorRGB innerColor;     // +0x10 the colour at the base
-    ColorRGB outerColor;     // +0x1c the colour at the tip
-    float alpha;             // +0x28
+    float Cos;               // +0x00 direction, cos(index * 2pi / count)
+    float Sin;               // +0x04 direction, sin(...)
+    float Length;            // +0x08 times radius_scale at load
+    float Width;             // +0x0c times radius_scale at load
+    ColorRGB InnerColor;     // +0x10 the colour at the base
+    ColorRGB OuterColor;     // +0x1c the colour at the tip
+    float Alpha;             // +0x28
 };
-static_assert(offsetof(StarSpine, length) == 0x08, "spine length +0x08");
-static_assert(offsetof(StarSpine, innerColor) == 0x10, "spine inner colour +0x10");
-static_assert(offsetof(StarSpine, outerColor) == 0x1c, "spine outer colour +0x1c");
-static_assert(offsetof(StarSpine, alpha) == 0x28, "spine alpha +0x28");
+static_assert(offsetof(StarSpine, Length) == 0x08, "spine length +0x08");
+static_assert(offsetof(StarSpine, InnerColor) == 0x10, "spine inner colour +0x10");
+static_assert(offsetof(StarSpine, OuterColor) == 0x1c, "spine outer colour +0x1c");
+static_assert(offsetof(StarSpine, Alpha) == 0x28, "spine alpha +0x28");
 static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 
 // Lens-flare / spines child shell (0x40). Load parsers FUN_0050f3a0 / 0050fba0 fill
@@ -284,15 +284,15 @@ void ClearSolarStarArchShapes();
 // Retail size 0xc.
 struct StarSphereListNode
 {
-    StarSphereListNode* next; // +0x00
-    StarSphereListNode* prev; // +0x04
-    CStarSphere* sphere;       // +0x08
+    StarSphereListNode* Next; // +0x00
+    StarSphereListNode* Prev; // +0x04
+    CStarSphere* Sphere;       // +0x08
 };
 struct StarSphereList
 {
-    unsigned char allocatorByte;   // +0x00 DAT_0067517c
-    StarSphereListNode* sentinel; // +0x04 DAT_00675180
-    int count;                     // +0x08 DAT_00675184
+    unsigned char AllocatorByte;   // +0x00 DAT_0067517c
+    StarSphereListNode* Sentinel; // +0x04 DAT_00675180
+    int Count;                     // +0x08 DAT_00675184
 };
 
 // FUN_0050c620 -- &DAT_0067517c. Walked by the cockpit env-fx passes (FUN_0051c970 / 0051c9e0)

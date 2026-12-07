@@ -119,16 +119,16 @@ int CBaseFollowerBehavior::OnUpdate()
     }
 
     SystemManager* const sys = m_SysMgr;   // not null-tested from here on (as retail)
-    FormationLeaderState* const rec = &sys->m_FormationLeaders;   // Sys + 0x1364
+    FormationLeaderState* const rec = &sys->FormationLeaders;   // Sys + 0x1364
 
     // FUN_062ecaf0 returns an IObjRW* (or 0); retail adds 8 back to get the Watchable
     // sub-object and re-points only on change, which is BaseWatcher::set()'s own guard.
     {
-        IObjRW* const override = sys->m_FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0(Rec)
+        IObjRW* const override = sys->FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0(Rec)
         m_LeadWatcher.Set(override);   // null stays null
     }
 
-    if (sys->m_SelfTarget.m_Iface->IsPlayer())
+    if (sys->SelfTarget.Iface->IsPlayer())
     {
         IObjRW* node = WatchedObject(m_LeadWatcher);
         if (node == nullptr)
@@ -225,7 +225,7 @@ int CBaseFollowerBehavior::OnUpdate()
     if (m_PlayerCatchUp != 0)
     {
         // Every non-returning path ends at LAB_062cba4a, which clears the latch.
-        if (!IsWithinInterceptRangeOfIface(&sys->m_SelfTarget, watched, 200.0f))
+        if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, 200.0f))
         {
             // Speed-squared against DAT_0639fb58 (100.0f, i.e. speed 10). The JP is taken
             // on ">=-or-unordered" and clears the latch, so the goto delegate runs only
@@ -239,9 +239,9 @@ int CBaseFollowerBehavior::OnUpdate()
                 if (m_GotoDelegateActive == 0)
                 {
                     pub::AI::CDirectiveGotoOp op;
-                    op.m_GotoKind = GOTO_KIND_OBJECT;
-                    op.m_TargetID = (int32_t)watched->GetID();
-                    op.m_ArrivalRange = 100.0f;   // 0x42c80000
+                    op.GotoKind = GOTO_KIND_OBJECT;
+                    op.TargetID = (int32_t)watched->GetID();
+                    op.ArrivalRange = 100.0f;   // 0x42c80000
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
                     // Retail then tests the literal 1 it just stored; that branch is dead.
@@ -286,7 +286,7 @@ int CBaseFollowerBehavior::OnUpdate()
     bool runPendingLookup = false;
     if (m_InTradeLane != 0)
     {
-        if (order.orderPending != 0 || m_LeftTradeLane == 0)
+        if (order.OrderPending != 0 || m_LeftTradeLane == 0)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -295,7 +295,7 @@ int CBaseFollowerBehavior::OnUpdate()
         m_InTradeLane = 0;
         runPendingLookup = true;
     }
-    else if (order.orderPending == 0)
+    else if (order.OrderPending == 0)
     {
         runPendingLookup = true;
     }
@@ -306,20 +306,20 @@ int CBaseFollowerBehavior::OnUpdate()
         // pushed dword, not the order block), i.e. IObjInspect::get_physical_radius.
         // The candidate is not null-tested.
         IObjInspect const* const candidate =
-            sys->m_Timers.FindVerifiedObject(&order.dockObjectID);   // FUN_062e74a0
+            sys->Timers.FindVerifiedObject(&order.DockObjectID);   // FUN_062e74a0
         float candidateRadius = 0.0f;
         Vector candidateCenter = { 0.0f, 0.0f, 0.0f };
         candidate->GetPhysicalRadius(candidateRadius, candidateCenter);
 
-        bool commitDirectly = (order.midLane == 1);
+        bool commitDirectly = (order.MidLane == 1);
         if (!commitDirectly)
         {
             // Refresh the cached physical centre unless the +0x157a latch says this frame did.
-            sys->m_SelfTarget.RefreshPos();
+            sys->SelfTarget.RefreshPos();
             // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in retail's order.
-            double const dx = (double)sys->m_SelfTarget.m_CachedPos.x - candidateCenter.x;
-            double const dy = (double)sys->m_SelfTarget.m_CachedPos.y - candidateCenter.y;
-            double const dz = (double)sys->m_SelfTarget.m_CachedPos.z - candidateCenter.z;
+            double const dx = (double)sys->SelfTarget.CachedPos.x - candidateCenter.x;
+            double const dy = (double)sys->SelfTarget.CachedPos.y - candidateCenter.y;
+            double const dz = (double)sys->SelfTarget.CachedPos.z - candidateCenter.z;
             double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
             // ">=-or-unordered" issues the dock directive; commit only strictly inside.
             commitDirectly = (distance < candidateRadius);
@@ -330,11 +330,11 @@ int CBaseFollowerBehavior::OnUpdate()
             // IObjAffect (IObjRW's second base, +4) slot 25 go_tradelane; named from Server.dll's
             // Ship forwarder .text:06d028c0. Retail pushes a dword holding midLane plus pad;
             // the callee reads only the low byte.
-            IObjRW* const secondary = sys->m_Timers.FindVerifiedObject(&order.secondaryObjectID);   // FUN_062e74a0
+            IObjRW* const secondary = sys->Timers.FindVerifiedObject(&order.SecondaryObjectID);   // FUN_062e74a0
             IObjAffect* const affect = owner;
             int const committed =
                 affect->GoTradelane(candidate, secondary,
-                                     order.midLane != 0, order.maxRange);
+                                     order.MidLane != 0, order.MaxRange);
             if (committed != 0)
             {
                 m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -348,8 +348,8 @@ int CBaseFollowerBehavior::OnUpdate()
         // +0x278 is not null-tested on this path.
         {
             pub::AI::CDirectiveDockOp op;
-            op.m_DockObjectID = order.dockObjectID;
-            op.m_NextRingID = (int32_t)order.secondaryObjectID;
+            op.DockObjectID = order.DockObjectID;
+            op.NextRingID = (int32_t)order.SecondaryObjectID;
             m_DockDelegate->OnApplyDirective(&op);
             // FUN_062c50c0 copies the offset into the delegate's +0x444.
             Vector const offset = GetRotatedOffset();
@@ -378,7 +378,7 @@ int CBaseFollowerBehavior::OnUpdate()
     if (!rec->FollowerDirectiveGateA() || rec->FollowerDirectiveGateB())
     {
         if (rec->FollowerDirectiveGateB() &&
-            sys->m_PersonalityData.m_JobParams.forceAttackFormation != 0)   // Sys+0x1958
+            sys->PersonalityData.JobParams.ForceAttackFormation != 0)   // Sys+0x1958
         {
             reachedPayload = true;
         }
@@ -396,12 +396,12 @@ int CBaseFollowerBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// FUN_062cbcf0. Switches on m_FormationParams.formationExitMode (SystemManager+0x1810), unsigned.
+// FUN_062cbcf0. Switches on formationParams.formationExitMode (SystemManager+0x1810), unsigned.
 void CBaseFollowerBehavior::UpdateTickPayload(float delta)
 {
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality::FormationUseStruct const& params = sys->m_PersonalityData.m_FormationParams;
-    switch ((unsigned int)params.formationExitMode)
+    pub::AI::Personality::FormationUseStruct const& params = sys->PersonalityData.FormationParams;
+    switch ((unsigned int)params.FormationExitMode)
     {
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER:
         (void)m_Afterburner.Update(delta);
@@ -410,17 +410,17 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     {
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
         // The cached physical centre (latch +0x157a).
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);   // FUN_062e60e0
-        Vector const away{ sys->m_SelfTarget.m_CachedPos.x - leaderPos.x,
-                           sys->m_SelfTarget.m_CachedPos.y - leaderPos.y,
-                           sys->m_SelfTarget.m_CachedPos.z - leaderPos.z };
+        Vector const away{ sys->SelfTarget.CachedPos.x - leaderPos.x,
+                           sys->SelfTarget.CachedPos.y - leaderPos.y,
+                           sys->SelfTarget.CachedPos.z - leaderPos.z };
         m_Face.SetDirection(away);                            // FUN_062d7590
-        m_Face.SetScale94(params.formationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
+        m_Face.SetScale94(params.FormationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
         (void)m_Face.Update(delta);
         // Move along minus the own forward column.
-        Matrix const& ownBasis = sys->m_SelfTarget.m_Iface->GetTransform().rotation;
+        Matrix const& ownBasis = sys->SelfTarget.Iface->GetTransform().rotation;
         m_Move.SetDirection(Vector{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] }); // FUN_062d5890
         (void)m_Move.Update(delta);
         return;
@@ -429,12 +429,12 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     {
         // FUN_062e8c20 / FUN_062e89a0 on Sys+0x18.
         Vector zero{ 0.0f, 0.0f, 0.0f };
-        sys->m_Thrust.SetAxisThrottle(zero);
-        (void)sys->m_Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+        sys->Thrust.SetAxisThrottle(zero);
+        (void)sys->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
         return;
     }
     case FORMATION_EXIT_OUTRUN:
-        m_BreakAway.SetRollThrottle(params.formationExitRollOutrunThrottle);           // FUN_062d94a0, +0x1818
+        m_BreakAway.SetRollThrottle(params.FormationExitRollOutrunThrottle);           // FUN_062d94a0, +0x1818
         m_BreakAway.SetBreakStyle(BREAK_STYLE_OUTRUN);                           // Outrun
         (void)m_BreakAway.Update(delta);
         return;
@@ -470,13 +470,13 @@ void CBaseFollowerBehavior::OnEngage()
     m_Field288 = 0;
     m_InTradeLane = 0;
     m_LeftTradeLane = 0;
-    m_SysMgr->m_Thrust.SetStrafeDir(STRAFE_NONE);                     // FUN_062e9030
-    m_SysMgr->m_Thrust.SetThrustersActive(false);                    // FUN_062e9120
+    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);                     // FUN_062e9030
+    m_SysMgr->Thrust.SetThrustersActive(false);                    // FUN_062e9120
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
     m_DockDelegateActive = 0;
     m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];        // Manager+0x190
     m_GotoDelegateActive = 0;
-    if (m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
+    if (m_SysMgr->SelfTarget.Iface->IsPlayer())
         m_PlayerCatchUp = 1;
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];        // Manager+0x17c
 }
@@ -525,7 +525,7 @@ void CBaseFollowerBehavior::PostUpdate()
 void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 {
     (void)dir;
-    m_SysMgr->m_Thrust.SetStrafeDir(STRAFE_NONE);
+    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
 }
 
 // Slot 21, LAB_062cf300.
@@ -543,15 +543,15 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
         m_DockDelegate->OnEvent(event);
-    if (event->type != BehaviorManagerEvent::EVENT_TRADELANE)
+    if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
     BehaviorTradelaneEvent const* const lane =
-        static_cast<BehaviorTradelaneEvent const*>(event->data);
-    IObjRW* const watched = m_SysMgr->m_FormationLeaders.GetCurrentLeader();
+        static_cast<BehaviorTradelaneEvent const*>(event->Data);
+    IObjRW* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
     unsigned int watchedID = 0;
     if (watched != nullptr)
         watchedID = watched->GetID();
-    if (lane->enteringLane == 0 && watchedID == lane->shipID && lane->exitRequested != 0)
+    if (lane->EnteringLane == 0 && watchedID == lane->ShipID && lane->ExitRequested != 0)
     {
         bool inLane = false;
         (void)m_OwnerContext->IsUsingTradelane(&inLane);
@@ -573,9 +573,9 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
     }
 
     // The own ship (ExternalIface) left a lane.
-    if (m_SysMgr->m_SelfTarget.m_Iface->GetID() != lane->shipID)
+    if (m_SysMgr->SelfTarget.Iface->GetID() != lane->ShipID)
         return;
-    if (lane->enteringLane != 0)
+    if (lane->EnteringLane != 0)
         return;
     m_LeftTradeLane = 1;
     if (m_DockDelegateActive != 0)

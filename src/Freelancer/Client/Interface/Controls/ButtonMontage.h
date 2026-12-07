@@ -26,12 +26,12 @@
 // FUN_004dd9a0 is that string's destructor).
 struct ButtonMontageTile
 {
-    std::string name;   // +0x00 the ini key
+    std::string Name;   // +0x00 the ini key
     float u;            // +0x10 upper-left u on the shape
     float v;            // +0x14 upper-left v
-    float step;         // +0x18 tile size in uv (1 / (256 / size), or 0.5 for texture = 3)
-    TexShape* shape;   // +0x1c the ButtonTextures shape the tile sits on (may be null)
-    float scale;        // +0x20 the key's optional second value (FUN_00559aa0 reads it), else 0
+    float Step;         // +0x18 tile size in uv (1 / (256 / size), or 0.5 for texture = 3)
+    TexShape* Shape;   // +0x1c the ButtonTextures shape the tile sits on (may be null)
+    float Scale;        // +0x20 the key's optional second value (FUN_00559aa0 reads it), else 0
 };
 
 extern unsigned long g_ButtonsMaterialKey;                  // DAT_00679a28

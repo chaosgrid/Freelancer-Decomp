@@ -18,21 +18,21 @@ namespace
 } // namespace
 
 CWinFactory::CWinFactory(char const* name)
-    : m_Next(nullptr)
-    , m_NameLength(0)
+    : Next(nullptr)
+    , NameLength(0)
 {
     // FUN_0059c360-shaped.
-    m_ClassName[0] = '\0';
+    ClassName[0] = '\0';
     unsigned length = 0;
     if (name != nullptr)
     {
         length = (unsigned)strlen(name);
         if (length >= 0x20)
             length = 0x1f;
-        memcpy(m_ClassName, name, length);
-        m_ClassName[length] = '\0';
+        memcpy(ClassName, name, length);
+        ClassName[length] = '\0';
     }
-    m_NameLength = length;
+    NameLength = length;
     WinFactoryRegister(this);
 }
 
@@ -45,7 +45,7 @@ CWinFactory::~CWinFactory()
 void WinFactoryRegister(CWinFactory* factory)
 {
     // FUN_0059dab0
-    factory->m_Next = g_WinFactoryHead;
+    factory->Next = g_WinFactoryHead;
     g_WinFactoryHead = factory;
 }
 
@@ -59,15 +59,15 @@ void WinFactoryUnregister(CWinFactory* factory)
         if (walk == factory)
             break;
         prev = walk;
-        walk = walk->m_Next;
+        walk = walk->Next;
     }
     if (walk == nullptr)
         return;
     if (prev != nullptr)
-        prev->m_Next = walk->m_Next;
+        prev->Next = walk->Next;
     else
-        g_WinFactoryHead = walk->m_Next;
-    factory->m_Next = nullptr;
+        g_WinFactoryHead = walk->Next;
+    factory->Next = nullptr;
 }
 
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
@@ -80,9 +80,9 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     CWinFactory* factory = g_WinFactoryHead;
     while (factory != nullptr)
     {
-        if (strcmp(factory->m_ClassName, className) == 0)
+        if (strcmp(factory->ClassName, className) == 0)
             break;
-        factory = factory->m_Next;
+        factory = factory->Next;
     }
     if (factory == nullptr)
         return nullptr;

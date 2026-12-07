@@ -123,7 +123,7 @@ public:
     //      incoming one (slot 10) and engages it (slot 3); no transition just writes
     //      m_DeltaTime into the active one's own +0x1c and ticks it (slot 7).
     //   8. 062cfbc7-062cfc66  Termination test: if the radial clearance to m_GuideDestination exceeds
-    //      m_ArrivalRadius, or the intercept clearance to m_EscortWatcher exceeds m_GotoOp.m_TetherNearRange (raw
+    //      m_ArrivalRadius, or the intercept clearance to m_EscortWatcher exceeds m_GotoOp.tetherNearRange (raw
     //      +0xc8), the directive is still running -> m_UpdateResult = 1. Otherwise clear
     //      StateFlags bit 0x2, NotifyBehaviorDone(0xe, 0) and finish with m_UpdateResult = 2.
     //      (m_GotoDelegate's slot-7 result == 2 skips straight to the intercept test.)
@@ -169,10 +169,10 @@ private:
                                   // OnEvaluateReadiness passes it to FUN_062e4500 as the range.
     unsigned char m_StartFollowing;        // +0x38. Set to 1 by ctor. OnApplyDirective overwrites it from
                                   // DirectiveGuideOp::m_StartFollowing; OnEngage seeds m_EscortFollowing from it.
-    float m_EscortMaxClearance;                // +0x3c. OnApplyDirective: m_GotoParams.m_TetherNearRange
+    float m_EscortMaxClearance;                // +0x3c. OnApplyDirective: gotoParams.tetherNearRange
                                    // (062cfd62). Update() compares the intercept clearance with
                                    // it (062cfac3).
-    unsigned m_TetherFarRangeBits;  // +0x40. OnApplyDirective: m_GotoParams.m_TetherFarRange as a raw
+    unsigned m_TetherFarRangeBits;  // +0x40. OnApplyDirective: gotoParams.tetherFarRange as a raw
                                    // dword (062cfd68). No reader found.
     float m_EscortMinClearance;                // +0x44. Zeroed by ctor; written by OnEngage /
                                    // OnApplyDirective from a vector magnitude. Update() compares
@@ -209,7 +209,7 @@ private:
                                     // (062cf8a5). The sampling-period accumulator.
     float m_LastSampleDistance;                 // +0x10c. Not touched by ctor. Distance to
                                      // m_GuideDestination at the last sampling tick.
-    float m_Field110;                  // +0x110. Not touched by ctor. OnApplyDirective FILDs DirectiveGuideOp::m_FieldAC
+    float m_Field110;                  // +0x110. Not touched by ctor. OnApplyDirective FILDs DirectiveGuideOp::fieldAC
                                      // into it; no reader
     float m_ProgressLowThreshold;                // +0x114. Ctor -10.0f; OnApplyDirective:
                                        // DirectiveGuideOp::m_ProgressLowThreshold.

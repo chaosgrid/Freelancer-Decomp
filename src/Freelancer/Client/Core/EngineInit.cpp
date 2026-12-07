@@ -121,7 +121,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_Client.window, message, caption, 0x10030);
+        MessageBoxW(g_Client.Window, message, caption, 0x10030);
         exit(1);
     }
 
@@ -135,14 +135,14 @@ namespace
 
         for (unsigned index = 0; index < 3; ++index)
         {
-            const ClientPathString& movie = g_Display.m_MovieFiles[index];
-            if (movie.m_Length == 0)
+            const ClientPathString& movie = g_Display.MovieFiles[index];
+            if (movie.Length == 0)
                 continue;
 
             // FUN_00402180: _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char path[0x2000];
-            _snprintf(path, 0x2000, "%s\\%s", g_Display.m_DataPath.m_Text, movie.m_Text);
-            MediaPlayer::PlayMovie(g_Client.window, g_Display.m_Fullscreen != 0, path);
+            _snprintf(path, 0x2000, "%s\\%s", g_Display.DataPath.Text, movie.Text);
+            MediaPlayer::PlayMovie(g_Client.Window, g_Display.Fullscreen != 0, path);
             if (MediaPlayer::UpdateMovie())
             {
                 do
@@ -174,11 +174,11 @@ namespace
         int const length = (int)wcslen(source);
         if (length <= 0)
             return;
-        int const old = text->m_Text != nullptr ? (int)wcslen(text->m_Text) : 0;
+        int const old = text->Text != nullptr ? (int)wcslen(text->Text) : 0;
         int const total = old + length;
         text->Reserve((unsigned)(total + 1));
-        wcsncpy(text->m_Text + old, source, (size_t)length);
-        text->m_Text[total] = 0;
+        wcsncpy(text->Text + old, source, (size_t)length);
+        text->Text[total] = 0;
     }
 
     // One warning line: the ids string (L"" when the lookup returns 0), then L"\n\n".
@@ -229,7 +229,7 @@ namespace
         }
 
     Done:
-        return text->m_Text != nullptr && wcslen(text->m_Text) != 0;
+        return text->Text != nullptr && wcslen(text->Text) != 0;
     }
 
     // FUN_005b05a0 -- the DLGPROC of dialog 0x82.
@@ -304,16 +304,16 @@ namespace
 // FUN_005b1300 -- Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
-    if (!DALib::Startup(g_Client.window, nullptr))
+    if (!DALib::Startup(g_Client.Window, nullptr))
         return false;
-    DALib::OpenData(g_Display.m_DataPath.CStr());
+    DALib::OpenData(g_Display.DataPath.CStr());
     if (!PumpInitMessages())
         return false;
 
     if (DALib::g_Data == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", g_MainCppPath,
-              0x2f8, g_Display.m_DataPath.m_Text);
+              0x2f8, g_Display.DataPath.Text);
         return false;
     }
     if (DALib::g_Hardpoint == nullptr)
@@ -368,31 +368,31 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     // The local render mode PerfOptions.ini's [Display] may overwrite.
     DisplaySettings mode;
-    mode.m_ModeField00 = -1;
-    mode.m_RefreshRate = 0x3c;
-    mode.m_Width = 0;
-    mode.m_Height = 0;
-    mode.m_ColorBpp = -1;
-    mode.m_DepthBpp = -1;
-    mode.m_StencilBpp = 0;
-    mode.m_Interval = 1;
-    mode.m_BufferCount = 2;
-    mode.m_Border = 1;
-    mode.m_Fullscreen = 1;
-    static_assert(offsetof(DisplaySettings, m_Height) == offsetof(DisplaySettings, m_Width) + 4 &&
-                      offsetof(DisplaySettings, m_ColorBpp) == offsetof(DisplaySettings, m_Width) + 8 &&
-                      offsetof(DisplaySettings, m_DepthBpp) == offsetof(DisplaySettings, m_Width) + 12,
+    mode.ModeField00 = -1;
+    mode.RefreshRate = 0x3c;
+    mode.Width = 0;
+    mode.Height = 0;
+    mode.ColorBpp = -1;
+    mode.DepthBpp = -1;
+    mode.StencilBpp = 0;
+    mode.Interval = 1;
+    mode.BufferCount = 2;
+    mode.Border = 1;
+    mode.Fullscreen = 1;
+    static_assert(offsetof(DisplaySettings, Height) == offsetof(DisplaySettings, Width) + 4 &&
+                      offsetof(DisplaySettings, ColorBpp) == offsetof(DisplaySettings, Width) + 8 &&
+                      offsetof(DisplaySettings, DepthBpp) == offsetof(DisplaySettings, Width) + 12,
                   "FPerfDisplaySettings mirrors mode +0x08..+0x14");
     const bool perfOptionsCurrent =
-        LoadPerfOptions("PerfOptions.ini", reinterpret_cast<PerfDisplaySettings*>(&mode.m_Width));
+        LoadPerfOptions("PerfOptions.ini", reinterpret_cast<PerfDisplaySettings*>(&mode.Width));
 
     // The low-machine warning. With text: show the cursor until visible (counting the extra
     // calls), run dialog 0x82, hide it extra + 1 times, free the text (not zeroed); anything
     // but 1 from the dialog fails InitializeEngine.
     {
         HUDWideText warningText;
-        warningText.m_Text = nullptr;
-        warningText.m_Capacity = 0;
+        warningText.Text = nullptr;
+        warningText.Capacity = 0;
         if (!BuildLowMachineWarning(&warningText))
         {
             warningText.Free();
@@ -408,7 +408,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
                 } while (ShowCursor(TRUE) < 0);
             }
             INT_PTR const result =
-                DialogBoxParamA(g_Client.resources, MAKEINTRESOURCEA(0x82), g_Client.window,
+                DialogBoxParamA(g_Client.Resources, MAKEINTRESOURCEA(0x82), g_Client.Window,
                                 LowMachineWarningDialogProc,
                                 reinterpret_cast<LPARAM>(&warningText));
             if (extraShows >= 0)
@@ -421,15 +421,15 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
                 } while (extraShows != 0);
             }
             bool const accepted = result == 1;
-            if (warningText.m_Text != nullptr)
-                free(warningText.m_Text);
+            if (warningText.Text != nullptr)
+                free(warningText.Text);
             if (!accepted)
                 return false;
         }
     }
 
     mode.ApplyCmdlineOverrides(commandLine);
-    if (!SelectInitialRenderMode(g_Client.window, &mode, mode.m_Fullscreen))
+    if (!SelectInitialRenderMode(g_Client.Window, &mode, mode.Fullscreen))
         ShowEngineFatalError(IDS_ERR_NO_3D_VIDEO_CARD);
 
     if (!perfOptionsCurrent)
@@ -446,14 +446,14 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     // The startup picture: width (unsigned compare) and colour bits pick one of four.
     char const* splashPath = nullptr;
-    if ((unsigned)g_Display.m_Width >= 1280)
+    if ((unsigned)g_Display.Width >= 1280)
     {
-        if (g_Display.m_ColorBpp == 32)
+        if (g_Display.ColorBpp == 32)
             splashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga";
         else
             splashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp";
     }
-    else if (g_Display.m_ColorBpp == 32)
+    else if (g_Display.ColorBpp == 32)
     {
         splashPath = "../Data/Interface/Intro/images/startupscreen.tga";
     }
@@ -507,7 +507,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     RefreshLoadingProgress();
     // A stack DataConfigPump pumps messages for every [Data] value DataConfig::startup reads.
     CDataConfigPump pump;
-    const int configResult = DataConfig::Startup(g_Display.m_INIPath.CStr(),
+    const int configResult = DataConfig::Startup(g_Display.INIPath.CStr(),
                                                  &Archetype::g_CliObjFactory, &pump);
     if (configResult == 1)
         return false;
@@ -526,12 +526,12 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     ChatRegisterTextStyles();
     // FUN_005b0c30 -- freelancer.ini's client [Data] keys, its [Resources] DLLs and
     // audio\SoundCFG.ini; the result is not read.
-    LoadClientINIData(g_Display.m_INIPath.CStr());
+    LoadClientINIData(g_Display.INIPath.CStr());
     if (!PumpInitMessages())
         return false;
 
     RefreshLoadingProgress();
-    Win3DStartupManager(g_Display.m_Width, g_Display.m_Height);
+    Win3DStartupManager(g_Display.Width, g_Display.Height);
     InitUISoundTable(); // FUN_00564520
     // No factory answers to "WinDebug", so this stores null (see Globals.h).
     g_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
@@ -554,7 +554,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     EnsureClientIMEFocus();                                   // FUN_00564060
     InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
-    CDeviceTRC::SetImageRoot(g_Display.m_DataPath.CStr());
+    CDeviceTRC::SetImageRoot(g_Display.DataPath.CStr());
     ChatInit();                                               // FUN_004690c0
     MenuUIInitToolTipAndRollover(); // FUN_0059db20("ToolTip") + FUN_0059db20("Rollover")
     RefreshLoadingProgress();

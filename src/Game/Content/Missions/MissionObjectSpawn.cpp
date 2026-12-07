@@ -40,14 +40,14 @@ namespace
 void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 {
     Transform placement;
-    placement.rotation = group->orientation;
-    placement.translation = group->position;
+    placement.rotation = group->Orientation;
+    placement.translation = group->Position;
     // Set when the record's formation is unknown; nothing is created then.
     bool noFormation = false;
     std::list<CContentNpcShipParams> blocks;
 
-    std::vector<CMissionShip>::iterator ship = group->ships.begin();
-    for (; ship != group->ships.end(); ++ship)
+    std::vector<CMissionShip>::iterator ship = group->Ships.begin();
+    for (; ship != group->Ships.end(); ++ship)
     {
         // A default block (FUN_06f33500).
         blocks.push_back(CContentNpcShipParams());
@@ -55,7 +55,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 
         NpcNameParams name;
 
-        std::map<unsigned int, MsnNpc>::iterator npcIt = m_MissionNpcs.find(ship->m_NpcID.m_ID);
+        std::map<unsigned int, MsnNpc>::iterator npcIt = m_MissionNpcs.find(ship->NpcID.ID);
         if (npcIt == m_MissionNpcs.end())
         {
             // No such [NPC]: the new block is dropped again (the size test is retail's).
@@ -66,92 +66,92 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         MsnNpc* npc = &npcIt->second;
 
         // The reputation handle of the block.
-        if (ship->m_RandomName != 0)
+        if (ship->RandomName != 0)
         {
             // The gender from the [NPC] voice's roles (1, then 2), else from the faction
             // (FUN_06f319b0).
-            if (npc->voice == 0)
+            if (npc->Voice == 0)
             {
-                PickNpcNameGender(npc->affiliation, &name);
+                PickNpcNameGender(npc->Affiliation, &name);
             }
             else
             {
-                VoiceProperties* voice = FindVoiceProperties(&npc->voice);  // FUN_06fa6e50
+                VoiceProperties* voice = FindVoiceProperties(&npc->Voice);  // FUN_06fa6e50
                 if (voice == nullptr)
-                    PickNpcNameGender(npc->affiliation, &name);
+                    PickNpcNameGender(npc->Affiliation, &name);
                 else if (voice->SupportsRoles(1))                             // FUN_06fa6e30
-                    name.gender = 1;
+                    name.Gender = 1;
                 else if (voice->SupportsRoles(2))
-                    name.gender = 2;
+                    name.Gender = 2;
                 else
-                    PickNpcNameGender(npc->affiliation, &name);
+                    PickNpcNameGender(npc->Affiliation, &name);
             }
             // BuildNpcName = FUN_06f319d0, CreateNpcNameReputation = FUN_06f31910.
             NpcNameRequest request;
-            BuildNpcName(npc->affiliation, &request, &name, false);
-            if (params->m_ReputationHandle != nullptr)
+            BuildNpcName(npc->Affiliation, &request, &name, false);
+            if (params->ReputationHandle != nullptr)
             {
-                params->m_ReputationHandle->Release();
-                params->m_ReputationHandle = nullptr;
+                params->ReputationHandle->Release();
+                params->ReputationHandle = nullptr;
             }
-            CreateNpcNameReputation(&name, &params->m_ReputationHandle);
+            CreateNpcNameReputation(&name, &params->ReputationHandle);
         }
         else
         {
             // From the [NPC] block (FUN_06f31d40).
-            if (params->m_ReputationHandle != nullptr)
+            if (params->ReputationHandle != nullptr)
             {
-                params->m_ReputationHandle->Release();
-                params->m_ReputationHandle = nullptr;
+                params->ReputationHandle->Release();
+                params->ReputationHandle = nullptr;
             }
-            CreateMsnNpcReputation(npc, &params->m_ReputationHandle);
+            CreateMsnNpcReputation(npc, &params->ReputationHandle);
         }
 
-        params->m_Nickname = ship->m_Nickname.data;
+        params->Nickname = ship->Nickname.Data;
 
         // The npc_ship_arch from the mission's own table (+0x198, FUN_06f32480 +
         // FUN_06f348f0), else from npcships.ini (FUN_06f34a40).
-        NpcShipArch* arch = FindNpcShipArch(&npc->npcShipArch.m_ID, &m_NpcShipArchs);
+        NpcShipArch* arch = FindNpcShipArch(&npc->NpcShipArch.ID, &m_NpcShipArchs);
         if (arch != nullptr)
         {
             ApplyNpcShipArch(params, arch, nullptr, nullptr);
         }
-        else if (!ApplyNpcShipArchByID(params, &npc->npcShipArch.m_ID, nullptr, nullptr))
+        else if (!ApplyNpcShipArchByID(params, &npc->NpcShipArch.ID, nullptr, nullptr))
         {
             // Unknown arch: the block is erased and the ship skipped.
             blocks.pop_back();
             continue;
         }
 
-        params->m_Voice = npc->voice;
-        params->m_CommCostume.m_PartIDs[0] = npc->appearance.m_PartIDs[0];
-        params->m_CommCostume.m_PartIDs[1] = npc->appearance.m_PartIDs[1];
-        params->m_CommCostume.m_PartIDs[2] = npc->appearance.m_PartIDs[2];
-        params->m_CommCostume.m_PartIDs[3] = npc->appearance.m_PartIDs[3];
-        params->m_CommCostume.m_AccessoryCount = npc->appearance.m_AccessoryCount;
-        for (int index = 0; index < (int)params->m_CommCostume.m_AccessoryCount; ++index)
-            params->m_CommCostume.m_AccessoryIDs[index] = npc->appearance.m_AccessoryIDs[index];
+        params->Voice = npc->Voice;
+        params->CommCostume.PartIDs[0] = npc->Appearance.PartIDs[0];
+        params->CommCostume.PartIDs[1] = npc->Appearance.PartIDs[1];
+        params->CommCostume.PartIDs[2] = npc->Appearance.PartIDs[2];
+        params->CommCostume.PartIDs[3] = npc->Appearance.PartIDs[3];
+        params->CommCostume.AccessoryCount = npc->Appearance.AccessoryCount;
+        for (int index = 0; index < (int)params->CommCostume.AccessoryCount; ++index)
+            params->CommCostume.AccessoryIDs[index] = npc->Appearance.AccessoryIDs[index];
 
         // No head or no voice: the faction's picks (costume FUN_06f4f430, voice FUN_06f4f620)
         // with the name's gender.
-        if ((npc->appearance.m_PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->voice & ID_VALUE_MASK) == 0)
+        if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
         {
-            CFactionProps* faction = GetFactionProps(&npc->affiliation);
+            CFactionProps* faction = GetFactionProps(&npc->Affiliation);
             if (faction != nullptr)
             {
-                if ((npc->appearance.m_PartIDs[0] & ID_VALUE_MASK) == 0)
-                    faction->PickSpaceCostume(name.gender, &params->m_CommCostume);
-                if ((npc->voice & ID_VALUE_MASK) == 0)
-                    faction->PickVoice((unsigned int)name.gender, &params->m_Voice);
+                if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0)
+                    faction->PickSpaceCostume(name.Gender, &params->CommCostume);
+                if ((npc->Voice & ID_VALUE_MASK) == 0)
+                    faction->PickVoice((unsigned int)name.Gender, &params->Voice);
             }
         }
 
         Transform local;
         TransformSetIdentity(local);
-        if (group->relPos == 0)
+        if (group->RelPos == 0)
         {
-            local.rotation = group->orientation;
-            local.translation = group->position;
+            local.rotation = group->Orientation;
+            local.translation = group->Position;
         }
         else
         {
@@ -160,14 +160,14 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             Transform anchor;
             TransformSetIdentity(anchor);
             CContentSpaceObj* anchorObject = nullptr;
-            if (_stricmp(group->relPosObj.data, "Player") == 0)
+            if (_stricmp(group->RelPosObj.Data, "Player") == 0)
             {
                 if (FindContentPlayerState(m_PlayerID) != nullptr)
                     anchorObject = m_PlayerState->GetShipObject();
             }
             else
             {
-                anchorObject = FindNpcByName(&group->relPosObj);
+                anchorObject = FindNpcByName(&group->RelPosObj);
             }
             if (anchorObject != nullptr)
             {
@@ -180,21 +180,21 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
                 CopyRotation(&anchor.rotation, &anchorOrientation);
             }
 
-            if (group->orientationFlag == 0)
+            if (group->OrientationFlag == 0)
             {
                 // FUN_06f243d0: placed at the heading / range, facing away from the anchor.
-                PlaceFacingAnchor(&anchor, &group->relPosHeading, &group->relPosRange, &local);
+                PlaceFacingAnchor(&anchor, &group->RelPosHeading, &group->RelPosRange, &local);
             }
             else
             {
                 // The position only (TransformXform is slot +0x28); the rotation stays
                 // identity.
                 Vector offset;
-                offset.x = (float)(std::cos((double)group->relPosHeading) *
-                                              group->relPosRange);
+                offset.x = (float)(std::cos((double)group->RelPosHeading) *
+                                              group->RelPosRange);
                 offset.y = 0.0f;
-                offset.z = (float)(-(std::sin((double)group->relPosHeading) *
-                                                group->relPosRange));
+                offset.z = (float)(-(std::sin((double)group->RelPosHeading) *
+                                                group->RelPosRange));
                 Vector position;
                 ContentMathEngine()->TransformXform(position, anchor, offset);
                 local.translation = position;
@@ -206,20 +206,20 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         if (FindContentPlayerState(m_PlayerID) != nullptr)
         {
             CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
-            if (playerSystem != nullptr && ship->m_Radius > 0.0f)
+            if (playerSystem != nullptr && ship->Radius > 0.0f)
             {
                 unsigned int systemID = playerSystem->GetSystemID();
                 Vector position;
                 position = local.translation;
                 bool empty = true;
-                pub::SpaceObj::IsPosEmpty(systemID, position, ship->m_Radius, empty);
+                pub::SpaceObj::IsPosEmpty(systemID, position, ship->Radius, empty);
                 if (!empty)
                 {
                     Transform base;
                     base.rotation = local.rotation;
                     base.translation = position;
                     pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-                    pub::SpaceObj::GetEmptyPos(systemID, base, ship->m_Radius, ship->m_Radius, selection,
+                    pub::SpaceObj::GetEmptyPos(systemID, base, ship->Radius, ship->Radius, selection,
                                                position);
                     local.translation = position;
                 }
@@ -227,82 +227,82 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
 
         // The first ship's placement becomes the formation's.
-        if (ship == group->ships.begin())
+        if (ship == group->Ships.begin())
             placement = local;
 
-        params->m_Position = local.translation;
-        params->m_Orientation = local.rotation;
-        params->m_CreationType = NPC_CREATION_MISSION;
-        params->m_ControllerID = m_ControllerID;
-        params->m_LabelIDs = ship->m_LabelIDs;
-        params->m_DockIndex = group->arrivalDockIndex;
+        params->Position = local.translation;
+        params->Orientation = local.rotation;
+        params->CreationType = NPC_CREATION_MISSION;
+        params->ControllerID = m_ControllerID;
+        params->LabelIDs = ship->LabelIDs;
+        params->DockIndex = group->ArrivalDockIndex;
         // Retail assigns the vector inline (same 8-byte pairs).
-        params->m_Cargo.clear();
-        std::vector<MissionShipCargo>::iterator cargo = ship->m_Cargo.begin();
-        for (; cargo != ship->m_Cargo.end(); ++cargo)
+        params->Cargo.clear();
+        std::vector<MissionShipCargo>::iterator cargo = ship->Cargo.begin();
+        for (; cargo != ship->Cargo.end(); ++cargo)
         {
             pub::SpaceObj::CargoDesc desc;
-            desc.goodID = cargo->goodID;
-            desc.count = (unsigned int)cargo->count;
-            params->m_Cargo.push_back(desc);
+            desc.GoodID = cargo->GoodID;
+            desc.Count = (unsigned int)cargo->Count;
+            params->Cargo.push_back(desc);
         }
-        params->m_Priority = ship->m_Priority;
-        params->m_HitPoints = ship->m_HitPoints;
+        params->Priority = ship->Priority;
+        params->HitPoints = ship->HitPoints;
 
         // The first mission ship slot of that nickname takes this slot's jumper flag.
-        CMissionShip* named = FindMissionShip(&params->m_Nickname);
+        CMissionShip* named = FindMissionShip(&params->Nickname);
         if (named != nullptr)
-            named->m_Jumper = ship->m_Jumper;
+            named->Jumper = ship->Jumper;
 
         // "init_objectives": the [ObjList]'s directives (+0x100; FUN_06f20230 inlined).
         std::map<unsigned int, MissionDirectiveList>::iterator objList =
-            m_ObjLists.find(ship->m_InitObjectives.m_ID);
+            m_ObjLists.find(ship->InitObjectives.ID);
         if (objList != m_ObjLists.end())
-            params->m_Directives = objList->second;
+            params->Directives = objList->second;
 
         // "init_metabehavior": the directives are dropped and the [MetaBehavior]'s first
         // object becomes the block's guide description. Retail reads the first node's value
         // without an empty test.
         std::map<unsigned int, MissionMetaBehaviorList>::iterator meta =
-            m_MetaBehaviors.find(ship->m_InitMetaBehavior.m_ID);
+            m_MetaBehaviors.find(ship->InitMetaBehavior.ID);
         if (!(meta != m_MetaBehaviors.end()))
             continue;
 
-        params->m_Directives.Clear();                                         // FUN_06ed2a00
-        CGuideDescBase* desc = meta->second.items.front();
-        if (params->m_GuideDesc == desc)
+        params->Directives.Clear();                                         // FUN_06ed2a00
+        CGuideDescBase* desc = meta->second.Items.front();
+        if (params->GuideDesc == desc)
             continue;
 
-        if (params->m_GuideDesc != nullptr)
+        if (params->GuideDesc != nullptr)
         {
-            params->m_GuideDesc->Release();
-            params->m_GuideDesc = nullptr;
+            params->GuideDesc->Release();
+            params->GuideDesc = nullptr;
         }
-        params->m_GuideDesc = desc;
+        params->GuideDesc = desc;
         if (desc != nullptr)
             desc->AddRef();
     }
 
     // A named formation lays the blocks out around the placement (FUN_06f66c80; retail looks
     // the formation up twice); an unknown one stops the creation.
-    if (!group->formation.IsEmpty())
+    if (!group->Formation.IsEmpty())
     {
-        if (FindFormation(&group->formation.m_ID) != nullptr)
-            PlaceFormationBlocks(&blocks, FindFormation(&group->formation.m_ID), &placement);
+        if (FindFormation(&group->Formation.ID) != nullptr)
+            PlaceFormationBlocks(&blocks, FindFormation(&group->Formation.ID), &placement);
         else
             noFormation = true;
     }
 
     // The dock target: the record's +0xdc, or the "arrival_obj" solar.
-    unsigned int dockTarget = group->arrivalObjID;
-    if (group->arrivalObj.length != 0)
-        dockTarget = GetSolarID(&group->arrivalObj);
+    unsigned int dockTarget = group->ArrivalObjID;
+    if (group->ArrivalObj.Length != 0)
+        dockTarget = GetSolarID(&group->ArrivalObj);
 
     // CreateNpcShips (TU58 FUN_06f73810) in the record's system, else in the player's.
-    if (group->system != nullptr)
+    if (group->System != nullptr)
     {
         if (!noFormation)
-            group->system->CreateNpcShips(&blocks, dockTarget, nullptr);
+            group->System->CreateNpcShips(&blocks, dockTarget, nullptr);
     }
     else if (FindContentPlayerState(m_PlayerID) != nullptr)
     {
@@ -324,20 +324,20 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     // The SolarInfo template.
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
-    info.orientation.e[0][0] = 1.0f;
-    info.orientation.e[1][1] = 1.0f;
-    info.orientation.e[2][2] = 1.0f;
-    info.vibeGroupID = -1;
-    info.visitValue = 1;
-    info.hitPts = -1;
+    info.Orientation.e[0][0] = 1.0f;
+    info.Orientation.e[1][1] = 1.0f;
+    info.Orientation.e[2][2] = 1.0f;
+    info.VibeGroupID = -1;
+    info.VisitValue = 1;
+    info.HitPts = -1;
 
     // The record's id is its nickname id.
     CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
-    std::strcpy(info.nickname, solar->m_Nickname.data);
-    solar->m_SpaceObjID = pub::GetNicknameID(info.nickname);
-    info.controllerID = m_ControllerID;
-    info.solarArchID = solar->m_ArchetypeID;
-    info.systemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
+    std::strcpy(info.Nickname, solar->Nickname.Data);
+    solar->SpaceObjID = pub::GetNicknameID(info.Nickname);
+    info.ControllerID = m_ControllerID;
+    info.SolarArchID = solar->ArchetypeID;
+    info.SystemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
     // Retail quirk: the gender slot below shares its stack dword with System, and the
@@ -345,132 +345,132 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     // overwrites it only when the faction has voices, so otherwise PickSpaceCostume compares
     // this leftover (a heap pointer or 3) with the costume genders (0/1/2) and never matches.
     int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
-    Vector position = solar->m_Position;
-    if (playerSystem != nullptr && solar->m_Radius > 0.0f)
+    Vector position = solar->Position;
+    if (playerSystem != nullptr && solar->Radius > 0.0f)
     {
         unsigned int const systemID = system->GetSystemID();
         bool empty = true;
-        pub::SpaceObj::IsPosEmpty(systemID, solar->m_Position, solar->m_Radius, empty);
+        pub::SpaceObj::IsPosEmpty(systemID, solar->Position, solar->Radius, empty);
         if (!empty)
         {
             Transform base;
-            base.rotation = solar->m_Orientation;
-            base.translation = solar->m_Position;
+            base.rotation = solar->Orientation;
+            base.translation = solar->Position;
             pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
             genderSlot = (int)selection;
-            pub::SpaceObj::GetEmptyPos(systemID, base, solar->m_Radius, solar->m_Radius, selection,
+            pub::SpaceObj::GetEmptyPos(systemID, base, solar->Radius, solar->Radius, selection,
                                        position);
         }
     }
 
-    info.position = position;
-    info.loadoutID = solar->m_LoadoutID;
-    info.vibeGroupID = (int)solar->m_VibeGroupID;
-    info.orientation = solar->m_Orientation;
-    info.dockingBaseID = solar->m_BaseID;
-    info.visitValue = solar->m_Visit;
-    info.costumeHead = solar->m_SpaceCostume.m_PartIDs[0];
-    info.costumeBody = solar->m_SpaceCostume.m_PartIDs[1];
-    info.costumeLeftHand = solar->m_SpaceCostume.m_PartIDs[2];
-    info.costumeRightHand = solar->m_SpaceCostume.m_PartIDs[3];
-    info.costumeAccessoryCount = (int)solar->m_SpaceCostume.m_AccessoryCount;
-    for (int index = 0; index < info.costumeAccessoryCount; ++index)
-        info.costumeAccessory[index] = solar->m_SpaceCostume.m_AccessoryIDs[index];
-    info.voiceID = solar->m_VoiceID;
+    info.Position = position;
+    info.LoadoutID = solar->LoadoutID;
+    info.VibeGroupID = (int)solar->VibeGroupID;
+    info.Orientation = solar->Orientation;
+    info.DockingBaseID = solar->BaseID;
+    info.VisitValue = solar->Visit;
+    info.CostumeHead = solar->SpaceCostume.PartIDs[0];
+    info.CostumeBody = solar->SpaceCostume.PartIDs[1];
+    info.CostumeLeftHand = solar->SpaceCostume.PartIDs[2];
+    info.CostumeRightHand = solar->SpaceCostume.PartIDs[3];
+    info.CostumeAccessoryCount = (int)solar->SpaceCostume.AccessoryCount;
+    for (int index = 0; index < info.CostumeAccessoryCount; ++index)
+        info.CostumeAccessory[index] = solar->SpaceCostume.AccessoryIDs[index];
+    info.VoiceID = solar->VoiceID;
 
     {
         FmtStr empty;
-        pub::Reputation::Alloc(info.vibeGroupID, solar->m_Name, empty);
+        pub::Reputation::Alloc(info.VibeGroupID, solar->Name, empty);
     }
-    pub::Reputation::SetAffiliation(info.vibeGroupID, solar->m_Faction);
+    pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
 
     // No head or no voice: the faction's picks, starting from GenderSlot (see above).
-    if ((solar->m_SpaceCostume.m_PartIDs[0] & ID_VALUE_MASK) == 0 || (solar->m_VoiceID & ID_VALUE_MASK) == 0)
+    if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0 || (solar->VoiceID & ID_VALUE_MASK) == 0)
     {
-        CFactionProps* faction = GetFactionProps(&solar->m_Faction);
+        CFactionProps* faction = GetFactionProps(&solar->Faction);
         if (faction != nullptr)
         {
             int gender = genderSlot;
             faction->PickGender(&gender);
-            if ((solar->m_SpaceCostume.m_PartIDs[0] & ID_VALUE_MASK) == 0)
+            if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0)
             {
                 // Retail passes &Info+0x40, which is laid out as a Costume; the pick writes it
                 // only on success, so the copy round trip leaves Info as it was otherwise.
                 Costume infoCostume;
-                infoCostume.m_PartIDs[0] = info.costumeHead;
-                infoCostume.m_PartIDs[1] = info.costumeBody;
-                infoCostume.m_PartIDs[2] = info.costumeLeftHand;
-                infoCostume.m_PartIDs[3] = info.costumeRightHand;
+                infoCostume.PartIDs[0] = info.CostumeHead;
+                infoCostume.PartIDs[1] = info.CostumeBody;
+                infoCostume.PartIDs[2] = info.CostumeLeftHand;
+                infoCostume.PartIDs[3] = info.CostumeRightHand;
                 for (int index = 0; index < 8; ++index)
-                    infoCostume.m_AccessoryIDs[index] = info.costumeAccessory[index];
-                infoCostume.m_AccessoryCount = (unsigned int)info.costumeAccessoryCount;
+                    infoCostume.AccessoryIDs[index] = info.CostumeAccessory[index];
+                infoCostume.AccessoryCount = (unsigned int)info.CostumeAccessoryCount;
                 faction->PickSpaceCostume(gender, &infoCostume);
-                info.costumeHead = infoCostume.m_PartIDs[0];
-                info.costumeBody = infoCostume.m_PartIDs[1];
-                info.costumeLeftHand = infoCostume.m_PartIDs[2];
-                info.costumeRightHand = infoCostume.m_PartIDs[3];
-                info.costumeAccessoryCount = (int)infoCostume.m_AccessoryCount;
+                info.CostumeHead = infoCostume.PartIDs[0];
+                info.CostumeBody = infoCostume.PartIDs[1];
+                info.CostumeLeftHand = infoCostume.PartIDs[2];
+                info.CostumeRightHand = infoCostume.PartIDs[3];
+                info.CostumeAccessoryCount = (int)infoCostume.AccessoryCount;
                 for (int index = 0; index < 8; ++index)
-                    info.costumeAccessory[index] = infoCostume.m_AccessoryIDs[index];
+                    info.CostumeAccessory[index] = infoCostume.AccessoryIDs[index];
             }
-            if ((solar->m_VoiceID & ID_VALUE_MASK) == 0)
-                faction->PickVoice((unsigned int)gender, &info.voiceID);
+            if ((solar->VoiceID & ID_VALUE_MASK) == 0)
+                faction->PickVoice((unsigned int)gender, &info.VoiceID);
         }
     }
 
-    if (pub::SpaceObj::CreateSolar(solar->m_SpaceObjID, info) != 0)
+    if (pub::SpaceObj::CreateSolar(solar->SpaceObjID, info) != 0)
         return false;
 
     pub::AI::CSetPersonalityParams op;
-    op.m_StateGraphID = pub::StateGraph::GetStateGraph("NOTHING", pub::StateGraph::LEADER);
-    op.m_DirectiveCallbackObject = nullptr;
-    op.m_ContentCallbackObject = nullptr;
-    if (solar->m_Pilot != 0)
+    op.StateGraphID = pub::StateGraph::GetStateGraph("NOTHING", pub::StateGraph::LEADER);
+    op.DirectiveCallbackObject = nullptr;
+    op.ContentCallbackObject = nullptr;
+    if (solar->Pilot != 0)
     {
-        op.m_SetPersonality = 1;
-        op.m_Value = solar->m_Personality;
+        op.SetPersonality = 1;
+        op.Value = solar->PilotPersonality;
     }
-    pub::AI::SubmitState(solar->m_SpaceObjID, &op);
-    solar->m_Spawned = 1;
+    pub::AI::SubmitState(solar->SpaceObjID, &op);
+    solar->Spawned = 1;
 
-    std::list<unsigned int>::iterator label = solar->m_LabelIDs.begin();
-    for (; label != solar->m_LabelIDs.end(); ++label)
-        m_LabelObjects.insert(std::make_pair(*label, solar->m_SpaceObjID));
+    std::list<unsigned int>::iterator label = solar->LabelIDs.begin();
+    for (; label != solar->LabelIDs.end(); ++label)
+        m_LabelObjects.insert(std::make_pair(*label, solar->SpaceObjID));
 
     // [Invulnerables] rows of this nickname (strcmp).
     std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
     for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(solar->m_Nickname.data, invIt->nickname.data) != 0)
+        if (std::strcmp(solar->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(solar->m_SpaceObjID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
+        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
     }
 
     // [Decloaked] rows of this nickname.
     std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
     for (; decIt != m_DecloakedNames.end(); ++decIt)
     {
-        if (std::strcmp(solar->m_Nickname.data, decIt->data) != 0)
+        if (std::strcmp(solar->Nickname.Data, decIt->Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));
-        equipInfo.type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        equipInfo.equipID = 0;
-        pub::SpaceObj::ActivateEquipment(solar->m_SpaceObjID, &equipInfo);
+        equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        equipInfo.EquipID = 0;
+        pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
 
     // A [MarkObj] name equal to the nickname.
     std::list<FixedString<0x30>>::iterator markIt = m_MarkObjNames.begin();
     for (; markIt != m_MarkObjNames.end(); ++markIt)
     {
-        if (std::strcmp(markIt->data, solar->m_Nickname.data) == 0)
+        if (std::strcmp(markIt->Data, solar->Nickname.Data) == 0)
             break;
     }
     if (markIt != m_MarkObjNames.end())
-        pub::Player::MarkObj(m_PlayerID, solar->m_SpaceObjID, 1);
+        pub::Player::MarkObj(m_PlayerID, solar->SpaceObjID, 1);
 
     // AddMissionObject = FUN_06f743e0.
-    playerSystem->AddMissionObject(solar->m_SpaceObjID);
+    playerSystem->AddMissionObject(solar->SpaceObjID);
     return true;
 }
 
@@ -482,44 +482,44 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     if (m_PlayerState->GetSystemRecord() == nullptr)
         return;
 
-    loot->m_Info.systemID = m_PlayerState->GetSystemRecord()->GetSystemID();
-    loot->m_Info.canAITractor = 0;
-    loot->m_Info.mission = loot->m_CannotJettison;
+    loot->Info.SystemID = m_PlayerState->GetSystemRecord()->GetSystemID();
+    loot->Info.CanAITractor = 0;
+    loot->Info.Mission = loot->CannotJettison;
 
     int result;
-    if (loot->m_RelPos != 0)
+    if (loot->RelPos != 0)
     {
         // The anchor; none: nothing is created.
-        unsigned int const anchor = GetLabelObjectID(&loot->m_RelPosObj);
+        unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
         if ((anchor & ID_VALUE_MASK) == 0)
             return;
         Vector anchorPosition;
         Matrix anchorOrientation;
         if (pub::SpaceObj::GetLocation(anchor, anchorPosition, anchorOrientation) != 0)
             return;
-        loot->m_Info.position.x = anchorPosition.x + loot->m_RelPosOffset.x;
-        loot->m_Info.position.y = anchorPosition.y + loot->m_RelPosOffset.y;
-        loot->m_Info.position.z = anchorPosition.z + loot->m_RelPosOffset.z;
-        result = pub::SpaceObj::CreateLoot(loot->m_SpaceObjID, loot->m_Info);
+        loot->Info.Position.x = anchorPosition.x + loot->RelPosOffset.x;
+        loot->Info.Position.y = anchorPosition.y + loot->RelPosOffset.y;
+        loot->Info.Position.z = anchorPosition.z + loot->RelPosOffset.z;
+        result = pub::SpaceObj::CreateLoot(loot->SpaceObjID, loot->Info);
     }
     else
     {
-        result = pub::SpaceObj::CreateLoot(loot->m_SpaceObjID, loot->m_Info);
+        result = pub::SpaceObj::CreateLoot(loot->SpaceObjID, loot->Info);
     }
     if (result != 0)
         return;
 
-    loot->m_Spawned = 1;
-    std::list<unsigned int>::iterator label = loot->m_LabelIDs.begin();
-    for (; label != loot->m_LabelIDs.end(); ++label)
-        m_LabelObjects.insert(std::make_pair(*label, loot->m_SpaceObjID));
+    loot->Spawned = 1;
+    std::list<unsigned int>::iterator label = loot->LabelIDs.begin();
+    for (; label != loot->LabelIDs.end(); ++label)
+        m_LabelObjects.insert(std::make_pair(*label, loot->SpaceObjID));
 
     std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
     for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(loot->m_Nickname.data, invIt->nickname.data) != 0)
+        if (std::strcmp(loot->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(loot->m_SpaceObjID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
+        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
     }
 }
 
@@ -531,19 +531,19 @@ bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform 
     for (; solar != m_MissionSolars.end(); ++solar)
     {
         // Every record of that nickname, not only the first.
-        if (_stricmp(solar->m_Nickname.data, name->data) != 0)
+        if (_stricmp(solar->Nickname.Data, name->Data) != 0)
             continue;
         // A given placement replaces the record's transform for the spawn only.
-        Vector const savedPosition = solar->m_Position;
-        Matrix const savedOrientation = solar->m_Orientation;
+        Vector const savedPosition = solar->Position;
+        Matrix const savedOrientation = solar->Orientation;
         if (placement != nullptr)
         {
-            solar->m_Position = placement->translation;
-            solar->m_Orientation = placement->rotation;
+            solar->Position = placement->translation;
+            solar->Orientation = placement->rotation;
         }
         result = SpawnMissionSolarRecord(&*solar);
-        solar->m_Position = savedPosition;
-        solar->m_Orientation = savedOrientation;
+        solar->Position = savedPosition;
+        solar->Orientation = savedOrientation;
     }
     return result;
 }
@@ -553,7 +553,7 @@ void CMissionObject::DestroyMissionObjects()
 {
     std::list<MissionSolar>::iterator it = m_MissionSolars.begin();
     for (; it != m_MissionSolars.end(); ++it)
-        it->m_Spawned = 0;
+        it->Spawned = 0;
     CSystemInfo* system = m_PlayerState->GetSystemRecord();
     if (system != nullptr)
         system->DestroyMissionObjects();
@@ -569,20 +569,20 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
     std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
     for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(npc->GetNickname().data, invIt->nickname.data) != 0)
+        if (std::strcmp(npc->GetNickname().Data, invIt->Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(npcID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
+        pub::SpaceObj::SetInvincible(npcID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
     }
 
     std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
     for (; decIt != m_DecloakedNames.end(); ++decIt)
     {
-        if (std::strcmp(npc->GetNickname().data, decIt->data) != 0)
+        if (std::strcmp(npc->GetNickname().Data, decIt->Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));
-        equipInfo.type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        equipInfo.equipID = 0;
+        equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        equipInfo.EquipID = 0;
         pub::SpaceObj::ActivateEquipment(npcID, &equipInfo);
     }
 }

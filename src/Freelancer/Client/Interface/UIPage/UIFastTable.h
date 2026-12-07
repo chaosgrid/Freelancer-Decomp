@@ -89,7 +89,7 @@ class UIFastTableRefPtr
 {
 public:
     UIFastTableRefPtr()
-        : m_Object(nullptr)
+        : Object(nullptr)
     {
     }
 
@@ -113,7 +113,7 @@ public:
     // FUN_00599a60 (thiscall): held object -> Release(), pointer = 0.
     void Reset();
 
-    CUIFastTableRefCounter* m_Object; // +0x00
+    CUIFastTableRefCounter* Object; // +0x00
 };
 
 // One +0x490 element (0x1c bytes). Copy construction is FUN_005909c0 (two list copies and the
@@ -123,13 +123,13 @@ struct UIFastTableCell
 {
     // Create's prototype cell.
     UIFastTableCell()
-        : spanToEnd(0)
+        : SpanToEnd(0)
     {
     }
 
-    RenderDisplayList source;   // +0x00 -- what the owner puts in the cell (GetCell / ClearCell)
-    RenderDisplayList laid;     // +0x0c -- Relayout's output: a ClipNode, then the laid text
-    unsigned char spanToEnd;   // +0x18 -- FUN_0058ce10; Relayout clips to the last column edge
+    RenderDisplayList Source;   // +0x00 -- what the owner puts in the cell (GetCell / ClearCell)
+    RenderDisplayList Laid;     // +0x0c -- Relayout's output: a ClipNode, then the laid text
+    unsigned char SpanToEnd;   // +0x18 -- FUN_0058ce10; Relayout clips to the last column edge
 };
 
 // One +0x4c0 element (12 bytes).
@@ -137,10 +137,10 @@ struct UIFastTableRow
 {
     // Create's prototype row.
     UIFastTableRow()
-        : hoverable(1)
-        , selectable(1)
-        , rowLine(1)
-        , groupID(0)
+        : Hoverable(1)
+        , Selectable(1)
+        , RowLine(1)
+        , GroupID(0)
     {
     }
 
@@ -148,22 +148,22 @@ struct UIFastTableRow
     // NOT -- it is written 0. So every row a resize adds, and every row a reallocation moves,
     // starts with GroupId 0.
     UIFastTableRow(UIFastTableRow const& other)
-        : hoverable(other.hoverable)
-        , selectable(other.selectable)
-        , rowLine(other.rowLine)
-        , groupID(0)
-        , payload(other.payload)
+        : Hoverable(other.Hoverable)
+        , Selectable(other.Selectable)
+        , RowLine(other.RowLine)
+        , GroupID(0)
+        , Payload(other.Payload)
     {
     }
 
     // FUN_00590d10: the three bytes, GroupId, then the handle (FUN_00590400 inline).
     UIFastTableRow& operator=(UIFastTableRow const& other)
     {
-        hoverable = other.hoverable;
-        selectable = other.selectable;
-        rowLine = other.rowLine;
-        groupID = other.groupID;
-        payload = other.payload;
+        Hoverable = other.Hoverable;
+        Selectable = other.Selectable;
+        RowLine = other.RowLine;
+        GroupID = other.GroupID;
+        Payload = other.Payload;
         return *this;
     }
 
@@ -172,11 +172,11 @@ struct UIFastTableRow
     {
     }
 
-    unsigned char hoverable;  // +0x00 -- Update hovers only rows with this set
-    unsigned char selectable; // +0x01 -- selection needs this and +0x00
-    unsigned char rowLine;    // +0x02 -- Draw's row separator above this row (+0x54d)
-    unsigned groupID;          // +0x04 -- Draw outlines the hovered row's run of equal ids
-    UIFastTableRefPtr payload; // +0x08
+    unsigned char Hoverable;  // +0x00 -- Update hovers only rows with this set
+    unsigned char Selectable; // +0x01 -- selection needs this and +0x00
+    unsigned char RowLine;    // +0x02 -- Draw's row separator above this row (+0x54d)
+    unsigned GroupID;          // +0x04 -- Draw outlines the hovered row's run of equal ids
+    UIFastTableRefPtr Payload; // +0x08
 };
 
 // Retail FTableEdges: what GetEdges (FUN_0058d0f0) fills and SetEdges (FUN_0058d250) reads --
@@ -195,8 +195,8 @@ struct UIFastTableEdges
     // 0x3fffffff floats). Always true.
     bool LoadFromRegistry(RegKeyStack* stack);
 
-    std::vector<float> m_Rows;    // +0x00
-    std::vector<float> m_Cols;    // +0x10
+    std::vector<float> Rows;    // +0x00
+    std::vector<float> Cols;    // +0x10
 };
 
 // One +0x560 element: a ToolTip hover record (0x64 bytes, ToolTipHoverInfo.h) with the copy and
@@ -214,7 +214,7 @@ struct UIFastTableTip
     // FUN_00444ee0.
     ~UIFastTableTip();
 
-    ToolTipHoverInfo info;
+    ToolTipHoverInfo Info;
 
 private:
     // Retail's assignment only runs when elements shift inside the vector; UIFastTable only ever

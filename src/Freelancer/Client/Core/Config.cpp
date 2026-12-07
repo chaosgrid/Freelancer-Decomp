@@ -42,31 +42,31 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     // Scatter the 71 descriptors at .data:006143b8 into this+0x28. No bound check: every Index
     // in the constant table is in range.
     for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
-        m_Options[g_GameOptionDescs[row].index] = g_GameOptionDescs[row].defaultValue;
+        Options[g_GameOptionDescs[row].Index] = g_GameOptionDescs[row].DefaultValue;
 
-    m_INIPath.m_Length = CopyBoundedString(m_INIPath.m_Text, 0x104, "Freelancer.ini");
-    m_DataPath.m_Length = CopyBoundedString(m_DataPath.m_Text, 0x104, "..\\Data");
+    INIPath.Length = CopyBoundedString(INIPath.Text, 0x104, "Freelancer.ini");
+    DataPath.Length = CopyBoundedString(DataPath.Text, 0x104, "..\\Data");
 
     // In retail's store order.
-    m_PresentWhenInactive = 0;
-    m_QuickFlag = 0;
-    m_ColorBpp = -1;
-    m_DepthBpp = -1;
-    m_StencilBpp = 0;
-    m_Width = 1024;
-    m_Height = 768;
-    m_Interval = 1;
-    m_BufferCount = 2;
-    m_Border = 1;
-    m_RefreshRate = 0x3c;
-    m_ModeField00 = -1;
-    m_Fullscreen = 1;
+    PresentWhenInactive = 0;
+    QuickFlag = 0;
+    ColorBpp = -1;
+    DepthBpp = -1;
+    StencilBpp = 0;
+    Width = 1024;
+    Height = 768;
+    Interval = 1;
+    BufferCount = 2;
+    Border = 1;
+    RefreshRate = 0x3c;
+    ModeField00 = -1;
+    Fullscreen = 1;
 
     // The movie_file counter is kept across every [Startup] section in the file.
     int movieCount = 0;
 
     INIReader reader;
-    if (reader.Open(m_INIPath.m_Text, false))
+    if (reader.Open(INIPath.Text, false))
     {
         if (reader.ReadHeader())
         {
@@ -84,13 +84,13 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                             const char* value = reader.GetValueString();
                             if (value == nullptr)
                             {
-                                m_DataPath.m_Length = 0;
-                                m_DataPath.m_Text[0] = '\0';
+                                DataPath.Length = 0;
+                                DataPath.Text[0] = '\0';
                             }
                             else
                             {
-                                m_DataPath.m_Length =
-                                    CopyBoundedString(m_DataPath.m_Text, 0x104, value);
+                                DataPath.Length =
+                                    CopyBoundedString(DataPath.Text, 0x104, value);
                             }
                         } while (reader.ReadValue());
                     }
@@ -107,16 +107,16 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                                 continue;
 
                             const char* value = reader.GetValueString();
-                            ClientPathString& movie = m_MovieFiles[movieCount];
+                            ClientPathString& movie = MovieFiles[movieCount];
                             ++movieCount;
                             if (value == nullptr)
                             {
-                                movie.m_Length = 0;
-                                movie.m_Text[0] = '\0';
+                                movie.Length = 0;
+                                movie.Text[0] = '\0';
                             }
                             else
                             {
-                                movie.m_Length = CopyBoundedString(movie.m_Text, 0x104, value);
+                                movie.Length = CopyBoundedString(movie.Text, 0x104, value);
                             }
                         } while (reader.ReadValue());
                     }
@@ -132,13 +132,13 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                                 const char* value = reader.GetValueString();
                                 if (value == nullptr)
                                 {
-                                    m_GateTunnels.m_Length = 0;
-                                    m_GateTunnels.m_Text[0] = '\0';
+                                    GateTunnels.Length = 0;
+                                    GateTunnels.Text[0] = '\0';
                                 }
                                 else
                                 {
-                                    m_GateTunnels.m_Length =
-                                        CopyBoundedString(m_GateTunnels.m_Text, 0x104, value);
+                                    GateTunnels.Length =
+                                        CopyBoundedString(GateTunnels.Text, 0x104, value);
                                 }
                             }
                             else if (reader.IsValue("jump_effect"))
@@ -146,13 +146,13 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
                                 const char* value = reader.GetValueString();
                                 if (value == nullptr)
                                 {
-                                    m_JumpEffect.m_Length = 0;
-                                    m_JumpEffect.m_Text[0] = '\0';
+                                    JumpEffect.Length = 0;
+                                    JumpEffect.Text[0] = '\0';
                                 }
                                 else
                                 {
-                                    m_JumpEffect.m_Length =
-                                        CopyBoundedString(m_JumpEffect.m_Text, 0x104, value);
+                                    JumpEffect.Length =
+                                        CopyBoundedString(JumpEffect.Text, 0x104, value);
                                 }
                             }
                         } while (reader.ReadValue());
@@ -164,15 +164,15 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unable to read Freelancer config file (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\config.cpp", 0x17f, m_INIPath.m_Text);
+              "E:\\FL\\Scratch\\Source\\Client\\config.cpp", 0x17f, INIPath.Text);
     }
 
     // "+Q"/"-Q" and "+X"/"-X". A token that does not start with '+' or
     // '-' clears both the sign and the letter, so it matches nothing. The sign is '+'
     // (anything but '-'); "Q" ignores it.
-    for (unsigned index = 0; index < commandLine->m_Count; ++index)
+    for (unsigned index = 0; index < commandLine->Count; ++index)
     {
-        const char* token = commandLine->m_Argv[index];
+        const char* token = commandLine->Argv[index];
         bool plus = false;
         char letter = 0;
         if (token[0] == '+' || token[0] == '-')
@@ -182,7 +182,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
         }
 
         if (letter == 'Q')
-            m_QuickFlag = 1;
+            QuickFlag = 1;
         else if (letter == 'X')
             g_FpExceptionTrap = plus;
     }
@@ -194,9 +194,9 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
 {
     bool found = false;
 
-    for (unsigned index = 0; index < commandLine->m_Count; ++index)
+    for (unsigned index = 0; index < commandLine->Count; ++index)
     {
-        const char* token = commandLine->m_Argv[index];
+        const char* token = commandLine->Argv[index];
         bool plus = false;
         char letter = 0;    // zero for a token without a sign
         const char* tail = token;
@@ -211,11 +211,11 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
         {
         case 'B':
             found = true;
-            m_Border = plus ? 0 : 1;
+            Border = plus ? 0 : 1;
             break;
         case 'F':
             found = true;
-            m_Fullscreen = plus ? 0 : 1;
+            Fullscreen = plus ? 0 : 1;
             break;
         case 'M':
         {
@@ -225,40 +225,40 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
             {
                 if (size == 1024)
                 {
-                    m_Width = 1024;
-                    m_Height = 768;
+                    Width = 1024;
+                    Height = 768;
                 }
                 else
                 {
-                    m_Width = 640;
-                    m_Height = 480;
+                    Width = 640;
+                    Height = 480;
                 }
             }
             else if (size == 800)
             {
-                m_Width = 800;
-                m_Height = 600;
+                Width = 800;
+                Height = 600;
             }
             else if (size == 320)
             {
-                m_Width = 320;
-                m_Height = 240;
+                Width = 320;
+                Height = 240;
             }
             else if (size == 512)
             {
-                m_Width = 512;
-                m_Height = 384;
+                Width = 512;
+                Height = 384;
             }
             else
             {
-                m_Width = 640;
-                m_Height = 480;
+                Width = 640;
+                Height = 480;
             }
             break;
         }
         case 'W':
             found = true;
-            m_Fullscreen = 0;
+            Fullscreen = 0;
             break;
         default:
             break;

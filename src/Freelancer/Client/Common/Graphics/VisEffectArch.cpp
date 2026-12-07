@@ -51,7 +51,7 @@ namespace
     char const* EffectArchNickname(EffectArch const* arch)
     {
         IDString name;
-        name.m_ID = arch->GetNicknameID();
+        name.ID = arch->GetNicknameID();
         return name.GetString();
     }
 
@@ -67,8 +67,8 @@ namespace
 
     struct ALELibEntry
     {
-        int refCount;
-        int handle;
+        int RefCount;
+        int Handle;
     };
 
     std::map<std::string, ALELibEntry, ALENameLess> g_ALELib; // DAT_00616440
@@ -165,12 +165,12 @@ namespace
             {
                 char* const nick = StringAlloc(reader->GetValueString(), false);
                 current = BeamArchFindOrInsert(nick);
-                current->m_Nickname = nick;
+                current->Nickname = nick;
                 // Any other header leaves +0x04 as it was.
                 if (reader->IsHeader("BeamSpear"))
-                    current->m_SegmentMode = 0;
+                    current->SegmentMode = 0;
                 else if (reader->IsHeader("BeamBolt"))
-                    current->m_SegmentMode = 1;
+                    current->SegmentMode = 1;
             }
             else if (current != nullptr)
             {
@@ -271,29 +271,29 @@ namespace
                 // FUN_0042eaa0: find or insert; the nickname is stored either way.
                 char const* const nick = StringAlloc(reader->GetValueString(), false);
                 entry = &g_VisEffects[std::string(nick)];
-                entry->m_Nickname = nick;
+                entry->Nickname = nick;
             }
             else if (entry != nullptr)
             {
                 // FUN_0042de30 (thiscall, RET 4): the first matching key wins.
                 if (reader->IsValue("effect_crc"))
                 {
-                    entry->m_EffectCRC = (unsigned long)reader->GetValueInt(0);
+                    entry->EffectCRC = (unsigned long)reader->GetValueInt(0);
                 }
                 else if (reader->IsValue("has_alpha"))
                 {
-                    entry->m_HasAlpha = reader->GetValueBool(0);
+                    entry->HasAlpha = reader->GetValueBool(0);
                 }
                 else if (reader->IsValue("alchemy"))
                 {
                     // Retail stores a StringAlloc'd pointer; the port copies at most
                     // MAX_PATH-1 characters, and longer paths cannot be opened by either.
-                    CopyZ(entry->m_AlchemyPath, MAX_PATH, reader->GetValueString());
+                    CopyZ(entry->AlchemyPath, MAX_PATH, reader->GetValueString());
                 }
                 else if (reader->IsValue("textures"))
                 {
                     char const* const texture = reader->GetValueString();
-                    entry->m_Textures.push_back(std::string(TextOrEmpty(texture)));
+                    entry->Textures.push_back(std::string(TextOrEmpty(texture)));
                 }
             }
             haveValue = reader->ReadValue();
@@ -433,7 +433,7 @@ bool EffectArch::ParseValue(INIReader* reader)
             return true;
         }
         // An unordered run_time clears the bit.
-        if (info->runTime < 0.0f)
+        if (info->RunTime < 0.0f)
             m_Flags = (unsigned char)(m_Flags | EFFECT_ARCH_FLAG_LOOPING);
         else
             m_Flags = (unsigned char)(m_Flags & ~EFFECT_ARCH_FLAG_LOOPING);
@@ -445,7 +445,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         char const* const name = StringAlloc(reader->GetValueString(), false);
         m_VisEffect = FindVisEffectByNickname(name);
         if (m_VisEffect != nullptr)
-            m_VisEffectName = m_VisEffect->m_Nickname;
+            m_VisEffectName = m_VisEffect->Nickname;
         if (m_VisEffect == nullptr)
         {
             EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
@@ -482,7 +482,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     {
         char const* const name = reader->GetValueString();
         IDString soundID;
-        soundID.m_ID = CreateID(name);
+        soundID.ID = CreateID(name);
         m_SndEffect = LookupClientSoundArch(&soundID);
         if (m_SndEffect == nullptr)
         {
@@ -543,7 +543,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (incoming->m_VisEffect != m_VisEffect)
     {
         char const* const newName =
-            incoming->m_VisEffect != nullptr ? incoming->m_VisEffect->m_AlchemyPath : "NULL";
+            incoming->m_VisEffect != nullptr ? incoming->m_VisEffect->AlchemyPath : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
               g_EffectArchCpp, 0x89, EffectArchNickname(this), newName);
         m_VisEffect = incoming->m_VisEffect;
@@ -660,13 +660,13 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
 void BeamEffectArch::InitDefaults()
 {
     memset(this, 0, sizeof(*this));
-    m_Nickname = nullptr;
-    m_SegmentMode = 0;
-    m_UVModeV = 0;
-    m_UVModeU = 0;
-    // Every float from m_ColorCoreR to the end (retail stores 28, the last at +0x7C, which the
+    Nickname = nullptr;
+    SegmentMode = 0;
+    UVModeV = 0;
+    UVModeU = 0;
+    // Every float from colorCoreR to the end (retail stores 28, the last at +0x7C, which the
     // port leaves out).
-    float* f = &m_ColorCoreR;
+    float* f = &ColorCoreR;
     int index = 0;
     for (index = 0; index < 27; ++index)
         f[index] = 1.0f;
@@ -675,42 +675,42 @@ void BeamEffectArch::InitDefaults()
 // FUN_0042e920 — clamp lengths vs core_width and brightness to [0.01, 1].
 void BeamEffectArch::Clamp()
 {
-    if (m_Radius0 < m_RadiusNear)
-        m_Radius0 = m_RadiusNear;
-    if (m_SegmentMode == 0)
+    if (Radius0 < RadiusNear)
+        Radius0 = RadiusNear;
+    if (SegmentMode == 0)
     {
-        if (m_Radius1 < m_RadiusNear)
-            m_Radius1 = m_RadiusNear;
+        if (Radius1 < RadiusNear)
+            Radius1 = RadiusNear;
     }
-    else if (m_SegmentMode == 1)
+    else if (SegmentMode == 1)
     {
-        if (m_Radius1 < m_SecCoreWidth)
-            m_Radius1 = m_SecCoreWidth;
+        if (Radius1 < SecCoreWidth)
+            Radius1 = SecCoreWidth;
     }
-    if (m_RadiusTip < m_RadiusNear)
-        m_RadiusTip = m_RadiusNear;
+    if (RadiusTip < RadiusNear)
+        RadiusTip = RadiusNear;
 
-    if (m_IntensityScale0 < BRIGHT_MIN)
+    if (IntensityScale0 < BRIGHT_MIN)
     {
         unsigned bits = BRIGHT_MIN_BITS;
-        m_IntensityScale0 = *reinterpret_cast<float*>(&bits);
+        IntensityScale0 = *reinterpret_cast<float*>(&bits);
     }
-    else if (m_IntensityScale0 > 1.0f)
+    else if (IntensityScale0 > 1.0f)
     {
         unsigned bits = ONE_BITS;
-        m_IntensityScale0 = *reinterpret_cast<float*>(&bits);
+        IntensityScale0 = *reinterpret_cast<float*>(&bits);
     }
 
-    if (m_IntensityScale1 < BRIGHT_MIN)
+    if (IntensityScale1 < BRIGHT_MIN)
     {
         unsigned bits = BRIGHT_MIN_BITS;
-        m_IntensityScale1 = *reinterpret_cast<float*>(&bits);
+        IntensityScale1 = *reinterpret_cast<float*>(&bits);
         return;
     }
-    if (m_IntensityScale1 > 1.0f)
+    if (IntensityScale1 > 1.0f)
     {
         unsigned bits = ONE_BITS;
-        m_IntensityScale1 = *reinterpret_cast<float*>(&bits);
+        IntensityScale1 = *reinterpret_cast<float*>(&bits);
     }
 }
 
@@ -719,83 +719,83 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("tip_color"))
     {
-        WriteRGB255(&m_ColorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("tail_color"))
     {
-        WriteRGB255(&m_ColorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("core_color"))
     {
-        WriteRGB255(&m_ColorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("sec_core_color"))
     {
-        WriteRGB255(&m_ColorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("outter_color"))
     {
-        WriteRGB255(&m_ColorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("sec_outter_color"))
     {
-        WriteRGB255(&m_ColorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&ColorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("tip_length"))
     {
-        m_Radius0 = reader->GetValueFloat(0);
+        Radius0 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("tail_length"))
     {
-        m_Radius1 = reader->GetValueFloat(0);
+        Radius1 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_length"))
     {
-        m_RadiusMid = reader->GetValueFloat(0);
+        RadiusMid = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_width"))
     {
-        m_RadiusNear = reader->GetValueFloat(0);
+        RadiusNear = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("sec_core_width"))
     {
-        m_SecCoreWidth = reader->GetValueFloat(0);
+        SecCoreWidth = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_brightness"))
     {
-        m_IntensityScale0 = reader->GetValueFloat(0);
+        IntensityScale0 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("trail_brightness"))
     {
-        m_IntensityScale1 = reader->GetValueFloat(0);
+        IntensityScale1 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("flash_size"))
     {
-        m_RadiusNearAlt = reader->GetValueFloat(0);
+        RadiusNearAlt = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_width"))
     {
-        m_RadiusTip = reader->GetValueFloat(0);
+        RadiusTip = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_texture"))
@@ -803,9 +803,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
         // ball → 1, star/other → 0 (5-char compare).
         char const* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
-            m_UVModeV = 1;
+            UVModeV = 1;
         else
-            m_UVModeV = 0;
+            UVModeV = 0;
         return true;
     }
     if (!reader->IsValue("trail_texture"))
@@ -814,9 +814,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     // thin → 1, wide/other → 0.
     char const* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
-        m_UVModeU = 1;
+        UVModeU = 1;
     else
-        m_UVModeU = 0;
+        UVModeU = 0;
     return true;
 }
 
@@ -863,21 +863,21 @@ void EffectArch::Release()
 
 // FUN_0042e1d0 (thiscall) -- resolve one material-cache entry per texture name, in order.
 // A name that does not resolve is reported and erased from the name list (the iterator
-// stays put); a resolved one is appended to m_TextureSlots. Returns the last iteration's
+// stays put); a resolved one is appended to textureSlots. Returns the last iteration's
 // outcome, false for an empty list.
 bool VisEffectArch::LoadTextures()
 {
     bool ok = false;
     size_t index = 0;
-    while (index != m_Textures.size())
+    while (index != Textures.size())
     {
         // FUN_0041aa50.
         Archetype::CliMaterialEntry* const slot =
-            Archetype::ResolveMaterialEntry(m_Textures[index].c_str(), true, 0xffffffff);
+            Archetype::ResolveMaterialEntry(Textures[index].c_str(), true, 0xffffffff);
         ok = slot != nullptr;
         if (ok)
         {
-            m_TextureSlots.push_back(slot);
+            TextureSlots.push_back(slot);
             ++index;
         }
         else
@@ -887,8 +887,8 @@ bool VisEffectArch::LoadTextures()
                   "%s(%d) : *** ERROR: [VisEffect] %s: Failed to load texture library: %s.  "
                   "Removing from txm list.",
                   "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x166, "temp",
-                  m_Textures[index].c_str());
-            m_Textures.erase(m_Textures.begin() + (ptrdiff_t)index);
+                  Textures[index].c_str());
+            Textures.erase(Textures.begin() + (ptrdiff_t)index);
         }
     }
     return ok;
@@ -897,19 +897,19 @@ bool VisEffectArch::LoadTextures()
 // Inlined in FUN_0042e080 and FUN_0042e160: FUN_0041b030 on every slot.
 void VisEffectArch::ReleaseTextures()
 {
-    for (size_t index = 0; index < m_TextureSlots.size(); ++index)
-        Archetype::ReleaseMaterialEntrySlot(&m_TextureSlots[index]);
-    m_TextureSlots.clear();
+    for (size_t index = 0; index < TextureSlots.size(); ++index)
+        Archetype::ReleaseMaterialEntrySlot(&TextureSlots[index]);
+    TextureSlots.clear();
 }
 
 VisEffectArch::~VisEffectArch()
 {
     // FUN_0042edb0: only a m_VisEffect still referenced gives anything back.
-    if (m_RefCount > 0)
+    if (RefCount > 0)
     {
         ReleaseTextures();
-        ALELibRelease(m_ALEHandle);
-        m_ALEHandle = -1;
+        ALELibRelease(ALEHandle);
+        ALEHandle = -1;
     }
 }
 
@@ -917,13 +917,13 @@ bool VisEffectArch::AddRef()
 {
     // FUN_0042e080. A live reference only counts up (and answers false).
     bool loaded = false;
-    if (m_RefCount > 0)
+    if (RefCount > 0)
     {
-        m_RefCount += 1;
+        RefCount += 1;
         return loaded;
     }
 
-    if (m_TextureSlots.size() != m_Textures.size())
+    if (TextureSlots.size() != Textures.size())
     {
         ReleaseTextures();
         // Its answer is not read.
@@ -931,32 +931,32 @@ bool VisEffectArch::AddRef()
     }
 
     // An empty ale name is an error; the count still goes up.
-    if (m_AlchemyPath[0] == '\0')
+    if (AlchemyPath[0] == '\0')
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x13a,
               "[VisEffect]: Missing ale file name!");
-        m_RefCount += 1;
+        RefCount += 1;
         return loaded;
     }
 
-    m_ALEHandle = ALELibLoad(m_AlchemyPath);
-    if (m_ALEHandle != -1)
+    ALEHandle = ALELibLoad(AlchemyPath);
+    if (ALEHandle != -1)
         loaded = true;
-    m_RefCount += 1;
+    RefCount += 1;
     return loaded;
 }
 
 bool VisEffectArch::Release()
 {
     // FUN_0042e160.
-    m_RefCount -= 1;
-    if (m_RefCount != 0)
+    RefCount -= 1;
+    if (RefCount != 0)
         return false;
 
     ReleaseTextures();
-    ALELibRelease(m_ALEHandle);
-    m_ALEHandle = -1;
+    ALELibRelease(ALEHandle);
+    ALEHandle = -1;
     return true;
 }
 
@@ -971,8 +971,8 @@ int ALELibLoad(char const* aleName)
         g_ALELib.find(std::string(aleName));
     if (found != g_ALELib.end())
     {
-        found->second.refCount += 1;
-        handle = found->second.handle;
+        found->second.RefCount += 1;
+        handle = found->second.Handle;
     }
     if (handle != -1)
         return handle;
@@ -996,8 +996,8 @@ int ALELibLoad(char const* aleName)
         handle = g_ALELibNextHandle;
         g_ALELibNextHandle += 1;
         ALELibEntry entry;
-        entry.refCount = 1;
-        entry.handle = handle;
+        entry.RefCount = 1;
+        entry.Handle = handle;
         g_ALELib.insert(std::make_pair(std::string(aleName), entry));
     }
     else
@@ -1021,7 +1021,7 @@ int ALELibRelease(int handle)
     std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
     while (it != g_ALELib.end())
     {
-        if (it->second.handle == handle)
+        if (it->second.Handle == handle)
             break;
         ++it;
     }
@@ -1029,8 +1029,8 @@ int ALELibRelease(int handle)
         return -1;
 
     // Nothing is unloaded.
-    it->second.refCount -= 1;
-    int const count = it->second.refCount;
+    it->second.RefCount -= 1;
+    int const count = it->second.RefCount;
     if (count != 0 && count < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s ref count < 0!",
@@ -1046,12 +1046,12 @@ int ALELibShutdown()
     std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
     for (; it != g_ALELib.end(); ++it)
     {
-        if (it->second.refCount <= 0)
+        if (it->second.RefCount <= 0)
             continue;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
               "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, it->first.c_str(),
-              it->second.refCount);
+              it->second.RefCount);
         ++dangling;
     }
 

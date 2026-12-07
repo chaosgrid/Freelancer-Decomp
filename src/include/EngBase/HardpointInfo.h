@@ -18,10 +18,10 @@
 // Retail size 0x48.
 struct HardpointInfo
 {
-    unsigned long type;   // +0x00  EngineJointType (only Fix, Pris, Rev are read)
-    Vector position;      // +0x04
-    Matrix orient;        // +0x10
-    Vector axis;          // +0x34  non-fixed joints only
-    float minimum;        // +0x40
-    float maximum;        // +0x44
+    unsigned long Type;   // +0x00  EngineJointType (only Fix, Pris, Rev are read)
+    Vector Position;      // +0x04
+    Matrix Orient;        // +0x10
+    Vector Axis;          // +0x34  non-fixed joints only
+    float Minimum;        // +0x40
+    float Maximum;        // +0x44
 };

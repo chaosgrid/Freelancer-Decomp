@@ -40,9 +40,9 @@ namespace
     // One entity of 0x10050c70: the characters after '&' (';' included) and what they stand for.
     struct FXMLEntity
     {
-        wchar_t name[8];
-        unsigned long length;
-        wchar_t character;
+        wchar_t Name[8];
+        unsigned long Length;
+        wchar_t Character;
     };
 
     const FXMLEntity g_XMLEntities[4] = {
@@ -358,13 +358,13 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
         for (; entity < 4; ++entity)
         {
             const FXMLEntity& candidate = g_XMLEntities[entity];
-            if (text[in + 1] == candidate.name[0] && wcsncmp(&text[in + 1], candidate.name, candidate.length) == 0)
+            if (text[in + 1] == candidate.Name[0] && wcsncmp(&text[in + 1], candidate.Name, candidate.Length) == 0)
                 break;
         }
         if (entity >= 4)
             return GUN_E_XML_AMPERSAND;
-        text[out++] = g_XMLEntities[entity].character;
-        in += g_XMLEntities[entity].length;
+        text[out++] = g_XMLEntities[entity].Character;
+        in += g_XMLEntities[entity].Length;
     }
     text[out] = L'\0';
     *outLength = out;

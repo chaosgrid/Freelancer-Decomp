@@ -55,36 +55,36 @@ namespace
     ShadingPropertyValue* FlmAssignTypedValue(ShadingPropertyValue* dest, const ShadingPropertyValue* src)
     {
         // Ownership helpers also accept raw tagged DWORD storage.
-        const unsigned long newType = src->m_Type;
-        if (dest->m_Type != newType)
+        const unsigned long newType = src->Type;
+        if (dest->Type != newType)
             FlmReleaseTypedValue((unsigned long*)dest);
-        dest->m_Type = newType;
+        dest->Type = newType;
         switch (newType)
         {
         case MATERIAL_PARAM_VECTOR3:
-            dest->m_Payload2 = src->m_Payload2;
-            dest->m_Payload1 = src->m_Payload1;
-            dest->m_Payload0 = src->m_Payload0;
+            dest->Payload2 = src->Payload2;
+            dest->Payload1 = src->Payload1;
+            dest->Payload0 = src->Payload0;
             break;
         case MATERIAL_PARAM_VECTOR4:
-            dest->m_Payload3 = src->m_Payload3;
-            dest->m_Payload2 = src->m_Payload2;
-            dest->m_Payload1 = src->m_Payload1;
-            dest->m_Payload0 = src->m_Payload0;
+            dest->Payload3 = src->Payload3;
+            dest->Payload2 = src->Payload2;
+            dest->Payload1 = src->Payload1;
+            dest->Payload0 = src->Payload0;
             break;
         case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            dest->m_Payload0 = src->m_Payload0;
+            dest->Payload0 = src->Payload0;
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
-            FlmAssignString((unsigned long*)dest, (const char*)src->m_Payload0);
+            FlmAssignString((unsigned long*)dest, (const char*)src->Payload0);
             break;
         case MATERIAL_PARAM_COMPONENT:
-            FlmAssignInterface((unsigned long*)dest, reinterpret_cast<IDAComponent*>(src->m_Payload0));
+            FlmAssignInterface((unsigned long*)dest, reinterpret_cast<IDAComponent*>(src->Payload0));
             break;
         default:
             break;
@@ -159,9 +159,9 @@ namespace
     {
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
-        desc.m_Implementation = "UTF";
-        desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-        desc.m_Creation = CREATE_ALWAYS;
+        desc.Implementation = "UTF";
+        desc.Access = GENERIC_READ | GENERIC_WRITE;
+        desc.Creation = CREATE_ALWAYS;
         return (unsigned long)(fileSystem
             ->OpenByDesc(&desc)); // +0x7C
     }
@@ -191,8 +191,8 @@ namespace
     // Keep the copied property value alive through serialization and unwind cleanup.
     struct FlmScopedTypedValue
     {
-        unsigned long words[5] = {};
-        ~FlmScopedTypedValue() noexcept(false) { FlmReleaseTypedValue(words); }
+        unsigned long Words[5] = {};
+        ~FlmScopedTypedValue() noexcept(false) { FlmReleaseTypedValue(Words); }
     };
 
     Genresult RpDrawIndexed(IRPDraw* rpDraw, unsigned long prim, unsigned long start, unsigned long count,
@@ -213,13 +213,13 @@ namespace
         MaterialSubmitContext* submit = context;
         IVertexBufferManager* manager = vbMgr;
         const unsigned long requestedFvf =
-            submit->sourceVertices->srcFvf;
+            submit->SourceVertices->SrcFvf;
         VertexMemoryLock lockOut;
         const Genresult result = manager->LockVertexMemory(requestedFvf, count, &lockOut);
         if (result < 0)
             return result;
 
-        const unsigned long grantedFvf = lockOut.listing.fvf;
+        const unsigned long grantedFvf = lockOut.Listing.Fvf;
         unsigned long textureBytes = 0;
         unsigned long textureCount = (grantedFvf >> 8) & 0xf;
         unsigned long shift = 16;
@@ -240,14 +240,14 @@ namespace
         }
         const unsigned long stride = (unsigned long)(FvfPositionSize(grantedFvf) +
             FvfNormalSize(grantedFvf) + FvfColorSize(grantedFvf)) + textureBytes;
-        void* destBase = (void*)((uintptr_t)(lockOut.vertices) -
+        void* destBase = (void*)((uintptr_t)(lockOut.Vertices) -
             stride * start);
-        manager->CopyVertexData(destBase, grantedFvf, submit->sourceVertices,
+        manager->CopyVertexData(destBase, grantedFvf, submit->SourceVertices,
             start, count);
         manager->UnlockVertexMemory(&lockOut);
-        void* indices = (void*)((uintptr_t)(submit->indices) +
+        void* indices = (void*)((uintptr_t)(submit->Indices) +
             ibStart * 2);
-        return pipeline->DrawIndexedPrimitiveVB(prim, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
+        return pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
             count, indices, indexSpan, 0);
     }
 
@@ -374,7 +374,7 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
     MaterialSubmitContext* submit = context;
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
-        const uintptr_t ibBase = submit->ibScratch->bias;
+        const uintptr_t ibBase = submit->IndexScratch->Bias;
         const Genresult result = RpDrawIndexed(rpDraw, prim, start, count,
             (const void*)(ibBase + ibStart), indexSpan);
         if (result >= 0)
@@ -383,15 +383,15 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
 
     // Every listing explicitly discards a failed RpDraw result here.
     Genresult result = (Genresult)(-1);
-    if (submit->vbListing != nullptr)
+    if (submit->VertexListing != nullptr)
     {
-        const VBListing* listing = submit->vbListing;
-        result = pipeline->DrawIndexedPrimitiveVB(prim, listing->vertexBuffer,
-            listing->baseVertex + start, count,
-            (void*)((uintptr_t)(submit->indices) + ibStart * 2),
+        const VBListing* listing = submit->VertexListing;
+        result = pipeline->DrawIndexedPrimitiveVB(prim, listing->VertexBuffer,
+            listing->BaseVertex + start, count,
+            (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
             indexSpan, 0);
     }
-    if (result >= 0 || submit->sourceVertices == nullptr || count == 0 || indexSpan == 0)
+    if (result >= 0 || submit->SourceVertices == nullptr || count == 0 || indexSpan == 0)
         return result;
     return FlmFillMeshAndDraw(pipeline, vbMgr, context, prim, start, count, ibStart,
                              indexSpan, flags);
@@ -400,16 +400,16 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
 // FUN_066f3ca0: only the first payload word of each typed block is cleared.
 FlmMaterialParamDesc* FlmMaterialParamDesc::Construct()
 {
-    m_Type0 = 0;
-    m_Value0[0] = 0;
-    m_Type1 = 0;
-    m_Value1[0] = 0;
-    m_Type2 = 0;
-    m_Value2[0] = 0;
-    m_Path = 0;
-    m_ShortTag = nullptr;
-    m_Name = nullptr;
-    m_Metadata = nullptr;
+    Type0 = 0;
+    Value0[0] = 0;
+    Type1 = 0;
+    Value1[0] = 0;
+    Type2 = 0;
+    Value2[0] = 0;
+    Path = 0;
+    ShortTag = nullptr;
+    Name = nullptr;
+    Metadata = nullptr;
     return this;
 }
 
@@ -419,31 +419,31 @@ void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, c
                                const char* metadataText, const void* currentValue,
                                const void* minimumValue, const void* maximumValue)
 {
-    m_Path = flags;
-    m_ShortTag = tag;
-    m_Name = nameText;
-    m_Metadata = metadataText;
-    FlmSetDescriptorSubBlockValue(&m_Type0, type, currentValue);
-    FlmSetDescriptorSubBlockValue(&m_Type1, type, minimumValue);
-    FlmSetDescriptorSubBlockValue(&m_Type2, type, maximumValue);
+    Path = flags;
+    ShortTag = tag;
+    Name = nameText;
+    Metadata = metadataText;
+    FlmSetDescriptorSubBlockValue(&Type0, type, currentValue);
+    FlmSetDescriptorSubBlockValue(&Type1, type, minimumValue);
+    FlmSetDescriptorSubBlockValue(&Type2, type, maximumValue);
 }
 
 // FUN_066f3cd0: borrowed header clear, then typed resource cleanup in
 // reverse order. RAII keeps earlier subblocks on the retail EH path.
 void FlmMaterialParamDesc::Reset()
 {
-    m_Path = 0;
-    m_ShortTag = nullptr;
-    m_Name = nullptr;
-    m_Metadata = nullptr;
+    Path = 0;
+    ShortTag = nullptr;
+    Name = nullptr;
+    Metadata = nullptr;
     struct ReleaseSubBlock
     {
-        unsigned long* value;
-        ~ReleaseSubBlock() noexcept(false) { FlmReleaseTypedValue(value); }
+        unsigned long* Value;
+        ~ReleaseSubBlock() noexcept(false) { FlmReleaseTypedValue(Value); }
     };
-    ReleaseSubBlock first{&m_Type0};
-    ReleaseSubBlock second{&m_Type1};
-    ReleaseSubBlock third{&m_Type2};
+    ReleaseSubBlock first{&Type0};
+    ReleaseSubBlock second{&Type1};
+    ReleaseSubBlock third{&Type2};
 }
 
 // FUN_066f1fc0 (thiscall): the typed load result is committed through Slot26 only
@@ -452,23 +452,23 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
                                           unsigned long index)
 {
     FlmScopedTypedValue value;
-    const unsigned long type = entry->current.m_Type;
-    value.words[0] = type;
+    const unsigned long type = entry->Current.Type;
+    value.Words[0] = type;
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
-        const char* path = entry->name;
+        const char* path = entry->Name;
         unsigned long rawValue;
         if (FlmReadPackedWord(fileSystem, path, &rawValue) < 0)
             return false;
-        const unsigned long flags = entry->flags;
+        const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-        value.words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
-        StoreParameterValue(index, entry, value.words);
+        value.Words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
+        StoreParameterValue(index, entry, value.Words);
         return true;
     }
     if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
     {
-        const char* path = entry->name;
+        const char* path = entry->Name;
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
         IFileSystem* fs = fileSystem;
@@ -488,21 +488,21 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
             fs->CloseFile(handle);
             if (!ok)
                 return false; // Retail 066f2272 branches before buffer delete.
-            FlmAssignString(value.words, buffer);
+            FlmAssignString(value.Words, buffer);
             delete[] buffer;
         }
         else
         {
             const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? 12ul : type == MATERIAL_PARAM_VECTOR4 ? 16ul : 4ul;
-            const bool ok = FsRead(fs, handle, value.words + 1, size);
+            const bool ok = FsRead(fs, handle, value.Words + 1, size);
             fs->CloseFile(handle);
             if (!ok)
                 return false;
             if (type == MATERIAL_PARAM_WRAP_MODE)
-                value.words[1] = (value.words[1] >> 4) & 0xful;
+                value.Words[1] = (value.Words[1] >> 4) & 0xful;
         }
     }
-    StoreParameterValue(index, entry, value.words);
+    StoreParameterValue(index, entry, value.Words);
     return true;
 }
 
@@ -511,31 +511,31 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
                                               unsigned long index)
 {
     FlmScopedTypedValue value;
-    const unsigned long type = entry->current.m_Type;
-    value.words[0] = type;
+    const unsigned long type = entry->Current.Type;
+    value.Words[0] = type;
     const unsigned long* raw = (const unsigned long*)(GetParameterAddress(index));
     if (raw == nullptr)
         return false;
     switch (type)
     {
-    case MATERIAL_PARAM_VECTOR4: value.words[4] = raw[3]; [[fallthrough]];
+    case MATERIAL_PARAM_VECTOR4: value.Words[4] = raw[3]; [[fallthrough]];
     case MATERIAL_PARAM_VECTOR3:
-        value.words[3] = raw[2];
-        value.words[2] = raw[1];
+        value.Words[3] = raw[2];
+        value.Words[2] = raw[1];
         [[fallthrough]];
     case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case MATERIAL_PARAM_UNKNOWN_10:
-        value.words[1] = raw[0];
+        value.Words[1] = raw[0];
         break;
     case MATERIAL_PARAM_STRING: case MATERIAL_PARAM_TEXTURE_NAME:
-        FlmAssignString(value.words, (const char*)(raw[0]));
+        FlmAssignString(value.Words, (const char*)(raw[0]));
         break;
     case MATERIAL_PARAM_COMPONENT:
-        FlmAssignInterface(value.words, reinterpret_cast<IDAComponent*>((raw[0])));
+        FlmAssignInterface(value.Words, reinterpret_cast<IDAComponent*>((raw[0])));
         break;
     default:
         break;
     }
-    const char* path = entry->name;
+    const char* path = entry->Name;
     if (type == MATERIAL_PARAM_COMPONENT || type == 0 || type > MATERIAL_PARAM_ADDRESS_MODE)
         return true;
     if (type == MATERIAL_PARAM_WRAP_MODE)
@@ -549,23 +549,23 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
                 packed = readValue;
             fileSystem->CloseFile(handle);
         }
-        packed ^= (packed ^ (value.words[1] << 4)) & 0xf0ul;
+        packed ^= (packed ^ (value.Words[1] << 4)) & 0xf0ul;
         // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-        const char* writePath = entry->name;
+        const char* writePath = entry->Name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
         unsigned long packed = 0;
         FlmReadPackedWord(fileSystem, path, &packed);
-        const unsigned long flags = entry->flags;
+        const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-        FlmPackTwoBitField(&packed, value.words[1], fieldIndex);
+        FlmPackTwoBitField(&packed, value.Words[1], fieldIndex);
         // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-        const char* writePath = entry->name;
+        const char* writePath = entry->Name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
-    const void* buffer = value.words + 1;
+    const void* buffer = value.Words + 1;
     unsigned long size = 4;
     if (type == MATERIAL_PARAM_VECTOR3)
         size = 12;
@@ -573,7 +573,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         size = 16;
     else if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
     {
-        buffer = (const char*)(value.words[1]);
+        buffer = (const char*)(value.Words[1]);
         size = (unsigned long)(std::strlen((const char*)(buffer))) + 1;
     }
     const unsigned long handle = FsOpenForWrite(fileSystem, path);
@@ -735,7 +735,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     m_TextureVerifyCount = 0;
     for (unsigned long index = 0; index < paramCount; ++index)
     {
-        if (descriptors[index].current.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
+        if (descriptors[index].Current.Type == MATERIAL_PARAM_TEXTURE_NAME)
             ++m_TextureVerifyCount;
     }
     if (m_TextureVerifyCount != 0)
@@ -759,7 +759,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     for (unsigned long index = 0; index < paramCount; ++index)
     {
         ShadingPropertyRecord* entry = &descriptors[index];
-        StoreParameterValue(index, entry, &entry->current);
+        StoreParameterValue(index, entry, &entry->Current);
     }
 
     return GR_OK;
@@ -774,15 +774,15 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
-        if ((entry->flags & 1) != 0)
+        if ((entry->Flags & 1) != 0)
             continue;
         if (LoadDeclaredParameter(fileSystem, entry, index) ||
-            (entry->flags & 4) == 0)
+            (entry->Flags & 4) == 0)
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
         const char* classObject = ClassName();
-        const char* description = entry->description;
+        const char* description = entry->Description;
         char message[0x2000];
         FormatFdumpText(message, "Unable to load parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
@@ -802,14 +802,14 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
-        if ((entry->flags & 1) != 0)
+        if ((entry->Flags & 1) != 0)
             continue;
         if (SaveParameterToFileSystem(fileSystem, entry, index))
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
         const char* classObject = ClassName();
-        const char* description = entry->description;
+        const char* description = entry->Description;
         char message[0x2000];
         FormatFdumpText(message, "Unable to save parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
@@ -934,14 +934,14 @@ Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index, v
     const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
     ShadingPropertyRecord* out = static_cast<ShadingPropertyRecord*>(outDesc);
     // Preserve the four ordered stores even when the output aliases the source.
-    out->flags = entry->flags;
-    out->name = entry->name;
-    out->description = entry->description;
-    out->callback = entry->callback;
+    out->Flags = entry->Flags;
+    out->Name = entry->Name;
+    out->Description = entry->Description;
+    out->Callback = entry->Callback;
 
-    FlmAssignTypedValue(&out->current, &entry->current);
-    FlmAssignTypedValue(&out->minimum, &entry->minimum);
-    FlmAssignTypedValue(&out->maximum, &entry->maximum);
+    FlmAssignTypedValue(&out->Current, &entry->Current);
+    FlmAssignTypedValue(&out->Minimum, &entry->Minimum);
+    FlmAssignTypedValue(&out->Maximum, &entry->Maximum);
     return GR_OK;
 }
 
@@ -954,12 +954,12 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
         return (Genresult)-1;
 
     const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
-    const unsigned long realType = entry->current.m_Type;
+    const unsigned long realType = entry->Current.Type;
 
     ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(inOutDesc);
-    if (result->m_Type != realType)
+    if (result->Type != realType)
         FlmReleaseTypedValue((unsigned long*)result);
-    result->m_Type = realType;
+    result->Type = realType;
 
     void* raw = GetParameterAddress(index);
     if (raw == nullptr)
@@ -967,25 +967,25 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
     const unsigned long* rawWords = (const unsigned long*)raw;
 
     // 066f1c29 reloads the output type after virtual Slot28 returns.
-    switch (result->m_Type)
+    switch (result->Type)
     {
     case MATERIAL_PARAM_VECTOR3:
-        result->m_Payload2 = rawWords[2];
-        result->m_Payload1 = rawWords[1];
-        result->m_Payload0 = rawWords[0];
+        result->Payload2 = rawWords[2];
+        result->Payload1 = rawWords[1];
+        result->Payload0 = rawWords[0];
         return GR_OK;
     case MATERIAL_PARAM_VECTOR4:
-        result->m_Payload3 = rawWords[3];
-        result->m_Payload2 = rawWords[2];
-        result->m_Payload1 = rawWords[1];
-        result->m_Payload0 = rawWords[0];
+        result->Payload3 = rawWords[3];
+        result->Payload2 = rawWords[2];
+        result->Payload1 = rawWords[1];
+        result->Payload0 = rawWords[0];
         return GR_OK;
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        result->m_Payload0 = rawWords[0];
+        result->Payload0 = rawWords[0];
         return GR_OK;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
@@ -1084,8 +1084,8 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     // Require the declared type, then check the type-specific range.
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    const unsigned long entryType = record->current.m_Type; // +0x10
-    if (entryType != typed->m_Type)
+    const unsigned long entryType = record->Current.Type; // +0x10
+    if (entryType != typed->Type)
         return false;
 
     unsigned long componentCount = 0;
@@ -1098,9 +1098,9 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     else
         return true; // non-range types: retail always accepts
 
-    const float* lo = (const float*)(&record->minimum.m_Payload0); // +0x28
-    const float* hi = (const float*)(&record->maximum.m_Payload0); // +0x3C
-    const float* val = (const float*)(&typed->m_Payload0);         // Value+4
+    const float* lo = (const float*)(&record->Minimum.Payload0); // +0x28
+    const float* hi = (const float*)(&record->Maximum.Payload0); // +0x3C
+    const float* val = (const float*)(&typed->Payload0);         // Value+4
 
     for (unsigned long component = 0; component < componentCount; ++component)
     {
@@ -1186,9 +1186,9 @@ void CMaterialImpl::RecomputeOpacityFlags()
         return;
     // FUN_067006b0: DAT_067040f0 (Render/PixelFormat.h).
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
-    m_OneBitAlpha = actualDescriptor->alpha.bits == 1 ? 1 : 0;
+    m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1 ? 1 : 0;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
-        (PixelFormatGetDesc(actualFormat)->hasAlpha & 0xff) != 0)
+        (PixelFormatGetDesc(actualFormat)->HasAlpha & 0xff) != 0)
         m_AlphaBlend = m_OneBitAlpha == 0 ? 1 : 0;
     else
         m_AlphaBlend = 0;
@@ -1227,10 +1227,10 @@ bool CMaterialImpl::ContextWantsColorVertex(MaterialSubmitContext* context) cons
 {
     if (context == nullptr)
         return false;
-    const RpVertexSrcDesc* source = (context)->sourceVertices;
+    const RpVertexSrcDesc* source = (context)->SourceVertices;
     if (source == nullptr)
         return false;
-    return source->diffuse.base != nullptr;
+    return source->Diffuse.Base != nullptr;
 }
 
 float CMaterialImpl::GetDiffuseAlpha() const
@@ -1244,13 +1244,13 @@ void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* conte
     if (context == nullptr)
         return;
     MaterialSubmitContext* submit = context;
-    if (submit->replacedMaterial == nullptr)
+    if (submit->ReplacedMaterial == nullptr)
         return;
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
     else
-        submit->replacedMaterial->Teardown(context);
+        submit->ReplacedMaterial->Teardown(context);
 }
 
 Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context, unsigned long primType,
@@ -1262,9 +1262,9 @@ Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context,
     // 066f4220: caller owns the optional candidate checks and material flag.
     MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, primType, start,
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        return (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, primType, start,
             count, ibStart, indexSpan, flags);
-    return submit->replacedMaterial->Submit(context, primType, start,
+    return submit->ReplacedMaterial->Submit(context, primType, start,
         count, ibStart, indexSpan, flags);
 }

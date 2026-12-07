@@ -59,11 +59,11 @@ struct IDAConnectionPointContainer : IDAComponent
 // CreateInstance out-param, SystemComponent/Aggregate are the QI out-params.
 struct ComponentNode
 {
-    ComponentNode* next;
-    IDAComponent* inner;
-    IDAComponent* object;
-    ISystemComponent* systemComponent;
-    IAggregateComponent* aggregate;
+    ComponentNode* Next;
+    IDAComponent* Inner;
+    IDAComponent* Object;
+    ISystemComponent* SystemComponent;
+    IAggregateComponent* Aggregate;
 };
 
 class CSystemContainer final : public ISystemContainer, public IDAConnectionPointContainer
@@ -134,10 +134,10 @@ namespace
     // Smart-pointer release of node->Inner, inlined three times in retail.
     void ReleaseNodeInner(ComponentNode* node)
     {
-        if (node->inner != nullptr)
+        if (node->Inner != nullptr)
         {
-            node->inner->Release();
-            node->inner = nullptr;
+            node->Inner->Release();
+            node->Inner = nullptr;
         }
     }
 
@@ -146,18 +146,18 @@ namespace
 void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
 {
     if (m_Tail != nullptr)
-        m_Tail->next = node;
+        m_Tail->Next = node;
     else
         m_Head = node;
     m_Tail = node;
 
-    if (node->inner->QueryInterface(Iids::g_SystemComponent,
-                                    reinterpret_cast<void**>(&node->systemComponent)) == GR_OK)
-        node->systemComponent->Release();
+    if (node->Inner->QueryInterface(Iids::g_SystemComponent,
+                                    reinterpret_cast<void**>(&node->SystemComponent)) == GR_OK)
+        node->SystemComponent->Release();
 
-    if (node->inner->QueryInterface(Iids::g_AggregateComponent,
-                                    reinterpret_cast<void**>(&node->aggregate)) == GR_OK)
-        node->aggregate->Release();
+    if (node->Inner->QueryInterface(Iids::g_AggregateComponent,
+                                    reinterpret_cast<void**>(&node->Aggregate)) == GR_OK)
+        node->Aggregate->Release();
 }
 
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
@@ -177,10 +177,10 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
-        Genresult result = node->inner->QueryInterface(iid, out);
+        Genresult result = node->Inner->QueryInterface(iid, out);
         if (result == GR_OK)
             return result;
-        node = node->next;
+        node = node->Next;
     }
     return GR_INTERFACE_UNSUPPORTED;
 }
@@ -231,15 +231,15 @@ Genresult DACOM_API CSystemContainer::Initialize()
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
-        if (node->aggregate != nullptr)
+        if (node->Aggregate != nullptr)
         {
-            result = node->aggregate->Initialize();
+            result = node->Aggregate->Initialize();
             if (result != GR_OK)
             {
                 if (previous != nullptr)
-                    previous->next = node->next;
+                    previous->Next = node->Next;
                 else
-                    m_Head = node->next;
+                    m_Head = node->Next;
                 ReleaseNodeInner(node);
                 delete node;
                 if (m_Aggregated != 0)
@@ -250,7 +250,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
             }
         }
         previous = node;
-        node = node->next;
+        node = node->Next;
     }
     return result;
 }
@@ -261,10 +261,10 @@ Genresult DACOM_API CSystemContainer::Shutdown()
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
-        result = (Genresult)((intptr_t)(node->systemComponent));
-        if (node->systemComponent != nullptr)
-            result = node->systemComponent->Shutdown();
-        node = node->next;
+        result = (Genresult)((intptr_t)(node->SystemComponent));
+        if (node->SystemComponent != nullptr)
+            result = node->SystemComponent->Shutdown();
+        node = node->Next;
     }
     return result;
 }
@@ -293,11 +293,11 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                     continue;
 
                 AggDesc14 desc;
-                desc.size = sizeof(AggDesc14);
-                desc.interfaceName = nullptr;
-                desc.outer = nullptr;
-                desc.innerOut = nullptr;
-                desc.value = nullptr;
+                desc.Size = sizeof(AggDesc14);
+                desc.InterfaceName = nullptr;
+                desc.Outer = nullptr;
+                desc.InnerOut = nullptr;
+                desc.Value = nullptr;
 
                 char* extra = strchr(name, '=');
                 if (extra != nullptr)
@@ -312,13 +312,13 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 // operator new(0x14); retail has no null path (a null node faults), so
                 // the throwing form is used.
                 ComponentNode* node = new ComponentNode;
-                node->inner = nullptr;
-                node->next = nullptr;
+                node->Inner = nullptr;
+                node->Next = nullptr;
 
-                desc.interfaceName = name;
-                desc.outer = static_cast<ISystemContainer*>(this);
-                desc.innerOut = &node->inner;
-                desc.value = extra;
+                desc.InterfaceName = name;
+                desc.Outer = static_cast<ISystemContainer*>(this);
+                desc.InnerOut = &node->Inner;
+                desc.Value = extra;
 
                 char* token = strchr(name, ' ');
                 if (token != nullptr)
@@ -329,7 +329,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 
                 const char* status = nullptr;
                 if (g_Dacom->CreateInstance(&desc,
-                                           reinterpret_cast<void**>(&node->object)) != GR_OK)
+                                           reinterpret_cast<void**>(&node->Object)) != GR_OK)
                 {
                     status = g_StatusFailed;
                     ReleaseNodeInner(node);
@@ -343,8 +343,8 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 
                 char scratch[FDUMP_SCRATCH_SIZE];
                 g_Fdump((int)(FDUMP_NOTICE), g_FdumpPrefix, g_RetailSource, LOAD_COMPONENTS_LINE,
-                      FormatFdumpText(scratch, g_LoadFormat, desc.interfaceName,
-                                   desc.value != nullptr ? desc.value : g_EmptyExtra, status));
+                      FormatFdumpText(scratch, g_LoadFormat, desc.InterfaceName,
+                                   desc.Value != nullptr ? desc.Value : g_EmptyExtra, status));
             }
 
             if (m_Aggregated == 0)
@@ -364,7 +364,7 @@ Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
     while (m_Head != nullptr)
     {
         ComponentNode* node = m_Head;
-        ComponentNode* next = node->next;
+        ComponentNode* next = node->Next;
         ReleaseNodeInner(node);
         delete node;
         m_Head = next;
@@ -382,30 +382,30 @@ Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
         return GR_INVALID_PARMS;
 
     AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
-    IDAComponent* savedOuter = systemDesc->outer;
-    IDAComponent** savedInnerOut = systemDesc->innerOut;
+    IDAComponent* savedOuter = systemDesc->Outer;
+    IDAComponent** savedInnerOut = systemDesc->InnerOut;
 
     ComponentNode* node = new (std::nothrow) ComponentNode;
     if (node == nullptr)
         return GR_OUT_OF_MEMORY;
-    node->inner = nullptr;
-    node->next = nullptr;
+    node->Inner = nullptr;
+    node->Next = nullptr;
 
-    systemDesc->outer = static_cast<ISystemContainer*>(this);
-    systemDesc->innerOut = &node->inner;
-    Genresult result = g_Dacom->CreateInstance(desc, reinterpret_cast<void**>(&node->object));
+    systemDesc->Outer = static_cast<ISystemContainer*>(this);
+    systemDesc->InnerOut = &node->Inner;
+    Genresult result = g_Dacom->CreateInstance(desc, reinterpret_cast<void**>(&node->Object));
     if (result != GR_OK)
     {
-        systemDesc->outer = savedOuter;
-        systemDesc->innerOut = savedInnerOut;
+        systemDesc->Outer = savedOuter;
+        systemDesc->InnerOut = savedInnerOut;
         ReleaseNodeInner(node);
         delete node;
         return result;
     }
 
     LinkAndProbeNode(node);
-    systemDesc->outer = savedOuter;
-    systemDesc->innerOut = savedInnerOut;
+    systemDesc->Outer = savedOuter;
+    systemDesc->InnerOut = savedInnerOut;
     return result;
 }
 
@@ -422,14 +422,14 @@ Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void*
             cached->Release();
             cached = nullptr;
         }
-        if (node->inner->QueryInterface(Iids::g_DAConnectionPointContainer,
+        if (node->Inner->QueryInterface(Iids::g_DAConnectionPointContainer,
                                         reinterpret_cast<void**>(&cached)) == GR_OK)
         {
             result = cached->FindConnectionPoint(iid, out);
             if (result == GR_OK)
                 break;
         }
-        node = node->next;
+        node = node->Next;
     }
     if (cached != nullptr)
         cached->Release();
@@ -449,14 +449,14 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
             cached->Release();
             cached = nullptr;
         }
-        if (node->inner->QueryInterface(Iids::g_DAConnectionPointContainer,
+        if (node->Inner->QueryInterface(Iids::g_DAConnectionPointContainer,
                                         reinterpret_cast<void**>(&cached)) == GR_OK)
         {
             result = cached->EnumConnectionPoints(arg0, arg1);
             if (result == GR_OK)
                 break;
         }
-        node = node->next;
+        node = node->Next;
     }
     if (cached != nullptr)
         cached->Release();
@@ -467,12 +467,12 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
 // included), else adopt the outer unknown when one is given.
 Genresult CSystemContainer::BindOuter(AggDesc14* desc)
 {
-    if (desc->value != nullptr && strcmp(desc->value, g_ComponentName) == 0)
+    if (desc->Value != nullptr && strcmp(desc->Value, g_ComponentName) == 0)
         return GR_GENERIC;
-    if (desc->outer != nullptr)
+    if (desc->Outer != nullptr)
     {
-        m_Controlling = desc->outer;
-        *desc->innerOut = &m_Inner;
+        m_Controlling = desc->Outer;
+        *desc->InnerOut = &m_Inner;
         m_Aggregated = 1;
     }
     return GR_OK;
@@ -485,7 +485,7 @@ CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_Co
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
     AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
-    if (systemDesc->size != sizeof(AggDesc14) || strcmp(systemDesc->interfaceName, m_Name) != 0)
+    if (systemDesc->Size != sizeof(AggDesc14) || strcmp(systemDesc->InterfaceName, Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

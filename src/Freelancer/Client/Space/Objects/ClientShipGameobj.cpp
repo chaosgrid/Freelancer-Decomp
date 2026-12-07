@@ -98,10 +98,10 @@ CClientShipGameobj::CClientShipGameobj()
     m_BayCloseCount = 0;
     m_PendingRequestCB = nullptr;
     m_ThrusterSound = nullptr;
-    m_AtmosphereBurnCompanion.m_EffectArch = nullptr;
-    m_AtmosphereBurnCompanion.m_Sound = nullptr;
-    m_AtmosphereBurnCompanion.m_Effect = nullptr;
-    m_AtmosphereBurnCompanion.m_Light = nullptr;
+    m_AtmosphereBurnCompanion.EffectArchetype = nullptr;
+    m_AtmosphereBurnCompanion.Sound = nullptr;
+    m_AtmosphereBurnCompanion.Effect = nullptr;
+    m_AtmosphereBurnCompanion.Light = nullptr;
     m_PilotMeshArch = nullptr;
     m_PilotMeshHolder.Construct();                                         // FUN_00420d40
     m_PilotTransform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -112,14 +112,14 @@ CClientShipGameobj::CClientShipGameobj()
     m_HullBreachWarned = 0;
     m_JumpInReady = 0;
     m_TradeLaneRing = 0;
-    m_TradeLaneShipCompanion.m_EffectArch = nullptr;
-    m_TradeLaneShipCompanion.m_Sound = nullptr;
-    m_TradeLaneShipCompanion.m_Effect = nullptr;
-    m_TradeLaneShipCompanion.m_Light = nullptr;
-    m_TradeLaneTunnelCompanion.m_EffectArch = nullptr;
-    m_TradeLaneTunnelCompanion.m_Sound = nullptr;
-    m_TradeLaneTunnelCompanion.m_Effect = nullptr;
-    m_TradeLaneTunnelCompanion.m_Light = nullptr;
+    m_TradeLaneShipCompanion.EffectArchetype = nullptr;
+    m_TradeLaneShipCompanion.Sound = nullptr;
+    m_TradeLaneShipCompanion.Effect = nullptr;
+    m_TradeLaneShipCompanion.Light = nullptr;
+    m_TradeLaneTunnelCompanion.EffectArchetype = nullptr;
+    m_TradeLaneTunnelCompanion.Sound = nullptr;
+    m_TradeLaneTunnelCompanion.Effect = nullptr;
+    m_TradeLaneTunnelCompanion.Light = nullptr;
     m_TradeLaneFlags = 0;
     // Retail clears bits 0..1 and then stores 0; its store is a dword that also covers the
     // three padding bytes behind the flags.
@@ -200,16 +200,16 @@ namespace
     {
         explicit ScopedEffectCompanion(EffectArch* arch)
         {
-            slots.m_EffectArch = arch;
-            slots.m_Sound = nullptr;
-            slots.m_Effect = nullptr;
-            slots.m_Light = nullptr;
+            Slots.EffectArchetype = arch;
+            Slots.Sound = nullptr;
+            Slots.Effect = nullptr;
+            Slots.Light = nullptr;
         }
         ~ScopedEffectCompanion()
         {
-            slots.Clear(); // FUN_00502d90
+            Slots.Clear(); // FUN_00502d90
         }
-        EffectCompanion slots;
+        EffectCompanion Slots;
 
     private:
         ScopedEffectCompanion(ScopedEffectCompanion const&) = delete;
@@ -221,28 +221,28 @@ namespace
     // report whether anything is still alive.
     bool CreateEffectStart(EffectCompanion* companion, EffectArch* arch)
     {
-        CParticleEffect* const particle = static_cast<CParticleEffect*>(companion->m_Effect);
+        CParticleEffect* const particle = static_cast<CParticleEffect*>(companion->Effect);
         if (particle != nullptr && particle->Start(arch) == 0)
         {
             particle->Release();
-            companion->m_Effect = nullptr;
+            companion->Effect = nullptr;
         }
 
         // No sound archetype or a refusal releases the source.
-        ISoundSource* const sound = companion->m_Sound;
+        ISoundSource* const sound = companion->Sound;
         if (sound != nullptr)
         {
             sound->SetLooping((unsigned char)(arch->GetFlags() & 1));
             if (arch->GetSndEffect() == nullptr || sound->Start(arch->GetSndEffect(), 0) == 0)
             {
                 sound->Release();
-                companion->m_Sound = nullptr;
+                companion->Sound = nullptr;
             }
         }
 
         // Failure warns and releases; otherwise a named animation is attached -- the lookup
         // result is not null-tested.
-        CGameLight* const light = companion->m_Light;
+        CGameLight* const light = companion->Light;
         if (light != nullptr)
         {
             light->SetType(LIGHT_POINT, true);
@@ -251,11 +251,11 @@ namespace
             if (!light->Enable())
             {
                 IDString name;
-                name.m_ID = arch->GetNicknameID();
+                name.ID = arch->GetNicknameID();
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt open light",
                       g_CreateEffectSourceFile, 0xce, name.GetString());
                 light->Release();
-                companion->m_Light = nullptr;
+                companion->Light = nullptr;
             }
             else if (arch->GetLgtEffectLen() != 0)
             {
@@ -266,20 +266,20 @@ namespace
 
         // Alive: a particle without the deactivated bit, an active sound, or a light with no
         // animation keys.
-        CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->m_Effect);
+        CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->Effect);
         if (liveParticle != nullptr && (liveParticle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
-        ISoundSource* const liveSound = companion->m_Sound;
+        ISoundSource* const liveSound = companion->Sound;
         if (liveSound != nullptr && liveSound->IsActive() != 0)
             return true;
-        CGameLight* const liveLight = companion->m_Light;
-        if (liveLight != nullptr && liveLight->GetAnim().m_Keys == nullptr)
+        CGameLight* const liveLight = companion->Light;
+        if (liveLight != nullptr && liveLight->GetAnim().Keys == nullptr)
             return true;
         return false;
     }
 
     // FUN_00545670 case 2: the bay doors' sound at the hull's
-    // m_HPBaySurface hardpoint -- bay_doors_open_snd when the event's byte is set, else
+    // hpBaySurface hardpoint -- bay_doors_open_snd when the event's byte is set, else
     // bay_doors_close_snd. It is the createeffect.h sequence inlined on a stack EffectArch
     // that carries only the sound.
     void ShipBayDoorSound(CClientShipGameobj* go, bool open)
@@ -294,30 +294,30 @@ namespace
         // zero and orientation identity (the CRC word is not written).
         HardpointInfo hp;
         long hpHandle = 0;
-        char const* const hpName = shipArch->m_HPBaySurface.m_Value;
+        char const* const hpName = shipArch->HPBaySurface.Value;
         if (hpName[0] == '\0' || !FindHardpointPS(go->GetIndex(), hpName, hpHandle, hp))
         {
-            hp.position = {0.0f, 0.0f, 0.0f};
-            MatrixSetIdentity(hp.orient);
+            hp.Position = {0.0f, 0.0f, 0.0f};
+            MatrixSetIdentity(hp.Orient);
         }
 
         // The sound id is the CliShip companion's +0x54 / +0x58 (retail +0x58 / +0x5c).
         ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
-        EffectArch& arch = scoped.arch;
-        IDString const* const soundID = Archetype::CliShipBayDoorSound(shipArch->m_Companion, open);
+        EffectArch& arch = scoped.Arch;
+        IDString const* const soundID = Archetype::CliShipBayDoorSound(shipArch->Companion, open);
         arch.SetSndEffect(LookupClientSoundArch(soundID));
 
         Transform pose;
-        pose.rotation.e[0][0] = hp.orient.e[0][0];
-        pose.rotation.e[0][1] = hp.orient.e[0][1];
-        pose.rotation.e[0][2] = hp.orient.e[0][2];
-        pose.rotation.e[1][0] = hp.orient.e[1][0];
-        pose.rotation.e[1][1] = hp.orient.e[1][1];
-        pose.rotation.e[1][2] = hp.orient.e[1][2];
-        pose.rotation.e[2][0] = hp.orient.e[2][0];
-        pose.rotation.e[2][1] = hp.orient.e[2][1];
-        pose.rotation.e[2][2] = hp.orient.e[2][2];
-        pose.translation = hp.position;
+        pose.rotation.e[0][0] = hp.Orient.e[0][0];
+        pose.rotation.e[0][1] = hp.Orient.e[0][1];
+        pose.rotation.e[0][2] = hp.Orient.e[0][2];
+        pose.rotation.e[1][0] = hp.Orient.e[1][0];
+        pose.rotation.e[1][1] = hp.Orient.e[1][1];
+        pose.rotation.e[1][2] = hp.Orient.e[1][2];
+        pose.rotation.e[2][0] = hp.Orient.e[2][0];
+        pose.rotation.e[2][1] = hp.Orient.e[2][1];
+        pose.rotation.e[2][2] = hp.Orient.e[2][2];
+        pose.translation = hp.Position;
         long const engineIndex = go->GetIndex();
 
         CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
@@ -337,22 +337,22 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
         return;
 
     ScopedEffectCompanion scoped(arch); // FUN_005154a0; FUN_00502d90 at scope exit
-    EffectCompanion* const companion = &scoped.slots;
+    EffectCompanion* const companion = &scoped.Slots;
     if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->GetVisEffect() != nullptr &&
-        arch->GetVisEffect()->m_Nickname[0] != '\0')
-        companion->m_Effect = ParticleEffectCreate();
+        arch->GetVisEffect()->Nickname[0] != '\0')
+        companion->Effect = ParticleEffectCreate();
     if (arch->GetSndEffect() != nullptr)
-        companion->m_Sound = CreateClientSoundSource3D();
+        companion->Sound = CreateClientSoundSource3D();
     if (arch->GetLgtRadius() > 0.0f)
-        companion->m_Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
+        companion->Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
 
-    if (companion->m_Effect != nullptr)
-        companion->m_Effect->Attach(go, engineIndex,
+    if (companion->Effect != nullptr)
+        companion->Effect->Attach(go, engineIndex,
                                   pose);
-    if (companion->m_Sound != nullptr)
-        companion->m_Sound->SetPose(engineIndex, pose);
-    if (companion->m_Light != nullptr)
-        companion->m_Light->AttachLocalXform(engineIndex,
+    if (companion->Sound != nullptr)
+        companion->Sound->SetPose(engineIndex, pose);
+    if (companion->Light != nullptr)
+        companion->Light->AttachLocalXform(engineIndex,
                                            pose);
 
     if (CreateEffectStart(companion, arch))
@@ -372,28 +372,28 @@ void CClientShipGameobj::PlayCargoJettisonSound()
     Archetype::CShipArchetype const* const shipArch = static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
     HardpointInfo hp;
     long hpHandle = 0;
-    char const* const hpName = shipArch->m_HPBaySurface.m_Value;
+    char const* const hpName = shipArch->HPBaySurface.Value;
     if (hpName[0] == '\0' || !FindHardpointPS(GetIndex(), hpName, hpHandle, hp))
     {
-        hp.position = {0.0f, 0.0f, 0.0f};
-        hp.orient = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        hp.Position = {0.0f, 0.0f, 0.0f};
+        hp.Orient = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
-    EffectArch& arch = scoped.arch;
+    EffectArch& arch = scoped.Arch;
     arch.SetSndEffect(LookupClientSoundArch(&g_SndCargoJettisoned));
 
     Transform pose;
-    pose.rotation.e[0][0] = hp.orient.e[0][0];
-    pose.rotation.e[0][1] = hp.orient.e[0][1];
-    pose.rotation.e[0][2] = hp.orient.e[0][2];
-    pose.rotation.e[1][0] = hp.orient.e[1][0];
-    pose.rotation.e[1][1] = hp.orient.e[1][1];
-    pose.rotation.e[1][2] = hp.orient.e[1][2];
-    pose.rotation.e[2][0] = hp.orient.e[2][0];
-    pose.rotation.e[2][1] = hp.orient.e[2][1];
-    pose.rotation.e[2][2] = hp.orient.e[2][2];
-    pose.translation = hp.position;
+    pose.rotation.e[0][0] = hp.Orient.e[0][0];
+    pose.rotation.e[0][1] = hp.Orient.e[0][1];
+    pose.rotation.e[0][2] = hp.Orient.e[0][2];
+    pose.rotation.e[1][0] = hp.Orient.e[1][0];
+    pose.rotation.e[1][1] = hp.Orient.e[1][1];
+    pose.rotation.e[1][2] = hp.Orient.e[1][2];
+    pose.rotation.e[2][0] = hp.Orient.e[2][0];
+    pose.rotation.e[2][1] = hp.Orient.e[2][1];
+    pose.rotation.e[2][2] = hp.Orient.e[2][2];
+    pose.translation = hp.Position;
     long const engineIndex = GetIndex();
 
     CreateEffectOnGameobj(this, &arch, engineIndex, &pose);
@@ -488,7 +488,7 @@ void CClientShipGameobj::PostCreateInit()
 
     // The ship companion's pilot_mesh (+0x64). No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->m_Companion)->GetPilotMesh());
+    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->Companion)->GetPilotMesh());
 
     if (ship->GetOwnerPlayer() == GetPlayerConnectionID())
     {
@@ -511,11 +511,11 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     if (!FindHardpointPS(GetIndex(), "HpPilot", handle, pilotInfo))
         return;
 
-    m_PilotMeshArch = Archetype::GetSimple(pilotMesh->m_ID);
+    m_PilotMeshArch = Archetype::GetSimple(pilotMesh->ID);
     if (m_PilotMeshArch == nullptr)
         return;
     m_PilotMeshArch->Load();
-    m_PilotMeshArch->m_Companion->Load(0);
+    m_PilotMeshArch->Companion->Load(0);
     long const instance = m_PilotMeshArch->CreateInstance(nullptr);
     if (instance == -1)
         return;
@@ -527,10 +527,10 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     HardpointInfo connectInfo = {};
     FindHardpointPS(instance, "HpConnect", handle, connectInfo);
 
-    m_PilotTransform.rotation = pilotInfo.orient;
-    m_PilotTransform.translation.x = pilotInfo.position.x - connectInfo.position.x;
-    m_PilotTransform.translation.y = pilotInfo.position.y - connectInfo.position.y;
-    m_PilotTransform.translation.z = pilotInfo.position.z - connectInfo.position.z;
+    m_PilotTransform.rotation = pilotInfo.Orient;
+    m_PilotTransform.translation.x = pilotInfo.Position.x - connectInfo.Position.x;
+    m_PilotTransform.translation.y = pilotInfo.Position.y - connectInfo.Position.y;
+    m_PilotTransform.translation.z = pilotInfo.Position.z - connectInfo.Position.z;
 }
 
 IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
@@ -804,7 +804,7 @@ void CClientShipGameobj::Update(float dt)
     else if (collides && atmosphere != nullptr && (m_ShipFlags & SHIP_FLAG_LANDING) == 0)
     {
         IDString burnEffect;
-        burnEffect.m_ID = CreateID("atmosphere_burn");
+        burnEffect.ID = CreateID("atmosphere_burn");
         Transform local;
         for (int row = 0; row < 3; ++row)
         {
@@ -814,7 +814,7 @@ void CClientShipGameobj::Update(float dt)
         local.translation = {0.0f, 0.0f, 0.0f};
         int const index = (int)GetIndex();
         if (!burnEffect.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&burnEffect.m_ID), this, index, &local,
+            CliCreateEffectOneShot(FindEffectArch(&burnEffect.ID), this, index, &local,
                                    &m_AtmosphereBurnCompanion);
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
@@ -958,10 +958,10 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     // With a star (FUN_0050c620's first node), the unit direction from the star to this ship
     // is the appearance's directional light; the reciprocal length is stored as a float.
     StarSphereList* const stars = GetStarSphereList();
-    if (stars != nullptr && stars->count != 0 && stars->sentinel->next->sphere != nullptr)
+    if (stars != nullptr && stars->Count != 0 && stars->Sentinel->Next->Sphere != nullptr)
     {
         Vector starPos;
-        stars->sentinel->next->sphere->GetOwnerPosition(&starPos);
+        stars->Sentinel->Next->Sphere->GetOwnerPosition(&starPos);
         Vector const& pos = GetPosition();
         double const dz = (double)pos.z - starPos.z;
         double const dy = (double)pos.y - starPos.y;
@@ -984,7 +984,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
 {
     // LAB_00545f50. Damage of cause 6 on the player's ship drops cruise. No null test on the
     // narrowed object.
-    if (damage.m_Cause == DamageCause::CRUISE_DISRUPTER && this == GetPlayerObjRW())
+    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && this == GetPlayerObjRW())
     {
         static_cast<IObjAffect*>(this)->ToggleCruise(false, true,
                                                 (int)GetPlayerConnectionID());
@@ -1007,7 +1007,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
             StarSysNoteDamage(this, &damage);
             return;
         }
-        if (m_HullBreachWarned == 0 && !damage.m_Destroyed)
+        if (m_HullBreachWarned == 0 && !damage.Destroyed)
         {
             m_HullBreachWarned = 1;
             NNVoiceEnqueue(g_ShipVoiceHullBreachID, 0);
@@ -1028,7 +1028,7 @@ void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
     CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
     if (indicator == nullptr)
         return;
-    indicator->FlashFromPosition(&contact->point);
+    indicator->FlashFromPosition(&contact->Point);
 }
 
 void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
@@ -1047,7 +1047,7 @@ void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void cons
     if (GetHUDDamageIndicator() == nullptr)
         return;
     Vector const velocity = munition->GetVelocity();
-    GetHUDDamageIndicator()->FlashAlongRay(&a->point, &velocity);
+    GetHUDDamageIndicator()->FlashAlongRay(&a->Point, &velocity);
 }
 
 void CClientShipGameobj::Explode(Vector const* pos)
@@ -1110,7 +1110,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     bool const lit = CClientEquippedObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID->m_ID != g_DeathCommFuse.m_ID)
+    if (fuseID->ID != g_DeathCommFuse.ID)
         return lit;
 
     // No null test on the narrowed ship.
@@ -1131,8 +1131,8 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
             continue;
         unsigned selfID = GetID();
         BehaviorManagerEvent event;
-        event.type = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-        event.data = &selfID;
+        event.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
+        event.Data = &selfID;
         behavior->OnEvent(&event);
     }
 
@@ -1150,8 +1150,8 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
             continue;
         unsigned selfID = GetID();
         BehaviorManagerEvent event;
-        event.type = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-        event.data = &selfID;
+        event.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
+        event.Data = &selfID;
         behavior->OnEvent(&event);
     }
 
@@ -1198,9 +1198,9 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
     constexpr int LAUNCHER_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD |
                                   EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
 
-    if (command->id == USER_NEXT_ITEM)
+    if (command->ID == USER_NEXT_ITEM)
     {
-        command->id = USER_ACTIVATE_ITEM;
+        command->ID = USER_ACTIVATE_ITEM;
         EquipTraverser trav(LAUNCHER_MASK);
         EquipManager* mgr = &ship->GetEquipManager();
         CEquip* first = mgr->Traverse(trav);
@@ -1218,16 +1218,16 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
         if (next != nullptr && next != first)
             hp = next->GetID();
         // +0x14 = 3, the id zero-extended into the +0x10 dword.
-        command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
-        command->equipID = hp;
-        command->equipIDHigh = 0;
+        command->ActivateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
+        command->EquipID = hp;
+        command->EquipIDHigh = 0;
         return;
     }
 
-    if (command->id != USER_PREV_ITEM)
+    if (command->ID != USER_PREV_ITEM)
         return;
 
-    command->id = USER_ACTIVATE_ITEM;
+    command->ID = USER_ACTIVATE_ITEM;
     EquipTraverser trav(LAUNCHER_MASK);
     EquipManager* mgr = &ship->GetEquipManager();
     CEquip* first = mgr->ReverseTraverse(trav);
@@ -1245,9 +1245,9 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
     if (next != nullptr && next != first)
         hp = next->GetID();
     // +0x14 = 3, the id zero-extended into the +0x10 dword.
-    command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
-    command->equipID = hp;
-    command->equipIDHigh = 0;
+    command->ActivateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
+    command->EquipID = hp;
+    command->EquipIDHigh = 0;
 }
 
 void CClientEquippedObj::ShipLeadAimFire()
@@ -1317,11 +1317,11 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
     if (handled != 0)
         return 1;
 
-    if (local.id == USER_SET_TARGET)
+    if (local.ID == USER_SET_TARGET)
     {
         // +0x14 = sub id.
-        unsigned const targetID = local.objectID;
-        unsigned short const subID = (unsigned short)local.subObjectID;
+        unsigned const targetID = local.ObjectID;
+        unsigned short const subID = (unsigned short)local.SubObjectID;
         CClientGameobj* targetGo = ClientObjDB_FindObject(targetID, 0);
         if (targetGo != nullptr)
         {
@@ -1347,7 +1347,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
             }
         }
     }
-    else if (local.id == USER_FIRE_FORWARD)
+    else if (local.ID == USER_FIRE_FORWARD)
     {
         ShipLeadAimFire();
     }
@@ -1468,9 +1468,9 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
     if (sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID())
     {
         JettisonCargoInfo info;
-        info.objectID = GetID();
-        info.itemID = equipID;
-        info.count = (unsigned int)count;
+        info.ObjectID = GetID();
+        info.ItemID = equipID;
+        info.Count = (unsigned int)count;
         GetLocalServerInterface()->JettisonCargo(GetPlayerConnectionID(), info);
         return 0;
     }
@@ -1530,10 +1530,10 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
 
     SetTargetInfo info;
     std::memset(&info, 0, sizeof(info));
-    info.objectID = HostObjectID(this);
-    info.subObjID = SUBOBJ_ID_NONE;
-    info.targetObjectID = TargetObjectID(target);
-    info.targetSubObjID = effectiveSub;
+    info.ObjectID = HostObjectID(this);
+    info.SubObjID = SUBOBJ_ID_NONE;
+    info.TargetObjectID = TargetObjectID(target);
+    info.TargetSubObjID = effectiveSub;
     InvokeServerSetTarget(info);
     return 0;
 }
@@ -1566,9 +1566,9 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
         return 0;
 
     ActivateCruiseInfo info;
-    info.objectID = GetID();
-    info.disruptCruise = (unsigned char)arg2;
-    info.activate = engage;
+    info.ObjectID = GetID();
+    info.DisruptCruise = (unsigned char)arg2;
+    info.Activate = engage;
     GetLocalServerInterface()->ActivateCruise(GetPlayerConnectionID(), info);
     return 0;
 }
@@ -1617,8 +1617,8 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
         return 0;
 
     ActivateThrustersInfo info;
-    info.objectID = GetID();
-    info.activate = activate;
+    info.ObjectID = GetID();
+    info.Activate = activate;
     GetLocalServerInterface()->ActivateThrusters(GetPlayerConnectionID(), info);
     return 0;
 }
@@ -1662,10 +1662,10 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
 
     // The ids are read in this order.
     GoTradelaneInfo info;
-    info.objectID = self->GetID();
-    info.tradelaneRing1 = entranceRing->GetID();
-    info.tradelaneRing2 = exitRing->GetID();
-    info.midLane = fastExit;
+    info.ObjectID = self->GetID();
+    info.TradelaneRing1 = entranceRing->GetID();
+    info.TradelaneRing2 = exitRing->GetID();
+    info.MidLane = fastExit;
     GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
     // FUN_00515890's result is not used.
@@ -1685,17 +1685,17 @@ int CClientShipGameobj::StopTradelane()
     // server's NotifyStopTradelane builds.
     IBehaviorManager* const behavior = static_cast<CEqObj*>(ship)->GetBehaviorInterface();
     BehaviorTradelaneEvent block;
-    block.enteringLane = 0;
-    block.exitRequested = 0;
-    block.fastExit = 0;
-    block.speed = 0.0f;
+    block.EnteringLane = 0;
+    block.ExitRequested = 0;
+    block.FastExit = 0;
+    block.Speed = 0.0f;
     block.Field_0x08 = 0;
-    block.shipID = GetID();
-    block.entranceID = ship->GetTradelaneEntranceRing();
-    block.exitID = 0;
+    block.ShipID = GetID();
+    block.EntranceID = ship->GetTradelaneEntranceRing();
+    block.ExitID = 0;
     BehaviorManagerEvent event;
-    event.type = BehaviorManagerEvent::EVENT_TRADELANE;
-    event.data = &block;
+    event.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
+    event.Data = &block;
     behavior->OnEvent(&event);
 
     // Evaluated exit ring first, then entrance, then the id.

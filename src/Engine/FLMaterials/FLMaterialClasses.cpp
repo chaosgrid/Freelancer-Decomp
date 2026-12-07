@@ -136,32 +136,32 @@ namespace
     // module teardown. An array gives reverse destruction and EH cleanup.
     struct FlmOwnedDescriptor
     {
-        FlmMaterialParamDesc entry = {};
+        FlmMaterialParamDesc Entry = {};
         ~FlmOwnedDescriptor() noexcept(false)
         {
-            entry.Reset();
+            Entry.Reset();
         }
     };
 
     template<unsigned long count>
     struct FlmOwnedParameterTable
     {
-        FlmOwnedDescriptor m_Descriptors[count];
+        FlmOwnedDescriptor Descriptors[count];
         // Slot27 constructs/registers destruction before filling defaults.
         // The published first tag independently controls every later rebuild.
         void InitializeDefaults(const FlmMaterialParamDesc* seeds)
         {
-            if (m_Descriptors[0].entry.m_Type0 != 0)
+            if (Descriptors[0].Entry.Type0 != 0)
                 return;
             for (unsigned long index = 0; index < count; ++index)
             {
                 const FlmMaterialParamDesc& seed = seeds[index];
-                const bool vector = seed.m_Type0 >= MATERIAL_PARAM_FLOAT && seed.m_Type0 <= MATERIAL_PARAM_VECTOR4;
-                const void* value0 = vector ? seed.m_Value0 : (const void*)(seed.m_Value0[0]);
-                const void* value1 = vector ? seed.m_Value1 : (const void*)(seed.m_Value1[0]);
-                const void* value2 = vector ? seed.m_Value2 : (const void*)(seed.m_Value2[0]);
-                m_Descriptors[index].entry.Set((int)(seed.m_Type0), seed.m_Path, seed.m_ShortTag, seed.m_Name,
-                                               seed.m_Metadata, value0, value1, value2);
+                const bool vector = seed.Type0 >= MATERIAL_PARAM_FLOAT && seed.Type0 <= MATERIAL_PARAM_VECTOR4;
+                const void* value0 = vector ? seed.Value0 : (const void*)(seed.Value0[0]);
+                const void* value1 = vector ? seed.Value1 : (const void*)(seed.Value1[0]);
+                const void* value2 = vector ? seed.Value2 : (const void*)(seed.Value2[0]);
+                Descriptors[index].Entry.Set((int)(seed.Type0), seed.Path, seed.ShortTag, seed.Name,
+                                               seed.Metadata, value0, value1, value2);
             }
         }
     };
@@ -169,8 +169,8 @@ namespace
 
     struct FlmWireParameterState
     {
-        FlmMaterialParamDesc entry;
-        bool constructed;
+        FlmMaterialParamDesc Entry;
+        bool Constructed;
     };
     FlmWireParameterState g_FlmWireParameters = {};
     FlmWireParameterState g_FlmWire2Parameters = {};
@@ -178,12 +178,12 @@ namespace
     // FUN_066fba30 / FUN_066fc7f0: each callback owns its separate one-entry table.
     void FlmDestroyWireParameters()
     {
-        g_FlmWireParameters.entry.Reset();
+        g_FlmWireParameters.Entry.Reset();
     }
 
     void FlmDestroyWire2Parameters()
     {
-        g_FlmWire2Parameters.entry.Reset();
+        g_FlmWire2Parameters.Entry.Reset();
     }
 
     const void* FlmColorizeParamsBase(bool cloak)
@@ -245,11 +245,11 @@ namespace
         {
             static FlmOwnedParameterTable<10> cloakTable;
             cloakTable.InitializeDefaults(PARAMS);
-            return &cloakTable.m_Descriptors[0].entry;
+            return &cloakTable.Descriptors[0].Entry;
         }
         static FlmOwnedParameterTable<11> table;
         table.InitializeDefaults(PARAMS);
-        return &table.m_Descriptors[0].entry;
+        return &table.Descriptors[0].Entry;
     }
 
     // Each material family owns its contiguous declared-property schema.
@@ -297,7 +297,7 @@ namespace
         // Glass 066f7190 (/ 06705300), HUDIcon 066f7c10, PlanetWater 066f9890, HUDAnim 066ffb70.
         static FlmOwnedParameterTable<10> table;
         table.InitializeDefaults(PARAMS);
-        return &table.m_Descriptors[0].entry;
+        return &table.Descriptors[0].Entry;
     }
 
     const void* FlmNomadParamsBase()
@@ -341,7 +341,7 @@ namespace
         };
         static FlmOwnedParameterTable<9> table;
         table.InitializeDefaults(PARAMS);
-        return &table.m_Descriptors[0].entry;
+        return &table.Descriptors[0].Entry;
     }
 
     // DAT_06704060 / 067022C4 / 067022C8 / 06701394 — FUN_066F8C50.
@@ -379,7 +379,7 @@ namespace
 
     char* NomadLockDest(const VertexMemoryLock* lockOut)
     {
-        return (char*)(lockOut->vertices);
+        return (char*)(lockOut->Vertices);
     }
 
     void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out) // FUN_066f9500
@@ -405,16 +405,16 @@ namespace
     // LAB_066f95b0 / FUN_066f95c0. The two default texture cursors start with stride 8.
     struct NomadCursor
     {
-        char* pointer;
-        unsigned long stride;
+        char* Pointer;
+        unsigned long Stride;
 
-        NomadCursor() : pointer(nullptr), stride(8) {}
+        NomadCursor() : Pointer(nullptr), Stride(8) {}
         NomadCursor(char* inPointer, unsigned long inStride)
-            : pointer(inPointer), stride(inStride) {}
+            : Pointer(inPointer), Stride(inStride) {}
         ~NomadCursor()
         {
-            pointer = nullptr;
-            stride = 0;
+            Pointer = nullptr;
+            Stride = 0;
         }
     };
 
@@ -426,14 +426,14 @@ namespace
     {
         // DWORD copies preserve all position/UV bit patterns; neither path copies normals.
         const unsigned long* positionWords = (const unsigned long*)(position);
-        unsigned long* destPosition = (unsigned long*)(positionOut.pointer);
+        unsigned long* destPosition = (unsigned long*)(positionOut.Pointer);
         destPosition[0] = positionWords[0];
         destPosition[1] = positionWords[1];
         destPosition[2] = positionWords[2];
         const float normalX = normal[0];
         const float normalY = normal[1];
         const float normalZ = normal[2];
-        *(unsigned long*)(colorOut.pointer) = color;
+        *(unsigned long*)(colorOut.Pointer) = color;
         // Summation order Z, Y, then X, on the x87 stack.
         const double zy = (double)(light->z) * normalZ +
                           (double)(light->y) * normalY;
@@ -442,7 +442,7 @@ namespace
         {
             const unsigned long uvOffset = indexed ? uvIndex[index] * uvStride : index * uvStride;
             const unsigned long* sourceUV = (const unsigned long*)(uvBase + uvOffset);
-            unsigned long* destUV = (unsigned long*)(textureOut[0].pointer + index * textureOut[0].stride);
+            unsigned long* destUV = (unsigned long*)(textureOut[0].Pointer + index * textureOut[0].Stride);
             destUV[0] = sourceUV[0];
             destUV[1] = sourceUV[1];
         }
@@ -451,29 +451,29 @@ namespace
         if (generatedStage > 0)
         {
             NomadCursor& generated = textureOut[generatedStage - 1];
-            float* uv = (float*)(generated.pointer + index * generated.stride);
+            float* uv = (float*)(generated.Pointer + index * generated.Stride);
             uv[0] = (float)(lit);
             uv[1] = phase;
         }
-        positionOut.pointer += positionOut.stride;
-        colorOut.pointer += colorOut.stride;
+        positionOut.Pointer += positionOut.Stride;
+        colorOut.Pointer += colorOut.Stride;
     }
 
     void NomadCopyMesh(const RpVertexSrcDesc* mesh, unsigned long start, unsigned long count,
                        NomadCursor& positionOut, NomadCursor& colorOut, NomadCursor* textureOut,
                        const unsigned long& stage, unsigned long color, float phase, const Vector* light)
     {
-        if ((mesh->flags & RP_VERTEX_SRC_INDEXED) != 0)
+        if ((mesh->Flags & RP_VERTEX_SRC_INDEXED) != 0)
         {
-            const unsigned long posStride = mesh->position.stride;
-            const unsigned char* posBase = mesh->position.base;
-            const unsigned long nrmStride = mesh->normal.stride;
-            const unsigned char* nrmBase = mesh->normal.base;
-            const unsigned long* posIndex = mesh->position.indexArray + start;
-            const unsigned long* nrmIndex = mesh->normal.indexArray + start;
-            const unsigned long* uvIndex = mesh->tex[0].indexArray + start;
-            const unsigned long uvStride = mesh->tex[0].stride;
-            const unsigned char* uvBase = mesh->tex[0].base;
+            const unsigned long posStride = mesh->Position.Stride;
+            const unsigned char* posBase = mesh->Position.Base;
+            const unsigned long nrmStride = mesh->Normal.Stride;
+            const unsigned char* nrmBase = mesh->Normal.Base;
+            const unsigned long* posIndex = mesh->Position.IndexArray + start;
+            const unsigned long* nrmIndex = mesh->Normal.IndexArray + start;
+            const unsigned long* uvIndex = mesh->Tex[0].IndexArray + start;
+            const unsigned long uvStride = mesh->Tex[0].Stride;
+            const unsigned char* uvBase = mesh->Tex[0].Base;
             for (unsigned long index = 0; index < count; ++index)
             {
                 const float* position = (const float*)(posBase + posIndex[index] * posStride);
@@ -484,12 +484,12 @@ namespace
             return;
         }
 
-        const unsigned long srcFvf = mesh->srcFvf;
+        const unsigned long srcFvf = mesh->SrcFvf;
         const unsigned long srcStride = (unsigned long)(FvfStride(srcFvf));
         const unsigned long offset = start * srcStride;
-        const unsigned char* posBase = mesh->position.base + offset;
-        const unsigned char* nrmBase = mesh->normal.base + offset;
-        const unsigned char* uvBase = mesh->tex[0].base + offset;
+        const unsigned char* posBase = mesh->Position.Base + offset;
+        const unsigned char* nrmBase = mesh->Normal.Base + offset;
+        const unsigned char* uvBase = mesh->Tex[0].Base + offset;
         for (unsigned long index = 0; index < count; ++index)
         {
             const float* position = (const float*)(posBase + index * srcStride);
@@ -504,24 +504,24 @@ namespace
     // state becomes armed after its Set call (retail unwind states 3 and 4 in Nomad).
     struct FlmRenderStateRestore
     {
-        IRenderPipeline* m_Pipeline;
-        D3DRENDERSTATETYPE m_State;
-        int m_SavedValue;
-        bool m_Active;
+        IRenderPipeline* Pipeline;
+        D3DRENDERSTATETYPE State;
+        int SavedValue;
+        bool Active;
 
         FlmRenderStateRestore(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState)
-            : m_Pipeline(inPipeline), m_State(inState), m_Active(false)
+            : Pipeline(inPipeline), State(inState), Active(false)
         {
-            m_Pipeline->GetRenderState(m_State, &m_SavedValue);
+            Pipeline->GetRenderState(State, &SavedValue);
         }
         void Restore()
         {
-            m_Active = false;
-            m_Pipeline->SetRenderState(m_State, m_SavedValue);
+            Active = false;
+            Pipeline->SetRenderState(State, SavedValue);
         }
         ~FlmRenderStateRestore() noexcept(false)
         {
-            if (m_Active)
+            if (Active)
                 Restore();
         }
     };
@@ -532,7 +532,7 @@ namespace
         if (context == nullptr)
             return defaultValue;
 
-        const int instanceID = (int)context->inst;
+        const int instanceID = (int)context->Inst;
         int rootID = instanceID;
         if (g_FlmEngineOuter != nullptr)
         {
@@ -557,7 +557,7 @@ namespace
         if (context != nullptr)
         {
             MaterialSubmitContext* raw = context;
-            engine->GetInstanceRelative(raw->inst);
+            engine->GetInstanceRelative(raw->Inst);
         }
         return value;
     }
@@ -593,7 +593,7 @@ namespace
                 NomadLockFvf(stage), count, &lockOut) < 0)
             return (Genresult)(-1);
 
-        const unsigned long fvf = lockOut.listing.fvf;
+        const unsigned long fvf = lockOut.Listing.Fvf;
         const unsigned long stride = (unsigned long)(FvfStride(fvf));
         const unsigned long colorOffset = (unsigned long)(FvfPositionSize(fvf) + FvfNormalSize(fvf));
         const unsigned long textureOffset = colorOffset + (unsigned long)(FvfColorSize(fvf));
@@ -601,23 +601,23 @@ namespace
         NomadCursor positionOut(vertices, stride);
         NomadCursor colorOut(vertices + colorOffset, stride);
         NomadCursor textureOut[2];
-        textureOut[0].pointer = vertices + textureOffset;
-        textureOut[0].stride = stride;
-        textureOut[1].pointer = vertices + textureOffset + 8;
-        textureOut[1].stride = stride;
+        textureOut[0].Pointer = vertices + textureOffset;
+        textureOut[0].Stride = stride;
+        textureOut[1].Pointer = vertices + textureOffset + 8;
+        textureOut[1].Stride = stride;
         Vector light;
-        NomadInverseLight(submit->world, submit->view, &light);
-        NomadCopyMesh(submit->sourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
+        NomadInverseLight(submit->World, submit->View, &light);
+        NomadCopyMesh(submit->SourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
         vbMgr->UnlockVertexMemory(&lockOut);
 
         FlmRenderStateRestore depthWrite(pipeline, D3DRS_ZWRITEENABLE);
-        depthWrite.m_Pipeline->SetRenderState(depthWrite.m_State, FALSE);
-        depthWrite.m_Active = true;
+        depthWrite.Pipeline->SetRenderState(depthWrite.State, FALSE);
+        depthWrite.Active = true;
         FlmRenderStateRestore cullMode(pipeline, D3DRS_CULLMODE);
-        cullMode.m_Pipeline->SetRenderState(cullMode.m_State, D3DCULL_NONE);
-        cullMode.m_Active = true;
-        pipeline->DrawIndexedPrimitiveVB(prim, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
-                                        count, submit->indices + ibStart, indexSpan, 0);
+        cullMode.Pipeline->SetRenderState(cullMode.State, D3DCULL_NONE);
+        cullMode.Active = true;
+        pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
+                                        count, submit->Indices + ibStart, indexSpan, 0);
         cullMode.Restore();
         depthWrite.Restore();
         return GR_OK;
@@ -635,10 +635,10 @@ namespace
     {
         FlmRenderStateRestore depthWrite(pipeline, D3DRS_ZWRITEENABLE);
         pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        depthWrite.m_Active = true;
+        depthWrite.Active = true;
         FlmRenderStateRestore depthFunction(pipeline, D3DRS_ZFUNC);
         pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        depthFunction.m_Active = true;
+        depthFunction.Active = true;
         const Genresult result = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
                                                 count, ibStart, indexSpan, flags);
         depthFunction.Restore();
@@ -674,11 +674,11 @@ namespace
 
     struct MeshEdgeArrays
     {
-        float* values;
-        unsigned short* valueIndices;
-        float* positions;
-        unsigned short* positionIndices;
-        unsigned long indexCount;
+        float* Values;
+        unsigned short* ValueIndices;
+        float* Positions;
+        unsigned short* PositionIndices;
+        unsigned long IndexCount;
     };
 
     // Fetch color/value and position channel arrays and their independent indices.
@@ -689,13 +689,13 @@ namespace
         void* unusedD;
         void* unusedCount;
         void* indexCount;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.values),
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.Values),
             &unusedB, &unusedC, &unusedD);
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.valueIndices), &unusedCount);
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.positions),
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, (void**)(&arrays.ValueIndices), &unusedCount);
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.Positions),
             &unusedB, &unusedC, &unusedD);
-        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.positionIndices), &indexCount);
-        arrays.indexCount = (unsigned long)((uintptr_t)(indexCount));
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, (void**)(&arrays.PositionIndices), &indexCount);
+        arrays.IndexCount = (unsigned long)((uintptr_t)(indexCount));
     }
 
     void MeshFinalizeIteration(IMesh* mesh)
@@ -707,18 +707,18 @@ namespace
 
     struct ScopedWireRenderState
     {
-        IRenderPipeline* pipeline;
-        D3DRENDERSTATETYPE state;
-        unsigned long value;
+        IRenderPipeline* Pipeline;
+        D3DRENDERSTATETYPE State;
+        unsigned long Value;
         ScopedWireRenderState(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState, unsigned long inValue)
-            : pipeline(inPipeline), state(inState)
+            : Pipeline(inPipeline), State(inState)
         {
-            PipelineGetRenderState(pipeline, state, &value);
-            PipelineSetRenderState(pipeline, state, inValue);
+            PipelineGetRenderState(Pipeline, State, &Value);
+            PipelineSetRenderState(Pipeline, State, inValue);
         }
         ~ScopedWireRenderState() noexcept(false)
         {
-            PipelineSetRenderState(pipeline, state, value);
+            PipelineSetRenderState(Pipeline, State, Value);
         }
     };
 
@@ -729,24 +729,24 @@ namespace
                         unsigned long countArg, unsigned long indexSpanArg)
     {
         MaterialSubmitContext* submit = context;
-        if (submit->sourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
+        if (submit->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
             return (Genresult)(-1);
         ScopedComponentReference wireReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->inst, Iids::g_VMeshWire, &wireReference.object) >= 0)
+        if (engine->QueryInstance(submit->Inst, Iids::g_VMeshWire, &wireReference.Object) >= 0)
         {
             if (startArg == 0)
             {
                 ScopedWireRenderState lighting(pipeline, D3DRS_LIGHTING, TRUE);
                 ScopedWireRenderState color(pipeline, D3DRS_AMBIENT, wireColor);
-                (static_cast<IVMeshWire*>(wireReference.object))->Draw();
+                (static_cast<IVMeshWire*>(wireReference.Object))->Draw();
             }
             return GR_OK;
         }
         ScopedComponentReference meshReference;
-        if (engine->QueryInstance(submit->inst, Iids::g_Mesh, &meshReference.object) < 0)
+        if (engine->QueryInstance(submit->Inst, Iids::g_Mesh, &meshReference.Object) < 0)
             return (Genresult)(-1);
-        IMesh* mesh = static_cast<IMesh*>(meshReference.object);
+        IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, wireColor, 0, false);
@@ -761,10 +761,10 @@ namespace
     {
         MaterialSubmitContext* submit = context;
         // 066f5dc7: Context is mandatory; Candidate has the actual null branch.
-        if (submit->replacedMaterial == nullptr)
+        if (submit->ReplacedMaterial == nullptr)
             return (Genresult)(-1);
         if (envMapFlag == 0)
-            return submit->replacedMaterial->Submit(context, prim, start, count,
+            return submit->ReplacedMaterial->Submit(context, prim, start, count,
                                                                       ibStart, indexSpan, flags);
 
         pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
@@ -822,7 +822,7 @@ namespace
         if (g_FlmEngineOuter != nullptr)
         {
             MaterialSubmitContext* submit = context;
-            void* result = g_FlmEngineOuter->GetInstanceUserData(submit->inst);
+            void* result = g_FlmEngineOuter->GetInstanceUserData(submit->Inst);
             if (result != nullptr)
             {
                 const unsigned char* bytes = (const unsigned char*)(result);
@@ -874,39 +874,39 @@ unsigned char FlmWireColorByte(float component)
 void* FlmWireColorDescBase(bool wire2)
 {
     FlmWireParameterState& state = wire2 ? g_FlmWire2Parameters : g_FlmWireParameters;
-    if (!state.constructed)
+    if (!state.Constructed)
     {
-        state.constructed = true;
-        state.entry.Construct();
+        state.Constructed = true;
+        state.Entry.Construct();
         std::atexit(wire2 ? FlmDestroyWire2Parameters : FlmDestroyWireParameters);
     }
-    FlmMaterialParamDesc& entry = state.entry;
-    if (entry.m_Type0 != 0)
+    FlmMaterialParamDesc& entry = state.Entry;
+    if (entry.Type0 != 0)
         return &entry;
 
     // Raw PE: 067016bc=Dc, 06702808=Color, 067016d4=empty;
     // Wire 067026cc / Wire2 06702868 both contain four 1.0f words.
     const unsigned long white[4] = {0x3f800000ul, 0x3f800000ul, 0x3f800000ul, 0x3f800000ul};
-    entry.m_Path = 0;
-    entry.m_ShortTag = "Dc";
-    entry.m_Name = "Color";
-    entry.m_Metadata = "";
-    FlmReleaseTypedValue(&entry.m_Type0);
-    entry.m_Value0[3] = white[3];
-    entry.m_Value0[0] = white[0];
-    const bool releaseSecond = entry.m_Type1 != MATERIAL_PARAM_VECTOR4;
-    entry.m_Type0 = MATERIAL_PARAM_VECTOR4;
-    entry.m_Value0[2] = white[2];
-    entry.m_Value0[1] = white[1];
+    entry.Path = 0;
+    entry.ShortTag = "Dc";
+    entry.Name = "Color";
+    entry.Metadata = "";
+    FlmReleaseTypedValue(&entry.Type0);
+    entry.Value0[3] = white[3];
+    entry.Value0[0] = white[0];
+    const bool releaseSecond = entry.Type1 != MATERIAL_PARAM_VECTOR4;
+    entry.Type0 = MATERIAL_PARAM_VECTOR4;
+    entry.Value0[2] = white[2];
+    entry.Value0[1] = white[1];
     if (releaseSecond)
-        FlmReleaseTypedValue(&entry.m_Type1);
+        FlmReleaseTypedValue(&entry.Type1);
     // Wire 067026bc / Wire2 06702858: four zero words.
-    entry.m_Value1[3] = 0;
-    entry.m_Value1[0] = 0;
-    entry.m_Type1 = MATERIAL_PARAM_VECTOR4;
-    entry.m_Value1[2] = 0;
-    entry.m_Value1[1] = 0;
-    FlmSetDescriptorSubBlockValue(&entry.m_Type2, MATERIAL_PARAM_VECTOR4, white);
+    entry.Value1[3] = 0;
+    entry.Value1[0] = 0;
+    entry.Type1 = MATERIAL_PARAM_VECTOR4;
+    entry.Value1[2] = 0;
+    entry.Value1[1] = 0;
+    FlmSetDescriptorSubBlockValue(&entry.Type2, MATERIAL_PARAM_VECTOR4, white);
     return &entry;
 }
 
@@ -935,26 +935,26 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
     MeshFetchEdgeArrays(mesh, arrays);
     VertexMemoryLock lockOut;
     IVertexBufferManager* manager = vertexBufferManager;
-    const unsigned long reservationCount = wire2 ? arrays.indexCount * 6 : arrays.indexCount;
+    const unsigned long reservationCount = wire2 ? arrays.IndexCount * 6 : arrays.IndexCount;
     if (manager->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, reservationCount, &lockOut) >= 0)
     {
-        const unsigned long stride = (unsigned long)(FvfStride(lockOut.listing.fvf));
+        const unsigned long stride = (unsigned long)(FvfStride(lockOut.Listing.Fvf));
         const unsigned long colorOffset = (unsigned long)(
-            FvfPositionSize(lockOut.listing.fvf) + FvfNormalSize(lockOut.listing.fvf));
-        unsigned char* dest = (unsigned char*)(lockOut.vertices);
+            FvfPositionSize(lockOut.Listing.Fvf) + FvfNormalSize(lockOut.Listing.Fvf));
+        unsigned char* dest = (unsigned char*)(lockOut.Vertices);
         unsigned long validVertexCount = 0;
-        for (unsigned long edge = 0; edge < (arrays.indexCount >> 1); ++edge)
+        for (unsigned long edge = 0; edge < (arrays.IndexCount >> 1); ++edge)
         {
             // Exits for less/equal; unordered falls through and draws.
-            if ((double)(arrays.values[arrays.valueIndices[edge]]) <=
+            if ((double)(arrays.Values[arrays.ValueIndices[edge]]) <=
                 WIRE_EDGE_DEGENERATE_THRESHOLD)
                 break;
             if (!wire2)
             {
                 for (unsigned long endpoint = 0; endpoint < 2; ++endpoint)
                 {
-                    const unsigned short index = arrays.positionIndices[edge * 2 + endpoint];
-                    std::memcpy(dest, arrays.positions + (unsigned long)(index) * 3,
+                    const unsigned short index = arrays.PositionIndices[edge * 2 + endpoint];
+                    std::memcpy(dest, arrays.Positions + (unsigned long)(index) * 3,
                         3 * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) = color0;
                     dest += stride;
@@ -969,8 +969,8 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                 const signed char offsets[12] = {0, 0, -1, 0, -1, -1, 0, 0, 1, 0, 1, 1};
                 for (unsigned long slot = 0; slot < 12; ++slot)
                 {
-                    const unsigned short index = arrays.positionIndices[edge * 2 + endpoints[slot]];
-                    std::memcpy(dest, arrays.positions + (unsigned long)(index) * 3,
+                    const unsigned short index = arrays.PositionIndices[edge * 2 + endpoints[slot]];
+                    std::memcpy(dest, arrays.Positions + (unsigned long)(index) * 3,
                         3 * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) =
                         colorSelectors[slot] == 0 ? color0 : color1;
@@ -996,8 +996,8 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
         }
         manager->UnlockVertexMemory(&lockOut);
         if (validVertexCount > 0)
-            PipelineDrawPrimitiveVB(pipeline, wire2 ? D3DPT_TRIANGLELIST : D3DPT_LINELIST, lockOut.listing.vertexBuffer,
-                lockOut.listing.baseVertex, validVertexCount, nullptr);
+            PipelineDrawPrimitiveVB(pipeline, wire2 ? D3DPT_TRIANGLELIST : D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
+                lockOut.Listing.BaseVertex, validVertexCount, nullptr);
         if (wire2)
             ++g_Wire2DrawAttemptCount;
         else
@@ -1059,7 +1059,7 @@ const char* __thiscall CBackdropMaterial::ClassName()
 Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
     const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
-    m_Backdrop = std::strcmp(agg->interfaceName, g_NameBackdropMaterial) == 0 ? 1 : 0;
+    m_Backdrop = std::strcmp(agg->InterfaceName, g_NameBackdropMaterial) == 0 ? 1 : 0;
     m_BackdropNameMatchCopy = m_Backdrop; // Retail stores the same predicate twice.
     return GR_OK;
 }
@@ -1069,13 +1069,13 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
     if (context == nullptr)
         return (Genresult)(-1);
     MaterialSubmitContext* submit = context;
-    if (submit->replacedMaterial == nullptr)
+    if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
     else
-        submit->replacedMaterial->Bind(context);
+        submit->ReplacedMaterial->Bind(context);
     return (Genresult)(-1);
 }
 
@@ -1084,9 +1084,9 @@ Genresult CBackdropMaterial::TeardownBackdrop(MaterialSubmitContext* context)
     // FUN_066f2e30 has no Context/Candidate null checks.
     MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
-    return submit->replacedMaterial->Teardown(context);
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
+    return submit->ReplacedMaterial->Teardown(context);
 }
 
 Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start,
@@ -1096,27 +1096,27 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     if (context == nullptr)
         return (Genresult)(-1);
     MaterialSubmitContext* submit = context;
-    if (submit->replacedMaterial == nullptr)
+    if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
 
     // 066f2ef9: capture each pipeline anew; arm only after the corresponding force.
     FlmRenderStateRestore depth(m_Pipeline, D3DRS_ZENABLE);
-    depth.m_Pipeline->SetRenderState(depth.m_State, FALSE);
-    depth.m_Active = true;
+    depth.Pipeline->SetRenderState(depth.State, FALSE);
+    depth.Active = true;
     FlmRenderStateRestore depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE);
-    depthWrite.m_Pipeline->SetRenderState(depthWrite.m_State, FALSE);
-    depthWrite.m_Active = true;
+    depthWrite.Pipeline->SetRenderState(depthWrite.State, FALSE);
+    depthWrite.Active = true;
     FlmRenderStateRestore depthFunction(m_Pipeline, D3DRS_ZFUNC);
-    depthFunction.m_Pipeline->SetRenderState(depthFunction.m_State, 8);
-    depthFunction.m_Active = true;
+    depthFunction.Pipeline->SetRenderState(depthFunction.State, 8);
+    depthFunction.Active = true;
     Genresult result;
     {
         ScopedComponentReference batched;
-        if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-            result = (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, prim, start,
+        if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+            result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
         else
-            result = submit->replacedMaterial->Submit(context, prim, start,
+            result = submit->ReplacedMaterial->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
     }
     // Reverse construction order on normal and EH paths.
@@ -1143,7 +1143,7 @@ Genresult DACOM_API CCloakMaterial::Submit(MaterialSubmitContext* context, unsig
                                            unsigned long flags)
 {
     // 066f4258 reads the material's +64 flag, not the context.
-    if (context == nullptr || context->replacedMaterial == nullptr)
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_OK;
     unsigned long forwardFlags = flags;
     if (m_AlphaBlend != 0)
@@ -1177,16 +1177,16 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 
     IMaterial* candidate = nullptr;
     if (context != nullptr)
-        candidate = context->replacedMaterial;
+        candidate = context->ReplacedMaterial;
 
     if (candidate != nullptr)
     {
         // Bind the candidate through its batched face when available.
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
+        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
         {
             // Retail pushes Context ahead of the branch, so both slots receive it.
-            (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
+            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
         }
         else
         {
@@ -1371,38 +1371,38 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         if (context == nullptr)
             return (Genresult)(-1);
         MaterialSubmitContext* submit = context;
-        if (submit->replacedMaterial == nullptr)
+        if (submit->ReplacedMaterial == nullptr)
             return (Genresult)(-1);
 
         ScopedComponentReference batched;
-        if (submit->replacedMaterial->QueryInterface(
-                Iids::g_BatchedMaterial, &batched.object) >= 0)
-            (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
+        if (submit->ReplacedMaterial->QueryInterface(
+                Iids::g_BatchedMaterial, &batched.Object) >= 0)
+            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
         else
-            submit->replacedMaterial->Bind(context);
+            submit->ReplacedMaterial->Bind(context);
 
         // The descriptor owns three typed values. Retail constructs it after
         // binding, then destroys range/default/current before releasing Batched.
         struct ScopedParameterDescriptor
         {
-            FlmMaterialParamDesc entry = {};
-            ~ScopedParameterDescriptor() noexcept(false) { entry.Reset(); }
+            FlmMaterialParamDesc Entry = {};
+            ~ScopedParameterDescriptor() noexcept(false) { Entry.Reset(); }
         } descriptor;
 
-        const Genresult descriptorResult = submit->replacedMaterial->GetParameterDescriptor(5, &descriptor.entry);
+        const Genresult descriptorResult = submit->ReplacedMaterial->GetParameterDescriptor(5, &descriptor.Entry);
         if (descriptorResult == GR_OK)
         {
-            const char* shortTag = descriptor.entry.m_ShortTag;
+            const char* shortTag = descriptor.Entry.ShortTag;
             // Two characters compared, no length/null test.
             if (shortTag[0] == 'O' && shortTag[1] == 'c')
             {
                 struct ScopedParameterValue
                 {
-                    unsigned long words[5] = {2, 0, 0, 0, 0};
-                    ~ScopedParameterValue() noexcept(false) { FlmReleaseTypedValue(words); }
+                    unsigned long Words[5] = {2, 0, 0, 0, 0};
+                    ~ScopedParameterValue() noexcept(false) { FlmReleaseTypedValue(Words); }
                 } value;
-                submit->replacedMaterial->GetParameterValue(5, value.words);
-                const float candidateOpacity = BitCast<float>(value.words[1]);
+                submit->ReplacedMaterial->GetParameterValue(5, value.Words);
+                const float candidateOpacity = BitCast<float>(value.Words[1]);
                 // Multiply in x87 precision, then round.
                 opacity = (float)((double)(candidateOpacity) *
                                              (double)(opacity));
@@ -1529,14 +1529,14 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     m_EnvMapFlag = 0;
     const char* name = nullptr;
     IMaterial* candidate = context != nullptr
-        ? context->replacedMaterial
+        ? context->ReplacedMaterial
         : nullptr;
     if (candidate != nullptr)
     {
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
+        if (candidate->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
         {
-            (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
+            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
         }
         else
         {
@@ -1555,7 +1555,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
         }
         else
         {
-            InstanceIndex root = context->inst;
+            InstanceIndex root = context->Inst;
             // 066fc970 returns DAT_06704630, published by 066fca80.
             if (g_FlmEngineOuter != nullptr)
                 root = g_FlmEngineOuter->GetInstanceRoot(root);
@@ -1725,7 +1725,7 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     {
         MaterialSubmitContext* submit = context;
         const float* instanceValues = (const float*)(
-            g_FlmEngineOuter->GetInstanceUserData(submit->inst));
+            g_FlmEngineOuter->GetInstanceUserData(submit->Inst));
         if (instanceValues != nullptr)
         {
             std::memcpy(&m_MaterialBlock[4], instanceValues, 4 * sizeof(float));
@@ -1812,7 +1812,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
     m_NomadElapsed = 0.0f;
     m_NomadBendElapsed = 0.0f;
     const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
-    m_NomadRegular = std::strcmp(agg->interfaceName, g_NameNomadNoBendy) == 0 ? 0 : 1;
+    m_NomadRegular = std::strcmp(agg->InterfaceName, g_NameNomadNoBendy) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;
 }
@@ -1887,17 +1887,17 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /
 {
     struct AnimationLibraryReference
     {
-        IMatAnimLibrary* object = nullptr;
+        IMatAnimLibrary* Object = nullptr;
         ~AnimationLibraryReference() noexcept(false)
         {
-            if (object != nullptr)
+            if (Object != nullptr)
             {
-                object->Release();
-                object = nullptr;
+                Object->Release();
+                Object = nullptr;
             }
         }
     } animLib;
-    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animLib.object) >= 0)
+    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animLib.Object) >= 0)
     {
         NameKey query = {m_InstanceName, DACOM_CRC::GetCRC32(m_InstanceName)};
         if (m_MatAnim != nullptr)
@@ -1905,7 +1905,7 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /
             m_MatAnim->Release();
             m_MatAnim = nullptr;
         }
-        animLib.object->CreateAnimationInstance(-1, &query, &m_MatAnim);
+        animLib.Object->CreateAnimationInstance(-1, &query, &m_MatAnim);
     }
     Setup();
     Bind(nullptr);
@@ -2028,18 +2028,18 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
         return (Genresult)(-1);
 
     MaterialSubmitContext* submit = context;
-    if (submit->replacedMaterial == nullptr)
+    if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
 
     int layerCount = (int)((intptr_t)(context));
-    submit->replacedMaterial->GetPassCount(&layerCount);
+    submit->ReplacedMaterial->GetPassCount(&layerCount);
     if ((unsigned long)(layerCount) != m_ShadowLayerCount)
         m_ShadowLayerCount = (unsigned long)(layerCount);
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
     else
-        submit->replacedMaterial->Bind(context);
+        submit->ReplacedMaterial->Bind(context);
     return (Genresult)(-1);
 }
 
@@ -2064,14 +2064,14 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3 | D3DTTFF_PROJECTED);
     MaterialSubmitContext* submit = context;
     Genresult result = (Genresult)(-1);
-    if (submit != nullptr && submit->replacedMaterial != nullptr)
+    if (submit != nullptr && submit->ReplacedMaterial != nullptr)
     {
         ScopedComponentReference batched;
-        if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-            result = (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, prim, start,
+        if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+            result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
         else
-            result = submit->replacedMaterial->Submit(context, prim, start,
+            result = submit->ReplacedMaterial->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
     }
     if (m_ShadowLayerCount > 1)
@@ -2081,7 +2081,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
         bool drawn = false;
         if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
         {
-            const unsigned long ibBase = submit->ibScratch->bias;
+            const unsigned long ibBase = submit->IndexScratch->Bias;
             result = m_RpDraw->DrawIndexedPrimitive(prim, start, count,
                 ibBase + ibStart, indexSpan);
             drawn = result >= 0;
@@ -2089,30 +2089,30 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
         if (!drawn)
         {
             result = (Genresult)(-1);
-            if (submit->vbListing != nullptr)
+            if (submit->VertexListing != nullptr)
             {
-                result = m_Pipeline->DrawIndexedPrimitiveVB(prim, submit->vbListing->vertexBuffer,
-                    submit->vbListing->baseVertex + start, count,
-                    (void*)((uintptr_t)(submit->indices) + ibStart * 2),
+                result = m_Pipeline->DrawIndexedPrimitiveVB(prim, submit->VertexListing->VertexBuffer,
+                    submit->VertexListing->BaseVertex + start, count,
+                    (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
                     indexSpan, 0);
             }
-            if (result < 0 && submit->sourceVertices != nullptr && count != 0 && indexSpan != 0)
+            if (result < 0 && submit->SourceVertices != nullptr && count != 0 && indexSpan != 0)
             {
-                const unsigned long requestedFvf = submit->sourceVertices->srcFvf;
+                const unsigned long requestedFvf = submit->SourceVertices->SrcFvf;
                 VertexMemoryLock lockOut;
                 result = m_VertexBufferManager->LockVertexMemory(
                     requestedFvf, count, &lockOut);
                 if (result >= 0)
                 {
-                    const unsigned long grantedFvf = lockOut.listing.fvf;
+                    const unsigned long grantedFvf = lockOut.Listing.Fvf;
                     const unsigned long stride = (unsigned long)(FvfStride(grantedFvf));
-                    void* destBase = (void*)((uintptr_t)(lockOut.vertices) - stride * start);
+                    void* destBase = (void*)((uintptr_t)(lockOut.Vertices) - stride * start);
                     m_VertexBufferManager->CopyVertexData(destBase,
-                        grantedFvf, submit->sourceVertices,
+                        grantedFvf, submit->SourceVertices,
                         start, count);
                     m_VertexBufferManager->UnlockVertexMemory(&lockOut);
-                    result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
-                        count, (void*)((uintptr_t)(submit->indices) + ibStart * 2),
+                    result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
+                        count, (void*)((uintptr_t)(submit->Indices) + ibStart * 2),
                         indexSpan, 0);
                 }
             }
@@ -2130,12 +2130,12 @@ Genresult CShadowMaterial::ShadowCandidateDispatch(MaterialSubmitContext* contex
     if (context == nullptr)
         return (Genresult)(-1);
     MaterialSubmitContext* submit = context;
-    if (submit->replacedMaterial == nullptr)
+    if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
     ScopedComponentReference batched;
-    if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
-    return submit->replacedMaterial->Teardown(context);
+    if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)
+        return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
+    return submit->ReplacedMaterial->Teardown(context);
 }
 
 Genresult DACOM_API CVisibleCounterMaterial::Teardown(MaterialSubmitContext* /*Context*/)
@@ -2361,7 +2361,7 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 
     // FUN_066FFF80: the pipeline (+4) is QI'd with no null test.
     ScopedComponentReference animLib;
-    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, &animLib.object) < 0)
+    if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, &animLib.Object) < 0)
         return GR_OK;
 
     if (m_HUDAnimFlag != 0)
@@ -2371,14 +2371,14 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
         {
             const char* name = m_InstanceName;
             NameKey crcStruct;
-            crcStruct.name = name;
-            crcStruct.crc = DACOM_CRC::GetCRC32(name);
+            crcStruct.Name = name;
+            crcStruct.CRC = DACOM_CRC::GetCRC32(name);
             if (m_MatAnim != nullptr)
             {
                 m_MatAnim->Release();
                 m_MatAnim = nullptr;
             }
-            (static_cast<IMatAnimLibrary*>(animLib.object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
+            (static_cast<IMatAnimLibrary*>(animLib.Object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
         }
     }
     else if (m_MatAnim != nullptr)

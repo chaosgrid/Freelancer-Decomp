@@ -97,11 +97,11 @@ AnimScriptRef::~AnimScriptRef()
 
 void AnimScriptRef::Release()
 {
-    if (m_Index != -1)
+    if (Index != -1)
     {
-        DALib::g_Anim->StopPlayback(m_Index);                          // slot 0x38
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_Index));                  // slot 0x28
-        m_Index = -1;
+        DALib::g_Anim->StopPlayback(Index);                          // slot 0x38
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(Index));                  // slot 0x28
+        Index = -1;
     }
 }
 
@@ -164,21 +164,21 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // unwritten are zero here.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.linearDamping = PhySys::g_DefaultLinearDamping;
-    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
-    _itoa((int)GetID(), phy.name, 0x18);
-    phy.mass = GetArchetype()->m_Mass;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
-    phy.enableCollisions = 0;
-    if (GetArchetype()->m_HasRotationInertia)
+    phy.LinearDamping = PhySys::g_DefaultLinearDamping;
+    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
+    _itoa((int)GetID(), phy.Name, 0x18);
+    phy.Mass = GetArchetype()->Mass;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
+    phy.EnableCollisions = 0;
+    if (GetArchetype()->HasRotationInertia)
     {
-        phy.hasInertia = 1;
-        phy.inertia.x = GetArchetype()->m_RotationInertiaX;
-        phy.inertia.y = GetArchetype()->m_RotationInertiaY;
-        phy.inertia.z = GetArchetype()->m_RotationInertiaZ;
+        phy.HasInertia = 1;
+        phy.Inertia.x = GetArchetype()->RotationInertiaX;
+        phy.Inertia.y = GetArchetype()->RotationInertiaY;
+        phy.Inertia.z = GetArchetype()->RotationInertiaZ;
     }
 
     PhySys::BuildIVPReal(this, phy);
@@ -186,7 +186,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     if (GetBodyPtr() == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CShip::init_physics(): Failed to create ivp_real for %s. Expect a crash.",
-              "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x5c7, GetArchetype()->m_DAArchetype.m_Value);
+              "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x5c7, GetArchetype()->DAArchetype.Value);
         return;
     }
 
@@ -199,8 +199,8 @@ void CShip::Init(CreateParms const& parms)
     // FUN_062b2690
     CEqObj::Init(parms);
 
-    m_GroupNameID = parms.groupNameID;                                  // Parms +0xec
-    m_UsingTradelane = parms.usingTradelane;                          // Parms +0xf4
+    m_GroupNameID = parms.GroupNameID;                                  // Parms +0xec
+    m_UsingTradelane = parms.UsingTradelane;                          // Parms +0xf4
 
     // The base this ship sits in learns the current system (IBase slot 0x58).
     Universe::IBase* const base = Universe::GetBase(m_DockingBaseID);
@@ -214,13 +214,13 @@ void CShip::Init(CreateParms const& parms)
 
     // Bay door animation (+0xdc; only its first byte is tested). No null test on Anim.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    if (shipArch->m_BayDoorAnim.m_Value[0] != '\0')
+    if (shipArch->BayDoorAnim.Value[0] != '\0')
     {
-        unsigned long const playID = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->m_AnimIndex),
+        unsigned long const playID = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->AnimIndex),
                                                              m_EngineInstanceID,
-                                                             shipArch->m_BayDoorAnim.m_Value,
+                                                             shipArch->BayDoorAnim.Value,
                                                              nullptr, nullptr);
-        m_BayAnim.m_Index = (int)playID;
+        m_BayAnim.Index = (int)playID;
     }
 
     // Guns that need no ammo start active. The walk ends at the first entry CEGun::cast
@@ -231,7 +231,7 @@ void CShip::Init(CreateParms const& parms)
     {
         Archetype::CProjectileArchetype const* const proj =
             gun->ProjectileArch();
-        if (!proj->m_RequiresAmmo)
+        if (!proj->RequiresAmmo)
             gun->Activate(true);
     }
 
@@ -241,7 +241,7 @@ void CShip::Init(CreateParms const& parms)
          power = GetEquipManager().Traverse(powerWalk))
     {
         float const capacity = power->IsDestroyed()
-            ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->m_ThrustCapacity;
+            ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->ThrustCapacity;
         m_MaxThrustPower = (float)((double)capacity + m_MaxThrustPower);
     }
     m_ThrustPower = m_MaxThrustPower;
@@ -250,10 +250,10 @@ void CShip::Init(CreateParms const& parms)
     m_NudgeEngine.Activate(true);
 
     // +0x160 = Parms +0x5c.
-    m_DockingBaseID = parms.dockingBaseID;
-    InitDockingPoints(parms.dockingBaseID);
+    m_DockingBaseID = parms.DockingBaseID;
+    InitDockingPoints(parms.DockingBaseID);
 
-    Reputation::Vibe::SetRank(GetVibe(), parms.rank);                    // Parms +0xf0
+    Reputation::Vibe::SetRank(GetVibe(), parms.Rank);                    // Parms +0xf0
 
     m_IsPlayer = (GetOwnerPlayer() != 0) ? 1 : 0;
 }
@@ -290,7 +290,7 @@ bool CShip::IsUsingTradelane() const
 unsigned CShip::GetName() const
 {
     // FUN_062b5f70 (ICF-shared with CSimple). No null test.
-    return (unsigned)GetArchetype()->m_IDsName;
+    return (unsigned)GetArchetype()->IDsName;
 }
 
 bool CShip::AnyThrustersOn() const
@@ -373,11 +373,11 @@ ShipGunStats const& CShip::GetGunStats() const
     if (m_GunStatsDirty != 0)
     {
         m_GunStatsDirty = 0;
-        m_GunStats.m_ActiveGunCount = 0;
-        m_GunStats.m_AvgMuzzleVelocity = 0.0f;
-        m_GunStats.m_MaxMunitionRange = 0.0f;
-        m_GunStats.m_ActiveMissileCount = 0;
-        m_GunStats.m_MaxActiveMissileRange = 0.0f;
+        m_GunStats.ActiveGunCount = 0;
+        m_GunStats.AvgMuzzleVelocity = 0.0f;
+        m_GunStats.MaxMunitionRange = 0.0f;
+        m_GunStats.ActiveMissileCount = 0;
+        m_GunStats.MaxActiveMissileRange = 0.0f;
 
         bool const playerShip = m_IsPlayer != 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
@@ -388,34 +388,34 @@ ShipGunStats const& CShip::GetGunStats() const
             if (equip->IsFunctioning())
             {
                 Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
-                if (playerShip || !gunArch->m_AutoTurret)
+                if (playerShip || !gunArch->AutoTurret)
                 {
                     CEGun* const gun = static_cast<CEGun*>(equip);
                     // The munition's Seeker (+0x90) tells missiles from guns.
-                    if (gun->MunitionArch()->m_Seeker == 0)
+                    if (gun->MunitionArch()->Seeker == 0)
                     {
-                        ++m_GunStats.m_ActiveGunCount;
+                        ++m_GunStats.ActiveGunCount;
                         float const range = gun->GetMunitionRange();
-                        if (m_GunStats.m_MaxMunitionRange < range)
-                            m_GunStats.m_MaxMunitionRange = range;
-                        m_GunStats.m_AvgMuzzleVelocity += gunArch->m_MuzzleVelocity;
+                        if (m_GunStats.MaxMunitionRange < range)
+                            m_GunStats.MaxMunitionRange = range;
+                        m_GunStats.AvgMuzzleVelocity += gunArch->MuzzleVelocity;
                     }
                     else
                     {
-                        ++m_GunStats.m_ActiveMissileCount;
+                        ++m_GunStats.ActiveMissileCount;
                         float const range = gun->GetMunitionRange();
-                        if (m_GunStats.m_MaxActiveMissileRange < range)
-                            m_GunStats.m_MaxActiveMissileRange = range;
+                        if (m_GunStats.MaxActiveMissileRange < range)
+                            m_GunStats.MaxActiveMissileRange = range;
                     }
                 }
             }
             equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
         }
 
-        if (m_GunStats.m_ActiveGunCount != 0)
-            m_GunStats.m_AvgMuzzleVelocity /= (float)(m_GunStats.m_ActiveGunCount);
+        if (m_GunStats.ActiveGunCount != 0)
+            m_GunStats.AvgMuzzleVelocity /= (float)(m_GunStats.ActiveGunCount);
         else
-            m_GunStats.m_AvgMuzzleVelocity = 0.0f;
+            m_GunStats.AvgMuzzleVelocity = 0.0f;
     }
 
     return m_GunStats;
@@ -425,14 +425,14 @@ bool CShip::GetFarthestActiveGunRange(float& outRange) const
 {
     // FUN_062b14b0. Guns first, then missiles.
     ShipGunStats const& stats = GetGunStats();
-    if (stats.m_ActiveGunCount != 0)
+    if (stats.ActiveGunCount != 0)
     {
-        outRange = stats.m_MaxMunitionRange;
+        outRange = stats.MaxMunitionRange;
         return true;
     }
-    if (stats.m_ActiveMissileCount != 0)
+    if (stats.ActiveMissileCount != 0)
     {
-        outRange = stats.m_MaxActiveMissileRange;
+        outRange = stats.MaxActiveMissileRange;
         return true;
     }
     outRange = 0.0f;
@@ -442,7 +442,7 @@ bool CShip::GetFarthestActiveGunRange(float& outRange) const
 double CShip::GetCargoHoldRemaining() const
 {
     // FUN_062b3040. Cargo counts are widened as unsigned; one float rounding
-    // per add. m_HoldSize (+0x100, no null test); over-full or unordered gives 0, otherwise the
+    // per add. holdSize (+0x100, no null test); over-full or unordered gives 0, otherwise the
     // remainder unrounded in ST0.
     float used = 0.0f;
     EquipTraverser walk(INTERNAL_EQUIP_MASK);
@@ -451,12 +451,12 @@ double CShip::GetCargoHoldRemaining() const
     {
         if (equip->GetType() == EQUIP_TYPE_CARGO)
             used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
-                                      equip->EquipArch()->m_Volume + used);
+                                      equip->EquipArch()->Volume + used);
         else
-            used = (float)((double)(used) + equip->EquipArch()->m_Volume);
+            used = (float)((double)(used) + equip->EquipArch()->Volume);
     }
 
-    float const hold = Shiparch()->m_HoldSize;
+    float const hold = Shiparch()->HoldSize;
     if (used <= hold)
         return (double)hold - used;
     return 0.0f;
@@ -464,10 +464,10 @@ double CShip::GetCargoHoldRemaining() const
 
 int CShip::GetRepairKitCapacityRemaining() const
 {
-    // FUN_062b30f0. m_NanobotLimit +0x140 (no null test); -1 means unlimited. Only the first
+    // FUN_062b30f0. nanobotLimit +0x140 (no null test); -1 means unlimited. Only the first
     // repair-kit stack counts.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    int const limit = shipArch->m_NanobotLimit;
+    int const limit = shipArch->NanobotLimit;
     if (limit == -1)
         return limit;
 
@@ -489,9 +489,9 @@ int CShip::GetRepairKitCapacityRemaining() const
 
 int CShip::GetShieldBatteryCapacityRemaining() const
 {
-    // FUN_062b3180. As get_repair_kit_capacity_remaining with m_ShieldBatteryLimit (+0x144).
+    // FUN_062b3180. As get_repair_kit_capacity_remaining with shieldBatteryLimit (+0x144).
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    int const limit = shipArch->m_ShieldBatteryLimit;
+    int const limit = shipArch->ShieldBatteryLimit;
     if (limit == -1)
         return limit;
 
@@ -529,7 +529,7 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
     for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
          equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
     {
-        if (equip->EquipArch()->m_Nickname.m_ID != equipArchID)
+        if (equip->EquipArch()->Nickname.ID != equipArchID)
             continue;
 
         Archetype::AClassType const classType = equip->EquipArch()->GetClassType();
@@ -551,7 +551,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     // FUN_062b32e0. No null test on CargoArch or the archetype. A non-positive or unordered
     // Volume skips the hold step; the class limits still apply.
     int spaceForType = 0x7fffffff;
-    float const itemVolume = cargoArch->m_Volume;
+    float const itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
     {
         // As get_cargo_hold_remaining, inlined.
@@ -562,12 +562,12 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         {
             if (equip->GetType() == EQUIP_TYPE_CARGO)
                 used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
-                                          equip->EquipArch()->m_Volume + used);
+                                          equip->EquipArch()->Volume + used);
             else
-                used = (float)((double)(used) + equip->EquipArch()->m_Volume);
+                used = (float)((double)(used) + equip->EquipArch()->Volume);
         }
 
-        double const hold = Shiparch()->m_HoldSize;
+        double const hold = Shiparch()->HoldSize;
         double const remaining = (used <= hold) ? (hold - used) : 0.0;
         spaceForType = (int)std::floor(remaining / itemVolume);
     }
@@ -593,8 +593,8 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     case Archetype::A_CLASS_MUNITION:
     case Archetype::A_CLASS_MINE:
     case Archetype::A_CLASS_COUNTER_MEASURE:
-        if (spaceForType >= GetAmmoCapacityRemaining(cargoArch->m_Nickname.m_ID))
-            spaceForType = GetAmmoCapacityRemaining(cargoArch->m_Nickname.m_ID);
+        if (spaceForType >= GetAmmoCapacityRemaining(cargoArch->Nickname.ID))
+            spaceForType = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
         return spaceForType;
     default:
         return spaceForType;
@@ -863,16 +863,16 @@ unsigned CShip::GetTradelaneEntranceRing()
 
 unsigned CShip::GetTradelaneExitRing()
 {
-    // FUN_062b1840, tail jump to FUN_062c2330: CLaneAction +0x24 (m_LegStartXform.ring), the
+    // FUN_062b1840, tail jump to FUN_062c2330: CLaneAction +0x24 (m_LegStartXform.Ring), the
     // ring the current leg starts at, not m_ExitRing (+0x20). Once under way this is the last
     // ring passed; before the first hop it is the entrance ring.
     IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
     CLaneAction const* const lane = static_cast<CLaneAction const*>(action);
-    if (lane->GetLegStartXform().ring == nullptr)
+    if (lane->GetLegStartXform().Ring == nullptr)
         return 0;
-    return lane->GetLegStartXform().ring->GetID();
+    return lane->GetLegStartXform().Ring->GetID();
 }
 
 float CShip::GetTradelaneSpeed()
@@ -916,22 +916,22 @@ float CShip::CloseBay()
     if (m_BayDoorCounter != 0)
     {
         // Other open requests remain: the stored duration, unrounded. No Anim / handle test.
-        return DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);
+        return DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     }
 
     if (m_BayState != BAY_OPENING && m_BayState != BAY_OPEN)
         return 0.0f;
-    if (m_BayAnim.m_Index == -1)
+    if (m_BayAnim.Index == -1)
     {
         m_BayState = BAY_CLOSED;
         return 0.0f;
     }
 
     m_BayState = BAY_CLOSING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.m_Index, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                               AsOpaqueDword(1.0f), nullptr);   // slot 0x2c
-    AnimDB::Add(m_BayAnim.m_Index);
-    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);   // slot 0x40
+    AnimDB::Add(m_BayAnim.Index);
+    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);   // slot 0x40
 
     if (GetNotify() != nullptr)
     {
@@ -1002,15 +1002,15 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     }
     else if (thrustType == THRUST_EQUIP_TRADELANE)
     {
-        // m_NudgeForce +0x120.
-        outForceX = (float)((double)(throttleVal) * shipArch->m_NudgeForce + outForceX);
+        // nudgeForce +0x120.
+        outForceX = (float)((double)(throttleVal) * shipArch->NudgeForce + outForceX);
         CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
             outForceY = (float)((double)(engine->GetLinearDrag()) + outForceY);
     }
 
     // LinearDrag +0x104; zone (+0xa4) slot +0x58 times m_ZoneImmersion (+0xa8).
-    outForceY = (float)((double)(shipArch->m_LinearDrag) + outForceY);
+    outForceY = (float)((double)(shipArch->LinearDrag) + outForceY);
     float const baseDrag = outForceY;
     if (GetCurrentZone() != nullptr)
         outForceY = (float)((double)(GetCurrentZone()->GetDragModifier()) * GetZoneImmersion() * baseDrag +
@@ -1024,9 +1024,9 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
     // leaves OutTorqueY untouched.
     outTorqueX = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const dragX = m_AngularDragFactor * shipArch->m_AngularDragX;
-    float const dragY = m_AngularDragFactor * shipArch->m_AngularDragY;
-    float const dragZ = m_AngularDragFactor * shipArch->m_AngularDragZ;
+    float const dragX = m_AngularDragFactor * shipArch->AngularDragX;
+    float const dragY = m_AngularDragFactor * shipArch->AngularDragY;
+    float const dragZ = m_AngularDragFactor * shipArch->AngularDragZ;
     if (axis == 0)
         outTorqueY = dragX;
     else if (axis == 1)
@@ -1040,7 +1040,7 @@ double CShip::GetLinearDrag() const
     // FUN_062b3730. No null test on the archetype. Returns double: the zone-scaled drag is left
     // unrounded in ST0 and the three CEEngine callers keep it on the FPU.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float totalDrag = shipArch->m_LinearDrag;
+    float totalDrag = shipArch->LinearDrag;
 
     CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
     if (engine != nullptr && engine->IsActive())
@@ -1062,9 +1062,9 @@ Vector CShip::GetAngularDrag() const
     // FUN_062b37b0. AngularDrag +0x108/+0x10c/+0x110; no null test on the archetype.
     Vector outDrag;
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    outDrag.x = m_AngularDragFactor * shipArch->m_AngularDragX;
-    outDrag.y = m_AngularDragFactor * shipArch->m_AngularDragY;
-    outDrag.z = m_AngularDragFactor * shipArch->m_AngularDragZ;
+    outDrag.x = m_AngularDragFactor * shipArch->AngularDragX;
+    outDrag.y = m_AngularDragFactor * shipArch->AngularDragY;
+    outDrag.z = m_AngularDragFactor * shipArch->AngularDragZ;
     return outDrag;
 }
 
@@ -1204,7 +1204,7 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
 
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, pitchThrottle) / inertia.x;
     float const yawAccel = m_Steering.GetAxisSteeringTorque(1, yawThrottle) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragY;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
 
     float const combinedInertia = (float)(
         std::sqrt((double)(inertia.y) * inertia.y + (double)(inertia.x) * inertia.x));
@@ -1219,7 +1219,7 @@ float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, floa
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(2, throttle) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragZ;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
     return GetTimeToAccelerate(rollAccel, inertia.z, drag, fromAngVel, toAngVel);
 }
 
@@ -1329,7 +1329,7 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, 1.0f) / inertia.x;
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, 1.0f)) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragY;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     double const combined = std::sqrt(yawAccel * yawAccel + (double)(pitchAccel) * pitchAccel);
     if (!(std::fabs(combined) > (double)(0.01f)))
         return 0.0f;
@@ -1342,7 +1342,7 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(2, 1.0f)) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragZ;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
     if (!(std::fabs(rollAccel) > (double)(0.01f)))
         return 0.0f;
     return (float)((double)(drag) * speed / ((double)(inertia.z) * rollAccel));
@@ -1353,9 +1353,9 @@ float CShip::GetAngularSpeedXY(float maxRollRate, float maxPitchRate) const
     // FUN_062b4250. No archetype test. Pitch is rounded to float, yaw is not.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(0, maxRollRate)) /
-                                                ((double)(m_AngularDragFactor) * shipArch->m_AngularDragX));
+                                                ((double)(m_AngularDragFactor) * shipArch->AngularDragX));
     double const yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(1, maxPitchRate)) /
-                            ((double)(m_AngularDragFactor) * shipArch->m_AngularDragY);
+                            ((double)(m_AngularDragFactor) * shipArch->AngularDragY);
     return (float)(std::sqrt(yawSpeed * yawSpeed + (double)(pitchSpeed) * pitchSpeed));
 }
 
@@ -1364,7 +1364,7 @@ float CShip::GetAngularSpeedZ(float maxYawRate) const
     // FUN_062b42c0. No archetype test.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     return (float)((double)(m_Steering.GetAxisSteeringTorque(2, maxYawRate)) /
-                              ((double)(m_AngularDragFactor) * shipArch->m_AngularDragZ));
+                              ((double)(m_AngularDragFactor) * shipArch->AngularDragZ));
 }
 
 float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
@@ -1377,7 +1377,7 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
 
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, pitchThrottle) / inertia.x;
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, yawThrottle)) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragY;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     float const combinedAccel = (float)(
         std::sqrt(yawAccel * yawAccel + (double)(pitchAccel) * pitchAccel));
     float const combinedInertia = (float)(
@@ -1401,7 +1401,7 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(2, throttle) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->m_AngularDragZ;
+    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
 
     if (time < 0.0f)
         return 0.0f;
@@ -1419,7 +1419,7 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
 float CShip::GetMaxBankAngle() const
 {
     // FUN_06287ba0. No null test on the archetype.
-    return Shiparch()->m_MaxBankAngle;
+    return Shiparch()->MaxBankAngle;
 }
 
 float CShip::GetThrustPowerRatio() const
@@ -1467,7 +1467,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     ShipGunStats const& stats = GetGunStats();
     float rangeSq = 0.0f;
 
-    if (stats.m_ActiveGunCount > 0)
+    if (stats.ActiveGunCount > 0)
     {
         // Aim at the sub-target's centre of mass (slot 6) when that answers 0, else the
         // object's (slot 5).
@@ -1488,7 +1488,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
         float time = 0.0f;
 
         // x87: x and y round once, z rounds the product first.
-        if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.m_AvgMuzzleVelocity, time))
+        if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.AvgMuzzleVelocity, time))
         {
             float const leadZ = (float)((double)(relVel.z) * time);
             outPos.x = (float)((double)(relVel.x) * time + targetPos.x);
@@ -1497,11 +1497,11 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
             lead = true;
         }
 
-        rangeSq = (float)((double)(stats.m_MaxMunitionRange) * stats.m_MaxMunitionRange);
+        rangeSq = (float)((double)(stats.MaxMunitionRange) * stats.MaxMunitionRange);
     }
-    else if (stats.m_ActiveMissileCount > 0)
+    else if (stats.ActiveMissileCount > 0)
     {
-        rangeSq = (float)((double)(stats.m_MaxActiveMissileRange) * stats.m_MaxActiveMissileRange);
+        rangeSq = (float)((double)(stats.MaxActiveMissileRange) * stats.MaxActiveMissileRange);
     }
 
     if (!lead)
@@ -1564,12 +1564,12 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
 void CShip::FlushAnimations()
 {
     // FUN_062b0dd0. AnimDB::Rem runs even for a -1 handle.
-    AnimDB::Rem(m_BayAnim.m_Index);
-    if (m_BayAnim.m_Index != -1)
+    AnimDB::Rem(m_BayAnim.Index);
+    if (m_BayAnim.Index != -1)
     {
-        DALib::g_Anim->StopPlayback(m_BayAnim.m_Index);                         // slot 0x38
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_BayAnim.m_Index));                 // slot 0x28
-        m_BayAnim.m_Index = -1;
+        DALib::g_Anim->StopPlayback(m_BayAnim.Index);                         // slot 0x38
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_BayAnim.Index));                 // slot 0x28
+        m_BayAnim.Index = -1;
     }
 
     CEqObj::FlushAnimations();
@@ -1613,7 +1613,7 @@ int CShip::Update(float dt, unsigned flags)
 
         // No null test on the archetype.
         Archetype::CShipArchetype const* const shipArch = Shiparch();
-        float drag = shipArch->m_LinearDrag;
+        float drag = shipArch->LinearDrag;
 
         // GetCruiseDrag leaves its sum unrounded in ST0, so the engine drag is double.
         CEEngine* const engine =
@@ -1633,9 +1633,9 @@ int CShip::Update(float dt, unsigned flags)
         float const linearDamping = (float)((double)(drag) / GetMass());
 
         Vector angularDrag;
-        angularDrag.x = (float)((double)(m_AngularDragFactor) * shipArch->m_AngularDragX);
-        angularDrag.y = (float)((double)(m_AngularDragFactor) * shipArch->m_AngularDragY);
-        angularDrag.z = (float)((double)(m_AngularDragFactor) * shipArch->m_AngularDragZ);
+        angularDrag.x = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragX);
+        angularDrag.y = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragY);
+        angularDrag.z = (float)((double)(m_AngularDragFactor) * shipArch->AngularDragZ);
 
         // No zero test on the inertia.
         Vector const momentOfInertia = PhySys::GetMomentOfInertia(this);
@@ -1652,14 +1652,14 @@ int CShip::Update(float dt, unsigned flags)
     if (m_BayState == BAY_OPENING)
     {
         float const scriptDuration =
-            DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.m_Index));
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);
+            DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
+        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         if (storedDuration >= scriptDuration)
             m_BayState = BAY_OPEN;
     }
     else if (m_BayState == BAY_CLOSING)
     {
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);
+        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         if (storedDuration <= 0.0f)
             m_BayState = BAY_CLOSED;
     }
@@ -1677,15 +1677,15 @@ int CShip::Update(float dt, unsigned flags)
             query.center = m_WorldPosition;
             query.radius = 14000.0f;
             SpatialQueryResult found;
-            found.capacity = 0x800;
-            found.count = 0;
+            found.Capacity = 0x800;
+            found.Count = 0;
             if ((unsigned)bucket->QuerySphere(&query, &found) != 0)
             {
-                for (unsigned i = 0; i < found.count; ++i)
+                for (unsigned i = 0; i < found.Count; ++i)
                 {
                     // No null test on the narrowed solar: bucket 0xfdff holds solars only, and
                     // a non-solar entry faults as in retail.
-                    IObjRW* const candidate = (IObjRW*)found.items[i];
+                    IObjRW* const candidate = (IObjRW*)found.Items[i];
                     CObject const* const obj = candidate->Cobject();
                     CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
                     if (solar->GetAtmosphereImmersion(m_WorldPosition) > 0.0f)
@@ -1727,25 +1727,25 @@ double CShip::OpenBay()
     {
         // Already requested: Script (slot 0x14) - Stored (slot 0x40, fetched first), returned
         // unrounded. No Anim / handle test.
-        float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);
-        float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.m_Index));
+        float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
         return (double)script - stored;
     }
 
     if (m_BayState != BAY_CLOSING && m_BayState != BAY_CLOSED)
         return 0.0f;
-    if (m_BayAnim.m_Index == -1)
+    if (m_BayAnim.Index == -1)
     {
         m_BayState = BAY_OPEN;
         return 0.0f;
     }
 
     m_BayState = BAY_OPENING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.m_Index, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                               AsOpaqueDword(1.0f), nullptr);   // slot 0x2c
-    AnimDB::Add(m_BayAnim.m_Index);
-    float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);
-    float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.m_Index));
+    AnimDB::Add(m_BayAnim.Index);
+    float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+    float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
     float const result = (float)((double)(script) - stored);
 
     if (GetNotify() != nullptr)
@@ -1903,20 +1903,20 @@ void CShip::RequestExitTradelane()
             continue;
 
         BehaviorTradelaneEvent payload;
-        payload.enteringLane = 0;
-        payload.exitRequested = 1;
-        payload.fastExit = 0;
-        payload.speed = 0.0f;
+        payload.EnteringLane = 0;
+        payload.ExitRequested = 1;
+        payload.FastExit = 0;
+        payload.Speed = 0.0f;
         payload.Field_0x08 = 0;
-        payload.shipID = GetID();
-        payload.entranceID = 0;
-        payload.exitID = 0;
+        payload.ShipID = GetID();
+        payload.EntranceID = 0;
+        payload.ExitID = 0;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x3c5,
               "request_exit_tradelane");
 
         BehaviorManagerEvent event;
-        event.type = BehaviorManagerEvent::EVENT_TRADELANE;
-        event.data = &payload;
+        event.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
+        event.Data = &payload;
         behMgr->OnEvent(&event);
     }
 }

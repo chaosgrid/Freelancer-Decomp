@@ -31,15 +31,15 @@ namespace
 void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
 {
     unsigned int inflictorOwner = 0;
-    damage.m_Cause = DamageCause::FUSE;
-    damage.m_InflictorID = sourceID;
+    damage.Cause = DamageCause::FUSE;
+    damage.InflictorID = sourceID;
     if (owner != nullptr && owner->GetOwnerSystem() != nullptr)
     {
         CSrvGameObject* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
             inflictorOwner = source->Csimple()->GetOwnerPlayer();
     }
-    damage.m_InflictorOwner = inflictorOwner;
+    damage.InflictorOwner = inflictorOwner;
 }
 
 // TumbleAction's random interpolation, inlined four times: Low + rand() * 2^-15 * (High -
@@ -205,7 +205,7 @@ bool CIgniteFuseAction::Read(INIReader& reader)
         if (ReadFuseActionValue(reader))
             continue;
         if (reader.IsValue("fuse"))
-            m_FuseID.m_ID = CreateID(reader.GetValueString());
+            m_FuseID.ID = CreateID(reader.GetValueString());
         else if (reader.IsValue("fuse_t"))
             m_FuseT = (float)reader.GetValueFloat(0);
     }
@@ -359,7 +359,7 @@ bool CDestroyGroupAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("group_name"))
         {
-            m_GroupName.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_GroupName.Value = StringAlloc(reader.GetValueString(), false);
         }
         else if (reader.IsValue("fate"))
         {
@@ -390,7 +390,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         // "random" (DAT_06d8d8ac) picks a living group and overwrites the name for good.
-        if (_stricmp(m_GroupName.m_Value, g_RandomGroupName) == 0)
+        if (_stricmp(m_GroupName.Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
             ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
@@ -426,11 +426,11 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
 
         // An empty name skips the damage.
-        if (m_GroupName.m_Value[0] != '\0')
+        if (m_GroupName.Value[0] != '\0')
         {
             DamageList damage;
             InitFuseDamageList(damage, GetOwner(), sourceID);
-            GetOwner()->DestroyGroupByName(m_GroupName.m_Value,
+            GetOwner()->DestroyGroupByName(m_GroupName.Value,
                                          (DamageEntry::SubObjFate)m_Fate, damage);
             GetOwner()->ApplyDamageList(damage);
         }
@@ -466,7 +466,7 @@ bool CDamageGroupAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("group_name"))
         {
-            m_GroupName.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_GroupName.Value = StringAlloc(reader.GetValueString(), false);
         }
         else if (reader.IsValue("damage_type"))
         {
@@ -502,7 +502,7 @@ void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
     {
         DamageList damage;
         InitFuseDamageList(damage, GetOwner(), sourceID);
-        GetOwner()->InflictGroupDamage(m_GroupName.m_Value, (float)m_Hitpoints, m_CanKill,
+        GetOwner()->InflictGroupDamage(m_GroupName.Value, (float)m_Hitpoints, m_CanKill,
                                     damage);
         GetOwner()->ApplyDamageList(damage);
     }
@@ -536,7 +536,7 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("hardpoint"))
         {
-            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
         }
         else if (reader.IsValue("fate"))
         {
@@ -568,7 +568,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
     if (!IsTriggered())
     {
         // "random" (DAT_06d8d8a8) picks an attached equip's hardpoint.
-        if (_stricmp(m_Hardpoint.m_Value, g_RandomHardpointName) == 0)
+        if (_stricmp(m_Hardpoint.Value, g_RandomHardpointName) == 0)
         {
             // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
             EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
@@ -612,11 +612,11 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         }
 
         // An empty name skips the damage.
-        if (m_Hardpoint.m_Value[0] != '\0')
+        if (m_Hardpoint.Value[0] != '\0')
         {
             DamageList damage;
             InitFuseDamageList(damage, GetOwner(), sourceID);
-            GetOwner()->DestroyEquipByHardpoint(m_Hardpoint.m_Value,
+            GetOwner()->DestroyEquipByHardpoint(m_Hardpoint.Value,
                                               (DamageEntry::SubObjFate)m_Fate, damage);
             GetOwner()->ApplyDamageList(damage);
         }
@@ -652,7 +652,7 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("hardpoint"))
         {
-            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
         }
         else if (reader.IsValue("damage_type"))
         {
@@ -689,7 +689,7 @@ void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short
     {
         DamageList damage;
         InitFuseDamageList(damage, GetOwner(), sourceID);
-        GetOwner()->InflictEquipDamage(m_Hardpoint.m_Value, (float)m_Hitpoints, m_CanKill,
+        GetOwner()->InflictEquipDamage(m_Hardpoint.Value, (float)m_Hitpoints, m_CanKill,
                                     damage);
         GetOwner()->ApplyDamageList(damage);
     }
@@ -726,7 +726,7 @@ bool CImpulseAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("hardpoint"))
         {
-            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
         }
         else if (reader.IsValue("force"))
         {
@@ -777,39 +777,39 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         {
             long hpHandle = -1;
             HardpointInfo hpInfo;
-            if (FindHardpointPS(GetOwner()->GetIndex(), m_Hardpoint.m_Value, hpHandle, hpInfo))
+            if (FindHardpointPS(GetOwner()->GetIndex(), m_Hardpoint.Value, hpHandle, hpInfo))
             {
                 HardpointToWorld(GetOwner()->GetIndex(), hpInfo);
 
                 Vector offset;
-                Server_MathEngine()->TransposeTransform(offset, hpInfo.orient, m_PosOffset);
+                Server_MathEngine()->TransposeTransform(offset, hpInfo.Orient, m_PosOffset);
 
                 // x87: a float sum rounded from the 53-bit register equals the plain float sum.
                 Vector blastPos;
-                blastPos.x = (float)((double)offset.x + hpInfo.position.x);
-                blastPos.y = (float)((double)offset.y + hpInfo.position.y);
-                blastPos.z = (float)((double)offset.z + hpInfo.position.z);
+                blastPos.x = (float)((double)offset.x + hpInfo.Position.x);
+                blastPos.y = (float)((double)offset.y + hpInfo.Position.y);
+                blastPos.z = (float)((double)offset.z + hpInfo.Position.z);
 
                 // A stack explosion archetype named "FuseImpulse".
                 Archetype::Explosion blast(IDString{CreateID("FuseImpulse")});
-                blast.m_Radius = m_Radius;
-                blast.m_Impulse = m_Force;
-                blast.m_HullDamage = m_Damage;
+                blast.Radius = m_Radius;
+                blast.Impulse = m_Force;
+                blast.HullDamage = m_Damage;
 
                 // The inlined ctor's defaults (cause 4), then get_id once more and cause 0x15
                 // over the 4.
                 ExplosionDamageEvent event;
-                event.explodingObjID = 0;
-                event.inflictorID = 0;
-                event.cause = DamageCause::EXPLOSION;
-                event.explosion = nullptr;
-                event.skipCollisionGroup = nullptr;
+                event.ExplodingObjID = 0;
+                event.InflictorID = 0;
+                event.Cause = DamageCause::EXPLOSION;
+                event.ExplosionArch = nullptr;
+                event.SkipCollisionGroup = nullptr;
                 unsigned int const blastOwnerID = GetOwner()->GetID();
-                event.explodingObjID = blastOwnerID;
-                event.inflictorID = blastOwnerID;
-                event.position = blastPos;
-                event.cause = DamageCause::FUSE;
-                event.explosion = &blast;
+                event.ExplodingObjID = blastOwnerID;
+                event.InflictorID = blastOwnerID;
+                event.Position = blastPos;
+                event.Cause = DamageCause::FUSE;
+                event.ExplosionArch = &blast;
 
                 system->Explode(event);
             }
@@ -991,10 +991,10 @@ void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         Invincibility command;
-        command.type = INVINCIBILITY_FUSE;
-        command.protect = m_TurnOn;
-        command.fromPlayers = m_TurnOn;
-        command.maxHPLoss = m_TurnOn ? 0.0f : 1.0f;
+        command.Type = INVINCIBILITY_FUSE;
+        command.Protect = m_TurnOn;
+        command.FromPlayers = m_TurnOn;
+        command.MaxHPLoss = m_TurnOn ? 0.0f : 1.0f;
         GetOwner()->SetInvincible(command);
     }
     CFuseAction::Trigger(sourceID, subObjID);
@@ -1025,7 +1025,7 @@ bool CDumpCargoAction::Read(INIReader& reader)
         if (ReadFuseActionValue(reader))
             continue;
         if (reader.IsValue("origin_hardpoint"))
-            m_OriginHardpoint.m_Value = StringAlloc(reader.GetValueString(0), false);
+            m_OriginHardpoint.Value = StringAlloc(reader.GetValueString(0), false);
     }
     return true;
 }
@@ -1044,7 +1044,7 @@ void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
     {
         DamageList damage;
         InitFuseDamageList(damage, GetOwner(), sourceID);
-        GetOwner()->DumpCargo(m_OriginHardpoint.m_Value, damage);
+        GetOwner()->DumpCargo(m_OriginHardpoint.Value, damage);
         GetOwner()->ApplyDamageList(damage);
     }
     CFuseAction::Trigger(sourceID, subObjID);
@@ -1083,7 +1083,7 @@ void ServerFuseDB::Clear()
 void ServerFuseDB::LoadAll()
 {
     for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
-        LoadFile(it->data);
+        LoadFile(it->Data);
 }
 
 // FUN_06cfd4e0.
@@ -1100,7 +1100,7 @@ void ServerFuseDB::LoadFile(char const* path)
             CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
             // A failed Read, or a nickname already in the map, leaks NewFuse (retail).
             if (newFuse->Read(reader))
-                s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().m_ID, newFuse));
+                s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse));
         }
         else
         {

@@ -87,9 +87,9 @@ void HUDHazardWarning::Update(float deltaSeconds)
     }
     if (reset)
     {
-        m_MineID = 0;
-        m_ZoneFlags = 0;
-        m_Timer = 2.0f;
+        MineID = 0;
+        ZoneFlags = 0;
+        Timer = 2.0f;
         g_HUDRadiationZoneWarning = false;
         return;
     }
@@ -131,15 +131,15 @@ void HUDHazardWarning::Update(float deltaSeconds)
                 continue;
             mineInRange = true;
             unsigned const id = candidate->GetID();
-            if (m_MineID != id)
+            if (MineID != id)
             {
-                m_MineID = id;
+                MineID = id;
                 QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
             }
         }
     }
     if (!mineInRange)
-        m_MineID = 0;
+        MineID = 0;
 
     // Nothing more while the ship rides a trade lane (no reset either).
     CShip* const ship = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
@@ -148,8 +148,8 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     // The zone sample runs every 2 seconds (DAT_005d97f0). The rounded sum is stored, the
     // unrounded one compared; only an ordered >= 2.0 goes on.
-    double const elapsed = (double)deltaSeconds + (double)m_Timer;
-    m_Timer = (float)elapsed;
+    double const elapsed = (double)deltaSeconds + (double)Timer;
+    Timer = (float)elapsed;
     if (!(elapsed >= 2.0))
         return;
 
@@ -162,7 +162,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     query.radius = 25.0f;
     unsigned const newFlags = zones->GetSphereProperties(&query);
 
-    if (newFlags != m_ZoneFlags)
+    if (newFlags != ZoneFlags)
     {
         // Radiation is only reported outside an atmosphere.
         bool const shipHullOk = (ship != nullptr && ship->GetAtmosphereSolar() == nullptr);
@@ -178,7 +178,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
         }
 
         // One announcement per newly entered hazard, first match wins.
-        if (radiation != 0 && (m_ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
+        if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
         {
             if (shipHullOk)
             {
@@ -186,30 +186,30 @@ void HUDHazardWarning::Update(float deltaSeconds)
                 QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
             }
         }
-        else if ((newFlags & 0x1000) != 0 && (m_ZoneFlags & 0x1000) == 0)
+        else if ((newFlags & 0x1000) != 0 && (ZoneFlags & 0x1000) == 0)
         {
             QueueHazardVoiceLine(VOICE_DANGER);
             QueueHazardVoiceLine(VOICE_MINES_DETECTED);
         }
-        else if ((newFlags & 0x4000) != 0 && (m_ZoneFlags & 0x4000) == 0)
+        else if ((newFlags & 0x4000) != 0 && (ZoneFlags & 0x4000) == 0)
         {
             QueueHazardVoiceLine(VOICE_DANGER);
             QueueHazardVoiceLine(VOICE_VOLATILE_GASES);
         }
-        else if ((newFlags & Universe::ZONE_PROP_INTERFERENCE) != 0 && (m_ZoneFlags & Universe::ZONE_PROP_INTERFERENCE) == 0)
+        else if ((newFlags & Universe::ZONE_PROP_INTERFERENCE) != 0 && (ZoneFlags & Universe::ZONE_PROP_INTERFERENCE) == 0)
         {
             QueueHazardVoiceLine(VOICE_WARNING);
             QueueHazardVoiceLine(VOICE_SENSOR_EFFICIENCY);
         }
-        else if ((newFlags & Universe::ZONE_PROP_DRAG) != 0 && (m_ZoneFlags & Universe::ZONE_PROP_DRAG) == 0)
+        else if ((newFlags & Universe::ZONE_PROP_DRAG) != 0 && (ZoneFlags & Universe::ZONE_PROP_DRAG) == 0)
         {
             QueueHazardVoiceLine(VOICE_WARNING);
             QueueHazardVoiceLine(VOICE_INCREASED_DRAG);
         }
     }
 
-    m_ZoneFlags = newFlags;
-    m_Timer = 0.0f;
+    ZoneFlags = newFlags;
+    Timer = 0.0f;
 }
 
 void UpdateHUDHazardWarning(float deltaSeconds)

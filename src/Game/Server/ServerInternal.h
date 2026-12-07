@@ -23,8 +23,8 @@ extern const unsigned int GROUP_CHAT_SOURCE_ID;
 // The 8-byte block FUN_06d190d0 sends through IChatClient::SendCommonChatMsg: the message
 // type and its ushort argument zero-extended.
 struct GroupMsgPayload {
-    unsigned int msgType;
-    unsigned int param;
+    unsigned int MsgType;
+    unsigned int Param;
 };
 
 // ObjectLookup.cpp

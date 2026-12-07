@@ -59,10 +59,10 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
 {
     // FUN_0051ddd0.
     CameraRayHit result;
-    result.object = nullptr;
-    result.instance = -1;
-    result.point = {0.0f, 0.0f, 0.0f};
-    result.distance = 0.0f;
+    result.Object = nullptr;
+    result.Instance = -1;
+    result.Point = {0.0f, 0.0f, 0.0f};
+    result.Distance = 0.0f;
 
     Vector const* const from = camera->GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
@@ -75,12 +75,12 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
     for (int index = 0; index < hitCount; ++index)
     {
         PhySys::RayHit const& hit = hits[index];
-        if (hit.object == ignore)
+        if (hit.Object == ignore)
             continue;
-        CObject* const hitRoot = GetRoot(hit.object);
+        CObject* const hitRoot = GetRoot(hit.Object);
         if (hitRoot == ignore)
             continue;
-        if (hit.object->IsShieldPart(hit.partID))
+        if (hit.Object->IsShieldPart(hit.PartID))
             continue;
         if (skipCloaked && hitRoot != nullptr &&
             IsObjectClass(hitRoot, CObject::CLASS_SHIP) &&
@@ -90,19 +90,19 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
         }
 
         // -1 (and an unmapped part) falls back to the object's own instance.
-        long instance = hit.object->PartToInst(hit.partID);
+        long instance = hit.Object->PartToInst(hit.PartID);
         if (instance == -1)
-            instance = hit.object->GetIndex();
+            instance = hit.Object->GetIndex();
 
         // The camera position is fetched again; the distance is summed z, y, x.
-        result.object = GetRoot(hit.object);
-        result.instance = instance;
+        result.Object = GetRoot(hit.Object);
+        result.Instance = instance;
         Vector const* const cameraPos = camera->GetPosition();
-        result.point = hit.point;
-        double const dx = (double)hit.point.x - (double)cameraPos->x;
-        double const dy = (double)hit.point.y - (double)cameraPos->y;
-        double const dz = (double)hit.point.z - (double)cameraPos->z;
-        result.distance = (float)std::sqrt(dz * dz + dy * dy + dx * dx);
+        result.Point = hit.Point;
+        double const dx = (double)hit.Point.x - (double)cameraPos->x;
+        double const dy = (double)hit.Point.y - (double)cameraPos->y;
+        double const dz = (double)hit.Point.z - (double)cameraPos->z;
+        result.Distance = (float)std::sqrt(dz * dz + dy * dy + dx * dx);
         break;
     }
 
@@ -159,7 +159,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     // The cursor on a waypoint marker -- the record itself, or a contact standing for it.
     HUDContactRecord const* const hover = g_HUDHoverRecord;
-    if (hover == &m_WaypointRecord || (hover != nullptr && hover->isWaypoint != 0))
+    if (hover == &m_WaypointRecord || (hover != nullptr && hover->IsWaypoint != 0))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -168,7 +168,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         HUDWaypointSelectPlayerWaypoint(0);   // FUN_004ceeb0
         return true;
     }
-    if (hover == &m_BestPathRecord || (hover != nullptr && hover->isBestPath != 0))
+    if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath != 0))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -186,13 +186,13 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     HUDContactRecord const* record = nullptr;
-    if (m_WaypointRecord.onScreen != 0 &&
-        CursorInBracket(m_WaypointRecord.screen, m_WaypointRecord.screenRadius, cursorX, cursorY))
+    if (m_WaypointRecord.OnScreen != 0 &&
+        CursorInBracket(m_WaypointRecord.Screen, m_WaypointRecord.ScreenRadius, cursorX, cursorY))
     {
         record = &m_WaypointRecord;
     }
-    else if (m_BestPathRecord.onScreen != 0 &&
-             CursorInBracket(m_BestPathRecord.screen, m_BestPathRecord.screenRadius, cursorX,
+    else if (m_BestPathRecord.OnScreen != 0 &&
+             CursorInBracket(m_BestPathRecord.Screen, m_BestPathRecord.ScreenRadius, cursorX,
                              cursorY))
     {
         record = &m_BestPathRecord;
@@ -201,7 +201,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     // The waypoint wins unless a bracketed contact is there too whose bracket is not larger (only
     // an ordered m_HotScreenRadius > Record->ScreenRadius keeps the waypoint). The result is "not
     // quiet".
-    if (record != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > record->screenRadius))
+    if (record != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > record->ScreenRadius))
     {
         if (record == &m_WaypointRecord)
         {
@@ -235,7 +235,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
             if (!solar->GetParentNickname().IsEmpty())
             {
                 CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().m_ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
+                    ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
                 if (parent != nullptr)
                     m_PickID = static_cast<IObjRW*>(parent)->GetID();
             }
@@ -315,7 +315,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
         return;
 
-    CObject* const object = hit->object;
+    CObject* const object = hit->Object;
     if (object == nullptr)
         return;
     if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -375,7 +375,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     }
 
     // The sub-object only for an equipped object (class 0x103) in range.
-    CObject* const equipped = hit->object;
+    CObject* const equipped = hit->Object;
     if (equipped == nullptr)
         return;
     if (!IsObjectClass(equipped, CObject::CLASS_EQ_OBJ))
@@ -390,7 +390,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         if (!solar->GetParentNickname().IsEmpty())
         {
             CClientGameobj* const parent =
-                ClientObjDB_FindObject(solar->GetParentNickname().m_ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
+                ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
             if (parent != nullptr)
             {
                 *outID = static_cast<IObjRW*>(parent)->GetID();
@@ -401,7 +401,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
 
     // Then the hit instance's sub-object, with the root reported as none. This overwrites the
     // parent's SUBOBJ_ID_NONE above too.
-    *outSubObjID = static_cast<CEqObj const*>(equipped)->InstToSubobjID(hit->instance);
+    *outSubObjID = static_cast<CEqObj const*>(equipped)->InstToSubobjID(hit->Instance);
     if (*outSubObjID == SUBOBJ_ID_ROOT)
         *outSubObjID = SUBOBJ_ID_NONE;
 }
@@ -491,9 +491,9 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         if (object == nullptr)
             continue;
         HUDContactRecord const& record = m_Contacts.data()[index];
-        if (record.onScreen == 0)
+        if (record.OnScreen == 0)
             continue;
-        if ((record.typeFlags & OBJ_FIGHTER) == 0)
+        if ((record.TypeFlags & OBJ_FIGHTER) == 0)
             continue;
         // FUN_0045a490 -- hostile only.
         if (GetAttitudeClass(player, object) != -1)
@@ -501,18 +501,18 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 
         // The contact's circle, in the same units, holds the cursor (DAT_005d8f20; NaN fails).
         double const dx = (double)cursorFracX -
-                          ((double)record.screen.x - (double)halfWidth) / width;
+                          ((double)record.Screen.x - (double)halfWidth) / width;
         double const dy = (double)cursorFracY -
-                          ((double)record.screen.y - (double)halfHeight) / height;
-        double const r = (double)record.screenRadius / width;
+                          ((double)record.Screen.y - (double)halfHeight) / height;
+        double const r = (double)record.ScreenRadius / width;
         if (!(r * r + (double)0.003f > dy * dy + dx * dx))
             continue;
 
         // The nearest (ordered <).
-        if (record.distance < bestDistance)
+        if (record.Distance < bestDistance)
         {
             best = object;
-            bestDistance = record.distance;
+            bestDistance = record.Distance;
         }
     }
     return best;

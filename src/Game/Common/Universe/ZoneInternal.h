@@ -35,15 +35,15 @@ char const g_ZoneTypeNotSupported[] = "PCI - zone type not supported!\n";
 // Retail size 0x18.
 struct ZoneSegment
 {
-    Vector start; // +0x00
-    Vector end;   // +0x0c
+    Vector Start; // +0x00
+    Vector End;   // +0x0c
 };
 
 // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
 struct CullPlane
 {
-    Vector m_Normal; // +0x00
-    float m_D;       // +0x0c
+    Vector Normal; // +0x00
+    float d;       // +0x0c
 
     // FUN_0632f8b0 (thiscall): the plane through Point with normal N (ZoneCull.cpp).
     void Set(Vector const& point, Vector const& n);
@@ -202,7 +202,7 @@ inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
     return dst;
 }
 
-// 3DMathEngine vt+0x28 through DAT_0658a9b0: Dst = frame.xform.rotation * Src + frame.xform.translation.
+// 3DMathEngine vt+0x28 through DAT_0658a9b0: Dst = frame.Xform.rotation * Src + frame.Xform.translation.
 inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
 {
     Vector dst;

@@ -44,9 +44,9 @@ namespace
     // DAT_006751b4/b8/bc.
     struct TlRingList
     {
-        TradeLaneRingRuntime* m_Head;
-        TradeLaneRingRuntime* m_Tail;
-        int m_Count;
+        TradeLaneRingRuntime* Head;
+        TradeLaneRingRuntime* Tail;
+        int Count;
 
         // FUN_00404d50
         void Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before);
@@ -82,8 +82,8 @@ namespace
     TlShipListNode* TlNewShipListNode(TlShipListNode* next, TlShipListNode* prev)
     {
         TlShipListNode* const node = static_cast<TlShipListNode*>(operator new(sizeof(TlShipListNode)));
-        node->next = (next != nullptr) ? next : node;
-        node->prev = (prev != nullptr) ? prev : node;
+        node->Next = (next != nullptr) ? next : node;
+        node->Prev = (prev != nullptr) ? prev : node;
         return node;
     }
 } // namespace
@@ -92,18 +92,18 @@ namespace
 void TradeLaneRingRuntime::PushShipID(unsigned shipID)
 {
     TlShipListNode* const head = GetShipListSentinel();
-    TlShipListNode* const node = TlNewShipListNode(head, head->prev);
-    head->prev = node;
-    node->prev->next = node;
-    node->shipID = shipID; // FUN_005999b0 (copy-construct the value)
+    TlShipListNode* const node = TlNewShipListNode(head, head->Prev);
+    head->Prev = node;
+    node->Prev->Next = node;
+    node->ShipID = shipID; // FUN_005999b0 (copy-construct the value)
     ++m_ShipListCount;
 }
 
 // FUN_00516f70 (erase) -- unlink, free (FUN_005b7e1d), size - 1.
 void TradeLaneRingRuntime::EraseShipNode(TlShipListNode* node)
 {
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
+    node->Prev->Next = node->Next;
+    node->Next->Prev = node->Prev;
     operator delete(node);
     --m_ShipListCount;
 }
@@ -112,9 +112,9 @@ void TradeLaneRingRuntime::EraseShipNode(TlShipListNode* node)
 TlShipListNode* TradeLaneRingRuntime::FindShipNode(unsigned shipID)
 {
     TlShipListNode* const head = GetShipListSentinel();
-    for (TlShipListNode* node = head->next; node != head; node = node->next)
+    for (TlShipListNode* node = head->Next; node != head; node = node->Next)
     {
-        if (node->shipID == shipID)
+        if (node->ShipID == shipID)
             return node;
     }
     return nullptr;
@@ -128,8 +128,8 @@ namespace
         TradeLaneRingRuntime* prev = nullptr;
         if (before == nullptr)
         {
-            prev = m_Tail;
-            m_Tail = node;
+            prev = Tail;
+            Tail = node;
         }
         else
         {
@@ -137,26 +137,26 @@ namespace
             before->SetLivePrev(node);
         }
         if (prev == nullptr)
-            m_Head = node;
+            Head = node;
         else
             prev->SetLiveNext(node);
         node->SetLiveNext(before);
         node->SetLivePrev(prev);
-        ++m_Count;
+        ++Count;
     }
 
     // FUN_00404d90 -- unlink Node; its own links are left as they are.
     void TlRingList::Remove(TradeLaneRingRuntime* node)
     {
         if (node->GetLivePrev() == nullptr)
-            m_Head = node->GetLiveNext();
+            Head = node->GetLiveNext();
         else
             node->GetLivePrev()->SetLiveNext(node->GetLiveNext());
         if (node->GetLiveNext() == nullptr)
-            m_Tail = node->GetLivePrev();
+            Tail = node->GetLivePrev();
         else
             node->GetLiveNext()->SetLivePrev(node->GetLivePrev());
-        --m_Count;
+        --Count;
     }
 } // namespace
 
@@ -191,7 +191,7 @@ namespace
         Archetype::CEquipmentArchetype const* const arch = equip->EquipArch();
         if (arch == nullptr)
             return nullptr;
-        return static_cast<Archetype::CCliTradeLaneArchetype*>(arch->m_Companion);
+        return static_cast<Archetype::CCliTradeLaneArchetype*>(arch->Companion);
     }
 
     // FUN_0054baf0 -- the player's gameobj (the watchable at DAT_00679744 minus eight) or null.
@@ -362,7 +362,7 @@ float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* probeA, Vector co
 // is one, gets its own vtable slot +0x0c with the glow -- a tail JMP.
 void TradeLaneRingRuntime::NotifyGlowScale(float glow)
 {
-    CEffectBase* const effect = m_EffectCompanion.m_Effect;
+    CEffectBase* const effect = m_EffectCompanion.Effect;
     if (effect == nullptr)
         return;
     effect->SetIntensity(glow);
@@ -420,7 +420,7 @@ void TradeLaneRingRuntime::Oneshot145A0(CClientGameobj* ship)
     long const index = ship->GetIndex();
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->m_ID), ship,
+    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                 (int)index, &xform, nullptr);
 }
 
@@ -495,7 +495,7 @@ void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
     IDString const* const id = &companion->GetShipSplash();
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(FindEffectArch(&id->m_ID), &xform,
+    CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(FindEffectArch(&id->ID), &xform,
                                                      &velocity, nullptr);
 }
 
@@ -541,7 +541,7 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
     IDString const* const id = &companion->GetShipExit();
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->m_ID), ship,
+    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                 (int)index, &xform, nullptr);
 }
 
@@ -590,7 +590,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
         long const index = ship->GetIndex();
         IDString const* const id = &companion->GetShipDisrupt();
         if (!id->IsEmpty())
-            CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->m_ID), ship,
+            CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                         (int)index, &xform, nullptr);
     }
     shipGameobj->AddTradeLaneOneshotFlags(5u);
@@ -658,12 +658,12 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
     CClientGameobj* nearest = nullptr;
     float nearestDist = 1.0e7f; // 0x4b189680
     TlShipListNode* const head = GetShipListSentinel();
-    TlShipListNode* node = head->next;
+    TlShipListNode* node = head->Next;
     while (node != head)
     {
-        TlShipListNode* const next = node->next;
+        TlShipListNode* const next = node->Next;
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-            ClientObjDB_FindObject(node->shipID, (int)ClientGameobjKind::SHIP));
+            ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP));
         if (ship == nullptr)
         {
             EraseShipNode(node);
@@ -827,14 +827,14 @@ void TradeLaneRingRuntime::Destroy()
     if (m_ShipListCount != 0)
     {
         TlShipListNode* const head = GetShipListSentinel();
-        TlShipListNode* node = head->next;
+        TlShipListNode* node = head->Next;
         while (node != head)
         {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->shipID, (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP);
             if (ship != nullptr)
                 ShipLeaveRingEffects(ship);
             EraseShipNode(node);
-            node = head->next;
+            node = head->Next;
         }
     }
     m_EffectCompanion.StopAndClear();
@@ -848,24 +848,24 @@ void TradeLaneRingRuntime::Destruct()
     if (m_ShipListCount != 0)
     {
         TlShipListNode* const head = GetShipListSentinel();
-        TlShipListNode* node = head->next;
+        TlShipListNode* node = head->Next;
         while (node != head)
         {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->shipID, (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP);
             if (ship != nullptr)
                 ShipLeaveRingEffects(ship);
             EraseShipNode(node);
-            node = head->next;
+            node = head->Next;
         }
     }
     m_EffectCompanion.StopAndClear();
     m_EffectCompanion.Clear(); // the member's own release
     m_RingWatcher.Set(nullptr);
     TlShipListNode* const head = GetShipListSentinel();
-    TlShipListNode* node = head->next;
+    TlShipListNode* node = head->Next;
     while (node != head)
     {
-        TlShipListNode* const next = node->next;
+        TlShipListNode* const next = node->Next;
         EraseShipNode(node);
         node = next;
     }
@@ -913,8 +913,8 @@ namespace
         if (behavior == nullptr)
             return;
         BehaviorManagerEvent event;
-        event.type = BehaviorManagerEvent::EVENT_TRADELANE;
-        event.data = block;
+        event.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
+        event.Data = block;
         behavior->OnEvent(&event);
     }
 
@@ -945,9 +945,9 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsign
         long hpHandle = 0;
         HardpointInfo hpInfo = {};
         FindHardpointPS(ringGameobj->GetIndex(), "HpRightLane", hpHandle, hpInfo);
-        g_TlHPRight = hpInfo.position;
+        g_TlHPRight = hpInfo.Position;
         FindHardpointPS(ringGameobj->GetIndex(), "HpLeftLane", hpHandle, hpInfo);
-        g_TlHPLeft = hpInfo.position;
+        g_TlHPLeft = hpInfo.Position;
     }
     if (side != 0)
         *out = g_TlHPRight;
@@ -963,7 +963,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
-    for (TradeLaneRingRuntime* node = g_TlLiveRings.m_Head; node != nullptr; node = node->m_LiveNext)
+    for (TradeLaneRingRuntime* node = g_TlLiveRings.Head; node != nullptr; node = node->m_LiveNext)
     {
         if (node->GetRingGameobj() == ringGameobj && node->m_SideKey == side)
             return node;
@@ -978,7 +978,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
         return nullptr;
 
     TradeLaneRingRuntime* ring = nullptr;
-    if (g_TlFreeRings.m_Count == 0)
+    if (g_TlFreeRings.Count == 0)
     {
         // operator_new(0x40) and the inlined constructor.
         ring = new TradeLaneRingRuntime;
@@ -995,7 +995,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     else
     {
         // The free list's head, unlinked inline.
-        ring = g_TlFreeRings.m_Head;
+        ring = g_TlFreeRings.Head;
         g_TlFreeRings.Remove(ring);
     }
 
@@ -1021,7 +1021,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     ring->SetGlowRange(0.0f, companion->GetActivationEnd(), companion->GetActivationStart());
 
     // Pushed in front of the live head (FUN_00404d50's body inlined).
-    g_TlLiveRings.Insert(ring, g_TlLiveRings.m_Head);
+    g_TlLiveRings.Insert(ring, g_TlLiveRings.Head);
     return ring;
 }
 
@@ -1159,7 +1159,7 @@ void TradeLaneDetachTick(float dt)
     TradeLaneRingRuntime* cursor = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (cursor == nullptr) ? g_TlLiveRings.m_Head : cursor->GetLiveNext();
+        TradeLaneRingRuntime* const node = (cursor == nullptr) ? g_TlLiveRings.Head : cursor->GetLiveNext();
         if (node == nullptr)
             break;
         if (node->KeepAlive(dt))
@@ -1182,7 +1182,7 @@ void TradeLaneShutdown()
     TradeLaneRingRuntime* after = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (after == nullptr) ? g_TlLiveRings.m_Head : after->GetLiveNext();
+        TradeLaneRingRuntime* const node = (after == nullptr) ? g_TlLiveRings.Head : after->GetLiveNext();
         if (node == nullptr)
             break;
         after = node->GetLiveNext();
@@ -1191,14 +1191,14 @@ void TradeLaneShutdown()
         if (node->GetShipListCount() != 0)
         {
             TlShipListNode* const head = node->GetShipListSentinel();
-            TlShipListNode* entry = head->next;
+            TlShipListNode* entry = head->Next;
             while (entry != head)
             {
-                CClientGameobj* const ship = ClientObjDB_FindObject(entry->shipID, (int)ClientGameobjKind::SHIP);
+                CClientGameobj* const ship = ClientObjDB_FindObject(entry->ShipID, (int)ClientGameobjKind::SHIP);
                 if (ship != nullptr)
                     node->ShipLeaveRingEffects(ship);
                 node->EraseShipNode(entry);
-                entry = head->next;
+                entry = head->Next;
             }
         }
         node->StopRingEffect();
@@ -1208,7 +1208,7 @@ void TradeLaneShutdown()
     for (;;)
     {
         TradeLaneRingRuntime* const node =
-            (freeAfter == nullptr) ? g_TlFreeRings.m_Head : freeAfter->GetLiveNext();
+            (freeAfter == nullptr) ? g_TlFreeRings.Head : freeAfter->GetLiveNext();
         if (node == nullptr)
             break;
         freeAfter = node->GetLiveNext();
@@ -1302,13 +1302,13 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // FUN_00516910. The first equip-FX wrapper (EquippedObj +0xb8 list) whose equipment is a
     // CETradeLaneEquip.
     EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(static_cast<CClientEquippedObj*>(solarGo)->GetEquipFX().head);
+        static_cast<EquipFXListNode*>(static_cast<CClientEquippedObj*>(solarGo)->GetEquipFX().Head);
     CClientEquip* wrapper = nullptr;
-    for (EquipFXListNode* node = head->next; node != head; node = node->next)
+    for (EquipFXListNode* node = head->Next; node != head; node = node->Next)
     {
-        if (CETradeLaneEquip::Cast(node->wrapper->GetEquip()) != nullptr)
+        if (CETradeLaneEquip::Cast(node->Wrapper->GetEquip()) != nullptr)
         {
-            wrapper = node->wrapper;
+            wrapper = node->Wrapper;
             break;
         }
     }
@@ -1375,41 +1375,41 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
 {
     // LAB_0053c830 (IClient slot 6).
     BehaviorTradelaneEvent block;
-    block.enteringLane = 1;
-    block.exitRequested = 0;
-    block.fastExit = (unsigned char)info->midLane;
-    block.speed = 0.0f;
+    block.EnteringLane = 1;
+    block.ExitRequested = 0;
+    block.FastExit = (unsigned char)info->MidLane;
+    block.Speed = 0.0f;
     block.Field_0x08 = 0;
-    block.shipID = info->objectID;
-    block.entranceID = info->tradelaneRing1;
-    block.exitID = info->tradelaneRing2;
+    block.ShipID = info->ObjectID;
+    block.EntranceID = info->TradelaneRing1;
+    block.ExitID = info->TradelaneRing2;
     TlNotifyPlayerBehavior(&block);
 
-    CClientGameobj* const ship = ClientObjDB_FindObject(info->objectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const ship = ClientObjDB_FindObject(info->ObjectID, (int)ClientGameobjKind::SHIP);
     if (ship != nullptr)
     {
         CShip* const shipObj = TlNarrowShip(ship);
         if (shipObj != nullptr)
             shipObj->UseTradelane(true);
     }
-    CClientGameobj* const ring1 = ClientObjDB_FindObject(info->tradelaneRing1, (int)ClientGameobjKind::SOLAR);
-    CClientGameobj* const ring2 = ClientObjDB_FindObject(info->tradelaneRing2, (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const ring1 = ClientObjDB_FindObject(info->TradelaneRing1, (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const ring2 = ClientObjDB_FindObject(info->TradelaneRing2, (int)ClientGameobjKind::SOLAR);
     if (ship != nullptr && ring1 != nullptr && ring2 != nullptr)
-        TradeLaneStartCommand(ring1, ring2, ship, (unsigned char)info->midLane);
+        TradeLaneStartCommand(ring1, ring2, ship, (unsigned char)info->MidLane);
 }
 
 void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
 {
     // LAB_0053c760 (IClient slot 7).
     BehaviorTradelaneEvent block;
-    block.enteringLane = 0;
-    block.exitRequested = 0;
-    block.fastExit = 0;
-    block.speed = 0.0f;
+    block.EnteringLane = 0;
+    block.ExitRequested = 0;
+    block.FastExit = 0;
+    block.Speed = 0.0f;
     block.Field_0x08 = 0;
-    block.shipID = shipID;
-    block.entranceID = entranceID;
-    block.exitID = 0;
+    block.ShipID = shipID;
+    block.EntranceID = entranceID;
+    block.ExitID = 0;
     TlNotifyPlayerBehavior(&block);
 
     CClientGameobj* const ship = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);

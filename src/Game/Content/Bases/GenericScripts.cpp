@@ -33,8 +33,8 @@ namespace
 {
     struct GenericScriptSegment
     {
-        int value;
-        char const* name;
+        int Value;
+        char const* Name;
     };
 
     // .data 06fce380: 0x42 {value, name} pairs read only by FUN_06f01d70; every value
@@ -119,9 +119,9 @@ void __cdecl LoadGenericScripts(char const* path)
                 segment = GSEG_COUNT;
                 for (int index = 0; index < GSEG_COUNT; ++index)
                 {
-                    if (_stricmp(g_GenericScriptSegments[index].name, name) == 0)
+                    if (_stricmp(g_GenericScriptSegments[index].Name, name) == 0)
                     {
-                        segment = g_GenericScriptSegments[index].value;
+                        segment = g_GenericScriptSegments[index].Value;
                         break;
                     }
                 }
@@ -213,9 +213,9 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 {
     if (text != nullptr && text[0] != '\0')
     {
-        stringArray2[stringArray2Count] = text;
-        stringArray2Dword[stringArray2Count] = value;
-        ++stringArray2Count;
+        StringArray2[StringArray2Count] = text;
+        StringArray2Dword[StringArray2Count] = value;
+        ++StringArray2Count;
     }
 }
 
@@ -245,18 +245,18 @@ namespace
         for (std::vector<RmRankDifficulty>::const_iterator it = g_RmRankDifficulties.begin();
              it != g_RmRankDifficulties.end(); ++it)
         {
-            if (it->stage == stage)
+            if (it->Stage == stage)
             {
-                stageDifficulty = it->difficulty;
+                stageDifficulty = it->Difficulty;
                 found = true;
                 break;
             }
-            if (it->stage > stage)
+            if (it->Stage > stage)
                 break;
             previous = it;
         }
         if (!found)
-            stageDifficulty = previous->difficulty;
+            stageDifficulty = previous->Difficulty;
 
         // Unordered compares fall through to 0. The x87 runs at the CRT's 53-bit precision,
         // hence double.
@@ -273,14 +273,14 @@ namespace
     // something.
     bool IsShopRole(BarCharacter const* character)
     {
-        char const* role = character->m_Role.data;
+        char const* role = character->Role.Data;
         return _stricmp("trader", role) == 0 || _stricmp("shipdealer", role) == 0 ||
                _stricmp("equipment", role) == 0;
     }
 
     bool IsBartenderRole(BarCharacter const* character)
     {
-        return _stricmp("bartender", character->m_Role.data) == 0;
+        return _stricmp("bartender", character->Role.Data) == 0;
     }
 
     // FUN_06f00b10 (06f00b10-06f00b5f, cdecl): a generic script of Segment for the
@@ -289,8 +289,8 @@ namespace
     void AppendGenericScript(CharacterBehaviorDescription* behavior, int segment,
                              BarCharacter const* character, int posture, unsigned int value)
     {
-        behavior->AppendText(PickGenericScript(segment, character->m_Gender, posture,
-                                               character->m_Voice),
+        behavior->AppendText(PickGenericScript(segment, character->Gender, posture,
+                                               character->Voice),
                              value);
     }
 
@@ -299,26 +299,26 @@ namespace
     // reads the dword after the third id (+0x1c) before the count test; nothing depends on it.
     void FormatBribeOfferText(FmtStr* text, CBarBribeOffer const* bribe)
     {
-        text->BeginMadLib((unsigned int)bribe->m_TextIDs);
-        text->AppendRepGroup(bribe->m_Group);
-        text->AppendInt((unsigned int)bribe->m_Price);
-        for (unsigned int index = 0; index < 3 && bribe->m_IDs[index] != 0xffffffff; ++index)
-            text->AppendRepGroup(bribe->m_IDs[index]);
+        text->BeginMadLib((unsigned int)bribe->TextIDs);
+        text->AppendRepGroup(bribe->Group);
+        text->AppendInt((unsigned int)bribe->Price);
+        for (unsigned int index = 0; index < 3 && bribe->IDs[index] != 0xffffffff; ++index)
+            text->AppendRepGroup(bribe->IDs[index]);
         text->EndMadLib();
     }
 
     // FUN_06f01a30 (06f01a30-06f01aa4, cdecl): the knowledge texts -- +0x240 mad-lib 0x3efe
     // with InfoIds; +0x228 mad-lib 0x3efd + rand() / 0x8000 (always 0: rand() < 0x8000,
-    // but the draw is made) with m_OfferIDs and the price.
+    // but the draw is made) with offerIDs and the price.
     void FormatKnowOfferText(CharacterBehaviorDescription* behavior, BaseNpcKnow const* know)
     {
-        behavior->descFmtStr.BeginMadLib(0x3efe);
-        behavior->descFmtStr.AppendString((unsigned int)know->m_InfoIDs);
-        behavior->descFmtStr.EndMadLib();
-        behavior->nameFmtStr.BeginMadLib((unsigned int)(rand() / 0x8000 + 0x3efd));
-        behavior->nameFmtStr.AppendString((unsigned int)know->m_OfferIDs);
-        behavior->nameFmtStr.AppendInt((unsigned int)know->m_Price);
-        behavior->nameFmtStr.EndMadLib();
+        behavior->DescFmtStr.BeginMadLib(0x3efe);
+        behavior->DescFmtStr.AppendString((unsigned int)know->InfoIDs);
+        behavior->DescFmtStr.EndMadLib();
+        behavior->NameFmtStr.BeginMadLib((unsigned int)(rand() / 0x8000 + 0x3efd));
+        behavior->NameFmtStr.AppendString((unsigned int)know->OfferIDs);
+        behavior->NameFmtStr.AppendInt((unsigned int)know->Price);
+        behavior->NameFmtStr.EndMadLib();
     }
 
     // FUN_06f00870 (06f00870-06f00b0e, cdecl): the scripts of a mission offer.
@@ -326,7 +326,7 @@ namespace
                                   CharacterBehaviorDescription* behavior, int posture,
                                   CContentPlayerState* state)
     {
-        behavior->dialogType = DIALOG_MISSION;
+        behavior->DialogType = DIALOG_MISSION;
         AppendGenericScript(behavior, GSEG_F01JG, character, posture, SCRIPT_ENTRY_PLAIN);
         // A player already on a mission.
         if ((state->GetLiveMission() & ID_VALUE_MASK) != 0)
@@ -336,11 +336,11 @@ namespace
         }
 
         FmtStr reason;
-        CBarMissionOffer const* offer = static_cast<CBarMissionOffer const*>(character->m_Offer.object);
+        CBarMissionOffer const* offer = static_cast<CBarMissionOffer const*>(character->Offer.Object);
         // Loader slot 7 (+0x1c); retail writes the code into the Posture argument slot (the
         // posture itself stays in a register), so a code left unwritten is the posture.
         int code = posture;
-        if (!offer->GetData().loader->CanAccept(offer->GetData().mission, &reason, &code))
+        if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
             if (code == 1)
                 AppendGenericScript(behavior, GSEG_F04DG, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -357,7 +357,7 @@ namespace
         {
             AppendGenericScript(behavior, GSEG_F04GP, character, posture, SCRIPT_ENTRY_PLAIN);
             // FUN_06f4b050 of the mission's difficulty (+0x4c).
-            int const fit = CompareRmOfferDifficulty(state, offer->GetData().mission->m_Difficulty);
+            int const fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
             int const segment = (fit < 0) ? GSEG_F05AG : ((fit == 0) ? GSEG_F05BG : GSEG_F05CG);
             AppendGenericScript(behavior, segment, character, posture, SCRIPT_ENTRY_PLAIN);
         }
@@ -368,7 +368,7 @@ namespace
         AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
         AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_OFFER_TAKEN);
         // The mission's description (+0x24).
-        behavior->nameFmtStr = offer->GetData().mission->m_Description;
+        behavior->NameFmtStr = offer->GetData().Mission->Description;
     }
 
     // FUN_06f01420 (06f01420-06f015dd, cdecl): the bartender's scripts. VnpcTalkCount is
@@ -377,7 +377,7 @@ namespace
                                BarCharacter const* character, int posture,
                                unsigned int vnpcTalkCount)
     {
-        if (character->m_TalkCount != 0)
+        if (character->TalkCount != 0)
         {
             AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_D01FG : GSEG_D01FGM, character, posture, SCRIPT_ENTRY_PLAIN);
             AppendGenericScript(behavior, GSEG_D02DP, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -417,9 +417,9 @@ namespace
         }
 
         // FUN_06f48770; not found -> NONE.
-        CContentPlayerState* state = FindContentPlayerState(character->m_PlayerID);
+        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         unsigned int missionState = VNPC_MISSION_NONE;
-        if (!state->FindVnpcMissionState(state->GetBaseRecord()->GetBaseID(), &character->m_Nickname.m_ID,
+        if (!state->FindVnpcMissionState(state->GetBaseRecord()->GetBaseID(), &character->Nickname.ID,
                                          &missionState))
             missionState = VNPC_MISSION_NONE;
         if (missionState == VNPC_MISSION_NONE)
@@ -465,16 +465,16 @@ namespace
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
             AppendGenericScript(behavior, GSEG_F07AP, character, posture, SCRIPT_ENTRY_ACCEPT);
             AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
-            CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->m_Offer.object);
+            CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->Offer.Object);
             // Retail reads the cash into the Posture argument slot.
             int cash = posture;
-            pub::Player::InspectCash(character->m_PlayerID, cash);
+            pub::Player::InspectCash(character->PlayerID, cash);
             AppendGenericScript(behavior,
-                                ((unsigned int)cash < (unsigned int)bribe->m_Price) ? GSEG_F08DR : GSEG_F10AR,
+                                ((unsigned int)cash < (unsigned int)bribe->Price) ? GSEG_F08DR : GSEG_F10AR,
                                 character, posture, SCRIPT_ENTRY_ACCEPT);
             AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
-            FormatBribeOfferText(&behavior->nameFmtStr, bribe);
-            behavior->dialogType = DIALOG_BRIBE;
+            FormatBribeOfferText(&behavior->NameFmtStr, bribe);
+            behavior->DialogType = DIALOG_BRIBE;
             return;
         }
 
@@ -483,8 +483,8 @@ namespace
             AppendGenericScript(behavior, IsBartenderRole(character) ? GSEG_F01BB : GSEG_F01EG, character,
                                 posture, SCRIPT_ENTRY_PLAIN);
             AppendGenericScript(behavior, GSEG_F02AP, character, posture, SCRIPT_ENTRY_PLAIN);
-            BaseNpcKnow const* know = character->m_Offer.know;
-            switch (know->m_RepLevel)
+            BaseNpcKnow const* know = character->Offer.Know;
+            switch (know->RepLevel)
             {
             case 0:
             case 1:
@@ -502,8 +502,8 @@ namespace
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
             // Retail reads the cash into the Character argument slot.
             int cash = (int)reinterpret_cast<intptr_t>(character);
-            pub::Player::InspectCash(character->m_PlayerID, cash);
-            if ((unsigned int)cash < (unsigned int)know->m_Price)
+            pub::Player::InspectCash(character->PlayerID, cash);
+            if ((unsigned int)cash < (unsigned int)know->Price)
             {
                 AppendGenericScript(behavior, GSEG_F08DR, character, posture, SCRIPT_ENTRY_ACCEPT);
             }
@@ -516,7 +516,7 @@ namespace
             AppendGenericScript(behavior, GSEG_F07BP, character, posture, SCRIPT_ENTRY_DECLINE);
             AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
             FormatKnowOfferText(behavior, know);
-            behavior->dialogType = DIALOG_INFO;
+            behavior->DialogType = DIALOG_INFO;
             return;
         }
 
@@ -530,12 +530,12 @@ namespace
             AppendGenericScript(behavior, GSEG_F09BP, character, posture, SCRIPT_ENTRY_PLAIN);
             AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_PLAIN);
             // No bound on the eight slots, as in retail (the data never fills them).
-            BaseNpcRumor const* rumor = character->m_Offer.rumor;
-            behavior->descFmtStr.BeginMadLib((unsigned int)rumor->m_IDs[0]);
-            for (int const* id = &rumor->m_IDs[1]; *id != 0; ++id)
-                behavior->descFmtStr.AppendString((unsigned int)(*id));
-            behavior->descFmtStr.EndMadLib();
-            behavior->dialogType = DIALOG_RUMOR;
+            BaseNpcRumor const* rumor = character->Offer.Rumor;
+            behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
+            for (int const* id = &rumor->IDs[1]; *id != 0; ++id)
+                behavior->DescFmtStr.AppendString((unsigned int)(*id));
+            behavior->DescFmtStr.EndMadLib();
+            behavior->DialogType = DIALOG_RUMOR;
             return;
         }
 
@@ -559,7 +559,7 @@ namespace
                                     CharacterBehaviorDescription const* behavior)
     {
         (void)unused;
-        if (behavior->stringArray2Count == 0)
+        if (behavior->StringArray2Count == 0)
             return 0xffffffff;
         return pub::GF::CharacterBehaviorCreate(*behavior);
     }
@@ -576,36 +576,36 @@ namespace
     unsigned long BuildBarBehavior(BarCharacter const* character)
     {
         CharacterBehaviorDescription behavior;
-        behavior.locationID = (int)character->m_RoomID;
-        behavior.autoplay = 0;
-        behavior.genericScript = 1;
-        behavior.bindSingleCharacter = 1;
-        behavior.applySpatial = 0;
-        behavior.idArrayCount = 0;
-        behavior.relocateLocationID = 0;
-        behavior.startRoomLocationID = 0;
+        behavior.LocationID = (int)character->RoomID;
+        behavior.Autoplay = 0;
+        behavior.GenericScript = 1;
+        behavior.BindSingleCharacter = 1;
+        behavior.ApplySpatial = 0;
+        behavior.IDArrayCount = 0;
+        behavior.RelocateLocationID = 0;
+        behavior.StartRoomLocationID = 0;
         bool const shop = IsShopRole(character);
-        behavior.offerKind = pub::Controller::MISSION_OFFER_BAR_CHARACTER;
-        behavior.dialogType = shop ? DIALOG_RUMOR : DIALOG_BLOWOFF;
-        behavior.offerID = character->m_CharacterID;
-        behavior.filter = character->m_PlayerID;
+        behavior.OfferKind = pub::Controller::MISSION_OFFER_BAR_CHARACTER;
+        behavior.DialogType = shop ? DIALOG_RUMOR : DIALOG_BLOWOFF;
+        behavior.OfferID = character->CharacterID;
+        behavior.Filter = character->PlayerID;
 
-        CContentPlayerState* state = FindContentPlayerState(character->m_PlayerID);
+        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         // Retail leaves it unset when the query fails.
         unsigned long postureValue = 0;
-        pub::GF::GetCharacterPlacementPosture(character->m_RoomID, character->m_Placement,
+        pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement,
                                               postureValue);
         int const posture = (int)postureValue;
         unsigned int const vnpcTalkCount =
-            state->GetVnpcTalkCount(state->GetBaseRecord()->GetBaseID(), character->m_Nickname.m_ID);
+            state->GetVnpcTalkCount(state->GetBaseRecord()->GetBaseID(), character->Nickname.ID);
         // Status ignored; the attitude slot is unset in retail when it fails. 0.0 is
         // DAT_06fb444c; an unordered attitude counts as friendly.
         int const reputation = state->GetReputation();
-        unsigned int const affiliation = character->m_Affiliation;
+        unsigned int const affiliation = character->Affiliation;
         float attitude = 0.0f;
         pub::Reputation::GetReputation(reputation, affiliation, attitude);
         bool const friendly = attitude >= 0.0f;
-        int const offerKind = character->m_Offer.m_Kind;
+        int const offerKind = character->Offer.Kind;
 
         if (vnpcTalkCount == 0)
         {
@@ -650,9 +650,9 @@ namespace
                 AppendGenericScript(&behavior, GSEG_D06AG, character, posture, SCRIPT_ENTRY_PLAIN);
                 // Retail looks the player state up again here.
                 CContentBase const* base =
-                    FindContentPlayerState(character->m_PlayerID)->GetBaseRecord();
+                    FindContentPlayerState(character->PlayerID)->GetBaseRecord();
                 AppendGenericScript(&behavior,
-                                    (base->GetLocalFaction() == character->m_Affiliation) ? GSEG_D07AG : GSEG_D07BG,
+                                    (base->GetLocalFaction() == character->Affiliation) ? GSEG_D07AG : GSEG_D07BG,
                                     character, posture, SCRIPT_ENTRY_PLAIN);
             }
         }
@@ -696,7 +696,7 @@ namespace
 // FUN_06f00b60 (06f00b60-06f00b80).
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character)
 {
-    if (character->m_Placement == -1)
+    if (character->Placement == -1)
         return;
     character->SetBehavior(BuildBarBehavior(&*character));
 }

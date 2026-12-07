@@ -16,7 +16,7 @@ struct ImmedVertex
     float x;             // +0x00
     float y;             // +0x04
     float z;             // +0x08
-    unsigned long color; // +0x0c
+    unsigned long Color; // +0x0c
 };
 
 // The immediate line batchers DAT_0067dd90 (A, the wire controls' lines, drawn through the
@@ -24,6 +24,7 @@ struct ImmedVertex
 // camera's ortho box). 0x28 bytes. The static initializers set Dirty 1.
 struct ImmedBatcher
 {
+private:
     IRPVertexBuffer* m_VB;         // +0x00  QI "1.11_IRPVertexBuffer"
     IRPIndexBuffer* m_IB;          // +0x04  QI "1.11_IRPIndexBuffer"
     IRPDraw* m_Draw;               // +0x08  QI "1.11_IRPDraw"
@@ -35,6 +36,20 @@ struct ImmedBatcher
     int m_IndexCount;              // +0x20
     unsigned char m_Dirty;         // +0x24  set by every flush; Win3DImmedBatchReset rewinds on it
     unsigned char m_Ortho;        // +0x25  flush through the ortho box instead of the perspective
+
+public:
+    // The static initial state: everything null or zero, Dirty raised.
+    constexpr ImmedBatcher()
+        : m_VB(nullptr), m_IB(nullptr), m_Draw(nullptr), m_VertBase(nullptr), m_IndexBase(nullptr),
+          m_VertCursor(nullptr), m_IndexCursor(nullptr), m_VertCount(0), m_IndexCount(0), m_Dirty(1),
+          m_Ortho(0)
+    {
+    }
+
+    bool IsDirty() const { return m_Dirty != 0; }
+    void SetOrtho(unsigned char value) { m_Ortho = value; }
+    // Dirty cleared, both counts zeroed and both cursors back at the array starts.
+    void Rewind();
 
     // FUN_005a2a40 (thiscall on a batcher, RET 0x14) -- one thick line A -> B: both batchers are
     // flushed and rewound first when 12 more indices or 8 more vertices would not fit, then eight

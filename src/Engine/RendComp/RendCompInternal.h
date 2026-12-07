@@ -105,19 +105,19 @@ struct CVMeshWireFactory final : CDacomComponentFactory
 // (LAB_06c2db50) requires exactly this size, and FUN_06c2d720 requires +8 and +0xC non-null.
 struct RenderPluginDesc
 {
-    unsigned long size;         // +0x00 0x10
-    const char* name;           // +0x04 the [g_RenderManager] line, cut at the first tab/space/';'
-    IDAComponent* parent;       // +0x08 g_RenderManager +0x28 (the system container)
-    IEngine* engine;            // +0x0C DAT_06c37d4c
+    unsigned long Size;         // +0x00 0x10
+    const char* Name;           // +0x04 the [g_RenderManager] line, cut at the first tab/space/';'
+    IDAComponent* Parent;       // +0x08 g_RenderManager +0x28 (the system container)
+    IEngine* Engine;            // +0x0C DAT_06c37d4c
 };
 
 static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin AGGDESC 0x10");
 
 struct PluginNode
 {
-    PluginNode* next;
-    PluginNode* prev;
-    IRenderComponent* plugin;
+    PluginNode* Next;
+    PluginNode* Prev;
+    IRenderComponent* Plugin;
 };
 
 // One LOD of a render archetype, retail 8 bytes {handle, plugin}: the entry ctor FUN_06c31e40
@@ -125,8 +125,8 @@ struct PluginNode
 // The plugin pointer is a raw copy of the g_RenderManager plugin list value (no AddRef).
 struct FLODEntry
 {
-    void* handle;             // +0x00
-    IRenderComponent* plugin; // +0x04
+    void* Handle;             // +0x00
+    IRenderComponent* Plugin; // +0x04
 };
 
 // The value of g_RenderManager's archetype map (retail node+0x10, ctor FUN_06c31e60 zeroes it).
@@ -134,13 +134,13 @@ struct FLODEntry
 // LodCount entries, Switch LodCount + 1 switch distances (FUN_06c31f30).
 struct FLODSet
 {
-    std::vector<FLODEntry> m_Entries; // +0x00
-    int m_LODCount;                   // +0x04
-    int m_CurrentLOD;                 // +0x08
-    unsigned char m_Flag;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
-    std::vector<float> m_Switch;      // +0x10 Get/SetArchetypeLODRange, FUN_06c32040
+    std::vector<FLODEntry> Entries; // +0x00
+    int LODCount;                   // +0x04
+    int CurrentLOD;                 // +0x08
+    unsigned char Flag;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
+    std::vector<float> LODRanges;      // +0x10 Get/SetArchetypeLODRange, FUN_06c32040
 
-    FLODSet() : m_LODCount(0), m_CurrentLOD(0), m_Flag(0) {}
+    FLODSet() : LODCount(0), CurrentLOD(0), Flag(0) {}
 
     void Resize(int count);
     void Assign(const FLODSet& src);
@@ -152,20 +152,20 @@ struct VmeshGroup;
 // VMeshData, 0x38 bytes: operator new(0x38) + ctor FUN_06c2df60 in FUN_06c2dd20.
 struct VmeshData
 {
-    unsigned long m_CRC;          // +0x00 DACOM_CRC::GetCRC32(Name)
-    char* m_Name;                 // +0x04 _strdup of the .vms directory name (case kept)
-    IMaterial** m_Materials;      // +0x08 one per facegroup, zeroed (FUN_06c2dd20)
-    void* m_VertexBuffer;         // +0x0C the group's VB (FUN_06c2d4a0)
-    unsigned long m_Fvf;          // +0x10 the group's FVF
-    unsigned long m_BaseVertex;   // +0x14 first vertex of this mesh inside the group VB
-    void* m_IndexBuffer;          // +0x18 the group's IB (FUN_06c2d5a0)
-    unsigned long m_StartIndex;   // +0x1C first index of this mesh inside the group IB
-    VmeshData* m_Next;           // +0x20 group list
-    VmeshData* m_Prev;           // +0x24
-    VmeshGroup* m_Group;         // +0x28
-    int m_RefCount;               // +0x2C
-    float m_SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
-    VmeshDataHeader* m_Header;   // +0x34 the whole VMeshData leaf, owned
+    unsigned long CRC;          // +0x00 DACOM_CRC::GetCRC32(Name)
+    char* Name;                 // +0x04 _strdup of the .vms directory name (case kept)
+    IMaterial** Materials;      // +0x08 one per facegroup, zeroed (FUN_06c2dd20)
+    void* VertexBuffer;         // +0x0C the group's VB (FUN_06c2d4a0)
+    unsigned long Fvf;          // +0x10 the group's FVF
+    unsigned long BaseVertex;   // +0x14 first vertex of this mesh inside the group VB
+    void* IndexBuffer;          // +0x18 the group's IB (FUN_06c2d5a0)
+    unsigned long StartIndex;   // +0x1C first index of this mesh inside the group IB
+    VmeshData* Next;           // +0x20 group list
+    VmeshData* Prev;           // +0x24
+    VmeshGroup* Group;         // +0x28
+    int RefCount;               // +0x2C
+    float SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
+    VmeshDataHeader* Header;   // +0x34 the whole VMeshData leaf, owned
 
     // FUN_06c2dfe0. Defined in VmeshData.cpp.
     int AddRef();
@@ -240,11 +240,11 @@ VmeshData* VMeshDataFind(const NameKey* key);                  // FUN_06c2e720
 // channel query (flag DAT_06c37d70).
 struct VmeshChannelRecord
 {
-    void* pointer;              // +0x00 first element of the channel
-    int elemBytes;              // +0x04 table entry +8
-    int stride;                 // +0x08 FVF vertex stride
-    int indexArray;             // +0x0C index array ptr (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
-    int vertexCount;            // +0x10
+    void* Pointer;              // +0x00 first element of the channel
+    int ElemBytes;              // +0x04 table entry +8
+    int Stride;                 // +0x08 FVF vertex stride
+    int IndexArray;             // +0x0C index array ptr (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
+    int VertexCount;            // +0x10
 };
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);

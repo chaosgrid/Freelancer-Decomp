@@ -102,7 +102,7 @@ namespace
         int const count = (int)g_ButtonMontageTiles.size();
         for (int index = 0; index < count; ++index)
         {
-            if (_stricmp(g_ButtonMontageTiles[index].name.c_str(), path) == 0)
+            if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), path) == 0)
                 return &g_ButtonMontageTiles[index];
         }
         return nullptr;
@@ -182,7 +182,7 @@ namespace
         ButtonMontageTile* const tile = button->GetMontageTile();
         if (tile != nullptr)
         {
-            size = tile->scale;
+            size = tile->Scale;
             if (size == 0.0f)
             {
                 // GetInstanceExtent(+0x84, 1, &Size, &Centre) -- no instance test.
@@ -710,7 +710,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         // The release of a press this button captured.
-        if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_RELEASE)
+        if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
         CWin3D::RemoveCapture(this); // FUN_0059d960
@@ -736,7 +736,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         else if (!m_SoundName.empty())
         {
             IDString soundID;
-            soundID.m_ID = CreateID(m_SoundName.c_str());
+            soundID.ID = CreateID(m_SoundName.c_str());
             Archetype::ISound* const arch = LookupClientSoundArch(&soundID); // FUN_0042ae40
             PlayClientSoundArchIfIdle(arch, nullptr, nullptr);          // FUN_004285f0
         }
@@ -752,11 +752,11 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     }
 
     // A left press, single or double click.
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
-    if (event->action != WIN3D_MOUSE_PRESS && event->action != WIN3D_MOUSE_DOUBLE_CLICK)
+    if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
         return false;
-    if (event->action == WIN3D_MOUSE_DOUBLE_CLICK)
+    if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
         m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_DOUBLE_CLICK);
     else
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_DOUBLE_CLICK);
@@ -779,30 +779,30 @@ void CNNButtonControl::ShowToolTip()
     // the record's teardown (~ToolTipHoverInfo). The caption +0x08 / +0x0c zeroing and
     // FUN_004144b0 on +0x10 are the record's constructor.
     ToolTipHoverInfo info;
-    info.m_IDsAlt = 0;                  // +0x04
-    info.m_IDs = -1;                    // +0x00
-    info.m_Live = 0;                   // +0x60
-    info.m_IDs = m_ToolTipIDs;            // +0x00 <- +0xcc
-    info.m_IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
-    info.m_AuxField = m_CommandID;        // +0x44 <- +0x34c
+    info.IDsAlt = 0;                  // +0x04
+    info.IDs = -1;                    // +0x00
+    info.Live = 0;                   // +0x60
+    info.IDs = m_ToolTipIDs;            // +0x00 <- +0xcc
+    info.IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
+    info.AuxField = m_CommandID;        // +0x44 <- +0x34c
     if (HasInstance(this))
     {
         Transform xform;
         xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
-        info.m_WorldPos[0] = xform.translation.x;
-        info.m_WorldPos[1] = xform.translation.y;
-        info.m_WorldPos[2] = xform.translation.z;
+        info.WorldPos[0] = xform.translation.x;
+        info.WorldPos[1] = xform.translation.y;
+        info.WorldPos[2] = xform.translation.z;
     }
     else
     {
-        info.m_WorldPos[0] = m_Position.x + m_Offset.x;
-        info.m_WorldPos[1] = m_Offset.y + m_Position.y;
-        info.m_WorldPos[2] = m_Offset.z + m_Position.z;
+        info.WorldPos[0] = m_Position.x + m_Offset.x;
+        info.WorldPos[1] = m_Offset.y + m_Position.y;
+        info.WorldPos[2] = m_Offset.z + m_Position.z;
     }
-    info.m_HalfExtents[0] = m_HalfExtents.x; // +0x54 <- +0xb4
-    info.m_HalfExtents[1] = m_HalfExtents.y;
-    info.m_HalfExtents[2] = m_HalfExtents.z;
-    info.m_Live = 1;
+    info.HalfExtents[0] = m_HalfExtents.x; // +0x54 <- +0xb4
+    info.HalfExtents[1] = m_HalfExtents.y;
+    info.HalfExtents[2] = m_HalfExtents.z;
+    info.Live = 1;
     NNToolTipFeedHover(&info);
 }
 
@@ -873,7 +873,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         m_MontageTile = FindMontageTileForPath(m_MeshPath);
         // Without a tile, or with a tile of scale 0 (x87: a non-zero or unordered scale skips),
         // the mesh itself is loaded (slot 38).
-        if (m_MontageTile == nullptr || m_MontageTile->scale == 0.0f)
+        if (m_MontageTile == nullptr || m_MontageTile->Scale == 0.0f)
             SetMesh(newMeshPath, 0);
     }
     if (newMesh2 != nullptr)
@@ -965,21 +965,21 @@ namespace
         // The caption +0x08 / +0x0c and FUN_004144b0 on +0x10: the record's constructor;
         // FUN_00413df0(0, -1) on the null caption does nothing.
         ToolTipHoverInfo info;
-        info.m_IDsAlt = 0;                 // +0x04
-        info.m_IDs = -1;                   // +0x00
-        info.m_AuxField = 0;               // +0x44
-        info.m_Live = 0;                  // +0x60
-        info.m_IDs = ids;
-        info.m_IDsAlt = ids;
+        info.IDsAlt = 0;                 // +0x04
+        info.IDs = -1;                   // +0x00
+        info.AuxField = 0;               // +0x44
+        info.Live = 0;                  // +0x60
+        info.IDs = ids;
+        info.IDsAlt = ids;
         Transform xform;
         xform = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
-        info.m_WorldPos[0] = xform.translation.x;
-        info.m_WorldPos[1] = xform.translation.y;
-        info.m_WorldPos[2] = xform.translation.z;
-        info.m_HalfExtents[0] = control->GetHalfExtents().x;
-        info.m_HalfExtents[1] = control->GetHalfExtents().y;
-        info.m_HalfExtents[2] = control->GetHalfExtents().z;
-        info.m_Live = 1;
+        info.WorldPos[0] = xform.translation.x;
+        info.WorldPos[1] = xform.translation.y;
+        info.WorldPos[2] = xform.translation.z;
+        info.HalfExtents[0] = control->GetHalfExtents().x;
+        info.HalfExtents[1] = control->GetHalfExtents().y;
+        info.HalfExtents[2] = control->GetHalfExtents().z;
+        info.Live = 1;
         NNToolTipFeedHover(&info);
     }
 } // namespace

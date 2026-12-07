@@ -25,8 +25,8 @@ struct IObjRW;
 // One group (retail operator new(0x14); dtor FUN_004e5620, scalar deleting dtor FUN_004f6150).
 struct WeaponGroup
 {
-    std::vector<std::string> hardpoints; // +0x00 (retail VC6 vector of 0x10-byte strings)
-    int id;                              // +0x10
+    std::vector<std::string> Hardpoints; // +0x00 (retail VC6 vector of 0x10-byte strings)
+    int ID;                              // +0x10
 };
 
 class WeaponGroups

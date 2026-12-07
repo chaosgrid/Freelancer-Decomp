@@ -49,16 +49,16 @@ namespace
     HACMDRIVER OpenFraunhoferDriver()
     {
         AcmDriverSearch search;
-        search.longName = g_FraunhoferName;
-        search.driverID = nullptr;
+        search.LongName = g_FraunhoferName;
+        search.DriverID = nullptr;
         if (acmDriverEnum(AcmDriverSearchCallback, reinterpret_cast<DWORD_PTR>(&search), 0) != 0)
             return nullptr;
-        if (search.driverID == nullptr)
+        if (search.DriverID == nullptr)
             return nullptr;
         HACMDRIVER driver = nullptr;
-        if (acmDriverOpen(&driver, search.driverID, 0) != 0)
+        if (acmDriverOpen(&driver, search.DriverID, 0) != 0)
             return nullptr;
-        g_FraunhoferDriverID = search.driverID;
+        g_FraunhoferDriverID = search.DriverID;
         return driver;
     }
 
@@ -174,7 +174,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** 
     // LAB_06ef3bf0. No null checks on Desc, its name or Instance.
     *instance = nullptr;
     AggDesc14* streamDesc = static_cast<AggDesc14*>(desc);
-    if (streamDesc->size != AGG_DESC_SIZE || strcmp(streamDesc->interfaceName, m_Name) != 0)
+    if (streamDesc->Size != AGG_DESC_SIZE || strcmp(streamDesc->InterfaceName, Name) != 0)
         return GR_INTERFACE_UNSUPPORTED;
 
     CSoundStreamer* object = new (std::nothrow) CSoundStreamer();
@@ -185,8 +185,8 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** 
     // FUN_06ef2d80: a second streamer is refused with -1.
     if (g_Streamer != nullptr)
     {
-        if (streamDesc->innerOut != nullptr)
-            *streamDesc->innerOut = nullptr;
+        if (streamDesc->InnerOut != nullptr)
+            *streamDesc->InnerOut = nullptr;
         delete object;
         return GR_GENERIC;
     }
@@ -228,10 +228,10 @@ void CSoundStreamer::BindOuter(AggDesc14* desc)
 {
     // Inline in LAB_06ef3bf0; innerOut is written unchecked when there is an outer.
     m_Inner.Init(this);
-    if (desc->outer != nullptr)
+    if (desc->Outer != nullptr)
     {
-        m_Controlling = desc->outer;
-        *desc->innerOut = &m_Inner;
+        m_Controlling = desc->Outer;
+        *desc->InnerOut = &m_Inner;
     }
     else
     {
@@ -304,24 +304,24 @@ bool CSoundStreamer::OpenOwnDirectSound()
 
 int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 {
-    if (desc == nullptr || desc->size != sizeof(StreamerInitDesc))
+    if (desc == nullptr || desc->Size != sizeof(StreamerInitDesc))
     {
         FdumpStreamer(FDUMP_ERROR, 0x1A5, "SoundStreamer - Invalid parameters."); // 06efe254
         return 0;
     }
 
-    m_Window = desc->window;
-    m_Extra = desc->extra;
+    m_Window = desc->Window;
+    m_Extra = desc->Extra;
 
-    if (desc->directSound != nullptr)
+    if (desc->DirectSound != nullptr)
     {
-        m_DirectSound = desc->directSound;
+        m_DirectSound = desc->DirectSound;
         m_DirectSound->AddRef();
     }
     else if (!OpenOwnDirectSound())
         return 0;
 
-    m_Gain = desc->gain;
+    m_Gain = desc->Gain;
     if (m_Gain == 0.0f)
         m_Gain = 1.0f;
 

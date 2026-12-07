@@ -31,8 +31,8 @@
 // pass `*(IBehaviorManager+0x08) + 0x142C`. Its +4 is the SystemManager, whose +4 is the owning
 // IBehaviorManager (two hops reach IBehaviorManager::get_current_directive and m_ContentCbPtr at
 // +0x110). There is no separate "IUStateGraph" class: every field this cluster touches is a
-// SystemManager field (+0x34 AI target list, +0x1364 m_FormationLeaders, +0x14FC the
-// owner's AITarget, +0x1580 ExternalIface, +0x1584 m_PersonalityData).
+// SystemManager field (+0x34 AI target list, +0x1364 formationLeaders, +0x14FC the
+// owner's AITarget, +0x1580 ExternalIface, +0x1584 personalityData).
 
 // Helpers local to this file.
 namespace
@@ -71,7 +71,7 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
 {
     Vector const& pos = probeSrc->GetPosition();
 
-    Universe::ISystem const* const system = m_Owner->m_ObjectDB->GetZoneDB();
+    Universe::ISystem const* const system = m_Owner->ObjectDB->GetZoneDB();
 
     Geometry::Sphere probe;
     probe.center = pos;
@@ -113,7 +113,7 @@ void CTargetManager::SetAttackState(int newState)
 
     SystemManager* const sys = m_Owner;
     m_AttackState = newState;
-    pub::AI::CContentCallback* const listener = sys->m_Owner->GetContentCbPtr();
+    pub::AI::CContentCallback* const listener = sys->Owner->GetContentCbPtr();
 
     switch (newState)
     {
@@ -136,7 +136,7 @@ void CTargetManager::SetAttackState(int newState)
 
         // Slot 4 (get_orientation) is the /OPT:ICF fold of get_transform; retail reads the
         // Translation at +0x24 of its result.
-        Transform const& xform = (Transform const&)sys->m_SelfTarget.m_Iface->GetOrientation();
+        Transform const& xform = (Transform const&)sys->SelfTarget.Iface->GetOrientation();
         m_AnchorPosition = xform.translation;
         break;
     }
@@ -236,7 +236,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
     double value = 3.4028235e+38f; // DAT_0639c39c
     if (type == EQUIP_TYPE_GUN)
     {
-        m_Owner->m_SelfTarget.RefreshPos();
+        m_Owner->SelfTarget.RefreshPos();
 
         IObjRW* target = nullptr;
         IObjRW* const obj = m_Owner->OwnerObject();
@@ -252,9 +252,9 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
         GetIfacePositionOrZero(&targetPos, target);
 
         Vector toTarget;
-        toTarget.x = targetPos.x - m_Owner->m_SelfTarget.m_CachedPos.x;
-        toTarget.y = targetPos.y - m_Owner->m_SelfTarget.m_CachedPos.y;
-        toTarget.z = targetPos.z - m_Owner->m_SelfTarget.m_CachedPos.z;
+        toTarget.x = targetPos.x - m_Owner->SelfTarget.CachedPos.x;
+        toTarget.y = targetPos.y - m_Owner->SelfTarget.CachedPos.y;
+        toTarget.z = targetPos.z - m_Owner->SelfTarget.CachedPos.z;
         Vector subOffset;
         subOffset.x = subCenter.x - targetPos.x;
         subOffset.y = subCenter.y - targetPos.y;
@@ -262,10 +262,10 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 
         if (ClampedDot3(subOffset, toTarget) < 0.0f)
         {
-            m_Owner->m_SelfTarget.RefreshPos();
-            double const dx = (double)(targetPos.x) - m_Owner->m_SelfTarget.m_CachedPos.x;
-            double const dy = (double)(targetPos.y) - m_Owner->m_SelfTarget.m_CachedPos.y;
-            double const dz = (double)(targetPos.z) - m_Owner->m_SelfTarget.m_CachedPos.z;
+            m_Owner->SelfTarget.RefreshPos();
+            double const dx = (double)(targetPos.x) - m_Owner->SelfTarget.CachedPos.x;
+            double const dy = (double)(targetPos.y) - m_Owner->SelfTarget.CachedPos.y;
+            double const dz = (double)(targetPos.z) - m_Owner->SelfTarget.CachedPos.z;
             value = (dz * dz + dy * dy) + dx * dx;
         }
     }
@@ -293,7 +293,7 @@ bool CTargetManager::Attach(SystemManager* newOwner)
     // retail's own.
     if (newOwner == nullptr)
         return false;
-    CWatchable const* const watched = newOwner->m_Watcher.Target();
+    CWatchable const* const watched = newOwner->Watcher.Target();
     if (watched == nullptr)
         return false;
     if (ObjRwFromWatchable(watched) == nullptr)
@@ -355,11 +355,11 @@ double CTargetManager::GetHostilePowerRatio()
     IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
-    m_Owner->m_SelfTarget.RefreshPos();
+    m_Owner->SelfTarget.RefreshPos();
 
     // FUN_062e7580; End is re-read on every pass.
     AITargetVector* const list = GetAITargetList(m_Owner)->BuildAITargetList();
-    for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
+    for (AITarget* elem = list->Begin; elem != list->End; ++elem)
     {
         if ((elem->GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
@@ -379,7 +379,7 @@ double CTargetManager::GetHostilePowerRatio()
 
         if (hostileFlag)
         {
-            hostile = (float)((double)(elem->m_Iface->GetToughness())
+            hostile = (float)((double)(elem->Iface->GetToughness())
                                          + (double)(hostile));
             continue;
         }
@@ -387,7 +387,7 @@ double CTargetManager::GetHostilePowerRatio()
         elem->GetCachedRange(&attitude, &reverse);
         if (reverse >= 0.6f)
         {
-            own = (float)((double)(elem->m_Iface->GetToughness())
+            own = (float)((double)(elem->Iface->GetToughness())
                                      + (double)(own));
         }
     }
@@ -403,19 +403,19 @@ double CTargetManager::GetHostilePowerRatio()
 pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 {
     // FUN_062eeb70, RET 4. Retail looks Type up as an object id and drops the result.
-    m_Owner->m_ObjectDB->FindByID(&type);
+    m_Owner->ObjectDB->FindByID(&type);
 
     // FUN_062e77e0: drop the cached AI target list.
     GetAITargetList(m_Owner)->ResetAITargetList();
 
     double const ratio = GetHostilePowerRatio(); // unrounded, compared below
 
-    // m_JobParams.lootFleeThreshold (Personality+0x37C), a TOUGHNESS_TYPE. The range test is
+    // jobParams.lootFleeThreshold (Personality+0x37C), a TOUGHNESS_TYPE. The range test is
     // unsigned, so anything outside 0..4 takes 0.5f. Constants: DAT_0639e0e0 / 0639e0dc /
     // 0639e0d8 / 0639e0d4 / 0639a1d0 / 0639c13c. Retail inlines this rather than calling
     // Personality::get_toughness_ratio, whose table is the same.
     float threshold;
-    switch (m_Owner->m_PersonalityData.m_JobParams.lootFleeThreshold)
+    switch (m_Owner->PersonalityData.JobParams.LootFleeThreshold)
     {
     case pub::AI::Personality::TOUGHNESS_EASIEST:
         threshold = 0.15f;
@@ -477,15 +477,15 @@ bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
     // class 12 with no bound, and indexes the mask table through AttackOrderClassMask.
     // The type guard is raised after get_type.
     pub::AI::Personality::JobStruct::AttackPreference const* const records =
-        m_Owner->m_PersonalityData.m_JobParams.attackPreferences;
+        m_Owner->PersonalityData.JobParams.AttackPreferences;
     int count = 0;
-    while (records[count].shipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
+    while (records[count].ShipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
         ++count;
 
     for (int index = 0; index < count; ++index)
     {
         unsigned const mask = AttackOrderClassMask(
-            m_Owner->m_PersonalityData.m_JobParams.attackPreferences[index].shipClass);
+            m_Owner->PersonalityData.JobParams.AttackPreferences[index].ShipClass);
 
         if ((mask & candidate->GetFlags()) != 0)
             return true;
@@ -508,12 +508,12 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
     *outPriority = 0xf;
 
-    // Sys+0x1834: the personality's m_JobParams.attackPreferences, ended by ShipClass 12.
+    // Sys+0x1834: the personality's jobParams.AttackPreferences, ended by ShipClass 12.
     pub::AI::Personality::JobStruct::AttackPreference const* const prefs =
-        m_Owner->m_PersonalityData.m_JobParams.attackPreferences;
+        m_Owner->PersonalityData.JobParams.AttackPreferences;
 
     int tierCount = 0;
-    while (prefs[tierCount].shipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
+    while (prefs[tierCount].ShipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
     {
         ++tierCount;
     }
@@ -524,7 +524,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
     for (int tier = 0; tier < tierCount; ++tier)
     {
         pub::AI::Personality::JobStruct::AttackPreference const& pref = prefs[tier];
-        unsigned const classMask = AttackOrderClassMask(pref.shipClass);
+        unsigned const classMask = AttackOrderClassMask(pref.ShipClass);
 
         matchCount = 0;
         for (int i = 0; i < candidateCount; ++i)
@@ -533,7 +533,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             unsigned typeFlags = classMask & cand->GetFlags();
 
-            if (cand->m_Iface->IsPlayer() != 0)
+            if (cand->Iface->IsPlayer() != 0)
             {
                 typeFlags = classMask & (OBJ_FIGHTER | OBJ_FREIGHTER);
             }
@@ -550,19 +550,19 @@ AITarget* CTargetManager::SelectAttackCandidate(
             cand->RefreshPos();
 
             // Unrounded throughout; retail's inlined fast length.
-            double const dx = (double)cand->m_CachedPos.x - ownerPos.x;
-            double const dy = (double)cand->m_CachedPos.y - ownerPos.y;
-            double const dz = (double)cand->m_CachedPos.z - ownerPos.z;
+            double const dx = (double)cand->CachedPos.x - ownerPos.x;
+            double const dy = (double)cand->CachedPos.y - ownerPos.y;
+            double const dz = (double)cand->CachedPos.z - ownerPos.z;
             double const dist = CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx);
 
-            if (dist <= (double)pref.range)
+            if (dist <= (double)pref.Range)
             {
                 // Stored with no bound; cannot overflow, since the only caller passes at most 16
                 // candidates and only one tier's matches survive.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
                 // The record's +8 dword (the weapon-type mask) is what retail reports.
-                *outPriority = (int)pref.weaponFlags;
+                *outPriority = (int)pref.WeaponFlags;
             }
         }
 
@@ -577,7 +577,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
     {
         for (int i = 0; i < matchCount; ++i)
         {
-            IObjInspect const* const candIface = candidatesOut[i]->m_Iface;
+            IObjInspect const* const candIface = candidatesOut[i]->Iface;
             if (!candIface->IsPlayer())
             {
                 continue;
@@ -644,7 +644,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
             {
                 // The candidate's +0x84 Iface compared with the sticky object (IObjInspect
                 // is IObjRW's base at offset 0, so the pointer values are the same).
-                if (candidatesOut[j]->m_Iface == stickyTarget)
+                if (candidatesOut[j]->Iface == stickyTarget)
                 {
                     found = true;
                     break;
@@ -689,12 +689,12 @@ namespace
 void CTargetManager::UpdateAttackTargetOverride()
 {
     SystemManager* const sys = m_Owner;
-    IBehaviorManager* behaviorMgr = sys->m_Owner;
+    IBehaviorManager* behaviorMgr = sys->Owner;
     // Loaded at entry; the receiver of the two user-zone probes.
     PathfindManager* const probe = behaviorMgr->GetPathfind();
     IObjRW* const owner0 = sys->OwnerObject();
-    // Sys+0x1584, the personality; m_JobParams is at +0x2A0 (Sys+0x1824).
-    pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
+    // Sys+0x1584, the personality; jobParams is at +0x2A0 (Sys+0x1824).
+    pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
     m_NumCandidatesA = 0;
     m_NumCandidatesB = 0;
@@ -706,25 +706,25 @@ void CTargetManager::UpdateAttackTargetOverride()
 
     // --- (a) leader override ---
     // FUN_062ecaf0 on the Sys+0x1364 block.
-    IObjRW* const overrideTarget = sys->m_FormationLeaders.GetCurrentLeader();
+    IObjRW* const overrideTarget = sys->FormationLeaders.GetCurrentLeader();
 
     bool skipDirectiveGate = false; // retail's LAB_062ed83d falls into LAB_062ed896 directly
     // Retail's `local_f4`, read again deep in the arbitration tail, so hoisted here.
     IObjRW* directiveProbeTarget = nullptr;
     if (overrideTarget != nullptr && overrideTarget != owner0)
     {
-        unsigned char const committedFlag = sys->m_FormationLeaders.GetLeaderIdleFormation();
+        unsigned char const committedFlag = sys->FormationLeaders.GetLeaderIdleFormation();
         if (committedFlag == 1)
         {
             NotifyOverrideCommitTail(sys);
             return;
         }
 
-        // LAB_062ed83d: with m_JobParams.waitForLeaderTarget set and a leader without a
+        // LAB_062ed83d: with jobParams.WaitForLeaderTarget set and a leader without a
         // target, suppress this tick. Otherwise skip the directive gate and go on to the
         // committed check; the override is not applied on this path either way.
         overrideTarget->GetTarget(directiveProbeTarget);
-        if (job.waitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
+        if (job.WaitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
         {
             return;
         }
@@ -735,9 +735,9 @@ void CTargetManager::UpdateAttackTargetOverride()
     if (!skipDirectiveGate)
     {
         IDirectiveInfo const* directive = behaviorMgr->GetCurrentDirective();
-        DirectiveInfoKind const directiveKind = directive->m_Kind;
-        int const directiveArg = directive->m_Priority;
-        int const directiveTag = (int)directive->m_BehaviorID;
+        DirectiveInfoKind const directiveKind = directive->Kind;
+        int const directiveArg = directive->Priority;
+        int const directiveTag = (int)directive->BehaviorID;
         bool const isIdleDirective = (directiveKind == DIRECTIVE_INFO_BEHAVIOR && directiveArg == pub::AI::DIR_PRI_NONE);
         if (directiveTag != BEHAVIOR_DELAY && directiveTag != BEHAVIOR_IDLE && isIdleDirective)
         {
@@ -765,8 +765,8 @@ void CTargetManager::UpdateAttackTargetOverride()
         double const dist = CmnAiSteer::InlineFastLength(
             ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
-        // m_JobParams.combatDriftDistance (Sys+0x1830); below or unordered skips.
-        if (dist >= (double)job.combatDriftDistance)
+        // jobParams.combatDriftDistance (Sys+0x1830); below or unordered skips.
+        if (dist >= (double)job.CombatDriftDistance)
         {
             pub::AI::CContentCallback* const listener = behaviorMgr->GetContentCbPtr();
             if (listener != nullptr)
@@ -790,12 +790,12 @@ void CTargetManager::UpdateAttackTargetOverride()
     // AmbientScriptInfo::clear (exported) is a 3-dword zero-fill of this local buffer; its
     // class is not modelled.
     int ambientFlags[3] = { 0, 0, 0 };
-    bool const decoded = QueryZonePropertyLevels(sys->m_SelfTarget.m_Iface, ambientFlags) != 0;
+    bool const decoded = QueryZonePropertyLevels(sys->SelfTarget.Iface, ambientFlags) != 0;
     bool useAmbientTier = false;
     if (decoded)
     {
         int const ambientTier = ClassifyZoneLevelTier(ambientFlags);
-        useAmbientTier = (ambientTier <= job.fieldTargeting);   // Sys+0x18f8
+        useAmbientTier = (ambientTier <= job.FieldTargetingMode);   // Sys+0x18f8
     }
     // `useAmbientTier` (retail's frame byte +0x1e) gates one filter in the second neighbour
     // scan below.
@@ -812,10 +812,10 @@ void CTargetManager::UpdateAttackTargetOverride()
         AITargetVector* const targets = targetList->BuildAITargetList();
         savedTargets = targets;
 
-        // m_JobParams.rangeThreshold (Sys+0x1824) picks a fraction of 5000.0f (.rdata:063a0810): the
+        // jobParams.rangeThreshold (Sys+0x1824) picks a fraction of 5000.0f (.rdata:063a0810): the
         // doubles 2/3 and 1/3 at .rdata:0639e0f0 / 0639e0e8 for 1 and 2, else all of it. The
         // compare below is done in double.
-        int const proximityTierSel = job.rangeThreshold;
+        int const proximityTierSel = job.RangeThreshold;
         double proximityLimit = 5000.0;
         if (proximityTierSel == 1)
         {
@@ -826,7 +826,7 @@ void CTargetManager::UpdateAttackTargetOverride()
             proximityLimit = 5000.0 * 0.33333333333333331;
         }
 
-        for (AITarget* elem = targets->m_Begin; elem != targets->m_End; ++elem)
+        for (AITarget* elem = targets->Begin; elem != targets->End; ++elem)
         {
             float attitude = 0.0f;
             float reverseAttitude = 0.0f;
@@ -847,7 +847,7 @@ void CTargetManager::UpdateAttackTargetOverride()
 
             // Slot +0x10 (get_orientation), ICF-folded with get_transform; retail reads the
             // Translation past the Matrix.
-            Vector const& elemPos = ((Transform const&)elem->m_Iface->GetOrientation()).translation;
+            Vector const& elemPos = ((Transform const&)elem->Iface->GetOrientation()).translation;
 
             // selfPos is retail's stack snapshot of the owner position. The differences are
             // rounded to float; the length runs unrounded.
@@ -871,7 +871,7 @@ void CTargetManager::UpdateAttackTargetOverride()
         0x3e19999au, 0x3eb33333u, 0x3f266666u, 0x3f59999au, 0x3f800000u,
     };
     static unsigned const AGGRESSION_THRESHOLD_DEFAULT_BITS = 0x3f000000;
-    int const aggressionTierSel = job.sceneToughnessThreshold;   // Sys+0x1828
+    int const aggressionTierSel = job.SceneToughnessThreshold;   // Sys+0x1828
     unsigned const aggressionThresholdBits =
         (aggressionTierSel >= 0 && aggressionTierSel <= 4)
             ? AGGRESSION_THRESHOLD_BITS[aggressionTierSel]
@@ -900,14 +900,14 @@ void CTargetManager::UpdateAttackTargetOverride()
     AITarget* candidateSlots[16] = {};
     int matchCount = 0;
 
-    for (AITarget* cand = savedTargets->m_Begin; cand != savedTargets->m_End; ++cand)
+    for (AITarget* cand = savedTargets->Begin; cand != savedTargets->End; ++cand)
     {
         // A side effect, not a filter: refresh the targeted-enemy count from any player CShip
         // in the list.
-        if (cand->m_Iface->IsPlayer())
+        if (cand->Iface->IsPlayer())
         {
             CShip* const candShip =
-                (CShip*)cand->m_Iface->Cobject();
+                (CShip*)cand->Iface->Cobject();
             if (candShip != nullptr && IsObjectClass(candShip, CObject::CLASS_SHIP))
             {
                 m_TargetedEnemyCount = candShip->GetTargetedEnemyCount();
@@ -919,7 +919,7 @@ void CTargetManager::UpdateAttackTargetOverride()
         // early break, count re-read each pass.
         for (int pinned = 0; pinned < m_NumForcedTargets; ++pinned)
         {
-            if (cand->m_Iface->GetID() != m_ForcedTargets[pinned])
+            if (cand->Iface->GetID() != m_ForcedTargets[pinned])
             {
                 continue;
             }
@@ -935,15 +935,15 @@ void CTargetManager::UpdateAttackTargetOverride()
         if ((cand->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             float health = 1.0f; // retail seeds the out slot with 1.0f
-            cand->m_Iface->GetStatus(health);
+            cand->Iface->GetStatus(health);
             if ((double)health == 0.0)
             {
                 continue;
             }
         }
 
-        // m_JobParams.allowPlayerTargeting (Sys+0x1952).
-        if (job.allowPlayerTargeting == 0 && cand->m_Iface->IsPlayer())
+        // jobParams.allowPlayerTargeting (Sys+0x1952).
+        if (job.AllowPlayerTargeting == 0 && cand->Iface->IsPlayer())
         {
             continue;
         }
@@ -959,13 +959,13 @@ void CTargetManager::UpdateAttackTargetOverride()
 
         // Proximity to the owner against the same scaled 5000.0f limit, all unrounded with
         // retail's inlined fast length; only strictly closer passes. Slot +0x10 again.
-        Vector const& candPos = ((Transform const&)cand->m_Iface->GetOrientation()).translation;
+        Vector const& candPos = ((Transform const&)cand->Iface->GetOrientation()).translation;
         double const cdx = (double)candPos.x - selfPos.x;
         double const cdy = (double)candPos.y - selfPos.y;
         double const cdz = (double)candPos.z - selfPos.z;
         double const candDist = CmnAiSteer::InlineFastLength((cdz * cdz + cdy * cdy) + cdx * cdx);
 
-        int const proximityTierSel2 = job.rangeThreshold;   // Sys+0x1824
+        int const proximityTierSel2 = job.RangeThreshold;   // Sys+0x1824
         double proximityLimit2 = 5000.0; // .rdata:DAT_063a0810
         if (proximityTierSel2 == 1)
         {
@@ -981,17 +981,17 @@ void CTargetManager::UpdateAttackTargetOverride()
         }
 
         // With a leader override, the candidate must also be within
-        // m_JobParams.maximumLeaderTargetDistance (Sys+0x18f4) of the leader; strictly greater
+        // jobParams.maximumLeaderTargetDistance (Sys+0x18f4) of the leader; strictly greater
         // rejects.
         if (overrideTarget != nullptr && overrideTarget != owner0)
         {
-            Vector const& candPos2 = ((Transform const&)cand->m_Iface->GetOrientation()).translation;
+            Vector const& candPos2 = ((Transform const&)cand->Iface->GetOrientation()).translation;
             Vector const& ovrPos = overrideTarget->GetPosition();
             double const odx = (double)candPos2.x - ovrPos.x;
             double const ody = (double)candPos2.y - ovrPos.y;
             double const odz = (double)candPos2.z - ovrPos.z;
             double const ovrDist = CmnAiSteer::InlineFastLength((odz * odz + ody * ody) + odx * odx);
-            if (ovrDist > (double)job.maximumLeaderTargetDistance)
+            if (ovrDist > (double)job.MaximumLeaderTargetDistance)
             {
                 continue;
             }
@@ -1001,11 +1001,11 @@ void CTargetManager::UpdateAttackTargetOverride()
         if (useAmbientTier)
         {
             int candAmbientFlags[3] = { 0, 0, 0 };
-            if (QueryZonePropertyLevels(cand->m_Iface, candAmbientFlags) == 0)
+            if (QueryZonePropertyLevels(cand->Iface, candAmbientFlags) == 0)
             {
                 continue;
             }
-            if (ClassifyZoneLevelTier(candAmbientFlags) > job.fieldTargeting)   // Sys+0x18f8
+            if (ClassifyZoneLevelTier(candAmbientFlags) > job.FieldTargetingMode)   // Sys+0x18f8
             {
                 continue;
             }
@@ -1014,14 +1014,14 @@ void CTargetManager::UpdateAttackTargetOverride()
         // The volume-containment test, skipped when the up-front probe query returned 0.
         if (!skipContainmentTest)
         {
-            if (cand->m_PosValid == 0)
+            if (cand->PosValid == 0)
             {
-                cand->m_Iface->GetPhysicalRadius(cand->m_CachedRadius, cand->m_CachedPos);
-                cand->m_PosValid = 1;
+                cand->Iface->GetPhysicalRadius(cand->CachedRadius, cand->CachedPos);
+                cand->PosValid = 1;
             }
-            float radiusScratch = cand->m_CachedRadius; // the arg FUN_062db830 never reads
-            // Retail repeats the m_PosValid refresh here; dead, not reproduced.
-            if (!probe->UserZoneContainsPoint(&cand->m_CachedPos)) // FUN_062db830
+            float radiusScratch = cand->CachedRadius; // the arg FUN_062db830 never reads
+            // Retail repeats the posValid refresh here; dead, not reproduced.
+            if (!probe->UserZoneContainsPoint(&cand->CachedPos)) // FUN_062db830
             {
                 continue;
             }
@@ -1049,7 +1049,7 @@ void CTargetManager::UpdateAttackTargetOverride()
                                                           stickyTarget, &selectionPriority);
         if (selected != nullptr)
         {
-            IObjInspect* const selectedIface = selected->m_Iface;
+            IObjInspect* const selectedIface = selected->Iface;
 
             if (selectedIface->IsPlayer())
             {
@@ -1078,8 +1078,8 @@ void CTargetManager::UpdateAttackTargetOverride()
             }
 
             SetAttackState(ATTACK_STATE_ENGAGED);
-            // m_JobParams.bForceAttackFormation (Sys+0x1958).
-            if (job.forceAttackFormation == 0)
+            // jobParams.bForceAttackFormation (Sys+0x1958).
+            if (job.ForceAttackFormation == 0)
             {
                 return;
             }

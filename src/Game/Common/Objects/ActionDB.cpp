@@ -20,13 +20,13 @@
 IAction::IAction()
 {
     // FUN_06287720
-    m_Next = nullptr;
+    Next = nullptr;
 }
 
 IAction::IAction(IAction const& other)
 {
     // FUN_06287730
-    m_Next = other.m_Next;
+    Next = other.Next;
 }
 
 IAction::~IAction()
@@ -37,7 +37,7 @@ IAction::~IAction()
 IAction& IAction::operator=(IAction const& other)
 {
     // FUN_06287760. No self test.
-    m_Next = other.m_Next;
+    Next = other.Next;
     return *this;
 }
 
@@ -91,7 +91,7 @@ void ActionDB::Add(IAction* action)
     // FUN_0629ff30. No null test; Action->Next (+4) is left as is (the ctor and remove() zero it).
     if (m_Tail != nullptr)
     {
-        m_Tail->m_Next = action;
+        m_Tail->Next = action;
         m_Tail = action;
     }
     else
@@ -108,7 +108,7 @@ void ActionDB::Update(float dt)
     IAction* current = m_Head;
     while (current != nullptr)
     {
-        IAction* next = current->m_Next;
+        IAction* next = current->Next;
         bool keep = current->Update(dt);
         if (!keep)
         {
@@ -128,10 +128,10 @@ bool ActionDB::Remove(IAction* action)
     {
         if (curr == action)
         {
-            IAction* const next = curr->m_Next;
+            IAction* const next = curr->Next;
             if (prev != nullptr)
             {
-                prev->m_Next = next;
+                prev->Next = next;
             }
             else
             {
@@ -141,11 +141,11 @@ bool ActionDB::Remove(IAction* action)
             {
                 m_Tail = prev;
             }
-            action->m_Next = nullptr;
+            action->Next = nullptr;
             break;
         }
         prev = curr;
-        curr = curr->m_Next;
+        curr = curr->Next;
     }
     bool const result = (curr == action);
     if (action != nullptr)
@@ -158,7 +158,7 @@ bool ActionDB::Remove(IAction* action)
 IAction* ActionDB::Find(char const* name) const
 {
     // FUN_062a0030. No null test on either string.
-    for (IAction* curr = m_Head; curr != nullptr; curr = curr->m_Next)
+    for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         char const* actionID = curr->GetID();
         if (strcmp(name, actionID) == 0)
@@ -173,7 +173,7 @@ int ActionDB::GetActionCount() const
 {
     // FUN_062a00a0
     int count = 0;
-    for (IAction* curr = m_Head; curr != nullptr; curr = curr->m_Next)
+    for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         ++count;
     }
@@ -186,7 +186,7 @@ void ActionDB::Free()
     IAction* curr = m_Head;
     while (curr != nullptr)
     {
-        IAction* next = curr->m_Next;
+        IAction* next = curr->Next;
         delete curr;
         curr = next;
     }

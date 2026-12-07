@@ -19,8 +19,8 @@ CServerFilter::CServerFilter()
     , m_PingMin(0)
     , m_PingMax(1000)
     , m_KnownLogin(1)
-    , m_VersionMin(g_Client.packedVersion)
-    , m_VersionMax(g_Client.packedVersion)
+    , m_VersionMin(g_Client.PackedVersion)
+    , m_VersionMax(g_Client.PackedVersion)
     , m_AllowNewPlayers(1)
     , m_Password(0)
     , m_Lan(1)
@@ -52,7 +52,7 @@ bool CServerFilter::Match(ServerInfo const& server) const
 {
     if (m_FilterPing)
     {
-        unsigned const ping = (unsigned)server.ping;
+        unsigned const ping = (unsigned)server.Ping;
         if (ping > m_PingMax || ping < m_PingMin)
             return false;
     }
@@ -64,14 +64,14 @@ bool CServerFilter::Match(ServerInfo const& server) const
     }
     if (m_FilterVersion)
     {
-        if (server.version > m_VersionMax || server.version < m_VersionMin)
+        if (server.Version > m_VersionMax || server.Version < m_VersionMin)
             return false;
     }
-    if (m_FilterAllowNewPlayers && server.allowNewPlayers != m_AllowNewPlayers)
+    if (m_FilterAllowNewPlayers && server.AllowNewPlayers != m_AllowNewPlayers)
         return false;
-    if (m_FilterPassword && server.password != m_Password)
+    if (m_FilterPassword && server.Password != m_Password)
         return false;
-    if (m_FilterLan && server.lan != m_Lan)
+    if (m_FilterLan && server.Lan != m_Lan)
         return false;
     return true;
 }

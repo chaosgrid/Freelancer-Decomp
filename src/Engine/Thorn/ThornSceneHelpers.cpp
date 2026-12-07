@@ -120,7 +120,7 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.orient, csys.pos).
+// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
 // Retail consumes the result without testing the Genresult and has no
 // manual-math fallback.
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
@@ -351,54 +351,54 @@ void ConvertCompactLight(ThornLightProps* blob)
     unsigned char source[0x28];
     std::memcpy(source, blob, sizeof(source));
     ThornRetailLightTarget target;
-    ConvertCompactLightRetail(source, target.bytes);
-    blob->type = ReadRetailInt(target.bytes, 0x00);
+    ConvertCompactLightRetail(source, target.Bytes);
+    blob->Type = ReadRetailInt(target.Bytes, 0x00);
     for (int index = 0; index < 4; ++index)
-        blob->diffuse[index] = ReadRetailFloat(target.bytes, (unsigned int)(0x04 + index * 4));
-    blob->range = ReadRetailFloat(target.bytes, 0x4c);
+        blob->Diffuse[index] = ReadRetailFloat(target.Bytes, (unsigned int)(0x04 + index * 4));
+    blob->Range = ReadRetailFloat(target.Bytes, 0x4c);
     for (int index = 0; index < 3; ++index)
-        blob->atten[index] = ReadRetailFloat(target.bytes, (unsigned int)(0x54 + index * 4));
+        blob->Atten[index] = ReadRetailFloat(target.Bytes, (unsigned int)(0x54 + index * 4));
     // Type3 leaves these two output words untouched in retail.
     if (ReadRetailInt(source, 0x24) == 0)
     {
-        std::memcpy(&blob->theta, target.bytes + 0x60, sizeof(blob->theta));
-        std::memcpy(&blob->cutoff, target.bytes + 0x64, sizeof(blob->cutoff));
+        std::memcpy(&blob->Theta, target.Bytes + 0x60, sizeof(blob->Theta));
+        std::memcpy(&blob->Cutoff, target.Bytes + 0x64, sizeof(blob->Cutoff));
     }
-    blob->specular[0] = 0.0f;
-    blob->specular[1] = 0.0f;
-    blob->specular[2] = 0.0f;
-    blob->specular[3] = 0.0f;
-    blob->ambient[0] = 0.0f;
-    blob->ambient[1] = 0.0f;
-    blob->ambient[2] = 0.0f;
-    blob->ambient[3] = 0.0f;
+    blob->Specular[0] = 0.0f;
+    blob->Specular[1] = 0.0f;
+    blob->Specular[2] = 0.0f;
+    blob->Specular[3] = 0.0f;
+    blob->Ambient[0] = 0.0f;
+    blob->Ambient[1] = 0.0f;
+    blob->Ambient[2] = 0.0f;
+    blob->Ambient[3] = 0.0f;
 }
 
 void CThornEntity::UnpackLightProps(const ThornLightProps* in)
 {
     if (in == nullptr)
         return;
-    if (m_Snap.type == THORN_ENTITY_SCENE || m_Snap.type == THORN_ENTITY_SUB_SCENE)
+    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
     {
-        m_SceneAmbient[0] = in->color[0];
-        m_SceneAmbient[1] = in->color[1];
-        m_SceneAmbient[2] = in->color[2];
+        m_SceneAmbient[0] = in->Color[0];
+        m_SceneAmbient[1] = in->Color[1];
+        m_SceneAmbient[2] = in->Color[2];
         return;
     }
-    m_LightOn = in->on;
-    m_LightInfinite = in->infinite;
-    m_LightType = in->type;
-    m_LightColor[0] = (float)in->color[0];
-    m_LightColor[1] = (float)in->color[1];
-    m_LightColor[2] = (float)in->color[2];
-    Copy3(&m_LightDirection, &in->direction);
-    m_LightRange = in->range;
-    m_LightCutoff = in->cutoff;
-    m_LightTheta = in->theta;
-    Copy3(m_LightDiffuse, in->diffuse);
-    Copy3(m_LightSpecular, in->specular);
-    Copy3(m_LightAmbient, in->ambient);
-    Copy3(m_LightAtten, in->atten);
+    m_LightOn = in->On;
+    m_LightInfinite = in->Infinite;
+    m_LightType = in->Type;
+    m_LightColor[0] = (float)in->Color[0];
+    m_LightColor[1] = (float)in->Color[1];
+    m_LightColor[2] = (float)in->Color[2];
+    Copy3(&m_LightDirection, &in->Direction);
+    m_LightRange = in->Range;
+    m_LightCutoff = in->Cutoff;
+    m_LightTheta = in->Theta;
+    Copy3(m_LightDiffuse, in->Diffuse);
+    Copy3(m_LightSpecular, in->Specular);
+    Copy3(m_LightAmbient, in->Ambient);
+    Copy3(m_LightAtten, in->Atten);
 }
 
 int LightColorToInteger(const float* value)
@@ -426,25 +426,25 @@ void CThornEntity::ApplyLightProps(const ThornLightProps* props)
     }
     if (d3DLight != nullptr)
     {
-        d3DLight->SetOn(live.on);
-        m_D3DLightControl->SetDirection(&live.direction);
-        m_D3DLightControl->SetLight(&live.type);
+        d3DLight->SetOn(live.On);
+        m_D3DLightControl->SetDirection(&live.Direction);
+        m_D3DLightControl->SetLight(&live.Type);
     }
     ILightControl* light = m_LightControl;
     if (light == nullptr)
         return;
 
     int color[3];
-    color[0] = LightColorToInteger(&live.diffuse[0]);
-    color[1] = LightColorToInteger(&live.diffuse[1]);
-    color[2] = LightColorToInteger(&live.diffuse[2]);
+    color[0] = LightColorToInteger(&live.Diffuse[0]);
+    color[1] = LightColorToInteger(&live.Diffuse[1]);
+    color[2] = LightColorToInteger(&live.Diffuse[2]);
     light->SetColor(color);
-    m_LightControl->SetDirection(&live.direction);
-    m_LightControl->SetRange(live.range);
-    if (live.type == THORN_LIGHT_POINT)
+    m_LightControl->SetDirection(&live.Direction);
+    m_LightControl->SetRange(live.Range);
+    if (live.Type == THORN_LIGHT_POINT)
         m_LightControl->SetCutoff(-1.0f);
     else
-        m_LightControl->SetCutoff(live.cutoff * piOver180);
-    m_LightControl->SetInfinite((live.type == THORN_LIGHT_DIRECT) ? 1 : 0);
-    m_LightControl->SetOn(live.on);
+        m_LightControl->SetCutoff(live.Cutoff * piOver180);
+    m_LightControl->SetInfinite((live.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
+    m_LightControl->SetOn(live.On);
 }

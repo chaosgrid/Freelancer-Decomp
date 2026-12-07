@@ -20,12 +20,12 @@
 // values 2..4 default to 1 when the line leaves them empty.
 struct InfocardMapEntry
 {
-    int extraIDs;   // +0x00 value 1: appended after the info text (FUN_00497970, visit bit 2)
-    int showEquipment; // +0x04 value 2: (visit & 8) && it -> FUN_00476080's 4th argument, the
+    int ExtraIDs;   // +0x00 value 1: appended after the info text (FUN_00497970, visit bit 2)
+    int ShowEquipment; // +0x04 value 2: (visit & 8) && it -> FUN_00476080's 4th argument, the
                     //       equipment list (ids 0x66a; NNHelpAppendBaseGoods)
-    int showCommodities; // +0x08 value 3: (visit & 4) && it -> 3rd argument, the commodity lists
+    int ShowCommodities; // +0x08 value 3: (visit & 4) && it -> 3rd argument, the commodity lists
                     //       (ids 0x668 / 0x667)
-    int showShips; // +0x0c value 4: (visit & 0x10) && it -> 5th argument, the ships for sale
+    int ShowShips; // +0x0c value 4: (visit & 0x10) && it -> 5th argument, the ships for sale
                     //       (ids 0x669)
 };
 
@@ -35,7 +35,7 @@ struct InfocardMap
     void Load();
 
     // FUN_004582e0 is the map's clear, run by FUN_00458860 before the delete: the destructor.
-    std::map<unsigned, InfocardMapEntry> m_Entries;
+    std::map<unsigned, InfocardMapEntry> Entries;
 };
 
 // DAT_0066d320.

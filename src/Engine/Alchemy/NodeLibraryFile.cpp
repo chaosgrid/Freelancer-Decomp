@@ -34,17 +34,17 @@ namespace AlchemyImpl
     template <typename InterfaceType>
     struct AlchemyReaderRef
     {
-        InterfaceType* m_Pointer;
+        InterfaceType* Pointer;
 
-        explicit AlchemyReaderRef(InterfaceType* inPointer = nullptr) : m_Pointer(inPointer) {}
+        explicit AlchemyReaderRef(InterfaceType* inPointer = nullptr) : Pointer(inPointer) {}
         AlchemyReaderRef(const AlchemyReaderRef&) = delete;
         AlchemyReaderRef& operator=(const AlchemyReaderRef&) = delete;
-        ~AlchemyReaderRef() { ReleaseDescriptorSlot(m_Pointer); }
+        ~AlchemyReaderRef() { ReleaseDescriptorSlot(Pointer); }
 
         InterfaceType* Detach()
         {
-            InterfaceType* result = m_Pointer;
-            m_Pointer = nullptr;
+            InterfaceType* result = Pointer;
+            Pointer = nullptr;
             return result;
         }
     };
@@ -159,10 +159,10 @@ namespace AlchemyImpl
         if (versionBits == ALE_VERSION10_BITS)
         {
             AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
-            const int result = ReadAnimatedSingleBlock(chunk, child.m_Pointer);
+            const int result = ReadAnimatedSingleBlock(chunk, child.Pointer);
             if (result < 0)
                 return -6;
-            outer->AddKey(0.0f, child.m_Pointer);
+            outer->AddKey(0.0f, child.Pointer);
             return result;
         }
         if (versionBits == ALE_VERSION11_BITS)
@@ -181,10 +181,10 @@ namespace AlchemyImpl
                 float time;
                 if (chunk->ReadBytes(&time, 4) < 0)
                     return -6;
-                result = ReadAnimatedSingleBlock(chunk, child.m_Pointer);
+                result = ReadAnimatedSingleBlock(chunk, child.Pointer);
                 if (result < 0)
                     return -6;
-                outer->AddKey(time, child.m_Pointer);
+                outer->AddKey(time, child.Pointer);
             }
             return result;
         }
@@ -210,9 +210,9 @@ namespace AlchemyImpl
         for (unsigned long channel = 0; channel < 9; ++channel)
         {
             AlchemyReaderRef<IDAComponent> child;
-            anim->GetChild(channel, &child.m_Pointer);
+            anim->GetChild(channel, &child.Pointer);
             result = ReadAnimatedSingleRamp(chunk,
-                                            static_cast<INestedSingleRamp*>(child.m_Pointer),
+                                            static_cast<INestedSingleRamp*>(child.Pointer),
                                             versionBits);
             if (result < 0)
                 return -6;
@@ -230,9 +230,9 @@ namespace AlchemyImpl
         if (versionBits == ALE_VERSION10_BITS)
         {
             AlchemyReaderRef<IRampSingle> child(new CRampSingle());
-            if (ReadRampSingleBlock(chunk, child.m_Pointer) < 0)
+            if (ReadRampSingleBlock(chunk, child.Pointer) < 0)
                 return;
-            ramp->AddKey(0.0f, child.m_Pointer);
+            ramp->AddKey(0.0f, child.Pointer);
         }
         else if (versionBits == ALE_VERSION11_BITS)
         {
@@ -249,9 +249,9 @@ namespace AlchemyImpl
                 float time;
                 if (chunk->ReadBytes(&time, 4) < 0)
                     return;
-                if (ReadRampSingleBlock(chunk, child.m_Pointer) < 0)
+                if (ReadRampSingleBlock(chunk, child.Pointer) < 0)
                     return;
-                ramp->AddKey(time, child.m_Pointer);
+                ramp->AddKey(time, child.Pointer);
             }
         }
         else
@@ -262,8 +262,8 @@ namespace AlchemyImpl
         for (int index = 0; index < ramp->GetKeyCount(); ++index)
         {
             AlchemyReaderRef<IDAComponent> child;
-            ramp->GetKeyValue(index, &child.m_Pointer);
-            IRampSingle* track = static_cast<IRampSingle*>(child.m_Pointer);
+            ramp->GetKeyValue(index, &child.Pointer);
+            IRampSingle* track = static_cast<IRampSingle*>(child.Pointer);
             if (track->GetKeyCount() == 0)
             {
                 const float zero = 0.0f;
@@ -280,9 +280,9 @@ namespace AlchemyImpl
         if (versionBits == ALE_VERSION10_BITS)
         {
             AlchemyReaderRef<IRampColor> child(new CRampColor());
-            if (ReadRampColorBlock(chunk, child.m_Pointer) < 0)
+            if (ReadRampColorBlock(chunk, child.Pointer) < 0)
                 return;
-            ramp->AddKey(0.0f, child.m_Pointer);
+            ramp->AddKey(0.0f, child.Pointer);
         }
         else if (versionBits == ALE_VERSION11_BITS)
         {
@@ -299,9 +299,9 @@ namespace AlchemyImpl
                 float time;
                 if (chunk->ReadBytes(&time, 4) < 0)
                     return;
-                if (ReadRampColorBlock(chunk, child.m_Pointer) < 0)
+                if (ReadRampColorBlock(chunk, child.Pointer) < 0)
                     return;
-                ramp->AddKey(time, child.m_Pointer);
+                ramp->AddKey(time, child.Pointer);
             }
         }
         else
@@ -312,11 +312,11 @@ namespace AlchemyImpl
         for (int index = 0; index < ramp->GetKeyCount(); ++index)
         {
             AlchemyReaderRef<IRampColor> child;
-            ramp->GetKeyValue(index, &child.m_Pointer);
-            if (child.m_Pointer->GetKeyCount() == 0)
+            ramp->GetKeyValue(index, &child.Pointer);
+            if (child.Pointer->GetKeyCount() == 0)
             {
                 const float grey[3] = {0.8f, 0.8f, 0.8f};
-                child.m_Pointer->AddKey(0.0f, grey);
+                child.Pointer->AddKey(0.0f, grey);
             }
         }
     }
@@ -452,58 +452,58 @@ namespace AlchemyImpl
         else if (kind == FX_PROP_SINGLE_RAMP)
         {
             AlchemyReaderRef<IRampSingle> ramp;
-            set->GetPropSingleRamp(hash, &ramp.m_Pointer);
-            ReadRampSingleBlock(chunk, ramp.m_Pointer);
+            set->GetPropSingleRamp(hash, &ramp.Pointer);
+            ReadRampSingleBlock(chunk, ramp.Pointer);
         }
         else if (kind == FX_PROP_COLOR_RAMP)
         {
             AlchemyReaderRef<IRampColor> ramp;
-            set->GetPropColorRamp(hash, &ramp.m_Pointer);
-            ReadRampColorBlock(chunk, ramp.m_Pointer);
+            set->GetPropColorRamp(hash, &ramp.Pointer);
+            ReadRampColorBlock(chunk, ramp.Pointer);
         }
         else if (kind == FX_PROP_ANIMATED_SINGLE)
         {
             AlchemyReaderRef<IFxAnimatedSingle> single;
-            set->GetPropAnimatedSingle(hash, &single.m_Pointer);
-            ReadAnimatedSingleBlock(chunk, single.m_Pointer);
+            set->GetPropAnimatedSingle(hash, &single.Pointer);
+            ReadAnimatedSingleBlock(chunk, single.Pointer);
         }
         else if (kind == FX_PROP_TRANSFORM)
         {
             AlchemyReaderRef<IAnimatedTransform> anim;
-            set->GetPropTransform(hash, &anim.m_Pointer);
-            ReadAnimatedTransform(chunk, anim.m_Pointer, versionBits);
+            set->GetPropTransform(hash, &anim.Pointer);
+            ReadAnimatedTransform(chunk, anim.Pointer, versionBits);
         }
         else if (kind == FX_PROP_SINGLE_RAMP_RAMP)
         {
             AlchemyReaderRef<INestedSingleRamp> ramp;
-            if (set->GetPropSingleRampRamp(hash, &ramp.m_Pointer) < 0)
+            if (set->GetPropSingleRampRamp(hash, &ramp.Pointer) < 0)
             {
-                ReleaseDescriptorSlot(ramp.m_Pointer);
+                ReleaseDescriptorSlot(ramp.Pointer);
                 AlchemyReaderRef<IDAComponent> created;
-                CreateRampKeyValue("FxRampSingleRamp", &created.m_Pointer);
-                ramp.m_Pointer = static_cast<INestedSingleRamp*>(created.Detach());
+                CreateRampKeyValue("FxRampSingleRamp", &created.Pointer);
+                ramp.Pointer = static_cast<INestedSingleRamp*>(created.Detach());
             }
-            if (ramp.m_Pointer != nullptr)
-                ReadNestedSingleRamp(chunk, ramp.m_Pointer, versionBits);
+            if (ramp.Pointer != nullptr)
+                ReadNestedSingleRamp(chunk, ramp.Pointer, versionBits);
         }
         else if (kind == FX_PROP_COLOR_RAMP_RAMP)
         {
             AlchemyReaderRef<IRampColorRamp> ramp;
-            set->GetPropColorRampRamp(hash, &ramp.m_Pointer);
-            if (ramp.m_Pointer != nullptr)
-                ReadNestedColorRamp(chunk, ramp.m_Pointer, versionBits);
+            set->GetPropColorRampRamp(hash, &ramp.Pointer);
+            if (ramp.Pointer != nullptr)
+                ReadNestedColorRamp(chunk, ramp.Pointer, versionBits);
         }
         else if (kind == FX_PROP_ANIMATED_SINGLE_RAMP)
         {
             AlchemyReaderRef<INestedSingleRamp> ramp;
-            if (set->GetPropAnimatedSingleRamp(hash, &ramp.m_Pointer) < 0)
+            if (set->GetPropAnimatedSingleRamp(hash, &ramp.Pointer) < 0)
             {
-                ReleaseDescriptorSlot(ramp.m_Pointer);
+                ReleaseDescriptorSlot(ramp.Pointer);
                 AlchemyReaderRef<IDAComponent> created;
-                CreateRampKeyValue("FxAnimatedSingleRamp", &created.m_Pointer);
-                ramp.m_Pointer = static_cast<INestedSingleRamp*>(created.Detach());
+                CreateRampKeyValue("FxAnimatedSingleRamp", &created.Pointer);
+                ramp.Pointer = static_cast<INestedSingleRamp*>(created.Detach());
             }
-            ReadAnimatedSingleRamp(chunk, ramp.m_Pointer, versionBits);
+            ReadAnimatedSingleRamp(chunk, ramp.Pointer, versionBits);
         }
         else
         {
@@ -551,8 +551,8 @@ namespace AlchemyImpl
         // The context FUN_062281c0 hands LAB_06228350 ([ESP+0x24] = {0, &chunk, set}).
         struct NodeWriteContext
         {
-            ALEChunk* chunk;
-            IFxNodePropertySet* set;
+            ALEChunk* Chunk;
+            IFxNodePropertySet* Set;
         };
 
         // FUN_0622ace0 (Chunk, Ramp; cdecl): Mode (+0x30) and key count (+0x38) as one
@@ -722,13 +722,13 @@ namespace AlchemyImpl
         // getters serve). Always returns 0, so the walk visits every row.
         int WriteNodeProperty(const NodePropertyRow* row, void* contextRaw)
         {
-            if (row->hash == NODE_CLASS_NAME_HASH)
+            if (row->Hash == NODE_CLASS_NAME_HASH)
                 return 0;
             NodeWriteContext* const context = static_cast<NodeWriteContext*>(contextRaw);
-            ALEChunk* const chunk = context->chunk;
-            IFxNodePropertySet* const set = context->set;
-            const unsigned long hash = row->hash;
-            const unsigned long kind = row->kind;
+            ALEChunk* const chunk = context->Chunk;
+            IFxNodePropertySet* const set = context->Set;
+            const unsigned long hash = row->Hash;
+            const unsigned long kind = row->Kind;
 
             unsigned short type = (unsigned short)kind;
             if (kind == FX_PROP_BOOL)
@@ -839,22 +839,22 @@ namespace AlchemyImpl
     {
         struct PropertySetReference
         {
-            PropertySetReference() : set(nullptr) {}
+            PropertySetReference() : Set(nullptr) {}
             ~PropertySetReference()
             {
-                if (set != nullptr)
-                    set->Release();
+                if (Set != nullptr)
+                    Set->Release();
             }
-            IFxNodePropertySet* set;
+            IFxNodePropertySet* Set;
         } owner;
-        AsFXNode(node)->GetPropertySet(&owner.set); // 0x06228280
+        AsFXNode(node)->GetPropertySet(&owner.Set); // 0x06228280
         const char* className = nullptr;
-        owner.set->GetPropName(NODE_CLASS_NAME_HASH, &className);
+        owner.Set->GetPropName(NODE_CLASS_NAME_HASH, &className);
         chunk->WriteString(className);
         NodeWriteContext context;
-        context.chunk = chunk;
-        context.set = owner.set;
-        owner.set->EnumerateProps(&WriteNodeProperty, &context);
+        context.Chunk = chunk;
+        context.Set = owner.Set;
+        owner.Set->EnumerateProps(&WriteNodeProperty, &context);
         const unsigned short end = 0;
         chunk->WriteBytes(&end, 2);
         return 0;

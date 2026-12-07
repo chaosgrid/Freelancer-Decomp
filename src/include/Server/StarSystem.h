@@ -60,11 +60,11 @@ struct ServerBulletRecord;  // SrvGameObject.h, SrvGun::LaunchBullets' record (0
 // collision source (this object), the sub-object it was hit on, the partner and
 // the partner's sub-object, and Collision::CalcCollisionDamage's result.
 struct CollisionDamageInfo {
-    unsigned int sourceID;            // +0x00  .text:06ceeab9  get_id()
-    unsigned int sourceSubObjID;      // +0x04  .text:06ceeac0  MOVZX of the event's word
-    unsigned int targetID;            // +0x08  .text:06ceead0  partner get_id()
-    unsigned short targetSubObjID;    // +0x0c  .text:06ceead8
-    float damage;                     // +0x10  .text:06ceeae2
+    unsigned int SourceID;            // +0x00  .text:06ceeab9  get_id()
+    unsigned int SourceSubObjID;      // +0x04  .text:06ceeac0  MOVZX of the event's word
+    unsigned int TargetID;            // +0x08  .text:06ceead0  partner get_id()
+    unsigned short TargetSubObjID;    // +0x0c  .text:06ceead8
+    float Damage;                     // +0x10  .text:06ceeae2
 };
 static_assert(sizeof(CollisionDamageInfo) == 0x14, "CollisionDamageInfo is the 0x14-byte collision record");
 
@@ -244,22 +244,22 @@ struct SystemTrackedObject {
     // +0x00 -- the object being tracked. .text:06cf6863 loads it and calls the
     // wrapper's get_id through vtable +0x20; .text:06cf7413 compares it against
     // the candidate object directly.
-    CSrvGameObject* object;
+    CSrvGameObject* Object;
     // +0x04 -- retail never writes it. It is the alignment gap that the
     // simulation's 8-byte alignment forces. Placeholder.
     unsigned int Field_0x04;
     // +0x08 -- the network-physics interpolator, BY VALUE (0x2E8 bytes).
-    CRemotePhysicsSimulation simulation;
+    CRemotePhysicsSimulation Simulation;
     // +0x2F0 -- FUN_06cf73d0 returns it verbatim as the visibility answer
     // (.text:06cf742a), and FUN_06cf6820 only sends the destroy notification
     // when it is set (.text:06cf68a0).
-    bool createdOnClient;
+    bool CreatedOnClient;
 };
 
 struct SystemTrackedNode {
-    SystemTrackedNode* next;          // +0x00
-    SystemTrackedNode* prev;          // +0x04
-    SystemTrackedObject* data;        // +0x08  a real pointer (.text:06cf6860 MOV)
+    SystemTrackedNode* Next;          // +0x00
+    SystemTrackedNode* Prev;          // +0x04
+    SystemTrackedObject* Data;        // +0x08  a real pointer (.text:06cf6860 MOV)
 };
 
 // +0x08 .. +0x13 of Observer: retail's MSVC6 std::list<SystemTrackedObject*>
@@ -280,9 +280,9 @@ struct ObserverTrackedList {
     ObserverTrackedList(ObserverTrackedList const& source);
     ~ObserverTrackedList();
 
-    unsigned char alloc;              // +0x00  MSVC6 std::allocator, no value
-    SystemTrackedNode* head;          // +0x04  self-referencing sentinel
-    unsigned int size;                // +0x08
+    unsigned char Alloc;              // +0x00  MSVC6 std::allocator, no value
+    SystemTrackedNode* Head;          // +0x04  self-referencing sentinel
+    unsigned int Size;                // +0x08
 };
 
 // Observer -- retail's own name: RTTI TypeDescriptor .data:06d88858
@@ -562,9 +562,9 @@ public:
 // The player-list node. The element really is embedded, so `View` must stay the
 // third member and must not become a pointer.
 struct SystemPlayerNode {
-    SystemPlayerNode* next;           // +0x00
-    SystemPlayerNode* prev;           // +0x04
-    CObserver view;                    // +0x08
+    SystemPlayerNode* Next;           // +0x00
+    SystemPlayerNode* Prev;           // +0x04
+    CObserver View;                    // +0x08
 };
 
 // ---------------------------------------------------------------------------
@@ -597,19 +597,19 @@ struct SystemPlayerNode {
 // pub::SpaceObj::InstantDock's docking-sphere test).
 // ---------------------------------------------------------------------------
 struct SystemDockEntry {
-    BaseWatcher m_Object;               // +0x00
-    BaseWatcher m_Target;               // +0x08
-    unsigned int m_BaseID;              // +0x10
-    bool m_Land;                       // +0x14
+    BaseWatcher Object;               // +0x00
+    BaseWatcher Target;               // +0x08
+    unsigned int BaseID;              // +0x10
+    bool Land;                       // +0x14
 
-    SystemDockEntry() : m_BaseID(0), m_Land(false) {}
+    SystemDockEntry() : BaseID(0), Land(false) {}
     // FUN_06d0f830. BaseWatcher's own implicit copy would copy the watcher
     // chain link raw; retail re-links each watcher instead.
     SystemDockEntry(SystemDockEntry const& other)
-        : m_BaseID(other.m_BaseID), m_Land(other.m_Land)
+        : BaseID(other.BaseID), Land(other.Land)
     {
-        m_Object.Set(other.m_Object.Target());
-        m_Target.Set(other.m_Target.Target());
+        Object.Set(other.Object.Target());
+        Target.Set(other.Target.Target());
     }
     SystemDockEntry& operator=(SystemDockEntry const&) = delete;
 
@@ -622,9 +622,9 @@ struct SystemDockEntry {
 // (SystemPlayerNode): 0x08 header + 0x18 element = 0x20, which is the size the
 // constructor's sentinel (.text:06d06d26 `PUSH 0x20`) and every node use.
 struct SystemDockNode {
-    SystemDockNode* next;             // +0x00
-    SystemDockNode* prev;             // +0x04
-    SystemDockEntry entry;           // +0x08
+    SystemDockNode* Next;             // +0x00
+    SystemDockNode* Prev;             // +0x04
+    SystemDockEntry Entry;           // +0x08
 };
 
 // StarSystem -- runtime per-system state in Server.dll SysDB, 0x100 bytes.
@@ -922,7 +922,7 @@ public:
     //                   a push_back -- and then destroyed again
     //                   (.text:06d07ea1).
     //   .text:06d07ea6  the live element is recovered as
-    //                   `[[EDI+0xc] + 4] + 8`, i.e. sentinel->prev->View.
+    //                   `[[EDI+0xc] + 4] + 8`, i.e. sentinel->Prev->View.
     //
     // Everything past .text:06d07eb3 is the initial synchronisation, and it is
     // three passes over three of the system's dispatch blocks. Which block is
@@ -1211,8 +1211,8 @@ public:
     //      std::vector<CObject*> reserved to that count collects GetRoot(part)
     //      for every part whose PhySys::GetCollisionGroup is not the
     //      record's skipCollisionGroup (stricmp, both non-null).
-    //  (3) Damage pass, only when Explosion->m_HullDamage > 0 or
-    //      m_EnergyDamage > 0 (.text:06d0b3c7 / .text:06d0b3d7): per root of
+    //  (3) Damage pass, only when Explosion->HullDamage > 0 or
+    //      energyDamage > 0 (.text:06d0b3c7 / .text:06d0b3d7): per root of
     //      class (& 3) == 3 whose CSimple id is not the exploding object's and
     //      not already seen: FindObject(id); live objects -- unless the
     //      g_AllowPvp gate says two players do not hurt each other --
@@ -1241,7 +1241,7 @@ public:
     //      unless there is a Target and it is not a player.
     //  (3) No Target, or a destroyed one: return.
     //  (4) MunitionImpact {shooter, munition, sub-object, hit position} and
-    //      a DamageList {cause 2 for an m_ObjectType 0x2000000 munition, 3 for
+    //      a DamageList {cause 2 for an objectType 0x2000000 munition, 3 for
     //      0x1000000, else 1; inflictor = shooter id; inflictor owner = the
     //      Shooter's CSimple OwnerPlayer when the Shooter exists};
     //      Target->MunitionHit, then Target->ApplyDamageList.

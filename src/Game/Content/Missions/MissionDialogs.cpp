@@ -31,34 +31,34 @@ void MissionDialog::Load(INIReader* reader)
             speakerName = reader->GetValueString(0);
             // A new speaker is inserted with an empty vector and found again.
             std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess>::iterator
-                it = m_Speakers.find(speakerName);
-            if (it == m_Speakers.end())
+                it = Speakers.find(speakerName);
+            if (it == Speakers.end())
             {
                 std::vector<MissionDialogLine> noLines;
-                m_Speakers.insert(std::pair<FixedString<0x30> const, std::vector<MissionDialogLine>>(
+                Speakers.insert(std::pair<FixedString<0x30> const, std::vector<MissionDialogLine>>(
                     speakerName, noLines));
-                it = m_Speakers.find(speakerName);
+                it = Speakers.find(speakerName);
             }
             MissionDialogLine line;
-            line.speaker.Clear();
-            line.target.Clear();
+            line.Speaker.Clear();
+            line.Target.Clear();
             line.Field_0x69 = 0;
-            line.first = 0;
-            line.comm.Field_0x0c = 0;
-            line.speaker = speakerName.data;
-            line.target = reader->GetValueString(1);
-            line.comm.key = prevLineID;
-            line.comm.textID = pub::GetNicknameID(reader->GetValueString(2));
-            line.comm.targetID = 0;   // retail leaves +0x74 unset until StartMissionDialog
-            line.first = (prevLineID & ID_VALUE_MASK) == 0 ? 1 : 0;
+            line.First = 0;
+            line.Comm.Field_0x0c = 0;
+            line.Speaker = speakerName.Data;
+            line.Target = reader->GetValueString(1);
+            line.Comm.Key = prevLineID;
+            line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
+            line.Comm.TargetID = 0;   // retail leaves +0x74 unset until StartMissionDialog
+            line.First = (prevLineID & ID_VALUE_MASK) == 0 ? 1 : 0;
             it->second.push_back(line);
-            prevLineID = line.comm.textID;
+            prevLineID = line.Comm.TextID;
         }
         else if (reader->IsValue("system"))
         {
             unsigned int systemID;
             pub::GetSystemID(systemID, reader->GetValueString(0));
-            m_System = FindSystemInfo(&systemID);
+            System = FindSystemInfo(&systemID);
         }
     }
 }
@@ -71,18 +71,18 @@ bool MissionDialog::Start(unsigned int const* playerID)
     if (playerState != nullptr)
     {
         CSystemInfo* playerSystem = playerState->GetSystemRecord();
-        if (playerSystem != nullptr && m_System != nullptr && playerSystem->GetSystemID() != m_System->GetSystemID())
+        if (playerSystem != nullptr && System != nullptr && playerSystem->GetSystemID() != System->GetSystemID())
             return false;
     }
-    if (m_System == nullptr)
+    if (System == nullptr)
         return result;
 
     CContentSpaceObj* speaker = nullptr;
     unsigned int targetID = 0;
     unsigned int textID = 0;
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess>::iterator
-        it = m_Speakers.begin();
-    for (; it != m_Speakers.end(); ++it)
+        it = Speakers.begin();
+    for (; it != Speakers.end(); ++it)
     {
         std::vector<SpaceObjPendingComm> comms;
         std::vector<MissionDialogLine>::iterator lineIt = it->second.begin();
@@ -93,9 +93,9 @@ bool MissionDialog::Start(unsigned int const* playerID)
             // else of the mission's player; any other name must be a ship or solar of the
             // system. A miss clears bResult; the line keeps its old target id and its
             // first-line part is skipped.
-            unsigned int lineTargetID = m_System->FindObjectIDByName(&line.target, m_ControllerID);
+            unsigned int lineTargetID = System->FindObjectIDByName(&line.Target, ControllerID);
             bool targetFound = false;
-            if (line.target == "Player")
+            if (line.Target == "Player")
             {
                 CContentPlayerState* targetPlayer = FindContentPlayerStateByShip(&lineTargetID);
                 if (targetPlayer == nullptr)
@@ -108,7 +108,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             }
             else
             {
-                targetFound = m_System->FindShipOrSolar(lineTargetID) != nullptr;
+                targetFound = System->FindShipOrSolar(lineTargetID) != nullptr;
             }
 
             if (!targetFound)
@@ -117,14 +117,14 @@ bool MissionDialog::Start(unsigned int const* playerID)
             }
             else
             {
-                line.comm.targetID = lineTargetID;
-                if (line.first != 0)
+                line.Comm.TargetID = lineTargetID;
+                if (line.First != 0)
                 {
                     // Retail builds an unread TString copy of the speaker's name here; not
                     // reproduced. A missing player state keeps the previous Speaker; a player
                     // without a ship, or a missing object, sets it null. Both clear bResult.
-                    unsigned int speakerID = m_System->FindObjectIDByName(&line.speaker, m_ControllerID);
-                    if (line.speaker == "Player")
+                    unsigned int speakerID = System->FindObjectIDByName(&line.Speaker, ControllerID);
+                    if (line.Speaker == "Player")
                     {
                         CContentPlayerState* speakerPlayer = FindContentPlayerStateByShip(&speakerID);
                         if (speakerPlayer == nullptr)
@@ -142,20 +142,20 @@ bool MissionDialog::Start(unsigned int const* playerID)
                     }
                     else
                     {
-                        speaker = m_System->FindShipOrSolar(speakerID);
+                        speaker = System->FindShipOrSolar(speakerID);
                         if (speaker == nullptr)
                             result = false;
                     }
-                    targetID = line.comm.targetID;
-                    textID = line.comm.textID;
+                    targetID = line.Comm.TargetID;
+                    textID = line.Comm.TextID;
                 }
             }
-            comms.push_back(line.comm);
+            comms.push_back(line.Comm);
         }
 
         // The speaker object of this map entry (same resolution as the target) gets the
         // comms (+0x108); a miss clears bResult.
-        unsigned int ownerID = m_System->FindObjectIDByName(&it->first, m_ControllerID);
+        unsigned int ownerID = System->FindObjectIDByName(&it->first, ControllerID);
         CContentSpaceObj* owner = nullptr;
         if (it->first == "Player")
         {
@@ -167,7 +167,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
         }
         else
         {
-            owner = m_System->FindShipOrSolar(ownerID);
+            owner = System->FindShipOrSolar(ownerID);
         }
         if (owner != nullptr)
             owner->SetPendingComms(comms);
@@ -190,7 +190,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             break;
         }
     }
-    m_System->SendComm(speaker->GetSpaceObjID(), targetID, textID, 0, 0, nullptr, duration);
+    System->SendComm(speaker->GetSpaceObjID(), targetID, textID, 0, 0, nullptr, duration);
     return result;
 }
 

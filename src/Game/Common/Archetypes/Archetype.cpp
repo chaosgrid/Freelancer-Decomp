@@ -43,8 +43,8 @@ namespace Archetype
         // miss -> skip the push (not default 4).
         struct HPTypeEntry
         {
-            char const* text;
-            unsigned value;
+            char const* Text;
+            unsigned Value;
         };
 
         HPTypeEntry const* HPTypeTable(unsigned* outCount)
@@ -127,7 +127,7 @@ namespace Archetype
         CEquipmentArchetype* LookupLootAppearance(char const* name)
         {
             IDString key;
-            key.m_ID = CreateID(name);
+            key.ID = CreateID(name);
             return GetEquipmentByName(key);
         }
 
@@ -140,9 +140,9 @@ namespace Archetype
             unsigned index = 0;
             for (; index < count; ++index)
             {
-                if (CallDacomStricmp(name, table[index].text) == 0)
+                if (CallDacomStricmp(name, table[index].Text) == 0)
                 {
-                    *outValue = table[index].value;
+                    *outValue = table[index].Value;
                     return true;
                 }
             }
@@ -247,7 +247,7 @@ namespace Archetype
     void ArchDBDumpMiss(IDString const& name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
-              g_ArchetypeSource, 0x49, name.GetString(), name.m_ID);
+              g_ArchetypeSource, 0x49, name.GetString(), name.ID);
     }
 
     void ClearAllArchDBs()
@@ -295,8 +295,8 @@ namespace Archetype
     {
         struct ObjectTypeEntry
         {
-            char const* name;
-            unsigned bits;
+            char const* Name;
+            unsigned Bits;
         };
 
         // PTR_DAT_063ec810, 29 entries, stride 8, loop bound 0xe8 (DecodeType 0x8f3d0).
@@ -359,11 +359,11 @@ unsigned __cdecl DecodeType(char const* name)
     unsigned count = sizeof(Archetype::g_ObjectTypes) / sizeof(Archetype::g_ObjectTypes[0]);
     for (unsigned index = 0; index < count; ++index)
     {
-        if (Archetype::g_ObjectTypes[index].name == nullptr)
+        if (Archetype::g_ObjectTypes[index].Name == nullptr)
             continue;
         // DACOM.DLL stricmp, not the CRT one.
-        if (CallDacomStricmp(name, Archetype::g_ObjectTypes[index].name) == 0)
-            return Archetype::g_ObjectTypes[index].bits;
+        if (CallDacomStricmp(name, Archetype::g_ObjectTypes[index].Name) == 0)
+            return Archetype::g_ObjectTypes[index].Bits;
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown OBJECT_TYPE = '%s'\n",
@@ -399,25 +399,25 @@ namespace Archetype
     }
 
     CRootArchetype::CRootArchetype(ICliObj* inCompanion)
-        : m_Companion(inCompanion)
-        , m_ObjectType(0)
-        , m_IDsName(0)
-        , m_IDsInfo(0)
-        , m_HitPts(100.0f)
-        , m_Mass(1.0f)
-        , m_ExplosionResistance(1.0f)
-        , m_RotationInertiaX(0.0f)
-        , m_RotationInertiaY(0.0f)
-        , m_RotationInertiaZ(0.0f)
-        , m_HasRotationInertia(false)
-        , m_PhantomPhysics(false)
-        , m_LoadCount(0)
-        , m_EngineIndex(-1)
-        , m_AnimIndex(-1)
+        : Companion(inCompanion)
+        , ObjectType(0)
+        , IDsName(0)
+        , IDsInfo(0)
+        , HitPts(100.0f)
+        , Mass(1.0f)
+        , ExplosionResistance(1.0f)
+        , RotationInertiaX(0.0f)
+        , RotationInertiaY(0.0f)
+        , RotationInertiaZ(0.0f)
+        , HasRotationInertia(false)
+        , PhantomPhysics(false)
+        , LoadCount(0)
+        , EngineIndex(-1)
+        , AnimIndex(-1)
     {
-        m_Nickname.Clear();
-        m_DAArchetype.Clear();
-        m_ExplosionArch.Clear();
+        Nickname.Clear();
+        DAArchetype.Clear();
+        ExplosionArch.Clear();
     }
 
     // FUN_062f01f0: the three string members cleared, an empty surfaces map, then
@@ -426,19 +426,19 @@ namespace Archetype
     // callers are the leaf copy constructors, reachable only through the export table.
     CRootArchetype::CRootArchetype(CRootArchetype const& other)
     {
-        m_Companion = nullptr;
-        m_Nickname.Clear();
-        m_DAArchetype.Clear();
-        m_ExplosionArch.Clear();
+        Companion = nullptr;
+        Nickname.Clear();
+        DAArchetype.Clear();
+        ExplosionArch.Clear();
         operator=(other);
     }
 
     CRootArchetype::~CRootArchetype()
     {
-        if (m_Companion != nullptr)
+        if (Companion != nullptr)
         {
-            m_Companion->Release();
-            m_Companion = nullptr;
+            Companion->Release();
+            Companion = nullptr;
         }
     }
 
@@ -446,135 +446,135 @@ namespace Archetype
     {
         if (reader.IsValue("nickname"))
         {
-            m_Nickname.m_ID = CreateID(reader.GetValueString(0));
+            Nickname.ID = CreateID(reader.GetValueString(0));
             return true;
         }
 
         if (reader.IsValue("DA_archetype") || reader.IsValue("attachment_archetype"))
         {
-            m_DAArchetype.m_Value = StringAlloc(reader.GetValueString(0), true);
+            DAArchetype.Value = StringAlloc(reader.GetValueString(0), true);
             return true;
         }
 
         if (reader.IsValue("type"))
         {
-            m_ObjectType = DecodeType(reader.GetValueString(0));
+            ObjectType = DecodeType(reader.GetValueString(0));
             return true;
         }
 
         if (reader.IsValue("ids_name"))
         {
-            m_IDsName = reader.GetValueInt(0);
+            IDsName = reader.GetValueInt(0);
             return true;
         }
 
         if (reader.IsValue("ids_info"))
         {
-            m_IDsInfo = reader.GetValueInt(0);
+            IDsInfo = reader.GetValueInt(0);
             return true;
         }
 
         if (reader.IsValue("explosion_arch"))
         {
-            m_ExplosionArch.m_ID = CreateID(reader.GetValueString(0));
+            ExplosionArch.ID = CreateID(reader.GetValueString(0));
             return true;
         }
 
         if (reader.IsValue("explosion_resistance"))
         {
-            m_ExplosionResistance = reader.GetValueFloat(0);
+            ExplosionResistance = reader.GetValueFloat(0);
             return true;
         }
 
         if (reader.IsValue("hit_pts"))
         {
-            m_HitPts = reader.GetValueFloat(0);
+            HitPts = reader.GetValueFloat(0);
             return true;
         }
 
         if (reader.IsValue("mass"))
         {
-            m_Mass = reader.GetValueFloat(0);
+            Mass = reader.GetValueFloat(0);
             return true;
         }
 
         if (reader.IsValue("rotation_inertia"))
         {
-            m_RotationInertiaX = reader.GetValueFloat(0);
-            m_RotationInertiaY = reader.GetValueFloat(1);
-            m_RotationInertiaZ = reader.GetValueFloat(2);
-            m_HasRotationInertia = true;
+            RotationInertiaX = reader.GetValueFloat(0);
+            RotationInertiaY = reader.GetValueFloat(1);
+            RotationInertiaZ = reader.GetValueFloat(2);
+            HasRotationInertia = true;
             return true;
         }
 
         if (reader.IsValue("phantom_physics"))
         {
-            m_PhantomPhysics = reader.GetValueBool(0);
+            PhantomPhysics = reader.GetValueBool(0);
             return true;
         }
 
         if (reader.IsValue("mission_property"))
             return true;
 
-        return CliObjReadUnknown(m_Companion, reader);
+        return CliObjReadUnknown(Companion, reader);
     }
 
     void CRootArchetype::Redefine(CRootArchetype const& other)
     {
-        CliObjRedefineCompanion(m_Companion, other.m_Companion);
+        CliObjRedefineCompanion(Companion, other.Companion);
 
-        if (other.m_IDsName != m_IDsName)
-            m_IDsName = other.m_IDsName;
-        if (other.m_IDsInfo != m_IDsInfo)
-            m_IDsInfo = other.m_IDsInfo;
-        if (other.m_HitPts != m_HitPts)
-            m_HitPts = other.m_HitPts;
-        if (other.m_ExplosionArch.m_ID != m_ExplosionArch.m_ID)
-            m_ExplosionArch.m_ID = other.m_ExplosionArch.m_ID;
-        if (other.m_ExplosionResistance != m_ExplosionResistance)
-            m_ExplosionResistance = other.m_ExplosionResistance;
-        if (other.m_Mass != m_Mass)
-            m_Mass = other.m_Mass;
-        if (other.m_RotationInertiaX != m_RotationInertiaX
-            || other.m_RotationInertiaY != m_RotationInertiaY
-            || other.m_RotationInertiaZ != m_RotationInertiaZ)
+        if (other.IDsName != IDsName)
+            IDsName = other.IDsName;
+        if (other.IDsInfo != IDsInfo)
+            IDsInfo = other.IDsInfo;
+        if (other.HitPts != HitPts)
+            HitPts = other.HitPts;
+        if (other.ExplosionArch.ID != ExplosionArch.ID)
+            ExplosionArch.ID = other.ExplosionArch.ID;
+        if (other.ExplosionResistance != ExplosionResistance)
+            ExplosionResistance = other.ExplosionResistance;
+        if (other.Mass != Mass)
+            Mass = other.Mass;
+        if (other.RotationInertiaX != RotationInertiaX
+            || other.RotationInertiaY != RotationInertiaY
+            || other.RotationInertiaZ != RotationInertiaZ)
         {
-            m_RotationInertiaX = other.m_RotationInertiaX;
-            m_RotationInertiaY = other.m_RotationInertiaY;
-            m_RotationInertiaZ = other.m_RotationInertiaZ;
+            RotationInertiaX = other.RotationInertiaX;
+            RotationInertiaY = other.RotationInertiaY;
+            RotationInertiaZ = other.RotationInertiaZ;
         }
     }
 
     // Reachable from LoadShips/LoadSolar's "inherit=" donor copy via EqObj::operator=. No
     // self-assignment guard in retail; every step is self-assign-safe. Companion is released,
-    // assigned and AddRef'd; m_PhyParts is retail's inlined map operator=; EngineIndex/AnimIndex
+    // assigned and AddRef'd; phyParts is retail's inlined map operator=; EngineIndex/AnimIndex
     // (+0x40/+0x44) are copied as plain ints (shared lookup indices, not owned handles); the
     // rest is a raw copy.
     CRootArchetype const& CRootArchetype::operator=(CRootArchetype const& other)
     {
-        CliObjRelease(m_Companion);
-        m_Companion = other.m_Companion;
-        CliObjAddRef(m_Companion);
+        CliObjRelease(Companion);
+        Companion = other.Companion;
+        CliObjAddRef(Companion);
 
-        m_PhyParts = other.m_PhyParts;
+        PhyParts = other.PhyParts;
 
-        m_Nickname = other.m_Nickname;
-        m_DAArchetype = other.m_DAArchetype;
-        m_ObjectType = other.m_ObjectType;
-        m_IDsName = other.m_IDsName;
-        m_IDsInfo = other.m_IDsInfo;
-        m_HitPts = other.m_HitPts;
-        m_Mass = other.m_Mass;
-        m_ExplosionArch = other.m_ExplosionArch;
-        m_ExplosionResistance = other.m_ExplosionResistance;
-        m_RotationInertiaX = other.m_RotationInertiaX;
-        m_RotationInertiaY = other.m_RotationInertiaY;
-        m_RotationInertiaZ = other.m_RotationInertiaZ;
-        m_HasRotationInertia = other.m_HasRotationInertia;
-        m_PhantomPhysics = other.m_PhantomPhysics;
-        m_LoadCount = other.m_LoadCount;
-        m_EngineIndex = other.m_EngineIndex;
-        m_AnimIndex = other.m_AnimIndex;
+        Nickname = other.Nickname;
+        DAArchetype = other.DAArchetype;
+        ObjectType = other.ObjectType;
+        IDsName = other.IDsName;
+        IDsInfo = other.IDsInfo;
+        HitPts = other.HitPts;
+        Mass = other.Mass;
+        ExplosionArch = other.ExplosionArch;
+        ExplosionResistance = other.ExplosionResistance;
+        RotationInertiaX = other.RotationInertiaX;
+        RotationInertiaY = other.RotationInertiaY;
+        RotationInertiaZ = other.RotationInertiaZ;
+        HasRotationInertia = other.HasRotationInertia;
+        PhantomPhysics = other.PhantomPhysics;
+        LoadCount = other.LoadCount;
+        EngineIndex = other.EngineIndex;
+        AnimIndex = other.AnimIndex;
 
         return *this;
     }
@@ -596,14 +596,14 @@ namespace Archetype
         char pathBuf[0x100];
         filesys->GetFileSysPath(pathBuf, 0x100);
         EngineArchetypeName name;
-        name.name = pathBuf;
-        name.crc = DACOM_CRC::GetCRC32(pathBuf);
+        name.Name = pathBuf;
+        name.CRC = DACOM_CRC::GetCRC32(pathBuf);
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
         if (*engineIndex == -1)
         {
             // Retail takes the CRC again.
-            name.name = pathBuf;
-            name.crc = DACOM_CRC::GetCRC32(pathBuf);
+            name.Name = pathBuf;
+            name.CRC = DACOM_CRC::GetCRC32(pathBuf);
             *engineIndex = DALib::g_Engine->CreateArchetypeHandle(&name, filesys);
         }
         return true;
@@ -616,8 +616,8 @@ namespace Archetype
         {
             // An engine-only request first tries the already-loaded archetype by its path.
             EngineArchetypeName name;
-            name.name = path;
-            name.crc = DACOM_CRC::GetCRC32(path);
+            name.Name = path;
+            name.CRC = DACOM_CRC::GetCRC32(path);
             *engineIndex = DALib::g_Engine->FindArchetype(&name);
             if (*engineIndex != -1)
                 return true;
@@ -646,20 +646,20 @@ namespace Archetype
     bool CRootArchetype::Load()
     {
         bool loaded = false;
-        if (m_EngineIndex == -1)
+        if (EngineIndex == -1)
         {
-            const char* path = m_DAArchetype.m_Value;
+            const char* path = DAArchetype.Value;
             if (path[0] != '\0')
             {
-                loaded = LoadMesh(path, &m_EngineIndex, &m_AnimIndex);
+                loaded = LoadMesh(path, &EngineIndex, &AnimIndex);
                 if (!loaded)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing Archetype file %s\n",
                           g_ArchetypeSource, 0x2b0, path);
-                    m_LoadCount += 1;
+                    LoadCount += 1;
                     return false;
                 }
-                if (m_EngineIndex != -1)
+                if (EngineIndex != -1)
                 {
                     char drive[4];
                     char dir[260];
@@ -676,14 +676,14 @@ namespace Archetype
                     if (CallDacomStricmp(ext, ".sph") != 0)
                     {
                         _makepath(surPath, drive, dir, name, "sur");
-                        PhyArch::LoadSurfaces(surPath, m_PhyParts);
+                        PhyArch::LoadSurfaces(surPath, PhyParts);
                     }
                 }
                 loaded = true;
             }
         }
 
-        m_LoadCount += 1;
+        LoadCount += 1;
         return loaded;
     }
 
@@ -691,10 +691,10 @@ namespace Archetype
     // (re)loads the .sur surfaces map for an already-loaded mesh.
     bool CRootArchetype::InitPhysicalRepresentation()
     {
-        if (m_EngineIndex == -1)
+        if (EngineIndex == -1)
             return false;
 
-        char const* path = m_DAArchetype.m_Value;
+        char const* path = DAArchetype.Value;
         char drive[4] = {0};
         char dir[260] = {0};
         char name[256] = {0};
@@ -706,14 +706,14 @@ namespace Archetype
             return true;
 
         _makepath(surPath, drive, dir, name, "sur");
-        return PhyArch::LoadSurfaces(surPath, m_PhyParts);
+        return PhyArch::LoadSurfaces(surPath, PhyParts);
     }
 
     // Retail 0x90c90. Frees the +0x48 surfaces map only -- does not touch EngineIndex/
     // AnimIndex/Companion (unlike free_resources()).
     void CRootArchetype::FreePhysicalRepresentation()
     {
-        m_PhyParts.clear();
+        PhyParts.clear();
     }
 
     AClassType CRootArchetype::GetClassType() const
@@ -723,14 +723,14 @@ namespace Archetype
 
     bool CRootArchetype::IsLoaded() const
     {
-        return m_EngineIndex != -1;
+        return EngineIndex != -1;
     }
 
     PhyArch::Part const* CRootArchetype::GetPhyPart(unsigned partID) const
     {
         // Retail 0x90d70.
-        std::map<unsigned int, PhyArch::Part>::const_iterator it = m_PhyParts.find(partID);
-        if (it == m_PhyParts.end())
+        std::map<unsigned int, PhyArch::Part>::const_iterator it = PhyParts.find(partID);
+        if (it == PhyParts.end())
             return nullptr;
         return &it->second;
     }
@@ -738,42 +738,42 @@ namespace Archetype
     long CRootArchetype::CreateInstance(IEngineInstance* engineInstance) const
     {
         // FUN_062f05d0. No engine or handle test.
-        if (m_EngineIndex != -1)
+        if (EngineIndex != -1)
         {
-            return DALib::g_Engine->CreateInstance(m_EngineIndex, engineInstance);
+            return DALib::g_Engine->CreateInstance(EngineIndex, engineInstance);
         }
 
         // The CacheString always holds a pointer (clear() hands out the pool's empty string);
         // retail reads its first byte directly.
-        char const* path = m_DAArchetype.m_Value;
+        char const* path = DAArchetype.Value;
         if (path[0] == '\0')
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) has no file assigned. NOT IGNORABLE!\n",
-                  g_ArchetypeSource, 0x218, m_Nickname.GetString());
+                  g_ArchetypeSource, 0x218, Nickname.GetString());
             return -1;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) file isn't loaded/valid: %s.  NOT IGNORABLE!\n",
-              g_ArchetypeSource, 0x21e, m_Nickname.GetString(), path);
+              g_ArchetypeSource, 0x21e, Nickname.GetString(), path);
         return -1;
     }
 
     void CRootArchetype::AddRef()
     {
-        ++m_LoadCount;
+        ++LoadCount;
     }
 
     int CRootArchetype::GetRef() const
     {
-        return m_LoadCount;
+        return LoadCount;
     }
 
     int CRootArchetype::Release()
     {
         // FUN_062f0d50: returns the decremented count.
-        int const count = m_LoadCount - 1;
-        m_LoadCount = count;
+        int const count = LoadCount - 1;
+        LoadCount = count;
         if (count == 0)
             FreeResources();
         return count;
@@ -782,21 +782,21 @@ namespace Archetype
     void CRootArchetype::FreeResources()
     {
         // FUN_062f0af0. DALib::g_Anim itself is not tested.
-        if (m_AnimIndex != -1)
+        if (AnimIndex != -1)
         {
-            DALib::g_Anim->CloseScript((void*)(ptrdiff_t)m_AnimIndex);
-            m_AnimIndex = -1;
+            DALib::g_Anim->CloseScript((void*)(ptrdiff_t)AnimIndex);
+            AnimIndex = -1;
         }
 
-        if (m_EngineIndex != -1)
-            DALib::g_Engine->ReleaseHandle(m_EngineIndex);
+        if (EngineIndex != -1)
+            DALib::g_Engine->ReleaseHandle(EngineIndex);
 
-        m_PhyParts.clear();
+        PhyParts.clear();
 
         // The mesh index is reset unconditionally.
-        m_EngineIndex = -1;
+        EngineIndex = -1;
 
-        CliObjFreeResources(m_Companion);
+        CliObjFreeResources(Companion);
     }
 
     // Typed Get wrappers — FDUMP on miss via ArchDB::Get.
@@ -869,7 +869,7 @@ namespace Archetype
     {
         // Retail 0630bd10: map find on DAT_063fcf3c; a miss returns null silently, a hit the
         // address of the Explosion held in the node.
-        std::map<unsigned, Explosion>::iterator found = g_ExplosionDB.find(name.m_ID);
+        std::map<unsigned, Explosion>::iterator found = g_ExplosionDB.find(name.ID);
         if (found == g_ExplosionDB.end())
             return nullptr;
         return &found->second;
@@ -958,7 +958,7 @@ namespace Archetype
         if (record == nullptr)
             record = g_EquipmentDB.Get(largeID);
 
-        return record != nullptr ? (int)record->m_HitPts : 1;
+        return record != nullptr ? (int)record->HitPts : 1;
     }
 }
 

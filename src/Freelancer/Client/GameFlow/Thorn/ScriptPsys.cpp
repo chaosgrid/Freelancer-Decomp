@@ -33,8 +33,8 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySn
       m_Sparam(0.0f)
 {
     m_Particles.Clear();
-    m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(m_Local.m_Orient);
+    m_Local.Pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(m_Local.Orient);
 }
 
 // FUN_00453e60. FindVisEffectByNickname is FUN_0042dd20, VisEffectArch::AddRef FUN_0042e080. The
@@ -54,44 +54,44 @@ void CThornPsys::BindVisEffect(char const* effectName)
 // LAB_00453f00. No script-frame transform.
 Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform12)
 {
-    m_Local.m_Pos = transform12->translation;
-    m_Local.m_Orient = transform12->rotation;
+    m_Local.Pos = transform12->translation;
+    m_Local.Orient = transform12->rotation;
     return GR_OK;
 }
 
 // LAB_00453f60.
 Genresult DACOM_API CThornPsys::GetTransform(Transform* outTransform12)
 {
-    outTransform12->rotation = m_Local.m_Orient;
-    outTransform12->translation = m_Local.m_Pos;
+    outTransform12->rotation = m_Local.Orient;
+    outTransform12->translation = m_Local.Pos;
     return GR_OK;
 }
 
 // LAB_00453ec0.
 Genresult DACOM_API CThornPsys::SetPosition(const Vector* position)
 {
-    m_Local.m_Pos = *position;
+    m_Local.Pos = *position;
     return GR_OK;
 }
 
 // LAB_00453ee0.
 Genresult DACOM_API CThornPsys::SetOrientation(const Matrix* orient9)
 {
-    m_Local.m_Orient = *orient9;
+    m_Local.Orient = *orient9;
     return GR_OK;
 }
 
 // LAB_00454770.
 Genresult DACOM_API CThornPsys::GetPosition(Vector* outPosition)
 {
-    *outPosition = m_Local.m_Pos;
+    *outPosition = m_Local.Pos;
     return GR_OK;
 }
 
 // LAB_00453f40.
 Genresult DACOM_API CThornPsys::GetOrientation(Matrix* outOrient9)
 {
-    *outOrient9 = m_Local.m_Orient;
+    *outOrient9 = m_Local.Orient;
     return GR_OK;
 }
 
@@ -118,8 +118,8 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
         return GR_OK;
 
     Transform xform;
-    xform.rotation = m_Local.m_Orient;
-    xform.translation = m_Local.m_Pos;
+    xform.rotation = m_Local.Orient;
+    xform.translation = m_Local.Pos;
     m_Particles.GetEffect()->SetTransform(1, &xform);
     // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
     m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));

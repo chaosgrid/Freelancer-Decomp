@@ -230,16 +230,16 @@ enum UserCmd : unsigned
 // Retail size 0x1c.
 struct HUDCmdRecord
 {
-    unsigned msgID;          // +0x00
-    unsigned key;            // +0x04 -- key code (event 1)
-    unsigned modifiers;      // +0x08 -- DAT_0067c280: Shift 1 / Ctrl 4 / Alt 0x10 (FUN_005763b0)
-    unsigned windowMessage;  // +0x0c -- DAT_0067c284: raw window message (FUN_00577850)
-    unsigned wParam;         // +0x10 -- DAT_0067c288: wParam (event 2 first argument)
-    unsigned lParam;         // +0x14 -- DAT_0067c28c: lParam (event 2 second argument)
-    unsigned char keyDown;  // +0x18 -- DAT_0067c290: key down (FUN_00577850) / set by FUN_005763b0
-    unsigned char repeat;   // +0x19 -- DAT_0067c291: auto-repeat key event (FUN_00577850)
-    unsigned char doubleClick; // +0x1a -- mouse events: double click (FUN_0059d140 0059d184)
-    unsigned char byte1B;    // +0x1b -- never read or written
+    unsigned MsgID;          // +0x00
+    unsigned Key;            // +0x04 -- key code (event 1)
+    unsigned Modifiers;      // +0x08 -- DAT_0067c280: Shift 1 / Ctrl 4 / Alt 0x10 (FUN_005763b0)
+    unsigned WindowMessage;  // +0x0c -- DAT_0067c284: raw window message (FUN_00577850)
+    unsigned WParam;         // +0x10 -- DAT_0067c288: wParam (event 2 first argument)
+    unsigned LParam;         // +0x14 -- DAT_0067c28c: lParam (event 2 second argument)
+    unsigned char KeyDown;  // +0x18 -- DAT_0067c290: key down (FUN_00577850) / set by FUN_005763b0
+    unsigned char Repeat;   // +0x19 -- DAT_0067c291: auto-repeat key event (FUN_00577850)
+    unsigned char DoubleClick; // +0x1a -- mouse events: double click (FUN_0059d140 0059d184)
+    unsigned char Byte1B;    // +0x1b -- never read or written
 };
 
 // FUN_00576240 -- &DAT_0067c278.

@@ -43,35 +43,35 @@ struct MissionVendorOfferDescription
     // +0x28, +0x40, then the members' ~FmtStr (+0x40, +0x28, +0x10).
     ~MissionVendorOfferDescription()
     {
-        title.Destroy();
-        description.Destroy();
-        briefing.Destroy();
+        Title.Destroy();
+        Description.Destroy();
+        Briefing.Destroy();
     }
 
     // +0x00. init() copies it to MissionVendorProperties+0x04, which Server.dll's BaseDB::CreateMissionVendor
     // (FUN_06d14dc0, .text:06d14dcb `MOV EAX,[EDI+0x4]`) looks up in the BASE map.
-    unsigned baseID;
+    unsigned BaseID;
     // +0x04 / +0x08: the offer id and kind (2 = vendor offer) the client sends back in
     // IServer::MissionResponse (ScriptSequence.cpp) and Content reads as the offerID and kind
     // of the MISSION_RESPONSE message (pub::Controller::MissionResponseMessage).
-    unsigned offerID;
-    unsigned offerKind;
-    unsigned missionClass;
-    FmtStr title;
-    FmtStr description;
-    FmtStr briefing;
-    unsigned iconTextureID;
+    unsigned OfferID;
+    unsigned OfferKind;
+    unsigned MissionClass;
+    FmtStr Title;
+    FmtStr Description;
+    FmtStr Briefing;
+    unsigned IconTextureID;
     // +0x5c. pub::GF::MissionVendorOfferCreate reads it (.text:06d1834a
     // `MOV EAX,[ESI+0x5c]`) and hands it to BaseDB as the record's session
     // filter (0 = every session). init() does not touch it.
-    unsigned filter;
+    unsigned Filter;
 
     // Content.dll FUN_06f04ab0, run after the three FmtStr default constructors: every field
     // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's MissionVendorOffers.cpp).
     void Init();
 };
 
-// NewsBroadcastDescription::icon / NewsBroadcastProperties::m_Icon, named as the news.ini "icon"
+// NewsBroadcastDescription::Icon / NewsBroadcastProperties::m_Icon, named as the news.ini "icon"
 // keywords; the client indexes its news icon tables with it.
 enum NewsIcon : unsigned
 {
@@ -88,19 +88,19 @@ struct NewsBroadcastDescription
 {
     // +0x00. init() copies it to NewsBroadcastProperties+0x04, the key BaseDB::CreateNewsBroadcast
     // (FUN_06d15140, .text:06d1514b) looks up in the BASE map.
-    unsigned baseID;
+    unsigned BaseID;
     // The rest from news.ini [NewsItem] keys (content FUN_06eb40c0).
-    bool breaking;          // +0x04 "breaking"
-    bool autoselect;        // +0x05 "autoselect"
-    unsigned icon;           // +0x08 "icon", NewsIcon
-    FmtStr categoryName;     // +0x0C "category"
-    FmtStr headline;         // +0x24 "headline"
-    FmtStr text;             // +0x3C "text"
-    char const* logoTexture; // +0x54 "logo"
-    char const* audioName;   // +0x58 "audio"
+    bool Breaking;          // +0x04 "breaking"
+    bool Autoselect;        // +0x05 "autoselect"
+    unsigned Icon;           // +0x08 "icon", NewsIcon
+    FmtStr CategoryName;     // +0x0C "category"
+    FmtStr Headline;         // +0x24 "headline"
+    FmtStr Text;             // +0x3C "text"
+    char const* LogoTexture; // +0x54 "logo"
+    char const* AudioName;   // +0x58 "audio"
     // +0x5c. pub::GF::NewsBroadcastCreate's session filter (.text:06d1846a
     // `MOV EAX,[ESI+0x5c]`); init() does not touch it.
-    unsigned filter;
+    unsigned Filter;
 
     // Content.dll FUN_06eb5f50, run after the three FmtStr default constructors: every field
     // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's BaseSupport.cpp).
@@ -112,21 +112,21 @@ struct CharacterDescription
     // A room/location id, not a system id: CharacterProperties::init copies it to +0x08
     // (.text:0632dc20), and Server.dll's FUN_06d14870 (.text:06d1487b) keys BaseDB's
     // LOCATION tree (BaseDB+0x1c) by it.
-    unsigned roomID;
-    Costume cost;
+    unsigned RoomID;
+    Costume Cost;
     // +0x38 / +0x44 / +0x4c: init copies them to CharacterProperties' NameIds / BehaviorId /
     // VoiceId (.text:0632dc25, 0632dc95, 0632dc9e). Content's FBarCharacter::Create (06ea7d20)
     // stores the individual name into +0x38, -1 into +0x44 and the voice into +0x4c.
-    unsigned nameIDs;
-    unsigned factionID;
-    char const* script;
-    unsigned behaviorID;
-    char const* location;
-    unsigned voiceID;
+    unsigned NameIDs;
+    unsigned FactionID;
+    char const* Script;
+    unsigned BehaviorID;
+    char const* Location;
+    unsigned VoiceID;
     // +0x50. pub::GF::CharacterCreate reads it (.text:06d17f6a) and FUN_06d120b0 stores it as
     // the new node's session filter at node+0x04 (.text:06d12205); FUN_06d11b50 tests it
     // before every per-session dispatch, 0 meaning every session. init() never touches it.
-    unsigned filter;
+    unsigned Filter;
 };
 
 // Retail size 0x60.
@@ -255,7 +255,7 @@ private:
     FmtStr m_Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
     FmtStr m_Text;                // +0x40  the story text
     char* m_LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
-    unsigned m_AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::audioName
+    unsigned m_AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::AudioName
 };
 
 class COMMON_API CharacterProperties
@@ -340,14 +340,14 @@ private:
 // property-bag classes below.
 struct AmbientScriptDescription
 {
-    unsigned roomID;      // +0x00  BaseDB room/location key (BaseDB::FindLocation)
-    unsigned scriptID;    // +0x04
-    unsigned flags;       // +0x08  only the low byte is read (AmbientScriptProperties::init)
-    char const* name;     // +0x0C
+    unsigned RoomID;      // +0x00  BaseDB room/location key (BaseDB::FindLocation)
+    unsigned ScriptID;    // +0x04
+    unsigned Flags;       // +0x08  only the low byte is read (AmbientScriptProperties::init)
+    char const* Name;     // +0x0C
     // +0x10. pub::GF::AmbientScriptCreate reads one dword here (.text:06d1851a `MOV EAX,[ESI+0x10]`) and FUN_06d15390 /
     // FUN_06d12520 store it as the new record's session filter (record+0x04,
     // .text:06d1267f), the value FUN_06d11b50 compares against each session id.
-    unsigned filter;
+    unsigned Filter;
 };
 
 // Ctor 0xbb7a0, dtor/destroy 0xbb7c0, clear 0xbb7f0,
@@ -429,9 +429,9 @@ struct COMMON_API AmbientScriptInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    int m_Type;               // +0x00  1 = ambient, 2 = traffic (obsolete), 3 = once
-    char* m_Path;             // +0x04  the .thn script (malloc_strcpy; malloc_strfree in destroy)
-    unsigned m_Priority;      // +0x08  CreateID(priority token), 0 without one; RtcSlider gate
+    int Type;               // +0x00  1 = ambient, 2 = traffic (obsolete), 3 = once
+    char* Path;             // +0x04  the .thn script (malloc_strcpy; malloc_strfree in destroy)
+    unsigned Priority;      // +0x08  CreateID(priority token), 0 without one; RtcSlider gate
 };
 
 // ---------------------------------------------------------------------------

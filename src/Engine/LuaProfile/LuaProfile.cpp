@@ -145,10 +145,10 @@ namespace
 {
     void PushInvokeArg(FLuaTaggedValue* rec)
     {
-        unsigned int tag = rec->tag;
+        unsigned int tag = rec->Tag;
         if (tag == LUA_STRING_VALUE)
         {
-            lua_pushstring(rec->payload.string);
+            lua_pushstring(rec->Payload.String);
             return;
         }
 
@@ -156,16 +156,16 @@ namespace
         if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
         {
             if ((tag & 0xfff) == 4)
-                number = (double)(rec->payload.longLong);
+                number = (double)(rec->Payload.LongLong);
             else if ((char)(tag >> 8) < 0)
-                number = (double)(rec->payload.intValue);
+                number = (double)(rec->Payload.IntValue);
             else
-                number = (double)(rec->payload.uInt);
+                number = (double)(rec->Payload.UInt);
         }
         else if (tag == LUA_FLOAT_VALUE)
-            number = (double)(rec->payload.floatValue);
+            number = (double)(rec->Payload.FloatValue);
         else if (tag == LUA_DOUBLE_VALUE)
-            number = rec->payload.number;
+            number = rec->Payload.Number;
         lua_pushnumber(number);
     }
 
@@ -272,10 +272,10 @@ void CFLuaObject::CloseLuaVm()
     SectionHandle* node = m_SectionList;
     while (node != nullptr)
     {
-        SectionHandle* next = node->next;
-        if (node->luaRef != -1)
-            lua_unref(node->luaRef);
-        node->luaRef = -1;
+        SectionHandle* next = node->Next;
+        if (node->LuaRef != -1)
+            lua_unref(node->LuaRef);
+        node->LuaRef = -1;
         delete node;
         node = next;
     }
@@ -289,14 +289,14 @@ void CFLuaObject::CloseLuaVm()
 }
 
 // LAB_06801950: +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
-// *Desc->innerOut = &inner (no null test on innerOut).
+// *Desc->InnerOut = &inner (no null test on innerOut).
 void CFLuaObject::BindOuter(AggDesc14* desc)
 {
-    m_Controlling = desc->outer;
-    if (desc->outer == nullptr)
+    m_Controlling = desc->Outer;
+    if (desc->Outer == nullptr)
         m_Controlling = &m_Inner;
     else
-        *desc->innerOut = &m_Inner;
+        *desc->InnerOut = &m_Inner;
 }
 
 // LAB_06801b40/b50/b60 (+ the -4/-8 adjustors b70..bc0): tail-jump through +0x18, no test.
@@ -343,15 +343,15 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
             if (lua_isstring(result) != 0)
             {
                 char* text = lua_getstring(result);
-                out->tag = LUA_STRING_VALUE;
-                out->unused = 0;
-                out->payload.string = _strdup(text);
+                out->Tag = LUA_STRING_VALUE;
+                out->Unused = 0;
+                out->Payload.String = _strdup(text);
                 lua_setstate(previous);
                 return GR_OK;
             }
-            out->tag = LUA_DOUBLE_VALUE;
-            out->unused = 0;
-            out->payload.number = lua_getnumber(result);
+            out->Tag = LUA_DOUBLE_VALUE;
+            out->Unused = 0;
+            out->Payload.Number = lua_getnumber(result);
         }
     }
 
@@ -416,7 +416,7 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
     {
         handle = new (std::nothrow) SectionHandle{};
         if (handle != nullptr)
-            handle->luaRef = -1;
+            handle->LuaRef = -1;
     }
     else
     {
@@ -429,13 +429,13 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
             // Retail (LAB_06801250) stores through the new handle untested; the port tests it
             // like the "$" branch above and answers null.
             if (handle != nullptr)
-                handle->luaRef = ref;
+                handle->LuaRef = ref;
         }
     }
 
     if (handle != nullptr)
     {
-        handle->next = m_SectionList;
+        handle->Next = m_SectionList;
         m_SectionList = handle;
     }
 
@@ -456,20 +456,20 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
         if (node == target)
         {
             if (previousNode != nullptr)
-                previousNode->next = node->next;
+                previousNode->Next = node->Next;
             else
-                m_SectionList = node->next;
+                m_SectionList = node->Next;
 
             lua_State* previous = lua_setstate(m_LuaState);
-            if (node->luaRef != -1)
-                lua_unref(node->luaRef);
-            node->luaRef = -1;
+            if (node->LuaRef != -1)
+                lua_unref(node->LuaRef);
+            node->LuaRef = -1;
             delete node;
             lua_setstate(previous);
             return 1;
         }
         previousNode = node;
-        node = node->next;
+        node = node->Next;
     }
     return 0;
 }
@@ -483,7 +483,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     lua_State* previous = lua_setstate(m_LuaState);
     int copied = 0;
 
-    if (target->luaRef == -1)
+    if (target->LuaRef == -1)
     {
         lua_Object func = lua_getglobal(const_cast<char*>("__get_profile_line"));
         if (func != LUA_NOOBJECT)
@@ -492,7 +492,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     }
     else
     {
-        lua_Object table = lua_getref(target->luaRef);
+        lua_Object table = lua_getref(target->LuaRef);
         if (table != LUA_NOOBJECT)
         {
             lua_Object func = lua_getglobal(const_cast<char*>("__get_table_line"));
@@ -528,13 +528,13 @@ int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer
     lua_State* previous = lua_setstate(m_LuaState);
     lua_Object value = LUA_NOOBJECT;
 
-    if (target->luaRef == -1)
+    if (target->LuaRef == -1)
     {
         value = lua_getglobal(const_cast<char*>(key));
     }
     else
     {
-        lua_Object table = lua_getref(target->luaRef);
+        lua_Object table = lua_getref(target->LuaRef);
         if (table == LUA_NOOBJECT)
         {
             lua_setstate(previous);
@@ -574,7 +574,7 @@ CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
 Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
     AggDesc14* luaDesc = reinterpret_cast<AggDesc14*>(desc);
-    if (luaDesc->size != AGG_DESC_SIZE || !ExactMatch(luaDesc->interfaceName, m_Name))
+    if (luaDesc->Size != AGG_DESC_SIZE || !ExactMatch(luaDesc->InterfaceName, Name))
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

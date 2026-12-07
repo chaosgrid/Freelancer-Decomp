@@ -107,7 +107,7 @@ void PlayUISoundSlot(unsigned int slot)
     {
         char const* const name = g_UISoundNames[slot];
         IDString nicknameID;
-        nicknameID.m_ID = CreateID(name);
+        nicknameID.ID = CreateID(name);
         g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(g_UISoundTable[slot]);
     }
@@ -123,12 +123,12 @@ void PlayUISoundSlotFlag1(unsigned int slot)
     {
         char const* const name = g_UISoundNames[slot];
         IDString nicknameID;
-        nicknameID.m_ID = CreateID(name);
+        nicknameID.ID = CreateID(name);
         g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(g_UISoundTable[slot]);
     }
     SoundPlayKey key = {};
-    key.flags = 1;
+    key.Flags = 1;
     PlayClientSoundArchIfIdle(g_UISoundTable[slot], &key, nullptr);
 }
 
@@ -139,7 +139,7 @@ void PlayOrRewindUISoundSlot(unsigned int slot)
     {
         char const* const name = g_UISoundNames[slot];
         IDString nicknameID;
-        nicknameID.m_ID = CreateID(name);
+        nicknameID.ID = CreateID(name);
         g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(g_UISoundTable[slot]);
     }
@@ -163,7 +163,7 @@ void PlayUIRolloverSound()
     {
         char const* const name = g_UISoundNames[slot];
         IDString nicknameID;
-        nicknameID.m_ID = CreateID(name);
+        nicknameID.ID = CreateID(name);
         g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(g_UISoundTable[slot]);
     }

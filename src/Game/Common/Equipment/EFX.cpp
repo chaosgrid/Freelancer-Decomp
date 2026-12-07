@@ -41,7 +41,7 @@ CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::
     : CExternalEquip(EQUIP_TYPE_LIGHT, ownerObj, equipID, archObj, missionFlag)
 {
     // FUN_0629f180: always-on lights start active (non-virtual CEquip::Activate).
-    if (archObj->m_AlwaysOn)
+    if (archObj->AlwaysOn)
         CEquip::Activate(true);
 }
 
@@ -115,20 +115,20 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     // FUN_0629fcc0: a non-empty use_animation starts the ambient playback. No null test on the
     // archetype, the owner's archetype or DALib::g_Anim.
     Archetype::CInternalFXEquipArchetype const* const fxArch = archObj;
-    char const* const animName = fxArch->m_UseAnimation.m_Value;
+    char const* const animName = fxArch->UseAnimation.Value;
     if (animName[0] == '\0')
         return;
 
-    m_Anim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->GetArchetype()->GetScriptIndex()),
+    m_Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->GetArchetype()->GetScriptIndex()),
                                          ownerObj->GetIndex(),
                                          animName, nullptr, nullptr);
-    if (m_Anim.m_Index == -1)
+    if (m_Anim.Index == -1)
         return;
 
-    DALib::g_Anim->EvalPlayback(m_Anim.m_Index, 2, -2.0f, 1.0f, nullptr,
+    DALib::g_Anim->EvalPlayback(m_Anim.Index, 2, -2.0f, 1.0f, nullptr,
                               AsOpaqueDword(0x3f800000),
                               AsOpaqueDword(0x3f800000), nullptr);
-    AnimDB::Add(m_Anim.m_Index);
+    AnimDB::Add(m_Anim.Index);
 }
 
 CEInternalFX::CEInternalFX(CEInternalFX const& other)
@@ -141,9 +141,9 @@ CEInternalFX::CEInternalFX(CEInternalFX const& other)
 CEInternalFX::~CEInternalFX()
 {
     // FUN_0629fda0: release a live playback, then the non-virtual CEquip::Destroy.
-    if (m_Anim.m_Index != -1)
+    if (m_Anim.Index != -1)
     {
-        AnimDB::Rem(m_Anim.m_Index);
+        AnimDB::Rem(m_Anim.Index);
         m_Anim.Release();
     }
     CEquip::Destroy();
@@ -152,9 +152,9 @@ CEInternalFX::~CEInternalFX()
 void CEInternalFX::Destroy()
 {
     // FUN_0629fe70: the same release as the destructor.
-    if (m_Anim.m_Index != -1)
+    if (m_Anim.Index != -1)
     {
-        AnimDB::Rem(m_Anim.m_Index);
+        AnimDB::Rem(m_Anim.Index);
         m_Anim.Release();
     }
     CEquip::Destroy();

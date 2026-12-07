@@ -63,15 +63,15 @@ public:
     // Release every element, then erase them.
     ~MissionMetaBehaviorList();
 
-    std::list<CMetaBehavior*> items;
+    std::list<CMetaBehavior*> Items;
 };
 
 // "cargo = good, count" of a mission ship: the 8-byte element of the slot's +0x6c vector
 // (read by FUN_06f18eb0, appended by FUN_06f96770).
 struct MissionShipCargo
 {
-    unsigned int goodID;                              // +0x00 pub::GetGoodID of value 0
-    int count;                                        // +0x04 ftol(get_value_float(1))
+    unsigned int GoodID;                              // +0x00 pub::GetGoodID of value 0
+    int Count;                                        // +0x04 ftol(get_value_float(1))
 };
 
 // One ship of a [MsnShip]/[MsnFormation] record: the 0x88-byte element of the record's +0xe8
@@ -90,28 +90,28 @@ public:
     // FUN_06ed2c20: the body releases and clears the guide; then the members die.
     virtual ~CMissionShip();
 
-    FixedString<0x30> m_Nickname;                           // +0x04 the record's "nickname"
-    IDString m_NpcID;                                  // +0x38 "npc" ([NPC] block, map +0x184)
-    std::list<unsigned int> m_LabelIDs;                 // +0x3c CreateID of the nickname and labels
-    unsigned char m_Jumper;                            // +0x48 "jumper" (FUN_06f0f150 msg 0x1010)
+    FixedString<0x30> Nickname;                           // +0x04 the record's "nickname"
+    IDString NpcID;                                  // +0x38 "npc" ([NPC] block, map +0x184)
+    std::list<unsigned int> LabelIDs;                 // +0x3c CreateID of the nickname and labels
+    unsigned char Jumper;                            // +0x48 "jumper" (FUN_06f0f150 msg 0x1010)
     // +0x49: "jumper" as well; the save writes it as "original_jump_flag" (FUN_06f0ff90) and
-    // message 0x39 copies it back into m_Jumper.
-    unsigned char m_OriginalJumpFlag;
+    // message 0x39 copies it back into jumper.
+    unsigned char OriginalJumpFlag;
     // +0x4c: the ship's [m_ObjList] priority (template 0): the snapshot FUN_06f130b0 stores the
     // NPC's priority (FUN_06f57c80), the save writes "ol_priority", FUN_06f15e20 hands it to the
     // NPC ship parameters (+0x70).
-    int m_Priority;
-    unsigned char m_RandomName;                        // +0x50 "random_name"
-    IDString m_InitObjectives;                         // +0x54 "init_objectives" (when +0x64 is empty)
-    MissionDirectiveList m_Directives;                 // +0x58 TODO: no writer in FUN_06f18eb0
-    IDString m_InitMetaBehavior;                       // +0x64 "init_metabehavior" (when +0x54 is empty)
+    int Priority;
+    unsigned char RandomName;                        // +0x50 "random_name"
+    IDString InitObjectives;                         // +0x54 "init_objectives" (when +0x64 is empty)
+    MissionDirectiveList Directives;                 // +0x58 TODO: no writer in FUN_06f18eb0
+    IDString InitMetaBehavior;                       // +0x64 "init_metabehavior" (when +0x54 is empty)
     // +0x68: the refcounted guide, a ref-holding member (the copy ctor unwinds it with
     // FUN_06f28e10). The snapshot FUN_06f130b0 copies an NPC ship's +0x178 guide here.
-    ContentGuideHandle m_Guide;
-    std::vector<MissionShipCargo> m_Cargo;             // +0x6c "cargo"
-    int m_HitPoints;                                    // +0x7c "hit_points" (-1)
-    int m_OriginalHitPoints;                            // +0x80 "hit_points" initial value (-1), restored on respawn
-    float m_Radius;                                     // +0x84 "radius" (7.0f); "arrival_obj" zeroes it
+    ContentGuideHandle Guide;
+    std::vector<MissionShipCargo> Cargo;             // +0x6c "cargo"
+    int HitPoints;                                    // +0x7c "hit_points" (-1)
+    int OriginalHitPoints;                            // +0x80 "hit_points" initial value (-1), restored on respawn
+    float Radius;                                     // +0x84 "radius" (7.0f); "arrival_obj" zeroes it
 };
 
 // One [MsnShip] or [MsnFormation] section: the value of a mission +0xb8 list node (0xf8 bytes,
@@ -123,24 +123,24 @@ struct MissionShipGroup
     // FUN_06f0e2d0.
     MissionShipGroup();
 
-    FixedString<0x30> nickname;                           // +0x00 "nickname"
-    CSystemInfo* system;                              // +0x34 "system" (FUN_06f75f30, only when found)
-    Matrix orientation;                              // +0x38 "orientation"
-    Vector position;                                  // +0x5c "position"
-    float relPosHeading;                              // +0x68 "rel_pos" value 0 in radians
-    FixedString<0x30> relPosObj;                          // +0x6c "rel_pos" value 1
-    float relPosRange;                                // +0xa0 "rel_pos" value 2 (2500.0f)
-    unsigned char relPos;                            // +0xa4 set by "rel_pos"
-    unsigned char orientationFlag;                       // +0xa5 set by "orientation"
-    FixedString<0x30> arrivalObj;                         // +0xa8 "arrival_obj" value 0
+    FixedString<0x30> Nickname;                           // +0x00 "nickname"
+    CSystemInfo* System;                              // +0x34 "system" (FUN_06f75f30, only when found)
+    Matrix Orientation;                              // +0x38 "orientation"
+    Vector Position;                                  // +0x5c "position"
+    float RelPosHeading;                              // +0x68 "rel_pos" value 0 in radians
+    FixedString<0x30> RelPosObj;                          // +0x6c "rel_pos" value 1
+    float RelPosRange;                                // +0xa0 "rel_pos" value 2 (2500.0f)
+    unsigned char RelPos;                            // +0xa4 set by "rel_pos"
+    unsigned char OrientationFlag;                       // +0xa5 set by "orientation"
+    FixedString<0x30> ArrivalObj;                         // +0xa8 "arrival_obj" value 0
     // +0xdc (ctor 0): the SpaceObj the ships launch from - FUN_06f15e20 hands it to
     // CreateNpcShips as the dock target; the snapshot FUN_06f130b0 stores the jump gate of a
     // jumper that is out of every system; the save writes it as "arrival_obj = %u" in place of
     // the position and orientation when (id & 0x3fffffff) != 0.
-    unsigned int arrivalObjID;
-    int arrivalDockIndex;                             // +0xe0 "arrival_obj" value 1 (-1)
-    IDString formation;                              // +0xe4 "formation" (transport_liberty)
-    std::vector<CMissionShip> ships;                  // +0xe8
+    unsigned int ArrivalObjID;
+    int ArrivalDockIndex;                             // +0xe0 "arrival_obj" value 1 (-1)
+    IDString Formation;                              // +0xe4 "formation" (transport_liberty)
+    std::vector<CMissionShip> Ships;                  // +0xe8
 };
 
 // One [MsnLoot] section: the value of a mission +0xd0 list node (0xfc bytes). A stack template
@@ -153,24 +153,24 @@ struct MissionLoot
     // FUN_06f19ca0.
     bool HasLabel(unsigned int const* labelID) const;
 
-    FixedString<0x30> m_Nickname;                           // +0x00 "nickname" (FUN_06ed0160)
-    unsigned int m_SpaceObjID;                          // +0x34 the spawned loot, 0 until then
-    unsigned int m_Spawned;                            // +0x38 1 once created (FUN_06f16fa0), 2 after msg 0x39
+    FixedString<0x30> Nickname;                           // +0x00 "nickname" (FUN_06ed0160)
+    unsigned int SpaceObjID;                          // +0x34 the spawned loot, 0 until then
+    unsigned int Spawned;                            // +0x38 1 once created (FUN_06f16fa0), 2 after msg 0x39
     // +0x3c: archetype -> equipArchID (+0x40), string_id -> NameId (+0x44), velocity (+0x4c),
     // position (+0x58), orientation (+0x64), angular_velocity (+0x88), equip_amount -> Units
     // (+0x94), health -> HitPtsScale (+0x98).
-    pub::SpaceObj::LootInfo m_Info;
-    FixedString<0x30> m_RelPosObj;                          // +0xa4 "rel_pos_obj"
-    Vector m_RelPosOffset;                              // +0xd8 "rel_pos_offset"
-    unsigned char m_RelPos;                            // +0xe4 set by "rel_pos_obj"
+    pub::SpaceObj::LootInfo Info;
+    FixedString<0x30> RelPosObj;                          // +0xa4 "rel_pos_obj"
+    Vector RelPosOffset;                              // +0xd8 "rel_pos_offset"
+    unsigned char RelPos;                            // +0xe4 set by "rel_pos_obj"
     // +0xe8: 0 in the LoadMission template; the loot users (spawn FUN_06f16fa0, HasLabel
     // FUN_06f19ca0) read +0xf0 (the label list), not +0xe8.
     unsigned int Field_0xe8;
-    std::list<unsigned int> m_LabelIDs;                 // +0xec CreateID of the nickname and labels
+    std::list<unsigned int> LabelIDs;                 // +0xec CreateID of the nickname and labels
     // +0xf8: SUBOBJ_ID_NONE; message 0x18 writes word parms+8 (FUN_06eb8f50).
-    unsigned short m_SubObjID;
+    unsigned short SubObjID;
     // +0xfa: "can_jettison" stored inverted.
-    unsigned char m_CannotJettison;
+    unsigned char CannotJettison;
 };
 
 // One [MsnSolar] section: the value of a mission +0xc4 list node (0x4c8 bytes). A stack
@@ -183,38 +183,38 @@ struct MissionSolar
     // FUN_06f19c70.
     bool HasLabel(unsigned int const* labelID) const;
 
-    unsigned int m_SpaceObjID;                          // +0x000 the spawned solar, 0 until then
+    unsigned int SpaceObjID;                          // +0x000 the spawned solar, 0 until then
     // +0x004: 1 once created (FUN_06f169a0), 0 again when the mission's objects are destroyed
     // (FUN_06f171a0), 2 when the solar left space (message 0x39).
-    unsigned int m_Spawned;
-    pub::AI::Personality m_Personality;                 // +0x008 "pilot" (FUN_06f3e020)
-    unsigned char m_Pilot;                             // +0x3e0 1 when the pilot was found
-    float m_Radius;                                     // +0x3e4 "radius" (default 150.0f)
-    FixedString<0x30> m_Nickname;                           // +0x3e8 "nickname"
-    Matrix m_Orientation;                              // +0x41c "orientation"
-    Vector m_Position;                                  // +0x440 "position"
-    unsigned int m_ArchetypeID;                         // +0x44c "archetype" (pub::GetNicknameId)
-    unsigned int m_SystemID;                            // +0x450 "system" (pub::GetSystemID)
-    unsigned int m_LoadoutID;                           // +0x454 "loadout" (pub::GetLoadoutID)
-    int m_VibeGroupID;                                  // +0x458 SolarInfo::VibeGroupId (template -1)
-    unsigned int m_Faction;                             // +0x45c "faction" reputation group (-1)
-    unsigned int m_BaseID;                              // +0x460 "base" (pub::GetBaseID)
-    unsigned int m_VoiceID;                             // +0x464 "voice" (pub::GetVoiceID)
-    unsigned int m_CostumeID;                           // +0x468 solar costume ID (template 0)
-    std::list<unsigned int> m_LabelIDs;                 // +0x46c CreateID of the nickname and labels
-    Costume m_SpaceCostume;                             // +0x478 "costume" (FUN_06f31390)
-    FmtStr m_Name;                                      // +0x4ac "string_id" (begin/end_mad_lib)
-    unsigned char m_Visit;                              // +0x4c4 "visit = unknowable" -> 0x80
+    unsigned int Spawned;
+    pub::AI::Personality PilotPersonality;                 // +0x008 "pilot" (FUN_06f3e020)
+    unsigned char Pilot;                             // +0x3e0 1 when the pilot was found
+    float Radius;                                     // +0x3e4 "radius" (default 150.0f)
+    FixedString<0x30> Nickname;                           // +0x3e8 "nickname"
+    Matrix Orientation;                              // +0x41c "orientation"
+    Vector Position;                                  // +0x440 "position"
+    unsigned int ArchetypeID;                         // +0x44c "archetype" (pub::GetNicknameId)
+    unsigned int SystemID;                            // +0x450 "system" (pub::GetSystemID)
+    unsigned int LoadoutID;                           // +0x454 "loadout" (pub::GetLoadoutID)
+    int VibeGroupID;                                  // +0x458 SolarInfo::VibeGroupId (template -1)
+    unsigned int Faction;                             // +0x45c "faction" reputation group (-1)
+    unsigned int BaseID;                              // +0x460 "base" (pub::GetBaseID)
+    unsigned int VoiceID;                             // +0x464 "voice" (pub::GetVoiceID)
+    unsigned int CostumeID;                           // +0x468 solar costume ID (template 0)
+    std::list<unsigned int> LabelIDs;                 // +0x46c CreateID of the nickname and labels
+    Costume SpaceCostume;                             // +0x478 "costume" (FUN_06f31390)
+    FmtStr Name;                                      // +0x4ac "string_id" (begin/end_mad_lib)
+    unsigned char Visit;                              // +0x4c4 "visit = unknowable" -> 0x80
 };
 
 // One formation arm of a [MsnRandEnc]: the value of a record +0x30 list node (node 0x20, value
 // copied by FUN_06f21b90). Built by FUN_06f14e80, read by FUN_06f15490.
 struct MissionRandEncArm
 {
-    IDString name;                                   // +0x00 CreateID("%s_frm%d")
-    unsigned int formationRef;                        // +0x04 the NPC ship's +0x154
-    unsigned int id;                                  // +0x08 the same CreateID, pushed on npc +0x17c
-    std::list<unsigned int> memberIDs;                // +0x0c SpaceObj ids of the arm's ships
+    IDString Name;                                   // +0x00 CreateID("%s_frm%d")
+    unsigned int FormationRef;                        // +0x04 the NPC ship's +0x154
+    unsigned int ID;                                  // +0x08 the same CreateID, pushed on npc +0x17c
+    std::list<unsigned int> MemberIDs;                // +0x0c SpaceObj ids of the arm's ships
 };
 
 // One [MsnRandEnc] section: the value of a mission +0x98 list node (0x48 bytes; a stack
@@ -233,16 +233,16 @@ struct MissionRandEnc
     // dead at that point).
     ~MissionRandEnc() = default;
 
-    FixedString<0x20> nickname;                           // +0x00 "nickname" (FUN_06ea9f40, max 0x20)
-    unsigned char enabled;                           // +0x24 ctor 0; Act_EnableEnc / Act_DisableEnc
-    IDString nicknameID;                             // +0x28 CreateID of "nickname"
-    unsigned int formationIndex;                      // +0x2c "%s_frm%d" counter (FUN_06f14e80)
-    std::list<MissionRandEncArm> arms;               // +0x30 (ctor FUN_06f1e640)
-    RefHandle<CRandEncParams> params;                // +0x3c "encounter_type" (FUN_06efb830)
-    RefHandle<CRandEncPopulator> populator;          // +0x40 "encounter_type" (FUN_06efb980)
+    FixedString<0x20> Nickname;                           // +0x00 "nickname" (FUN_06ea9f40, max 0x20)
+    unsigned char Enabled;                           // +0x24 ctor 0; Act_EnableEnc / Act_DisableEnc
+    IDString NicknameID;                             // +0x28 CreateID of "nickname"
+    unsigned int FormationIndex;                      // +0x2c "%s_frm%d" counter (FUN_06f14e80)
+    std::list<MissionRandEncArm> Arms;               // +0x30 (ctor FUN_06f1e640)
+    RefHandle<CRandEncParams> Params;                // +0x3c "encounter_type" (FUN_06efb830)
+    RefHandle<CRandEncPopulator> Populator;          // +0x40 "encounter_type" (FUN_06efb980)
     // +0x44: ships of the encounter created so far (FUN_06f14e80); zeroed when the encounter
     // triggers (FUN_06f148f0) and when all of them exist (FUN_06f15490).
-    unsigned int npcCount;
+    unsigned int NpcCount;
 };
 
 // One entry of the mission's jumper list (+0x1c, node 0x10: value {npc, state}). A mission ship
@@ -263,8 +263,8 @@ enum MissionJumperState
 
 struct MissionJumper
 {
-    CContentNpcShip* npc;                             // +0x00
-    int state;                                        // +0x04 MissionJumperState
+    CContentNpcShip* Npc;                             // +0x00
+    int State;                                        // +0x04 MissionJumperState
 };
 
 // One formation of a random encounter to create again after a load / player respawn: the value
@@ -279,23 +279,23 @@ struct MissionRandEncRespawn
     // port starts it at 0.
     MissionRandEncRespawn();
 
-    IDString encounterID;                            // +0x00 the [MsnRandEnc] NicknameId (+0x28)
+    IDString EncounterID;                            // +0x00 the [MsnRandEnc] NicknameId (+0x28)
     // +0x04: the NPC ships' +0x154 (the formation group they were created in); ships of one
     // group add to the same record.
-    unsigned int formationRef;
-    Transform placement;                             // +0x08 SpawnFormation's placement
-    int count;                                        // +0x38 SpawnFormation's ship count
+    unsigned int FormationRef;
+    Transform Placement;                             // +0x08 SpawnFormation's placement
+    int Count;                                        // +0x38 SpawnFormation's ship count
     // +0x3c: SpawnFormation's per-ship classes: one {ship's m_ClassIDs, 1.0f} per ship (the
     // element dtor FUN_06f1f980 frees the vector at its head).
-    std::list<RandEncShipChoice> choices;
-    std::list<FixedString<0x30>> names;                   // +0x48 SpawnFormation's ship names
-    MissionDirectiveList directives;                 // +0x54 released by the dtor
+    std::list<RandEncShipChoice> Choices;
+    std::list<FixedString<0x30>> Names;                   // +0x48 SpawnFormation's ship names
+    MissionDirectiveList Directives;                 // +0x54 released by the dtor
     // +0x60: the leader's guide, a raw pointer - the snapshot stores it without AddRef, the copy
     // FUN_06f21a60 copies the dword and the dtor FUN_06f11a40 never releases it. The save
     // writes its [MetaBehavior] line (guide +0x18).
-    CContentGuide* guide;
-    int priority;                                     // +0x64 SpawnFormation's priority ("ol_priority")
-    int hitPoints;                                    // +0x68 the leader's hit points ("hit_pts")
+    CContentGuide* Guide;
+    int Priority;                                     // +0x64 SpawnFormation's priority ("ol_priority")
+    int HitPoints;                                    // +0x68 the leader's hit points ("hit_pts")
 };
 
 // Mission player record held in +0x3c (0x3c bytes, vtable 06fb85b8: 0 06f0e2b0 deleting dtor,
@@ -343,9 +343,9 @@ private:
 // value+0x34 and bool at value+0x38.
 struct MissionInvulnerable
 {
-    FixedString<0x30> nickname;
-    float maxHPLoss;
-    unsigned char playerCanDamage;
+    FixedString<0x30> Nickname;
+    float MaxHPLoss;
+    unsigned char PlayerCanDamage;
 };
 
 // One attitude between two mission parties (the element of the mission +0x164 vector, 0x74
@@ -357,11 +357,11 @@ struct MissionInvulnerable
 // ("empty" for an empty name).
 struct MissionVibeInfo
 {
-    FixedString<0x30> objectA;                                // +0x00
-    FixedString<0x30> objectB;                                // +0x34
-    int repA;                                             // +0x68 used when ObjectA is empty
-    int repB;                                             // +0x6c used when ObjectB is empty
-    float attitude;                                       // +0x70 A towards B
+    FixedString<0x30> ObjectA;                                // +0x00
+    FixedString<0x30> ObjectB;                                // +0x34
+    int RepA;                                             // +0x68 used when ObjectA is empty
+    int RepB;                                             // +0x6c used when ObjectB is empty
+    float Attitude;                                       // +0x70 A towards B
 };
 
 // FUN_06f683b0 (TU53): pub::SpaceObj::GetType(Id) == 0 and (Type & 0xfdff) != 0. The second

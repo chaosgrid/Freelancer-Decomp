@@ -38,7 +38,7 @@ struct ChatBackground
 {
     ChatBackground();
     // FUN_0045e3e0: with a loaded texture, TextureLib slot 14 (+0x38)(TextureId) and
-    // FUN_0041c830(m_LibraryHandle); m_Loaded = 0; the name string destroyed.
+    // FUN_0041c830(libraryHandle); loaded = 0; the name string destroyed.
     ~ChatBackground();
 
     // FUN_0045e470 (RET 0xc) -- draw the tiled quad at the placement (Win3D +0x3c) with the
@@ -46,12 +46,12 @@ struct ChatBackground
     // texture. The one caller (0x0045f5c7) ignores the result.
     bool Draw(Transform const* placement, float width, float height);
 
-    std::string m_Name;               // +0x04 (+0x540) -- "ChatBackground"
-    unsigned char m_Loaded;          // +0x15 (+0x551)
-    int m_LibraryHandle;              // +0x18 (+0x554) -- -1 until loaded
-    void* m_TextureID;                // +0x1c (+0x558) -- TextureLib slot 12 out (texture record)
-    float m_TileWidth;                // +0x20 (+0x55c) -- 0.08f (0x3da3d70a)
-    float m_TileHeight;               // +0x24 (+0x560) -- 0.0533f (0x3d5a740d)
+    std::string Name;               // +0x04 (+0x540) -- "ChatBackground"
+    unsigned char Loaded;          // +0x15 (+0x551)
+    int LibraryHandle;              // +0x18 (+0x554) -- -1 until loaded
+    void* TextureID;                // +0x1c (+0x558) -- TextureLib slot 12 out (texture record)
+    float TileWidth;                // +0x20 (+0x55c) -- 0.08f (0x3da3d70a)
+    float TileHeight;               // +0x24 (+0x560) -- 0.0533f (0x3d5a740d)
 
 private:
     ChatBackground(ChatBackground const&) = delete;

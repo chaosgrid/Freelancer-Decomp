@@ -471,9 +471,9 @@ unsigned int* __stdcall FindWindowSlot(unsigned int limbCount)
 
 struct ShiftXorSide
 {
-    unsigned int coefficient[64];
-    unsigned int value[64];
-    unsigned int bitLength;
+    unsigned int Coefficient[64];
+    unsigned int Value[64];
+    unsigned int BitLength;
 };
 
 // 0x06ac9d20. Shift-and-XOR the longer side into the shorter until one bit length is zero.
@@ -497,45 +497,45 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, un
     unsigned int side;
     for (index = 0; index < words; index = index + 1)
     {
-        sides[0].coefficient[index] = 0;
-        sides[0].value[index] = 0;
-        sides[1].coefficient[index] = 0;
-        sides[1].value[index] = 0;
+        sides[0].Coefficient[index] = 0;
+        sides[0].Value[index] = 0;
+        sides[1].Coefficient[index] = 0;
+        sides[1].Value[index] = 0;
     }
-    sides[0].coefficient[0] = sides[0].coefficient[0] ^ 1;
+    sides[0].Coefficient[0] = sides[0].Coefficient[0] ^ 1;
     for (index = 0; index < leftWords; index = index + 1)
     {
-        sides[0].value[index] = left[index];
+        sides[0].Value[index] = left[index];
     }
     for (index = 0; index < rightWords; index = index + 1)
     {
-        sides[1].value[index] = right[index];
+        sides[1].Value[index] = right[index];
     }
-    sides[0].bitLength = (unsigned int)LimbBitLength((int)left, (int)leftWords);
-    sides[1].bitLength = (unsigned int)LimbBitLength((int)right, (int)rightWords);
+    sides[0].BitLength = (unsigned int)LimbBitLength((int)left, (int)leftWords);
+    sides[1].BitLength = (unsigned int)LimbBitLength((int)right, (int)rightWords);
     side = 0;
     for (;;)
     {
         unsigned int other = side ^ 1;
-        if (sides[other].bitLength == 0)
+        if (sides[other].BitLength == 0)
         {
             break;
         }
-        while (sides[other].bitLength <= sides[side].bitLength)
+        while (sides[other].BitLength <= sides[side].BitLength)
         {
-            unsigned int diff = sides[side].bitLength - sides[other].bitLength;
-            ShiftLimbsByBits(sides[other].value, diff, temp, words);
+            unsigned int diff = sides[side].BitLength - sides[other].BitLength;
+            ShiftLimbsByBits(sides[other].Value, diff, temp, words);
             for (index = 0; index < words; index = index + 1)
             {
-                sides[side].value[index] = sides[side].value[index] ^ temp[index];
+                sides[side].Value[index] = sides[side].Value[index] ^ temp[index];
             }
-            sides[side].bitLength = (unsigned int)LimbBitLength((int)sides[side].value, (int)words);
+            sides[side].BitLength = (unsigned int)LimbBitLength((int)sides[side].Value, (int)words);
             if (keepCoefficient != 0)
             {
-                ShiftLimbsByBits(sides[other].coefficient, diff, temp, words);
+                ShiftLimbsByBits(sides[other].Coefficient, diff, temp, words);
                 for (index = 0; index < words; index = index + 1)
                 {
-                    sides[side].coefficient[index] = sides[side].coefficient[index] ^ temp[index];
+                    sides[side].Coefficient[index] = sides[side].Coefficient[index] ^ temp[index];
                 }
             }
         }
@@ -545,14 +545,14 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, un
     {
         for (index = 0; index < words; index = index + 1)
         {
-            remainder[index] = sides[side].value[index];
+            remainder[index] = sides[side].Value[index];
         }
     }
     if (coefficient != 0)
     {
         for (index = 0; index < rightWords; index = index + 1)
         {
-            coefficient[index] = sides[side].coefficient[index];
+            coefficient[index] = sides[side].Coefficient[index];
         }
     }
     return 1;
@@ -627,7 +627,7 @@ long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* field
     {
         return 0;
     }
-    if (Movie_CopyFieldGroups(((MovieField*)field)->one, work + (limbCount * 2), 1, (int*)field) == 0)
+    if (Movie_CopyFieldGroups(((MovieField*)field)->One, work + (limbCount * 2), 1, (int*)field) == 0)
     {
         return 0;
     }
@@ -656,7 +656,7 @@ long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
     }
     if (field[2] == 1)
     {
-        if (Movie_AddFieldLimbs(tempLow, record->left, tempLow, (int*)field) == 0)
+        if (Movie_AddFieldLimbs(tempLow, record->Left, tempLow, (int*)field) == 0)
         {
             return 0;
         }
@@ -664,7 +664,7 @@ long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
         {
             return 0;
         }
-        if (Movie_AddFieldLimbs(tempLow, record->right, tempLow, (int*)field) == 0)
+        if (Movie_AddFieldLimbs(tempLow, record->Right, tempLow, (int*)field) == 0)
         {
             return 0;
         }
@@ -675,7 +675,7 @@ long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
     }
     else
     {
-        if (Movie_AddFieldLimbs(value, record->left, tempHigh, (int*)field) == 0)
+        if (Movie_AddFieldLimbs(value, record->Left, tempHigh, (int*)field) == 0)
         {
             return 0;
         }
@@ -683,7 +683,7 @@ long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
         {
             return 0;
         }
-        if (Movie_AddFieldLimbs(tempLow, record->right, tempLow, (int*)field) == 0)
+        if (Movie_AddFieldLimbs(tempLow, record->Right, tempLow, (int*)field) == 0)
         {
             return 0;
         }
@@ -756,7 +756,7 @@ long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* 
             Movie_MultiplyFieldLimbs(leftTwice, leftTwice, scratchOnce, field) == 0 ||
             Movie_MultiplyFieldLimbs(scratchOnce, scratchOnce, scratchTwice, field) == 0 ||
             Movie_MultiplyFieldLimbs(scratchTwice, scratchTwice, scratchTwice, field) == 0 ||
-            Movie_MultiplyFieldLimbs(record->right, scratchTwice, scratchTwice, field) == 0 ||
+            Movie_MultiplyFieldLimbs(record->Right, scratchTwice, scratchTwice, field) == 0 ||
             Movie_MultiplyFieldLimbs(leftOnce, leftTwice, scratchThrice, field) == 0 ||
             Movie_AddFieldLimbs(scratch, scratchThrice, scratchThrice, (int*)field) == 0 ||
             Movie_MultiplyFieldLimbs(left, scratchOnce, rightTwice, field) == 0 ||
@@ -781,7 +781,7 @@ long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* 
             Movie_AddFieldLimbs(scratch, scratchThrice, scratchThrice, (int*)field) == 0 ||
             Movie_MultiplyFieldLimbs(leftTwice, leftTwice, scratchTwice, field) == 0 ||
             Movie_MultiplyFieldLimbs(scratchTwice, scratchTwice, scratchTwice, field) == 0 ||
-            Movie_MultiplyFieldLimbs(record->left, scratchTwice, scratchTwice, field) == 0 ||
+            Movie_MultiplyFieldLimbs(record->Left, scratchTwice, scratchTwice, field) == 0 ||
             Movie_AddFieldLimbs(scratchThrice, scratchTwice, scratchThrice, (int*)field) == 0 ||
             Movie_AddFieldLimbs(leftOnce, leftOnce, scratchFour, (int*)field) == 0 ||
             Movie_MultiplyFieldLimbs(scratchFour, leftTwice, rightTwice, field) == 0 ||
@@ -809,9 +809,9 @@ long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* 
 // Upper is the scratch of the squarings.
 struct MovieRowWorkspace
 {
-    unsigned int base[0x40];   // +0x000 one group: the unary result and the running product
-    unsigned int work[0x140];  // +0x100
-    unsigned int upper[0x280]; // +0x600
+    unsigned int Base[0x40];   // +0x000 one group: the unary result and the running product
+    unsigned int Work[0x140];  // +0x100
+    unsigned int Upper[0x280]; // +0x600
 };
 
 // 0x06ac5d70. For each row, square the work buffer, then keep the row or store the field unit.
@@ -841,8 +841,8 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
         else
         {
             rows = allocatedRows;
-            upper = workspace->upper;
-            work = workspace->work;
+            upper = workspace->Upper;
+            work = workspace->Work;
             if (MultiplyByFieldFactors(value, (int*)fieldHolder) != 0 &&
                 Movie_CopyFieldGroups(value, (unsigned int*)table, 2, (int*)field) != 0 &&
                 SeedFieldWork(value, work, (int*)fieldHolder, upper) != 0)
@@ -918,7 +918,7 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
         else if (hits != 0)
         {
             unsigned int* second = (unsigned int*)((unsigned int)rows + limbCount * (unsigned int)rowCount * 4);
-            unsigned int* base = workspace->base;
+            unsigned int* base = workspace->Base;
             long flag = 0;
             unsigned int back;
             if (ok != 0)

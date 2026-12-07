@@ -54,7 +54,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 {
     // FUN_004883b0.
     NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
-    wchar_t const* const question = payload->text;
+    wchar_t const* const question = payload->Text;
 
     // FUN_00423b30: the frame position, component-wise sum.
     float const base[3] = {-0.018f, 0.0f, -1.0f};
@@ -71,7 +71,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     float const NO_OFFSET_X = 0.13f;    // DAT_005d0434
 
     Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
-    m_Text = CreateTextControl("Confirm_delTxt", payload->style, &textPosition, nullptr,
+    m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr,
                              0.4f, 0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0,
                              0);
 
@@ -210,10 +210,10 @@ CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 {
     // FUN_004889e0.
     NNConfirmPayload payload;
-    payload.text = text;
-    payload.style = style;
+    payload.Text = text;
+    payload.Style = style;
     if (style == nullptr)
-        payload.style = "ConfirmText"; // 005d2254
+        payload.Style = "ConfirmText"; // 005d2254
     return RaiseConfirm(parent, &payload);
 }
 
@@ -228,9 +228,9 @@ void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* sty
     // A null Style becomes "ConfirmPlayerText" (DAT_00611aec); retail's following
     // "null -> ConfirmText" test can no longer hold.
     NNConfirmPayload payload;
-    payload.text = formatted;
-    payload.style = style;
-    if (payload.style == nullptr)
-        payload.style = "ConfirmPlayerText";
+    payload.Text = formatted;
+    payload.Style = style;
+    if (payload.Style == nullptr)
+        payload.Style = "ConfirmPlayerText";
     RaiseConfirm(parent, &payload);
 }

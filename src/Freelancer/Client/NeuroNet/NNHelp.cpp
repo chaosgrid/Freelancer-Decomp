@@ -147,8 +147,8 @@ namespace
     // FUN_00475dd0's 8-byte record: the entry and its index into the name buffer.
     struct NNHelpNameSortRecord
     {
-        ClientMarketGood const* entry; // +0
-        int nameIndex;                  // +4
+        ClientMarketGood const* Entry; // +0
+        int NameIndex;                  // +4
     };
 } // namespace
 
@@ -166,15 +166,15 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
          ++it, ++index)
     {
         ClientMarketGood const* const entry = *it;
-        records[index].entry = entry;
-        records[index].nameIndex = index;
+        records[index].Entry = entry;
+        records[index].NameIndex = index;
         Archetype::CEquipmentArchetype const* const equip =
-            Archetype::GetEquipment(Good2Arch(entry->info.goodID));
+            Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         wchar_t* const name = &names[(size_t)index * 0x40];
         if (equip == nullptr)
             name[0] = L'\0';
         else
-            GetIDsStringWWithRawFallback((unsigned)equip->m_IDsName, name, 0x40);
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, 0x40);
     }
 
     // Bubble passes until one makes no swap.
@@ -186,8 +186,8 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
         {
             NNHelpNameSortRecord& a = records[pair];
             NNHelpNameSortRecord& b = records[pair + 1];
-            if (_wcsicmp(&names[(size_t)a.nameIndex * 0x40],
-                         &names[(size_t)b.nameIndex * 0x40]) <= 0)
+            if (_wcsicmp(&names[(size_t)a.NameIndex * 0x40],
+                         &names[(size_t)b.NameIndex * 0x40]) <= 0)
                 continue;
 
             NNHelpNameSortRecord const saved = a;
@@ -199,7 +199,7 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 
     goods->clear();
     for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].entry);
+        goods->push_back(records[out].Entry);
 }
 
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commoditiesFlag,
@@ -215,7 +215,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     // BaseData is used untested, as in retail).
     BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
     ClientMarket market; // FUN_0042abc0; FUN_00437b70 at 0x00476bd0
-    ClientMarketFill(&market, base->m_PriceVariance, base);
+    ClientMarketFill(&market, base->PriceVariance, base);
 
     // Ships for sale (category 3) -- the package's hull good's ship.
     if (ships != 0)
@@ -227,12 +227,12 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
              ++it)
         {
-            // GoodList::find_by_id(good)->m_HullGoodID (+0x90) ->
+            // GoodList::find_by_id(good)->hullGoodID (+0x90) ->
             // find_by_id -> ShipArchId (+0x54) -> GetShip -> ids_name (+0x14); no null tests.
-            CGoodInfo const* const package = GoodList::FindByID((*it)->info.goodID);
-            CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID);
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->m_ShipArchID);
-            LoadIDsIntoRdl((unsigned)ship->m_IDsName, *card);
+            CGoodInfo const* const package = GoodList::FindByID((*it)->Info.GoodID);
+            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
+            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
+            LoadIDsIntoRdl((unsigned)ship->IDsName, *card);
             AppendText(*card, g_ItemTail);
             ++listed;
         }
@@ -253,16 +253,16 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
              it != commodities.end(); ++it)
         {
             ClientMarketGood const* const entry = *it;
-            if (entry->stock <= 0) // +0x1c, JLE
+            if (entry->Stock <= 0) // +0x1c, JLE
                 continue;
-            unsigned const arch = Good2Arch(entry->info.goodID);
+            unsigned const arch = Good2Arch(entry->Info.GoodID);
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(arch);
             CGoodInfo const* const info = GoodList::FindByArchetype(arch);
-            float const price = ClientMarketGetPrice(&market, info->m_ID); // +0x48
+            float const price = ClientMarketGetPrice(&market, info->ID); // +0x48
             // x87: skipped when the price is greater or unordered; listed when less or equal.
-            if (!(price <= info->m_GoodBuyPrice))
+            if (!(price <= info->GoodBuyPrice))
                 continue;
-            AppendPricedItem(*card, (unsigned)equip->m_IDsName, price);
+            AppendPricedItem(*card, (unsigned)equip->IDsName, price);
             ++listed;
         }
         if (listed == 0)
@@ -278,15 +278,15 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<CGoodInfo*>::iterator it = candidates.begin(); it != candidates.end(); ++it)
         {
             CGoodInfo const* const good = *it;
-            if (good->m_ArchID == 0) // +0x50, JBE
+            if (good->ArchID == 0) // +0x50, JBE
                 continue;
-            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->m_ArchID);
-            CGoodInfo const* const info = GoodList::FindByArchetype(good->m_ArchID);
-            float const price = ClientMarketGetPrice(&market, info->m_ID);
+            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
+            CGoodInfo const* const info = GoodList::FindByArchetype(good->ArchID);
+            float const price = ClientMarketGetPrice(&market, info->ID);
             // x87: skipped when the price is less or unordered; listed when greater or equal.
-            if (!(price >= info->m_GoodSellPrice))
+            if (!(price >= info->GoodSellPrice))
                 continue;
-            AppendPricedItem(*card, (unsigned)equip->m_IDsName, price);
+            AppendPricedItem(*card, (unsigned)equip->IDsName, price);
             ++listed;
         }
         if (listed == 0)
@@ -307,13 +307,13 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
          ++it)
     {
         ClientMarketGood const* const entry = *it;
-        if (entry->stock <= 0)
+        if (entry->Stock <= 0)
             continue;
         Archetype::CEquipmentArchetype const* const equip =
-            Archetype::GetEquipment(Good2Arch(entry->info.goodID));
+            Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         if (equip->GetHPType() == HP_TYPE_MUNITION)
             continue;
-        LoadIDsIntoRdl((unsigned)equip->m_IDsName, *card);
+        LoadIDsIntoRdl((unsigned)equip->IDsName, *card);
         AppendText(*card, g_ItemTail);
         ++listed;
     }
@@ -423,10 +423,10 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 // Returns whether the object carries an ids_info (the show path).
                 auto takeMatch = [&visitFlags, &idsInfo](Universe::SystemObject const& match)
                 {
-                    visitFlags = match.visit; // +0x114
-                    idsInfo = match.idsInfo;  // +0x58
+                    visitFlags = match.Visit; // +0x114
+                    idsInfo = match.IDsInfo;  // +0x58
                     unsigned char mapFlags = 0;
-                    GetPlayerVisitFlagsRetail(CreateID(match.nickname.data), &mapFlags, 0, 0);
+                    GetPlayerVisitFlagsRetail(CreateID(match.Nickname.Data), &mapFlags, 0, 0);
                     visitFlags = (unsigned char)(visitFlags | mapFlags);
                     return idsInfo != 0;
                 };
@@ -435,7 +435,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 // A match without an ids_info ends the pass and falls into the second one.
                 for (unsigned index = 0; index < count; ++index)
                 {
-                    if (system->GetSystemObject(index, &object) && object.baseID == baseID)
+                    if (system->GetSystemObject(index, &object) && object.BaseID == baseID)
                     {
                         show = takeMatch(object);
                         break;
@@ -446,7 +446,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 {
                     for (unsigned index = 0; index < count; ++index)
                     {
-                        if (system->GetSystemObject(index, &object) && object.dockWith == baseID)
+                        if (system->GetSystemObject(index, &object) && object.DockWith == baseID)
                         {
                             show = takeMatch(object);
                             break;
@@ -461,9 +461,9 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     int const solarCount = (int)g_MissionCreatedSolars.size();
                     for (int index = 0; index < solarCount; ++index)
                     {
-                        if (g_MissionCreatedSolars[index].baseID == baseID)
+                        if (g_MissionCreatedSolars[index].BaseID == baseID)
                         {
-                            idsInfo = g_MissionCreatedSolars[index].idsInfo;
+                            idsInfo = g_MissionCreatedSolars[index].IDsInfo;
                             show = idsInfo != 0;
                             break;
                         }
@@ -484,20 +484,20 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     {
                         // A section only when the visit bit and the
                         // entry's value for it are both set.
-                        if ((visitFlags & VISIT_COMMODITIES) != 0 && entry->showCommodities != 0)
+                        if ((visitFlags & VISIT_COMMODITIES) != 0 && entry->ShowCommodities != 0)
                             commodities = 1;
-                        if ((visitFlags & VISIT_EQUIPMENT) != 0 && entry->showEquipment != 0)
+                        if ((visitFlags & VISIT_EQUIPMENT) != 0 && entry->ShowEquipment != 0)
                             equipment = 1;
-                        if ((visitFlags & VISIT_SHIPS) != 0 && entry->showShips != 0)
+                        if ((visitFlags & VISIT_SHIPS) != 0 && entry->ShowShips != 0)
                             ships = 1;
                         NNHelpAppendBaseGoods(&card, baseID, commodities, equipment, ships);
 
                         // The entry's extra infocard after an empty
                         // paragraph.
-                        if ((visitFlags & VISIT_EXTRA_INFO) != 0 && entry->extraIDs != 0)
+                        if ((visitFlags & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
                         {
                             AppendText(card, g_EmptyParagraph);
-                            LoadIDsIntoRdl((unsigned)entry->extraIDs, card);
+                            LoadIDsIntoRdl((unsigned)entry->ExtraIDs, card);
                         }
                     }
                 }
@@ -618,11 +618,11 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         IObjRW* const player = GetPlayerObjRW(); // EBP
         HUDWideText pilot = {nullptr, 0};                             // [ESP+0x38]
         GetShipPilotName(target, &pilot);
-        if (pilot.m_Text != nullptr && pilot.m_Text[0] != L'\0')
+        if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
         {
             GetIDsStringWWithRawFallback(IDS_PILOT, g_NNTextScratchA, capacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            wcscat(g_NNTextScratchB, pilot.m_Text);
+            wcscat(g_NNTextScratchB, pilot.Text);
             wcscat(g_NNTextScratchB, g_LineBreak);
         }
 
@@ -729,7 +729,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     BestPathWaypoint* const waypoint = BestPathGetWaypoint(waypointIndex);
                     if (waypoint != nullptr)
                     {
-                        waypoint->m_Marker.Sprintf(g_NNTextScratchA, capacity);
+                        waypoint->Marker.Sprintf(g_NNTextScratchA, capacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
                         wcscat(g_NNTextScratchB, g_LineBreak);
                     }
@@ -749,11 +749,11 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     static_cast<CLoot const*>(loot)->ContentsArch(); // +0xec
                 if (contents != nullptr)
                 {
-                    CGoodInfo const* const good = GoodList::FindByArchetype(contents->m_Nickname.m_ID);
+                    CGoodInfo const* const good = GoodList::FindByArchetype(contents->Nickname.ID);
                     if (good != nullptr)
-                        infoIDs = (unsigned)good->m_IDsInfo;
+                        infoIDs = (unsigned)good->IDsInfo;
                     else
-                        infoIDs = (unsigned)contents->m_IDsInfo;
+                        infoIDs = (unsigned)contents->IDsInfo;
                 }
             }
         }
@@ -787,9 +787,9 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     unsigned char const ships = (visit & VISIT_SHIPS) != 0 ? 1 : 0;    // [ESP+0x18]
                     NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
                     AppendText(card, g_LineBreak);
-                    if ((visit & VISIT_EXTRA_INFO) != 0 && entry->extraIDs != 0)
+                    if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
                     {
-                        LoadIDsIntoRdl((unsigned)entry->extraIDs, card);
+                        LoadIDsIntoRdl((unsigned)entry->ExtraIDs, card);
                         AppendText(card, g_LineBreak);
                     }
                 }
@@ -797,8 +797,8 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         }
 
         // The pilot name's buffer (CRT free).
-        if (pilot.m_Text != nullptr)
-            free(pilot.m_Text);
+        if (pilot.Text != nullptr)
+            free(pilot.Text);
     }
 
     // The text replaced by the card and scrolled to the top.

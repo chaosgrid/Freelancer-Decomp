@@ -29,8 +29,8 @@ struct ScreenQuadRecord
     float y0;       // +0x04
     float x1;       // +0x08
     float y1;       // +0x0c
-    float depthA;   // +0x10  (1 - scale*near); HUD bars use 1.0
-    float depthB;   // +0x14
+    float DepthA;   // +0x10  (1 - scale*near); HUD bars use 1.0
+    float DepthB;   // +0x14
     float u0;       // +0x18
     float v0;       // +0x1c
     float u1;       // +0x20
@@ -40,7 +40,7 @@ struct ScreenQuadRecord
     // in an x87 build (/arch:IA32) a float passed by value goes through FLD/FSTP, which
     // quiets a signalling NaN, and an opaque colour (A = 0xFF) with R in 0x80..0xBF is one --
     // its R would gain 0x40 (grey 0xFF808080 -> 0xFFC08080).
-    unsigned colorBits;
+    unsigned ColorBits;
 };
 
 // The pipeline render-state saver retail keeps on the stack (FUN_00403ea0, FUN_00404720,
@@ -48,9 +48,9 @@ struct ScreenQuadRecord
 // unwind funclets) writes the saved value back.
 struct ScreenQuadRenderStateSaver
 {
-    IRenderPipeline* pipe;
-    int state;
-    int saved;
+    IRenderPipeline* Pipe;
+    int State;
+    int Saved;
 
     ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, int inState, int value);
     ~ScreenQuadRenderStateSaver();
@@ -144,7 +144,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
 extern unsigned char g_BigImageTilePointFilter;
 
 // FUN_00404720 (cdecl) -- the BigImageDrawTileFn callback the exe hands to ximage's BigImage
-// (BigImageDesc::drawTile, XImage.h): projection pushed and made 2D, the 2D screen-
+// (BigImageDesc::DrawTile, XImage.h): projection pushed and made 2D, the 2D screen-
 // quad render states (five saved-and-restored, stage 0 filters saved and forced to point while
 // DAT_006101ec is set), the tile queued on the "image" material list (blend 2) with the frame
 // {TextureHandle, UvQuad[0], UvQuad[7], UvQuad[6], UvQuad[1]}, clipped to the surface, and when

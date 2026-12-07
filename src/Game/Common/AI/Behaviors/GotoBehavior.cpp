@@ -112,7 +112,7 @@ void CGotoBehavior::OnEngage()
     m_BrakeReverse = 0;
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
     SystemManager* const sys = m_SysMgr;
-    if (sys->m_SelfTarget.m_Iface->IsPlayer())
+    if (sys->SelfTarget.Iface->IsPlayer())
         SetCruise(true);
 }
 
@@ -121,10 +121,10 @@ void CGotoBehavior::OnDisengage()
 {
     m_Face.Commit();
     SystemManager* const sys = m_SysMgr;
-    if (sys->m_SelfTarget.m_Iface->IsPlayer() && m_GotoKind == GOTO_KIND_OBJECT)
+    if (sys->SelfTarget.Iface->IsPlayer() && m_GotoKind == GOTO_KIND_OBJECT)
         m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                   // FUN_062d88b0
     m_Move.Commit();
-    m_SysMgr->m_Thrust.SetStrafeDir(STRAFE_NONE); // FUN_062e9030(+0x18, 0)
+    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE); // FUN_062e9030(+0x18, 0)
     CBehavior::OnDisengage();
 }
 
@@ -238,7 +238,7 @@ int CGotoBehavior::Update()
 
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;
-    AITarget* const elem = &sys->m_SelfTarget;
+    AITarget* const elem = &sys->SelfTarget;
 
     // Nothing reads bOwnerCruise; retail issues the call anyway.
     bool ownerCruise = false;
@@ -248,11 +248,11 @@ int CGotoBehavior::Update()
     elem->RefreshPos();
 
     // The lead point starts as our own cached position.
-    m_ActiveTargetPos = elem->m_CachedPos;
+    m_ActiveTargetPos = elem->CachedPos;
 
     float throttle = m_MaxThrottle;
     float clearance = 0.0f;
-    if (elem->m_Iface->IsPlayer())
+    if (elem->Iface->IsPlayer())
     {
         if (m_UserCruise != 0 && m_GotoNoCruise == 0)
             throttle = 1.0f;
@@ -267,18 +267,18 @@ int CGotoBehavior::Update()
 
         if (m_SteerAxisSet != 0)
         {
-            Vector const dir = NegatedColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const dir = NegatedColumn2(elem->Iface->GetTransform().rotation);
 
             elem->RefreshPos();
 
-            // Ahead = m_CachedPos + Dir * 1750.0f (DAT_063a22f0). x and y round the product
+            // Ahead = cachedPos + Dir * 1750.0f (DAT_063a22f0). x and y round the product
             // before the add; z adds the unrounded product.
             float const scaledX = dir.x * 1750.0f;
             float const scaledY = dir.y * 1750.0f;
             Vector const ahead{
-                scaledX + elem->m_CachedPos.x,
-                scaledY + elem->m_CachedPos.y,
-                static_cast<float>(static_cast<double>(dir.z) * 1750.0f + elem->m_CachedPos.z) };
+                scaledX + elem->CachedPos.x,
+                scaledY + elem->CachedPos.y,
+                static_cast<float>(static_cast<double>(dir.z) * 1750.0f + elem->CachedPos.z) };
 
             // A non-zero steering triple makes the FaceIdea face that axis, otherwise it
             // faces the point ahead.
@@ -323,7 +323,7 @@ int CGotoBehavior::Update()
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
             m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
-            if (elem->m_Iface->IsPlayer())
+            if (elem->Iface->IsPlayer())
                 ObjAffectOf(m_OwnerContext)->Slot6C(3, 0);
 
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
@@ -337,7 +337,7 @@ int CGotoBehavior::Update()
 
         // For the player, a watched object moving faster than 5 m/s ends the goto
         // (DAT_063a227c = 25.0f).
-        if (elem->m_Iface->IsPlayer())
+        if (elem->Iface->IsPlayer())
         {
             Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
             if (LengthSquaredXyz(velocity) > 25.0)
@@ -361,7 +361,7 @@ int CGotoBehavior::Update()
         if (m_SteerAxisSet != 0)
         {
             // Here the FaceIdea faces the steering triple unconditionally.
-            Vector const dir = NegatedColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const dir = NegatedColumn2(elem->Iface->GetTransform().rotation);
             m_Face.SetAxis(m_SteerAxis);
             m_Move.SetDirection(dir);
 
@@ -442,7 +442,7 @@ int CGotoBehavior::Update()
         // confirmed by the pathfinder when there is one (FUN_062de160). m_GotoCruise forces it on,
         // m_GotoNoCruise forces it off.
         unsigned char cruise;
-        if (elem->m_Iface->IsPlayer())
+        if (elem->Iface->IsPlayer())
         {
             cruise = m_UserCruise;
             if (m_UserCruise != 0)
@@ -462,16 +462,16 @@ int CGotoBehavior::Update()
         // FUN_062ebf50. Retail zeroes only the out-struct's first four dwords; the flag byte
         // is value-initialised here too (the callee writes it on every path returning true).
         FormationFollowerEnvelope envelope{};
-        if (sys->m_FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
+        if (sys->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
         {
             m_Move.SetAngle38(3.14159274f);
-            if (envelope.throttle < throttle)
-                throttle = envelope.throttle;
+            if (envelope.Throttle < throttle)
+                throttle = envelope.Throttle;
             m_Move.SetScale40(throttle);
 
             // A clear envelope flag cancels cruise.
-            m_Face.SetThrottleScale(envelope.angularSpeed);
-            if (envelope.cruiseAllowed == 0)
+            m_Face.SetThrottleScale(envelope.AngularSpeed);
+            if (envelope.CruiseAllowed == 0)
                 cruise = 0;
         }
         else
@@ -491,7 +491,7 @@ int CGotoBehavior::Update()
         // followers (FUN_062c2ab0, FUN_062ec520) cancels cruise.
         if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && targetCruise == 0)
         {
-            if (!sys->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.GetWatcher().GetWatchedID()))
+            if (!sys->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.GetWatcher().GetWatchedID()))
                 cruise = 0;
         }
 
@@ -529,16 +529,16 @@ int CGotoBehavior::Update()
         // MoveIdea's own Update picks the index.
         unsigned int index = 0;
         bool runMove = true;
-        if (elem->m_Iface->IsPlayer())
+        if (elem->Iface->IsPlayer())
         {
             if (m_BrakeReverse != 0)
             {
-                sys->m_Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+                sys->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
                 runMove = false;
             }
             else if (m_UserEngineOn == 0)
             {
-                sys->m_Thrust.SetEngineActive(false);
+                sys->Thrust.SetEngineActive(false);
                 runMove = false;
             }
         }
@@ -604,16 +604,16 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     // The whole op (0x1c dwords, vptr included).
     std::memcpy(static_cast<void*>(&m_GotoOp), directiveOp, sizeof(m_GotoOp));
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
-    SystemManagerTimerTable const* const objDB = &m_SysMgr->m_Timers;
-    m_GotoKind = op.m_GotoKind;
+    SystemManagerTimerTable const* const objDB = &m_SysMgr->Timers;
+    m_GotoKind = op.GotoKind;
 
-    switch (op.m_GotoKind)
+    switch (op.GotoKind)
     {
     case GOTO_KIND_OBJECT:
     {
         // FUN_062e74a0: watch the object Op.TargetId names.
         IObjRW* const dest = static_cast<IObjRW*>(
-            objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.m_TargetID)));
+            objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID)));
         m_DestinationWatcher.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
         m_Move.SetRange3c(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
@@ -622,27 +622,27 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         break;
     }
     case GOTO_KIND_POINT:
-        m_Destination = op.m_Destination;
+        m_Destination = op.Destination;
         m_Move.SetPosition(m_Destination);
         m_Face.SetPosition(m_Destination);
         break;
     case GOTO_KIND_SPLINE:
         // The op holds the control points as float bits, copied unchanged.
-        BitCopy(m_Spline.GetMutableP0().x, op.m_SplineP0X);
-        BitCopy(m_Spline.GetMutableP0().y, op.m_SplineP0Y);
-        BitCopy(m_Spline.GetMutableP0().z, op.m_SplineP0Z);
-        BitCopy(m_Spline.GetMutableP1().x, op.m_SplineP1X);
-        BitCopy(m_Spline.GetMutableP1().y, op.m_SplineP1Y);
-        BitCopy(m_Spline.GetMutableP1().z, op.m_SplineP1Z);
-        BitCopy(m_Spline.GetMutableP2().x, op.m_SplineP2X);
-        BitCopy(m_Spline.GetMutableP2().y, op.m_SplineP2Y);
-        BitCopy(m_Spline.GetMutableP2().z, op.m_SplineP2Z);
-        BitCopy(m_Spline.GetMutableP3().x, op.m_SplineP3X);
-        BitCopy(m_Spline.GetMutableP3().y, op.m_SplineP3Y);
-        BitCopy(m_Spline.GetMutableP3().z, op.m_SplineP3Z);
+        BitCopy(m_Spline.GetMutableP0().x, op.SplineP0X);
+        BitCopy(m_Spline.GetMutableP0().y, op.SplineP0Y);
+        BitCopy(m_Spline.GetMutableP0().z, op.SplineP0Z);
+        BitCopy(m_Spline.GetMutableP1().x, op.SplineP1X);
+        BitCopy(m_Spline.GetMutableP1().y, op.SplineP1Y);
+        BitCopy(m_Spline.GetMutableP1().z, op.SplineP1Z);
+        BitCopy(m_Spline.GetMutableP2().x, op.SplineP2X);
+        BitCopy(m_Spline.GetMutableP2().y, op.SplineP2Y);
+        BitCopy(m_Spline.GetMutableP2().z, op.SplineP2Z);
+        BitCopy(m_Spline.GetMutableP3().x, op.SplineP3X);
+        BitCopy(m_Spline.GetMutableP3().y, op.SplineP3Y);
+        BitCopy(m_Spline.GetMutableP3().z, op.SplineP3Z);
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);                              // FUN_062da380
-        m_SplineMove.SetWideMode(op.m_GotoCruise);                        // FUN_062da410 (raw byte)
+        m_SplineMove.SetWideMode(op.GotoCruise);                        // FUN_062da410 (raw byte)
         m_ActiveTargetPos = m_Spline.GetP2();
         break;
     default:
@@ -650,23 +650,23 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         return false;
     }
 
-    m_ArrivalRange = op.m_ArrivalRange;
+    m_ArrivalRange = op.ArrivalRange;
     m_Move.SetRange3c(m_ArrivalRange);
-    m_MaxSpeed = op.m_MaxSpeed;
+    m_MaxSpeed = op.MaxSpeed;
     // DAT_0639f418 = 1.0e-5 (double); greater or unordered takes the projected throttle.
-    if (!(static_cast<double>(op.m_MaxSpeed) <= 1.0e-5))
-        m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.m_MaxSpeed,
+    if (!(static_cast<double>(op.MaxSpeed) <= 1.0e-5))
+        m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,
                                                 IObject::THRUST_EQUIP_ENGINE);
     else
         m_MaxThrottle = 1.0f;
-    m_Flag367 = op.m_Field59;
+    m_Flag367 = op.Field59;
     m_Move.SetField58(m_Flag367);                                 // raw byte
-    m_FlyThrough = op.m_FlyThrough;
-    m_Move.SetField44(op.m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
-    m_SplineMove.SetStopStyle(op.m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400
-    SetAvoidanceAllowed(op.m_DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-    m_GotoCruise = op.m_GotoCruise;
-    m_GotoNoCruise = op.m_GotoNoCruise;
+    m_FlyThrough = op.FlyThrough;
+    m_Move.SetField44(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
+    m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400
+    SetAvoidanceAllowed(op.DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    m_GotoCruise = op.GotoCruise;
+    m_GotoNoCruise = op.GotoNoCruise;
 
     // Only a nonzero op+0x5c is looked up, and only then are op+0x60/+0x64/+0x68 passed;
     // otherwise all four arguments are zero.
@@ -674,12 +674,12 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     float proxNear = 0.0f;
     float proxFar = 0.0f;
     float proxRatio = 0.0f;
-    if (op.m_TetherObjectID != 0)
+    if (op.TetherObjectID != 0)
     {
-        proxTarget = objDB->FindVerifiedObject(&m_GotoOp.m_TetherObjectID);
-        proxNear = op.m_TetherNearRange;
-        proxFar = op.m_TetherFarRange;
-        proxRatio = *reinterpret_cast<float const*>(&op.m_TetherCruiseRatio);
+        proxTarget = objDB->FindVerifiedObject(&m_GotoOp.TetherObjectID);
+        proxNear = op.TetherNearRange;
+        proxFar = op.TetherFarRange;
+        proxRatio = *reinterpret_cast<float const*>(&op.TetherCruiseRatio);
     }
     m_ProxWatcher.Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);                  // FUN_062c29f0
@@ -771,7 +771,7 @@ void CGotoBehavior::SetCruise(bool on)
     }
     if (m_UserCruise != 0)
         m_UserThrottle = m_MaxThrottle;
-    m_SysMgr->m_Thrust.EngageCruise(false);
+    m_SysMgr->Thrust.EngageCruise(false);
     m_UserCruise = 0;
     m_UserEngineOn = 1;
 }

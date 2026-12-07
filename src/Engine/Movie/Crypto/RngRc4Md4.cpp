@@ -92,31 +92,31 @@ void __stdcall Md4Transform(unsigned int* state, const unsigned int* block)
 // 0x06aced90.
 void __stdcall Md4Init(Md4Context* context)
 {
-    context->bitCountLow = 0;
-    context->bitCountHigh = 0;
-    context->state[0] = 0x67452301;
-    context->state[1] = 0xefcdab89;
-    context->state[2] = 0x98badcfe;
-    context->state[3] = 0x10325476;
+    context->BitCountLow = 0;
+    context->BitCountHigh = 0;
+    context->State[0] = 0x67452301;
+    context->State[1] = 0xefcdab89;
+    context->State[2] = 0x98badcfe;
+    context->State[3] = 0x10325476;
 }
 
 // 0x06acedc0. Index is (old bit count >> 3) & 0x3f. The high count increments
 // when the low count wraps, then Length>>29 is added either way.
 void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigned int length)
 {
-    unsigned int countLow = context->bitCountLow;
+    unsigned int countLow = context->BitCountLow;
     unsigned int index = (countLow >> 3) & 0x3f;
     unsigned int lengthBits = length * 8;
     unsigned int sum = countLow + lengthBits;
     const unsigned char* cursor = data;
     unsigned int remaining = length;
 
-    context->bitCountLow = sum;
+    context->BitCountLow = sum;
     if (sum < lengthBits)
     {
-        context->bitCountHigh = context->bitCountHigh + 1;
+        context->BitCountHigh = context->BitCountHigh + 1;
     }
-    context->bitCountHigh = context->bitCountHigh + (length >> 29);
+    context->BitCountHigh = context->BitCountHigh + (length >> 29);
 
     if (index != 0)
     {
@@ -124,24 +124,24 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
         if (filled >= 0x40)
         {
             unsigned int need = 0x40 - index;
-            CopyBytes(context->buffer + index, cursor, need);
+            CopyBytes(context->Buffer + index, cursor, need);
             remaining = filled - 0x40;
             cursor = cursor + need;
-            Md4Transform(context->state, reinterpret_cast<const unsigned int*>(context->buffer));
+            Md4Transform(context->State, reinterpret_cast<const unsigned int*>(context->Buffer));
             index = 0;
         }
     }
 
     while (remaining >= 0x40)
     {
-        Md4Transform(context->state, reinterpret_cast<const unsigned int*>(cursor));
+        Md4Transform(context->State, reinterpret_cast<const unsigned int*>(cursor));
         cursor = cursor + 0x40;
         remaining = remaining - 0x40;
     }
 
     if (remaining != 0)
     {
-        CopyBytes(context->buffer + index, cursor, remaining);
+        CopyBytes(context->Buffer + index, cursor, remaining);
     }
 }
 
@@ -149,9 +149,9 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
 // The 64-bit bit count is appended, then the four state words land at +0x58.
 void __stdcall Md4Final(Md4Context* context)
 {
-    unsigned int index = (context->bitCountLow >> 3) & 0x3f;
+    unsigned int index = (context->BitCountLow >> 3) & 0x3f;
     unsigned int padLength = 0x38;
-    unsigned int* tail = reinterpret_cast<unsigned int*>(context->digest);
+    unsigned int* tail = reinterpret_cast<unsigned int*>(context->Digest);
 
     if (index >= 0x38)
     {
@@ -159,14 +159,14 @@ void __stdcall Md4Final(Md4Context* context)
     }
     padLength = padLength - index;
 
-    tail[0] = context->bitCountLow;
-    tail[1] = context->bitCountHigh;
+    tail[0] = context->BitCountLow;
+    tail[1] = context->BitCountHigh;
     Md4Update(context, g_Md4Padding, padLength);
-    Md4Update(context, context->digest, 8);
-    tail[0] = context->state[0];
-    tail[1] = context->state[1];
-    tail[2] = context->state[2];
-    tail[3] = context->state[3];
+    Md4Update(context, context->Digest, 8);
+    tail[0] = context->State[0];
+    tail[1] = context->State[1];
+    tail[2] = context->State[2];
+    tail[3] = context->State[3];
 }
 
 // 0x06ace800.
@@ -176,24 +176,24 @@ int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode
     {
         return 0;
     }
-    state->index = 0;
-    state->flags = flags;
-    state->step = step;
-    state->magic = 0x1423;
-    state->size = 0x100;
-    state->mode = mode;
+    state->Index = 0;
+    state->Flags = flags;
+    state->Step = step;
+    state->Magic = 0x1423;
+    state->Size = 0x100;
+    state->Mode = mode;
     return 1;
 }
 
 // 0x06ace834. Does not test Buffer or Size for null.
 int __stdcall RngQueryBuffer(RngState* state, unsigned char** buffer, unsigned int* size)
 {
-    if (state == 0 || state->magic != 0x1423)
+    if (state == 0 || state->Magic != 0x1423)
     {
         return 0;
     }
-    *buffer = state->buffer;
-    *size = state->size;
+    *buffer = state->Buffer;
+    *size = state->Size;
     return 1;
 }
 
@@ -211,33 +211,33 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
     Sha1Context sha;
     unsigned int shaDigest[5];
 
-    if (state == 0 || state->magic != 0x1423)
+    if (state == 0 || state->Magic != 0x1423)
     {
         return 0;
     }
 
-    savedIndex = state->index;
-    size = state->size;
-    if (state->mode == 1)
+    savedIndex = state->Index;
+    size = state->Size;
+    if (state->Mode == 1)
     {
         digestLength = 0x10;
         Md4Init(&md4);
         Md4Update(&md4, static_cast<const unsigned char*>(data), length);
-        if ((state->flags & 1) != 0)
+        if ((state->Flags & 1) != 0)
         {
-            Md4Update(&md4, state->buffer, state->size);
+            Md4Update(&md4, state->Buffer, state->Size);
         }
         Md4Final(&md4);
-        digestBytes = md4.digest;
+        digestBytes = md4.Digest;
     }
     else
     {
         digestLength = 0x14;
         Sha1Init(&sha);
         Sha1UpdateUnswapped(&sha, static_cast<const unsigned char*>(data), length);
-        if ((state->flags & 1) != 0)
+        if ((state->Flags & 1) != 0)
         {
-            Sha1UpdateUnswapped(&sha, state->buffer, state->size);
+            Sha1UpdateUnswapped(&sha, state->Buffer, state->Size);
         }
         Sha1Final(&sha, shaDigest);
         digestBytes = reinterpret_cast<const unsigned char*>(shaDigest);
@@ -253,13 +253,13 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
             {
                 running = 0;
             }
-            state->buffer[running] = (unsigned char)(state->buffer[running] ^ digestBytes[byteIndex]);
+            state->Buffer[running] = (unsigned char)(state->Buffer[running] ^ digestBytes[byteIndex]);
             running = running + 1;
             byteIndex = byteIndex + 1;
         } while (byteIndex < digestLength);
     }
 
-    state->index = (state->step + savedIndex) % size;
+    state->Index = (state->Step + savedIndex) % size;
     return 1;
 }
 

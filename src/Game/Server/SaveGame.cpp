@@ -44,33 +44,33 @@ void Server_FLS1Transform(char* data, int length) {
 // ---------------------------------------------------------------------------
 
 CSaveGame::CSaveGame()
-    : m_File(nullptr), m_Contents() {
+    : File(nullptr), Contents() {
     // FUN_06d4eac0.
 }
 
 void CSaveGame::CloseFile() {
     // FUN_06d4eae0.
-    if (m_File != nullptr) {
-        fclose(m_File);
-        m_File = nullptr;
+    if (File != nullptr) {
+        fclose(File);
+        File = nullptr;
     }
 }
 
 void CSaveGame::ReadTail(long offset) {
     // FUN_06d48960. The two resizes are MSVCP60's resize inlined.
-    fseek(m_File, 0, SEEK_END);
-    long const size = ftell(m_File) - offset;
-    fseek(m_File, offset, SEEK_SET);
-    m_Contents.resize((size_t)size);
-    size_t const read = fread(&m_Contents[0], 1, (size_t)size, m_File);
-    m_Contents.resize(read);
+    fseek(File, 0, SEEK_END);
+    long const size = ftell(File) - offset;
+    fseek(File, offset, SEEK_SET);
+    Contents.resize((size_t)size);
+    size_t const read = fread(&Contents[0], 1, (size_t)size, File);
+    Contents.resize(read);
 }
 
 void CSaveGame::Encode() {
     // FUN_06d48b60. Retail's COW unshare/freeze is not needed with a non-COW
     // std::string; when empty, the signed length test stops before any access.
-    int const length = (int)m_Contents.size();
-    Server_FLS1Transform(&m_Contents[0], length);
+    int const length = (int)Contents.size();
+    Server_FLS1Transform(&Contents[0], length);
 }
 
 // ---------------------------------------------------------------------------
@@ -96,19 +96,19 @@ bool CSaveGameWriter::Open(char const* inPath) {
     // Close() read the file back through this handle; the "t" means the CRLFs the
     // text write produces collapse on read-back, so the encoded bytes are LF-only --
     // as real retail saves are (newplayer.fl, encoded offline, has CRLF).
-    m_File = fopen(inPath, "w+t");
-    return m_File != nullptr;
+    File = fopen(inPath, "w+t");
+    return File != nullptr;
 }
 
 bool CSaveGameWriter::HadWriteError() const {
     // Retail inlines ferror() as a test of _IOERR (0x20) in FILE::_flag (+0x0c).
     // No null test; the only caller reaches it after a successful open.
-    return ferror(m_File) != 0;
+    return ferror(File) != 0;
 }
 
 void CSaveGameWriter::Close() {
     // FUN_06d4eb00.
-    if (m_File == nullptr)
+    if (File == nullptr)
         return;
 
     // FUN_06d48960 with Offset 0, inlined in retail; ftell's result is not tested.
@@ -127,66 +127,66 @@ void CSaveGameWriter::Close() {
 
 void CSaveGameWriter::ReadBackAndEncode() {
     // FUN_06d53b90: FUN_06d48960(0) and FUN_06d48b60 inlined.
-    if (m_File == nullptr)
+    if (File == nullptr)
         return;
 
-    fseek(m_File, 0, SEEK_END);
-    long const size = ftell(m_File);
-    fseek(m_File, 0, SEEK_SET);
+    fseek(File, 0, SEEK_END);
+    long const size = ftell(File);
+    fseek(File, 0, SEEK_SET);
 
-    m_Contents.resize((size_t)size);
-    size_t const got = fread(&m_Contents[0], 1, (size_t)size, m_File);
+    Contents.resize((size_t)size);
+    size_t const got = fread(&Contents[0], 1, (size_t)size, File);
     // Text mode ("w+t"): Got is short of Size by the CRs dropped.
-    m_Contents.resize(got);
+    Contents.resize(got);
 
-    Server_FLS1Transform(&m_Contents[0], (int)m_Contents.size());
+    Server_FLS1Transform(&Contents[0], (int)Contents.size());
 }
 
 void CSaveGameWriter::RewriteEncoded() {
     // PlayerDB::create_restart_file .text:06d5398f (and its copy at .text:06d53a37).
-    m_File = fopen(m_Path.c_str(), "wb");
-    fprintf(m_File, g_Server_FLS1Magic);                      // magic as the format
-    fwrite(m_Contents.data(), 1, m_Contents.size(), m_File);
-    fclose(m_File);
-    m_File = nullptr;
+    File = fopen(m_Path.c_str(), "wb");
+    fprintf(File, g_Server_FLS1Magic);                      // magic as the format
+    fwrite(Contents.data(), 1, Contents.size(), File);
+    fclose(File);
+    File = nullptr;
 }
 
 FILE* CSaveGameWriter::GetFile() const {
     // slot +0x00, .text:06ce10f0.
-    return m_File;
+    return File;
 }
 
 void CSaveGameWriter::WriteSection(char const* name) {
     // slot +0x04, .text:06d4c260. None of the six writer slots (+0x04 .. +0x18) tests
     // the FILE*: both callers only write after a successful Open (FUN_06d4ccd0,
     // FUN_06d4b790).
-    fprintf(m_File, "\n[%s]\n", name);
+    fprintf(File, "\n[%s]\n", name);
 }
 
 void CSaveGameWriter::WriteFloat(char const* key, float value) {
     // slot +0x08, .text:06d4c2e0. Widened to double for %g.
-    fprintf(m_File, "%s = %g\n", key, (double)value);
+    fprintf(File, "%s = %g\n", key, (double)value);
 }
 
 void CSaveGameWriter::WriteUInt(char const* key, unsigned int value) {
     // slot +0x0c, .text:06d4c2c0.
-    fprintf(m_File, "%s = %u\n", key, value);
+    fprintf(File, "%s = %u\n", key, value);
 }
 
 void CSaveGameWriter::WriteInt(char const* key, int value) {
     // slot +0x10, .text:06d4c2a0.
-    fprintf(m_File, "%s = %d\n", key, value);
+    fprintf(File, "%s = %d\n", key, value);
 }
 
 void CSaveGameWriter::WriteString(char const* key, char const* value) {
     // slot +0x14, .text:06d4c280; the slot Server_WriteCostume dispatches.
-    fprintf(m_File, "%s = %s\n", key, value);
+    fprintf(File, "%s = %s\n", key, value);
 }
 
 void CSaveGameWriter::WriteLine(char const* text) {
     // slot +0x18, .text:06d4c230. Retail passes the caller's string as the format
     // string (no "%s"), skipped when null, then a newline.
     if (text != nullptr)
-        fprintf(m_File, text);
-    fprintf(m_File, "\n");
+        fprintf(File, text);
+    fprintf(File, "\n");
 }

@@ -14,7 +14,7 @@
 // A message for every state (delivery state -1) or for the machine's current state.
 inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
 {
-    return message->m_DeliveryState == -1 || machine->GetState() == message->m_DeliveryState;
+    return message->DeliveryState == -1 || machine->GetState() == message->DeliveryState;
 }
 
 // The wrapped message of a message event (type 3) of the given message type for the current
@@ -25,10 +25,10 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
 {
     if (event->GetEventType() != SMET_MESSAGE)
         return nullptr;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
+    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
     if (!RmIsForCurrentState(machine, message))
         return nullptr;
-    if (message->m_MessageType != type)
+    if (message->MessageType != type)
         return nullptr;
     return message;
 }
@@ -39,8 +39,8 @@ inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
 {
     if (event->GetEventType() != SMET_MESSAGE)
         return false;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
-    return RmIsForCurrentState(machine, message) && message->m_MessageType == type;
+    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
+    return RmIsForCurrentState(machine, message) && message->MessageType == type;
 }
 
 // A trigger-fired message (RM_MSG_TRIGGER_FIRED) of the trigger with the given cookie.
@@ -52,13 +52,13 @@ inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machi
     if (message == nullptr)
         return nullptr;
     CRmTriggerFiredMessage const* fired = static_cast<CRmTriggerFiredMessage const*>(message);
-    if (fired->m_Cookie != cookie)
+    if (fired->Cookie != cookie)
         return nullptr;
     return fired;
 }
 
 // A controller event (type 4) of the given controller message; null for any other event. The
-// event's int +0x08 (CSMControllerEvent::m_ControllerID) is the controller message id
+// event's int +0x08 (CSMControllerEvent::ControllerID) is the controller message id
 // (CRandomMissionObject::HandleMissionMessage), read only after the type test.
 inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
                                                 pub::Controller::Message messageID)
@@ -66,7 +66,7 @@ inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
     if (event->GetEventType() != SMET_CONTROLLER)
         return nullptr;
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    if ((pub::Controller::Message)controller->m_ControllerID != messageID)
+    if ((pub::Controller::Message)controller->ControllerID != messageID)
         return nullptr;
     return controller;
 }
@@ -76,7 +76,7 @@ inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Mess
 {
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->m_ControllerID ==
+    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->ControllerID ==
            messageID;
 }
 

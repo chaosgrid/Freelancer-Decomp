@@ -31,9 +31,9 @@ template <typename T>
 class MetaNode
 {
 public:
-    MetaNode* next; // +0x00
-    MetaNode* prev; // +0x04
-    T* data;        // +0x08
+    MetaNode* Next; // +0x00
+    MetaNode* Prev; // +0x04
+    T* Data;        // +0x08
 };
 
 template <typename T>
@@ -59,12 +59,12 @@ public:
     void Prepend(T* item)
     {
         MetaNode<T>* node = AllocNode();
-        node->next = m_Head;
-        node->prev = nullptr;
-        node->data = item;
+        node->Next = m_Head;
+        node->Prev = nullptr;
+        node->Data = item;
         if (m_Head != nullptr)
         {
-            m_Head->prev = node;
+            m_Head->Prev = node;
             m_Head = node;
             return;
         }
@@ -81,8 +81,8 @@ public:
             return;
         if (m_Tail != nullptr)
         {
-            m_Tail->next = otherHead;
-            other.m_Head->prev = m_Tail;
+            m_Tail->Next = otherHead;
+            other.m_Head->Prev = m_Tail;
         }
         else
         {
@@ -97,12 +97,12 @@ public:
     void Append(T* item)
     {
         MetaNode<T>* node = AllocNode();
-        node->prev = m_Tail;
-        node->next = nullptr;
-        node->data = item;
+        node->Prev = m_Tail;
+        node->Next = nullptr;
+        node->Data = item;
         if (m_Tail != nullptr)
         {
-            m_Tail->next = node;
+            m_Tail->Next = node;
             m_Tail = node;
             return;
         }
@@ -125,11 +125,11 @@ public:
             return;
         }
         MetaNode<T>* node = AllocNode();
-        node->data = item;
-        node->prev = after;
-        node->next = after->next;
-        after->next = node;
-        node->next->prev = node;
+        node->Data = item;
+        node->Prev = after;
+        node->Next = after->Next;
+        after->Next = node;
+        node->Next->Prev = node;
     }
 
     // .text:0627c840: unlink, FreeNode (inlined), and leave Node pointing at the
@@ -140,26 +140,26 @@ public:
             return;
         if (m_Head == node)
         {
-            m_Head = node->next;
+            m_Head = node->Next;
             if (m_Head == nullptr)
                 m_Tail = nullptr;
             else
-                m_Head->prev = nullptr;
+                m_Head->Prev = nullptr;
         }
         else if (m_Tail == node)
         {
-            m_Tail = m_Tail->prev;
+            m_Tail = m_Tail->Prev;
             if (m_Tail == nullptr)
                 m_Head = nullptr;
             else
-                m_Tail->next = nullptr;
+                m_Tail->Next = nullptr;
         }
         else
         {
-            node->prev->next = node->next;
-            node->next->prev = node->prev;
+            node->Prev->Next = node->Next;
+            node->Next->Prev = node->Prev;
         }
-        MetaNode<T>* oldPrev = node->prev;
+        MetaNode<T>* oldPrev = node->Prev;
         FreeNode(node);
         node = oldPrev;
     }
@@ -171,7 +171,7 @@ public:
         if (node == nullptr)
             node = forward ? m_Head : m_Tail;
         else
-            node = forward ? node->next : node->prev;
+            node = forward ? node->Next : node->Prev;
         return node != nullptr;
     }
 
@@ -183,10 +183,10 @@ public:
         while (current != nullptr)
         {
             MetaNode<T>* node = current;
-            current = current->next;
+            current = current->Next;
             if (m_UseHeap)
             {
-                node->next = m_FreeList;
+                node->Next = m_FreeList;
                 m_FreeList = node;
             }
             else
@@ -205,7 +205,7 @@ public:
         while (current != nullptr)
         {
             MetaNode<T>* node = current;
-            current = current->next;
+            current = current->Next;
             delete node;
         }
         m_FreeList = nullptr;
@@ -215,7 +215,7 @@ public:
     unsigned int Count() const
     {
         unsigned int result = 0;
-        for (MetaNode<T>* node = m_Head; node != nullptr; node = node->next)
+        for (MetaNode<T>* node = m_Head; node != nullptr; node = node->Next)
             ++result;
         return result;
     }
@@ -246,7 +246,7 @@ protected:
         if (m_UseHeap && m_FreeList != nullptr)
         {
             MetaNode<T>* node = m_FreeList;
-            m_FreeList = node->next;
+            m_FreeList = node->Next;
             return node;
         }
         return new MetaNode<T>;
@@ -260,7 +260,7 @@ protected:
         {
             if (node != nullptr)
             {
-                node->next = m_FreeList;
+                node->Next = m_FreeList;
                 m_FreeList = node;
             }
             return;
@@ -340,21 +340,21 @@ public:
             if (current == nullptr)
                 current = this->m_Head;
             else
-                current = current->next;
+                current = current->Next;
             if (current == nullptr)
                 break;
-            OwnerListDeleteData<T>(current->data);
-            current->data = nullptr;
+            OwnerListDeleteData<T>(current->Data);
+            current->Data = nullptr;
         }
 
         current = this->m_Head;
         while (current != nullptr)
         {
             MetaNode<T>* node = current;
-            current = current->next;
+            current = current->Next;
             if (this->m_UseHeap)
             {
-                node->next = this->m_FreeList;
+                node->Next = this->m_FreeList;
                 this->m_FreeList = node;
             }
             else

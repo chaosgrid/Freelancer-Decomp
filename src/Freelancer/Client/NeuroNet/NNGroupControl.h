@@ -38,9 +38,9 @@ class CRichTextWireButtonControl;
 // One pending request -- the VC6 list node's value (+0x08 .. +0x10).
 struct NNGroupRequest
 {
-    int timestampMs;    // +0x08 clock()/1000*1000 when it arrived
-    ChatID from;       // +0x0c
-    unsigned shipID;    // +0x10 0 = group invitation, else the trading ship's object id
+    int TimestampMs;    // +0x08 clock()/1000*1000 when it arrived
+    ChatID From;       // +0x0c
+    unsigned ShipID;    // +0x10 0 = group invitation, else the trading ship's object id
 };
 
 // The 25 texts at +0x360 + 0xc * index, in address order. FUN_00460550 loads them.

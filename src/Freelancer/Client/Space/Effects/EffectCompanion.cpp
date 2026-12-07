@@ -26,17 +26,17 @@ void GameobjEffectListStorage::Insert(void const* payload)
     int& countRef = m_Count;
 
     EffectListNode* head = m_Head;
-    EffectListNode* oldPrev = head->prev;
+    EffectListNode* oldPrev = head->Prev;
     EffectListNode* node =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    node->next = head;
+    node->Next = head;
     if (oldPrev == nullptr)
         oldPrev = node;
-    node->prev = oldPrev;
-    head->prev = node;
-    node->prev->next = node;
+    node->Prev = oldPrev;
+    head->Prev = node;
+    node->Prev->Next = node;
 
-    CliEffectListCopyPayload(&node->companion, static_cast<EffectCompanion const*>(payload));
+    CliEffectListCopyPayload(&node->Companion, static_cast<EffectCompanion const*>(payload));
     countRef = countRef + 1;
 }
 
@@ -46,31 +46,31 @@ unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
     // node is not unlinked.
     EffectListNode* const head = m_Head;
 
-    for (EffectListNode* cursor = head->next; cursor != head; cursor = cursor->next)
+    for (EffectListNode* cursor = head->Next; cursor != head; cursor = cursor->Next)
     {
-        if (cursor->companion.m_Effect != payload->m_Effect || cursor->companion.m_Sound != payload->m_Sound ||
-            cursor->companion.m_Light != payload->m_Light)
+        if (cursor->Companion.Effect != payload->Effect || cursor->Companion.Sound != payload->Sound ||
+            cursor->Companion.Light != payload->Light)
             continue;
 
         // Clear node-owned copies first.
-        EffectCompanion nodeSlots = {cursor->companion.m_EffectArch, cursor->companion.m_Sound,
-                                      cursor->companion.m_Effect, cursor->companion.m_Light};
-        if (nodeSlots.m_Effect != nullptr)
+        EffectCompanion nodeSlots = {cursor->Companion.EffectArchetype, cursor->Companion.Sound,
+                                      cursor->Companion.Effect, cursor->Companion.Light};
+        if (nodeSlots.Effect != nullptr)
         {
-            nodeSlots.m_Effect->Release();
-            cursor->companion.m_Effect = nullptr;
+            nodeSlots.Effect->Release();
+            cursor->Companion.Effect = nullptr;
         }
-        if (nodeSlots.m_Sound != nullptr)
+        if (nodeSlots.Sound != nullptr)
         {
-            nodeSlots.m_Sound->Release();
-            cursor->companion.m_Sound = nullptr;
+            nodeSlots.Sound->Release();
+            cursor->Companion.Sound = nullptr;
         }
-        if (nodeSlots.m_Light != nullptr)
+        if (nodeSlots.Light != nullptr)
         {
-            nodeSlots.m_Light->Release();
-            cursor->companion.m_Light = nullptr;
+            nodeSlots.Light->Release();
+            cursor->Companion.Light = nullptr;
         }
-        cursor->companion.m_EffectArch = nullptr;
+        cursor->Companion.EffectArchetype = nullptr;
 
         CliEffectCompanionArmStop(payload);
         payload->Clear();
@@ -82,26 +82,26 @@ unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 // FUN_004fd040 (thiscall on GameObject+0x28) -- walk from the sentinel's next until the
 // node is the sentinel again. A node whose particle is live (non-null, +8 bit 1 clear) is
 // kept. So is one whose sound's IsActive returns non-zero, and one whose light's anim keys
-// (+0xd4) are null. Every other node is unlinked (prev->next = next, next->prev = prev), its companion cleared (FUN_00502d90),
+// (+0xd4) are null. Every other node is unlinked (prev->Next = next, next->Prev = prev), its companion cleared (FUN_00502d90),
 // the node freed (FUN_005b7e1d), and the count (+8) decremented. A kept node with a particle
 // gets particle +8 |= 1 and FUN_004f7af0. No test of the list or the sentinel.
 void GameobjEffectList::Sweep()
 {
-    EffectListNode* node = m_Head->next;
+    EffectListNode* node = m_Head->Next;
     while (node != m_Head)
     {
-        EffectCompanion* const companion = &node->companion;
-        bool keep = companion->m_Effect != nullptr && (companion->m_Effect->GetEffectFlags() & 2) == 0;
-        if (!keep && companion->m_Sound != nullptr && companion->m_Sound->IsActive() != 0)
+        EffectCompanion* const companion = &node->Companion;
+        bool keep = companion->Effect != nullptr && (companion->Effect->GetEffectFlags() & 2) == 0;
+        if (!keep && companion->Sound != nullptr && companion->Sound->IsActive() != 0)
             keep = true;
-        if (!keep && companion->m_Light != nullptr && companion->m_Light->GetAnim().m_Keys == nullptr)
+        if (!keep && companion->Light != nullptr && companion->Light->GetAnim().Keys == nullptr)
             keep = true;
 
         if (!keep)
         {
-            EffectListNode* const next = node->next;
-            node->prev->next = next;
-            node->next->prev = node->prev;
+            EffectListNode* const next = node->Next;
+            node->Prev->Next = next;
+            node->Next->Prev = node->Prev;
             companion->Clear();
             ::operator delete(node);
             m_Count = m_Count - 1;
@@ -109,12 +109,12 @@ void GameobjEffectList::Sweep()
             continue;
         }
 
-        if (companion->m_Effect != nullptr)
+        if (companion->Effect != nullptr)
         {
-            companion->m_Effect->AddEffectFlags(1u);
-            companion->m_Effect->LinkToTypeList();
+            companion->Effect->AddEffectFlags(1u);
+            companion->Effect->LinkToTypeList();
         }
-        node = node->next;
+        node = node->Next;
     }
 }
 
@@ -127,26 +127,26 @@ void GameobjEffectListStorage::Clear(int effectType)
     // Pass 1. With a filter (EffectType != 0), a node whose slot 0 is null or whose arch has
     // another EffectType is skipped. Every other node is stopped and released (both sequences
     // inlined in retail).
-    for (EffectListNode* node = head->next; node != head; node = node->next)
+    for (EffectListNode* node = head->Next; node != head; node = node->Next)
     {
         if (effectType != 0)
         {
-            if (node->companion.m_EffectArch == nullptr ||
-                node->companion.m_EffectArch->GetEffectType() != effectType)
+            if (node->Companion.EffectArchetype == nullptr ||
+                node->Companion.EffectArchetype->GetEffectType() != effectType)
                 continue;
         }
-        CliEffectCompanionArmStop(&node->companion);
-        node->companion.Clear();
+        CliEffectCompanionArmStop(&node->Companion);
+        node->Companion.Clear();
     }
 
     // Pass 2: erase every node, filtered or not (the clear is a no-op for those pass 1 cleared).
-    EffectListNode* node = head->next;
+    EffectListNode* node = head->Next;
     while (node != head)
     {
-        EffectListNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        node->companion.Clear();
+        EffectListNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
+        node->Companion.Clear();
         ::operator delete(node);
         countRef = countRef - 1;
         node = next;
@@ -161,14 +161,14 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
     EffectListNode* const* const headSlot = &m_Head;
     int& countRef = m_Count;
 
-    EffectListNode* next = (*headSlot)->next;
+    EffectListNode* next = (*headSlot)->Next;
     while (next != *headSlot)
     {
         EffectListNode* const node = next;
-        next = node->next;
-        EffectCompanion* const companion = &node->companion;
-        CEffectBase* const particle = companion->m_Effect;
-        ISoundSource* const sound = companion->m_Sound;
+        next = node->Next;
+        EffectCompanion* const companion = &node->Companion;
+        CEffectBase* const particle = companion->Effect;
+        ISoundSource* const sound = companion->Sound;
 
         // The node's engine instance: the particle's (+0x40), else the sound's attach handle
         // (slot 39). A node with neither, or with instance -1, stays. Retail (0x004fd27f) reads
@@ -197,8 +197,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
                 alive = true;
             else if (sound != nullptr && sound->IsActive() != 0)
                 alive = true;
-            else if (companion->m_Light != nullptr &&
-                     companion->m_Light->GetAnim().m_Keys == nullptr)
+            else if (companion->Light != nullptr &&
+                     companion->Light->GetAnim().Keys == nullptr)
                 alive = true;
 
             if (alive)
@@ -218,8 +218,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         }
 
         // Unlink; the clear drops this node's references after a move.
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         companion->Clear();
         ::operator delete(node);
         countRef = countRef - 1;
@@ -234,14 +234,14 @@ EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
     int& countRef = m_Count;
     EffectListNode* const node =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    node->next = where;
-    EffectListNode* prev = where->prev;
+    node->Next = where;
+    EffectListNode* prev = where->Prev;
     if (prev == nullptr)
         prev = node;
-    node->prev = prev;
-    where->prev = node;
-    node->prev->next = node;
-    CliEffectListCopyPayload(&node->companion, payload);
+    node->Prev = prev;
+    where->Prev = node;
+    node->Prev->Next = node;
+    CliEffectListCopyPayload(&node->Companion, payload);
     countRef = countRef + 1;
     return node;
 }
@@ -253,44 +253,44 @@ void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* 
     if (dstSlots == nullptr)
         return;
 
-    dstSlots->m_EffectArch = srcSlots->m_EffectArch;
-    dstSlots->m_Sound = srcSlots->m_Sound;
-    dstSlots->m_Effect = srcSlots->m_Effect;
-    dstSlots->m_Light = srcSlots->m_Light;
+    dstSlots->EffectArchetype = srcSlots->EffectArchetype;
+    dstSlots->Sound = srcSlots->Sound;
+    dstSlots->Effect = srcSlots->Effect;
+    dstSlots->Light = srcSlots->Light;
 
-    if (dstSlots->m_Effect != nullptr)
+    if (dstSlots->Effect != nullptr)
     {
-        dstSlots->m_Effect->AddRef();
+        dstSlots->Effect->AddRef();
     }
-    if (dstSlots->m_Sound != nullptr)
+    if (dstSlots->Sound != nullptr)
     {
         // The sound's IDAComponent::AddRef; no test of the vtable.
-        dstSlots->m_Sound->AddRef();
+        dstSlots->Sound->AddRef();
     }
-    if (dstSlots->m_Light != nullptr)
-        dstSlots->m_Light->AddRef();
+    if (dstSlots->Light != nullptr)
+        dstSlots->Light->AddRef();
 }
 
 void EffectCompanion::Clear()
 {
     // FUN_00502d90. No test of the companion pointer; every caller passes an embedded member.
-    if (m_Effect != nullptr)
+    if (Effect != nullptr)
     {
-        m_Effect->Release();
-        m_Effect = nullptr;
+        Effect->Release();
+        Effect = nullptr;
     }
-    if (m_Sound != nullptr)
+    if (Sound != nullptr)
     {
-        ISoundSource* const source = m_Sound;
+        ISoundSource* const source = Sound;
         source->Release();
-        m_Sound = nullptr;
+        Sound = nullptr;
     }
-    if (m_Light != nullptr)
+    if (Light != nullptr)
     {
-        m_Light->Release();
-        m_Light = nullptr;
+        Light->Release();
+        Light = nullptr;
     }
-    m_EffectArch = nullptr;
+    EffectArchetype = nullptr;
 }
 
 void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
@@ -298,10 +298,10 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
 {
     // FUN_005154a0: +0x00 = Arch, +0x04 = Sound (third argument), +0x08 = Particle (second),
     // +0x0c = Light; then AddRef each non-null one.
-    m_Sound = newSound;
-    m_EffectArch = arch;
-    m_Effect = particle;
-    m_Light = newLight;
+    Sound = newSound;
+    EffectArchetype = arch;
+    Effect = particle;
+    Light = newLight;
     if (particle != nullptr)
         particle->AddRef();
     if (newSound != nullptr)
@@ -329,7 +329,7 @@ GameobjEffectListStorage::~GameobjEffectListStorage()
 {
     // FUN_0053aa40 (also inlined in FUN_005393e0 and FUN_005394b0).
     EffectListNode* const listHead = m_Head;
-    EffectListNode* node = listHead->next;
+    EffectListNode* node = listHead->Next;
     while (node != listHead)
         node = Erase(node);
     ::operator delete(m_Head);
@@ -342,10 +342,10 @@ EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
     // FUN_0053aab0. Next is read before the unlink; the companion teardown is FUN_00502d90's
     // sequence inlined.
     EffectListNode* const node = where;
-    EffectListNode* const next = node->next;
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
-    node->companion.Clear();
+    EffectListNode* const next = node->Next;
+    node->Prev->Next = node->Next;
+    node->Next->Prev = node->Prev;
+    node->Companion.Clear();
     ::operator delete(node);
     m_Count = m_Count - 1;
     return next;
@@ -358,25 +358,25 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     // pointer itself.
     // The effect's own slot 1 (dispatched): the slot holds a particle, a beam or a
     // CliEquipLight, whose slot 1 is FUN_004f7bd0 (CEffectBase::Kill).
-    if (companion->m_Effect != nullptr)
+    if (companion->Effect != nullptr)
     {
-        companion->m_Effect->Kill();
+        companion->Effect->Kill();
     }
-    if (companion->m_Sound != nullptr)
+    if (companion->Sound != nullptr)
     {
-        ISoundSource* const sound = companion->m_Sound;
+        ISoundSource* const sound = companion->Sound;
         Transform ident;
         TransformSetIdentity(ident);
         sound->SetPose(-1, &ident);
-        companion->m_Sound->Stop();
+        companion->Sound->Stop();
     }
     // FUN_005379b0, then the light's own vtable slot 2 -- FUN_005376f0 on a GameLight and on the
     // CliEquipLight table PTR_FUN_005da424 alike, but dispatched.
-    if (companion->m_Light != nullptr)
+    if (companion->Light != nullptr)
     {
-        CGameLight* const light = companion->m_Light;
+        CGameLight* const light = companion->Light;
         light->AnimDetach();
-        GameLightVirtualDisable(companion->m_Light);
+        GameLightVirtualDisable(companion->Light);
     }
 }
 
@@ -386,8 +386,8 @@ GameobjEffectListStorage::GameobjEffectListStorage(unsigned char inAllocatorByte
     m_AllocatorByte = inAllocatorByte;
     EffectListNode* const newHead =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    newHead->next = newHead;
-    newHead->prev = newHead;
+    newHead->Next = newHead;
+    newHead->Prev = newHead;
     m_Head = newHead;
     m_Count = 0;
 }

@@ -104,8 +104,8 @@ int CAfterburnerIdea::Update(float /*m_DeltaTime*/)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    m_Handle->m_Thrust.SetThrustersActive(true);
-    m_Handle->m_Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+    m_Handle->Thrust.SetThrustersActive(true);
+    m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
 
     return IDEA_RESULT_RUNNING;
 }
@@ -114,7 +114,7 @@ int CAfterburnerIdea::Update(float /*m_DeltaTime*/)
 // Handle.
 void CAfterburnerIdea::Commit()
 {
-    m_Handle->m_Thrust.SetThrustersActive(false);
+    m_Handle->Thrust.SetThrustersActive(false);
 }
 
 // ----------------------------------------------------------------------------
@@ -134,7 +134,7 @@ int CIdleIdea::Update(float /*m_DeltaTime*/)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    ThrustManager* const thrust = &m_Handle->m_Thrust;
+    ThrustManager* const thrust = &m_Handle->Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
     Vector zero;
@@ -153,46 +153,46 @@ int CIdleIdea::Update(float /*m_DeltaTime*/)
 
 // ----------------------------------------------------------------------------
 // DirectionPicker -- the shared second base (+0x14..+0x33) of DodgeIdea and
-// BreakAwayIdea; retail inlines this init in both ctors. m_AlongWatchedHeading is set by each
+// BreakAwayIdea; retail inlines this init in both ctors. alongWatchedHeading is set by each
 // derived ctor.
 // ----------------------------------------------------------------------------
 DirectionPicker::DirectionPicker()
-    : m_LastDirection(0)
-    , m_WeightLeft(1.0f)
-    , m_WeightRight(1.0f)
-    , m_WeightUp(1.0f)
-    , m_WeightDown(1.0f)
-    , m_Watcher()
-    , m_AlongWatchedHeading(0)       // each derived ctor overwrites this with its own constant
+    : LastDirection(0)
+    , WeightLeft(1.0f)
+    , WeightRight(1.0f)
+    , WeightUp(1.0f)
+    , WeightDown(1.0f)
+    , Watcher()
+    , AlongWatchedHeading(0)       // each derived ctor overwrites this with its own constant
 {
 }
 
 // FUN_062d88e0 (RET 4). The receiver register is the Idea; +0x28 / +0x30 are this
-// picker's Watcher / m_AlongWatchedHeading.
+// picker's Watcher / alongWatchedHeading.
 void DirectionPicker::SetWatchObject(IObjRW const* object)
 {
-    m_Watcher.Set(object);
-    m_AlongWatchedHeading = 1;            // unconditional
+    Watcher.Set(object);
+    AlongWatchedHeading = 1;            // unconditional
 }
 
 // FUN_062d76b0.
 void DirectionPicker::SetWeights(float left, float right, float up, float down)
 {
-    m_WeightLeft = left;
-    m_WeightRight = right;
-    m_WeightUp = up;
-    m_WeightDown = down;
+    WeightLeft = left;
+    WeightRight = right;
+    WeightUp = up;
+    WeightDown = down;
 }
 
 // FUN_062d76d0. See AISteerInternal.h for the declaration comment.
 int GenericWeightedPick(DirectionPicker& picker)
 {
     // Local copies of the four weights, the current tag's zeroed.
-    int const tag = picker.m_LastDirection;
-    float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : picker.m_WeightLeft;
-    float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : picker.m_WeightRight;
-    float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : picker.m_WeightUp;
-    float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : picker.m_WeightDown;
+    int const tag = picker.LastDirection;
+    float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : picker.WeightLeft;
+    float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : picker.WeightRight;
+    float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
+    float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
 
     // Sum order W4+W3+W2+W1; DAT_063997d0 == 2^-15. The draw is never rounded.
     double const draw = ((double)rand() * ((((double)w4 + w3) + w2) + w1)) * (1.0 / 32768.0);
@@ -209,6 +209,6 @@ int GenericWeightedPick(DirectionPicker& picker)
     else
         newTag = DODGE_DIR_DOWN;
 
-    picker.m_LastDirection = newTag;
+    picker.LastDirection = newTag;
     return newTag;
 }

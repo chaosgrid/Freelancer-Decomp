@@ -560,11 +560,11 @@ public:
     // Inlined into every retail CreateInstance (06ebced5 in g_NullMaterial's).
     void ConfigureAggregation(AggDesc14* desc)
     {
-        m_Outer = desc->outer;
+        m_Outer = desc->Outer;
         if (m_Outer == nullptr)
             m_Outer = &m_Inner;
         else
-            *desc->innerOut = &m_Inner;
+            *desc->InnerOut = &m_Inner;
     }
 
     void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override

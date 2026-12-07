@@ -67,11 +67,11 @@ enum StoryChapter
 };
 
 // FUN_06ea6ba0 builds this polymorphic parameter object on the stack.
-// FUN_06eb75a0 reads PlayerId at +4 and m_StoryEvents at +8 before returning.
+// FUN_06eb75a0 reads PlayerId at +4 and storyEvents at +8 before returning.
 struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
 {
-    unsigned int m_PlayerID;
-    IStoryMissionEvents* m_StoryEvents;
+    unsigned int PlayerID;
+    IStoryMissionEvents* StoryEvents;
 };
 
 // The parms CStory::OnLoad (FUN_06ea6900) hands to a GenericMission controller: the same two
@@ -79,9 +79,9 @@ struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
 // buffer runs up to the next local (0x3c bytes).
 struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
 {
-    unsigned int m_PlayerID;
-    IStoryMissionEvents* m_StoryEvents;
-    char m_GenericMissionPath[0x3c];
+    unsigned int PlayerID;
+    IStoryMissionEvents* StoryEvents;
+    char GenericMissionPath[0x3c];
 };
 
 extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name,

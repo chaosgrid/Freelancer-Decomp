@@ -33,24 +33,24 @@
 // ============================================================================
 
 // FUN_062e6490's ThrustManager initialiser block.
-void InitThrustManager(ThrustManager* self, SystemManager* owner)
+void ThrustManager::Init(SystemManager* owner)
 {
-    self->m_Owner = owner;
-    self->m_MaxThrottle = 5.0f;
-    self->m_AxisThrottle.x = 0.0f;
-    self->m_AxisThrottle.y = 0.0f;
-    self->m_AxisThrottle.z = 0.0f;
-    self->m_CruiseEngaged = 0;
-    self->m_CruiseUnobstructed = 1;
-    self->m_EngineActive = 0;
-    self->m_AutoLevel = 1;
-    self->m_AutoAvoidance = 1;
+    m_Owner = owner;
+    m_MaxThrottle = 5.0f;
+    m_AxisThrottle.x = 0.0f;
+    m_AxisThrottle.y = 0.0f;
+    m_AxisThrottle.z = 0.0f;
+    m_CruiseEngaged = 0;
+    m_CruiseUnobstructed = 1;
+    m_EngineActive = 0;
+    m_AutoLevel = 1;
+    m_AutoAvoidance = 1;
 
     // A player ship gets no auto-avoidance.
     IObjRW* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
-        self->m_AutoAvoidance = 0;
+        m_AutoAvoidance = 0;
 }
 
 // ThrustManager::engage_cruise, .text:062e90a0 (`?engage_cruise@ThrustManager@@QAEX_N@Z`).
@@ -99,12 +99,12 @@ bool ThrustManager::SetAutoAvoidance(bool on)
 // FUN_062e92e0. No null tests anywhere, as in retail.
 bool ThrustManager::CheckSteeringGate()
 {
-    if (m_Owner->m_Owner->GetCameraLevelStatus())
+    if (m_Owner->Owner->GetCameraLevelStatus())
         return true;
 
-    if (m_Owner->m_SelfTarget.m_Iface->IsPlayer())
+    if (m_Owner->SelfTarget.Iface->IsPlayer())
     {
-        int const behaviorIndex = m_Owner->m_Owner->GetCurrentBehaviorIndex();
+        int const behaviorIndex = m_Owner->Owner->GetCurrentBehaviorIndex();
         if (behaviorIndex == BEHAVIOR_FORMATION || behaviorIndex == BEHAVIOR_DOCK)
             return true;
     }
@@ -124,7 +124,7 @@ void ThrustManager::SetEngineActive(bool active)
         return;
 
     // A non-player whose cached byte already equals bActive returns.
-    bool const player = m_Owner->m_SelfTarget.m_Iface->IsPlayer();
+    bool const player = m_Owner->SelfTarget.Iface->IsPlayer();
     if (!player && m_EngineActive == (unsigned char)active)
         return;
 
@@ -136,7 +136,7 @@ void ThrustManager::SetEngineActive(bool active)
     {
         EquipStatus status{};
         m_Owner->OwnerObject()->GetEquipmentStatus(status, id);
-        unsigned char const statusByte = status.flags;
+        unsigned char const statusByte = status.Flags;
 
         // Gate on the status byte just written (not the bActive argument): not
         // destroyed and the active bit differs from the request.
@@ -340,7 +340,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
     // The nudge into world space by the own ship's transform (DAT_063fca58 engine cache).
     Vector nudgeWorld;
     {
-        Matrix const& orientation = m_Owner->m_SelfTarget.m_Iface->GetTransform().rotation;
+        Matrix const& orientation = m_Owner->SelfTarget.Iface->GetTransform().rotation;
         Acquire3DMathEngine()->TransformMatrix(nudgeWorld, orientation, nudgeLocal);
     }
 

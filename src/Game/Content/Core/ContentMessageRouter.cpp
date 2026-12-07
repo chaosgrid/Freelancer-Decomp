@@ -46,10 +46,10 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     if (delay <= 0.0f)
     {
         msg->SetDeliveryOptions(0.0f, sender, target, scope);
-        CMessageHandler* handler = LookupHandlerByID(msg->m_Receiver);
+        CMessageHandler* handler = LookupHandlerByID(msg->Receiver);
         if (handler == nullptr)
             return;
-        msg->m_Delivered = 1;
+        msg->Delivered = 1;
         handler->ReceiveMessage(msg);
         return;
     }
@@ -60,7 +60,7 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     std::list<CStateMachineMessage*>::iterator where = m_PendingMessages.begin();
     for (; where != m_PendingMessages.end(); ++where)
     {
-        if ((*where)->m_DeliveryTime > deliveryTime)
+        if ((*where)->DeliveryTime > deliveryTime)
             break;
     }
 
@@ -69,8 +69,8 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     m_PendingMessages.insert(where, copy);
 
     pub::Controller::TimerExpired timer;
-    timer.param1 = m_TimerID;
-    timer.param2 = 0;
+    timer.Param1 = m_TimerID;
+    timer.Param2 = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
@@ -114,15 +114,15 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 // exactly one timer.
 void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {
-    if (timer->param1 != m_TimerID)
+    if (timer->Param1 != m_TimerID)
         return;
 
     std::list<CStateMachineMessage*>::iterator first = m_PendingMessages.begin();
     CStateMachineMessage* msg = *first;
-    CMessageHandler* handler = LookupHandlerByID(msg->m_Receiver);
+    CMessageHandler* handler = LookupHandlerByID(msg->Receiver);
     if (handler != nullptr)
     {
-        msg->m_Delivered = 1;
+        msg->Delivered = 1;
         handler->ReceiveMessage(msg);
     }
     if (msg != nullptr)

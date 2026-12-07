@@ -32,14 +32,14 @@ public:
     WeightedVector() {}
 
     // 0x06261100: a buffer of exactly Other's size, every pair copied.
-    WeightedVector(WeightedVector const& other) : m_Items(other.m_Items) {}
+    WeightedVector(WeightedVector const& other) : Items(other.Items) {}
 
     // 0x06266330: reserve(Ids.size()), then every id appended in order with weight 1.0.
     explicit WeightedVector(std::vector<T> const& ids)
     {
-        m_Items.reserve(ids.size());
+        Items.reserve(ids.size());
         for (unsigned index = 0; index < ids.size(); ++index)
-            m_Items.push_back(std::pair<T, float>(ids[index], 1.0f));
+            Items.push_back(std::pair<T, float>(ids[index], 1.0f));
     }
 
     // 0x06269110 (ICF-shared with the other VC6 vector dtors).
@@ -50,20 +50,20 @@ public:
     // empties v.
     WeightedVector const& operator=(WeightedVector const& other)
     {
-        m_Items.clear();
-        m_Items.reserve(other.m_Items.size());
-        for (unsigned index = 0; index < other.m_Items.size(); ++index)
-            m_Items.push_back(other.m_Items[index]);
+        Items.clear();
+        Items.reserve(other.Items.size());
+        for (unsigned index = 0; index < other.Items.size(); ++index)
+            Items.push_back(other.Items[index]);
         return *this;
     }
 
     // 0x06266490: erase everything, reserve(Ids.size()), append every id with weight 1.0.
     WeightedVector const& operator=(std::vector<T> const& ids)
     {
-        m_Items.clear();
-        m_Items.reserve(ids.size());
+        Items.clear();
+        Items.reserve(ids.size());
         for (unsigned index = 0; index < ids.size(); ++index)
-            m_Items.push_back(std::pair<T, float>(ids[index], 1.0f));
+            Items.push_back(std::pair<T, float>(ids[index], 1.0f));
         return *this;
     }
 
@@ -72,8 +72,8 @@ public:
     double GetSumOfWeights() const
     {
         double sum = 0.0;
-        for (unsigned index = 0; index < m_Items.size(); ++index)
-            sum += m_Items[index].second;
+        for (unsigned index = 0; index < Items.size(); ++index)
+            sum += Items[index].second;
         return sum;
     }
 
@@ -91,22 +91,22 @@ public:
     // unrounded sum.
     std::pair<T, float> const* Pick() const
     {
-        std::pair<T, float> const* end = m_Items.data() + m_Items.size();
-        if (m_Items.empty())
+        std::pair<T, float> const* end = Items.data() + Items.size();
+        if (Items.empty())
             return end;
         double sum = 0.0;
-        for (unsigned index = 0; index < m_Items.size(); ++index)
-            sum += m_Items[index].second;
+        for (unsigned index = 0; index < Items.size(); ++index)
+            sum += Items[index].second;
         float const total = (float)sum;
         if (sum == 0.0)
             return end;
         float const target = (float)((double)rand() * (1.0f / 32768.0f) * total);
         double acc = 0.0;
-        for (unsigned index = 0; index < m_Items.size(); ++index)
+        for (unsigned index = 0; index < Items.size(); ++index)
         {
-            acc += m_Items[index].second;
+            acc += Items[index].second;
             if (target <= acc)
-                return &m_Items[index];
+                return &Items[index];
         }
         return end;
     }
@@ -117,7 +117,7 @@ public:
         return const_cast<std::pair<T, float>*>(constThis.Pick());
     }
 
-    std::vector<std::pair<T, float>> m_Items;
+    std::vector<std::pair<T, float>> Items;
 };
 
 // Retail Common.dll exports the unsigned int instantiation. The explicit instantiation

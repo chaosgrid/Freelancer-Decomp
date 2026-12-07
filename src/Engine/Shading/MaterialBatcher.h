@@ -15,42 +15,42 @@
 // Retail size 0xf0.
 struct BatchRecord
 {
-    unsigned long internalFlags; // +0x00
-    MaterialSubmitContext context; // +0x04, borrowed views into this queued record
-    Transform matrixDataA;       // +0x28
-    Transform matrixDataB;       // +0x58
-    Transform combined;          // +0x88
-    unsigned long primType;                // +0xB8
-    unsigned long start;         // +0xBC
-    unsigned long count;         // +0xC0
-    unsigned long ibStart;          // +0xC4
-    unsigned long indexSpan;         // +0xC8
-    VBListing vertexBufferListing; // +0xCC
-    IBScratch indexBufferScratch;  // +0xD8
-    unsigned long flags;         // +0xE0
-    void* recordTag;               // +0xE4
-    void* recordTagContext;               // +0xE8
-    void* sortDepth;             // +0xEC float bits, used when MATERIAL_SUBMIT_SORT_DEPTH is set
+    unsigned long InternalFlags; // +0x00
+    MaterialSubmitContext Context; // +0x04, borrowed views into this queued record
+    Transform MatrixDataA;       // +0x28
+    Transform MatrixDataB;       // +0x58
+    Transform Combined;          // +0x88
+    unsigned long PrimType;                // +0xB8
+    unsigned long Start;         // +0xBC
+    unsigned long Count;         // +0xC0
+    unsigned long IBStart;          // +0xC4
+    unsigned long IndexSpan;         // +0xC8
+    VBListing VertexBufferListing; // +0xCC
+    IBScratch IndexBufferScratch;  // +0xD8
+    unsigned long Flags;         // +0xE0
+    void* RecordTag;               // +0xE4
+    void* RecordTagContext;               // +0xE8
+    void* SortDepth;             // +0xEC float bits, used when MATERIAL_SUBMIT_SORT_DEPTH is set
 
     BatchRecord();
 };
 
 static_assert(sizeof(MaterialSubmitContext) == 0x24, "queued context is nine words");
-static_assert(offsetof(BatchRecord, context) + offsetof(MaterialSubmitContext, vbListing) == 0x18, "queued VB view +0x18");
-static_assert(offsetof(BatchRecord, context) + offsetof(MaterialSubmitContext, ibScratch) == 0x1C, "queued IB view +0x1C");
+static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, VertexListing) == 0x18, "queued VB view +0x18");
+static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, IndexScratch) == 0x1C, "queued IB view +0x1C");
 
 struct BatchQueuedRecord
 {
-    BatchRecord retail;
-    std::vector<unsigned short> ownedIndices;
+    BatchRecord Retail;
+    std::vector<unsigned short> OwnedIndices;
 };
 
 struct BatchBin
 {
-    long orderKey;
-    unsigned long sortKind; // +4
-    std::map<IMaterial*, std::list<BatchQueuedRecord>> queue;
-    unsigned long recordCount;
+    long OrderKey;
+    unsigned long SortKind; // +4
+    std::map<IMaterial*, std::list<BatchQueuedRecord>> Queue;
+    unsigned long RecordCount;
 
     BatchBin();
 };

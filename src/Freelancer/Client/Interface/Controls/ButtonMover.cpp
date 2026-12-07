@@ -50,9 +50,9 @@ bool CButtonMover::OnMoveStep(CWinControl* /*Control*/, Vector const*)
 void CButtonMover::AddButton(CWinControl* control, Vector const* start, Vector const* end)
 {
     ButtonMoveEntry entry;
-    entry.start = *start;
-    entry.end = *end;
-    entry.control = control;
+    entry.Start = *start;
+    entry.End = *end;
+    entry.Control = control;
     m_Entries.push_back(entry);
 }
 
@@ -88,17 +88,17 @@ void CButtonMover::Update()
     for (int index = 0; index < count; ++index)
     {
         ButtonMoveEntry const& entry = m_Entries[index];
-        float const dz = entry.end.z - entry.start.z;
-        float const dxT = (entry.end.x - entry.start.x) * t;
-        float const dyT = (entry.end.y - entry.start.y) * t;
+        float const dz = entry.End.z - entry.Start.z;
+        float const dxT = (entry.End.x - entry.Start.x) * t;
+        float const dyT = (entry.End.y - entry.Start.y) * t;
         Vector position;
-        position.x = dxT + entry.start.x;
-        position.y = dyT + entry.start.y;
-        position.z = dz * t + entry.start.z;
-        if (!OnMoveStep(entry.control, &position))
+        position.x = dxT + entry.Start.x;
+        position.y = dyT + entry.Start.y;
+        position.z = dz * t + entry.Start.z;
+        if (!OnMoveStep(entry.Control, &position))
         {
             // Property 6 sets the control's position.
-            entry.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
+            entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         }
     }
 
@@ -122,10 +122,10 @@ void CButtonMover::Finish()
     {
         ButtonMoveEntry const& entry = m_Entries[index];
         Vector position;
-        position = entry.end;
-        if (!OnMoveStep(entry.control, &position))
+        position = entry.End;
+        if (!OnMoveStep(entry.Control, &position))
         {
-            entry.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
+            entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         }
     }
 
@@ -157,9 +157,9 @@ bool CButtonScaler::OnScaleStep(CWinControl* /*Control*/, float const* /*Scale*/
 void CButtonScaler::AddButton(CWinControl* control, float from, float to)
 {
     ButtonScaleEntry entry;
-    entry.from = from;
-    entry.to = to;
-    entry.control = control;
+    entry.From = from;
+    entry.To = to;
+    entry.Control = control;
     m_Entries.push_back(entry);
 }
 
@@ -196,19 +196,19 @@ void CButtonScaler::Update()
     for (int index = 0; index < count; ++index)
     {
         ButtonScaleEntry const& entry = m_Entries[index];
-        float scale = (entry.to - entry.from) * s + entry.from;
-        if (entry.control == nullptr)
+        float scale = (entry.To - entry.From) * s + entry.From;
+        if (entry.Control == nullptr)
         {
             continue;
         }
-        if (OnScaleStep(entry.control, &scale))
+        if (OnScaleStep(entry.Control, &scale))
         {
             continue;
         }
 
         // Identity rotation, translation copied from the instance's current transform (+0x24),
         // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
-        const InstanceIndex instance = entry.control->GetMeshHolder().GetEngineInstance();
+        const InstanceIndex instance = entry.Control->GetMeshHolder().GetEngineInstance();
         Transform xform;
         MatrixSetIdentity(xform.rotation);
         const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);

@@ -176,11 +176,11 @@ double CSteering::GetAxisSteeringTorque(unsigned axis, float factor) const
         return zero;
     Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
     if (axis == 0)
-        return (double)shipArch->m_SteeringTorqueX * factor;
+        return (double)shipArch->SteeringTorqueX * factor;
     if (axis == 1)
-        return (double)shipArch->m_SteeringTorqueY * factor;
+        return (double)shipArch->SteeringTorqueY * factor;
     if (axis == 2)
-        return (double)shipArch->m_SteeringTorqueZ * factor;
+        return (double)shipArch->SteeringTorqueZ * factor;
     return (double)zero * factor;
 }
 
@@ -240,9 +240,9 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
 
     Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
     Vector scaled;
-    scaled.x = local.x * shipArch->m_SteeringTorqueX;
-    scaled.y = local.y * shipArch->m_SteeringTorqueY;
-    scaled.z = local.z * shipArch->m_SteeringTorqueZ;
+    scaled.x = local.x * shipArch->SteeringTorqueX;
+    scaled.y = local.y * shipArch->SteeringTorqueY;
+    scaled.z = local.z * shipArch->SteeringTorqueZ;
 
     math = Acquire3DMathEngine();
     Vector torque;
@@ -345,7 +345,7 @@ void CNudgeEngine::SetOwner(CShip* ship)
 
 void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // .text:062ad340, RET 8. The math engine is acquired lazily (DAT_063fc324); m_NudgeForce is
+    // .text:062ad340, RET 8. The math engine is acquired lazily (DAT_063fc324); nudgeForce is
     // Archetype::Ship +0x120.
     (void)coreList;
     if (!IsControllerEnabled())
@@ -364,7 +364,7 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
                  m_OwnerShip->GetTransform(),
                  m_CurrentNudge); // +0x30
 
-    float const scale = m_OwnerShip->Shiparch()->m_NudgeForce;
+    float const scale = m_OwnerShip->Shiparch()->NudgeForce;
     Vector force;
     force.x = world.x * scale;
     force.y = world.y * scale;
@@ -435,14 +435,14 @@ void CStrafeEngine::SetOwner(CShip* ship)
 
 void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // .text:062bb960, RET 8. m_StrafePowerUsage is Archetype::Ship +0x128, StrafeForce +0x124;
+    // .text:062bb960, RET 8. strafePowerUsage is Archetype::Ship +0x128, StrafeForce +0x124;
     // jump table at 062bbae0. An unknown direction returns after the power has been drained.
     (void)coreList;
     if (m_CurrentStrafe == STRAFE_NONE)
         return;
 
     // Cost stays unrounded; a cost above the pool (or unordered) cancels the strafe.
-    double const cost = (double)m_OwnerShip->Shiparch()->m_StrafePowerUsage * eventSim->delta_time;
+    double const cost = (double)m_OwnerShip->Shiparch()->StrafePowerUsage * eventSim->delta_time;
     double const pool = m_OwnerShip->GetThrustPower();
     if (!(cost <= pool))
     {
@@ -482,7 +482,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         return;
     }
 
-    float const strafeForce = m_OwnerShip->Shiparch()->m_StrafeForce;
+    float const strafeForce = m_OwnerShip->Shiparch()->StrafeForce;
     Vector force;
     force.x = dir.x * strafeForce;
     force.y = dir.y * strafeForce;

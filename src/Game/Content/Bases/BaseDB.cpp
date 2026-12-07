@@ -50,28 +50,28 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
 {
     while (reader->ReadValue())
     {
-        if (npc->m_Desc.ParseValue(reader, outNickname))
+        if (npc->Desc.ParseValue(reader, outNickname))
             continue;
 
         if (reader->IsValue("misn"))
         {
             BaseNpcMission mission;
-            mission.type = reader->GetValueString(0);
-            mission.minDifficulty = ClampMissionDifficulty(reader->GetValueFloat(1));
-            mission.maxDifficulty = ClampMissionDifficulty(reader->GetValueFloat(2));
-            npc->m_Missions.push_back(mission);
+            mission.Type = reader->GetValueString(0);
+            mission.MinDifficulty = ClampMissionDifficulty(reader->GetValueFloat(1));
+            mission.MaxDifficulty = ClampMissionDifficulty(reader->GetValueFloat(2));
+            npc->Missions.push_back(mission);
         }
         else if (reader->IsValue("bribe"))
         {
             BaseNpcBribe bribe;
             if (bribe.Parse(reader))
-                npc->m_Bribes.push_back(bribe);
+                npc->Bribes.push_back(bribe);
         }
         else if (reader->IsValue("know"))
         {
             BaseNpcKnow know;
             if (know.Parse(reader))
-                npc->m_Knows.push_back(know);
+                npc->Knows.push_back(know);
         }
         else if (reader->IsValue("rumor") || reader->IsValue("rumor_type2"))
         {
@@ -79,18 +79,18 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
             BaseNpcRumor rumor;
             memset(&rumor, 0, sizeof(rumor));
             if (rumor.Parse(reader))
-                npc->m_Rumors.push_back(rumor);
+                npc->Rumors.push_back(rumor);
         }
         else if (reader->IsValue("room"))
         {
             unsigned int roomID = pub::GF::FindLocation(baseID, reader->GetValueString());
-            npc->m_Rooms.push_back(roomID);
+            npc->Rooms.push_back(roomID);
         }
     }
 
     if (outNickname->IsEmpty())
         return false;
-    return npc->m_Desc.IsComplete();
+    return npc->Desc.IsComplete();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -99,18 +99,18 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
 
 // FUN_06eaa820 06eaabe9-06eaac12.
 CBaseFixture::CBaseFixture()
-    : m_Npc(nullptr), m_Placement(0)
+    : Npc(nullptr), Placement(0)
 {
-    m_Fidget.Clear();
-    m_Role.Clear();
+    Fidget.Clear();
+    Role.Clear();
 }
 
 // The copy inside the BaseRoom copy-construct FUN_06eb1ba0 (06eb1bf1-06eb1cae): an empty
 // list, the inlined FUN_06f20230 (nothing to release), Other's pointers copied, AddRef each.
 BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
-    : m_Fixtures(other.m_Fixtures)
+    : Fixtures(other.Fixtures)
 {
-    for (std::list<CBaseFixture*>::iterator it = m_Fixtures.begin(); it != m_Fixtures.end(); ++it)
+    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
         (*it)->AddRef();
 }
 
@@ -123,8 +123,8 @@ BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
 {
     Clear();
     if (this != &other)
-        m_Fixtures = other.m_Fixtures;
-    for (std::list<CBaseFixture*>::iterator it = m_Fixtures.begin(); it != m_Fixtures.end(); ++it)
+        Fixtures = other.Fixtures;
+    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
         (*it)->AddRef();
     return *this;
 }
@@ -137,16 +137,16 @@ BaseFixtureList::~BaseFixtureList()
 
 void BaseFixtureList::Add(CBaseFixture* fixture)
 {
-    m_Fixtures.push_back(fixture);
+    Fixtures.push_back(fixture);
     fixture->AddRef();
 }
 
 // FUN_06ed2a00.
 void BaseFixtureList::Clear()
 {
-    for (std::list<CBaseFixture*>::iterator it = m_Fixtures.begin(); it != m_Fixtures.end(); ++it)
+    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
         (*it)->Release();
-    m_Fixtures.clear();
+    Fixtures.clear();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ void CContentBase::LoadFactions(INIReader* reader)
             {
                 if (reader->IsValue("faction"))
                 {
-                    pub::Reputation::GetReputationGroup(faction.group, reader->GetValueString());
+                    pub::Reputation::GetReputationGroup(faction.Group, reader->GetValueString());
                 }
                 else if (reader->IsValue("weight"))
                 {
@@ -196,9 +196,9 @@ void CContentBase::LoadFactions(INIReader* reader)
                 else if (reader->IsValue("mission_type"))
                 {
                     BaseMissionType missionType;
-                    missionType.type = "DestroyMission";
-                    missionType.minDifficulty = reader->GetValueFloat(1);
-                    missionType.maxDifficulty = reader->GetValueFloat(2);
+                    missionType.Type = "DestroyMission";
+                    missionType.MinDifficulty = reader->GetValueFloat(1);
+                    missionType.MaxDifficulty = reader->GetValueFloat(2);
                     float typeWeight = 1.0f;
                     if (!reader->IsValueEmpty(3))
                         typeWeight = reader->GetValueFloat(3);
@@ -206,28 +206,28 @@ void CContentBase::LoadFactions(INIReader* reader)
                                                         : g_BaseMissionTypesInMultiplayer;
                     if (enabled)
                     {
-                        missionType.weight = typeWeight;
-                        faction.missionTypes.push_back(missionType);
+                        missionType.Weight = typeWeight;
+                        faction.MissionTypes.push_back(missionType);
                     }
                 }
                 else if (reader->IsValue("npc"))
                 {
                     // 06eab59f-06eab607: unique insert (find, push_back when absent).
                     unsigned int npcID = CreateID(reader->GetValueString());
-                    std::vector<unsigned int>::iterator it = faction.npcs.begin();
-                    for (; it != faction.npcs.end(); ++it)
+                    std::vector<unsigned int>::iterator it = faction.Npcs.begin();
+                    for (; it != faction.Npcs.end(); ++it)
                     {
                         if (*it == npcID)
                             break;
                     }
-                    if (it == faction.npcs.end())
-                        faction.npcs.push_back(npcID);
+                    if (it == faction.Npcs.end())
+                        faction.Npcs.push_back(npcID);
                 }
             }
             // Retail inserts a temporary copy carrying Weight (FUN_06eaf080); the local's own
             // +0x24 is never written.
             BaseFaction element(faction);
-            element.weight = weight;
+            element.Weight = weight;
             m_Factions.push_back(element);
         }
         else if (reader->IsHeader("mBase"))
@@ -294,7 +294,7 @@ void CContentBase::Load(INIReader* reader)
             IDString nickname;
             nickname.Clear();
             LoadBaseNpc(&nickname, &npc, current, m_BaseID);
-            m_Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.m_ID, npc));
+            m_Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.ID, npc));
         }
         else if (current->IsHeader("mRoom"))
         {
@@ -303,11 +303,11 @@ void CContentBase::Load(INIReader* reader)
             {
                 if (current->IsValue("nickname"))
                 {
-                    room.roomID = pub::GF::FindLocation(m_BaseID, current->GetValueString());
+                    room.RoomID = pub::GF::FindLocation(m_BaseID, current->GetValueString());
                 }
                 else if (current->IsValue("character_density"))
                 {
-                    room.characterDensity = current->GetValueInt(0);
+                    room.CharacterDensity = current->GetValueInt(0);
                 }
                 else if (current->IsValue("fixture"))
                 {
@@ -316,23 +316,23 @@ void CContentBase::Load(INIReader* reader)
                     std::map<unsigned int, BaseNpc>::iterator npcIt = m_Npcs.find(npcID);
                     if (npcIt != m_Npcs.end())
                     {
-                        fixture->m_Npc = &npcIt->second;
-                        if (pub::GF::GetCharacterPlacementByName(room.roomID,
-                                current->GetValueString(1), fixture->m_Placement) == 0)
+                        fixture->Npc = &npcIt->second;
+                        if (pub::GF::GetCharacterPlacementByName(room.RoomID,
+                                current->GetValueString(1), fixture->Placement) == 0)
                         {
-                            fixture->m_Fidget = current->GetValueString(2);
-                            fixture->m_Role = current->GetValueString(3);
+                            fixture->Fidget = current->GetValueString(2);
+                            fixture->Role = current->GetValueString(3);
                             // 06eaacc7-06eaad2c: for the roles "trader", "shipdealer" and
                             // "equipment" retail computes Npc->Missions.size() (or the
                             // address of Npc->Bribes when it is empty) into a local that
                             // 06eaad43 overwrites before any read -- no effect.
-                            room.fixtures.Add(fixture);
+                            room.Fixtures.Add(fixture);
                         }
                     }
                     fixture->Release();
                 }
             }
-            if ((room.roomID & ID_VALUE_MASK) != 0)
+            if ((room.RoomID & ID_VALUE_MASK) != 0)
                 m_Rooms.push_back(room);
         }
         else if (current->IsHeader("mBase"))
@@ -349,12 +349,12 @@ void CContentBase::Load(INIReader* reader)
     for (std::vector<BaseFaction>::iterator factionIt = m_Factions.begin();
          factionIt != m_Factions.end(); ++factionIt)
     {
-        for (std::vector<unsigned int>::iterator npcID = factionIt->npcs.begin();
-             npcID != factionIt->npcs.end(); ++npcID)
+        for (std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
+             npcID != factionIt->Npcs.end(); ++npcID)
         {
             std::map<unsigned int, BaseNpc>::iterator npcIt = m_Npcs.find(*npcID);
             if (npcIt != m_Npcs.end())
-                npcIt->second.m_Desc.m_Affiliation = factionIt->group;
+                npcIt->second.Desc.Affiliation = factionIt->Group;
         }
     }
 }
@@ -393,7 +393,7 @@ BaseFaction* CContentBase::FindFaction(unsigned int group)
 {
     for (std::vector<BaseFaction>::iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
     {
-        if (it->group == group)
+        if (it->Group == group)
             return &*it;
     }
     return nullptr;
@@ -524,11 +524,11 @@ namespace
         // position (+0x20), stop.
         bool OnObject(pub::System::SysObj const* object) override
         {
-            if (object->dockWith != m_BaseID)
+            if (object->DockWith != m_BaseID)
                 return true;
-            *m_OutNickname = pub::GetNicknameID(object->nickname);
-            *m_OutIDsName = object->idsName;
-            *m_OutPosition = object->pos;
+            *m_OutNickname = pub::GetNicknameID(object->Nickname);
+            *m_OutIDsName = object->IDsName;
+            *m_OutPosition = object->Pos;
             return false;
         }
     };
@@ -560,8 +560,8 @@ int CContentBase::GetRoomDensity(unsigned int roomID) const
 {
     for (std::vector<BaseRoom>::const_iterator it = m_Rooms.begin(); it != m_Rooms.end(); ++it)
     {
-        if (it->roomID == roomID)
-            return it->characterDensity;
+        if (it->RoomID == roomID)
+            return it->CharacterDensity;
     }
     return 0;
 }
@@ -618,7 +618,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
     for (std::vector<BaseRoom>::iterator room = m_Rooms.begin(); room != m_Rooms.end(); ++room)
     {
-        std::list<CBaseFixture*>& fixtures = room->fixtures.m_Fixtures;
+        std::list<CBaseFixture*>& fixtures = room->Fixtures.Fixtures;
         for (std::list<CBaseFixture*>::iterator node = fixtures.begin(); node != fixtures.end();
              ++node)
         {
@@ -630,11 +630,11 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 
             bool skip = false;
             std::map<unsigned int, BaseRoomState>::iterator stateIt =
-                m_RoomStates.find(room->roomID);
+                m_RoomStates.find(room->RoomID);
             if (stateIt != m_RoomStates.end())
             {
                 BaseRoomState& state = stateIt->second;
-                if (state.HasLock(playerID, fixture->m_Placement))
+                if (state.HasLock(playerID, fixture->Placement))
                 {
                     skip = true;
                 }
@@ -642,15 +642,15 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
                 {
                     // The player's character in this role is reused: one more use, one more
                     // visit reference.
-                    for (BarCharacterList::iterator it = state.m_Characters.begin();
-                         it != state.m_Characters.end(); ++it)
+                    for (BarCharacterList::iterator it = state.Characters.begin();
+                         it != state.Characters.end(); ++it)
                     {
-                        if (_stricmp(fixture->m_Role.data, it->m_Role.data) != 0 ||
-                            playerID != it->m_PlayerID)
+                        if (_stricmp(fixture->Role.Data, it->Role.Data) != 0 ||
+                            playerID != it->PlayerID)
                             continue;
 
-                        ++it->m_UseCount;
-                        state.m_CharacterRefs.push_back(it);
+                        ++it->UseCount;
+                        state.CharacterRefs.push_back(it);
                         skip = true;
                         break;
                     }
@@ -660,35 +660,35 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             if (skip)
                 continue;
 
-            BaseNpc const* npc = fixture->m_Npc;
+            BaseNpc const* npc = fixture->Npc;
             BarCharacterDesc desc;
-            desc.playerID = playerID;
-            desc.affiliation = npc->m_Desc.m_Affiliation;
-            desc.individualName = npc->m_Desc.m_IndividualName;
-            desc.appearance.m_PartIDs[0] = npc->m_Desc.m_Appearance.m_PartIDs[0];
-            desc.appearance.m_PartIDs[1] = npc->m_Desc.m_Appearance.m_PartIDs[1];
-            desc.appearance.m_PartIDs[2] = npc->m_Desc.m_Appearance.m_PartIDs[2];
-            desc.appearance.m_PartIDs[3] = npc->m_Desc.m_Appearance.m_PartIDs[3];
-            desc.appearance.m_AccessoryCount = npc->m_Desc.m_Appearance.m_AccessoryCount;
-            for (int index = 0; index < (int)desc.appearance.m_AccessoryCount;
+            desc.PlayerID = playerID;
+            desc.Affiliation = npc->Desc.Affiliation;
+            desc.IndividualName = npc->Desc.IndividualName;
+            desc.Appearance.PartIDs[0] = npc->Desc.Appearance.PartIDs[0];
+            desc.Appearance.PartIDs[1] = npc->Desc.Appearance.PartIDs[1];
+            desc.Appearance.PartIDs[2] = npc->Desc.Appearance.PartIDs[2];
+            desc.Appearance.PartIDs[3] = npc->Desc.Appearance.PartIDs[3];
+            desc.Appearance.AccessoryCount = npc->Desc.Appearance.AccessoryCount;
+            for (int index = 0; index < (int)desc.Appearance.AccessoryCount;
                  ++index)
             {
-                desc.appearance.m_AccessoryIDs[index] = npc->m_Desc.m_Appearance.m_AccessoryIDs[index];
+                desc.Appearance.AccessoryIDs[index] = npc->Desc.Appearance.AccessoryIDs[index];
             }
-            desc.voice = npc->m_Desc.m_Voice;
-            desc.roomID = room->roomID;
-            desc.placement = fixture->m_Placement;
-            desc.role = fixture->m_Role.data;
-            desc.fidget = fixture->m_Fidget.data;
-            desc.nickname = npc->m_Desc.m_Nickname;
+            desc.Voice = npc->Desc.Voice;
+            desc.RoomID = room->RoomID;
+            desc.Placement = fixture->Placement;
+            desc.Role = fixture->Role.Data;
+            desc.Fidget = fixture->Fidget.Data;
+            desc.Nickname = npc->Desc.Nickname;
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);   // FUN_06ea9340
             // Retail does not test this find (AddBarCharacter has just created the state).
-            m_RoomStates.find(room->roomID)->second.m_CharacterRefs.push_back(character);
+            m_RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;
             npc->ChooseOffer(&offer, FindContentPlayerState(playerID));    // FUN_06ea8370
-            character->m_Offer = offer;                                       // FUN_06ea8cd0
+            character->Offer = offer;                                       // FUN_06ea8cd0
             StartBarCharacterScript(character);                             // FUN_06f00b60
             // The handle releases the fixture here.
         }
@@ -701,11 +701,11 @@ void CContentBase::OnPlayerExit(unsigned int playerID)
     for (std::map<unsigned int, BaseRoomState>::iterator state = m_RoomStates.begin();
          state != m_RoomStates.end(); ++state)
     {
-        std::list<BarCharacterList::iterator>& refs = state->second.m_CharacterRefs;
+        std::list<BarCharacterList::iterator>& refs = state->second.CharacterRefs;
         std::list<BarCharacterList::iterator>::iterator ref = refs.begin();
         while (ref != refs.end())
         {
-            if ((*ref)->m_PlayerID == playerID)
+            if ((*ref)->PlayerID == playerID)
             {
                 RemoveBarCharacter(-1, *ref, nullptr);                          // FUN_06ea94c0
                 ref = refs.erase(ref);

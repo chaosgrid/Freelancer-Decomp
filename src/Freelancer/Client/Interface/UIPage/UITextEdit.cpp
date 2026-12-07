@@ -29,13 +29,13 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
     if (data != nullptr)
     {
         UIPayloadText const* const payload = static_cast<UIPayloadText const*>(data);
-        m_LocalWidth = payload->right;
-        m_NormWidth = payload->right;
-        m_LocalHeight = payload->bottom;
-        m_NormHeight = payload->bottom;
+        m_LocalWidth = payload->Right;
+        m_NormWidth = payload->Right;
+        m_LocalHeight = payload->Bottom;
+        m_NormHeight = payload->Bottom;
         // Retail does not test the caption pointer.
         ClearText();
-        SetText(payload->captionUTF16, nullptr);
+        SetText(payload->CaptionUTF16, nullptr);
     }
 
     SetEditable(false);

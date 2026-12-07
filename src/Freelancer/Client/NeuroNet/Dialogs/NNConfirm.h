@@ -36,8 +36,8 @@ class CNNTextControl;
 // text style (never null by the time Create reads it).
 struct NNConfirmPayload
 {
-    wchar_t const* text; // +0x00, handed to the text as property 0x1d
-    char const* style;   // +0x04, the text control's style
+    wchar_t const* Text; // +0x00, handed to the text as property 0x1d
+    char const* Style;   // +0x04, the text control's style
 };
 
 class CNNConfirm : public CWinControl, public CEventHandler

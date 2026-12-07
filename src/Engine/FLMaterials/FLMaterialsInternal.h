@@ -538,11 +538,11 @@ public:
     // installed before Slot22.
     void ConfigureAggregation(AggDesc14* desc)
     {
-        m_ControllingOuter = desc->outer;
+        m_ControllingOuter = desc->Outer;
         if (m_ControllingOuter == nullptr)
             m_ControllingOuter = &m_Inner;
         else
-            *desc->innerOut = &m_Inner;
+            *desc->InnerOut = &m_Inner;
     }
 
     void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
@@ -578,16 +578,16 @@ const unsigned long FLM_TEXTURE_VERIFY_ENTRY_SIZE = 0x2C;
 // Colorize declared property descriptor; some fields are type-dependent.
 struct FlmMaterialParamDesc
 {
-    unsigned long m_Path; // EntryFlags for the U/V address-mode entries, else 0
-    const char* m_ShortTag;
-    const char* m_Name;
-    const char* m_Metadata; // "" (067016d4), or "flcopt" for Colorize Options
-    unsigned long m_Type0;
-    unsigned long m_Value0[4];
-    unsigned long m_Type1;
-    unsigned long m_Value1[4];
-    unsigned long m_Type2;
-    unsigned long m_Value2[4];
+    unsigned long Path; // EntryFlags for the U/V address-mode entries, else 0
+    const char* ShortTag;
+    const char* Name;
+    const char* Metadata; // "" (067016d4), or "flcopt" for Colorize Options
+    unsigned long Type0;
+    unsigned long Value0[4];
+    unsigned long Type1;
+    unsigned long Value1[4];
+    unsigned long Type2;
+    unsigned long Value2[4];
 
     // FUN_066f3ca0 (thiscall), the retail constructor body: only the first payload word of
     // each typed block is cleared. Called where retail constructs the entry.
@@ -600,12 +600,12 @@ struct FlmMaterialParamDesc
     void Reset();
 };
 static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");
-static_assert(offsetof(FlmMaterialParamDesc, m_Type0) == offsetof(ShadingPropertyRecord, current), "current value boundary");
-static_assert(offsetof(FlmMaterialParamDesc, m_Type1) == offsetof(ShadingPropertyRecord, minimum), "minimum value boundary");
-static_assert(offsetof(FlmMaterialParamDesc, m_Type2) == offsetof(ShadingPropertyRecord, maximum), "maximum value boundary");
+static_assert(offsetof(FlmMaterialParamDesc, Type0) == offsetof(ShadingPropertyRecord, Current), "current value boundary");
+static_assert(offsetof(FlmMaterialParamDesc, Type1) == offsetof(ShadingPropertyRecord, Minimum), "minimum value boundary");
+static_assert(offsetof(FlmMaterialParamDesc, Type2) == offsetof(ShadingPropertyRecord, Maximum), "maximum value boundary");
 
 // LAB_066fb090 / LAB_066fbd20: construction guard precedes construction;
-// m_Type0 independently gates the mutable defaults on every invocation.
+// type0 independently gates the mutable defaults on every invocation.
 void* FlmWireColorDescBase(bool wire2);
 
 // Typed property values own strings and interfaces according to their current type.
@@ -625,13 +625,13 @@ void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const v
 // pointer. Own the out-param before QI so an exception also releases it.
 struct ScopedComponentReference
 {
-    void* object = nullptr;
+    void* Object = nullptr;
     ~ScopedComponentReference() noexcept(false)
     {
-        if (object != nullptr)
+        if (Object != nullptr)
         {
-            (static_cast<IDAComponent*>(object))->Release();
-            object = nullptr;
+            (static_cast<IDAComponent*>(Object))->Release();
+            Object = nullptr;
         }
     }
 };

@@ -160,7 +160,7 @@ public:
     // 0..5. Caller: the IClient REQUEST_RETURNED handler LAB_0053bf80, on whatever gameobj the
     // id names.
     void RequestReturned(int result, int code, int extra);
-    // FUN_00543f50 -- SND_CARGO_JETTISONED at the hull's m_HPBaySurface hardpoint (the bay-door
+    // FUN_00543f50 -- SND_CARGO_JETTISONED at the hull's hpBaySurface hardpoint (the bay-door
     // sequence of the notify, case 2, with that sound). Caller: the CREATELOOT handler
     // FUN_0053b910 for a kind-1 request, on the owner's gameobj.
     void PlayCargoJettisonSound();

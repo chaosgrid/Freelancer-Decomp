@@ -20,17 +20,17 @@ struct CEffectBase;
 // and the node links point at this node, not at the effect.
 struct EffectTypeLink
 {
-    EffectTypeLink* prev;  // +0x00 (Effect+0x60) the previous node, null at the head
-    EffectTypeLink* next;  // +0x04 (Effect+0x64) the next node, null at the tail
-    CEffectBase* owner;    // +0x08 (Effect+0x68) the effect itself while linked
+    EffectTypeLink* Prev;  // +0x00 (Effect+0x60) the previous node, null at the head
+    EffectTypeLink* Next;  // +0x04 (Effect+0x64) the next node, null at the tail
+    CEffectBase* Owner;    // +0x08 (Effect+0x68) the effect itself while linked
 };
 
 // One retail bucket: count / head / tail (stride 3 dwords from DAT_00674ce0).
 struct EffectTypeBucket
 {
-    int m_Count;              // DAT_00674ce0[i]
-    EffectTypeLink* m_Head;   // DAT_00674ce4[i] — an effect's m_TypeLink
-    EffectTypeLink* m_Tail;   // DAT_00674ce8[i]
+    int Count;              // DAT_00674ce0[i]
+    EffectTypeLink* Head;   // DAT_00674ce4[i] — an effect's m_TypeLink
+    EffectTypeLink* Tail;   // DAT_00674ce8[i]
 
     // FUN_004fc920 — prepend Node (an effect's m_TypeLink) into Bucket.
     void PushFront(EffectTypeLink* node);

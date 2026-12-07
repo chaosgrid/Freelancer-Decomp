@@ -54,10 +54,10 @@ AsteroidField::AsteroidField()
     // (+0x40) uninitialised (create_field sets it).
     for (int axis = 0; axis < 3; ++axis)
     {
-        m_Rotations.angles[axis][0] = 0.0f;
-        m_Rotations.angles[axis][1] = 1.5707963f;
-        m_Rotations.angles[axis][2] = 3.14159265f;
-        m_Rotations.angles[axis][3] = 4.71238898f;
+        m_Rotations.Angles[axis][0] = 0.0f;
+        m_Rotations.Angles[axis][1] = 1.5707963f;
+        m_Rotations.Angles[axis][2] = 3.14159265f;
+        m_Rotations.Angles[axis][3] = 4.71238898f;
     }
 }
 
@@ -75,7 +75,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 {
     // FUN_062a4940. The second parameter is the cube size (same stores as set_cube_size).
     m_CubeSize = cubeSizeParm;
-    archCubeSize = cubeSizeParm;
+    ArchCubeSize = cubeSizeParm;
 
     static const float DEG_TO_RAD = 0.017453292f;
 
@@ -94,34 +94,34 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     if (reader.IsValue("xaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.angles[0][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[0][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
                     else if (reader.IsValue("yaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.angles[1][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[1][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
                     else if (reader.IsValue("zaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
-                            m_Rotations.angles[2][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
+                            m_Rotations.Angles[2][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
                     else if (reader.IsValue("asteroid"))
                     {
                         // The archetype is used without a null test.
                         IDString nameID;
-                        nameID.m_ID = CreateID(reader.GetValueString(0));
+                        nameID.ID = CreateID(reader.GetValueString(0));
                         Archetype::CAsteroidArchetype* const arch =
                             Archetype::GetAsteroid(Archetype::GetAsteroidID(nameID));
                         arch->Load();
-                        if (arch->m_Companion != nullptr)
-                            Archetype::CliObjLoad(arch->m_Companion, 0);
+                        if (arch->Companion != nullptr)
+                            Archetype::CliObjLoad(arch->Companion, 0);
 
                         // See the entry's comment in AsteroidSystem.h for the release that
                         // balances Root::load.
-                        archList.push_back(AsteroidCubeArchEntry());
-                        AsteroidCubeArchEntry& entry = archList.back();
-                        entry.arch = arch;
+                        ArchList.push_back(AsteroidCubeArchEntry());
+                        AsteroidCubeArchEntry& entry = ArchList.back();
+                        entry.Arch = arch;
 
                         // Values 1 and 2 are rounded to float, value 3 stays unrounded until
                         // after its clamp to [-1, 1] (unordered keeps the value). Times
@@ -141,10 +141,10 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             extentZ = -1.0;
                         else if (extentZ > 1.0)
                             extentZ = 1.0;
-                        double const halfCube = (double)archCubeSize * 0.5;
-                        entry.extent.x = (float)(halfCube * extentX);
-                        entry.extent.y = (float)(halfCube * extentY);
-                        entry.extent.z = (float)(halfCube * (float)extentZ);
+                        double const halfCube = (double)ArchCubeSize * 0.5;
+                        entry.Extent.x = (float)(halfCube * extentX);
+                        entry.Extent.y = (float)(halfCube * extentY);
+                        entry.Extent.z = (float)(halfCube * (float)extentZ);
 
                         // Retail reads them in the order 5, 4, 6.
                         float angleX = 0.0f;
@@ -166,7 +166,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 
                         // Identity, then three row rotations. cos is rounded to float, sin
                         // and R stay unrounded.
-                        Matrix& entryOrient = entry.orient;
+                        Matrix& entryOrient = entry.Orient;
                         for (int row = 0; row < 3; ++row)
                             for (int col = 0; col < 3; ++col)
                                 entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
@@ -210,15 +210,15 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             }
                         }
 
-                        entry.mine = false;
-                        entry.instantKill = false;
+                        entry.Mine = false;
+                        entry.InstantKill = false;
                         if (!reader.IsValueEmpty(7))
                         {
                             char const* flag = reader.GetValueString(7);
                             if (std::strcmp(flag, "mine") == 0)
-                                entry.mine = true;
+                                entry.Mine = true;
                             else if (std::strcmp(flag, "instant_kill") == 0)
-                                entry.instantKill = true;
+                                entry.InstantKill = true;
                         }
                     }
                 } while (reader.ReadValue());
@@ -256,14 +256,14 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         // ftol of the unrounded value; back()+0x08.
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
-                            m_ExclusionMgr->back()->m_ExcludeBillboards = 1;
+                            m_ExclusionMgr->back()->ExcludeBillboards = 1;
                     }
                     else if (reader.IsValue("billboard_count"))
                     {
                         // back()+0x10
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
-                            m_ExclusionMgr->back()->m_BillboardCount = (float)count;
+                            m_ExclusionMgr->back()->BillboardCount = (float)count;
                     }
                     else if (reader.IsValue("exclude_dynamic_asteroids"))
                     {
@@ -272,9 +272,9 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         if (count > 0)
                         {
                             Exclusion::AsteroidExclusionZone* const back = m_ExclusionMgr->back();
-                            unsigned const shape = back->m_ZonePtr->GetShape();
+                            unsigned const shape = back->ZonePtr->GetShape();
                             if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
-                                back->m_ExcludeDynamicAsteroids = 1;
+                                back->ExcludeDynamicAsteroids = 1;
                         }
                     }
                     else if (reader.IsValue("empty_cube_frequency"))
@@ -283,7 +283,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         // back()+0x0c.
                         double const freq = reader.ValueNum(0);
                         if (freq >= 0.0)
-                            m_ExclusionMgr->back()->m_EmptyCubeFrequency = (float)freq;
+                            m_ExclusionMgr->back()->EmptyCubeFrequency = (float)freq;
                     }
                 } while (reader.ReadValue());
             }
@@ -297,16 +297,16 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             LootableZoneEntry* const entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
             if (entry != nullptr)
             {
-                entry->asteroidLootContainerID.m_ID = 0;
-                entry->dynamicLootContainerID.m_ID = 0;
-                entry->asteroidLootCommodityID.m_ID = 0;
-                entry->dynamicLootCommodityID.m_ID = 0;
-                entry->asteroidLootCountMin = 1;
-                entry->asteroidLootCountMax = 1;
-                entry->dynamicLootCountMin = 1;
-                entry->dynamicLootCountMax = 1;
-                entry->asteroidLootDifficulty = 100;
-                entry->dynamicLootDifficulty = 1;
+                entry->AsteroidLootContainerID.ID = 0;
+                entry->DynamicLootContainerID.ID = 0;
+                entry->AsteroidLootCommodityID.ID = 0;
+                entry->DynamicLootCommodityID.ID = 0;
+                entry->AsteroidLootCountMin = 1;
+                entry->AsteroidLootCountMax = 1;
+                entry->DynamicLootCountMin = 1;
+                entry->DynamicLootCountMax = 1;
+                entry->AsteroidLootDifficulty = 100;
+                entry->DynamicLootDifficulty = 1;
             }
 
             bool hasDynamicLoot = false;
@@ -318,12 +318,12 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 {
                     if (reader.IsValue("dynamic_loot_container"))
                     {
-                        entry->dynamicLootContainerID.m_ID = CreateID(reader.GetValueString(0));
+                        entry->DynamicLootContainerID.ID = CreateID(reader.GetValueString(0));
                         hasDynamicLoot = true;
                     }
                     else if (reader.IsValue("dynamic_loot_commodity"))
                     {
-                        entry->dynamicLootCommodityID.m_ID = CreateID(reader.GetValueString(0));
+                        entry->DynamicLootCommodityID.ID = CreateID(reader.GetValueString(0));
                         hasDynamicLoot = true;
                     }
                     else if (reader.IsValue("zone"))
@@ -342,8 +342,8 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             maximum = 1;
                         if (maximum < minimum)
                             minimum = maximum;
-                        entry->dynamicLootCountMin = minimum;
-                        entry->dynamicLootCountMax = maximum;
+                        entry->DynamicLootCountMin = minimum;
+                        entry->DynamicLootCountMax = maximum;
                     }
                     else if (reader.IsValue("dynamic_loot_difficulty"))
                     {
@@ -353,7 +353,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             difficulty = 1;
                         else if (difficulty > 100)
                             difficulty = 100;
-                        entry->dynamicLootDifficulty = difficulty;
+                        entry->DynamicLootDifficulty = difficulty;
                     }
                     // Retail also tests "asteroid_loot_container" / "_commodity" / "_count" /
                     // "_difficulty" but stores nothing for them (see LootableZoneEntry).
@@ -422,15 +422,15 @@ Vector AsteroidField::ClosestCubePos(Vector const& pos)
 
 void AsteroidField::Update(float dt)
 {
-    // FUN_062a52a0. Far only when m_StateTimer is strictly above 3.0f (DAT_0639dfd4); unordered
+    // FUN_062a52a0. Far only when stateTimer is strictly above 3.0f (DAT_0639dfd4); unordered
     // is Near.
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
     {
         AsteroidCube& cube = it->second;
-        if (cube.m_State == CUBE_STATE_UNKNOWN)
+        if (cube.State == CUBE_STATE_UNKNOWN)
         {
-            cube.m_StateTimer += dt;
-            cube.m_State = (cube.m_StateTimer > 3.0f) ? CUBE_STATE_FAR : CUBE_STATE_NEAR;
+            cube.StateTimer += dt;
+            cube.State = (cube.StateTimer > 3.0f) ? CUBE_STATE_FAR : CUBE_STATE_NEAR;
         }
     }
 }
@@ -534,13 +534,13 @@ void AsteroidField::FlushChanges()
     // cached marker chain (+0x2c) is freed (recursive dtor FUN_062a56e0).
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end();)
     {
-        if (it->second.m_State == CUBE_STATE_FAR)
+        if (it->second.State == CUBE_STATE_FAR)
         {
             it = m_Cubes.erase(it);
         }
         else
         {
-            it->second.m_State = CUBE_STATE_UNKNOWN;
+            it->second.State = CUBE_STATE_UNKNOWN;
             ++it;
         }
     }
@@ -569,9 +569,9 @@ AsteroidMarker* AsteroidField::GetChanges()
         }
         else
         {
-            while (tail->next != nullptr)
-                tail = tail->next;
-            tail->next = cubeChanges;
+            while (tail->Next != nullptr)
+                tail = tail->Next;
+            tail->Next = cubeChanges;
         }
     }
     return m_Changes;
@@ -612,7 +612,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     AsteroidCube* existing = FindCube(cubeIDValue);
     if (existing != nullptr)
     {
-        if (existing->m_State == CUBE_STATE_ACTIVE || existing->m_State == CUBE_STATE_NEAR)
+        if (existing->State == CUBE_STATE_ACTIVE || existing->State == CUBE_STATE_NEAR)
             return;
 
         // FUN_06288800 rounds each component to float; the sum (z, y, x order) is not rounded.
@@ -625,8 +625,8 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
         // Strictly below; NaN leaves the cube alone.
         if (distSq < (double)distSqThreshold)
         {
-            existing->m_State = CUBE_STATE_NEAR;
-            existing->m_StateTimer = 0.0f;
+            existing->State = CUBE_STATE_NEAR;
+            existing->StateTimer = 0.0f;
         }
         return;
     }
@@ -648,9 +648,9 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     // FUN_062a3070) and inserts that (FUN_062a6a50); building in place gives the same node.
     AsteroidCube& newCube = m_Cubes.emplace(std::piecewise_construct,
         std::forward_as_tuple(cubeIDValue), std::forward_as_tuple(this)).first->second;
-    newCube.m_State = CUBE_STATE_ACTIVE;
-    newCube.m_Size = m_CubeSize;
-    newCube.m_SystemID = m_SystemID;
+    newCube.State = CUBE_STATE_ACTIVE;
+    newCube.Size = m_CubeSize;
+    newCube.SystemID = m_SystemID;
     newCube.Init(candidate, cubeIDValue, this, m_Rotations, freqOverride);
 }
 
@@ -757,7 +757,7 @@ void AsteroidField::SetCubeSize(int size)
 {
     // FUN_062a33a0 (+0x44 and +0x0c)
     m_CubeSize = size;
-    archCubeSize = size;
+    ArchCubeSize = size;
 }
 
 void AsteroidField::SetFillDist(int dist)

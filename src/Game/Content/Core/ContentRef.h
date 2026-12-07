@@ -46,33 +46,33 @@ public:
     RefHandle() = default;
     // Copy + AddRef when set (FUN_06f21fd0 pattern).
     RefHandle(RefHandle const& other)
-        : pointer(other.pointer)
+        : Pointer(other.Pointer)
     {
-        if (pointer != nullptr)
-            pointer->AddRef();
+        if (Pointer != nullptr)
+            Pointer->AddRef();
     }
     RefHandle& operator=(RefHandle const&) = delete;
     // Release when set (FUN_06f28e10 pattern).
     ~RefHandle()
     {
-        if (pointer != nullptr)
-            pointer->Release();
+        if (Pointer != nullptr)
+            Pointer->Release();
     }
 
     // Raw store, no reference change.
     RefHandle& operator=(T* raw)
     {
-        pointer = raw;
+        Pointer = raw;
         return *this;
     }
     T* operator->() const
     {
-        return pointer;
+        return Pointer;
     }
     operator T*() const
     {
-        return pointer;
+        return Pointer;
     }
 
-    T* pointer = nullptr;
+    T* Pointer = nullptr;
 };

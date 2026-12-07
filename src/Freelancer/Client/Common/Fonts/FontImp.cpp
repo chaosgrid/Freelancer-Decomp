@@ -71,12 +71,12 @@ CFontImp::CFontImp()
     , m_LayoutGeneration(0)
 {
     // FUN_00417d50 (IFont vtable 005c8e1c, FontImp vtable 005c8dec).
-    m_Name.length = 0;
-    m_Name.data[0] = '\0';
-    m_ID.length = 0;
-    m_ID.data[0] = '\0';
-    m_Face.length = 0;
-    m_Face.data[0] = '\0';
+    m_Name.Length = 0;
+    m_Name.Data[0] = '\0';
+    m_ID.Length = 0;
+    m_ID.Data[0] = '\0';
+    m_Face.Length = 0;
+    m_Face.Data[0] = '\0';
 }
 
 CFontImp::~CFontImp()
@@ -96,7 +96,7 @@ CFontImp::~CFontImp()
 void CFontImp::SetName(char const* nickname)
 {
     // FUN_00417ca0
-    if (m_ID.length == 0)
+    if (m_ID.Length == 0)
     {
         m_ID = nickname;
     }
@@ -120,7 +120,7 @@ bool CFontImp::Realize(int height)
     if (m_Font == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", g_FontCpp, 0x9ae,
-              m_Name.data, height);
+              m_Name.Data, height);
         return false;
     }
     m_RealizedHeight = height;
@@ -305,28 +305,28 @@ bool CFontImp::Init(FontDesc const& desc)
     m_LayoutGeneration = 0;
     // Retail bug kept: the format has %d but no argument is pushed, so it reads the next stack
     // slot (the caller's saved EDI).
-    FontIDFormat(&m_ID, "%s,%d", desc.face);
-    m_Face = desc.face;
+    FontIDFormat(&m_ID, "%s,%d", desc.Face);
+    m_Face = desc.Face;
     memset(&m_LogFont, 0, sizeof(m_LogFont));
     m_LogFont.lfWidth = 0;
     m_LogFont.lfEscapement = 0;
     m_LogFont.lfOrientation = 0;
-    m_LogFont.lfWeight = desc.bold ? 700 : 400;
+    m_LogFont.lfWeight = desc.Bold ? 700 : 400;
     m_LogFont.lfCharSet = 1;                     // DEFAULT_CHARSET
     m_LogFont.lfOutPrecision = 4;                // OUT_TT_PRECIS
     m_LogFont.lfClipPrecision = 0;
     m_LogFont.lfQuality = 4;                     // ANTIALIASED_QUALITY
     m_LogFont.lfPitchAndFamily = 0;
-    strncpy(m_LogFont.lfFaceName, m_Face.data, 0x1f);
+    strncpy(m_LogFont.lfFaceName, m_Face.Data, 0x1f);
     m_LogFont.lfFaceName[0x1f] = '\0';
-    m_LogFont.lfItalic = desc.italic ? 1 : 0;
-    m_LogFont.lfUnderline = desc.underline ? 1 : 0;
+    m_LogFont.lfItalic = desc.Italic ? 1 : 0;
+    m_LogFont.lfUnderline = desc.Underline ? 1 : 0;
     m_LogFont.lfStrikeOut = 0;
     if (m_Dc == nullptr)
     {
         m_Dc = CreateCompatibleDC(nullptr);
     }
-    m_FixedHeight = desc.fixedHeight;
+    m_FixedHeight = desc.FixedHeight;
     // The autoscale prelude inlined (the generation is 0 here and DAT_006105b0 never is, so it
     // always runs).
     RefreshScale(false);
@@ -337,13 +337,13 @@ bool CFontImp::Init(FontDesc const& desc)
 char const* CFontImp::GetID()
 {
     // LAB_00416550
-    return m_ID.data;
+    return m_ID.Data;
 }
 
 char const* CFontImp::GetName()
 {
     // LAB_00416560
-    return m_Name.data;
+    return m_Name.Data;
 }
 
 float CFontImp::GetFixedHeight()
@@ -558,11 +558,11 @@ int LoadFonts(char const* path, IFileSystem* filesys)
             continue;
         }
         FixedString<0x80> nickname;
-        nickname.length = 0;
-        nickname.data[0] = '\0';
+        nickname.Length = 0;
+        nickname.Data[0] = '\0';
         FixedString<0x80> fontName;
-        fontName.length = 0;
-        fontName.data[0] = '\0';
+        fontName.Length = 0;
+        fontName.Data[0] = '\0';
         float fixedHeight = 0.0f;
         while (reader.ReadValue())
         {
@@ -571,12 +571,12 @@ int LoadFonts(char const* path, IFileSystem* filesys)
                 char const* const value = reader.GetValueString();
                 if (value == nullptr)
                 {
-                    nickname.length = 0;
-                    nickname.data[0] = '\0';
+                    nickname.Length = 0;
+                    nickname.Data[0] = '\0';
                 }
                 else
                 {
-                    nickname.length = CopyBoundedString(nickname.data, 0x80, value);
+                    nickname.Length = CopyBoundedString(nickname.Data, 0x80, value);
                 }
             }
             else if (reader.IsValue("font"))
@@ -584,12 +584,12 @@ int LoadFonts(char const* path, IFileSystem* filesys)
                 char const* const value = reader.GetValueString(0);
                 if (value == nullptr)
                 {
-                    fontName.length = 0;
-                    fontName.data[0] = '\0';
+                    fontName.Length = 0;
+                    fontName.Data[0] = '\0';
                 }
                 else
                 {
-                    fontName.length = CopyBoundedString(fontName.data, 0x80, value);
+                    fontName.Length = CopyBoundedString(fontName.Data, 0x80, value);
                 }
             }
             else if (reader.IsValue("fixed_height"))
@@ -603,17 +603,17 @@ int LoadFonts(char const* path, IFileSystem* filesys)
             g_FontList.insert(g_FontList.end(), temp);
         }
         CFontImp* const imp = &g_FontList.back();
-        imp->SetName(nickname.data);
+        imp->SetName(nickname.Data);
         // Retail's own test of the node pointer (never null).
         if (imp == nullptr)
             continue;
 
         FontDesc desc;
-        desc.face = fontName.data;
-        desc.fixedHeight = fixedHeight;
-        desc.bold = false;
-        desc.italic = false;
-        desc.underline = false;
+        desc.Face = fontName.Data;
+        desc.FixedHeight = fixedHeight;
+        desc.Bold = false;
+        desc.Italic = false;
+        desc.Underline = false;
         if (imp->Init(desc))
         {
             ++count;
@@ -621,7 +621,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", g_FontCpp,
-                  0xae4, nickname.data);
+                  0xae4, nickname.Data);
         }
     } while (reader.ReadHeader());
     return count;

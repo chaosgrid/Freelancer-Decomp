@@ -34,8 +34,8 @@ namespace AlchemyImpl
         // Preserve the cleared deathEffect at the reciprocal's FP exception point.
         __declspec(noinline) void InitializeParticleReciprocal(ParticleAppRecord& record)
         {
-            record.deathEffect = nullptr;
-            record.invDuration = 1.0f / record.duration;
+            record.DeathEffect = nullptr;
+            record.InvDuration = 1.0f / record.Duration;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -142,12 +142,12 @@ namespace AlchemyImpl
     {
         if (hash == PARTICLE_LIFE_NAME_HASH)
         {
-            *out = m_LifeName.m_Buffer;
+            *out = m_LifeName.Buffer;
             return GR_OK;
         }
         if (hash == PARTICLE_DEATH_NAME_HASH)
         {
-            *out = m_DeathName.m_Buffer;
+            *out = m_DeathName.Buffer;
             return GR_OK;
         }
         return CFXNodePropertySet::GetPropName(hash, out);
@@ -202,16 +202,16 @@ namespace AlchemyImpl
         // FUN_062306c0, used by SpawnParticle's Child and Held unwind scopes.
         struct ParticleEffectReference
         {
-            ParticleEffectReference() : m_Value(nullptr), m_ReleaseOnDestruction(true) {}
+            ParticleEffectReference() : Value(nullptr), ReleaseOnDestruction(true) {}
             explicit ParticleEffectReference(IFxEffect* effect)
-                : m_Value(effect), m_ReleaseOnDestruction(true)
+                : Value(effect), ReleaseOnDestruction(true)
             {
-                if (m_Value != nullptr)
-                    m_Value->AddRef();
+                if (Value != nullptr)
+                    Value->AddRef();
             }
             ~ParticleEffectReference() noexcept(false)
             {
-                if (m_ReleaseOnDestruction)
+                if (ReleaseOnDestruction)
                     Reset();
             }
             ParticleEffectReference(const ParticleEffectReference&) = delete;
@@ -220,16 +220,16 @@ namespace AlchemyImpl
             void Reset()
             {
                 // SpawnParticle disarms its unwind state before the normal Release call.
-                m_ReleaseOnDestruction = false;
-                if (m_Value != nullptr)
+                ReleaseOnDestruction = false;
+                if (Value != nullptr)
                 {
-                    m_Value->Release();
-                    m_Value = nullptr;
+                    Value->Release();
+                    Value = nullptr;
                 }
             }
 
-            IFxEffect* m_Value;
-            bool m_ReleaseOnDestruction;
+            IFxEffect* Value;
+            bool ReleaseOnDestruction;
         };
 
         CI3DMathEngine* ParticleMath()
@@ -383,22 +383,22 @@ namespace AlchemyImpl
                                                                  const float& dt)
     {
         ParticleAppRecord* const r = AsParticleRecord(record);
-        const volatile float stepZ = (float)((double)dt * record->vel.z);
-        const volatile float stepY = (float)((double)dt * record->vel.y);
-        const volatile float stepX = (float)((double)dt * record->vel.x);
-        record->pos.x = (float)((double)stepX + record->pos.x);
-        record->pos.y = (float)((double)stepY + record->pos.y);
-        record->pos.z = (float)((double)stepZ + record->pos.z);
+        const volatile float stepZ = (float)((double)dt * record->Vel.z);
+        const volatile float stepY = (float)((double)dt * record->Vel.y);
+        const volatile float stepX = (float)((double)dt * record->Vel.x);
+        record->Pos.x = (float)((double)stepX + record->Pos.x);
+        record->Pos.y = (float)((double)stepY + record->Pos.y);
+        record->Pos.z = (float)((double)stepZ + record->Pos.z);
 
         Transform m;
         FillIdentity3X3(&m.rotation);
-        m.translation = record->pos;
+        m.translation = record->Pos;
 
         const unsigned long flags = ParticleProps()->GetFlags(); // [[node+0xc0]+0xa0]
         if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
             float n[3];
-            std::memcpy(n, &record->vel.x, sizeof(n));
+            std::memcpy(n, &record->Vel.x, sizeof(n));
             const float lenSqA = (float)(
                 ((double)n[2] * n[2] + (double)n[0] * n[0]) +
                 (double)n[1] * n[1]);
@@ -407,9 +407,9 @@ namespace AlchemyImpl
             StoreAlchemyFpuFloat(n[0], (double)n[0] * invLen);
             StoreAlchemyFpuFloat(n[1], (double)n[1] * invLen);
             const double nz = invLen * n[2];
-            const volatile double speedZ = record->vel.z;
-            const volatile double speedY = record->vel.y;
-            const volatile double speedX = record->vel.x;
+            const volatile double speedZ = record->Vel.z;
+            const volatile double speedY = record->Vel.y;
+            const volatile double speedX = record->Vel.x;
             const double squareX = speedX * speedX;
             const double squareY = speedY * speedY;
             const double sumXy = squareX + squareY;
@@ -454,8 +454,8 @@ namespace AlchemyImpl
                 ScaleParticleQuaternionVector(q2, twistAxis, twistScale);
                 MultiplyParticleQuaternions(q, q1, q2);
             }
-            r->velQuat = q;
-            r->blend = 0.0f;
+            r->VelQuat = q;
+            r->Blend = 0.0f;
 
             Matrix rotation;
             // Retail reloads the class cache after the MulQuat callback.
@@ -464,40 +464,40 @@ namespace AlchemyImpl
                 // Speed >= 0.5 (or unordered) takes Speed * Dt.
                 if (speed < 0.5f)
                 {
-                    r->velQuat.w = 1.0f;
-                    r->velQuat.x = 0.0f;
-                    r->velQuat.y = 0.0f;
-                    r->velQuat.z = 0.0f;
-                    r->blend = ((double)dt + r->blend) +
+                    r->VelQuat.w = 1.0f;
+                    r->VelQuat.x = 0.0f;
+                    r->VelQuat.y = 0.0f;
+                    r->VelQuat.z = 0.0f;
+                    r->Blend = ((double)dt + r->Blend) +
                         (double)BitCast<float>(0x3c23d70au); // DAT_0624c350
                 }
                 else
                 {
-                    r->blend = (double)speed * dt;
+                    r->Blend = (double)speed * dt;
                 }
-                if (r->blend > 1.0f)
-                    r->blend = 1.0f;
+                if (r->Blend > 1.0f)
+                    r->Blend = 1.0f;
                 // Capture the raw interpolation word before lazy creation.
                 float slerpWeight;
-                BitCopy(slerpWeight, r->blend);
+                BitCopy(slerpWeight, r->Blend);
                 Quaternion slerped;
                 // QuatSlerp (+0x58) with the weight pushed as a raw dword.
                 I3DMathEngineQuatSlerpRaw(ParticleMath(), slerped,
-                    r->blendQuat,
-                    r->velQuat, &slerpWeight);
-                r->blendQuat = slerped;
+                    r->BlendQuat,
+                    r->VelQuat, &slerpWeight);
+                r->BlendQuat = slerped;
                 ParticleMath()->QuaternionToMatrix(rotation,
-                    r->blendQuat); // +0x54
+                    r->BlendQuat); // +0x54
             }
             else
             {
                 ParticleMath()->QuaternionToMatrix(rotation,
-                    r->velQuat); // +0x54
+                    r->VelQuat); // +0x54
             }
             m.rotation = rotation;
         }
 
-        r->lifeEffect->SetTransform(1, &m);
+        r->LifeEffect->SetTransform(1, &m);
     }
 #pragma float_control(pop)
 
@@ -506,7 +506,7 @@ namespace AlchemyImpl
     // and FUN_0623ecf0 returns the record to [list+8] = g_PoolParticle.
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
-        PooledParticle* const next = record->next;
+        PooledParticle* const next = record->Next;
         UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
         ReleaseAppearancePoolItem(&g_PoolParticle, record);
         return next;
@@ -519,19 +519,19 @@ namespace AlchemyImpl
     // gets slot 6 / slot 14 only when node+0x8c != 0 / node+0x90 != 1.
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (g_PoolParticle.m_FreeCount == 0)
+        if (g_PoolParticle.FreeCount == 0)
         {
             PooledParticle* const oldest =
-                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.m_UsedHead);
+                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.UsedHead);
             CFXParticleAppearance* const owner = static_cast<CFXParticleAppearance*>(
-                oldest->appearance);
+                oldest->Appearance);
             owner->EraseRecord(oldest);
         }
 
         const FXHashedName& lifeNameString = ParticleProps()->GetLifeName();
-        if (lifeNameString.m_Length == 0)
+        if (lifeNameString.Length == 0)
             return GR_OK;
-        const char* const lifeName = lifeNameString.m_Buffer;
+        const char* const lifeName = lifeNameString.Buffer;
 
         ParticleEffectReference child;
         if (g_RuntimeAlchemy == nullptr)
@@ -542,9 +542,9 @@ namespace AlchemyImpl
         const unsigned long key = alchemy->HashNodeName(lifeName);
         if (library->CreateEffect(static_cast<IGenericFx*>(this),
                                   reinterpret_cast<void*>((std::uintptr_t)key),
-                                  &child.m_Value) == GR_OK)
+                                  &child.Value) == GR_OK)
         {
-            ParticleEffectReference held(child.m_Value);
+            ParticleEffectReference held(child.Value);
             float capturedSix[6];
             std::memcpy(capturedSix, six, sizeof(capturedSix));
 
@@ -553,13 +553,13 @@ namespace AlchemyImpl
             if (record != nullptr)
             {
                 // FUN_06231d30.
-                record->appearance = this;
-                std::memcpy(&record->pos.x, capturedSix, sizeof(capturedSix));
-                record->duration = duration;
-                record->age = age;
-                record->lifeEffect = held.m_Value;
-                if (held.m_Value != nullptr)
-                    held.m_Value->AddRef();
+                record->Appearance = this;
+                std::memcpy(&record->Pos.x, capturedSix, sizeof(capturedSix));
+                record->Duration = duration;
+                record->Age = age;
+                record->LifeEffect = held.Value;
+                if (held.Value != nullptr)
+                    held.Value->AddRef();
                 InitializeParticleReciprocal(*record);
             }
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
@@ -572,21 +572,21 @@ namespace AlchemyImpl
             tail->UnusedSpawnWords_0x4c[0] = 0x3f800000;
             tail->UnusedSpawnWords_0x4c[1] = 0;
             tail->UnusedSpawnWords_0x4c[2] = 0;
-            tail->blendQuat.w = 1.0f;
-            tail->blendQuat.z = 0.0f;
-            tail->blendQuat.y = 0.0f;
-            tail->blendQuat.x = 0.0f;
-            tail->velQuat.w = 1.0f;
-            tail->velQuat.z = 0.0f;
-            tail->velQuat.y = 0.0f;
-            tail->velQuat.x = 0.0f;
-            tail->blend = 0.0f;
+            tail->BlendQuat.w = 1.0f;
+            tail->BlendQuat.z = 0.0f;
+            tail->BlendQuat.y = 0.0f;
+            tail->BlendQuat.x = 0.0f;
+            tail->VelQuat.w = 1.0f;
+            tail->VelQuat.z = 0.0f;
+            tail->VelQuat.y = 0.0f;
+            tail->VelQuat.x = 0.0f;
+            tail->Blend = 0.0f;
             IntegrateRecord(m_InstanceListTail, 0.0f);
 
             if (IsNonzeroParticleField(m_AppearanceOuterTime))
-                ForwardEffectFloat(child.m_Value, &IFxEffect::SetOuterTime, m_AppearanceOuterTime);
+                ForwardEffectFloat(child.Value, &IFxEffect::SetOuterTime, m_AppearanceOuterTime);
             if (IsNonunitParticleField(m_LODInput))
-                ForwardEffectFloat(child.m_Value, &IFxEffect::SetLODInput, m_LODInput);
+                ForwardEffectFloat(child.Value, &IFxEffect::SetLODInput, m_LODInput);
         }
         return GR_OK;
     }
@@ -605,26 +605,26 @@ namespace AlchemyImpl
         while (record != nullptr)
         {
             ParticleAppRecord* const r = AsParticleRecord(record);
-            if (record->age <= record->duration)
+            if (record->Age <= record->Duration)
             {
-                record->age = dt + record->age;
-                if (!(record->age > record->duration))
+                record->Age = dt + record->Age;
+                if (!(record->Age > record->Duration))
                     IntegrateRecord(record, dt);
                 else if ((unsigned char)(
-                             r->lifeEffect->IsFinished(reinterpret_cast<void*>(7))) == 0)
-                    r->lifeEffect->DestroyNodes(reinterpret_cast<void*>(1));
-                record = record->next;
+                             r->LifeEffect->IsFinished(reinterpret_cast<void*>(7))) == 0)
+                    r->LifeEffect->DestroyNodes(reinterpret_cast<void*>(1));
+                record = record->Next;
                 continue;
             }
-            if ((unsigned char)r->lifeEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+            if ((unsigned char)r->LifeEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
             {
-                record = record->next;
+                record = record->Next;
                 continue;
             }
-            if (r->deathEffect != nullptr &&
-                (unsigned char)r->deathEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+            if (r->DeathEffect != nullptr &&
+                (unsigned char)r->DeathEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
             {
-                record = record->next;
+                record = record->Next;
                 continue;
             }
             record = EraseRecord(record);
@@ -638,37 +638,37 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* unused,
                                                                    const Transform* parent)
     {
-        if (ParticleProps()->GetDeathName().m_Length != 0)
+        if (ParticleProps()->GetDeathName().Length != 0)
         {
             PooledParticle* record = m_InstanceListHead;
             while (record != nullptr)
             {
                 ParticleAppRecord* const r = AsParticleRecord(record);
-                if (r->deathEffect == nullptr && record->age > record->duration &&
+                if (r->DeathEffect == nullptr && record->Age > record->Duration &&
                     g_RuntimeEffectLibrary != nullptr && g_RuntimeAlchemy != nullptr)
                 {
                     IAlchemy* const alchemy = g_RuntimeAlchemy;
                     IFxEffectLibrary* const library =
                         g_RuntimeEffectLibrary;
-                    const unsigned long key = alchemy->HashNodeName(ParticleProps()->GetDeathName().m_Buffer);
+                    const unsigned long key = alchemy->HashNodeName(ParticleProps()->GetDeathName().Buffer);
                     if (library->CreateEffect(
                             static_cast<IGenericFx*>(this),
                             reinterpret_cast<void*>((std::uintptr_t)key),
-                            &r->deathEffect) == GR_OK)
+                            &r->DeathEffect) == GR_OK)
                     {
                         Transform m = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        {0.0f, 0.0f, 0.0f}};
                         // Position dwords copied without conversion.
-                        m.translation = record->pos;
-                        r->deathEffect->SetTransform(1, &m);
+                        m.translation = record->Pos;
+                        r->DeathEffect->SetTransform(1, &m);
                         if (IsNonzeroParticleField(m_AppearanceOuterTime))
-                            ForwardEffectFloat(r->deathEffect, &IFxEffect::SetOuterTime,
+                            ForwardEffectFloat(r->DeathEffect, &IFxEffect::SetOuterTime,
                                                m_AppearanceOuterTime);
                         if (IsNonunitParticleField(m_LODInput))
-                            ForwardEffectFloat(r->deathEffect, &IFxEffect::SetLODInput, m_LODInput);
+                            ForwardEffectFloat(r->DeathEffect, &IFxEffect::SetLODInput, m_LODInput);
                     }
                 }
-                record = record->next;
+                record = record->Next;
             }
         }
         return CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
@@ -700,7 +700,7 @@ namespace AlchemyImpl
         {
             ParticleAppRecord* const r = AsParticleRecord(record);
             float child[4];
-            if (r->lifeEffect != nullptr && r->lifeEffect->GetBoundingSphere(child) == GR_OK)
+            if (r->LifeEffect != nullptr && r->LifeEffect->GetBoundingSphere(child) == GR_OK)
             {
                 if (merged == 0)
                 {
@@ -712,7 +712,7 @@ namespace AlchemyImpl
                 }
                 ++merged;
             }
-            if (r->deathEffect != nullptr && r->deathEffect->GetBoundingSphere(child) == GR_OK)
+            if (r->DeathEffect != nullptr && r->DeathEffect->GetBoundingSphere(child) == GR_OK)
             {
                 if (merged == 0)
                 {
@@ -724,7 +724,7 @@ namespace AlchemyImpl
                 }
                 ++merged;
             }
-            record = record->next;
+            record = record->Next;
         }
         return merged == 0 ? GR_GENERIC : GR_OK;
     }

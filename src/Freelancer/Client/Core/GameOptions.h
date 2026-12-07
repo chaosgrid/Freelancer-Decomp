@@ -121,10 +121,10 @@ enum GameOption
 // twice.
 struct GameOptionDesc
 {
-    int         index;
-    char const* name;
-    int         defaultValue;
-    int         selectable;    // 0 for the bracketed category headers, 1 for the toggles
+    int         Index;
+    char const* Name;
+    int         DefaultValue;
+    int         Selectable;    // 0 for the bracketed category headers, 1 for the toggles
 };
 
 // The 71 descriptors, in retail's row order.

@@ -23,7 +23,7 @@
 struct tagLOGFONTA;
 struct HFONT__;
 
-// Alignment of a text in its box: FontStringDrawOrigin::m_HAlign / m_VAlign, TextWin::m_HAlign
+// Alignment of a text in its box: FontStringDrawOrigin::m_HAlign / vAlign, TextWin::m_HAlign
 // and the justification of a text control. Any other value aligns at the start.
 enum FontAlign : unsigned
 {

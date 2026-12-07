@@ -86,19 +86,19 @@ namespace
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
         ToolTipHoverInfo info;
-        info.m_IDsAlt = 0;                  // +0x04
-        info.m_IDs = -1;                    // +0x00
-        info.m_AuxField = 0;                // +0x44
-        info.m_IDs = self->GetToolTipIDs();      // +0x00 <- +0xcc
-        info.m_IDsAlt = self->GetToolTipIDs();   // +0x04 <- +0xcc
-        info.m_AuxField = aux;              // +0x44
-        info.m_WorldPos[0] = self->GetWireCenter().x;   // +0x48 <- +0x350
-        info.m_WorldPos[1] = self->GetWireCenter().y;
-        info.m_WorldPos[2] = self->GetWireCenter().z;
-        info.m_HalfExtents[0] = self->GetHalfExtents().x; // +0x54 <- +0xb4
-        info.m_HalfExtents[1] = self->GetHalfExtents().y;
-        info.m_HalfExtents[2] = self->GetHalfExtents().z;
-        info.m_Live = 1;                   // +0x60
+        info.IDsAlt = 0;                  // +0x04
+        info.IDs = -1;                    // +0x00
+        info.AuxField = 0;                // +0x44
+        info.IDs = self->GetToolTipIDs();      // +0x00 <- +0xcc
+        info.IDsAlt = self->GetToolTipIDs();   // +0x04 <- +0xcc
+        info.AuxField = aux;              // +0x44
+        info.WorldPos[0] = self->GetWireCenter().x;   // +0x48 <- +0x350
+        info.WorldPos[1] = self->GetWireCenter().y;
+        info.WorldPos[2] = self->GetWireCenter().z;
+        info.HalfExtents[0] = self->GetHalfExtents().x; // +0x54 <- +0xb4
+        info.HalfExtents[1] = self->GetHalfExtents().y;
+        info.HalfExtents[2] = self->GetHalfExtents().z;
+        info.Live = 1;                   // +0x60
         NNToolTipFeedHover(&info);
     }
 } // namespace
@@ -530,7 +530,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
     {
         // The release of a press this button captured.
-        if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_RELEASE)
+        if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
         m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
@@ -573,7 +573,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         else
         {
             IDString soundID;
-            soundID.m_ID = CreateID(m_SoundName.c_str());
+            soundID.ID = CreateID(m_SoundName.c_str());
             Archetype::ISound* const arch = LookupClientSoundArch(&soundID); // FUN_0042ae40
             PlayClientSoundArchIfIdle(arch, nullptr, nullptr);          // FUN_004285f0
         }
@@ -597,11 +597,11 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     }
 
     // A left press, single or double click.
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
-    if (event->action != WIN3D_MOUSE_PRESS && event->action != WIN3D_MOUSE_DOUBLE_CLICK)
+    if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
         return false;
-    if (event->action == WIN3D_MOUSE_DOUBLE_CLICK)
+    if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
         m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_DOUBLE_CLICK);
     else
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_DOUBLE_CLICK);

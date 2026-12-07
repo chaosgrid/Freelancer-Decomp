@@ -49,8 +49,8 @@ struct IAggregateComponent : IDAComponent
 // null iid ends the table.
 struct InterfaceEntry
 {
-    const char* iid;
-    unsigned long offset;
+    const char* InterfaceID;
+    unsigned long Offset;
 };
 
 const unsigned long INTERFACE_ENTRY_INDIRECT = 0x80000000;
@@ -60,12 +60,12 @@ const unsigned long INTERFACE_ENTRY_INDIRECT = 0x80000000;
 inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, const char* iid,
                                      void** out)
 {
-    for (int index = 0; table[index].iid != nullptr; ++index)
+    for (int index = 0; table[index].InterfaceID != nullptr; ++index)
     {
-        if (std::strcmp(table[index].iid, iid) != 0)
+        if (std::strcmp(table[index].InterfaceID, iid) != 0)
             continue;
         unsigned char* const base = (unsigned char*)object;
-        const unsigned long offset = table[index].offset;
+        const unsigned long offset = table[index].Offset;
         IDAComponent* face;
         if ((offset & INTERFACE_ENTRY_INDIRECT) != 0)
             face = *reinterpret_cast<IDAComponent**>(base + (offset & ~INTERFACE_ENTRY_INDIRECT));
@@ -98,17 +98,17 @@ inline bool DacomReleaseReachesZero(unsigned long& refCount)
 // component is MathDesc (X86Math/X86Math.h).
 struct Aggdesc
 {
-    unsigned long size;
-    const char* interfaceName;
+    unsigned long Size;
+    const char* InterfaceName;
 };
 
 // 0x14: an aggregated component. The outer component controls identity (null when the component
 // is not aggregated); innerOut receives the component's inner unknown.
 struct AggDesc14 : Aggdesc
 {
-    IDAComponent* outer;      // +0x08
-    IDAComponent** innerOut;  // +0x0C
-    const char* value;        // +0x10 a text for the component (a profile value or section), or null
+    IDAComponent* Outer;      // +0x08
+    IDAComponent** InnerOut;  // +0x0C
+    const char* Value;        // +0x10 a text for the component (a profile value or section), or null
 };
 static_assert(sizeof(AggDesc14) == 0x14, "aggregate descriptor is 0x14 bytes");
 
@@ -117,7 +117,7 @@ static_assert(sizeof(AggDesc14) == 0x14, "aggregate descriptor is 0x14 bytes");
 // `value`; the component factories check size == 0x18 and the name.
 struct AggDesc18 : AggDesc14
 {
-    IDAComponent* systemContainer;  // +0x14
+    IDAComponent* SystemContainer;  // +0x14
 };
 static_assert(sizeof(AggDesc18) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
@@ -183,8 +183,8 @@ namespace DACOM_CRC
 // RendComp's VMesh library take it; most of them read only the CRC at +4.
 struct NameKey
 {
-    const char* name;
-    unsigned long crc;
+    const char* Name;
+    unsigned long CRC;
 };
 
 namespace LogStream

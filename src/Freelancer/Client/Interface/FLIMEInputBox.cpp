@@ -94,12 +94,12 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
     unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
     unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;
-    origin.m_X = (float)(double)sumX;
-    origin.m_Y = (float)(double)sumY;
-    origin.m_Scale = 0.0f;
-    origin.m_Height = 0.0f;
-    origin.m_HAlign = FONT_ALIGN_START;
-    origin.m_VAlign = FONT_ALIGN_START;
+    origin.x = (float)(double)sumX;
+    origin.y = (float)(double)sumY;
+    origin.Scale = 0.0f;
+    origin.Height = 0.0f;
+    origin.HAlign = FONT_ALIGN_START;
+    origin.VAlign = FONT_ALIGN_START;
     m_TextString->Paint(&origin, 0.0f, 0.0f);
 
     unsigned discard = 0;

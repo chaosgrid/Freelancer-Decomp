@@ -55,7 +55,7 @@ CMissionObjective::CMissionObjective(CMissionObject* inMission)
 {
     m_Nickname.Clear();
     // The inline MissionObjective ctor sets Type 1; after the vtable store Type = 4.
-    m_Objective.type = 4;
+    m_Objective.Type = 4;
     if (m_Mission != nullptr)
         m_PlayerState = m_Mission->GetPlayerState();
 }
@@ -83,7 +83,7 @@ bool CMissionObjective::IsSame(CMissionObjective* other)
     int otherType = other->GetType();
     if (GetType() != otherType)
         return false;
-    return m_Objective.description == other->m_Objective.description;
+    return m_Objective.Description == other->m_Objective.Description;
 }
 
 // FUN_06f1d430. Every objective parser inlines the same test on its TString copy.
@@ -123,10 +123,10 @@ namespace
     {
         FixedString<0x40> text;
         CopyValue(text, reader, 1);
-        if (IsNumberText(text.data))
+        if (IsNumberText(text.Data))
             systemID = (unsigned int)reader->GetValueInt(1);
         else
-            pub::GetSystemID(systemID, text.data);
+            pub::GetSystemID(systemID, text.Data);
     }
 
     // Values 4, 5, 6 are read in the order 5, 4, 6.
@@ -156,14 +156,14 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     m_IDs = reader->GetValueInt(1);
     systemID = (unsigned int)reader->GetValueInt(2);
     repInstance = reader->GetValueInt(3);
-    marker.field04 = reader->GetValueInt(4);
-    marker.systemID = (unsigned int)reader->GetValueInt(5);
+    marker.Field04 = reader->GetValueInt(4);
+    marker.SystemID = (unsigned int)reader->GetValueInt(5);
     float const value7 = reader->GetValueFloat(7);
     float const value8 = reader->GetValueFloat(8);
     float const value6 = reader->GetValueFloat(6);
-    std::memcpy(&marker.position.x, &value8, sizeof(float));
-    std::memcpy(&marker.position.y, &value7, sizeof(float));
-    std::memcpy(&marker.position.z, &value6, sizeof(float));
+    std::memcpy(&marker.Position.x, &value8, sizeof(float));
+    std::memcpy(&marker.Position.y, &value7, sizeof(float));
+    std::memcpy(&marker.Position.z, &value6, sizeof(float));
 }
 
 // Slot 2 of types 5 and 6 (LAB_06f1b0d0).
@@ -173,10 +173,10 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "%d, ", m_IDs);
     fprintf(file, "%u, ", systemID);
     fprintf(file, "%u, ", (unsigned int)repInstance);
-    fprintf(file, "%d, ", marker.field04);
-    fprintf(file, "%u, ", marker.systemID);
-    fprintf(file, "%f, %f, %f ", (double)marker.position.x,
-            (double)marker.position.y, (double)marker.position.z);
+    fprintf(file, "%d, ", marker.Field04);
+    fprintf(file, "%u, ", marker.SystemID);
+    fprintf(file, "%f, %f, %f ", (double)marker.Position.x,
+            (double)marker.Position.y, (double)marker.Position.z);
     fprintf(file, "END");
 }
 
@@ -185,7 +185,7 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
 void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& systemID,
                                     FmtStr::NavMarker const& marker)
 {
-    FmtStr& text = m_Objective.description;
+    FmtStr& text = m_Objective.Description;
     text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
@@ -212,10 +212,10 @@ void CNNObjectiveBase::Parse(INIReader* reader)
 {
     FixedString<0x40> text;
     CopyValue(text, reader, 1);
-    if (IsNumberText(text.data))
+    if (IsNumberText(text.Data))
         m_BaseID = (unsigned int)reader->GetValueInt(1);
     else
-        pub::GetBaseID(m_BaseID, text.data);
+        pub::GetBaseID(m_BaseID, text.Data);
     m_IDs = reader->GetValueInt(2);
 }
 
@@ -229,7 +229,7 @@ void CNNObjectiveBase::Save(FILE* file)
 // FUN_06f1aab0. Retail destroys the FmtStr twice.
 bool CNNObjectiveBase::BuildDescription()
 {
-    FmtStr& text = m_Objective.description;
+    FmtStr& text = m_Objective.Description;
     text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
@@ -257,25 +257,25 @@ CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* inMission)
 // LAB_06f1ab00.
 void CNNObjectiveNavMarker::Parse(INIReader* reader)
 {
-    ParseSystemValue(m_Marker.systemID, reader);
+    ParseSystemValue(m_Marker.SystemID, reader);
     m_IDs = reader->GetValueInt(2);
-    m_Marker.field04 = reader->GetValueInt(3);
-    ParsePosition(&m_Marker.position, reader);
+    m_Marker.Field04 = reader->GetValueInt(3);
+    ParsePosition(&m_Marker.Position, reader);
 }
 
 // LAB_06f1abf0.
 void CNNObjectiveNavMarker::Save(FILE* file)
 {
-    fprintf(file, "%u, ", m_Marker.systemID);
+    fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", m_IDs);
-    fprintf(file, "%d, ", m_Marker.field04);
-    SavePosition(file, &m_Marker.position, "%f, %f, %f");
+    fprintf(file, "%d, ", m_Marker.Field04);
+    SavePosition(file, &m_Marker.Position, "%f, %f, %f");
 }
 
 // LAB_06f1ac50.
 bool CNNObjectiveNavMarker::BuildDescription()
 {
-    FmtStr& text = m_Objective.description;
+    FmtStr& text = m_Objective.Description;
     text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
@@ -315,7 +315,7 @@ void CNNObjectiveIDs::Save(FILE* file)
 // LAB_06f1ace0.
 bool CNNObjectiveIDs::BuildDescription()
 {
-    FmtStr& text = m_Objective.description;
+    FmtStr& text = m_Objective.Description;
     text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
@@ -344,21 +344,21 @@ CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* inMission)
 // LAB_06f1ad30.
 void CNNObjectiveRepInst::Parse(INIReader* reader)
 {
-    ParseSystemValue(m_Marker.systemID, reader);
+    ParseSystemValue(m_Marker.SystemID, reader);
     m_IDs = reader->GetValueInt(2);
-    m_Marker.field04 = reader->GetValueInt(3);
-    ParsePosition(&m_Marker.position, reader);
+    m_Marker.Field04 = reader->GetValueInt(3);
+    ParsePosition(&m_Marker.Position, reader);
     m_Label = reader->GetValueString(7);
 }
 
 // LAB_06f1ae70.
 void CNNObjectiveRepInst::Save(FILE* file)
 {
-    fprintf(file, "%u, ", m_Marker.systemID);
+    fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", m_IDs);
-    fprintf(file, "%d, ", m_Marker.field04);
-    SavePosition(file, &m_Marker.position, "%f, %f, %f, ");
-    fprintf(file, "%s", m_Label.data);
+    fprintf(file, "%d, ", m_Marker.Field04);
+    SavePosition(file, &m_Marker.Position, "%f, %f, %f, ");
+    fprintf(file, "%s", m_Label.Data);
 }
 
 // LAB_06f1aee0 (GetLabelObjectID inlined). The reputation is -1 when there is no object or
@@ -369,7 +369,7 @@ bool CNNObjectiveRepInst::BuildDescription()
     int rep = -1;
     if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
-    FmtStr& text = m_Objective.description;
+    FmtStr& text = m_Objective.Description;
     text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
@@ -443,8 +443,8 @@ void CNNObjectiveType7::Save(FILE* file) { (void)file; }
 // LAB_06f1b1e0.
 bool CNNObjectiveType7::BuildDescription()
 {
-    DestroyAndZero(m_Objective.description);
-    m_Objective.description = m_Text;
+    DestroyAndZero(m_Objective.Description);
+    m_Objective.Description = m_Text;
     return true;
 }
 
@@ -471,7 +471,7 @@ void CNNObjectiveType8::Save(FILE* file) { (void)file; }
 // LAB_06f1b210.
 bool CNNObjectiveType8::BuildDescription()
 {
-    FmtStr& description = m_Objective.description;
+    FmtStr& description = m_Objective.Description;
     DestroyAndZero(description);
     description.BeginMadLib((unsigned int)m_IDs);
     description.AppendInt(m_Value);
@@ -553,16 +553,16 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
         {
             // Retail uses MSVCRT atoi, which keeps all 32 bits of a saved hash id; UCRT atoi
             // saturates above INT_MAX and would break the later Act_SetNNObj lookup.
-            nicknameID.m_ID = (unsigned int)MsvcrtAtoi(reader->GetValueString(0));
-            if (nicknameID.m_ID == 0)
-                nicknameID.m_ID = CreateID(reader->GetValueString(0));
+            nicknameID.ID = (unsigned int)MsvcrtAtoi(reader->GetValueString(0));
+            if (nicknameID.ID == 0)
+                nicknameID.ID = CreateID(reader->GetValueString(0));
         }
         else if (reader->IsValue("type"))
         {
             FixedString<0x40> text;
             CopyValue(text, reader, 0);
             int type = 0;
-            if (IsNumberText(text.data))
+            if (IsNumberText(text.Data))
             {
                 type = reader->GetValueInt(0);
                 if (type == 0)
@@ -585,7 +585,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
         {
             FixedString<0x40> text;
             CopyValue(text, reader, 0);
-            if (IsNumberText(text.data))
+            if (IsNumberText(text.Data))
             {
                 state = reader->GetValueInt(0);
             }
@@ -620,11 +620,11 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
     {
         CMissionObjective* objective = *it;
         fprintf(file, "[NNObjective]\n");
-        fprintf(file, "nickname = %u\n", objective->GetNickname().m_ID);
+        fprintf(file, "nickname = %u\n", objective->GetNickname().ID);
         fprintf(file, "type = %d, ", objective->GetType());
         objective->Save(file);
         fprintf(file, "\n");
-        fprintf(file, "state = %d\n", (int)objective->GetObjective().type);
+        fprintf(file, "state = %d\n", (int)objective->GetObjective().Type);
         fprintf(file, "hidden = %d\n", objective->GetHidden() != 0 ? 1 : 0);
         fprintf(file, "\n");
     }

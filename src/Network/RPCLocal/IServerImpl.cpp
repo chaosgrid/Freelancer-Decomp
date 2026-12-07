@@ -83,20 +83,20 @@ namespace
         // The argument is dereferenced untested.
         const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
         PayloadCommonUpdateObject wire;
-        wire.state = info->state;
+        wire.State = info->State;
         wire.Pad_0x01[0] = 0;
         wire.Pad_0x01[1] = 0;
         wire.Pad_0x01[2] = 0;
-        wire.objectID = info->objectID;
-        wire.position = info->position;
-        wire.orientation = info->orientation;
-        wire.timestamp = (float)info->timestamp;
-        wire.throttle = 0.0f;
-        RPCPayloadWrite(packet.m_Wire, wire);
+        wire.ObjectID = info->ObjectID;
+        wire.Position = info->Position;
+        wire.Orientation = info->Orientation;
+        wire.Timestamp = (float)info->Timestamp;
+        wire.Throttle = 0.0f;
+        RPCPayloadWrite(packet.Wire, wire);
         // payload+0x28 is a plain dword copy in retail; the wire field is typed float only
         // because the other direction's receiver reads it with FLD.
-        const unsigned int throttleBits = info->throttleBits;
-        std::memcpy(&packet.m_Wire.throttle, &throttleBits, sizeof(throttleBits));
+        const unsigned int throttleBits = info->ThrottleBits;
+        std::memcpy(&packet.Wire.Throttle, &throttleBits, sizeof(throttleBits));
         return true;
     }
 
@@ -117,15 +117,15 @@ namespace
     bool MarshalServerBoundChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
                                      unsigned int argCount) {
         PayloadCommonChatMsg wire;
-        wire.targetID = args[3];
-        wire.senderID = 0;
-        wire.size = 0;
-        wire.buffer = nullptr;
+        wire.TargetID = args[3];
+        wire.SenderID = 0;
+        wire.Size = 0;
+        wire.Buffer = nullptr;
         if (args[2] != 0 && args[1] != 0) {
-            wire.size = args[1];
-            wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
+            wire.Size = args[1];
+            wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
         }
-        return RPCPayloadWrite(packet.m_Wire, wire);
+        return RPCPayloadWrite(packet.Wire, wire);
     }
 
     // ---------------------------------------------------------------------------
@@ -141,13 +141,13 @@ namespace
     bool MarshalServerBoundBufferCopy(PacketType& packet, const unsigned int* args,
                                         unsigned int argCount) {
         PayloadCommonBuffer wire;
-        wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-        wire.size = args[2];
-        wire.ownsBuffer = 1;
+        wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+        wire.Size = args[2];
+        wire.OwnsBuffer = 1;
         wire.Pad_0x09[0] = 0;
         wire.Pad_0x09[1] = 0;
         wire.Pad_0x09[2] = 0;
-        return RPCPayloadWrite(packet.m_Wire, wire);
+        return RPCPayloadWrite(packet.Wire, wire);
     }
 
     // IServerImpl::StopTradelane 06d8e770 writes ship, entrance and exit; IClient's mirror
@@ -155,10 +155,10 @@ namespace
     bool MarshalServerBoundStopTradelane(CCommonStopTradeLanePacket& packet,
                                            const unsigned int* args, unsigned int argCount) {
         PayloadCommonStopTradelane wire;
-        wire.shipID = args[1];
-        wire.tradelaneRing1 = args[2];
-        wire.tradelaneRing2 = args[3];
-        return RPCPayloadWrite(packet.m_Wire, wire);
+        wire.ShipID = args[1];
+        wire.TradelaneRing1 = args[2];
+        wire.TradelaneRing2 = args[3];
+        return RPCPayloadWrite(packet.Wire, wire);
     }
 
     // ---------------------------------------------------------------------------
@@ -170,7 +170,7 @@ namespace
     // ---------------------------------------------------------------------------
     bool MarshalServerBoundPopUpDialog(CCommonPopUpDialogPacket& packet,
                                          const unsigned int* args, unsigned int argCount) {
-        packet.m_Wire.buttons = args[1];
+        packet.Wire.Buttons = args[1];
         return true;
     }
 
@@ -202,9 +202,9 @@ namespace
         RPCMarshalFn marshal = marshalOverride;
         if (marshal == nullptr) {
             if (channel == PACKET_CHANNEL_CLIENT) {
-                marshal = RPCFindServerBoundCodec(PACKET_CHANNEL_CLIENT, opcode)->marshal;
+                marshal = RPCFindServerBoundCodec(PACKET_CHANNEL_CLIENT, opcode)->Marshal;
             } else {
-                marshal = RPCFindPayloadCodec(channel, opcode)->marshal;
+                marshal = RPCFindPayloadCodec(channel, opcode)->Marshal;
             }
         }
 
@@ -290,7 +290,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // Retail 0x06d8f1e0. strncpy into the 0x104-byte .data:0x06dbbbc0 with n = the whole
     // buffer, so a path of 260+ characters leaves it unterminated, as in retail. IClient
     // slot 10 LoadLibraryA's this path to reach the real client.
-    strncpy(g_CallerModulePath, info.modulePath, 0x104);
+    strncpy(g_CallerModulePath, info.ModulePath, 0x104);
 
     typedef IServer* (*GetServerInterfaceFn)();
     typedef void* (*GetChatServerInterfaceFn)();
@@ -320,7 +320,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // rpclocal.dll's own path (DAT_06dbbccc): Server.dll is told rpclocal is the loading
     // module; IniPath (+0x104) passes through.
     StartupInfo forwarded = info;
-    GetModuleFileNameA(g_SelfModule, forwarded.modulePath, 0x104);
+    GetModuleFileNameA(g_SelfModule, forwarded.ModulePath, 0x104);
 
     // A refusal is returned as is: the library stays loaded and both interface pointers
     // stay set.
@@ -928,8 +928,8 @@ void IServerImpl::PushToServer(CDAPacket* packet) {
 // through the same packet factory and PushToServer, reached from the IChatServer sub-object.
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) {
     const unsigned int args[5] = {
-        senderID.m_ID, (unsigned int)size, reinterpret_cast<unsigned int>(msgData),
-        targetID.m_ID, (unsigned int)systemID
+        senderID.ID, (unsigned int)size, reinterpret_cast<unsigned int>(msgData),
+        targetID.ID, (unsigned int)systemID
     };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), args, 5, RPCMarshalAs<MarshalServerBoundChatMsg>);
 }
@@ -968,7 +968,7 @@ bool RPCHandleIncomingPacket(CDAPacket* packet) {
     if (codec == nullptr) {
         return false;
     }
-    return codec->deliver(packet, g_RealClient, g_RealChatClient);
+    return codec->Deliver(packet, g_RealClient, g_RealChatClient);
 }
 
 // ordinal 41, 0x06d84490. HandlePacket's caseD_3 calls it with (packet, the real client,

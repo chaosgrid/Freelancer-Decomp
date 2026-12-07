@@ -56,13 +56,13 @@ static const GUID DS_PROP_SET_EAX20_BUFFER = {
 // to CSoundArchetype::FillFromPcm. +0x10 is not read; nothing past +0x1C is.
 struct SoundPcmSource
 {
-    unsigned short format[4];   // +0x00 FillFromPcm's Fmt8: channels, bytes per sample, rate,
+    unsigned short Format[4];   // +0x00 FillFromPcm's Fmt8: channels, bytes per sample, rate,
                                 //       block align
-    unsigned long loopStart;    // +0x08
-    unsigned long loopEnd;      // +0x0C
+    unsigned long LoopStart;    // +0x08
+    unsigned long LoopEnd;      // +0x0C
     unsigned long Field_0x10;   // +0x10 not read by CreateArchetypeFromSource (LAB_06ee2dc0)
-    unsigned long byteCount;    // +0x14
-    void* samples;              // +0x18
+    unsigned long ByteCount;    // +0x14
+    void* Samples;              // +0x18
 };
 
 // Nested vtbl @ object +0x08 — not in the aggregator QI table. Slot 3 binds IProfileParser.
@@ -124,11 +124,11 @@ private:
 
 struct ArchMapEntry
 {
-    int id;
-    CSoundArchetype* archetype;
+    int ID;
+    CSoundArchetype* Archetype;
 };
 
-// SoundInstanceNode::statusFlags.
+// SoundInstanceNode::StatusFlags.
 enum InstanceStatus
 {
     INSTANCE_HARDWARE = 0x1,      // playing in a hardware buffer
@@ -151,33 +151,33 @@ enum KsPropertySupport
 // Retail size 0x60.
 struct SoundInstanceNode
 {
-    SoundInstanceNode* next;      // +0x00
-    SoundInstanceNode* prev;      // +0x04
-    ISoundSource* playKey;         // +0x08
-    IDirectSoundBuffer* buffer;    // +0x0C
-    IDirectSound3DBuffer* buffer3d;// +0x10
-    HANDLE notifyEvent;            // +0x14 payload+0x0C (FUN_06ee1a40)
-    unsigned long loopStartBytes;  // +0x18 payload+0x10
-    unsigned long loopEndBytes;    // +0x1C payload+0x14 notify offset / loop-end bytes
-    unsigned long capsFlags;       // +0x20 → Status +8 via node+0x28
-    unsigned long statusFlags;     // +0x24
-    unsigned long dsCapsFlags;     // +0x28
-    float distSq;                  // +0x2C payload +0x24
-    float maxDistance;             // +0x30
-    float maxDistSq;               // +0x34
-    float minDistance;             // +0x38
-    float minDistSq;               // +0x3C
-    Vector position;                // +0x40
-    Vector direction;               // +0x4C listener→source (payload +0x44)
-    unsigned char is3DCache;      // +0x58 payload+0x50
-    unsigned long lastStartTick;   // +0x5C payload+0x54
+    SoundInstanceNode* Next;      // +0x00
+    SoundInstanceNode* Prev;      // +0x04
+    ISoundSource* PlayKey;         // +0x08
+    IDirectSoundBuffer* Buffer;    // +0x0C
+    IDirectSound3DBuffer* Buffer3d;// +0x10
+    HANDLE NotifyEvent;            // +0x14 payload+0x0C (FUN_06ee1a40)
+    unsigned long LoopStartBytes;  // +0x18 payload+0x10
+    unsigned long LoopEndBytes;    // +0x1C payload+0x14 notify offset / loop-end bytes
+    unsigned long CapsFlags;       // +0x20 → Status +8 via node+0x28
+    unsigned long StatusFlags;     // +0x24
+    unsigned long DsCapsFlags;     // +0x28
+    float DistSq;                  // +0x2C payload +0x24
+    float MaxDistance;             // +0x30
+    float MaxDistSq;               // +0x34
+    float MinDistance;             // +0x38
+    float MinDistSq;               // +0x3C
+    Vector Position;                // +0x40
+    Vector Direction;               // +0x4C listener→source (payload +0x44)
+    unsigned char Is3DCache;      // +0x58 payload+0x50
+    unsigned long LastStartTick;   // +0x5C payload+0x54
 };
 
 struct AttachedNode
 {
-    AttachedNode* next;
-    AttachedNode* prev;
-    ISoundSource* playKey;
+    AttachedNode* Next;
+    AttachedNode* Prev;
+    ISoundSource* PlayKey;
 };
 
 class CSoundManager;

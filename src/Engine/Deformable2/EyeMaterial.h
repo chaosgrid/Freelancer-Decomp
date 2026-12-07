@@ -14,8 +14,8 @@
 // String cells use the process heap; component cells hold references.
 struct MaterialParamValue
 {
-    int m_Type;                // +0x00
-    unsigned long m_Value[4];  // +0x04
+    int Type;                // +0x00
+    unsigned long Value[4];  // +0x04
 
     // FUN_065ffc20 per cell (also inlined): Type = 0, Value[0] = 0 (the other three dwords are
     // left as they were).
@@ -47,14 +47,14 @@ static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x
 // 17/18/19).
 struct MaterialParamDesc
 {
-    unsigned long m_Flags;      // +0x00 bit0 = skipped by Load/SaveProperties; 0x20000 / 0x40000
+    unsigned long Flags;      // +0x00 bit0 = skipped by Load/SaveProperties; 0x20000 / 0x40000
                               //       pick the U / V bit pair of an address-mode dword (type 9)
-    const char* m_Key;          // +0x04 file key ("Dc", "Dt_name", ...)
-    const char* m_Name;         // +0x08 display name
-    const char* m_Description;  // +0x0C every EyeMaterial entry: the empty string .data:066031ac
-    MaterialParamValue m_Value; // +0x10 default
-    MaterialParamValue m_Min;   // +0x24
-    MaterialParamValue m_Max;   // +0x38
+    const char* Key;          // +0x04 file key ("Dc", "Dt_name", ...)
+    const char* Name;         // +0x08 display name
+    const char* Description;  // +0x0C every EyeMaterial entry: the empty string .data:066031ac
+    MaterialParamValue Value; // +0x10 default
+    MaterialParamValue Min;   // +0x24
+    MaterialParamValue Max;   // +0x38
 
     // FUN_065ffc20 (thiscall, no args): the four header dwords and every cell's Type/Value[0].
     MaterialParamDesc();
@@ -70,22 +70,22 @@ struct MaterialParamDesc
 };
 
 static_assert(sizeof(MaterialParamDesc) == 0x4C, "material parameter descriptor is 0x4C bytes");
-static_assert(offsetof(MaterialParamDesc, m_Value) == 0x10, "descriptor value cell +0x10");
-static_assert(offsetof(MaterialParamDesc, m_Min) == 0x24, "descriptor min cell +0x24");
-static_assert(offsetof(MaterialParamDesc, m_Max) == 0x38, "descriptor max cell +0x38");
+static_assert(offsetof(MaterialParamDesc, Value) == 0x10, "descriptor value cell +0x10");
+static_assert(offsetof(MaterialParamDesc, Min) == 0x24, "descriptor min cell +0x24");
+static_assert(offsetof(MaterialParamDesc, Max) == 0x38, "descriptor max cell +0x38");
 
 // One texture row (0x2C bytes), one per type-7 parameter (FUN_065fe1b0 counts them).
 struct MaterialTextureRow
 {
-    char* name;                 // +0x00 owned char[] from StoreParameterValue
-    int handle;                 // +0x04 ITextureLibrary2 playback group id, -1 = none
-    unsigned long frame;        // +0x08 current stage handle (+0x70 GetFrame)
-    unsigned char field0C[0x10]; // +0x0C TODO: never read or written by this module (the
+    char* Name;                 // +0x00 owned char[] from StoreParameterValue
+    int Handle;                 // +0x04 ITextureLibrary2 playback group id, -1 = none
+    unsigned long Frame;        // +0x08 current stage handle (+0x70 GetFrame)
+    unsigned char Field0C[0x10]; // +0x0C TODO: never read or written by this module (the
                                  //       ctor skips it)
-    unsigned long wrapMode;     // +0x1C "Texture Wrap Mode", default 4
-    unsigned long addressU;     // +0x20 "Texture U Address Mode"
-    unsigned long addressV;     // +0x24 "Texture V Address Mode"
-    unsigned char singleFrame; // +0x28 Setup: GetFrameCount == 1
+    unsigned long WrapMode;     // +0x1C "Texture Wrap Mode", default 4
+    unsigned long AddressU;     // +0x20 "Texture U Address Mode"
+    unsigned long AddressV;     // +0x24 "Texture V Address Mode"
+    unsigned char SingleFrame; // +0x28 Setup: GetFrameCount == 1
 
     // Inlined at 065fe2c0; +0x0C is left alone.
     MaterialTextureRow();
@@ -98,19 +98,19 @@ struct MaterialTextureRow
 // RGBA colours and shininess share the D3DMATERIAL8 storage layout.
 struct MaterialColors
 {
-    float diffuse[4];   // +0x00
-    float ambient[4];   // +0x10
-    float specular[4];  // +0x20
-    float emissive[4];  // +0x30
-    float power;        // +0x40
+    float Diffuse[4];   // +0x00
+    float Ambient[4];   // +0x10
+    float Specular[4];  // +0x20
+    float Emissive[4];  // +0x30
+    float Power;        // +0x40
 };
 
 static_assert(sizeof(MaterialColors) == 0x44, "D3DMATERIAL8 is 0x44 bytes");
-static_assert(offsetof(MaterialColors, diffuse) == 0x00, "material diffuse +0x00");
-static_assert(offsetof(MaterialColors, ambient) == 0x10, "material ambient +0x10");
-static_assert(offsetof(MaterialColors, specular) == 0x20, "material specular +0x20");
-static_assert(offsetof(MaterialColors, emissive) == 0x30, "material emissive +0x30");
-static_assert(offsetof(MaterialColors, power) == 0x40, "material power +0x40");
+static_assert(offsetof(MaterialColors, Diffuse) == 0x00, "material diffuse +0x00");
+static_assert(offsetof(MaterialColors, Ambient) == 0x10, "material ambient +0x10");
+static_assert(offsetof(MaterialColors, Specular) == 0x20, "material specular +0x20");
+static_assert(offsetof(MaterialColors, Emissive) == 0x30, "material emissive +0x30");
+static_assert(offsetof(MaterialColors, Power) == 0x40, "material power +0x40");
 
 // CEyeMaterial parameter ids (the rows of its property table).
 enum EyeMaterialParam

@@ -434,7 +434,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         // gets through (to be released).
         if (HUDIsMousePickBlocked() && GetHUDStatus()->GetRearView() == 0)
             return false;
-        GetHUDStatus()->SetRearView(HUDCommandRecord()->keyDown != 0 ? 1 : 0);
+        GetHUDStatus()->SetRearView(HUDCommandRecord()->KeyDown != 0 ? 1 : 0);
         if (GetHUDStatus()->GetRearView() != 0)
         {
             if (app->m_CameraReady != 0)
@@ -563,8 +563,8 @@ void CSpaceApp::ArmDeathCamera()
         query.center = *cameraPos;
         query.radius = 50.0f;
         SpatialQueryResult result;
-        result.capacity = 0x800;
-        result.count = 0;
+        result.Capacity = 0x800;
+        result.Count = 0;
         if (SpatialFill(bucket, &query, &result) != 0)
         {
             // Something close -- the rear view and the turret view closed when up, and the
@@ -675,21 +675,21 @@ namespace
             // The re-make parameters -- mass 1.0f, the default
             // dampings, system 0, type 2, flag 0, collisions on, empty name, no inertia.
             PhySys::CreateParms parms;
-            parms.mass = 1.0f;
-            parms.linearDamping = PhySys::g_DefaultLinearDamping;
-            parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            parms.systemID = 0;
-            parms.type = 2;
-            parms.physicalUnmoveable = 0;
-            parms.enableCollisions = 1;
-            parms.name[0] = '\0';
-            parms.hasInertia = 0;
-            parms.inertia = {0.0f, 0.0f, 0.0f};
+            parms.Mass = 1.0f;
+            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
+            parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+            parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+            parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+            parms.SystemID = 0;
+            parms.Type = 2;
+            parms.PhysicalUnmoveable = 0;
+            parms.EnableCollisions = 1;
+            parms.Name[0] = '\0';
+            parms.HasInertia = 0;
+            parms.Inertia = {0.0f, 0.0f, 0.0f};
 
-            parms.mass = object->GetMass();
-            parms.hasInertia = 1;
+            parms.Mass = object->GetMass();
+            parms.HasInertia = 1;
 
             // The moment of inertia when the object has a body (+0x54), else zero.
             Vector inertia;
@@ -701,16 +701,16 @@ namespace
             {
                 inertia = {0.0f, 0.0f, 0.0f};
             }
-            parms.inertia = inertia;
+            parms.Inertia = inertia;
 
             // The collision state, the dampings and the collision group name (strcpy, unbounded,
             // as retail) off the object as it is now.
-            parms.enableCollisions = PhySys::GetCollisionState(object) ? 1 : 0;
+            parms.EnableCollisions = PhySys::GetCollisionState(object) ? 1 : 0;
             Vector angularDamping;
-            angularDamping = parms.angularDamping;
-            PhySys::GetDamping(object, parms.linearDamping, angularDamping);
-            parms.angularDamping = angularDamping;
-            strcpy(parms.name, PhySys::GetCollisionGroup(object));
+            angularDamping = parms.AngularDamping;
+            PhySys::GetDamping(object, parms.LinearDamping, angularDamping);
+            parms.AngularDamping = angularDamping;
+            strcpy(parms.Name, PhySys::GetCollisionGroup(object));
 
             // Out of the physics, out of the old system with the player gameobj, the new system
             // recorded (FUN_004c4840) and entered.
@@ -720,7 +720,7 @@ namespace
             StarSysEnter(g_PendingJumpSystem);
 
             // Back into the physics in the new system, radius 0.
-            parms.systemID = g_PendingJumpSystem;
+            parms.SystemID = g_PendingJumpSystem;
             object->RemakePhysical(parms, 0.0f);
 
             // IServer slot 47.
@@ -764,21 +764,21 @@ namespace
     struct ScopedFlagByte
     {
         explicit ScopedFlagByte(unsigned char* inFlag)
-            : flag(inFlag)
+            : Flag(inFlag)
         {
-            *flag = 1;
+            *Flag = 1;
         }
 
         ~ScopedFlagByte()
         {
             // FUN_0054aeb0
-            *flag = 0;
+            *Flag = 0;
         }
 
         ScopedFlagByte(ScopedFlagByte const&) = delete;
         ScopedFlagByte& operator=(ScopedFlagByte const&) = delete;
 
-        unsigned char* flag;
+        unsigned char* Flag;
     };
 } // namespace
 
@@ -839,7 +839,7 @@ bool CSpaceApp::Init(int param)
     // cleared when set. Nothing in the exe ever stores one, so the other branch is the only one
     // retail takes.
     // Then lightanim.ini (FUN_00538b20), the fuse DB (FUN_0052a7a0), the gate tunnels from
-    // [Data] m_GateTunnels (DAT_0067a22c, FUN_004fe1c0), FUN_0042acb0(1).
+    // [Data] gateTunnels (DAT_0067a22c, FUN_004fe1c0), FUN_0042acb0(1).
     {
         char lightAnimPath[MAX_PATH];
         GetFileSysPath(lightAnimPath, "fx\\lightanim.ini", nullptr);
@@ -848,7 +848,7 @@ bool CSpaceApp::Init(int param)
     ClientFuseDB::LoadAll();
     {
         char gateTunnelPath[MAX_PATH];
-        GetFileSysPath(gateTunnelPath, g_Display.m_GateTunnels.m_Text, nullptr);
+        GetFileSysPath(gateTunnelPath, g_Display.GateTunnels.Text, nullptr);
         CGateTunnel::LoadINI(gateTunnelPath);
     }
     PreloadClientSoundArchesByCategory(1);

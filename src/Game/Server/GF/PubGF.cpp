@@ -48,7 +48,7 @@ SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, const char* na
 // pub::GF::GetSpaceflightLocation -- retail 0x37ce0: Common's SpaceflightLocationID data
 // export (CreateID("Spaceflight"), CmnMisc.cpp).
 SERVER_API unsigned int __cdecl GetSpaceflightLocation() {
-    return g_SpaceflightLocationID.m_ID;
+    return g_SpaceflightLocationID.ID;
 }
 
 // ---- GetBasePosition ----
@@ -73,18 +73,18 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
 
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     Universe::SystemObject record;
-    record.nickname.Clear();
-    record.reputation.Clear();
-    record.nextRing.Clear();
-    record.prevRing.Clear();
+    record.Nickname.Clear();
+    record.Reputation.Clear();
+    record.NextRing.Clear();
+    record.PrevRing.Clear();
 
     unsigned int const count = (unsigned int)sys->GetObjectCount();
     for (unsigned int index = 0; index < count; ++index) {
         if (!sys->GetSystemObject(index, &record)) continue;
-        if (record.dockWith != baseID) continue;
+        if (record.DockWith != baseID) continue;
         g_CachedBasePosID = baseID;
-        g_CachedBasePos = record.pos;
-        outPos = record.pos;
+        g_CachedBasePos = record.Pos;
+        outPos = record.Pos;
         return 0;
     }
     return -2;
@@ -123,7 +123,7 @@ SERVER_API int __cdecl GetAccessory(const char* name) {
 SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& description) {
     CharacterProperties props;
     props.Init(description);
-    return (unsigned int)GetBaseDB()->CreateCharacter(props, description.filter);
+    return (unsigned int)GetBaseDB()->CreateCharacter(props, description.Filter);
 }
 
 // pub::GF::CharacterDestroy -- retail .text:06d17fb0 (DestroyCharacter is FUN_06d149c0).
@@ -147,7 +147,7 @@ SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned 
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(const CharacterBehaviorDescription& description) {
     ScriptBehavior behavior;
     behavior.Init(description);
-    return GetBaseDB()->CreateBehavior(behavior, description.filter);
+    return GetBaseDB()->CreateBehavior(behavior, description.Filter);
 }
 
 // pub::GF::CharacterBehaviorDestroy -- retail .text:06d18090 (DestroyBehavior is
@@ -186,7 +186,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
     RoomData* room = entry->GetData();
     for (unsigned int i = 0; i < room->GetCharacterPlacements().size(); i++) {
         CharPlaceInfo* cp = room->GetCharacterPlacements()[i];
-        if (cp->m_Name && _stricmp(cp->m_Name, name) == 0) {
+        if (cp->Name && _stricmp(cp->Name, name) == 0) {
             outIndex = (int)i;
             return 0;
         }
@@ -201,16 +201,16 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
     RoomData* room = entry->GetData();
-    return room->GetCharacterPlacements()[index]->m_Name;
+    return room->GetCharacterPlacements()[index]->Name;
 }
 
-// pub::GF::GetCharacterPlacementOccupancy -- retail 0x38170. CharPlaceInfo+0x34 m_CharType
+// pub::GF::GetCharacterPlacementOccupancy -- retail 0x38170. CharPlaceInfo+0x34 charType
 // (-1 none, 0 npc, 1 pc, 2 rpc; see RoomData.h and RoomData::read_set_script).
 SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
     RoomData* room = entry->GetData();
-    return (unsigned long)room->GetCharacterPlacements()[index]->m_CharType;
+    return (unsigned long)room->GetCharacterPlacements()[index]->CharType;
 }
 
 // pub::GF::GetCharacterPlacementPosture -- retail 0x381a0. CharPlaceInfo+0x38 Posture
@@ -219,25 +219,25 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
     RoomData* room = entry->GetData();
-    outPosture = (unsigned long)room->GetCharacterPlacements()[index]->m_Posture;
+    outPosture = (unsigned long)room->GetCharacterPlacements()[index]->Posture;
     return 0;
 }
 
-// pub::GF::IsCharacterPlacementNormal -- retail 0x381e0. CharPlaceInfo+0x3C m_ZoneScript
+// pub::GF::IsCharacterPlacementNormal -- retail 0x381e0. CharPlaceInfo+0x3C zoneScript
 // (0 = "zg/" zone-group prefix = normal, 1 = "zs/" zone-script prefix = special).
 SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
     RoomData* room = entry->GetData();
-    return room->GetCharacterPlacements()[index]->m_ZoneScript == 0;
+    return room->GetCharacterPlacements()[index]->ZoneScript == 0;
 }
 
-// pub::GF::IsCharacterPlacementSpecial -- retail 0x38210 (m_ZoneScript == 1).
+// pub::GF::IsCharacterPlacementSpecial -- retail 0x38210 (zoneScript == 1).
 SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
     RoomData* room = entry->GetData();
-    return room->GetCharacterPlacements()[index]->m_ZoneScript == 1;
+    return room->GetCharacterPlacements()[index]->ZoneScript == 1;
 }
 
 // pub::GF::EnumerateCharacterPlacementIni -- retail 0x38250 (FUN_06d12850). The mangled
@@ -265,8 +265,8 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     if (!entry) return false;
     RoomData* room = entry->GetData();
     CharPlaceInfo* cp = room->GetCharacterPlacements()[index];
-    if (!cp->m_Name) return false;
-    outProps->ExtractFromName(cp->m_Name);
+    if (!cp->Name) return false;
+    outProps->ExtractFromName(cp->Name);
     return outProps->GetValid() != 0;
 }
 
@@ -283,7 +283,7 @@ SERVER_API const char* __cdecl FormCharacterPlacementName(SetpointProperties con
 SERVER_API unsigned long __cdecl MissionVendorOfferCreate(const MissionVendorOfferDescription& description) {
     MissionVendorProperties props;
     props.Init(description);
-    return GetBaseDB()->CreateMissionVendor(props, description.filter);
+    return GetBaseDB()->CreateMissionVendor(props, description.Filter);
 }
 
 // pub::GF::MissionVendorOfferDestroy -- retail .text:06d18390 (FUN_06d14f10).
@@ -319,7 +319,7 @@ SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmpt
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(const NewsBroadcastDescription& description) {
     NewsBroadcastProperties props;
     props.Init(description);
-    return GetBaseDB()->CreateNewsBroadcast(props, description.filter);
+    return GetBaseDB()->CreateNewsBroadcast(props, description.Filter);
 }
 
 // pub::GF::NewsBroadcastDestroy -- retail .text:06d184b0 (FUN_06d15290).
@@ -337,7 +337,7 @@ SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle) {
 SERVER_API unsigned long __cdecl AmbientScriptCreate(const AmbientScriptDescription& description) {
     AmbientScriptProperties props;
     props.Init(description);
-    return GetBaseDB()->CreateAmbientScript(props, description.filter);
+    return GetBaseDB()->CreateAmbientScript(props, description.Filter);
 }
 
 // pub::GF::AmbientScriptDestroy -- retail .text:06d18560 (FUN_06d15510).

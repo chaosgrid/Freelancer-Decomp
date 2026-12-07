@@ -82,7 +82,7 @@ namespace
     {
         NameKey name;
         const char* text =
-            DALib::g_Engine->GetInstanceName(&name, instance)->name;
+            DALib::g_Engine->GetInstanceName(&name, instance)->Name;
         if (text == nullptr)
             text = "";
         if (strstr(text, "cam") != nullptr)
@@ -169,10 +169,10 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         HardpointInfo info;
         if (FindHardpointPS(inspect->GetIndex(), "HpCockpit", handle, info))
         {
-            m_CockpitHPPosition.x = info.position.x;                           // retail +0x100
-            m_CockpitHPPosition.y = info.position.y;
-            m_CockpitHPPosition.z = info.position.z;
-            m_CockpitHPOrientation = info.orient; // retail +0x10c
+            m_CockpitHPPosition.x = info.Position.x;                           // retail +0x100
+            m_CockpitHPPosition.y = info.Position.y;
+            m_CockpitHPPosition.z = info.Position.z;
+            m_CockpitHPOrientation = info.Orient; // retail +0x10c
         }
         else
         {
@@ -370,7 +370,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // The "cockpit" perf option (no null test) under 0.999 keeps the head rigid; otherwise
         // the lag and roll stay.
         Matrix final;
-        if (FindPerfOption("cockpit")->applied < 0.999)
+        if (FindPerfOption("cockpit")->Applied < 0.999)
         {
             // The eye back to the rigid point; mesh x part (retail +0x13c) x retail +0x16c.
             m_EyePosition = eye;
@@ -419,7 +419,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
     CGameCamera::DrawScene(layerFlags, param2);
 
     // The "cockpit" perf option's applied value (no null test), read once for both compares.
-    const float applied = FindPerfOption("cockpit")->applied;
+    const float applied = FindPerfOption("cockpit")->Applied;
 
     // Strictly greater (ordered) clears depth outright; otherwise only with the HUD option on.
     if ((double)applied > 0.999 || GetGameOption(GAME_OPT_HUD) != 0)

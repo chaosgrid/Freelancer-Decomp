@@ -80,10 +80,10 @@ namespace
     // order the listing inserts them. Names are the rp8.dll .data strings.
     struct Rp9PropertyInit
     {
-        int id;
-        const char* name;
-        unsigned long defaultValue;
-        unsigned char enabled;
+        int ID;
+        const char* Name;
+        unsigned long DefaultValue;
+        unsigned char Enabled;
     };
 
     // FUN_06d01c68, map object+0x278.
@@ -253,12 +253,12 @@ namespace
         for (unsigned int index = 0; index < count; ++index)
         {
             Rp9Property property;
-            property.name = rows[index].name;
-            property.id = rows[index].id;
-            property.defaultValue = rows[index].defaultValue;
-            property.value = 0;
-            property.enabled = rows[index].enabled;
-            (*map)[rows[index].id] = property;
+            property.Name = rows[index].Name;
+            property.ID = rows[index].ID;
+            property.DefaultValue = rows[index].DefaultValue;
+            property.Value = 0;
+            property.Enabled = rows[index].Enabled;
+            (*map)[rows[index].ID] = property;
         }
     }
 
@@ -372,9 +372,9 @@ namespace
 
     struct FZFormatRow
     {
-        D3DFORMAT format;
-        int zBits;
-        int stencilBits;
+        D3DFORMAT Format;
+        int ZBits;
+        int StencilBits;
     };
 
     const FZFormatRow g_ZTable[] = {
@@ -389,8 +389,8 @@ namespace
     {
         for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
         {
-            if (g_ZTable[index].format == format)
-                return g_ZTable[index].zBits;
+            if (g_ZTable[index].Format == format)
+                return g_ZTable[index].ZBits;
         }
         return 0;
     }
@@ -398,8 +398,8 @@ namespace
     {
         for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
         {
-            if (g_ZTable[index].format == format)
-                return g_ZTable[index].stencilBits;
+            if (g_ZTable[index].Format == format)
+                return g_ZTable[index].StencilBits;
         }
         return 0;
     }
@@ -409,7 +409,7 @@ namespace
     // the compare is unsigned, so a negative id does too.
     unsigned int RetailPfBppBits(unsigned int pfID)
     {
-        return (unsigned int)PixelFormatGetDesc(pfID <= 14 ? (int)pfID : 0)->bpp;
+        return (unsigned int)PixelFormatGetDesc(pfID <= 14 ? (int)pfID : 0)->Bpp;
     }
 
     // D3D8 caps bits with no D3D9 define (dx8/include/d3d8caps.h).
@@ -526,10 +526,10 @@ namespace
     {
         (void)name;
         const MgsdbRecordSet* set = db->GetRecords();
-        for (size_t index = 0; index < set->m_Records.size(); ++index)
+        for (size_t index = 0; index < set->Records.size(); ++index)
         {
-            if (DACOM_CRC::GetCRC32(set->m_Records[index].name.c_str()) == crc)
-                return set->m_Records[index].value.c_str();
+            if (DACOM_CRC::GetCRC32(set->Records[index].Name.c_str()) == crc)
+                return set->Records[index].Value.c_str();
         }
         return nullptr;
     }
@@ -657,7 +657,7 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
     Genresult result = GR_OK;
     CDirectX9* object = nullptr;
     AggDesc14* ext = reinterpret_cast<AggDesc14*>(desc);
-    if (ext->size != 0x14 || std::strcmp(ext->interfaceName, m_Name) != 0)
+    if (ext->Size != 0x14 || std::strcmp(ext->InterfaceName, m_Name) != 0)
     {
         result = GR_INTERFACE_UNSUPPORTED;
     }
@@ -668,7 +668,7 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
         if (memory != nullptr)
         {
             object = new (memory) CDirectX9();
-            object->InitAggregate(ext->outer, ext->innerOut);
+            object->InitAggregate(ext->Outer, ext->InnerOut);
         }
         if (object == nullptr)
         {
@@ -679,8 +679,8 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
             result = object->ApplySectionName(ext);
             if (result != GR_OK)
             {
-                if (ext->innerOut != nullptr)
-                    *ext->innerOut = nullptr;
+                if (ext->InnerOut != nullptr)
+                    *ext->InnerOut = nullptr;
                 object->~CDirectX9();
                 free(object);
                 object = nullptr;
@@ -707,10 +707,10 @@ CDirectX9::CDirectX9()
     memset(m_LastSection, 0, sizeof(m_LastSection));
     memset(&m_StreamCache, 0, sizeof(m_StreamCache));
     // The stream cache +0x138 = {0, 0, 0, -1, 0}.
-    m_StreamCache.m_BaseVertex = 0xFFFFFFFF;
+    m_StreamCache.BaseVertex = 0xFFFFFFFF;
     // RP8's ScratchIbFlags_ / m_ScratchIB / Pad154_ / IbUsed_ / IbCapacity_.
     memset(&m_ScratchIB, 0, sizeof(m_ScratchIB));
-    m_ScratchIB.m_Flags = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
+    m_ScratchIB.Flags = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
     // +0x230 and +0x234 = FUN_06d5cc30(0).
     m_DisplayPfIndex = PfIndex(0);
     m_BbPfIndex = PfIndex(0);
@@ -812,8 +812,8 @@ unsigned long DACOM_API CDirectX9::Release()
 // RP8: FDirectX8::ApplySectionName
 Genresult CDirectX9::ApplySectionName(const AggDesc14* desc)
 {
-    if (desc->value != nullptr && desc->value[0] != '\0')
-        strcpy(m_SectionName, desc->value);
+    if (desc->Value != nullptr && desc->Value[0] != '\0')
+        strcpy(m_SectionName, desc->Value);
     else
         strcpy(m_SectionName, g_Rp9DefaultSection);
     Rp9Fdump(FDUMP_NOTICE, 0x2fb, "NOTICE", m_SectionName);
@@ -900,20 +900,20 @@ void CDirectX9::EnumAdapters()
     {
         adapters.resize(index + 1);
         Rp9Adapter& adapter = adapters[index];
-        ReadAdapterIdentifier8(index, &adapter.identifier);
-        m_D3D->GetAdapterDisplayMode(index, &adapter.displayMode);
-        adapter.modeCount = AdapterModeCount(index);
-        adapter.modes = new Rp9AdapterMode[adapter.modeCount];
-        for (unsigned long mode = 0; mode < adapter.modeCount; ++mode)
+        ReadAdapterIdentifier8(index, &adapter.Identifier);
+        m_D3D->GetAdapterDisplayMode(index, &adapter.DisplayMode);
+        adapter.ModeCount = AdapterModeCount(index);
+        adapter.Modes = new Rp9AdapterMode[adapter.ModeCount];
+        for (unsigned long mode = 0; mode < adapter.ModeCount; ++mode)
         {
-            adapter.modes[mode].pfIndex10 = PfIndex(0);
-            adapter.modes[mode].pfIndex14 = PfIndex(0);
+            adapter.Modes[mode].PfIndex10 = PfIndex(0);
+            adapter.Modes[mode].PfIndex14 = PfIndex(0);
         }
         D3DCAPS9 caps9;
         memset(&caps9, 0, sizeof(caps9));
         m_D3D->GetDeviceCaps(index, (D3DDEVTYPE)(m_DeviceType), &caps9);
-        Rp9Caps8FromCaps9(caps9, &adapter.caps);
-        adapter.canRenderWindowed = adapter.caps.Caps2 & D3D8_CAPS2_CAN_RENDER_WINDOWED;
+        Rp9Caps8FromCaps9(caps9, &adapter.Caps);
+        adapter.CanRenderWindowed = adapter.Caps.Caps2 & D3D8_CAPS2_CAN_RENDER_WINDOWED;
     }
 }
 
@@ -991,26 +991,26 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         // the node's value overwritten): {name, id, default, value, enabled}.
         Rp9PropertyMap& states = m_RenderStateMap;
         Rp9Property& alphaTest = states[D3DRS_ALPHATESTENABLE];
-        alphaTest.name = "ALPHATESTENABLE";
-        alphaTest.id = D3DRS_ALPHATESTENABLE;
-        alphaTest.defaultValue = 0;
-        alphaTest.value = 0;
-        alphaTest.enabled = 1;
+        alphaTest.Name = "ALPHATESTENABLE";
+        alphaTest.ID = D3DRS_ALPHATESTENABLE;
+        alphaTest.DefaultValue = 0;
+        alphaTest.Value = 0;
+        alphaTest.Enabled = 1;
         Rp9Property& alphaRef = states[D3DRS_ALPHAREF];
-        alphaRef.name = "ALPHAREF";
-        alphaRef.id = D3DRS_ALPHAREF;
-        alphaRef.defaultValue = 0;
-        alphaRef.value = 0;
-        alphaRef.enabled = 1;
+        alphaRef.Name = "ALPHAREF";
+        alphaRef.ID = D3DRS_ALPHAREF;
+        alphaRef.DefaultValue = 0;
+        alphaRef.Value = 0;
+        alphaRef.Enabled = 1;
         Rp9Property& alphaFunc = states[D3DRS_ALPHAFUNC];
-        alphaFunc.name = "ALPHAFUNC";
-        alphaFunc.id = D3DRS_ALPHAFUNC;
-        alphaFunc.defaultValue = D3DCMP_ALWAYS;
-        alphaFunc.value = 0;
-        alphaFunc.enabled = 1;
-        m_RenderStates.m_Entries[D3DRS_ALPHATESTENABLE].enabled = 0;
-        m_RenderStates.m_Entries[D3DRS_ALPHAREF].enabled = 0;
-        m_RenderStates.m_Entries[D3DRS_ALPHAFUNC].enabled = 0;
+        alphaFunc.Name = "ALPHAFUNC";
+        alphaFunc.ID = D3DRS_ALPHAFUNC;
+        alphaFunc.DefaultValue = D3DCMP_ALWAYS;
+        alphaFunc.Value = 0;
+        alphaFunc.Enabled = 1;
+        m_RenderStates.DisableEntry(D3DRS_ALPHATESTENABLE);
+        m_RenderStates.DisableEntry(D3DRS_ALPHAREF);
+        m_RenderStates.DisableEntry(D3DRS_ALPHAFUNC);
     }
     if (MgsdbHasFlag(db, "NoTriLinear"))
     {
@@ -1022,12 +1022,12 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         Rp9Fdump(FDUMP_NOTICE, 0x416, "NOTICE", "MGS: SCREEN FLIP DISABLED");
         // RP8 Field3F4_ / Field3F8_ / BltNotFlip_ = pipeline-state 0xD (BROKEN_FLIP).
         Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP];
-        if (slot.hasDefault != 0)
+        if (slot.HasDefault != 0)
         {
-            slot.overridden = 1;
-            slot.value = 1;
+            slot.Overridden = 1;
+            slot.Value = 1;
         }
-        slot.hasDefault = 0;
+        slot.HasDefault = 0;
     }
     if (MgsdbHasFlag(db, "NoParallelism"))
     {
@@ -1062,24 +1062,24 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         Rp9Fdump(FDUMP_NOTICE, 0x440, "NOTICE", "MGS: 32 BIT TEXTURES DISABLED");
         // RP8 Field388_ / Field38C_ / TextureAllow32Bit_ = pipeline-state 4.
         Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT];
-        if (slot.hasDefault != 0)
+        if (slot.HasDefault != 0)
         {
-            slot.overridden = 1;
-            slot.value = 0;
+            slot.Overridden = 1;
+            slot.Value = 0;
         }
-        slot.hasDefault = 0;
+        slot.HasDefault = 0;
     }
     if (MgsdbHasFlag(db, "FL_BAD_DXTN"))
     {
         Rp9Fdump(FDUMP_NOTICE, 0x449, "NOTICE", "MGS: DTXN USAGE DISABLED");
         // RP8 Field394_ / Field398_ / TextureAllowDxt_ = pipeline-state 5.
         Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT];
-        if (slot.hasDefault != 0)
+        if (slot.HasDefault != 0)
         {
-            slot.overridden = 1;
-            slot.value = 0;
+            slot.Overridden = 1;
+            slot.Value = 0;
         }
-        slot.hasDefault = 0;
+        slot.HasDefault = 0;
     }
     if (MgsdbHasFlag(db, "FL_BAD_MOD2X"))
     {
@@ -1087,12 +1087,12 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         // RP8 kOffFmtMod2x 0x3E8 / kOffFmtMod2xMirror 0x3EC / kOffFmtMod2xAlt 0x3E4 =
         // pipeline-state 0xC (BROKEN_MOD2X) has-default / set-by-ini / value.
         Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X];
-        if (slot.hasDefault != 0)
+        if (slot.HasDefault != 0)
         {
-            slot.overridden = 1;
-            slot.value = 1;
+            slot.Overridden = 1;
+            slot.Value = 1;
         }
-        slot.hasDefault = 0;
+        slot.HasDefault = 0;
     }
     if (MgsdbHasFlag(db, "FL_BAD_ENVMAP"))
     {
@@ -1129,8 +1129,8 @@ void CDirectX9::ApplyAbilityOverrides()
     Rp9PropertyMap& map = m_AbilityMap;
     for (Rp9PropertyMap::iterator it = map.begin(); it != map.end(); ++it)
     {
-        if (it->second.enabled != 0)
-            m_Ability[it->second.id] = it->second.value;
+        if (it->second.Enabled != 0)
+            m_Ability[it->second.ID] = it->second.Value;
     }
 }
 
@@ -1174,10 +1174,10 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
         stages = 7;
     // Pipeline-state id 6 {value +0x39C, +0x3A0, +0x3A4}: written only when +0x3A0 is set.
     Rp9PipelineStateSlot& stageSlot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE];
-    if (stageSlot.hasDefault != 0)
+    if (stageSlot.HasDefault != 0)
     {
-        stageSlot.overridden = 1;
-        stageSlot.value = stages;
+        stageSlot.Overridden = 1;
+        stageSlot.Value = stages;
     }
 
     if (m_MgsdbPath[0] != '\0')
@@ -1206,17 +1206,17 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
     for (unsigned int index = 0; index < sizeof(g_ZTable) / sizeof(g_ZTable[0]); ++index)
     {
         const FZFormatRow* row = &g_ZTable[index];
-        const int zDelta = *wantedZ - row->zBits;
-        const int sDelta = *wantedS - row->stencilBits;
+        const int zDelta = *wantedZ - row->ZBits;
+        const int sDelta = *wantedS - row->StencilBits;
         if (sDelta < 0 || zDelta < 0)
             continue;
         if (best != nullptr && sDelta > bestSDelta)
             continue;
         if (m_D3D->CheckDeviceFormat(0, D3DDEVTYPE_HAL, adapterFormat, D3DUSAGE_DEPTHSTENCIL,
-                                    D3DRTYPE_SURFACE, row->format) < 0)
+                                    D3DRTYPE_SURFACE, row->Format) < 0)
             continue;
         if (m_D3D->CheckDepthStencilMatch(0, D3DDEVTYPE_HAL, adapterFormat, backBufferFormat,
-                                         row->format) < 0)
+                                         row->Format) < 0)
             continue;
         if (best != nullptr && sDelta >= bestSDelta && zDelta >= bestZDelta)
             continue;
@@ -1226,9 +1226,9 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
     }
     if (best == nullptr)
         return D3DFMT_UNKNOWN;
-    *wantedZ = best->zBits;
-    *wantedS = best->stencilBits;
-    return best->format;
+    *wantedZ = best->ZBits;
+    *wantedS = best->StencilBits;
+    return best->Format;
 }
 
 // Keep format-specific capability gates before asking the device.
@@ -1244,19 +1244,19 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     if (format == 0)
         return false;
     // this+0x378 gate: TEXTURE_ALLOW_8BIT (default disabled) blocks D3DFMT_P8.
-    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].value == 0 && format == 1)
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == 1)
         return false;
     // Unconditional check, not gated by any capability flag.
     if (format != 1 && RetailPfBppBits(format) < 0x10 && FormatClassKeyFromPfID(format) == 0)
         return false;
     // this+0x384 gate: TEXTURE_ALLOW_32BIT (default enabled)
     // blocks any format whose bpp is >= 32 once hardware is flagged "Bad8888".
-    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].value == 0 &&
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].Value == 0 &&
         RetailPfBppBits(format) > 0x1F)
         return false;
     // this+0x390 gate: TEXTURE_ALLOW_DXT (default enabled) blocks the
     // compressed pfenum range [10..14] (DXT1..DXT5) once hardware is flagged "FL_BAD_DXTN".
-    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].value == 0 && (int)(format) >= 10 &&
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].Value == 0 && (int)(format) >= 10 &&
         (int)(format) <= 14)
         return false;
     // CheckDeviceFormat against the adapter format (+0x230); true only for hr == 0.
@@ -1274,7 +1274,7 @@ FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
 {
     for (FormatClassNode* node = m_FormatCatalogBegin; node != m_FormatCatalogEnd; ++node)
     {
-        if (node->key == key)
+        if (node->Key == key)
             return node;
     }
     return nullptr;
@@ -1301,9 +1301,9 @@ FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
         m_FormatCatalogEnd = newArray + count;
         m_FormatCatalogCap = newArray + newCapacity;
     }
-    m_FormatCatalogEnd->key = key;
-    m_FormatCatalogEnd->count = 0;
-    m_FormatCatalogEnd->values = nullptr;
+    m_FormatCatalogEnd->Key = key;
+    m_FormatCatalogEnd->Count = 0;
+    m_FormatCatalogEnd->Values = nullptr;
     ++m_FormatCatalogEnd;
     return m_FormatCatalogBegin + (count + 1 - 1);
 }
@@ -1316,9 +1316,9 @@ void CDirectX9::ClearFormatClassCandidates(FormatClassNode* node)
 {
     if (node == nullptr)
         return;
-    delete[] node->values;
-    node->values = nullptr;
-    node->count = 0;
+    delete[] node->Values;
+    node->Values = nullptr;
+    node->Count = 0;
 }
 
 // RP8: FDirectX8::ClearFormatCatalog
@@ -1334,15 +1334,15 @@ void CDirectX9::AppendFormatCandidate(FormatClassNode* node, unsigned int value)
 {
     if (node == nullptr || value == 0)
         return;
-    unsigned int* newValues = new (std::nothrow) unsigned int[node->count + 1];
+    unsigned int* newValues = new (std::nothrow) unsigned int[node->Count + 1];
     if (newValues == nullptr)
         return;
-    for (unsigned int index = 0; index < node->count; ++index)
-        newValues[index] = node->values[index];
-    newValues[node->count] = value;
-    delete[] node->values;
-    node->values = newValues;
-    node->count += 1;
+    for (unsigned int index = 0; index < node->Count; ++index)
+        newValues[index] = node->Values[index];
+    newValues[node->Count] = value;
+    delete[] node->Values;
+    node->Values = newValues;
+    node->Count += 1;
 }
 
 // RP8: FDirectX8::ResolvePixelFormatByComponents
@@ -1355,9 +1355,9 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
     for (int id = 1; id <= 8; ++id)
     {
         const PixelFormatDesc* const d = PixelFormatGetDesc(id);
-        if (d->bpp == bpp && d->red.bits == rBits && d->red.bits == bBits && d->green.bits == gBits &&
-            d->alpha.bits == alphaBits)
-            return (unsigned int)d->id;
+        if (d->Bpp == bpp && d->Red.Bits == rBits && d->Red.Bits == bBits && d->Green.Bits == gBits &&
+            d->Alpha.Bits == alphaBits)
+            return (unsigned int)d->ID;
     }
     return 0;
 }
@@ -1474,7 +1474,7 @@ void CDirectX9::PopulateFormatCatalog()
                 FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
                 if (overrideNode == nullptr)
                     continue;
-                if (overrideNode->count != 0)
+                if (overrideNode->Count != 0)
                     ClearFormatClassCandidates(overrideNode);
                 while (*cursor != '\0' && *cursor != '=')
                     ++cursor;
@@ -1523,41 +1523,41 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     m_RenderStates.Flush(device);
     Rp9StreamCache& cache = m_StreamCache;
     bool streamDone = false;
-    if ((cache.m_Flags.dirty & STREAM_DIRTY_INDICES) != 0)
+    if ((cache.Flags.Dirty & STREAM_DIRTY_INDICES) != 0)
     {
-        cache.m_Flags.dirty = (unsigned char)(cache.m_Flags.dirty & ~STREAM_DIRTY_INDICES);
-        Rp9IB* ib = cache.m_IndexBuffer;
+        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_INDICES);
+        Rp9IB* ib = cache.IndexBuffer;
         IDirect3DIndexBuffer9* ibGPU = nullptr;
         if (ib != nullptr)
-            ibGPU = ib->m_GPU;
+            ibGPU = ib->GPU;
         // D3D8 SetIndices(IbGpu, BaseVertex): D3D9 binds only the buffer; the base vertex the
         // D3D8 device would now hold goes to every later DrawIndexedPrimitive.
         const HRESULT indicesHr = device->SetIndices(ibGPU);
         if (indicesHr >= 0)
-            m_DeviceBaseVertex = (INT)(cache.m_BaseVertex);
+            m_DeviceBaseVertex = (INT)(cache.BaseVertex);
         if (indicesHr < 0)
         {
             FdumpHr("flush_indices: %s", indicesHr, 0x34, g_SrcDx8ShaderInl);
             streamDone = true;
         }
     }
-    if (!streamDone && (cache.m_Flags.dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
+    if (!streamDone && (cache.Flags.Dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
     {
-        cache.m_Flags.dirty = (unsigned char)(cache.m_Flags.dirty & ~STREAM_DIRTY_VERTEX_SOURCE);
-        Rp9VB* vb = cache.m_VertexBuffer;
+        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_VERTEX_SOURCE);
+        Rp9VB* vb = cache.VertexBuffer;
         IDirect3DVertexBuffer9* vbGPU = nullptr;
         unsigned long shader = 0;
         if (vb == nullptr)
         {
-            shader = cache.m_Fvf;
+            shader = cache.Fvf;
         }
         else
         {
-            vbGPU = vb->m_GPU;
-            if (cache.m_Fvf != 0)
-                shader = cache.m_Fvf;
+            vbGPU = vb->GPU;
+            if (cache.Fvf != 0)
+                shader = cache.Fvf;
             else
-                shader = vb->m_Fvf;
+                shader = vb->Fvf;
         }
         bool shaderOk = true;
         if (shader != 0)
@@ -1580,24 +1580,24 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
                 FdumpHr("flush_stream_source: %s", streamHr, 0x54, g_SrcDx8ShaderInl);
         }
     }
-    m_Transforms.projection.Commit(device, D3DTS_PROJECTION);
-    m_Transforms.view.Commit(device, D3DTS_VIEW);
-    m_Transforms.world.Commit(device, D3DTS_WORLD);
+    m_Transforms.Projection.Commit(device, D3DTS_PROJECTION);
+    m_Transforms.View.Commit(device, D3DTS_VIEW);
+    m_Transforms.World.Commit(device, D3DTS_WORLD);
     // FUN_06d2d032; the hr is stored and not used by any caller.
     m_LightManager.Flush(device);
 }
 
 void ReleaseIBGPU(Rp9IB* wrapper)
 {
-    if (wrapper->m_GPU == nullptr)
+    if (wrapper->GPU == nullptr)
         return;
-    if (wrapper->m_LockedBits != nullptr)
+    if (wrapper->LockedBits != nullptr)
     {
-        wrapper->m_LockedBits = nullptr;
-        wrapper->m_GPU->Unlock();
+        wrapper->LockedBits = nullptr;
+        wrapper->GPU->Unlock();
     }
-    wrapper->m_GPU->Release();
-    wrapper->m_GPU = nullptr;
+    wrapper->GPU->Release();
+    wrapper->GPU = nullptr;
 }
 
 // RP8: FDirectX8::PrimCountFromVerts (D3DPRIMITIVETYPE values are the same in D3D9)
@@ -1636,9 +1636,9 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
 {
     if (id >= 0 && id < (int)(RP9_PIPELINE_STATE_COUNT))
     {
-        *outValue = &m_PipelineStates[id].value;
-        *outHasDefault = &m_PipelineStates[id].hasDefault;
-        *outOverridden = &m_PipelineStates[id].overridden;
+        *outValue = &m_PipelineStates[id].Value;
+        *outHasDefault = &m_PipelineStates[id].HasDefault;
+        *outOverridden = &m_PipelineStates[id].Overridden;
         return true;
     }
     if (id != (int)(RP9_PIPELINE_STATE_COUNT))
@@ -1654,13 +1654,13 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
 int CDirectX9::PipelineStateValue(int id)
 {
     // Retail reads [this + 0x354 + id*0xC] inline at each site (all constant ids 0..0xA).
-    return (int)(m_PipelineStates[id].value);
+    return (int)(m_PipelineStates[id].Value);
 }
 
 // RP8: FDirectX8::StageCount (kOffStageCount 0x39C = pipeline-state 6's value)
 unsigned long CDirectX9::StageCount()
 {
-    return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
+    return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].Value;
 }
 
 // Helpers local to this file.
@@ -1723,22 +1723,22 @@ void CDirectX9::ApplyIdentityTransforms()
                                   {0.0f, 0.0f, 0.0f}};
     // RP8 kOffViewspaceLights 0x3A8 = pipeline-state 7 (VIEWSPACE_LIGHTS) value.
     const bool viewspaceLightsOff =
-        m_PipelineStates[Render::PIPELINE_STATE_VIEWSPACE_LIGHTS].value == 0;
+        m_PipelineStates[Render::PIPELINE_STATE_VIEWSPACE_LIGHTS].Value == 0;
     struct IdentityStep
     {
-        Rp9TransformCache* cache;
-        bool flip;
-        D3DTRANSFORMSTATETYPE type;
+        Rp9TransformCache* Cache;
+        bool Flip;
+        D3DTRANSFORMSTATETYPE Type;
     };
     const IdentityStep steps[3] = {
-        {&m_Transforms.view, viewspaceLightsOff, D3DTS_VIEW},
-        {&m_Transforms.world, !viewspaceLightsOff, D3DTS_WORLD},
-        {&m_Transforms.projection, false, D3DTS_PROJECTION},
+        {&m_Transforms.View, viewspaceLightsOff, D3DTS_VIEW},
+        {&m_Transforms.World, !viewspaceLightsOff, D3DTS_WORLD},
+        {&m_Transforms.Projection, false, D3DTS_PROJECTION},
     };
     for (int index = 0; index < 3; ++index)
     {
-        Rp9TransformCache& block = *steps[index].cache;
-        if (steps[index].flip)
+        Rp9TransformCache& block = *steps[index].Cache;
+        if (steps[index].Flip)
         {
             Transform flipped;
             MulZFlip12(&flipped, &identity12);
@@ -1747,7 +1747,7 @@ void CDirectX9::ApplyIdentityTransforms()
         else
             block.StoreAffine(&identity12);
         block.ClearCommitted();
-        block.Commit(m_Device, steps[index].type);
+        block.Commit(m_Device, steps[index].Type);
         block.MarkApplied();
     }
 }
@@ -1760,8 +1760,8 @@ void CDirectX9::ApplyDeviceViewport()
     m_ViewportRectValid = 0;
     m_ViewportCache.X = 0;
     m_ViewportCache.Y = 0;
-    m_ViewportCache.Width = (DWORD)(m_Mode.width);
-    m_ViewportCache.Height = (DWORD)(m_Mode.height);
+    m_ViewportCache.Width = (DWORD)(m_Mode.Width);
+    m_ViewportCache.Height = (DWORD)(m_Mode.Height);
     HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
     if (hr >= 0)
         m_ViewportRectValid = 0;
@@ -1783,9 +1783,9 @@ void CDirectX9::ApplyDefaultRenderStates()
     Rp9PropertyMap& states = m_RenderStateMap;
     for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
     {
-        if (it->second.enabled != 0)
-            m_RenderStates.Apply(m_Device, (unsigned int)it->second.id,
-                         it->second.value);
+        if (it->second.Enabled != 0)
+            m_RenderStates.Apply(m_Device, (unsigned int)it->second.ID,
+                         it->second.Value);
     }
 }
 
@@ -1798,17 +1798,17 @@ void CDirectX9::ApplyDefaultTextureStages()
     const unsigned long stages = StageCount();
     for (unsigned long stage = 0; stage <= stages; ++stage)
     {
-        Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[stage];
-        cache.valid = 0;
-        cache.handle = nullptr;
+        Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[stage];
+        cache.Valid = 0;
+        cache.Handle = nullptr;
         const HRESULT textureHr = m_Device->SetTexture(stage, nullptr);
         if (textureHr >= 0)
         {
-            cache.handle = nullptr;
-            cache.valid = 1;
+            cache.Handle = nullptr;
+            cache.Valid = 1;
         }
 
-        Rp9TransformCache& textureTransform = m_DeviceStates.m_TextureTransforms[stage];
+        Rp9TransformCache& textureTransform = m_DeviceStates.TextureTransforms[stage];
         textureTransform.StoreAffine(&identity12);
         textureTransform.Commit(m_Device,
                            (D3DTRANSFORMSTATETYPE)(D3DTS_TEXTURE0 + stage));
@@ -1818,15 +1818,15 @@ void CDirectX9::ApplyDefaultTextureStages()
         for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
         {
             const Rp9Property& state = it->second;
-            if (state.enabled == 0)
+            if (state.Enabled == 0)
                 continue;
-            Rp9TextureStageState& tss = m_DeviceStates.m_TextureStates[stage][state.id];
-            tss.valid = 0;
-            const HRESULT hr = Rp9SetStageState(m_Device, stage, (unsigned long)state.id,
-                                                state.defaultValue);
-            tss.valid = hr >= 0 ? 1 : 0;
-            if (tss.valid != 0)
-                tss.value = state.defaultValue;
+            Rp9TextureStageState& tss = m_DeviceStates.TextureStates[stage][state.ID];
+            tss.Valid = 0;
+            const HRESULT hr = Rp9SetStageState(m_Device, stage, (unsigned long)state.ID,
+                                                state.DefaultValue);
+            tss.Valid = hr >= 0 ? 1 : 0;
+            if (tss.Valid != 0)
+                tss.Value = state.DefaultValue;
         }
     }
 }
@@ -1855,22 +1855,22 @@ void CDirectX9::UnbindTextureHandle(void* handle)
 {
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
     {
-        Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[stage];
-        if (cache.valid == 0)
+        Rp9TextureBinding& cache = m_DeviceStates.TextureBindings[stage];
+        if (cache.Valid == 0)
         {
-            cache.valid = 1;
-            cache.handle = nullptr;
+            cache.Valid = 1;
+            cache.Handle = nullptr;
         }
-        if (cache.handle != handle)
+        if (cache.Handle != handle)
             continue;
 
-        if (cache.valid != 0 && cache.handle == nullptr)
+        if (cache.Valid != 0 && cache.Handle == nullptr)
             continue;
         const HRESULT hr = m_Device->SetTexture(stage, nullptr);
         if (hr >= 0)
         {
-            cache.handle = nullptr;
-            cache.valid = 1;
+            cache.Handle = nullptr;
+            cache.Valid = 1;
         }
     }
 }
@@ -2037,19 +2037,19 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     for (Rp9PropertyMap::iterator it = properties.begin(); it != properties.end(); ++it)
     {
         Rp9Property& property = it->second;
-        if (property.enabled == 0)
+        if (property.Enabled == 0)
             continue;
-        ReadProfileNumber(dacom, m_Parser, sectionName, property.name, property.defaultValue,
-                          &property.value);
+        ReadProfileNumber(dacom, m_Parser, sectionName, property.Name, property.DefaultValue,
+                          &property.Value);
         // Property ids are the table's 0..0xD.
-        Rp9PipelineStateSlot& slot = m_PipelineStates[property.id];
-        slot.hasDefault = 1;
-        slot.overridden = 0;
-        slot.value = 0;
-        if (slot.hasDefault != 0)
+        Rp9PipelineStateSlot& slot = m_PipelineStates[property.ID];
+        slot.HasDefault = 1;
+        slot.Overridden = 0;
+        slot.Value = 0;
+        if (slot.HasDefault != 0)
         {
-            slot.overridden = 1;
-            slot.value = property.value;
+            slot.Overridden = 1;
+            slot.Value = property.Value;
         }
     }
 
@@ -2066,7 +2066,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
             void* handle = parser->OpenSection(m_LastSection, 3);
             if (handle != nullptr)
             {
-                if (parser->GetString(handle, ability.name, g_ProfileProbeBuf, 0x400) != 0)
+                if (parser->GetString(handle, ability.Name, g_ProfileProbeBuf, 0x400) != 0)
                     found = 0;
                 parser->CloseSection(handle);
             }
@@ -2074,9 +2074,9 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         ReleaseStartupParser(&parser);
         if (found >= 0)
         {
-            ability.enabled = 1;
-            ReadProfileNumber(dacom, m_Parser, m_LastSection, ability.name, ability.defaultValue,
-                              &ability.value);
+            ability.Enabled = 1;
+            ReadProfileNumber(dacom, m_Parser, m_LastSection, ability.Name, ability.DefaultValue,
+                              &ability.Value);
         }
     }
 
@@ -2085,8 +2085,8 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     for (Rp9PropertyMap::iterator it = renderStates.begin(); it != renderStates.end(); ++it)
     {
         Rp9Property& state = it->second;
-        if (state.enabled != 0)
-            ReadProfileNumber(dacom, m_Parser, sectionName, state.name, state.defaultValue, &state.value);
+        if (state.Enabled != 0)
+            ReadProfileNumber(dacom, m_Parser, sectionName, state.Name, state.DefaultValue, &state.Value);
     }
 
     // FUN_06d2b6e0.
@@ -2111,8 +2111,8 @@ Genresult DACOM_API CDirectX9::ShutdownPipeline()
     std::vector<Rp9Adapter>& adapters = m_Adapters;
     for (std::vector<Rp9Adapter>::iterator it = adapters.begin(); it != adapters.end(); ++it)
     {
-        delete[] it->modes;
-        it->modes = nullptr;
+        delete[] it->Modes;
+        it->Modes = nullptr;
     }
     adapters.resize(0);
     if (m_Device != nullptr)
@@ -2200,7 +2200,7 @@ Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned l
     if (index < RP9_ABILITY_COUNT)
         *out = m_Ability[index];
     else
-        *out = m_RenderStates.m_Entries[0].cached;
+        *out = m_RenderStates.GetEntries()[0].Cached;
     return GR_OK;
 }
 
@@ -2259,10 +2259,10 @@ Genresult DACOM_API CDirectX9::SelectMode(int* mode, unsigned int* outIndex)
         memset(&display, 0, sizeof(display));
         EnumAdapterMode(m_AdapterIndex, index, &display);
         const unsigned int pfID = PfIndex((unsigned int)(display.Format));
-        if ((int)(display.Width) != desc->width ||
-            (int)(display.Height) != desc->height)
+        if ((int)(display.Width) != desc->Width ||
+            (int)(display.Height) != desc->Height)
             continue;
-        if ((int)(RetailPfBppBits(pfID)) != desc->format)
+        if ((int)(RetailPfBppBits(pfID)) != desc->Format)
             continue;
         if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && display.Width >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
             continue;
@@ -2303,14 +2303,14 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     // the descriptor (bits -1 -> the display format's bits) through this->vtbl[0x2c]
     // (select_mode), then EnumAdapterModes (+0x1c) of the found index, whose format becomes
     // the back buffer's; mode[0] >= 0 -> EnumAdapterModes of that index only.
-    if (desc->fullscreen != 0)
+    if (desc->Fullscreen != 0)
     {
-        modeIndex = desc->modeIndex;
+        modeIndex = desc->ModeIndex;
         if (modeIndex < 0)
         {
             Rp9Mode wanted = *desc;
-            if (desc->format == -1)
-                wanted.format = (int)(RetailPfBppBits(PfIndex(
+            if (desc->Format == -1)
+                wanted.Format = (int)(RetailPfBppBits(PfIndex(
                     (unsigned int)(display.Format))));
             hr = (HRESULT)(SelectMode((int*)(&wanted),
                                                  (unsigned int*)(&modeIndex)));
@@ -2343,14 +2343,14 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     const unsigned int displayPf = PfIndex((unsigned int)(display.Format));
     if (backBuffer == D3DFMT_UNKNOWN)
     {
-        if (desc->format == -1 || desc->format == (int)(RetailPfBppBits(displayPf)))
+        if (desc->Format == -1 || desc->Format == (int)(RetailPfBppBits(displayPf)))
             backBuffer = display.Format;
         else
         {
             for (int pf = 0; pf < 9; ++pf)
             {
                 if ((int)(RetailPfBppBits((unsigned int)(pf))) !=
-                    desc->format)
+                    desc->Format)
                     continue;
                 const D3DFORMAT candidate =
                     (D3DFORMAT)(PfToD3d((unsigned int)(pf)));
@@ -2368,24 +2368,24 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
         return GR_GENERIC;
     // Depth bits wanted = mode[5] (-1 -> the back buffer's colour bits), stencil =
     // mode[6] as given; FUN_06d159ff picks the depth format; none -> -1.
-    int wantedZ = desc->wantedZ;
+    int wantedZ = desc->WantedZ;
     if (wantedZ == -1)
         wantedZ = (int)(RetailPfBppBits(PfIndex((unsigned int)(backBuffer))));
-    int wantedS = desc->wantedStencil;
+    int wantedS = desc->WantedStencil;
     const D3DFORMAT depth = PickDepthFormat(display.Format, backBuffer, &wantedZ, &wantedS);
     if (depth == D3DFMT_UNKNOWN)
         return GR_GENERIC;
 
     // SwapEffect and PresentInterval are computed exactly as RP8 does, in D3D8 values; the D3D9
     // present parameters are derived from them below. BltNotFlip_ is pipeline-state 0xD.
-    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].value;
+    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
     BOOL windowed = TRUE;
     UINT backBufferCount = 1;
     UINT presentInterval = 0;
     DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
-    if (desc->fullscreen == 0)
+    if (desc->Fullscreen == 0)
     {
-        if (desc->swapExtra != 0 && bltNotFlip == 0 && desc->interval != 0)
+        if (desc->SwapExtra != 0 && bltNotFlip == 0 && desc->Interval != 0)
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
         else
             swapEffect = D3DSWAPEFFECT_COPY;
@@ -2393,16 +2393,16 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     else
     {
         windowed = FALSE;
-        if (desc->swapExtra != 0 && bltNotFlip == 0)
+        if (desc->SwapExtra != 0 && bltNotFlip == 0)
         {
-            backBufferCount = (UINT)(desc->bufferCount - 1);
+            backBufferCount = (UINT)(desc->BufferCount - 1);
             swapEffect = D3DSWAPEFFECT_FLIP;
         }
-        else if (desc->interval == 0)
+        else if (desc->Interval == 0)
             swapEffect = D3DSWAPEFFECT_COPY;
         else
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        switch ((unsigned int)(desc->interval))
+        switch ((unsigned int)(desc->Interval))
         {
         case 0:
             presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
@@ -2448,8 +2448,8 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
         swapEffect9 = D3DSWAPEFFECT_COPY;
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
-    present.BackBufferWidth = (UINT)(desc->width);
-    present.BackBufferHeight = (UINT)(desc->height);
+    present.BackBufferWidth = (UINT)(desc->Width);
+    present.BackBufferHeight = (UINT)(desc->Height);
     present.BackBufferFormat = backBuffer;
     present.BackBufferCount = backBufferCount;
     present.MultiSampleType = D3DMULTISAMPLE_NONE;
@@ -2509,10 +2509,10 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     // RP8: the inline scratch node at object +0x14C.
     Rp9IB* scratchWrapper = &m_ScratchIB;
     ReleaseIBGPU(scratchWrapper);
-    scratchWrapper->m_Capacity = 0x4000;
-    scratchWrapper->m_Cursor = 0;
-    hr = m_Device->CreateIndexBuffer(0x4000 * 2, scratchWrapper->m_Flags, D3DFMT_INDEX16,
-                                    D3DPOOL_DEFAULT, &scratchWrapper->m_GPU, nullptr);
+    scratchWrapper->Capacity = 0x4000;
+    scratchWrapper->Cursor = 0;
+    hr = m_Device->CreateIndexBuffer(0x4000 * 2, scratchWrapper->Flags, D3DFMT_INDEX16,
+                                    D3DPOOL_DEFAULT, &scratchWrapper->GPU, nullptr);
     if (hr < 0)
         FdumpIBCreate(hr, 0x4000 * 2);
     if (hr < 0)
@@ -2525,21 +2525,21 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     m_DisplayPfIndex = displayPf;
     m_BbPfIndex = PfIndex((unsigned int)(present.BackBufferFormat));
     m_Hwnd = hwnd;
-    m_Mode.modeIndex = modeIndex;
-    m_Mode.width = (int)(present.BackBufferWidth);
-    m_Mode.height = (int)(present.BackBufferHeight);
-    m_Mode.format = (int)(RetailPfBppBits(m_BbPfIndex));
-    m_Mode.wantedZ = DepthFormatZBits(present.AutoDepthStencilFormat);
-    m_Mode.wantedStencil = DepthFormatStencilBits(present.AutoDepthStencilFormat);
-    m_Mode.interval = desc->interval;
-    m_Mode.bufferCount = (int)(present.BackBufferCount + 1);
+    m_Mode.ModeIndex = modeIndex;
+    m_Mode.Width = (int)(present.BackBufferWidth);
+    m_Mode.Height = (int)(present.BackBufferHeight);
+    m_Mode.Format = (int)(RetailPfBppBits(m_BbPfIndex));
+    m_Mode.WantedZ = DepthFormatZBits(present.AutoDepthStencilFormat);
+    m_Mode.WantedStencil = DepthFormatStencilBits(present.AutoDepthStencilFormat);
+    m_Mode.Interval = desc->Interval;
+    m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
     // RP8 tests bit 1 of its D3D8 swap effect (FLIP 2 / COPY 3 set it, COPY_VSYNC 4 does not);
     // the D3D8 value is the one tested here too.
-    m_Mode.swapExtra = (swapEffect & 2) != 0 ? 1 : 0;
-    m_Mode.fullscreen = present.Windowed == 0 ? 1 : 0;
+    m_Mode.SwapExtra = (swapEffect & 2) != 0 ? 1 : 0;
+    m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
     // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
     // render states (ZBIAS among them) are applied below.
-    m_RenderStates.m_DepthBiasZBits = m_Mode.wantedZ;
+    m_RenderStates.SetDepthBiasZBits(m_Mode.WantedZ);
     // Out mode (if given) = the 10 dwords of the mode.
     if (outMode != nullptr)
         memcpy(outMode, &m_Mode, sizeof(m_Mode));
@@ -2554,18 +2554,18 @@ Genresult DACOM_API CDirectX9::DestroyGPUResources()
 {
     m_StreamCache.Reset();
     // Every node of the VB list (+0x22E4) loses its buffer.
-    Rp9VB* vb = m_VBList.first;
+    Rp9VB* vb = m_VBList.First;
     while (vb != nullptr)
     {
         vb->ReleaseGPU();
-        vb = vb->m_Next;
+        vb = vb->Next;
     }
     // Same for the IB list (+0x22F0).
-    Rp9IB* ib = m_IBList.first;
+    Rp9IB* ib = m_IBList.First;
     while (ib != nullptr)
     {
         ReleaseIBGPU(ib);
-        ib = ib->m_Next;
+        ib = ib->Next;
     }
     // IVertexBufferManager vtbl[0x10]: the VB pool.
     VBMgrReleaseAll();
@@ -2620,8 +2620,8 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     HWND presentHwnd = m_Hwnd;
     if (m_WindowOverride != nullptr)
     {
-        unsigned int srcW = (unsigned int)(m_Mode.width);
-        unsigned int srcH = (unsigned int)(m_Mode.height);
+        unsigned int srcW = (unsigned int)(m_Mode.Width);
+        unsigned int srcH = (unsigned int)(m_Mode.Height);
         if ((unsigned int)(m_WindowW) < srcW)
             srcW = (unsigned int)(m_WindowW);
         if ((unsigned int)(m_WindowH) < srcH)
@@ -2767,8 +2767,8 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     RECT area = {};
     const RECT* srcRects = nullptr;
     unsigned int rectCount = 0;
-    int width = m_Mode.width;
-    int height = m_Mode.height;
+    int width = m_Mode.Width;
+    int height = m_Mode.Height;
     if (m_WindowOverride != nullptr)
     {
         if ((unsigned int)(m_WindowW) < (unsigned int)(width))
@@ -3020,7 +3020,7 @@ Genresult DACOM_API CDirectX9::GetWindow(HWND* outHwnd, int* outLeft, int* outRi
     if (m_WindowOverride == nullptr)
     {
         *outHwnd = m_Hwnd;
-        SetRect(&rect, 0, 0, m_Mode.width, m_Mode.height);
+        SetRect(&rect, 0, 0, m_Mode.Width, m_Mode.Height);
     }
     else
     {
@@ -3046,7 +3046,7 @@ Genresult DACOM_API CDirectX9::SetWorld(const Transform* m12)
         NeedDeviceLifetime("set_world() called outside of device lifetime", 0xa9a);
     if (ready != GR_OK)
         return ready;
-    m_Transforms.world.StoreAffine(m12);
+    m_Transforms.World.StoreAffine(m12);
     return GR_OK;
 }
 
@@ -3058,7 +3058,7 @@ Genresult DACOM_API CDirectX9::GetWorld(Transform* out12)
         NeedDeviceLifetime("get_world() called outside of device lifetime", 0xaa5);
     if (ready != GR_OK)
         return ready;
-    m_Transforms.world.LoadAffine(out12);
+    m_Transforms.World.LoadAffine(out12);
     return GR_OK;
 }
 
@@ -3072,7 +3072,7 @@ Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
         return ready;
     Transform flipped;
     MulZFlip12(&flipped, m12);
-    m_Transforms.view.StoreAffine(&flipped);
+    m_Transforms.View.StoreAffine(&flipped);
     return GR_OK;
 }
 
@@ -3086,7 +3086,7 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
     if (ready != GR_OK)
         return ready;
     Transform stored;
-    m_Transforms.view.LoadAffine(&stored);
+    m_Transforms.View.LoadAffine(&stored);
     MulZFlip12(out12, &stored);
     return GR_OK;
 }
@@ -3107,14 +3107,14 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     {
         Transform flipped;
         MulZFlip12(&flipped, m12);
-        m_Transforms.world.StoreAffine(&flipped);
+        m_Transforms.World.StoreAffine(&flipped);
     }
     else
     {
-        m_Transforms.world.StoreAffine(m12);
+        m_Transforms.World.StoreAffine(m12);
     }
 
-    if (m_Transforms.view.GetApplyMarker() != 0)
+    if (m_Transforms.View.GetApplyMarker() != 0)
         return GR_OK;
 
     const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -3123,13 +3123,13 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     {
         Transform flipped;
         MulZFlip12(&flipped, &identity12);
-        m_Transforms.view.StoreAffine(&flipped);
+        m_Transforms.View.StoreAffine(&flipped);
     }
     else
     {
-        m_Transforms.view.StoreAffine(&identity12);
+        m_Transforms.View.StoreAffine(&identity12);
     }
-    m_Transforms.view.MarkApplied();
+    m_Transforms.View.MarkApplied();
     return GR_OK;
 }
 
@@ -3145,13 +3145,13 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
 
     Transform world;
     Transform* world12 = &world;
-    m_Transforms.world.LoadAffine(world12);
+    m_Transforms.World.LoadAffine(world12);
     if (!viewspaceLightsOff)
         MulZFlip12(world12, world12);
 
     Transform view;
     Transform* view12 = &view;
-    m_Transforms.view.LoadAffine(view12);
+    m_Transforms.View.LoadAffine(view12);
     if (viewspaceLightsOff)
         MulZFlip12(view12, view12);
 
@@ -3170,7 +3170,7 @@ Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
         NeedDeviceLifetime("set_projection() called outside of device lifetime", 0xae4);
     if (ready != GR_OK)
         return ready;
-    m_Transforms.projection.StoreTransposed(m16);
+    m_Transforms.Projection.StoreTransposed(m16);
     return GR_OK;
 }
 
@@ -3182,7 +3182,7 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
         NeedDeviceLifetime("get_projection() called outside of device lifetime", 0xaed);
     if (ready != GR_OK)
         return ready;
-    m_Transforms.projection.LoadTransposed(out16);
+    m_Transforms.Projection.LoadTransposed(out16);
     return GR_OK;
 }
 
@@ -3256,22 +3256,22 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     {
         // FUN_06d172f0(+0x2240, device, flip=1, D3DTS_WORLD, &Xform, 0)
         MulZFlip12(&flipped, xform12);
-        m_Transforms.world.StoreAffine(&flipped);
+        m_Transforms.World.StoreAffine(&flipped);
         // Only while the VIEWSPACE view is unset (+0x41 clear): FUN_06d172f0(+0x21FC, device,
         // flip=0, D3DTS_VIEW, &Identity, 0).
-        if (m_Transforms.view.GetApplyMarker() == 0)
+        if (m_Transforms.View.GetApplyMarker() == 0)
         {
             const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                           {0.0f, 0.0f, 0.0f}};
-            m_Transforms.view.StoreAffine(&identity12);
-            m_Transforms.view.MarkApplied();
+            m_Transforms.View.StoreAffine(&identity12);
+            m_Transforms.View.MarkApplied();
         }
     }
     else
     {
         // FUN_06d172f0(+0x21FC, device, flip=1, D3DTS_VIEW, &Xform, 0)
         MulZFlip12(&flipped, xform12);
-        m_Transforms.view.StoreAffine(&flipped);
+        m_Transforms.View.StoreAffine(&flipped);
     }
     return GR_OK;
 }
@@ -3296,8 +3296,8 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     matrix._42 = (float)(-((double)bottom + (double)top) / height);
     matrix._43 = (float)(-(double)nearPlane / depth);
     matrix._44 = 1.0f;
-    m_Transforms.projection.SetMatrix(matrix);
-    m_Transforms.projection.ClearCommitted();
+    m_Transforms.Projection.SetMatrix(matrix);
+    m_Transforms.Projection.ClearCommitted();
     return GR_OK;
 }
 
@@ -3330,8 +3330,8 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
     matrix._34 = 1.0f;
     matrix._43 = (float)(-(double)farPlane * (double)nearPlane *
                                     (double)invDepth);
-    m_Transforms.projection.SetMatrix(matrix);
-    m_Transforms.projection.ClearCommitted();
+    m_Transforms.Projection.SetMatrix(matrix);
+    m_Transforms.Projection.ClearCommitted();
     return GR_OK;
 }
 
@@ -3487,7 +3487,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
         return GR_GENERIC;
     }
     // RP8 kOffStageCount 0x39C = pipeline-state 6's value.
-    const unsigned long stageCount = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
+    const unsigned long stageCount = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].Value;
     const unsigned int fvf = (stageCount == 1) ? (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1)
                                                  : (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
     m_StreamCache.SelectVertexStream(nullptr, fvf);
@@ -3505,7 +3505,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
         if (m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_ALPHAOP) != D3DTOP_DISABLE)
             return GR_GENERIC;
         // RP8 [+0x3E4] = pipeline-state 0xC (BROKEN_MOD2X) value.
-        const unsigned long mod2XFlag = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X].value;
+        const unsigned long mod2XFlag = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X].Value;
         if (mod2XFlag != 0)
         {
             for (unsigned long s = 0; s <= stageCount; ++s)
@@ -3624,8 +3624,8 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
     if (lockHr >= 0)
     {
         memcpy(lockedBits, indices, indexCount * 2);
-        scratch->m_LockedBits = nullptr;
-        scratch->m_GPU->Unlock();
+        scratch->LockedBits = nullptr;
+        scratch->GPU->Unlock();
     }
     result = lockHr;
     if (result < 0)
@@ -3737,12 +3737,12 @@ Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int c
     GrowPoolVB(wrapper, fvf, count);
     m_StreamCache.SelectVertexStream(wrapper, 0);
     unsigned int offset = 0;
-    const Genresult result = LockVB(wrapper, &offset, &out->vertices, count);
+    const Genresult result = LockVB(wrapper, &offset, &out->Vertices, count);
     if ((int)result >= 0)
     {
-        out->listing.baseVertex = offset;
-        out->listing.vertexBuffer = wrapper;
-        out->listing.fvf = wrapper->m_Fvf;
+        out->Listing.BaseVertex = offset;
+        out->Listing.VertexBuffer = wrapper;
+        out->Listing.Fvf = wrapper->Fvf;
     }
     else
         FdumpHr("lock_vertex_memory: %s", result, 4018);
@@ -3753,11 +3753,11 @@ Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int c
 Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
 {
     // FUN_06d11877. Out itself is not tested.
-    Rp9VB* wrapper = static_cast<Rp9VB*>(out->listing.vertexBuffer);
+    Rp9VB* wrapper = static_cast<Rp9VB*>(out->Listing.VertexBuffer);
     if (wrapper == nullptr)
         return GR_INVALID_PARMS;
-    wrapper->m_Locked = 0;
-    return (Genresult)(wrapper->m_GPU->Unlock());
+    wrapper->Locked = 0;
+    return (Genresult)(wrapper->GPU->Unlock());
 }
 
 // RP8: FDirectX8::UnsupportedManagerOperation

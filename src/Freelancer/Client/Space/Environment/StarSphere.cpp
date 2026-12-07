@@ -110,19 +110,19 @@ namespace
 void StarGlowDesc::InitDefaults(unsigned char ownerTag)
     {
         (void)ownerTag;
-        m_ShapeLen = 0;
-        m_ShapeName[0] = 0;
-        m_InnerColor.r = 1.0f;
-        m_InnerColor.g = 1.0f;
-        m_InnerColor.b = 1.0f;
-        m_OuterColor.r = 1.0f;
-        m_OuterColor.g = 1.0f;
-        m_OuterColor.b = 1.0f;
-        m_Scale = 1.0f;
-        m_Alpha = 1.0f;
-        m_Field44 = 0;
-        m_ShapeAlpha = 0;
-        m_Shape = nullptr;
+        ShapeLen = 0;
+        ShapeName[0] = 0;
+        InnerColor.r = 1.0f;
+        InnerColor.g = 1.0f;
+        InnerColor.b = 1.0f;
+        OuterColor.r = 1.0f;
+        OuterColor.g = 1.0f;
+        OuterColor.b = 1.0f;
+        Scale = 1.0f;
+        Alpha = 1.0f;
+        Field44 = 0;
+        ShapeAlpha = 0;
+        Shape = nullptr;
     }
 
 StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
@@ -161,7 +161,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
             if (format >= 10 && format <= 14)
                 hasAlpha = 1;
             else
-                hasAlpha = (unsigned char)(PixelFormatGetDesc(format)->hasAlpha & 0xff);
+                hasAlpha = (unsigned char)(PixelFormatGetDesc(format)->HasAlpha & 0xff);
         }
         return hasAlpha;
     }
@@ -188,7 +188,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
         // LAB_00511690 mid-body, once per descriptor: when +0x48 is still 0, look +0x04 up,
         // store the shape at +0x48 and the alpha probe at +0x4c. The caller decides which
         // descriptors get here (m_StarGlow untested, m_StarCenter behind a null test).
-        ResolveNamedShape(desc->m_ShapeName, &desc->m_Shape, &desc->m_ShapeAlpha);
+        ResolveNamedShape(desc->ShapeName, &desc->Shape, &desc->ShapeAlpha);
     }
 
     float ApproachFloat(float current, float target, float stepUp, float stepDown)
@@ -212,13 +212,13 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     // FUN_00512460 — per-corona-slot alpha approach toward (1-param1)*param4.
     void SunCoronaSlot::ApproachAlpha(float param1, float stepUp, float stepDown, float param4)
     {
-        m_Touched = 1;
+        Touched = 1;
         float target = (1.0f - param1) * param4;
-        m_Alpha = ApproachFloat(m_Alpha, target, stepUp, stepDown);
-        if (m_Alpha < 0.0f)
-            m_Alpha = 0.0f;
-        if (m_Alpha > 1.0f)
-            m_Alpha = 1.0f;
+        Alpha = ApproachFloat(Alpha, target, stepUp, stepDown);
+        if (Alpha < 0.0f)
+            Alpha = 0.0f;
+        if (Alpha > 1.0f)
+            Alpha = 1.0f;
     }
 
     // The Draw's inlined corona-slot fade toward 0 (twice in LAB_00511ca0): 13 slots from
@@ -228,8 +228,8 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     // The steps stay on the FPU (double) except where the caller spilled one to a float.
     void CoronaSlotFadeToZero(SunCoronaSlot* slot, double stepUp, double stepDown)
     {
-        slot->m_Touched = 1;
-        float* const alpha = &slot->m_Alpha;
+        slot->Touched = 1;
+        float* const alpha = &slot->Alpha;
         // 0 > alpha (ordered).
         if (0.0f > *alpha)
         {
@@ -285,16 +285,16 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     float SunEffectBody::ComputeCoronaFactor()
     {
         int const lod = m_LOD;
-        float const center = m_Slots[0].m_Alpha;
+        float const center = m_Slots[0].Alpha;
         if (lod == 0)
             return center;
         float sum = 0.0f;
         for (int i = 1; i < 13; ++i)
-            sum += m_Slots[i].m_Alpha;
+            sum += m_Slots[i].Alpha;
         if (lod < 3)
             return center * 0.2f + sum * (1.0f / 12.0f) * 0.8f;
         for (int i = 0; i < 12; ++i)
-            sum += m_InteriorSlots[i].m_Alpha;
+            sum += m_InteriorSlots[i].Alpha;
         return
  center * 0.1f + sum * (1.0f / 24.0f) * 0.9f;
     }
@@ -334,26 +334,26 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // unchecked. The walk stops at the first hit.
     struct AsteroidHitCtx
     {
-        float const* from;
-        float const* to;
-        bool hit;
+        float const* From;
+        float const* To;
+        bool Hit;
     };
     AsteroidHitCtx ctx = {&camPos.x, &sunPos.x, false};
     CliAsteroidForEach(
         [](CliAsteroid* field, void* raw) {
             AsteroidHitCtx* hitCtx = static_cast<AsteroidHitCtx*>(raw);
-            if (hitCtx->hit)
+            if (hitCtx->Hit)
                 return;
             Vector start{};
-            start = {hitCtx->from[0], hitCtx->from[1], hitCtx->from[2]};
+            start = {hitCtx->From[0], hitCtx->From[1], hitCtx->From[2]};
             Vector end{};
-            end = {hitCtx->to[0], hitCtx->to[1], hitCtx->to[2]};
+            end = {hitCtx->To[0], hitCtx->To[1], hitCtx->To[2]};
             Vector hit{};
             if (field->GetZone()->Intersect(start, end, hit))
-                hitCtx->hit = true;
+                hitCtx->Hit = true;
         },
         &ctx);
-    if (ctx.hit)
+    if (ctx.Hit)
         return 1.0f;
     return 0.0f;
 }
@@ -425,12 +425,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         for (int index = 0; index < count; ++index)
         {
             PhySys::RayHit const& hit = g_SunRayHits[index];
-            CObject* const obj = hit.object;
+            CObject* const obj = hit.Object;
 
             // Skip a hit on a shield part. The hit's +0x1c is the part id
             // (compared to m_PartMap[0] in 12-byte entries, byte +8 = is_shield_part) -- the
             // same scan CObject::is_shield_part does, inlined in retail.
-            unsigned const partID = hit.partID;
+            unsigned const partID = hit.PartID;
             if (obj->IsShieldPart(partID))
                 continue;
 
@@ -538,10 +538,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < 12; ++i)
         {
-            m_Slots[i].m_Touched = 0;
-            m_InteriorSlots[i].m_Touched = 0;
+            m_Slots[i].Touched = 0;
+            m_InteriorSlots[i].Touched = 0;
         }
-        m_Slots[12].m_Touched = 0;
+        m_Slots[12].Touched = 0;
 
         // LOD = the first k whose int threshold (+0x2f8 + 4k) is an ordered "greater" than the
         // pixel scale, else 5.
@@ -585,12 +585,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // The main sample at (retail +0x88 * slot[0] + X, retail +0x88 * slot[4] + Y).
         float const negMargin = -margin;
         SunCoronaSlot* const main = &m_Slots[0];
-        float* const mainAlpha = &main->m_Alpha;
+        float* const mainAlpha = &main->Alpha;
         {
             float const sx =
-                (float)((double)pixelScale * main->m_X + screenX);
+                (float)((double)pixelScale * main->x + screenX);
             float const sy =
-                (float)((double)pixelScale * main->m_Y + screenY);
+                (float)((double)pixelScale * main->y + screenY);
             if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
             {
                 // Target 1 - (blocked ? 1 : 0), approached with the two steps, then the [0, 1]
@@ -598,12 +598,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 unsigned char const blocked =
                     SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                 float const target = 1.0f - (blocked != 0 ? 1.0f : 0.0f);
-                ApproachSlotAlpha(mainAlpha, &main->m_Touched, target, stepUp, stepDown);
+                ApproachSlotAlpha(mainAlpha, &main->Touched, target, stepUp, stepDown);
             }
             else
             {
                 // The same approach toward 0, then the clamp.
-                ApproachSlotAlpha(mainAlpha, &main->m_Touched, 0.0f, stepUp, stepDown);
+                ApproachSlotAlpha(mainAlpha, &main->Touched, 0.0f, stepUp, stepDown);
             }
         }
 
@@ -646,20 +646,20 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             for (int i = 0; i < 12; i += strideOuter)
             {
                 float const sx = (float)(
-                    (double)pixelScale * slot->m_X * spread + screenX);
+                    (double)pixelScale * slot->x * spread + screenX);
                 float const sy = (float)(
-                    (double)pixelScale * slot->m_Y * spread + screenY);
-                float* const alpha = &slot->m_Alpha;
+                    (double)pixelScale * slot->y * spread + screenY);
+                float* const alpha = &slot->Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
                     unsigned char const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                     float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
-                    ApproachSlotAlpha(alpha, &slot->m_Touched, target, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->Touched, target, stepUp, stepDown);
                 }
                 else
                 {
-                    ApproachSlotAlpha(alpha, &slot->m_Touched, mul * 0.0f, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->Touched, mul * 0.0f, stepUp, stepDown);
                 }
                 slot += strideOuter;
             }
@@ -676,23 +676,23 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             {
                 SunCoronaSlot* const slot = &m_Slots[i];
                 float const sx =
-                    (float)((double)pixelScale * slot->m_X + screenX);
+                    (float)((double)pixelScale * slot->x + screenX);
                 if (*lodSlot > 2)
                     mul = (float)(
-                        ((double)m_InteriorSlots[i - 1].m_Alpha + 1.0) * 0.5);
+                        ((double)m_InteriorSlots[i - 1].Alpha + 1.0) * 0.5);
                 float const sy =
-                    (float)((double)pixelScale * slot->m_Y + screenY);
-                float* const alpha = &slot->m_Alpha;
+                    (float)((double)pixelScale * slot->y + screenY);
+                float* const alpha = &slot->Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
                     unsigned char const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                     float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
-                    ApproachSlotAlpha(alpha, &slot->m_Touched, target, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->Touched, target, stepUp, stepDown);
                 }
                 else
                 {
-                    ApproachSlotAlpha(alpha, &slot->m_Touched, mul * 0.0f, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->Touched, mul * 0.0f, stepUp, stepDown);
                 }
             }
         }
@@ -704,7 +704,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             float const mainValue = *mainAlpha;
             for (int i = 1; i < 13; ++i)
-                m_Slots[i].m_Alpha = mainValue;
+                m_Slots[i].Alpha = mainValue;
             return;
         }
         if (lodPost < 0 || lodPost > 4)
@@ -723,8 +723,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 {
                     int const next = i + stride;
                     int const neighbourSlot = next > 12 ? next - 12 : next;
-                    float const neighbour = m_Slots[neighbourSlot].m_Alpha;
-                    m_Slots[i + half].m_Alpha = CoronaBlendPair(m_Slots[i].m_Alpha, neighbour);
+                    float const neighbour = m_Slots[neighbourSlot].Alpha;
+                    m_Slots[i + half].Alpha = CoronaBlendPair(m_Slots[i].Alpha, neighbour);
                     i = next;
                 }
                 stride = half;
@@ -737,8 +737,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             for (int j = 0; j < 12; j += 2)
             {
-                float const rim = m_Slots[j + 1].m_Alpha;
-                m_InteriorSlots[j].m_Alpha =
+                float const rim = m_Slots[j + 1].Alpha;
+                m_InteriorSlots[j].Alpha =
                     (float)(((double)rim + *mainAlpha) * 0.5);
             }
         }
@@ -757,9 +757,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             {
                 int const next = i + stride;
                 int const neighbourSlot = next > 11 ? next - 12 : next;
-                float const neighbour = m_InteriorSlots[neighbourSlot].m_Alpha;
-                m_InteriorSlots[i + half].m_Alpha =
-                    CoronaBlendPair(m_InteriorSlots[i].m_Alpha, neighbour);
+                float const neighbour = m_InteriorSlots[neighbourSlot].Alpha;
+                m_InteriorSlots[i + half].Alpha =
+                    CoronaBlendPair(m_InteriorSlots[i].Alpha, neighbour);
                 i = next;
             }
             stride = half;
@@ -782,10 +782,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    float intensityMul) const
     {
         Win3DColor4f(rgb->r, rgb->g, rgb->b,
-                     (float)((double)HALF * m_Alpha * intensityMul));
-        Win3DTexCoord2f(m_U, m_V);
-        float const screenY = (float)((double)scale * m_Y + sy);
-        float const screenX = (float)((double)scale * m_X + sx);
+                     (float)((double)HALF * Alpha * intensityMul));
+        Win3DTexCoord2f(u, v);
+        float const screenY = (float)((double)scale * y + sy);
+        float const screenX = (float)((double)scale * x + sx);
         Win3DVertex3f(screenX, screenY, 0.0f);
     }
 
@@ -858,14 +858,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 // equal -> the bands of ring B and ring C decide instead. Where they differ:
                 // the first +1 -> 0, the first -1 -> 1, the second +1 -> 1, the second -1 -> 0,
                 // stored in the flag; equal pairs keep the flag.
-                int const bandMid = CoronaAlphaSignBand(mid->m_Alpha);
-                int const bandMidA = CoronaAlphaSignBand(midA->m_Alpha);
+                int const bandMid = CoronaAlphaSignBand(mid->Alpha);
+                int const bandMidA = CoronaAlphaSignBand(midA->Alpha);
                 int first = bandMid;
                 int second = bandMidA;
                 if (bandMid == bandMidA)
                 {
-                    first = CoronaAlphaSignBand(ringB->m_Alpha);
-                    second = CoronaAlphaSignBand(ringC->m_Alpha);
+                    first = CoronaAlphaSignBand(ringB->Alpha);
+                    second = CoronaAlphaSignBand(ringC->Alpha);
                 }
                 if (first != second)
                 {
@@ -1027,11 +1027,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // interior slot i (+0x148), read as floats onto the FPU.
     double CoronaSlotOuter(SunEffectBody const* body, int slot)
     {
-        return (double)body->GetSlot(slot).m_Alpha;
+        return (double)body->GetSlot(slot).Alpha;
     }
     double CoronaSlotInner(SunEffectBody const* body, int slot)
     {
-        return (double)body->GetInteriorSlot(slot).m_Alpha;
+        return (double)body->GetInteriorSlot(slot).Alpha;
     }
 
     // FUN_00510990 (the third argument is never read) -- the spine's intensity, a weighted
@@ -1183,7 +1183,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const innerR = static_cast<float>(tween * bodyScale * scale);
         float const outerR =
             static_cast<float>(static_cast<double>(scale) * bodyScale * (tween + 1.0) * 0.5);
-        float const alpha0 = body->GetSlot(0).m_Alpha;
+        float const alpha0 = body->GetSlot(0).Alpha;
 
         // Element count, 0 when the begin pointer is null.
         int count = 0;
@@ -1201,14 +1201,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         for (int index = 0; index < count; ++index)
         {
             StarSpine const* const elem = &m_SpineBegin[index];
-            double const cos = static_cast<double>(elem->cos);
-            double const sin = static_cast<double>(elem->sin);
+            double const cos = static_cast<double>(elem->Cos);
+            double const sin = static_cast<double>(elem->Sin);
 
             // Length and half width on the FPU (-half width also as three
             // float copies), 1 / length unguarded (DAT_005c75dc), the inner / outer fractions as
             // floats.
-            double const length = static_cast<double>(scale) * elem->length;
-            double const halfW = static_cast<double>(scale) * elem->width * 0.5;
+            double const length = static_cast<double>(scale) * elem->Length;
+            double const halfW = static_cast<double>(scale) * elem->Width * 0.5;
             double const negHalfW = -halfW;
             double const negHalfWF = static_cast<double>(static_cast<float>(negHalfW));
             double const invLength = 1.0 / length;
@@ -1253,81 +1253,81 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             double const spine = SpineIntensityFromCorona(index, count, alpha0, sphere);
             double const blend = static_cast<double>(SPINE_BLEND);
             float const alpha = static_cast<float>(
-                ((1.0 - blend) * sphere->GetIntensity() + spine * blend) * elem->alpha * intensityMul);
+                ((1.0 - blend) * sphere->GetIntensity() + spine * blend) * elem->Alpha * intensityMul);
 
             // The texture u at the inner / outer fraction,
             // t * u1 + u0 * (1 - t), as floats.
             double const oneMinusT0 = 1.0 - static_cast<double>(t0);
-            float const uInner = static_cast<float>(static_cast<double>(t0) * shape->m_U1 +
-                                                    static_cast<double>(shape->m_U0) * oneMinusT0);
+            float const uInner = static_cast<float>(static_cast<double>(t0) * shape->u1 +
+                                                    static_cast<double>(shape->u0) * oneMinusT0);
             double const oneMinusT1 = 1.0 - static_cast<double>(t1);
-            float const uOuter = static_cast<float>(static_cast<double>(t1) * shape->m_U1 +
-                                                    static_cast<double>(shape->m_U0) * oneMinusT1);
+            float const uOuter = static_cast<float>(static_cast<double>(t1) * shape->u1 +
+                                                    static_cast<double>(shape->u0) * oneMinusT1);
 
             // The colour lerps inner -> outer at the two fractions, with
             // retail's float roundings.
-            double const t0Outer0 = static_cast<double>(t0) * elem->outerColor.r;
-            double const t0Outer1 = static_cast<double>(t0) * elem->outerColor.g;
+            double const t0Outer0 = static_cast<double>(t0) * elem->OuterColor.r;
+            double const t0Outer1 = static_cast<double>(t0) * elem->OuterColor.g;
             double const t0Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t0) * elem->outerColor.b));
-            float const innerColR = static_cast<float>(oneMinusT0 * elem->innerColor.r + t0Outer0);
+                static_cast<double>(t0) * elem->OuterColor.b));
+            float const innerColR = static_cast<float>(oneMinusT0 * elem->InnerColor.r + t0Outer0);
             float const innerColG = static_cast<float>(
-                static_cast<double>(static_cast<float>(oneMinusT0 * elem->innerColor.g)) + t0Outer1);
+                static_cast<double>(static_cast<float>(oneMinusT0 * elem->InnerColor.g)) + t0Outer1);
             float const innerColB = static_cast<float>(
-                static_cast<double>(static_cast<float>(oneMinusT0 * elem->innerColor.b)) + t0Outer2F);
+                static_cast<double>(static_cast<float>(oneMinusT0 * elem->InnerColor.b)) + t0Outer2F);
             double const t1Outer0F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->outerColor.r));
+                static_cast<double>(t1) * elem->OuterColor.r));
             double const t1Outer1F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->outerColor.g));
+                static_cast<double>(t1) * elem->OuterColor.g));
             double const t1Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(t1) * elem->outerColor.b));
-            float const outerColR = static_cast<float>(oneMinusT1 * elem->innerColor.r + t1Outer0F);
+                static_cast<double>(t1) * elem->OuterColor.b));
+            float const outerColR = static_cast<float>(oneMinusT1 * elem->InnerColor.r + t1Outer0F);
             float const outerColG = static_cast<float>(
-                static_cast<double>(static_cast<float>(oneMinusT1 * elem->innerColor.g)) + t1Outer1F);
+                static_cast<double>(static_cast<float>(oneMinusT1 * elem->InnerColor.g)) + t1Outer1F);
             float const outerColB = static_cast<float>(
-                static_cast<double>(static_cast<float>(oneMinusT1 * elem->innerColor.b)) + t1Outer2F);
+                static_cast<double>(static_cast<float>(oneMinusT1 * elem->InnerColor.b)) + t1Outer2F);
             float const innerAlpha =
                 static_cast<float>(static_cast<double>(alpha) * static_cast<double>(alpha0));
 
             // Quad 1, base -> inner radius (base colour at alpha 0).
-            Win3DTexCoord2f(shape->m_U0, shape->m_V0);
-            Win3DColor4f(elem->innerColor.r, elem->innerColor.g, elem->innerColor.b, 0.0f);
+            Win3DTexCoord2f(shape->u0, shape->v0);
+            Win3DColor4f(elem->InnerColor.r, elem->InnerColor.g, elem->InnerColor.b, 0.0f);
             Win3DVertex3f(baseNegX, baseNegY, 0.0f);
-            Win3DTexCoord2f(uInner, shape->m_V0);
+            Win3DTexCoord2f(uInner, shape->v0);
             Win3DColor4f(innerColR, innerColG, innerColB, innerAlpha);
             Win3DVertex3f(innerNegX, innerNegY, 0.0f);
-            Win3DTexCoord2f(uInner, shape->m_V1);
+            Win3DTexCoord2f(uInner, shape->v1);
             Win3DColor4f(innerColR, innerColG, innerColB, innerAlpha);
             Win3DVertex3f(innerPosX, innerPosY, 0.0f);
-            Win3DTexCoord2f(shape->m_U0, shape->m_V1);
-            Win3DColor4f(elem->innerColor.r, elem->innerColor.g, elem->innerColor.b, 0.0f);
+            Win3DTexCoord2f(shape->u0, shape->v1);
+            Win3DColor4f(elem->InnerColor.r, elem->InnerColor.g, elem->InnerColor.b, 0.0f);
             Win3DVertex3f(basePosX, basePosY, 0.0f);
 
             // Quad 2, inner -> outer radius.
-            Win3DTexCoord2f(uInner, shape->m_V0);
+            Win3DTexCoord2f(uInner, shape->v0);
             Win3DColor4f(innerColR, innerColG, innerColB, innerAlpha);
             Win3DVertex3f(innerNegX, innerNegY, 0.0f);
-            Win3DTexCoord2f(uOuter, shape->m_V0);
+            Win3DTexCoord2f(uOuter, shape->v0);
             Win3DColor4f(outerColR, outerColG, outerColB, alpha);
             Win3DVertex3f(outerNegX, outerNegY, 0.0f);
-            Win3DTexCoord2f(uOuter, shape->m_V1);
+            Win3DTexCoord2f(uOuter, shape->v1);
             Win3DColor4f(outerColR, outerColG, outerColB, alpha);
             Win3DVertex3f(outerPosX, outerPosY, 0.0f);
-            Win3DTexCoord2f(uInner, shape->m_V1);
+            Win3DTexCoord2f(uInner, shape->v1);
             Win3DColor4f(innerColR, innerColG, innerColB, innerAlpha);
             Win3DVertex3f(innerPosX, innerPosY, 0.0f);
 
             // Quad 3, outer radius -> tip (outer colour).
-            Win3DTexCoord2f(uOuter, shape->m_V0);
+            Win3DTexCoord2f(uOuter, shape->v0);
             Win3DColor4f(outerColR, outerColG, outerColB, alpha);
             Win3DVertex3f(outerNegX, outerNegY, 0.0f);
-            Win3DTexCoord2f(shape->m_U1, shape->m_V0);
-            Win3DColor4f(elem->outerColor.r, elem->outerColor.g, elem->outerColor.b, alpha);
+            Win3DTexCoord2f(shape->u1, shape->v0);
+            Win3DColor4f(elem->OuterColor.r, elem->OuterColor.g, elem->OuterColor.b, alpha);
             Win3DVertex3f(tipNegX, tipNegY, 0.0f);
-            Win3DTexCoord2f(shape->m_U1, shape->m_V1);
-            Win3DColor4f(elem->outerColor.r, elem->outerColor.g, elem->outerColor.b, alpha);
+            Win3DTexCoord2f(shape->u1, shape->v1);
+            Win3DColor4f(elem->OuterColor.r, elem->OuterColor.g, elem->OuterColor.b, alpha);
             Win3DVertex3f(tipPosX, tipPosY, 0.0f);
-            Win3DTexCoord2f(uOuter, shape->m_V1);
+            Win3DTexCoord2f(uOuter, shape->v1);
             Win3DColor4f(outerColR, outerColG, outerColB, alpha);
             Win3DVertex3f(outerPosX, outerPosY, 0.0f);
         }
@@ -1337,30 +1337,30 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     }
 
     // FUN_0050cd50 — Cam-basis oriented star_glow / star_center triangle fan (world verts).
-    void StarGlowDesc::DrawBillboard(Vector const* pos, float scale, Vector const* right,
-                                     Vector const* up, float alpha)
+    void StarGlowDesc::DrawBillboard(Vector const* pos, float drawScale, Vector const* right,
+                                     Vector const* up, float drawAlpha)
     {
         // The only test is the shape (+0x48); no null tests on the
         // arguments and no shape lookup here (UpdateIntensity LAB_00511690 resolves it).
-        TexShape const* shape = m_Shape;
-        if (shape == nullptr)
+        TexShape const* glowShape = Shape;
+        if (glowShape == nullptr)
             return;
 
         Win3DEnable(WIN3D_BLEND);
-        if (m_ShapeAlpha == 0)
+        if (ShapeAlpha == 0)
             Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
         else
             Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-        void* const tex = shape->GetGPUHandle(0);
+        void* const tex = glowShape->GetGPUHandle(0);
         Win3DBindTexture(tex);
 
         Vector rightHalf;
         Vector upHalf;
         Vector tmp;
-        ScaleVec3(&tmp.x, &right->x, scale);
-        ScaleVec3(&rightHalf.x, &tmp.x, m_Scale);
-        ScaleVec3(&tmp.x, &up->x, scale);
-        ScaleVec3(&upHalf.x, &tmp.x, m_Scale);
+        ScaleVec3(&tmp.x, &right->x, drawScale);
+        ScaleVec3(&rightHalf.x, &tmp.x, Scale);
+        ScaleVec3(&tmp.x, &up->x, drawScale);
+        ScaleVec3(&upHalf.x, &tmp.x, Scale);
 
         // Corners (FUN_00423b30 = add, FUN_00423b60 = subtract):
         // C0 = (Pos - R) + U, C1 = (Pos + R) + U, C2 = (Pos + R) - U, C3 = (Pos - R) - U.
@@ -1407,19 +1407,19 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         edge30.y = tmp.y * 0.5f;
         edge30.z = tmp.z * 0.5f;
 
-        float const u0 = shape->m_U0;
-        float const v0 = shape->m_V0;
-        float const u1 = shape->m_U1;
-        float const v1 = shape->m_V1;
+        float const u0 = glowShape->u0;
+        float const v0 = glowShape->v0;
+        float const u1 = glowShape->u1;
+        float const v1 = glowShape->v1;
         float const um = (u0 + u1) * 0.5f;
         float const vm = (v0 + v1) * 0.5f;
 
         Win3DBegin(WIN3D_TRIANGLE_FAN);
-        Win3DColor4f(m_InnerColor.r, m_InnerColor.g, m_InnerColor.b, alpha);
+        Win3DColor4f(InnerColor.r, InnerColor.g, InnerColor.b, drawAlpha);
         Win3DTexCoord2f(um, vm);
         Win3DVertex3f(center.x, center.y, center.z);
 
-        Win3DColor4f(m_OuterColor.r, m_OuterColor.g, m_OuterColor.b, alpha);
+        Win3DColor4f(OuterColor.r, OuterColor.g, OuterColor.b, drawAlpha);
         Win3DTexCoord2f(u0, v0);
         Win3DVertex3f(c0.x, c0.y, c0.z);
         Win3DTexCoord2f(um, v0);
@@ -1826,7 +1826,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             int const count = (int)(end - begin);
             if (index >= (unsigned)count)
                 break;
-            double const value = begin[index].length;
+            double const value = begin[index].Length;
             if (!(spinesMax > value))
                 spinesMax = value;
         }
@@ -1943,20 +1943,20 @@ SunEffectBody* SunEffectBody::Init()
     for (int i = 0; i < 13; ++i)
     {
         SunCoronaSlot* const slot = &m_Slots[i];
-        slot->m_V = 0.0f;
-        slot->m_U = 0.0f;
-        slot->m_Y = 0.0f;
-        slot->m_X = 0.0f;
-        slot->m_Alpha = 1.0f;
+        slot->v = 0.0f;
+        slot->u = 0.0f;
+        slot->y = 0.0f;
+        slot->x = 0.0f;
+        slot->Alpha = 1.0f;
     }
     for (int i = 0; i < 12; ++i)
     {
         SunCoronaSlot* const slot = &m_InteriorSlots[i];
-        slot->m_V = 0.0f;
-        slot->m_U = 0.0f;
-        slot->m_Y = 0.0f;
-        slot->m_X = 0.0f;
-        slot->m_Alpha = 1.0f;
+        slot->v = 0.0f;
+        slot->u = 0.0f;
+        slot->y = 0.0f;
+        slot->x = 0.0f;
+        slot->Alpha = 1.0f;
     }
     for (int i = 0; i < 12; ++i)
         m_EdgeFlags[i] = 1;
@@ -2023,42 +2023,42 @@ int StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
         {
             if (reader.IsValue("shape"))
             {
-                char const* shape = reader.GetValueString();
-                if (shape == nullptr)
+                char const* glowShape = reader.GetValueString();
+                if (glowShape == nullptr)
                 {
-                    m_ShapeLen = 0;
-                    m_ShapeName[0] = '\0';
+                    ShapeLen = 0;
+                    ShapeName[0] = '\0';
                 }
                 else
                 {
-                    m_ShapeLen = CopyBoundedString(m_ShapeName, 0x20, shape);
+                    ShapeLen = CopyBoundedString(ShapeName, 0x20, glowShape);
                 }
             }
             else if (reader.IsValue("scale"))
             {
-                m_Scale = reader.GetValueFloat(0);
+                Scale = reader.GetValueFloat(0);
             }
             else if (reader.IsValue("inner_color"))
             {
                 float const g = reader.GetValueFloat(1);
                 float const r = reader.GetValueFloat(0);
                 float const b = reader.GetValueFloat(2);
-                m_InnerColor.r = r;
-                m_InnerColor.g = g;
-                m_InnerColor.b = b;
+                InnerColor.r = r;
+                InnerColor.g = g;
+                InnerColor.b = b;
             }
             else if (reader.IsValue("outer_color"))
             {
                 float const g = reader.GetValueFloat(1);
                 float const r = reader.GetValueFloat(0);
                 float const b = reader.GetValueFloat(2);
-                m_OuterColor.r = r;
-                m_OuterColor.g = g;
-                m_OuterColor.b = b;
+                OuterColor.r = r;
+                OuterColor.g = g;
+                OuterColor.b = b;
             }
             else if (reader.IsValue("alpha"))
             {
-                m_Alpha = reader.GetValueFloat(0);
+                Alpha = reader.GetValueFloat(0);
             }
         }
         break;
@@ -2454,15 +2454,15 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
         for (int i = 0; i < count; ++i)
         {
             StarSpine* const e = &begin[i];
-            e->cos = cosf(angle);
-            e->sin = sinf(angle);
+            e->Cos = cosf(angle);
+            e->Sin = sinf(angle);
             angle += step;
         }
         for (int i = 0; i < count; ++i)
         {
             StarSpine* const e = &begin[i];
-            e->length *= radiusScale;
-            e->width *= radiusScale;
+            e->Length *= radiusScale;
+            e->Width *= radiusScale;
         }
     }
     return found ? 0 : 1;
@@ -2475,20 +2475,20 @@ int SunEffectBody::BakeCorona()
     if (this == nullptr)
         return 0;
     SunCoronaSlot* const centre = &m_Slots[0];
-    centre->m_U = 0.5f;
-    centre->m_V = 0.5f;
-    centre->m_X = 0.0f;
-    centre->m_Y = 0.0f;
+    centre->u = 0.5f;
+    centre->v = 0.5f;
+    centre->x = 0.0f;
+    centre->y = 0.0f;
     for (int i = 1; i < 13; ++i)
     {
         float const angle = (float)(i - 1) * 0.5235987901687622f; // pi/6
         float const c = cosf(angle);
         float const s = sinf(angle);
         SunCoronaSlot* const rim = &m_Slots[i];
-        rim->m_X = c;
-        rim->m_Y = -s;
-        rim->m_U = (c + 1.0f) * 0.5f;
-        rim->m_V = 0.5f - s * 0.5f;
+        rim->x = c;
+        rim->y = -s;
+        rim->u = (c + 1.0f) * 0.5f;
+        rim->v = 0.5f - s * 0.5f;
     }
     // Each interior slot sits interior_tween of the way from the centre to rim slot I + 1.
     float const tween = m_InteriorTween;
@@ -2497,10 +2497,10 @@ int SunEffectBody::BakeCorona()
     {
         SunCoronaSlot* const interior = &m_InteriorSlots[i];
         SunCoronaSlot const* const rim = &m_Slots[i + 1];
-        interior->m_X = oneMinus * centre->m_X + tween * rim->m_X;
-        interior->m_Y = oneMinus * centre->m_Y + tween * rim->m_Y;
-        interior->m_U = oneMinus * centre->m_U + tween * rim->m_U;
-        interior->m_V = oneMinus * centre->m_V + tween * rim->m_V;
+        interior->x = oneMinus * centre->x + tween * rim->x;
+        interior->y = oneMinus * centre->y + tween * rim->y;
+        interior->u = oneMinus * centre->u + tween * rim->u;
+        interior->v = oneMinus * centre->v + tween * rim->v;
     }
     return 1;
 
@@ -2631,35 +2631,35 @@ namespace
     // the sentinel freed and both globals zeroed. The spheres themselves are not touched.
     struct StarSphereListOwner
     {
-        StarSphereList list;
+        StarSphereList List;
 
         StarSphereListOwner()
         {
-            list.allocatorByte = 0;
+            List.AllocatorByte = 0;
             StarSphereListNode* const sentinel =
                 static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
-            sentinel->next = sentinel;
-            sentinel->prev = sentinel;
-            list.sentinel = sentinel;
-            list.count = 0;
+            sentinel->Next = sentinel;
+            sentinel->Prev = sentinel;
+            List.Sentinel = sentinel;
+            List.Count = 0;
         }
 
         ~StarSphereListOwner()
         {
-            StarSphereListNode* const sentinel = list.sentinel;
-            StarSphereListNode* node = sentinel->next;
+            StarSphereListNode* const sentinel = List.Sentinel;
+            StarSphereListNode* node = sentinel->Next;
             while (node != sentinel)
             {
-                StarSphereListNode* const next = node->next;
-                node->prev->next = node->next;
-                node->next->prev = node->prev;
+                StarSphereListNode* const next = node->Next;
+                node->Prev->Next = node->Next;
+                node->Next->Prev = node->Prev;
                 operator delete(node);
-                list.count -= 1;
+                List.Count -= 1;
                 node = next;
             }
             operator delete(sentinel);
-            list.sentinel = nullptr;
-            list.count = 0;
+            List.Sentinel = nullptr;
+            List.Count = 0;
         }
     };
 
@@ -2669,7 +2669,7 @@ namespace
 StarSphereList* GetStarSphereList()
 {
     // FUN_0050c620
-    return &g_StarSphereListOwner.list;
+    return &g_StarSphereListOwner.List;
 }
 
 Vector* CStarSphere::GetOwnerPosition(Vector* out) const
@@ -2685,10 +2685,10 @@ float CStarSphere::MaxGlowScale() const
     // FUN_00512620: the glow's scale (+0x10 -> +0x24, no test of the glow); the centre's scale
     // (+0x0c -> +0x24) or 0 without a centre; the centre's when it is strictly greater; times
     // the radius (+0x08).
-    float const glow = m_StarGlow->m_Scale;
+    float const glow = m_StarGlow->Scale;
     float center = 0.0f;
     if (m_StarCenter != nullptr)
-        center = m_StarCenter->m_Scale;
+        center = m_StarCenter->Scale;
     float const scale = (center > glow) ? center : glow;
     return scale * m_Radius;
 }
@@ -2701,43 +2701,43 @@ CStarSphere* StarSphereCreateListed(IObjInspect* owner)
     // push_back -- the new node's Next is the sentinel, its Prev the old
     // tail (the node itself if the sentinel's Prev were null), the sentinel's Prev and the old
     // tail's Next become the node; the value is stored and the size bumped.
-    StarSphereList* const list = &g_StarSphereListOwner.list;
-    StarSphereListNode* const sentinel = list->sentinel;
+    StarSphereList* const list = &g_StarSphereListOwner.List;
+    StarSphereListNode* const sentinel = list->Sentinel;
     StarSphereListNode* const node =
         static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
-    node->next = sentinel;
-    node->prev = sentinel->prev != nullptr ? sentinel->prev : node;
-    sentinel->prev = node;
-    node->prev->next = node;
-    node->sphere = sphere;
-    list->count += 1;
+    node->Next = sentinel;
+    node->Prev = sentinel->Prev != nullptr ? sentinel->Prev : node;
+    sentinel->Prev = node;
+    node->Prev->Next = node;
+    node->Sphere = sphere;
+    list->Count += 1;
 
     // Returns back() -- the value of the sentinel's Prev.
-    return list->sentinel->prev->sphere;
+    return list->Sentinel->Prev->Sphere;
 }
 
 void StarSphereDestroyAll()
 {
     // Slot 0 with 1 (the deleting destructor) on every non-null element.
-    StarSphereList* const list = &g_StarSphereListOwner.list;
-    StarSphereListNode* const sentinel = list->sentinel;
-    for (StarSphereListNode* node = sentinel->next; node != sentinel; node = node->next)
+    StarSphereList* const list = &g_StarSphereListOwner.List;
+    StarSphereListNode* const sentinel = list->Sentinel;
+    for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        if (node->sphere != nullptr)
+        if (node->Sphere != nullptr)
         {
-            delete node->sphere;
+            delete node->Sphere;
         }
     }
 
     // Every node unlinked and freed, the size counting down.
-    StarSphereListNode* node = list->sentinel->next;
-    while (node != list->sentinel)
+    StarSphereListNode* node = list->Sentinel->Next;
+    while (node != list->Sentinel)
     {
-        StarSphereListNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+        StarSphereListNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
         operator delete(node);
-        list->count -= 1;
+        list->Count -= 1;
         node = next;
     }
 }

@@ -47,17 +47,17 @@ namespace
 // a zero normal gives inf * 0, as in retail.
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
-    m_Normal = n;
-    double const inverse = 1.0 / sqrt(((double)m_Normal.x * m_Normal.x +
-                                       (double)(m_Normal.y) * m_Normal.y) +
-                                      (double)(m_Normal.z) * m_Normal.z);
-    double const NX = inverse * m_Normal.x;
-    m_Normal.x = (float)(NX);
-    double const NY = inverse * m_Normal.y;
-    m_Normal.y = (float)(NY);
-    double const NZ = inverse * m_Normal.z;
-    m_Normal.z = (float)(NZ);
-    m_D = (float)((NZ * point.z + NY * point.y) + NX * point.x);
+    Normal = n;
+    double const inverse = 1.0 / sqrt(((double)Normal.x * Normal.x +
+                                       (double)(Normal.y) * Normal.y) +
+                                      (double)(Normal.z) * Normal.z);
+    double const NX = inverse * Normal.x;
+    Normal.x = (float)(NX);
+    double const NY = inverse * Normal.y;
+    Normal.y = (float)(NY);
+    double const NZ = inverse * Normal.z;
+    Normal.z = (float)(NZ);
+    d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
 }
 
 // Helpers local to this file.
@@ -217,14 +217,14 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
         for (int column = 0; column < 3; ++column)
             transposed.e[row][column] = m_Scaled.e[column][row];
     }
-    Vector const spread = EngineTransformMatrix(transposed, plane.m_Normal);
+    Vector const spread = EngineTransformMatrix(transposed, plane.Normal);
 
-    double const dist = (((double)(m_Pos.y) * plane.m_Normal.y +
-                          (double)(m_Pos.z) * plane.m_Normal.z) +
-                         (double)plane.m_Normal.x * m_Pos.x) - plane.m_D;
-    double const extent = ((double)(spread.z) * plane.m_Normal.z +
-                           (double)(spread.x) * plane.m_Normal.x) +
-                          (double)(spread.y) * plane.m_Normal.y;
+    double const dist = (((double)(m_Pos.y) * plane.Normal.y +
+                          (double)(m_Pos.z) * plane.Normal.z) +
+                         (double)plane.Normal.x * m_Pos.x) - plane.d;
+    double const extent = ((double)(spread.z) * plane.Normal.z +
+                           (double)(spread.x) * plane.Normal.x) +
+                          (double)(spread.y) * plane.Normal.y;
     if (!(extent <= dist * dist))
         return PLANE_SIDE_STRADDLE;
     if (dist < 0.0f)
@@ -289,9 +289,9 @@ namespace
             CullPlane plane;
             plane.Set(point, normal);
 
-            double const dist = (((double)plane.m_Normal.x * sphere.center.x +
-                                  (double)(plane.m_Normal.z) * sphere.center.z) +
-                                 (double)(plane.m_Normal.y) * sphere.center.y) - plane.m_D;
+            double const dist = (((double)plane.Normal.x * sphere.center.x +
+                                  (double)(plane.Normal.z) * sphere.center.z) +
+                                 (double)(plane.Normal.y) * sphere.center.y) - plane.d;
             double const radius = sphere.radius;
             int side = PLANE_SIDE_STRADDLE;
             if (dist > radius)

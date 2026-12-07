@@ -334,12 +334,12 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 		for (int index = 0; index < m_ClientCount; ++index)
 		{
 			const ClientStats& stats = g_ClientStats[index];
-			m_BytesSent += stats.bytesSentGuaranteed;
-			m_BytesReceived += stats.bytesReceivedGuaranteed;
-			m_TotalBytes += stats.bytesSentGuaranteed;
-			m_TotalBytes += stats.bytesReceivedGuaranteed;
-			m_PacketsReceived += stats.packetsReceivedGuaranteed;
-			m_PacketsSent += stats.packetsSentGuaranteed;
+			m_BytesSent += stats.BytesSentGuaranteed;
+			m_BytesReceived += stats.BytesReceivedGuaranteed;
+			m_TotalBytes += stats.BytesSentGuaranteed;
+			m_TotalBytes += stats.BytesReceivedGuaranteed;
+			m_PacketsReceived += stats.PacketsReceivedGuaranteed;
+			m_PacketsSent += stats.PacketsSentGuaranteed;
 		}
 
 		if (m_BandwidthLog != NULL)
@@ -350,10 +350,10 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 				const ClientStats& stats = g_ClientStats[index];
 				const ClientStats& prev = g_PrevClientStats[index];
 				fprintf(m_BandwidthLog, ", %d, %d, %d, %d",
-					(int)(stats.bytesSentGuaranteed - prev.bytesSentGuaranteed),
-					(int)(stats.bytesReceivedGuaranteed - prev.bytesReceivedGuaranteed),
-					(int)(stats.packetsSentGuaranteed - prev.packetsSentGuaranteed),
-					(int)(stats.packetsReceivedGuaranteed - prev.packetsReceivedGuaranteed));
+					(int)(stats.BytesSentGuaranteed - prev.BytesSentGuaranteed),
+					(int)(stats.BytesReceivedGuaranteed - prev.BytesReceivedGuaranteed),
+					(int)(stats.PacketsSentGuaranteed - prev.PacketsSentGuaranteed),
+					(int)(stats.PacketsReceivedGuaranteed - prev.PacketsReceivedGuaranteed));
 			}
 			fprintf(m_BandwidthLog, "\n");
 			fflush(m_BandwidthLog);

@@ -30,14 +30,14 @@ struct UITableRow
 {
     // Create's prototype row: {1, 1, null}.
     UITableRow(unsigned char inHoverable, unsigned char inSelectable)
-        : hoverable(inHoverable)
-        , selectable(inSelectable)
+        : Hoverable(inHoverable)
+        , Selectable(inSelectable)
     {
     }
 
     UITableRow(UITableRow const& other)
-        : selectable(other.selectable)
-        , payload(other.payload)
+        : Selectable(other.Selectable)
+        , Payload(other.Payload)
     {
         }
 
@@ -46,9 +46,9 @@ struct UITableRow
     {
     }
 
-    unsigned char hoverable;  // +0x00 -- Update only hovers rows with this set
-    unsigned char selectable; // +0x01 -- MouseEvent selects only rows with this set
-    UIFastTableRefPtr payload; // +0x04
+    unsigned char Hoverable;  // +0x00 -- Update only hovers rows with this set
+    unsigned char Selectable; // +0x01 -- MouseEvent selects only rows with this set
+    UIFastTableRefPtr Payload; // +0x04
 };
 
 class CUITable : public CWin3D

@@ -25,13 +25,13 @@ namespace
                          unsigned long countArg, unsigned long indexSpanArg)
     {
         MaterialSubmitContext* submit = context;
-        if (submit->sourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
+        if (submit->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
             return (Genresult)(-1);
         ScopedComponentReference meshReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->inst, Iids::g_Mesh, &meshReference.object) < 0)
+        if (engine->QueryInstance(submit->Inst, Iids::g_Mesh, &meshReference.Object) < 0)
             return (Genresult)(-1);
-        IMesh* mesh = static_cast<IMesh*>(meshReference.object);
+        IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, colorFromP0, colorFromP1, true);

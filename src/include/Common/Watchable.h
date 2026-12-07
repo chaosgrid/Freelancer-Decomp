@@ -24,7 +24,7 @@ struct BaseWatcher; // defined below
 
 struct COMMON_API CWatchable  // retail: Watchable
 {
-    BaseWatcher* m_Head; // +0x00 — first BaseWatcher of the chain watching this object (linked by BaseWatcher::Next)
+    BaseWatcher* Head; // +0x00 — first BaseWatcher of the chain watching this object (linked by BaseWatcher::Next)
 
     CWatchable();
     ~CWatchable();

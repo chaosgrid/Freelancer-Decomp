@@ -38,7 +38,7 @@ void CFreeFlightBehavior::OnEngage()
     // The lock value is ThrustManager::m_AutoAvoidance, read through the ICF fold named
     // EquipDesc::get_temporary.
     SystemManager* const sys = m_SysMgr;
-    SetAvoidanceAllowed(sys->m_Thrust.m_AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
+    SetAvoidanceAllowed(sys->Thrust.GetAutoAvoidance(), AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = 1;
     m_SteerAxis.x = 0.0f;

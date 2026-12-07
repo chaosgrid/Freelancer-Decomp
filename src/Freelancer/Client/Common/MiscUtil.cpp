@@ -41,9 +41,9 @@ namespace
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
     // 0041c940.
-    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->m_Next)
+    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->Next)
     {
-        if (node->m_TypeTag == code && node->m_Flags == index)
+        if (node->TypeTag == code && node->Flags == index)
             return node;
     }
     return nullptr;
@@ -265,7 +265,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            unsigned const ids = val->value;
+            unsigned const ids = val->Value;
             if (ids == 2)
                 break;
             MiscUtilAppendIDs(&cursor, end, ids);
@@ -277,7 +277,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            FormatGroupedNumber(number, (int)val->value, 0x1f);
+            FormatGroupedNumber(number, (int)val->Value, 0x1f);
             size_t const length = wcslen(number);
             if (cursor + length < end)
             {
@@ -293,7 +293,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             Universe::ISystem const* system =
-                Universe::GetSystem(val->value);
+                Universe::GetSystem(val->Value);
             if (system == nullptr)
                 break;
             MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName()); // vtable +0xc
@@ -306,12 +306,12 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             Universe::IBase const* base =
-                Universe::GetBase(val->value);
+                Universe::GetBase(val->Value);
             if (base == nullptr)
                 break;
             // Retail calls IBase vtable +0x8 (Common 0629fb90, returns strid_name at +0xc); the
             // port's Universe::IBase is a plain record, so the field is read directly.
-            MiscUtilAppendIDs(&cursor, end, (unsigned)base->m_StridName);
+            MiscUtilAppendIDs(&cursor, end, (unsigned)base->StridName);
             break;
         }
 
@@ -320,7 +320,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            MiscUtilAppendRepInstanceName((int)val->value,
+            MiscUtilAppendRepInstanceName((int)val->Value,
                                           &cursor, end);
             break;
         }
@@ -331,7 +331,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             unsigned const name =
-                Reputation::GetName(val->value);
+                Reputation::GetName(val->Value);
             if (name == 0xffffffff)
                 break;
             if (variant < 0)
@@ -353,10 +353,10 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             CGoodInfo const* good =
-                GoodList::FindByID(val->value);
+                GoodList::FindByID(val->Value);
             if (good == nullptr)
                 break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)good->m_IDsName); // [+0x88]
+            MiscUtilAppendIDs(&cursor, end, (unsigned)good->IDsName); // [+0x88]
             break;
         }
 
@@ -365,10 +365,10 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            FmtStr::NavMarker const* marker = val->marker;
+            FmtStr::NavMarker const* marker = val->Marker;
             if (marker == nullptr)
                 break;
-            MiscUtilAppendIDs(&cursor, end, marker->field04);
+            MiscUtilAppendIDs(&cursor, end, marker->Field04);
             break;
         }
 
@@ -377,7 +377,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            unsigned const zoneID = val->value;
+            unsigned const zoneID = val->Value;
             Universe::IZone const* zone = Universe::GetZone(zoneID);
             if (variant < 0)
             {
@@ -417,9 +417,9 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'!':
         {
             FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr || val->subtree == nullptr)
+            if (val == nullptr || val->Subtree == nullptr)
                 break;
-            int const written = val->subtree->Sprintf(cursor, (int)(end - cursor));
+            int const written = val->Subtree->Sprintf(cursor, (int)(end - cursor));
             cursor += written;
             break;
         }
@@ -430,7 +430,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
-            unsigned const id = val->value;
+            unsigned const id = val->Value;
             if (id >= 100)
                 break;
             unsigned const page = variant > 0 ? (unsigned)variant : 0;
@@ -460,8 +460,8 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
     // FUN_0041c540.
     InstanceIndex instance = INVALID_INSTANCE_INDEX;
     NameKey key;
-    key.name = file;
-    key.crc = DACOM_CRC::GetCRC32(file);
+    key.Name = file;
+    key.CRC = DACOM_CRC::GetCRC32(file);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&key);
 
     if (found != INVALID_ARCHETYPE_INDEX)

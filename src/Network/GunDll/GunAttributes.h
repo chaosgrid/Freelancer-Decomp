@@ -18,7 +18,7 @@
 // One attribute, 0x184 bytes (0x1001b150).
 struct GunAttribute
 {
-    // 0x1001b150: empty name and value; m_ValueLength is not set.
+    // 0x1001b150: empty name and value; valueLength is not set.
     GunAttribute();
     // 0x1001b160: Set(Other.Name, Other.Value).
     GunAttribute(const GunAttribute& other);
@@ -29,12 +29,12 @@ struct GunAttribute
     // 0x1001b200: 0xC1120005 when the value needs more than 0x80 characters with its NUL.
     HRESULT SetValue(const wchar_t* valueIn);
     // 0x1001b250: the value with its NUL into Buffer (Size characters); 0xC1120002 when Size is
-    // below m_ValueLength.
+    // below valueLength.
     HRESULT GetValue(wchar_t* buffer, unsigned long size) const;
 
-    char m_Name[0x80];            // +0x00 the key, compared case-insensitively
-    unsigned long m_ValueLength;  // +0x80 characters of Value, the NUL included
-    wchar_t m_Value[0x80];        // +0x84
+    char Name[0x80];            // +0x00 the key, compared case-insensitively
+    unsigned long ValueLength;  // +0x80 characters of Value, the NUL included
+    wchar_t Value[0x80];        // +0x84
 };
 
 // 0x1001b030: hash of the first 16 characters of Name, folded to lower case; 0 for null.

@@ -56,10 +56,10 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
     m_OpaqueF8[3] = 0;
 
     // The ring slots are left for BuildRingTransform.
-    MatrixSetIdentity(m_LegStartXform.orient);
-    m_LegStartXform.pos = Vector{ 0.0f, 0.0f, 0.0f };
-    MatrixSetIdentity(m_LegEndXform.orient);
-    m_LegEndXform.pos = Vector{ 0.0f, 0.0f, 0.0f };
+    MatrixSetIdentity(m_LegStartXform.Orient);
+    m_LegStartXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
+    MatrixSetIdentity(m_LegEndXform.Orient);
+    m_LegEndXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
     TransformSetIdentity(m_LanePose);
 
     m_TradelaneObjWatcher.Set(inTradelaneObj);
@@ -145,24 +145,24 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     // FUN_062c1880. Retail calls the traveller's get_orientation and drops the result.
     (void)TradelaneObj()->GetOrientation();
 
-    outXform.ring = ring;
+    outXform.Ring = ring;
 
     // get_hardpoint is slot 48.
     Vector hpPos;
     Matrix hpRightOrient;
     ring->GetHardpoint("HpRightLane", &hpPos, &hpRightOrient);
-    outXform.pos = hpPos;
+    outXform.Pos = hpPos;
 
     if (m_HPLeftLane != 0)   // +0x92 (retail +0x96)
     {
-        outXform.orient = hpRightOrient;
+        outXform.Orient = hpRightOrient;
         return;
     }
 
     // HpLeftLane supplies only the position; the right-lane orientation is turned by pi.
     Matrix hpLeftOrient;
     ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
-    outXform.pos = hpPos;
+    outXform.Pos = hpPos;
 
     // DAT_0639e2d0: float pi widened, not M_PI; cos and sin each rounded to float.
     double const angle = 3.1415927410125732;
@@ -175,7 +175,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     // MulMatrix (slot 0x20), no null test.
     Matrix turned;
     Acquire3DMathEngine()->MulMatrix(turned, rotY, hpRightOrient);
-    outXform.orient = turned;
+    outXform.Orient = turned;
 }
 
 void CLaneAction::InitializeApproach()
@@ -186,7 +186,7 @@ void CLaneAction::InitializeApproach()
         // LANE_CRUISE, or LANE_LAST_LEG when the exit ring has no ring after it.
         m_LaneState = LANE_CRUISE;
         unsigned nextRingID = 0;
-        m_LegEndXform.ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
+        m_LegEndXform.Ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
         if (nextRingID == 0)
         {
             m_LaneState = LANE_LAST_LEG;
@@ -240,7 +240,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     // (sum z, y, x) is tested unrounded and divided by as a float.
     Vector const objPos = TradelaneObj()->GetPosition();
 
-    Vector const delta{ b.pos.x - a.pos.x, b.pos.y - a.pos.y, b.pos.z - a.pos.z };
+    Vector const delta{ b.Pos.x - a.Pos.x, b.Pos.y - a.Pos.y, b.Pos.z - a.Pos.z };
     double const segLenUnrounded =
         sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
     float const segLen = (float)segLenUnrounded;
@@ -249,8 +249,8 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     if (!(segLenUnrounded > 1e-05))
     {
         *outProgress = 0.0f;
-        outResult->translation = a.pos;
-        outResult->rotation = a.orient;
+        outResult->translation = a.Pos;
+        outResult->rotation = a.Orient;
         return;
     }
 
@@ -259,7 +259,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
         1.0 / sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
     Vector const dir{ (float)(delta.x * invLen), (float)(delta.y * invLen), (float)(delta.z * invLen) };
 
-    Vector const rel{ objPos.x - a.pos.x, objPos.y - a.pos.y, objPos.z - a.pos.z };
+    Vector const rel{ objPos.x - a.Pos.x, objPos.y - a.Pos.y, objPos.z - a.Pos.z };
 
     // Both sums z, y, x, unrounded; progress rounded once.
     double const dot = ((double)dir.z * rel.z + (double)dir.y * rel.y) + (double)rel.x * dir.x;
@@ -268,8 +268,8 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     *outProgress = (float)(along / segLen);
 
     Vector const scaled{ (float)(dir.x * along), (float)(dir.y * along), (float)(dir.z * along) };
-    outResult->translation = Vector{ scaled.x + a.pos.x, scaled.y + a.pos.y, scaled.z + a.pos.z };
-    outResult->rotation = a.orient;
+    outResult->translation = Vector{ scaled.x + a.Pos.x, scaled.y + a.Pos.y, scaled.z + a.Pos.z };
+    outResult->rotation = a.Orient;
 }
 
 void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
@@ -347,10 +347,10 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
     // A damaged leg-end ring (health != 1.0f, NaN included) forces an exit once the traveller is
     // half way.
-    if (m_LegEndXform.ring != nullptr)
+    if (m_LegEndXform.Ring != nullptr)
     {
         float health = 1.0f;
-        m_LegEndXform.ring->GetStatus(health);
+        m_LegEndXform.Ring->GetStatus(health);
 
         if (health != 1.0f && (double)progress >= 0.5)
         {
@@ -380,7 +380,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
             {
                 // The end frame becomes the start frame whatever the answer.
                 unsigned nextRingID = 0;
-                m_LegEndXform.ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
+                m_LegEndXform.Ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
                 m_LegStartXform = m_LegEndXform;
 
                 if (nextRingID != 0)
@@ -392,14 +392,14 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
                     if (m_LaneState != LANE_LAST_LEG)
                     {
                         unsigned afterNextID = nextRingID;
-                        m_LegEndXform.ring->TraverseRings(afterNextID, m_HPLeftLane != 0);
+                        m_LegEndXform.Ring->TraverseRings(afterNextID, m_HPLeftLane != 0);
                         if (afterNextID == 0)
                             m_LaneState = LANE_LAST_LEG;
                     }
                 }
                 else
                 {
-                    m_LegEndXform.ring = nullptr;
+                    m_LegEndXform.Ring = nullptr;
                     m_LaneState = LANE_LEAVING;
                 }
             }

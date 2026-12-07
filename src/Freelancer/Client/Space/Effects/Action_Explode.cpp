@@ -74,8 +74,8 @@ CAction_Explode::CAction_Explode(Archetype::Explosion* inArch, CClientGameobj* i
       m_PrevElapsed(-1.0f)
 {
     // Inlined in FUN_005361e0.
-    float const lifetimeMin = m_Arch->m_Lifetime;    // +0x18
-    float const lifetimeMax = m_Arch->m_LifetimeMax; // +0x1c
+    float const lifetimeMin = m_Arch->Lifetime;    // +0x18
+    float const lifetimeMax = m_Arch->LifetimeMax; // +0x1c
     m_Lifetime = (float)rand() * RAND_SCALE * (lifetimeMax - lifetimeMin) +
                lifetimeMin;
 }
@@ -93,7 +93,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 
     // The impulse reaches the player's ship unless it is the one exploding, then every Gameobj
     // of ObjDB kind 10 (Debris) and kind 9.
-    if (arch->m_Impulse > 0.0f)
+    if (arch->Impulse > 0.0f)
     {
         CClientGameobj* const player = PlayerGameobj();
         if (player != nullptr)
@@ -120,7 +120,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 
     // A damaging blast whose radius reaches the player's (other) ship's physical sphere flashes
     // the HUD damage indicator towards it (the radius pushed as its second argument is unread).
-    if (arch->m_HullDamage > 0.0f || arch->m_EnergyDamage > 0.0f)
+    if (arch->HullDamage > 0.0f || arch->EnergyDamage > 0.0f)
     {
         CClientGameobj* const player = PlayerGameobj();
         if (player != nullptr)
@@ -131,7 +131,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
                 float playerRadius = 0.0f;
                 Vector playerCenter;
                 player->GetPhysicalRadius(playerRadius, playerCenter);
-                float const reach = playerRadius + arch->m_Radius;
+                float const reach = playerRadius + arch->Radius;
                 float const dx = action->m_Pos.x - playerCenter.x;
                 float const dy = action->m_Pos.y - playerCenter.y;
                 float const dz = action->m_Pos.z - playerCenter.z;
@@ -141,7 +141,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
                     CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
                     if (indicator != nullptr)
                     {
-                        indicator->FlashTowardsPoint(&action->m_Pos, arch->m_Radius);
+                        indicator->FlashTowardsPoint(&action->m_Pos, arch->Radius);
                     }
                 }
             }
@@ -193,12 +193,12 @@ bool CAction_Explode::Update(float dt)
 
     // Every effect whose delay was reached starts as a world one-shot at the blast point with
     // the Gameobj's orientation and velocity (DAT_00674c60, no companion).
-    std::vector<Archetype::ExplosionEffect> const& effects = m_Arch->m_Effects;
+    std::vector<Archetype::ExplosionEffect> const& effects = m_Arch->Effects;
     size_t index = 0;
     for (index = 0; index < effects.size(); ++index)
     {
         Archetype::ExplosionEffect const& effect = effects[index];
-        if (!DelayReachedThisTick(effect.strength))                       // node +0x0c
+        if (!DelayReachedThisTick(effect.Strength))                       // node +0x0c
             continue;
         // Both read before the id test.
         Transform const& gameobjXform = m_Gameobj->GetTransform();
@@ -206,14 +206,14 @@ bool CAction_Explode::Update(float dt)
         world.rotation = gameobjXform.rotation;
         world.translation = m_Pos;
         Vector const velocity = m_Gameobj->GetVelocity();
-        if (effect.fx.IsEmpty())                                          // node +0x08
+        if (effect.FX.IsEmpty())                                          // node +0x08
             continue;
-        CliCreateEffectWorldOneShot(FindEffectArch(&effect.fx.m_ID), &world, &velocity,
+        CliCreateEffectWorldOneShot(FindEffectArch(&effect.FX.ID), &world, &velocity,
                                     nullptr);
     }
 
-    if (m_Arch->m_InnardsDebrisNum > 0.0f &&
-        DelayReachedThisTick(m_Arch->m_InnardsDebrisStartTime))
+    if (m_Arch->InnardsDebrisNum > 0.0f &&
+        DelayReachedThisTick(m_Arch->InnardsDebrisStartTime))
         SpawnInnardsDebris();
 
     // The lifetime ran out this tick: unless process = none (2) the Gameobj is finished
@@ -221,9 +221,9 @@ bool CAction_Explode::Update(float dt)
     if (!LifetimeEndedThisTick())
         return !(m_Lifetime <= 0.0f);
 
-    if (m_Arch->m_Process != Archetype::Explosion::PROCESS_NONE)
+    if (m_Arch->Process != Archetype::Explosion::PROCESS_NONE)
         m_Gameobj->MarkForRemoval(true);
-    if (m_Arch->m_Process == Archetype::Explosion::PROCESS_SHATTER)
+    if (m_Arch->Process == Archetype::Explosion::PROCESS_SHATTER)
         Shatter();
 
     // Still running while Lifetime > 0 (or NaN).
@@ -237,7 +237,7 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
     Vector const center = simple->GetCenterOfMass();
 
     // Strictly inside the blast radius only.
-    float const radius = m_Arch->m_Radius;
+    float const radius = m_Arch->Radius;
     float const dx = center.x - m_Pos.x;
     float const dy = center.y - m_Pos.y;
     float const dz = center.z - m_Pos.z;
@@ -265,7 +265,7 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
     }
 
     // Applied at the blast point when the object has a physics body.
-    float const impulse = m_Arch->m_Impulse;
+    float const impulse = m_Arch->Impulse;
     direction.x = direction.x * impulse;
     direction.y = direction.y * impulse;
     direction.z = direction.z * impulse;
@@ -278,7 +278,7 @@ void CAction_Explode::Shatter()
     // FUN_00536800. Every piece of the Gameobj's instance tree, at most num_child_pieces.
     long const rootInstance = m_Gameobj->GetIndex();
     std::vector<CObject*> pieces;
-    CollectChildPieces(rootInstance, m_Arch->m_NumChildPieces, pieces);
+    CollectChildPieces(rootInstance, m_Arch->NumChildPieces, pieces);
 
     size_t index = 0;
     for (index = 0; index < pieces.size(); ++index)
@@ -294,7 +294,7 @@ void CAction_Explode::Shatter()
         }
 
         // Its debris record, drawn from debris_type.
-        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->m_DebrisTypes);
+        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
         if (debrisArch == nullptr)
             continue;
 
@@ -305,25 +305,25 @@ void CAction_Explode::Shatter()
         {
             PhySys::CreateParms parms;
             std::memset(&parms, 0, sizeof(parms));
-            parms.mass = 1.0f;
-            parms.linearDamping = PhySys::g_DefaultLinearDamping;
-            parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            parms.systemID = 0;
-            parms.type = 2;
-            parms.physicalUnmoveable = 0;
-            parms.enableCollisions = 1;
-            parms.hasInertia = 0;
-            parms.inertia = {0.0f, 0.0f, 0.0f};
-            parms.name[0] = '\0';
+            parms.Mass = 1.0f;
+            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
+            parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
+            parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
+            parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
+            parms.SystemID = 0;
+            parms.Type = 2;
+            parms.PhysicalUnmoveable = 0;
+            parms.EnableCollisions = 1;
+            parms.HasInertia = 0;
+            parms.Inertia = {0.0f, 0.0f, 0.0f};
+            parms.Name[0] = '\0';
             Vector massCenter;
-            parms.mass = piece->GetPhysicalRadiusR(massCenter) * PIECE_MASS_PER_RADIUS;
-            parms.systemID = StarSysGetActiveSystemID();
+            parms.Mass = piece->GetPhysicalRadiusR(massCenter) * PIECE_MASS_PER_RADIUS;
+            parms.SystemID = StarSysGetActiveSystemID();
             // The exploding object's collision group copied into the name (an inline strcpy,
             // no length limit).
             char const* group = PhySys::GetCollisionGroup(NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT));
-            char* out = parms.name;
+            char* out = parms.Name;
             char ch = '\0';
             do
             {
@@ -360,7 +360,7 @@ void CAction_Explode::Shatter()
             direction = RandomOnUnitSphere();
 
         // Scaled to debris_impulse, plus a random point inside a sphere of a quarter of it.
-        float const debrisImpulse = m_Arch->m_DebrisImpulse;
+        float const debrisImpulse = m_Arch->DebrisImpulse;
         float const length = std::sqrt(
             direction.y * direction.y + direction.z * direction.z + direction.x * direction.x);
         float const scale = debrisImpulse / length;
@@ -438,14 +438,14 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
         {
             PhySys::DetachParms parms;
             std::memset(&parms, 0, sizeof(parms));
-            parms.linearDamping = PhySys::g_DefaultLinearDamping;
-            parms.angularDamping = PhySys::g_DefaultAngularDamping;
-            parms.mass = 1.0f;
-            parms.hasInertia = 0;
-            parms.inertia = {0.0f, 0.0f, 0.0f};
-            parms.name[0] = '\0';
+            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
+            parms.AngularDamping = PhySys::g_DefaultAngularDamping;
+            parms.Mass = 1.0f;
+            parms.HasInertia = 0;
+            parms.Inertia = {0.0f, 0.0f, 0.0f};
+            parms.Name[0] = '\0';
             Vector center;
-            parms.mass = owner->GetPhysicalRadiusR(center) * PIECE_MASS_PER_RADIUS;
+            parms.Mass = owner->GetPhysicalRadiusR(center) * PIECE_MASS_PER_RADIUS;
             PhySys::Detach(owner, parms);
             owner->EnableCollisionsR(true);
         }
@@ -468,24 +468,24 @@ void CAction_Explode::SpawnInnardsDebris()
     CObject* const simple = NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT);
     Vector radiusCenter;
     float spawnRadius = simple->GetPhysicalRadiusR(radiusCenter);
-    if (m_Arch->m_InnardsDebrisRadius > 0.0f)
-        spawnRadius = m_Arch->m_InnardsDebrisRadius;
+    if (m_Arch->InnardsDebrisRadius > 0.0f)
+        spawnRadius = m_Arch->InnardsDebrisRadius;
 
     // No innards_debris_object entries is an error. The count goes to FDUMP as the double it
     // was pushed as (the format says %d).
-    std::vector<unsigned> const& objects = m_Arch->m_InnardsDebrisObjects;
+    std::vector<unsigned> const& objects = m_Arch->InnardsDebrisObjects;
     int const objectCount = (int)objects.size();
     if (objectCount <= 0)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [Explosion] %s has innards_debris_num = %d, but has no "
               "'innards_debris_object =' entries",
-              g_ExplosionSourceFile, 0x21e, m_Arch->m_Nickname.GetString(),
-              (double)m_Arch->m_InnardsDebrisNum);
+              g_ExplosionSourceFile, 0x21e, m_Arch->Nickname.GetString(),
+              (double)m_Arch->InnardsDebrisNum);
         return;
     }
 
-    if (!(0.0f < m_Arch->m_InnardsDebrisNum))
+    if (!(0.0f < m_Arch->InnardsDebrisNum))
         return;
 
     int spawned = 0;
@@ -499,10 +499,10 @@ void CAction_Explode::SpawnInnardsDebris()
         spawnPos.y = offset.y + m_Pos.y;
         spawnPos.z = offset.z + m_Pos.z;
         IDString objectName;
-        objectName.m_ID = objects[pick];
+        objectName.ID = objects[pick];
         Archetype::CRootArchetype* const objectArch =
             Archetype::GetSimple(Archetype::GetSimpleID(objectName));
-        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->m_DebrisTypes);
+        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
         if (debrisArch != nullptr)
         {
             // Its object (class & 1, no null test) joins the exploding object's collision group.
@@ -515,7 +515,7 @@ void CAction_Explode::SpawnInnardsDebris()
 
             // Flung along the spawn offset at rand()/32768 * 2 * debris_impulse, plus the
             // Gameobj's velocity.
-            float const speed2 = m_Arch->m_DebrisImpulse + m_Arch->m_DebrisImpulse;
+            float const speed2 = m_Arch->DebrisImpulse + m_Arch->DebrisImpulse;
             Vector velocity = offset;
             float const scale =
                 (float)rand() * RAND_SCALE * speed2 /
@@ -532,7 +532,7 @@ void CAction_Explode::SpawnInnardsDebris()
             PhySys::AddToAngularVelocityOS(debrisObject, RandomInsideSphere(5.0f));
         }
         ++spawned;
-    } while ((float)spawned < m_Arch->m_InnardsDebrisNum);
+    } while ((float)spawned < m_Arch->InnardsDebrisNum);
 }
 
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types)
@@ -545,7 +545,7 @@ DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> 
     int index = 0;
     for (index = 0; index < count; ++index)
     {
-        sum = sum + (double)(*types)[index].count;
+        sum = sum + (double)(*types)[index].Count;
         if ((double)roll < sum)
             break;
     }
@@ -556,11 +556,11 @@ DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> 
 
     // A miss warns and falls back to the default.
     Archetype::ExplosionDebrisType const& drawn = (*types)[index];
-    DebrisArch* const found = FindDebrisArch(&drawn.debris);
+    DebrisArch* const found = FindDebrisArch(&drawn.Debris);
     if (found != nullptr)
         return found;
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Exploding: Couldn't find debris_type[%s]. using default.",
-          g_ExplosionSourceFile, 0x70, drawn.debris.GetString());
+          g_ExplosionSourceFile, 0x70, drawn.Debris.GetString());
     return GetDefaultDebrisArch();
 }

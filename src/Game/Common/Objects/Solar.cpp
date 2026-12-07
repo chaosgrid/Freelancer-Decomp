@@ -71,10 +71,10 @@ CSolar::~CSolar()
     for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
          it != m_ContinualAnims.end(); ++it)
     {
-        if (it->m_Index != -1)
-            AnimDB::Rem(it->m_Index);
+        if (it->Index != -1)
+            AnimDB::Rem(it->Index);
     }
-    AnimDB::Rem(m_GateAnim.m_Index);
+    AnimDB::Rem(m_GateAnim.Index);
     CEqObj::FlushAnimations();
 
     // Waypoints (m_TypeBits & 0x200) own their vibe (+0x104).
@@ -90,47 +90,47 @@ void CSolar::Init(CreateParms const& parms)
     // FUN_062b7560. The solar fields live in CreateParms +0xb8..+0xe8.
     CEqObj::Init(parms);
 
-    m_Nickname.m_ID = parms.nicknameSrc.m_ID;
+    m_Nickname.ID = parms.NicknameSrc.ID;
 
-    m_Destructible = parms.destructible != 0;
-    m_Dynamic = parms.dynamic != 0;
+    m_Destructible = parms.Destructible != 0;
+    m_Dynamic = parms.Dynamic != 0;
 
     // Static solars start with weapons offline outside single-player.
     if (!SinglePlayer() && !m_Dynamic)
         m_WeaponsOffline = true;
 
-    m_DestSystem = parms.destSystem;
-    m_DestGate.m_ID = parms.destGateID;
-    m_PrevRing = parms.prevRing;
-    m_NextRing = parms.nextRing;
-    m_TradelaneSpaceNameID = parms.tradelaneSpaceNameID;
-    m_AtmosphereRange = parms.atmosphereRange;
-    m_VisitValue = parms.visitValue;
-    m_ParentNickname.m_ID = parms.parentNicknameID;
+    m_DestSystem = parms.DestSystem;
+    m_DestGate.ID = parms.DestGateID;
+    m_PrevRing = parms.PrevRing;
+    m_NextRing = parms.NextRing;
+    m_TradelaneSpaceNameID = parms.TradelaneSpaceNameID;
+    m_AtmosphereRange = parms.AtmosphereRange;
+    m_VisitValue = parms.VisitValue;
+    m_ParentNickname.ID = parms.ParentNicknameID;
 
     // The gate's open animation (Archetype::Solar +0xa0; only its first char is tested).
     if (m_DestSystem != 0)
     {
         Archetype::CSolarArchetype* const solarArch = static_cast<Archetype::CSolarArchetype*>(GetArchetype());
-        char const* const openAnimName = solarArch->m_OpenAnim.m_Value;
+        char const* const openAnimName = solarArch->OpenAnim.Value;
         if (openAnimName[0] != '\0')
         {
-            m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
+            m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                                      this->m_EngineInstanceID,
                                                      openAnimName, nullptr, nullptr);
-            if (m_GateAnim.m_Index == -1)
+            if (m_GateAnim.Index == -1)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, openAnimName,
-                      GetArchetype()->m_Nickname.GetString());
+                      GetArchetype()->Nickname.GetString());
             }
         }
     }
 
-    m_DockingBaseID = parms.dockingBaseID;                           // +0x160
+    m_DockingBaseID = parms.DockingBaseID;                           // +0x160
 
-    unsigned const dockWithBaseID = parms.dockWithBaseID;
+    unsigned const dockWithBaseID = parms.DockWithBaseID;
     m_DockingPointBaseID = dockWithBaseID;                           // +0x164
 
     // Diagnostic only.
@@ -142,7 +142,7 @@ void CSolar::Init(CreateParms const& parms)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s is dockable, but doesn't have a valid base or system to go to ",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x6d,
-              parms.nicknameSrc.GetString());
+              parms.NicknameSrc.GetString());
     }
 
     if ((m_TypeBits & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
@@ -151,8 +151,8 @@ void CSolar::Init(CreateParms const& parms)
     InitDockingPoints(dockWithBaseID);
 
     // Parms +0xe4 list.
-    for (std::list<char const*>::const_iterator it = parms.continualAnims.begin();
-         it != parms.continualAnims.end(); ++it)
+    for (std::list<char const*>::const_iterator it = parms.ContinualAnims.begin();
+         it != parms.ContinualAnims.end(); ++it)
         InitContinualAnim(*it);
 
     CSimple::UpdateZones(0.0f, 0);
@@ -167,24 +167,24 @@ void CSolar::InitContinualAnim(char const* animName)
     }
 
     AnimScriptRef& front = m_ContinualAnims.front();
-    front.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
+    front.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                           this->m_EngineInstanceID, animName,
                                           nullptr, nullptr);
-    if (front.m_Index == -1)
+    if (front.Index == -1)
     {
         m_ContinualAnims.pop_front();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x194, animName,
-              GetArchetype()->m_Nickname.GetString());
+              GetArchetype()->Nickname.GetString());
         return;
     }
 
     // Mode 2 (loop); the raw 0x3f800000 dwords are 1.0f.
-    DALib::g_Anim->EvalPlayback(front.m_Index, 2, -2.0f, 1.0f, nullptr,
+    DALib::g_Anim->EvalPlayback(front.Index, 2, -2.0f, 1.0f, nullptr,
                               AsOpaqueDword(0x3f800000),
                               AsOpaqueDword(0x3f800000), nullptr);
-    AnimDB::Add(front.m_Index);
+    AnimDB::Add(front.Index);
 }
 
 void CSolar::FlushAnimations()
@@ -193,11 +193,11 @@ void CSolar::FlushAnimations()
     for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
          it != m_ContinualAnims.end(); ++it)
     {
-        if (it->m_Index != -1)
-            AnimDB::Rem(it->m_Index);
+        if (it->Index != -1)
+            AnimDB::Rem(it->Index);
     }
 
-    AnimDB::Rem(m_GateAnim.m_Index);
+    AnimDB::Rem(m_GateAnim.Index);
     CEqObj::FlushAnimations();
 }
 
@@ -218,7 +218,7 @@ void CSolar::CachePhysicalProps()
 float CSolar::GetMass() const
 {
     // FUN_0629ad00. Never consults the IVP body; no null test on the archetype.
-    return GetArchetype()->m_Mass;
+    return GetArchetype()->Mass;
 }
 
 Vector CSolar::GetVelocity() const
@@ -348,8 +348,8 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // retail leaves uninitialised. Name is radix 24.
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
-    phy.enableCollisions = 1;
-    _itoa((int)GetID(), phy.name, 0x18);
+    phy.EnableCollisions = 1;
+    _itoa((int)GetID(), phy.Name, 0x18);
 
     // Zero, negative or unordered spin makes the solar static.
     double const spinSq =
@@ -358,33 +358,33 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         (double)angularVelocity.z * angularVelocity.z;
     if (!(spinSq > 0.0))
     {
-        phy.physicalUnmoveable = 1;
-        phy.linearDamping = 1.0e6f;
-        phy.angularDamping.x = 1.0e6f;
-        phy.angularDamping.y = 1.0e6f;
-        phy.angularDamping.z = 1.0e6f;
+        phy.PhysicalUnmoveable = 1;
+        phy.LinearDamping = 1.0e6f;
+        phy.AngularDamping.x = 1.0e6f;
+        phy.AngularDamping.y = 1.0e6f;
+        phy.AngularDamping.z = 1.0e6f;
     }
     else
     {
-        phy.physicalUnmoveable = 0;
-        phy.linearDamping = 1.0e12f;
-        phy.angularDamping.x = 0.0f;
-        phy.angularDamping.y = 0.0f;
-        phy.angularDamping.z = 0.0f;
+        phy.PhysicalUnmoveable = 0;
+        phy.LinearDamping = 1.0e12f;
+        phy.AngularDamping.x = 0.0f;
+        phy.AngularDamping.y = 0.0f;
+        phy.AngularDamping.z = 0.0f;
     }
 
     // No null test on the archetype.
     Archetype::CSolarArchetype const* const solarArch = static_cast<Archetype::CSolarArchetype const*>(GetArchetype());
-    phy.mass = GetArchetype()->m_Mass;
-    phy.type = PhySys::ANIM_TECHNIQUE_GOLEM;
-    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
+    phy.Mass = GetArchetype()->Mass;
+    phy.Type = PhySys::ANIM_TECHNIQUE_GOLEM;
+    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
 
-    // A .sph m_DAArchetype (+0x0c) gets a sphere of m_SolarRadius (+0x98) when that is positive.
+    // A .sph daArchetype (+0x0c) gets a sphere of solarRadius (+0x98) when that is positive.
     char ext[256];
-    _splitpath(solarArch->m_DAArchetype.m_Value, nullptr, nullptr, nullptr, ext);
+    _splitpath(solarArch->DAArchetype.Value, nullptr, nullptr, nullptr, ext);
     if (_stricmp(ext, ".sph") == 0)
     {
-        float const radius = solarArch->m_SolarRadius;
+        float const radius = solarArch->SolarRadius;
         if (radius > 0.0f)
             PhySys::BuildIVPSphere(this, radius, phy);
     }
@@ -393,7 +393,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         PhySys::BuildIVPReal(this, phy);
     }
 
-    if (phy.physicalUnmoveable == 0)
+    if (phy.PhysicalUnmoveable == 0)
         PhySys::AddToAngularVelocityOS(this, angularVelocity);
 }
 
@@ -403,16 +403,16 @@ void CSolar::ConfigureSystemGate(char const* animName)
     if (animName[0] == '\0')
         return;
 
-    m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
+    m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                              this->m_EngineInstanceID, animName,
                                              nullptr, nullptr);
-    if (m_GateAnim.m_Index != -1)
+    if (m_GateAnim.Index != -1)
         return;
 
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
           "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, animName,
-          GetArchetype()->m_Nickname.GetString());
+          GetArchetype()->Nickname.GetString());
 }
 
 int CSolar::Update(float dt, unsigned flags)
@@ -456,12 +456,12 @@ void CSolar::UpdateSystemGate(float dt)
             // 10.0f is DAT_0639e884; past it (unordered not) falls into the case-2 code.
             if (!(m_GateAnimTimer > 10.0f))
             {
-                if (m_GateAnim.m_Index == -1)
+                if (m_GateAnim.Index == -1)
                     return;
-                DALib::g_Anim->EvalPlayback(m_GateAnim.m_Index, 0, -2.0f, 1.0f, nullptr,
+                DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, -2.0f, 1.0f, nullptr,
                                           AsOpaqueDword(0x3f800000),
                                           AsOpaqueDword(0x3f800000), nullptr);
-                AnimDB::Add(m_GateAnim.m_Index);
+                AnimDB::Add(m_GateAnim.Index);
                 return;
             }
             [[fallthrough]];
@@ -488,12 +488,12 @@ void CSolar::UpdateSystemGate(float dt)
         // Unordered keeps waiting.
         if (!(m_GateAnimTimer <= 0.0f))
             return;
-        if (m_GateAnim.m_Index != -1)
+        if (m_GateAnim.Index != -1)
         {
-            DALib::g_Anim->EvalPlayback(m_GateAnim.m_Index, 1, -2.0f, 1.0f, nullptr,
+            DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 1, -2.0f, 1.0f, nullptr,
                                       AsOpaqueDword(0x3f800000),
                                       AsOpaqueDword(0x3f800000), nullptr);
-            AnimDB::Add(m_GateAnim.m_Index);
+            AnimDB::Add(m_GateAnim.Index);
         }
         // Code before state here; state before code in case 3.
         code = 2;
@@ -503,7 +503,7 @@ void CSolar::UpdateSystemGate(float dt)
 
     case 3:
         // IAnimation2 slot 17 (+0x44).
-        if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>(m_GateAnim.m_Index)) == 0)
+        if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>(m_GateAnim.Index)) == 0)
             return;
         m_GateAnimState = 4;
         code = 3;
@@ -628,13 +628,13 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         if (reader.IsValue("archetype"))
         {
             IDString archName;
-            archName.m_ID = CreateID(reader.GetValueString());
+            archName.ID = CreateID(reader.GetValueString());
             // GetAsteroidID, as retail calls it (ICF-folded with GetSolarID).
             unsigned const archID = Archetype::GetAsteroidID(archName);
             outArch = Archetype::GetSolar(archID);
             if (outArch == nullptr)
             {
-                char const* const nickStr = parms.nicknameSrc.GetString();
+                char const* const nickStr = parms.NicknameSrc.GetString();
                 char const* const archStr = archName.GetString();
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Archetype \"%s\" not found while reading Solar object \"%s\"\n",
@@ -643,19 +643,19 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             }
 
             // Parms +0xac: one full-health desc per collision group.
-            outArch->GetUndamagedCollisionGroupList(parms.archGroupDescs);
+            outArch->GetUndamagedCollisionGroupList(parms.ArchGroupDescs);
         }
         else if (reader.IsValue("nickname"))
         {
             unsigned const nickID = CreateID(reader.GetValueString());
-            parms.nicknameSrc.m_ID = nickID;
-            parms.id = nickID;
+            parms.NicknameSrc.ID = nickID;
+            parms.ID = nickID;
         }
         else if (reader.IsValue("pos"))
         {
-            parms.pos.x = reader.GetValueFloat(0);
-            parms.pos.y = reader.GetValueFloat(1);
-            parms.pos.z = reader.GetValueFloat(2);
+            parms.Pos.x = reader.GetValueFloat(0);
+            parms.Pos.y = reader.GetValueFloat(1);
+            parms.Pos.z = reader.GetValueFloat(2);
         }
         else if (reader.IsValue("rotate"))
         {
@@ -663,38 +663,38 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             rotateDegrees.x = reader.GetValueFloat(0);
             rotateDegrees.y = reader.GetValueFloat(1);
             rotateDegrees.z = reader.GetValueFloat(2);
-            parms.orient = EulerMatrix(rotateDegrees);
+            parms.Orient = EulerMatrix(rotateDegrees);
         }
         else if (reader.IsValue("spin"))
         {
-            parms.angularVelocity.x = reader.GetValueFloat(0);
-            parms.angularVelocity.y = reader.GetValueFloat(1);
-            parms.angularVelocity.z = reader.GetValueFloat(2);
+            parms.AngularVelocity.x = reader.GetValueFloat(0);
+            parms.AngularVelocity.y = reader.GetValueFloat(1);
+            parms.AngularVelocity.z = reader.GetValueFloat(2);
         }
         else if (reader.IsValue("visit"))
         {
-            parms.visitValue = (unsigned char)reader.GetValueInt(0);
+            parms.VisitValue = (unsigned char)reader.GetValueInt(0);
         }
         else if (reader.IsValue("parent"))
         {
-            parms.parentNicknameID = CreateID(reader.GetValueString());
+            parms.ParentNicknameID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("goto"))
         {
             unsigned const systemID = Universe::GetSystemID(reader.GetValueString(0));
-            parms.destSystem = systemID;
+            parms.DestSystem = systemID;
             if ((systemID & 0x3fffffff) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Jumpgate has invalid destination: %s\n",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x218, reader.GetValueString(0));
             }
-            parms.destGateID = CreateID(reader.GetValueString(1));
+            parms.DestGateID = CreateID(reader.GetValueString(1));
         }
         else if (reader.IsValue("base"))
         {
             char const* baseName = reader.GetValueString();
             unsigned const baseID = Universe::GetBaseID(baseName);
-            parms.dockingBaseID = baseID;                               // retail +0x5c
+            parms.DockingBaseID = baseID;                               // retail +0x5c
             if (baseID == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %s for solar object.",
@@ -705,7 +705,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         {
             char const* baseName = reader.GetValueString();
             unsigned const baseID = Universe::GetBaseID(baseName);
-            parms.dockWithBaseID = baseID;
+            parms.DockWithBaseID = baseID;
             if (baseID == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find docking target %s for solar object.",
@@ -714,48 +714,48 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("loadout"))
         {
-            loadoutID.m_ID = CreateID(reader.GetValueString());
+            loadoutID.ID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("atmosphere_range"))
         {
             // CreateParms +0xdc.
-            parms.atmosphereRange = reader.GetValueFloat(0);
+            parms.AtmosphereRange = reader.GetValueFloat(0);
             atmosphereSet = true;
         }
         else if (reader.IsValue("anim"))
         {
             // Parms +0xe4 list.
             char const* animName = StringAlloc(reader.GetValueString(), false);
-            parms.continualAnims.push_back(animName);
+            parms.ContinualAnims.push_back(animName);
         }
         else if (reader.IsValue("prev_ring"))
         {
-            parms.prevRing = CreateID(reader.GetValueString());
+            parms.PrevRing = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("next_ring"))
         {
-            parms.nextRing = CreateID(reader.GetValueString());
+            parms.NextRing = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("tradelane_space_name"))
         {
-            parms.tradelaneSpaceNameID = (unsigned)reader.GetValueInt(0);
+            parms.TradelaneSpaceNameID = (unsigned)reader.GetValueInt(0);
         }
         else if (reader.IsValue("destructible"))
         {
             destructibleSet = true;
-            parms.destructible = reader.GetValueBool(0) ? 1 : 0;
+            parms.Destructible = reader.GetValueBool(0) ? 1 : 0;
         }
         else if (reader.IsValue("space_costume"))
         {
             // Parms +0x64..+0x97. Value 0 is the head (bodypart kind 1), value 1 the body.
             CostumeDescriptions const* costumes = GetCostumeDescriptions();
-            Costume* costumeOut = &parms.spaceCostume;
+            Costume* costumeOut = &parms.SpaceCostume;
             if (!reader.IsValueEmpty(0) && reader.GetValueString(0)[0] != '\0')
             {
                 Bodypart const* head = costumes->FindBodypart(1, reader.GetValueString(0));
                 if (head != nullptr)
                 {
-                    costumeOut->m_PartIDs[0] = head->m_ID;                 // +0x64
+                    costumeOut->PartIDs[0] = head->ID;                 // +0x64
                 }
                 else
                 {
@@ -768,7 +768,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                 Bodypart const* body = costumes->FindBodypart(0, reader.GetValueString(1));
                 if (body != nullptr)
                 {
-                    costumeOut->m_PartIDs[1] = body->m_ID;                 // +0x68
+                    costumeOut->PartIDs[1] = body->ID;                 // +0x68
                 }
                 else
                 {
@@ -779,22 +779,22 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             // Every further value is an accessory. Retail (062b7ff0) stores find_accessory's
             // result with no null test (an unknown nickname faults) and no bound (a ninth
             // accessory lands on the count itself, +0x94). The port skips an unknown accessory
-            // and stores at most the eight m_AccessoryIDs.
-            unsigned* const accessorySlots = costumeOut->m_AccessoryIDs;   // +0x74
+            // and stores at most the eight accessoryIDs.
+            unsigned* const accessorySlots = costumeOut->AccessoryIDs;   // +0x74
             unsigned const MAX_ACCESSORIES =
-                sizeof(costumeOut->m_AccessoryIDs) / sizeof(costumeOut->m_AccessoryIDs[0]);
+                sizeof(costumeOut->AccessoryIDs) / sizeof(costumeOut->AccessoryIDs[0]);
             unsigned index = 2;
             while (!reader.IsValueEmpty(index))
             {
                 Accessory const* const acc = costumes->FindAccessory(reader.GetValueString(index));
                 ++index;
-                if (acc == nullptr || costumeOut->m_AccessoryCount >= MAX_ACCESSORIES)
+                if (acc == nullptr || costumeOut->AccessoryCount >= MAX_ACCESSORIES)
                     continue;
-                unsigned const slot = costumeOut->m_AccessoryCount;
-                accessorySlots[slot] = acc->m_ID;
-                costumeOut->m_AccessoryCount = costumeOut->m_AccessoryCount + 1;
+                unsigned const slot = costumeOut->AccessoryCount;
+                accessorySlots[slot] = acc->ID;
+                costumeOut->AccessoryCount = costumeOut->AccessoryCount + 1;
             }
-            if (costumeOut->m_PartIDs[1] == 0)
+            if (costumeOut->PartIDs[1] == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume malformed %s",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x27c, reader.GetValueString());
@@ -803,22 +803,22 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         else if (reader.IsValue("voice"))
         {
             // Parms +0x98
-            parms.voiceID = CreateID(reader.GetValueString());
+            parms.VoiceID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("comm_appr"))
         {
             CostumeDescriptions const* costumes = GetCostumeDescriptions();
-            costumes->GetCostume(reader.GetValueString(), parms.spaceCostume);
+            costumes->GetCostume(reader.GetValueString(), parms.SpaceCostume);
         }
     }
 
     // Reported only when the solar radius (+0x98) is strictly larger (unordered is not).
-    if (atmosphereSet && outArch != nullptr && parms.atmosphereRange < outArch->m_SolarRadius)
+    if (atmosphereSet && outArch != nullptr && parms.AtmosphereRange < outArch->SolarRadius)
     {
         // Arguments fetched in retail's push order.
         char const* const fileName = reader.GetFileName();
-        int const atmosphereInt = (int)parms.atmosphereRange;
-        char const* const archStr = outArch->m_Nickname.GetString();
+        int const atmosphereInt = (int)parms.AtmosphereRange;
+        char const* const archStr = outArch->Nickname.GetString();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Solar with Archetype(%s) is larger than atmosphere %df in INI File(%s)!",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x289, archStr, atmosphereInt, fileName);
@@ -827,47 +827,47 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
     if (outArch == nullptr)
     {
         char const* const fileName = reader.GetFileName();
-        char const* const nickStr = parms.nicknameSrc.GetString();
+        char const* const nickStr = parms.NicknameSrc.GetString();
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Solar with Nickname(%s) missing archetype in INI File(%s)!",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x291, nickStr, fileName);
         return false;
     }
 
-    if (parms.nicknameSrc.IsEmpty())
+    if (parms.NicknameSrc.IsEmpty())
     {
         char const* const fileName = reader.GetFileName();
-        char const* const archStr = outArch->m_Nickname.GetString();
+        char const* const archStr = outArch->Nickname.GetString();
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Solar with Archetype(%s) missing nickname in INI File(%s)!",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x296, archStr, fileName);
         return false;
     }
 
     // Parms +0x60. The error test is on the stored value, not on Verify's result.
-    unsigned const vibeID = Reputation::Vibe::Verify((int)parms.nicknameSrc.m_ID)
-        ? parms.nicknameSrc.m_ID : (unsigned)-1;
-    parms.vibeID = vibeID;
+    unsigned const vibeID = Reputation::Vibe::Verify((int)parms.NicknameSrc.ID)
+        ? parms.NicknameSrc.ID : (unsigned)-1;
+    parms.VibeID = vibeID;
     if (vibeID == (unsigned)-1)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to read reputation information for solar(%s)!",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x2a3, parms.nicknameSrc.GetString());
+              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x2a3, parms.NicknameSrc.GetString());
         return false;
     }
 
     // Default: the archetype's loadout (+0xa8).
     if (loadoutID.IsEmpty())
-        loadoutID.m_ID = outArch->m_Loadout.m_ID;
-    if (!loadoutID.IsEmpty() && loadoutID.m_ID != 0)
+        loadoutID.ID = outArch->Loadout.ID;
+    if (!loadoutID.IsEmpty() && loadoutID.ID != 0)
     {
-        Loadout::Map const* const loadoutMap = Loadout::Get(loadoutID.m_ID);
+        Loadout::Map const* const loadoutMap = Loadout::Get(loadoutID.ID);
         if (loadoutMap != nullptr)
         {
-            AssignEquipDescsFromLoadout(parms.equipment, loadoutMap->items);
+            AssignEquipDescsFromLoadout(parms.Equipment, loadoutMap->Items);
         }
         else
         {
             // Not fatal.
             char const* const loadoutStr = loadoutID.GetString();
-            char const* const nickStr = parms.nicknameSrc.GetString();
+            char const* const nickStr = parms.NicknameSrc.GetString();
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Unable to find [Loadout] %s.",
                   "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x2c9, nickStr, loadoutStr);
         }
@@ -875,7 +875,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
 
     // Default: the archetype's byte (+0x94).
     if (!destructibleSet)
-        parms.destructible = (unsigned char)outArch->m_Destructible;
+        parms.Destructible = (unsigned char)outArch->Destructible;
 
     return true;
 }

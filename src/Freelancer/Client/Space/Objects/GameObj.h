@@ -170,8 +170,8 @@ struct GameobjEffectList : public GameobjEffectListStorage
 // Retail size 0x8.
 struct GameobjSound
 {
-    unsigned sourceID;    // +0x00  sound owner / source id (FUN_0053a4c0)
-    ISoundSource* source; // +0x04
+    unsigned SourceID;    // +0x00  sound owner / source id (FUN_0053a4c0)
+    ISoundSource* Source; // +0x04
 };
 
 struct CClientEquip;
@@ -181,9 +181,9 @@ struct CClientEquip;
 // Retail size 0x24.
 struct ClientCollisionRecord
 {
-    Vector point;            // +0x00  event +0x10
-    Vector surfaceNormal;    // +0x0c  event +0x1c
-    Vector relativeVelocity; // +0x18  event +0x28
+    Vector Point;            // +0x00  event +0x10
+    Vector SurfaceNormal;    // +0x0c  event +0x1c
+    Vector RelativeVelocity; // +0x18  event +0x28
 };
 
 class CClientGameobj : public IObjInspectImpl

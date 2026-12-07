@@ -36,14 +36,14 @@ class CClientShipGameobj;     // Objects/ClientShipGameobj.h
 // glow_ring_effect (+0, CreateID), glow_ring_hp (+4, StringAlloc), glow_create_time (+8).
 struct JumpGateGlowRing
 {
-    IDString effect;  // +0x00
-    CacheString hp;    // +0x04
-    float createTime;  // +0x08
+    IDString Effect;  // +0x00
+    CacheString HP;    // +0x04
+    float CreateTime;  // +0x08
 
     JumpGateGlowRing()
     {
-        effect.Clear();
-        hp.Clear();
+        Effect.Clear();
+        HP.Clear();
     }
 };
 
@@ -54,18 +54,18 @@ struct JumpGateGlowRing
 // Retail size 0x68.
 struct JumpEffectDesc
 {
-    IDString nickname;               // +0x00  nickname
-    JumpGateGlowRing rings[5];       // +0x04
-    int ringCount;                    // +0x40  min of the three per-ring key counts
-    float jumpOutTime;                // +0x44  jump_out_time
-    float jumpOutTunnelTime;          // +0x48  jump_out_tunnel_time
-    float jumpInTunnelTime;           // +0x4c  jump_in_tunnel_time
-    float jumpInTime;                 // +0x50  jump_in_time
-    float killTimeBeforeDone;         // +0x54  kill_time_before_done
-    IDString jumpTunnelEffect;       // +0x58  jump_tunnel_effect
-    IDString jumpTunnel;             // +0x5c  jump_tunnel (a GateTunnel id)
-    unsigned char jumpAmbient[3];     // +0x60  jump_ambient (three ftol'd floats)
-    unsigned char jumpBackgroundColor[3]; // +0x63 jump_background_color
+    IDString Nickname;               // +0x00  nickname
+    JumpGateGlowRing Rings[5];       // +0x04
+    int RingCount;                    // +0x40  min of the three per-ring key counts
+    float JumpOutTime;                // +0x44  jump_out_time
+    float JumpOutTunnelTime;          // +0x48  jump_out_tunnel_time
+    float JumpInTunnelTime;           // +0x4c  jump_in_tunnel_time
+    float JumpInTime;                 // +0x50  jump_in_time
+    float KillTimeBeforeDone;         // +0x54  kill_time_before_done
+    IDString JumpTunnelEffect;       // +0x58  jump_tunnel_effect
+    IDString JumpTunnel;             // +0x5c  jump_tunnel (a GateTunnel id)
+    unsigned char JumpAmbient[3];     // +0x60  jump_ambient (three ftol'd floats)
+    unsigned char JumpBackgroundColor[3]; // +0x63 jump_background_color
 };
 
 // JumpShipEffectDesc (retail name -- see FUN_00502b00's embedded warning string).
@@ -75,14 +75,14 @@ struct JumpEffectDesc
 // jump_done_effect_nonplayer; Ids[0] is never written by it (meaning unknown).
 struct JumpShipEffectDesc
 {
-    IDString ids[5];
+    IDString IDs[5];
 
     // Retail's lazy-default-construct path (FUN_00502b00) explicitly clears all 5 ids
     // rather than relying on ID_String's (trivial) default state.
     JumpShipEffectDesc()
     {
         for (int index = 0; index < 5; ++index)
-            ids[index].Clear();
+            IDs[index].Clear();
     }
 };
 
@@ -93,10 +93,10 @@ struct JumpFXCompanion : EffectCompanion
 {
     JumpFXCompanion()
     {
-        m_EffectArch = nullptr;
-        m_Sound = nullptr;
-        m_Effect = nullptr;
-        m_Light = nullptr;
+        EffectArchetype = nullptr;
+        Sound = nullptr;
+        Effect = nullptr;
+        Light = nullptr;
     }
     ~JumpFXCompanion();
 
@@ -108,10 +108,10 @@ struct JumpFXCompanion : EffectCompanion
 // destructor FUN_00502e00 (the companion's FUN_00502d90 body inlined).
 struct JumpGateRingFX
 {
-    unsigned char created;  // +0x00  FUN_00502f00 sets it when the ring's effect is made
-    float createTime;        // +0x04  descriptor ring +8
-    Vector position;         // +0x08  the ring hardpoint (FindHardpoint_PS, parent space)
-    JumpFXCompanion fx;     // +0x14
+    unsigned char Created;  // +0x00  FUN_00502f00 sets it when the ring's effect is made
+    float CreateTime;        // +0x04  descriptor ring +8
+    Vector Position;         // +0x08  the ring hardpoint (FindHardpoint_PS, parent space)
+    JumpFXCompanion FX;     // +0x14
 
     JumpGateRingFX();
 };
@@ -131,19 +131,19 @@ struct JumpGateEffect
     JumpGateEffect& operator=(JumpGateEffect const&) = delete;
 
     // FUN_00502f00 -- the per-frame update. Caller: the solar update FUN_00547880 when the
-    // solar has one. The clock runs until m_Fire; each ring
+    // solar has one. The clock runs until fire; each ring
     // whose create time the clock has passed starts its effect once, at its hardpoint.
     void Update(float dt);
 
-    JumpEffectDesc* m_Desc;             // +0x00  the DAT_00674fd8 record, or null
-    CClientSolarGameobj* m_Solar;        // +0x04
-    float m_Clock;                       // +0x08  FUN_00502f00 advances it
-    Vector m_JumpOutPosition;            // +0x0c  the archetype's m_JumpOutHP (parent space)
-    unsigned char m_Fire;               // +0x18  FUN_00503380 sets it
-    JumpFXCompanion m_FX;               // +0x1c
-    JumpGateRingFX m_Rings[5];          // +0x2c
+    JumpEffectDesc* Desc;             // +0x00  the DAT_00674fd8 record, or null
+    CClientSolarGameobj* Solar;        // +0x04
+    float Clock;                       // +0x08  FUN_00502f00 advances it
+    Vector JumpOutPosition;            // +0x0c  the archetype's jumpOutHP (parent space)
+    unsigned char Firing;               // +0x18  FUN_00503380 sets it
+    JumpFXCompanion FX;               // +0x1c
+    JumpGateRingFX Rings[5];          // +0x2c
 
-    // FUN_00503380 -- m_Fire = 1. Caller: the solar notify.
+    // FUN_00503380 -- fire = 1. Caller: the solar notify.
     void Fire();
 };
 

@@ -56,8 +56,8 @@ void SessionList::Free()
     MetaNode<unsigned int>* node = nullptr;
     while (m_List.Traverse(node, true))
     {
-        delete node->data;
-        node->data = nullptr;
+        delete node->Data;
+        node->Data = nullptr;
     }
     m_List.Free();
 }
@@ -68,9 +68,9 @@ bool SessionList::Contains(unsigned int sessionID) const
     MetaNode<unsigned int>* node = m_List.GetHead();
     while (node != nullptr)
     {
-        if (*node->data == sessionID)
+        if (*node->Data == sessionID)
             break;
-        node = node->next;
+        node = node->Next;
     }
     return node != nullptr;
 }
@@ -91,13 +91,13 @@ void SessionList::Remove(unsigned int sessionID)
     MetaNode<unsigned int>* node = m_List.GetHead();
     while (node != nullptr)
     {
-        if (*node->data == sessionID)
+        if (*node->Data == sessionID)
             break;
-        node = node->next;
+        node = node->Next;
     }
     if (node == nullptr)
         return;
-    delete node->data;
+    delete node->Data;
     m_List.Remove(node);
 }
 
@@ -187,7 +187,7 @@ void AmbientScriptList::SendAll(unsigned int sessionID, unsigned int roomID)
     MetaNode<CAmbientScriptRecord>* node = nullptr;
     while (GetRecords().Traverse(node, true))
     {
-        CAmbientScriptRecord* record = node->data;
+        CAmbientScriptRecord* record = node->Data;
         if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
             record->SendUpdate(sessionID);
     }
@@ -318,13 +318,13 @@ void RoomEntry::Enter(unsigned int sessionID)
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
     Costume const source = slot.GetCostume();
-    record->GetProps().GetMutableCost().m_PartIDs[0] = source.m_PartIDs[0];
-    record->GetProps().GetMutableCost().m_PartIDs[1] = source.m_PartIDs[1];
-    record->GetProps().GetMutableCost().m_PartIDs[2] = source.m_PartIDs[2];
-    record->GetProps().GetMutableCost().m_PartIDs[3] = source.m_PartIDs[3];
-    record->GetProps().GetMutableCost().m_AccessoryCount = source.m_AccessoryCount;
-    for (int index = 0; index < (int)record->GetProps().GetMutableCost().m_AccessoryCount; ++index)
-        record->GetProps().GetMutableCost().m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
+    record->GetProps().GetMutableCost().PartIDs[0] = source.PartIDs[0];
+    record->GetProps().GetMutableCost().PartIDs[1] = source.PartIDs[1];
+    record->GetProps().GetMutableCost().PartIDs[2] = source.PartIDs[2];
+    record->GetProps().GetMutableCost().PartIDs[3] = source.PartIDs[3];
+    record->GetProps().GetMutableCost().AccessoryCount = source.AccessoryCount;
+    for (int index = 0; index < (int)record->GetProps().GetMutableCost().AccessoryCount; ++index)
+        record->GetProps().GetMutableCost().AccessoryIDs[index] = source.AccessoryIDs[index];
 
     MallocStrcpy(&record->GetProps().GetMutableScript(), "scripts\\extras\\player_fidget.thn");
     record->GetProps().SetBehaviorID(0xffffffff);
@@ -360,7 +360,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
             int const count = (int)m_Data->GetCharacterPlacements().size();
             if (index >= count)
                 break;
-            char const* const name = m_Data->GetCharacterPlacements().data()[index]->m_Name;
+            char const* const name = m_Data->GetCharacterPlacements().data()[index]->Name;
             if (name != nullptr && _stricmp(name, placementName) == 0)
             {
                 found = index;
@@ -369,15 +369,15 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
             ++index;
         }
         CharPlaceInfo const* const placement = m_Data->GetCharacterPlacements().data()[found];
-        char const* const foundName = placement->m_Name;
-        posture = (unsigned int)placement->m_Posture;
+        char const* const foundName = placement->Name;
+        posture = (unsigned int)placement->Posture;
 
         // A walk over the room's characters for one on the same placement that the filter
         // admits. Nothing reads the result.
         MetaNode<CCharacterRecord>* node = nullptr;
         while (m_Characters.GetRecords().Traverse(node, true))
         {
-            CCharacterRecord const* const other = node->data;
+            CCharacterRecord const* const other = node->Data;
             if (other->GetProps().GetNameAnsi() == nullptr || foundName == nullptr)
                 continue;
             if (_stricmp(other->GetProps().GetNameAnsi(), foundName) != 0)
@@ -420,11 +420,11 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
 // first character on that placement whose filter admits `filter` -- its key, else 0.
 unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
 {
-    char const* const placementName = m_Data->GetCharacterPlacements().data()[placementIndex]->m_Name;
+    char const* const placementName = m_Data->GetCharacterPlacements().data()[placementIndex]->Name;
     MetaNode<CCharacterRecord>* node = nullptr;
     while (m_Characters.GetRecords().Traverse(node, true))
     {
-        CCharacterRecord const* const record = node->data;
+        CCharacterRecord const* const record = node->Data;
         if (record->GetProps().GetNameAnsi() == nullptr || placementName == nullptr)
             continue;
         if (_stricmp(record->GetProps().GetNameAnsi(), placementName) != 0)
@@ -470,11 +470,11 @@ void BaseEntry::Init()
 void BaseEntry::Load(BaseData* source)
 {
     m_Data = source;
-    m_BaseID = source->m_BaseID;
-    m_NumRooms = (int)source->m_Rooms.size();
+    m_BaseID = source->BaseID;
+    m_NumRooms = (int)source->Rooms.size();
     m_Rooms = new RoomEntry[m_NumRooms];
     int index = 0;
-    for (std::list<RoomData*>::iterator it = source->m_Rooms.begin(); it != source->m_Rooms.end(); ++it, ++index)
+    for (std::list<RoomData*>::iterator it = source->Rooms.begin(); it != source->Rooms.end(); ++it, ++index)
     {
         RoomData* const room = *it;
         m_Rooms[index].SetLocation(room->GetBaseID(), room->GetRoomID(), room);
@@ -486,21 +486,21 @@ void BaseEntry::Load(BaseData* source)
 // +0x70.
 void BaseEntry::SendStartRoom(unsigned int sessionID)
 {
-    unsigned int const defaultRoom = m_Data->m_StartRoomID;
+    unsigned int const defaultRoom = m_Data->StartRoomID;
     if (defaultRoom == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", g_BaseDBFile, 0x454, m_Data->m_BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", g_BaseDBFile, 0x454, m_Data->BaseID);
     }
 
     unsigned int startRoom = defaultRoom;
     for (int index = 0; index < m_NumRooms; ++index)
     {
         MetaNode<CBehaviorRecord>* node = m_Rooms[index].GetBehaviors().GetRecords().GetHead();
-        while (node != nullptr && node->data->GetProps().GetStartRoomLocationID() == 0)
-            node = node->next;
+        while (node != nullptr && node->Data->GetProps().GetStartRoomLocationID() == 0)
+            node = node->Next;
         if (node != nullptr)
         {
-            startRoom = node->data->GetProps().GetStartRoomLocationID();
+            startRoom = node->Data->GetProps().GetStartRoomLocationID();
             break;
         }
     }
@@ -661,7 +661,7 @@ void BaseDB::Update(float deltaTime)
             MetaNode<CCharacterRecord>* character = nullptr;
             while (room->GetCharacters().GetRecords().Traverse(character, true))
             {
-                CCharacterRecord* const record = character->data;
+                CCharacterRecord* const record = character->Data;
                 if (!record->IsDirty())
                     continue;
                 room->GetCharacters().Broadcast(record);
@@ -671,7 +671,7 @@ void BaseDB::Update(float deltaTime)
             MetaNode<CBehaviorRecord>* behavior = nullptr;
             while (room->GetBehaviors().GetRecords().Traverse(behavior, true))
             {
-                CBehaviorRecord* const record = behavior->data;
+                CBehaviorRecord* const record = behavior->Data;
                 if (record->IsDirty())
                 {
                     room->GetBehaviors().Broadcast(record);
@@ -682,7 +682,7 @@ void BaseDB::Update(float deltaTime)
             MetaNode<CAmbientScriptRecord>* ambient = nullptr;
             while (room->GetAmbientScripts().GetRecords().Traverse(ambient, true))
             {
-                CAmbientScriptRecord* const record = ambient->data;
+                CAmbientScriptRecord* const record = ambient->Data;
                 if (record->IsDirty())
                 {
                     room->GetAmbientScripts().Broadcast(record);
@@ -697,7 +697,7 @@ void BaseDB::Update(float deltaTime)
         MetaNode<CMissionComputerRecord>* offer = nullptr;
         while (base->GetMissionVendors().GetRecords().Traverse(offer, true))
         {
-            CMissionComputerRecord* const record = offer->data;
+            CMissionComputerRecord* const record = offer->Data;
             if (!record->IsDirty())
                 continue;
             base->GetMissionVendors().Broadcast(record);
@@ -707,7 +707,7 @@ void BaseDB::Update(float deltaTime)
         MetaNode<CNewsBroadcastRecord>* news = nullptr;
         while (base->GetNewsBroadcasts().GetRecords().Traverse(news, true))
         {
-            CNewsBroadcastRecord* const record = news->data;
+            CNewsBroadcastRecord* const record = news->Data;
             if (!record->IsDirty())
                 continue;
             base->GetNewsBroadcasts().Broadcast(record);
@@ -812,9 +812,9 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     MetaNode<CCharacterRecord>* node = nullptr;
     while (room->GetCharacters().GetRecords().Traverse(node, true))
     {
-        if (node->data->GetProps().GetSessionID() == sessionID)
+        if (node->Data->GetProps().GetSessionID() == sessionID)
         {
-            handle = node->data->GetProps().GetKey();
+            handle = node->Data->GetProps().GetKey();
             break;
         }
     }
@@ -824,13 +824,13 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     node = nullptr;
     while (room->GetCharacters().GetRecords().Traverse(node, true))
     {
-        CCharacterRecord* const record = node->data;
+        CCharacterRecord* const record = node->Data;
         if (!record->Matches(handle))
             continue;
         MetaNode<unsigned int>* session = nullptr;
         while (room->GetCharacters().GetSessions()->Traverse(session, true))
         {
-            unsigned int const sid = *session->data;
+            unsigned int const sid = *session->Data;
             if (CBroadcastRecord::SessionPasses(sid, record->GetFilter()))
                 record->SendDestroy(sid);
         }
@@ -868,16 +868,16 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
     MetaNode<CMissionComputerRecord>* offer = nullptr;
     while (base->GetMissionVendors().GetRecords().Traverse(offer, true))
     {
-        if (CBroadcastRecord::SessionPasses(sessionID, offer->data->GetFilter()))
-            offer->data->SendUpdate(sessionID);
+        if (CBroadcastRecord::SessionPasses(sessionID, offer->Data->GetFilter()))
+            offer->Data->SendUpdate(sessionID);
     }
     g_ClientInterface->SendServerGFCompleteMissionComputerList(sessionID, baseID);
 
     MetaNode<CNewsBroadcastRecord>* news = nullptr;
     while (base->GetNewsBroadcasts().GetRecords().Traverse(news, true))
     {
-        if (CBroadcastRecord::SessionPasses(sessionID, news->data->GetFilter()))
-            news->data->SendUpdate(sessionID);
+        if (CBroadcastRecord::SessionPasses(sessionID, news->Data->GetFilter()))
+            news->Data->SendUpdate(sessionID);
     }
     g_ClientInterface->SendServerGFCompleteNewsBroadcastList(sessionID, baseID);
 }
@@ -907,16 +907,16 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
     MetaNode<CCharacterRecord>* character = nullptr;
     while (room->GetCharacters().GetRecords().Traverse(character, true))
     {
-        if (CBroadcastRecord::SessionPasses(sessionID, character->data->GetFilter()))
-            character->data->SendUpdate(sessionID);
+        if (CBroadcastRecord::SessionPasses(sessionID, character->Data->GetFilter()))
+            character->Data->SendUpdate(sessionID);
     }
     g_ClientInterface->SendServerGFCompleteCharList(sessionID, room->GetRoomID());
 
     MetaNode<CBehaviorRecord>* behavior = nullptr;
     while (room->GetBehaviors().GetRecords().Traverse(behavior, true))
     {
-        if (CBroadcastRecord::SessionPasses(sessionID, behavior->data->GetFilter()))
-            behavior->data->SendUpdate(sessionID);
+        if (CBroadcastRecord::SessionPasses(sessionID, behavior->Data->GetFilter()))
+            behavior->Data->SendUpdate(sessionID);
     }
     g_ClientInterface->SendServerGFCompleteScriptBehaviorList(sessionID, room->GetRoomID());
 
@@ -977,9 +977,9 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
     MetaNode<CCharacterRecord>* node = nullptr;
     while (room->GetCharacters().GetRecords().Traverse(node, true))
     {
-        if (node->data->Matches(handle))
+        if (node->Data->Matches(handle))
         {
-            record = node->data;
+            record = node->Data;
             break;
         }
     }
@@ -1075,7 +1075,7 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
     MetaNode<CMissionComputerRecord>* node = nullptr;
     while (base->GetMissionVendors().GetRecords().Traverse(node, true))
     {
-        unsigned int const recordFilter = node->data->GetFilter();
+        unsigned int const recordFilter = node->Data->GetFilter();
         if (sessionFilter == 0 || recordFilter == 0 || recordFilter == sessionFilter)
             ++count;
     }

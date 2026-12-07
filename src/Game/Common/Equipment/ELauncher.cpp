@@ -50,7 +50,7 @@ namespace
         unsigned barrel = 0;
         for (; barrel < 8; ++barrel)
         {
-            if (launcher.GetBarrels()[barrel].engineIndex == -1)
+            if (launcher.GetBarrels()[barrel].EngineIndex == -1)
                 break;
             count += 1;
         }
@@ -97,15 +97,15 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
     for (; barrel < 8; ++barrel)
-        m_Barrels[barrel].engineIndex = -1;
+        m_Barrels[barrel].EngineIndex = -1;
 
     Archetype::CLauncherArchetype* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
-    m_Projectile = Archetype::GetEquipment(launcherArch->m_ProjectileArchetype.m_ID);
+    m_Projectile = Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID);
     if (m_Projectile == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Failed to find projectile archetype for gun.  Archetype is \"%s\"",
-              g_CELauncherSource, 0x22, launcherArch->m_ProjectileArchetype.GetString());
+              g_CELauncherSource, 0x22, launcherArch->ProjectileArchetype.GetString());
     }
     else
     {
@@ -165,18 +165,18 @@ void CELauncher::GetStatus(EquipStatus& outStatus) const
 {
     // RVA 0x39410. EquipFlags: 4 out of ammo (and stop), 8 power met, 2 refire elapsed.
     CEquip::GetStatus(outStatus);
-    if ((outStatus.flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) != 0)
+    if ((outStatus.Flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) != 0)
         return;
 
     if (GetAmmoCount() == 0)
     {
-        outStatus.equipFlags |= LAUNCHER_STATUS_INSUFFICIENT_AMMO;
+        outStatus.EquipFlags |= LAUNCHER_STATUS_INSUFFICIENT_AMMO;
         return;
     }
     if (PowerNeedsMet())
-        outStatus.equipFlags |= LAUNCHER_STATUS_POWER_NEEDS_MET;
+        outStatus.EquipFlags |= LAUNCHER_STATUS_POWER_NEEDS_MET;
     if (RefireDelayElapsed())
-        outStatus.equipFlags |= LAUNCHER_STATUS_REFIRE_ELAPSED;
+        outStatus.EquipFlags |= LAUNCHER_STATUS_REFIRE_ELAPSED;
 }
 
 bool CELauncher::Connect(char const* hpName)
@@ -196,12 +196,12 @@ bool CELauncher::Connect(char const* hpName)
             if (barrel != 0)
                 return true;
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no HpFire01 hardpoint.", g_CELauncherSource,
-                  0x6f, m_Arch->m_DAArchetype.m_Value);
+                  0x6f, m_Arch->DAArchetype.Value);
             return false;
         }
-        m_Barrels[barrel].engineIndex = (int)(found);
-        m_Barrels[barrel].orient = info.orient;
-        m_Barrels[barrel].position = info.position;
+        m_Barrels[barrel].EngineIndex = (int)(found);
+        m_Barrels[barrel].Orient = info.Orient;
+        m_Barrels[barrel].Position = info.Position;
     }
     return true;
 }
@@ -210,7 +210,7 @@ void CELauncher::Disconnect()
 {
     // RVA 0x3a1f0
     for (unsigned barrel = 0; barrel < 8; ++barrel)
-        m_Barrels[barrel].engineIndex = INVALID_ENGINE_INSTANCE;
+        m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
     CAttachedEquip::Disconnect();
 }
 
@@ -239,7 +239,7 @@ void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector cons
     {
         ProjLaunchInfo info;
         memset(&info, 0, sizeof(info));
-        info.lockSubID = SUBOBJ_ID_NONE;
+        info.LockSubID = SUBOBJ_ID_NONE;
         out.push_back(info);
         ComputeLaunchInfoOneBarrel(out.back(), (int)(barrel), target);
     }
@@ -248,7 +248,7 @@ void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector cons
 double CELauncher::GetPowerDrawPerFire() const
 {
     // FUN_06299580: returned unrounded in ST0. No Arch test.
-    return (double)CountLauncherBarrels(*this) * LauncherArch()->m_PowerUsage;
+    return (double)CountLauncherBarrels(*this) * LauncherArch()->PowerUsage;
 }
 
 int CELauncher::GetAmmoCount() const
@@ -256,14 +256,14 @@ int CELauncher::GetAmmoCount() const
     // FUN_06299a10: -1 when no ammo is needed, else the first matching cargo's count, else 0.
     // No Projectile / Owner / Arch tests.
     Archetype::CProjectileArchetype const* proj = static_cast<Archetype::CProjectileArchetype const*>(m_Projectile);
-    if (!proj->m_RequiresAmmo)
+    if (!proj->RequiresAmmo)
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     CEquip* equip = m_Owner->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
+        if (equip->EquipArch()->Nickname.ID == m_Projectile->Nickname.ID)
             return (int)(static_cast<CECargo*>(equip)->GetCount());
         equip = m_Owner->GetEquipManager().Traverse(walk);
     }
@@ -318,7 +318,7 @@ void CELauncher::DrawPower(int barrelCount)
 {
     // FUN_0629a180: unrounded until the store, clamped at 0. No Owner / Arch tests.
     double const cost = (double)(barrelCount) *
-                        LauncherArch()->m_PowerUsage;
+                        LauncherArch()->PowerUsage;
     if (!(cost > 0.0))
         return;
     double next = (double)(m_Owner->GetPower()) - cost;
@@ -331,14 +331,14 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
 {
     // FUN_0629a0a0: the first matching cargo gives up the ammo. No null guards.
     Archetype::CProjectileArchetype* proj = static_cast<Archetype::CProjectileArchetype*>(m_Projectile);
-    if (!proj->m_RequiresAmmo)
+    if (!proj->RequiresAmmo)
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     CEquip* equip = m_Owner->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
+        if (equip->EquipArch()->Nickname.ID == m_Projectile->Nickname.ID)
         {
             static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)(barrelCount));
             return;
@@ -353,7 +353,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
 bool CELauncher::RefireDelayElapsed() const
 {
     // FUN_0629a1d0: NaN fails. No Arch test.
-    return LauncherArch()->m_RefireDelay <= m_RefireElapsed;
+    return LauncherArch()->RefireDelay <= m_RefireElapsed;
 }
 
 void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
@@ -367,13 +367,13 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     muzzle.y = 0.0f;
     muzzle.z = 0.0f;
     if (!IsDestroyed())
-        muzzle = BarrelPointWS(m_Barrels[barrel].engineIndex, m_Barrels[barrel].position);
+        muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     Vector delta;
     delta.x = target.x - muzzle.x;
     delta.y = target.y - muzzle.y;
     delta.z = target.z - muzzle.z;
     // Unrounded; no zero-length guard.
-    double const scale = (double)(LauncherArch()->m_MuzzleVelocity) /
+    double const scale = (double)(LauncherArch()->MuzzleVelocity) /
                          sqrt(((double)(delta.y) * delta.y +
                                (double)(delta.z) * delta.z) +
                               (double)(delta.x) * delta.x);
@@ -381,12 +381,12 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     dirVel.x = (float)(delta.x * scale);
     dirVel.y = (float)(delta.y * scale);
     dirVel.z = (float)(delta.z * scale);
-    out.pos = muzzle;
-    out.velocity.x = ownerVel.x + dirVel.x;
-    out.velocity.y = dirVel.y + ownerVel.y;
-    out.velocity.z = dirVel.z + ownerVel.z;
+    out.Pos = muzzle;
+    out.Velocity.x = ownerVel.x + dirVel.x;
+    out.Velocity.y = dirVel.y + ownerVel.y;
+    out.Velocity.z = dirVel.z + ownerVel.z;
     // Oriented along the muzzle velocity alone, not the total.
-    out.orient = LookMatrix(dirVel);
+    out.Orient = LookMatrix(dirVel);
 }
 
 void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
@@ -399,13 +399,13 @@ void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& v
     muzzle.y = 0.0f;
     muzzle.z = 0.0f;
     if (!IsDestroyed())
-        muzzle = BarrelPointWS(m_Barrels[barrel].engineIndex, m_Barrels[barrel].position);
+        muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     double const dx = (double)(target.x) - muzzle.x;
     double const dy = (double)(target.y) - muzzle.y;
     float const dz = (float)((double)(target.z) - muzzle.z);
     pos = muzzle;
     float const scale = (float)(
-        (double)(LauncherArch()->m_MuzzleVelocity) /
+        (double)(LauncherArch()->MuzzleVelocity) /
         sqrt(((double)(dz) * dz + dy * dy) + dx * dx));
     vel.x = (float)(dx * scale);
     vel.y = (float)(dy * scale);
@@ -422,7 +422,7 @@ CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
     // FUN_06299a90; no index test.
     if (IsDestroyed())
         return nullptr;
-    if (m_Barrels[index].engineIndex == -1)
+    if (m_Barrels[index].EngineIndex == -1)
         return nullptr;
     return &m_Barrels[index];
 }
@@ -435,7 +435,7 @@ Vector CELauncher::GetBarrelPosWS(unsigned barrel) const
     out.y = 0.0f;
     out.z = 0.0f;
     if (!IsDestroyed())
-        out = BarrelPointWS(m_Barrels[barrel].engineIndex, m_Barrels[barrel].position);
+        out = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
     return out;
 }
 
@@ -447,7 +447,7 @@ Vector CELauncher::GetBarrelDirWS(unsigned barrel) const
     out.y = 0.0f;
     out.z = 0.0f;
     if (!IsDestroyed())
-        out = BarrelDirWS(m_Barrels[barrel].engineIndex, m_Barrels[barrel].orient);
+        out = BarrelDirWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Orient);
     return out;
 }
 

@@ -243,8 +243,8 @@ namespace AlchemyImpl
         if (manager == nullptr)
             return nullptr;
         MathDesc desc;
-        desc.size = 0xC;
-        desc.interfaceName = "3DMathEngine";
+        desc.Size = 0xC;
+        desc.InterfaceName = "3DMathEngine";
         desc.implementation = nullptr;
         void* instance = nullptr;
         if (manager->CreateInstance(&desc, &instance) != GR_OK)

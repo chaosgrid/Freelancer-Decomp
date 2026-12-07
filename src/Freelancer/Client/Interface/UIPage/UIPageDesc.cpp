@@ -35,8 +35,8 @@ namespace
 
 UIPageDesc::UIPageDesc()
 {
-    m_Data.aspect = 0.0f;
-    m_Data.entries = nullptr;
+    m_Data.Aspect = 0.0f;
+    m_Data.Entries = nullptr;
 }
 
 UIPageDesc::~UIPageDesc()
@@ -97,14 +97,14 @@ UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float le
 {
     // The common head of every branch of the loader.
     UIWidgetEntry* entry = static_cast<UIWidgetEntry*>(TrackedNew(sizeof(UIWidgetEntry)));
-    entry->bottom = bottom;
-    entry->right = right;
-    entry->left = left;
-    entry->top = top;
-    entry->nestedChildren = nullptr;
-    entry->typeName = TrackedDup(type);
-    entry->instanceName = TrackedDup(name);
-    entry->payload = nullptr;
+    entry->Bottom = bottom;
+    entry->Right = right;
+    entry->Left = left;
+    entry->Top = top;
+    entry->NestedChildren = nullptr;
+    entry->TypeName = TrackedDup(type);
+    entry->InstanceName = TrackedDup(name);
+    entry->Payload = nullptr;
     return entry;
 }
 
@@ -120,9 +120,9 @@ UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char* type, char* n
         return nullptr;
     UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
     UIPayloadBounds* payload = static_cast<UIPayloadBounds*>(TrackedNew(sizeof(UIPayloadBounds)));
-    entry->payload = payload;
-    payload->right = f3;
-    payload->bottom = f4;
+    entry->Payload = payload;
+    payload->Right = f3;
+    payload->Bottom = f4;
     return entry;
 }
 
@@ -140,11 +140,11 @@ UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* na
         return nullptr;
     UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
     UIPayloadTable* payload = static_cast<UIPayloadTable*>(TrackedNew(sizeof(UIPayloadTable)));
-    entry->payload = payload;
-    payload->right = f3;
-    payload->bottom = f4;
-    payload->int6 = Ftol(f6);
-    payload->int5 = Ftol(f5);
+    entry->Payload = payload;
+    payload->Right = f3;
+    payload->Bottom = f4;
+    payload->Int6 = Ftol(f6);
+    payload->Int5 = Ftol(f5);
     return entry;
 }
 
@@ -167,14 +167,14 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
     UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
     UIPayloadScrollCycle* payload =
         static_cast<UIPayloadScrollCycle*>(TrackedNew(sizeof(UIPayloadScrollCycle)));
-    entry->payload = payload;
-    payload->right = f3;
-    payload->bottom = f4;
-    payload->rangeMin = f5;
-    payload->rangeMax = f6;
-    payload->page = f7;
-    payload->step = f8;
-    payload->flag = flagInt != 0 ? 1 : 0;
+    entry->Payload = payload;
+    payload->Right = f3;
+    payload->Bottom = f4;
+    payload->RangeMin = f5;
+    payload->RangeMax = f6;
+    payload->Page = f7;
+    payload->Step = f8;
+    payload->Flag = flagInt != 0 ? 1 : 0;
     return entry;
 }
 
@@ -190,8 +190,8 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
     ClearAllocations();
     m_EntryList.clear();
-    m_Data.aspect = 0.0f;
-    m_Data.entries = nullptr;
+    m_Data.Aspect = 0.0f;
+    m_Data.Entries = nullptr;
 
     FILE* file = fopen(fullPath, "rt");
     if (file != nullptr)
@@ -236,10 +236,10 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
                     entry = NewEntry(type, name, f1, f2, f3, f4);
                     UIPayloadText* payload =
                         static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
-                    entry->payload = payload;
-                    payload->right = f3;
-                    payload->bottom = f4;
-                    payload->captionUTF16 = TrackedWiden(caption);
+                    entry->Payload = payload;
+                    payload->Right = f3;
+                    payload->Bottom = f4;
+                    payload->CaptionUTF16 = TrackedWiden(caption);
                 }
             }
             else if (TypeIs(type, "UITextMsgButton"))
@@ -254,20 +254,20 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
                     entry = NewEntry(type, name, f1, f2, f3, f4);
                     UIPayloadTextMsgButton* payload = static_cast<UIPayloadTextMsgButton*>(
                         TrackedNew(sizeof(UIPayloadTextMsgButton)));
-                    entry->payload = payload;
-                    payload->right = f3;
-                    payload->bottom = f4;
-                    payload->captionUTF16 = TrackedWiden(caption);
-                    payload->extraInt = Ftol(msgExtraFloat);
-                    payload->extraID = extraID;
+                    entry->Payload = payload;
+                    payload->Right = f3;
+                    payload->Bottom = f4;
+                    payload->CaptionUTF16 = TrackedWiden(caption);
+                    payload->ExtraInt = Ftol(msgExtraFloat);
+                    payload->ExtraID = extraID;
                     // "<none>" -> null; empty or "<default>" -> the shared .data string;
                     // otherwise a tracked copy.
                     if (TypeIs(style, "<none>"))
-                        payload->styleName = nullptr;
+                        payload->StyleName = nullptr;
                     else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
-                        payload->styleName = g_UIPageDefaultStyle;
+                        payload->StyleName = g_UIPageDefaultStyle;
                     else
-                        payload->styleName = TrackedDup(style);
+                        payload->StyleName = TrackedDup(style);
                 }
             }
             else if (TypeIs(type, "UITextEdit"))
@@ -279,10 +279,10 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
                     entry = NewEntry(type, name, f1, f2, f3, f4);
                     UIPayloadText* payload =
                         static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
-                    entry->payload = payload;
-                    payload->right = f3;
-                    payload->bottom = f4;
-                    payload->captionUTF16 = TrackedWiden(caption);
+                    entry->Payload = payload;
+                    payload->Right = f3;
+                    payload->Bottom = f4;
+                    payload->CaptionUTF16 = TrackedWiden(caption);
                 }
             }
             else if (TypeIs(type, "UIListBox"))
@@ -299,11 +299,11 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
                     entry = NewEntry(type, name, f1, f2, f3, f4);
                     UIPayloadWinObject* payload = static_cast<UIPayloadWinObject*>(
                         TrackedNew(sizeof(UIPayloadWinObject)));
-                    entry->payload = payload;
-                    payload->right = f3;
-                    payload->bottom = f4;
-                    payload->extraName = TrackedDup(caption);
-                    payload->extraFloat = f5;
+                    entry->Payload = payload;
+                    payload->Right = f3;
+                    payload->Bottom = f4;
+                    payload->ExtraName = TrackedDup(caption);
+                    payload->ExtraFloat = f5;
                 }
             }
             else if (TypeIs(type, "UIWinDeform"))
@@ -350,11 +350,11 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
         if (ok)
         {
-            m_Data.aspect = 1.3333f;
+            m_Data.Aspect = 1.3333f;
             unsigned count = (unsigned)m_EntryList.size();
             UIWidgetEntry** array =
                 static_cast<UIWidgetEntry**>(TrackedNew(count * 4 + 4));
-            m_Data.entries = array;
+            m_Data.Entries = array;
             unsigned index = 0;
             for (std::list<UIWidgetEntry*>::iterator it = m_EntryList.begin(); it != m_EntryList.end();
                  ++it)

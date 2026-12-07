@@ -17,10 +17,10 @@
 // (0 or 0xFF: unique/frozen, operator delete the block; otherwise decrement and detach).
 struct Approach2String
 {
-    uint8_t m_Allocator; // +0x00
-    char* m_Ptr;         // +0x04
-    uint32_t m_Length;   // +0x08
-    uint32_t m_Capacity; // +0x0C
+    uint8_t Allocator; // +0x00
+    char* Ptr;         // +0x04
+    uint32_t Length;   // +0x08
+    uint32_t Capacity; // +0x0C
 
     // RET 4. VC6 string tidy. FreeBuffers == 0 only zeros the fields.
     void  Release(char freeBuffers);

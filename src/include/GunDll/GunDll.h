@@ -57,23 +57,23 @@ namespace Gun2
     // and deletes it after the reader returns (0x100073d0, vtable slot +0x04 with 1).
     struct GUNMessage
     {
-        const void* const* vTable;     // +0x00 {Serialize, deleting destructor, Parse}
-        unsigned char ready;          // +0x04 1 once filled by an Init function or by Parse
+        const void* const* VTable;     // +0x00 {Serialize, deleting destructor, Parse}
+        unsigned char Ready;          // +0x04 1 once filled by an Init function or by Parse
                                        // (0x1001c460); 1 for every message a reader receives
-        unsigned long type;            // +0x08 type code (Protocol.h), e.g. 0x7204
-        void* document;                // +0x0c parsed document of a received message; a message
+        unsigned long Type;            // +0x08 type code (Protocol.h), e.g. 0x7204
+        void* Document;                // +0x0c parsed document of a received message; a message
                                        // that has one is also sent from it (0x1001c4fe)
-        char* text;                    // +0x10 UTF-8 text cached on the first send (0x1001c490)
-        unsigned long textCapacity;    // +0x14 bytes allocated for Text
-        unsigned long textLength;      // +0x18 bytes of Text, the terminating NUL included
+        char* Text;                    // +0x10 UTF-8 text cached on the first send (0x1001c490)
+        unsigned long TextCapacity;    // +0x14 bytes allocated for Text
+        unsigned long TextLength;      // +0x18 bytes of Text, the terminating NUL included
     };
 
     // A response: the request's correlation value and the result (base vtable 0x1004a8c0,
     // both parsed as hexadecimal by 0x1001c8d0).
     struct GUNResponse : GUNMessage
     {
-        unsigned long cx;              // +0x1c correlation value of the request
-        HRESULT hr;                    // +0x20 result
+        unsigned long Cx;              // +0x1c correlation value of the request
+        HRESULT Hr;                    // +0x20 result
     };
 
     // One row of a page as Freelancer reads it. The library builds a row from the attributes
@@ -82,24 +82,24 @@ namespace Gun2
     // (freelancer.exe 0x005ab590), in the order the list server sends them.
     struct GUNServerRow
     {
-        unsigned long columnCount;     // +0x00 not read by freelancer.exe
-        const wchar_t* rowID;          // +0x04 column 0; not read by freelancer.exe
-        const wchar_t* name;           // +0x08 column 1, the host's GName (0x005ab76e)
-        const wchar_t* description;    // +0x0c column 2, GameDesc (0x005ab7bd)
-        const wchar_t* version;        // +0x10 column 3, GameV, read with _wtoi (0x005ab808)
-        const wchar_t* gameOpts;       // +0x14 column 4, "ports:max:pw:pvp:new:sig:id" (0x005ab899)
-        const wchar_t* address;        // +0x18 column 5, dotted IPv4 text (0x005ab819)
+        unsigned long ColumnCount;     // +0x00 not read by freelancer.exe
+        const wchar_t* RowID;          // +0x04 column 0; not read by freelancer.exe
+        const wchar_t* Name;           // +0x08 column 1, the host's GName (0x005ab76e)
+        const wchar_t* Description;    // +0x0c column 2, GameDesc (0x005ab7bd)
+        const wchar_t* Version;        // +0x10 column 3, GameV, read with _wtoi (0x005ab808)
+        const wchar_t* GameOpts;       // +0x14 column 4, "ports:max:pw:pvp:new:sig:id" (0x005ab899)
+        const wchar_t* Address;        // +0x18 column 5, dotted IPv4 text (0x005ab819)
     };
 
     // PageRes 0x7204, the answer to IGunBrowser::RequestPage (vtable 0x10049ac4, parse
     // 0x1001a640, 0x38 bytes).
     struct GUNPageRes : GUNResponse
     {
-        unsigned long rowCount;        // +0x24 number of <Row> children (Cnt is not read)
-        GUNServerRow** rows;           // +0x28 RowCount rows; null when RowCount is 0
-        unsigned long viewID;          // +0x2c Vid, 0 when absent
-        unsigned long viewIndex;       // +0x30 VIdx, 0 when absent
-        unsigned long viewTotal;       // +0x34 VTotal, 0 when absent
+        unsigned long RowCount;        // +0x24 number of <Row> children (Cnt is not read)
+        GUNServerRow** Rows;           // +0x28 RowCount rows; null when RowCount is 0
+        unsigned long ViewID;          // +0x2c Vid, 0 when absent
+        unsigned long ViewIndex;       // +0x30 VIdx, 0 when absent
+        unsigned long ViewTotal;       // +0x34 VTotal, 0 when absent
     };
 
     // The queue item passed to IGUNQueueRead::Read: the reader's copy of the item the
@@ -107,22 +107,22 @@ namespace Gun2
     // Retail size 0x14.
     struct GUNQueueMessage
     {
-        unsigned long flags;           // +0x00 4 in every item the library posts; bit 0 queues the
+        unsigned long Flags;           // +0x00 4 in every item the library posts; bit 0 queues the
                                        // item at the front (0x1002f210); not read by readers
-        unsigned long kind;            // +0x04 1 for a message (0 transport event, 2 host data
+        unsigned long Kind;            // +0x04 1 for a message (0 transport event, 2 host data
                                        // flush; those two never reach a reader)
-        unsigned long messageID;       // +0x08 the DirectPlay message id of a transport item; 0 in
+        unsigned long MessageID;       // +0x08 the DirectPlay message id of a transport item; 0 in
                                        // every item a reader gets
-        unsigned long size;            // +0x0c added to the queue's byte count (0x1002f210); 0
-        GUNMessage* body;              // +0x10 the message, owned by the library
+        unsigned long Size;            // +0x0c added to the queue's byte count (0x1002f210); 0
+        GUNMessage* Body;              // +0x10 the message, owned by the library
     };
 
     static_assert(sizeof(GUNMessage) == 0x1c, "message base footprint");
-    static_assert(offsetof(GUNMessage, type) == 0x08, "message type code");
-    static_assert(offsetof(GUNResponse, cx) == 0x1c && offsetof(GUNResponse, hr) == 0x20, "Cx, HR");
-    static_assert(offsetof(GUNPageRes, rowCount) == 0x24 && offsetof(GUNPageRes, rows) == 0x28, "rows");
-    static_assert(offsetof(GUNPageRes, viewTotal) == 0x34 && sizeof(GUNPageRes) == 0x38, "PageRes");
-    static_assert(offsetof(GUNServerRow, name) == 0x08 && offsetof(GUNServerRow, address) == 0x18, "row");
+    static_assert(offsetof(GUNMessage, Type) == 0x08, "message type code");
+    static_assert(offsetof(GUNResponse, Cx) == 0x1c && offsetof(GUNResponse, Hr) == 0x20, "Cx, HR");
+    static_assert(offsetof(GUNPageRes, RowCount) == 0x24 && offsetof(GUNPageRes, Rows) == 0x28, "rows");
+    static_assert(offsetof(GUNPageRes, ViewTotal) == 0x34 && sizeof(GUNPageRes) == 0x38, "PageRes");
+    static_assert(offsetof(GUNServerRow, Name) == 0x08 && offsetof(GUNServerRow, Address) == 0x18, "row");
 }
 
 namespace Gun2

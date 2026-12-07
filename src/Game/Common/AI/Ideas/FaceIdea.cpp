@@ -80,7 +80,7 @@ bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
 void CFaceIdea::Commit()
 {
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
+    m_Handle->Thrust.SetAxisThrottle(zeroVector);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@ void CFaceIdea::SetScale94(float value)
 //   [3] GetKind             [4] Commit  [5] (ICF-folded, shared)
 //
 // The cached iface position / PosValid pair is Sys+0x1508 / Sys+0x157a
-// (m_SelfTarget+0xc / +0x7e).
+// (selfTarget+0xc / +0x7e).
 // ============================================================================
 
 // Case 2's up hint is column 1 of m_UpBasis (no writer found). +0x94 (m_TurnThrottle) is the steering magnitude
@@ -210,8 +210,8 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     // on both branches.
     auto noTargetFallback = [&]()
     {
-        bool const gate = sys->m_Thrust.CheckSteeringGate();
-        sys->m_SelfTarget.RefreshPos();
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        sys->SelfTarget.RefreshPos();
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
@@ -266,7 +266,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         nodeUp.y = nodeTransform->rotation.e[1][1];
         nodeUp.z = nodeTransform->rotation.e[2][1];
 
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
 
         Vector targetPos;
         GetIfacePositionOrZero(&targetPos, adjusted);
@@ -287,10 +287,10 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         bool gate = false;
         if (!useRawUpHint)
         {
-            gate = sys->m_Thrust.CheckSteeringGate();
+            gate = sys->Thrust.CheckSteeringGate();
         }
 
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
         Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
 
         Matrix const* const reference = IfaceOrientation(sys);
@@ -315,7 +315,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     {
         // m_Direction is used as-is (no subtraction of the cached position, unlike
         // cases 1/2); the gate picks the builder as in the fallback.
-        bool const gate = sys->m_Thrust.CheckSteeringGate();
+        bool const gate = sys->Thrust.CheckSteeringGate();
         Matrix const* const reference = IfaceOrientation(sys);
         if (gate)
         {
@@ -347,14 +347,14 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         // transformed by a fresh get_transform().
         workingFrame = *IfaceOrientation(sys);
 
-        bool banked = !sys->m_SelfTarget.m_Iface->IsPlayer();
+        bool banked = !sys->SelfTarget.Iface->IsPlayer();
         if (!banked)
-            banked = manager->GetCameraLevelStatus() && sys->m_Thrust.CheckSteeringGate();
+            banked = manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate();
         if (banked)
         {
             steerVector = m_Axis;
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&sys->m_SelfTarget,up, workingFrame,
+            ComputeBankedSteeringFrame(&sys->SelfTarget,up, workingFrame,
                                        steerVector, 0);
         }
         else
@@ -362,7 +362,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
             steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Axis);
         }
 
-        sys->m_Thrust.SetAxisThrottle(steerVector);
+        sys->Thrust.SetAxisThrottle(steerVector);
         return IDEA_RESULT_RUNNING;
     }
     }
@@ -374,8 +374,8 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     Matrix& throttleFrame = workingFrame;
     if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
     {
-        bool const gate = sys->m_Thrust.CheckSteeringGate();
-        sys->m_SelfTarget.RefreshPos();
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        sys->SelfTarget.RefreshPos();
 
         Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
 
@@ -392,7 +392,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     }
 
     // FUN_062d35c0(1) on the player ship.
-    if (sys->m_SelfTarget.m_Iface->IsPlayer())
+    if (sys->SelfTarget.Iface->IsPlayer())
         manager->RelevelShipUpDirection(true);
 
     // Step 2: the working steering vector for the rest of the tail. OutAngle is
@@ -402,14 +402,14 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     // Banked-frame refresh (Mode 1). Retail asks is_player() twice: a player
     // refreshes only if camera-level status and the steering gate both agree; a
     // non-player always refreshes. Both calls are kept.
-    bool refreshBankedFrame = sys->m_SelfTarget.m_Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
-                               sys->m_Thrust.CheckSteeringGate();
+    bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
+                               sys->Thrust.CheckSteeringGate();
     if (!refreshBankedFrame)
-        refreshBankedFrame = !sys->m_SelfTarget.m_Iface->IsPlayer();
+        refreshBankedFrame = !sys->SelfTarget.Iface->IsPlayer();
     if (refreshBankedFrame)
     {
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(&sys->m_SelfTarget,up,
+        ComputeBankedSteeringFrame(&sys->SelfTarget,up,
                                    throttleFrame, steerVector, 1);
     }
 
@@ -424,12 +424,12 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     {
         // The second delta leads the target by one second of its velocity; the
         // angle between the two deltas is how far the aim point has to swing.
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
         Vector nodePos{};
         GetIfacePositionOrZero(&nodePos, leadNode);
         Vector const directDelta = Sub(nodePos, CachedIfacePosition(sys));
 
-        sys->m_SelfTarget.RefreshPos();
+        sys->SelfTarget.RefreshPos();
         Vector nodePosAgain{};
         GetIfacePositionOrZero(&nodePosAgain, leadNode);
         Vector const nodeVelocity = leadNode->GetVelocity();
@@ -483,7 +483,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         steerVector = Add(steerVector, TransformVectorByMatrix(*IfaceOrientation(sys), m_UpVector));
 
     m_UpValid = 0;
-    sys->m_Thrust.SetAxisThrottle(steerVector);
+    sys->Thrust.SetAxisThrottle(steerVector);
 
     // 1 = converged (remaining angle below tolerance); >= or unordered returns 0.
     return (m_RemainingAngle < m_FacingTolerance) ? 1 : 0;

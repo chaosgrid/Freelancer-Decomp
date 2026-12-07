@@ -56,7 +56,7 @@ struct ISoundSource;      // SoundManager.h
 // The +0x10 use-animation playback handle, -1 for none.
 struct FLauncherAnimHandle
 {
-    int value; // IAnimation PlayScript handle
+    int Value; // IAnimation PlayScript handle
     // FUN_0052ca50: a handle other than -1 -> IAnimation vtable +0x38 (StopPlayback) and +0x28
     // (DestroyScript) on it, then -1. No AnimDB::Rem (unlike the class body's release).
     ~FLauncherAnimHandle();

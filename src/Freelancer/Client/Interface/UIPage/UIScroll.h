@@ -30,7 +30,7 @@ struct ScrollHitRect
     float y0;          // +0x04
     float x1;          // +0x08
     float y1;          // +0x0c
-    bool hot;         // +0x10
+    bool Hot;         // +0x10
 };
 
 class CUIScroll : public CWinControl

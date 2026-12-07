@@ -510,7 +510,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (a == 1 && m_NameList.GetSelectedIndex() != -1)
             {
                 CharacterID id;
-                memcpy(&id, &m_Entries[m_NameList.GetSelectedIndex()].info->id, sizeof(CharacterID));
+                memcpy(&id, &m_Entries[m_NameList.GetSelectedIndex()].Info->ID, sizeof(CharacterID));
                 m_Entries.clear();
                 ClearListsAndSelection();
                 if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
@@ -603,7 +603,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // "Delete <name>?"
             if (m_ButtonEnabled[2] == 0 || m_NameList.GetSelectedIndex() == -1)
                 return 0;
-            wchar_t const* const name = m_Entries[m_NameList.GetSelectedIndex()].name.c_str();
+            wchar_t const* const name = m_Entries[m_NameList.GetSelectedIndex()].Name.c_str();
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false); // FUN_0057c7d0(0)
@@ -686,7 +686,7 @@ void CNNLoadSave::SaveGame()
     if (m_NameList.GetSelectedIndex() != -1)
     {
         selected = &m_Entries[m_NameList.GetSelectedIndex()];
-        m_OverwriteID = selected->info->id;
+        m_OverwriteID = selected->Info->ID;
     }
 
     if (m_DescripEdit != nullptr)
@@ -697,8 +697,8 @@ void CNNLoadSave::SaveGame()
     // A different name than the selected row's makes a new save.
     if (selected != nullptr)
     {
-        if (wcscmp(selected->name.c_str(), m_SaveName) != 0)
-            m_OverwriteID.m_Buffer[0] = 0;
+        if (wcscmp(selected->Name.c_str(), m_SaveName) != 0)
+            m_OverwriteID.Buffer[0] = 0;
     }
 
     // No name: the prefix and the next number.
@@ -708,7 +708,7 @@ void CNNLoadSave::SaveGame()
         _ltow(m_NextSaveNumber, m_SaveName + m_SaveNamePrefixLength, 10);
     }
 
-    if (m_OverwriteID.m_Buffer[0] != 0)
+    if (m_OverwriteID.Buffer[0] != 0)
     {
         // "Overwrite?"; retail inlines FUN_004889e0 here.
         wchar_t text[0x400];
@@ -760,15 +760,15 @@ void CNNLoadSave::RefreshSaveList()
         for (int index = 0; index < count; ++index)
         {
             CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
-            if (info->isRestart != 0)
+            if (info->IsRestart != 0)
                 continue;
             NNLoadSaveEntry entry;
-            entry.info = info;
+            entry.Info = info;
             wchar_t const* const entryText = NNLoadSaveEntryText(info);
-            entry.name.assign(entryText, wcslen(entryText));
-            _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+            entry.Name.assign(entryText, wcslen(entryText));
+            _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
             wchar_t const* const timeText = FiletimeToWstring(stamp);
-            entry.time.assign(timeText, wcslen(timeText));
+            entry.Time.assign(timeText, wcslen(timeText));
             m_Entries.push_back(entry);
         }
 
@@ -792,7 +792,7 @@ void CNNLoadSave::RefreshSaveList()
     int largest = 0;
     for (size_t index = 0; index < m_Entries.size(); ++index)
     {
-        wchar_t const* const name = m_Entries[index].name.c_str();
+        wchar_t const* const name = m_Entries[index].Name.c_str();
         if (wcsncmp(name, m_SaveNamePrefix.c_str(), (size_t)m_SaveNamePrefixLength) != 0)
             continue;
         wchar_t* end = nullptr;
@@ -814,8 +814,8 @@ void CNNLoadSave::RefreshSaveList()
     m_TimeList.SetItemCount(count);
     for (int index = 0; index < count; ++index)
     {
-        m_NameList.SetItemText(index, m_Entries[index].name.c_str());
-        m_TimeList.SetItemText(index, m_Entries[index].time.c_str());
+        m_NameList.SetItemText(index, m_Entries[index].Name.c_str());
+        m_TimeList.SetItemText(index, m_Entries[index].Time.c_str());
     }
 
     if (count - m_VisibleRows + 1 <= 1)
@@ -860,9 +860,9 @@ void CNNLoadSave::SelectSave(int index)
         return;
     }
 
-    CharacterSet::CharacterInfo const* const info = m_Entries[index].info;
+    CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
 
-    Universe::ISystem const* const system = Universe::GetSystem(info->systemID);
+    Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     if (system != nullptr)
         m_InfoValues[0]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)system->GetStridName(), 0);
     else
@@ -870,16 +870,16 @@ void CNNLoadSave::SelectSave(int index)
 
     // L"%d" is 005d0ec4.
     wchar_t number[0x400];
-    swprintf(number, 0x400, L"%d", info->money);
+    swprintf(number, 0x400, L"%d", info->Money);
     m_InfoValues[1]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
-    swprintf(number, 0x400, L"%d", info->rank);
+    swprintf(number, 0x400, L"%d", info->Rank);
     m_InfoValues[2]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
 
     // GetShip is not null-tested.
-    if (info->shipArchetype != 0)
+    if (info->ShipArchetype != 0)
     {
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->shipArchetype);
-        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->m_IDsName, 0);
+        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->ShipArchetype);
+        m_InfoValues[3]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
     }
     else
     {
@@ -890,25 +890,25 @@ void CNNLoadSave::SelectSave(int index)
     if (m_DescripEdit != nullptr)
     {
         wchar_t const* description = nullptr;
-        if (info->descripStrID != 0)
+        if (info->DescripStrID != 0)
         {
-            if (GetIDsStringWWithRawFallback(info->descripStrID, g_NNLoadSaveText, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                      g_NNLoadSaveCpp, 0x64d, info->descripStrID);
+                      g_NNLoadSaveCpp, 0x64d, info->DescripStrID);
             }
             description = g_NNLoadSaveText;
         }
         else
         {
-            description = info->description.c_str();
+            description = info->Description.c_str();
         }
         m_DescripEdit->ClearText();
         m_DescripEdit->SetText(description, nullptr);
     }
 
     // The restart / autosave records (+0x200 / +0x201) cannot be saved over or deleted.
-    if (info->isRestart == 0 && info->isAutoSave == 0)
+    if (info->IsRestart == 0 && info->IsAutoSave == 0)
     {
         for (int button = 0; button < 5; ++button)
         {
@@ -939,8 +939,8 @@ void CNNLoadSave::LoadSave(int index)
               0x502, index);
         return;
     }
-    CharacterSet::CharacterInfo const* const info = m_Entries[index].info;
-    QueueLoadGameCharacter(&info->id, info->isAutoSave != 0);
+    CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
+    QueueLoadGameCharacter(&info->ID, info->IsAutoSave != 0);
     ResumeAndDelete();
     FadeIn(true);
 }
@@ -993,14 +993,14 @@ void OpenNNLoadSave(int mode)
 wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
 {
     // FUN_00488b70 (cdecl).
-    if (info->descripStrID != 0)
+    if (info->DescripStrID != 0)
     {
-        if (GetIDsStringWWithRawFallback(info->descripStrID, g_NNLoadSaveText, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                  g_NNLoadSaveCpp, 0x64d, info->descripStrID);
+                  g_NNLoadSaveCpp, 0x64d, info->DescripStrID);
         }
         return g_NNLoadSaveText;
     }
-    return info->description.c_str();
+    return info->Description.c_str();
 }

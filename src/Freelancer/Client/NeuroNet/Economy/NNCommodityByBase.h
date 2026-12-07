@@ -40,9 +40,9 @@ class CUIScroll;
 // One row of DAT_0066dabc (0xc bytes).
 struct CommodityByBaseRow
 {
-    unsigned spaceObjectID; // +0x00 the base's space object (IBase vt+0x5c)
-    int price;              // +0x04 ftol of the market price, or of GoodInfo::Price
-    bool baseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
+    unsigned SpaceObjectID; // +0x00 the base's space object (IBase vt+0x5c)
+    int Price;              // +0x04 ftol of the market price, or of GoodInfo::Price
+    bool BaseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
 };
 
 extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;         // DAT_0066dabc
@@ -79,10 +79,10 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
 // One visible line of the window: four TextControls ("m_ItemName" style), 0x10 bytes.
 struct CommodityByBaseRowControls
 {
-    CWinControl* price;   // +0x0 "CommodityByBasePrice%d"
-    CWinControl* buySell; // +0x4 "CommodityByBuySellPrice%d"
-    CWinControl* base;    // +0x8 "CommodityByBaseBase%d"
-    CWinControl* system;  // +0xc "CommodityByBaseSystem%d"
+    CWinControl* Price;   // +0x0 "CommodityByBasePrice%d"
+    CWinControl* BuySell; // +0x4 "CommodityByBuySellPrice%d"
+    CWinControl* Base;    // +0x8 "CommodityByBaseBase%d"
+    CWinControl* System;  // +0xc "CommodityByBaseSystem%d"
 };
 
 // Retail NN_CommodityByBase (RTTI .?AVNN_CommodityByBase@@ : WinControl, Event::Handler).

@@ -36,14 +36,14 @@ namespace
 
 	struct ServerConfigFile
 	{
-		int version;                   // 3 when written
-		wchar_t serverName[0x21];      // 0x42 bytes
-		wchar_t description[0x81];     // 0x102 bytes
-		wchar_t password[0x11];        // 0x22 bytes
-		bool allowNewPlayers;         // 1 byte
-		bool internetAccessible;      // 1 byte
-		int maxPlayers;                // 4 bytes
-		bool allowPvp;                // 1 byte, version 3 only
+		int Version;                   // 3 when written
+		wchar_t ServerName[0x21];      // 0x42 bytes
+		wchar_t Description[0x81];     // 0x102 bytes
+		wchar_t Password[0x11];        // 0x22 bytes
+		bool AllowNewPlayers;         // 1 byte
+		bool InternetAccessible;      // 1 byte
+		int MaxPlayers;                // 4 bytes
+		bool AllowPvp;                // 1 byte, version 3 only
 	};
 
 	const char* const g_ConfigFileName = "FLServer.cfg";
@@ -81,42 +81,42 @@ BOOL CServerConfigDlg::OnInitDialog()
 	::SendMessage(m_PasswordEdit->m_hWnd, EM_EXLIMITTEXT, 0, 0x10);
 
 	ServerConfigFile config = {};
-	config.version = CONFIG_VERSION_PVP;
-	config.allowPvp = false;
-	config.allowNewPlayers = true;
-	config.internetAccessible = true;
-	config.maxPlayers = 0x10;
+	config.Version = CONFIG_VERSION_PVP;
+	config.AllowPvp = false;
+	config.AllowNewPlayers = true;
+	config.InternetAccessible = true;
+	config.MaxPlayers = 0x10;
 
 	char path[0x400] = "";
 	g_Players.MakeLocalUserPath(path, g_ConfigFileName);
 	FILE* file = fopen(path, "rb");
 	if (file != nullptr)
 	{
-		fread(&config.version, 4, 1, file);
-		if (config.version == CONFIG_VERSION_NO_PVP || config.version == CONFIG_VERSION_PVP)
+		fread(&config.Version, 4, 1, file);
+		if (config.Version == CONFIG_VERSION_NO_PVP || config.Version == CONFIG_VERSION_PVP)
 		{
-			fread(config.serverName, sizeof(config.serverName), 1, file);
-			fread(config.description, sizeof(config.description), 1, file);
-			fread(config.password, sizeof(config.password), 1, file);
-			fread(&config.allowNewPlayers, 1, 1, file);
-			fread(&config.internetAccessible, 1, 1, file);
-			fread(&config.maxPlayers, 4, 1, file);
-			if (config.version == CONFIG_VERSION_PVP)
+			fread(config.ServerName, sizeof(config.ServerName), 1, file);
+			fread(config.Description, sizeof(config.Description), 1, file);
+			fread(config.Password, sizeof(config.Password), 1, file);
+			fread(&config.AllowNewPlayers, 1, 1, file);
+			fread(&config.InternetAccessible, 1, 1, file);
+			fread(&config.MaxPlayers, 4, 1, file);
+			if (config.Version == CONFIG_VERSION_PVP)
 			{
-				fread(&config.allowPvp, 1, 1, file);
+				fread(&config.AllowPvp, 1, 1, file);
 			}
 		}
 		fclose(file);
 	}
 
 	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(0x80, 1));
-	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETPOS, 0, (WORD)config.maxPlayers);
-	::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_SETCHECK, (BYTE)config.allowNewPlayers, 0);
-	::SendMessage(m_InternetCheck->m_hWnd, BM_SETCHECK, (BYTE)config.internetAccessible, 0);
-	::SendMessage(m_PvpCheck->m_hWnd, BM_SETCHECK, (BYTE)config.allowPvp, 0);
-	SetRichEditText(m_ServerNameEdit->m_hWnd, config.serverName);
-	SetRichEditText(m_DescriptionEdit->m_hWnd, config.description);
-	SetRichEditText(m_PasswordEdit->m_hWnd, config.password);
+	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETPOS, 0, (WORD)config.MaxPlayers);
+	::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowNewPlayers, 0);
+	::SendMessage(m_InternetCheck->m_hWnd, BM_SETCHECK, (BYTE)config.InternetAccessible, 0);
+	::SendMessage(m_PvpCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowPvp, 0);
+	SetRichEditText(m_ServerNameEdit->m_hWnd, config.ServerName);
+	SetRichEditText(m_DescriptionEdit->m_hWnd, config.Description);
+	SetRichEditText(m_PasswordEdit->m_hWnd, config.Password);
 	ImmAssociateContext(m_PasswordEdit->m_hWnd, nullptr);
 
 	{
@@ -139,25 +139,25 @@ BOOL CServerConfigDlg::OnInitDialog()
 void CServerConfigDlg::OnOK()
 {
 	ServerConfigFile config;
-	config.version = CONFIG_VERSION_PVP;
+	config.Version = CONFIG_VERSION_PVP;
 
 	char maxPlayersText[4];
 	m_MaxPlayersEdit->GetWindowText(maxPlayersText, 4);
-	config.maxPlayers = MsvcrtAtoi(maxPlayersText);
-	GetRichEditText(m_ServerNameEdit->m_hWnd, config.serverName, sizeof(config.serverName));
-	GetRichEditText(m_DescriptionEdit->m_hWnd, config.description, sizeof(config.description));
-	GetRichEditText(m_PasswordEdit->m_hWnd, config.password, sizeof(config.password));
-	config.allowNewPlayers = ::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	config.internetAccessible = ::SendMessage(m_InternetCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	config.allowPvp = ::SendMessage(m_PvpCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
+	config.MaxPlayers = MsvcrtAtoi(maxPlayersText);
+	GetRichEditText(m_ServerNameEdit->m_hWnd, config.ServerName, sizeof(config.ServerName));
+	GetRichEditText(m_DescriptionEdit->m_hWnd, config.Description, sizeof(config.Description));
+	GetRichEditText(m_PasswordEdit->m_hWnd, config.Password, sizeof(config.Password));
+	config.AllowNewPlayers = ::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
+	config.InternetAccessible = ::SendMessage(m_InternetCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
+	config.AllowPvp = ::SendMessage(m_PvpCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
 
-	if (config.maxPlayers < 1 || config.maxPlayers > 0x80)
+	if (config.MaxPlayers < 1 || config.MaxPlayers > 0x80)
 	{
 		AfxMessageBox(IDS_BAD_MAX_PLAYERS, 0, (UINT)-1);
 		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_MaxPlayersEdit->m_hWnd, 1);
 		return;
 	}
-	if (wcslen(config.serverName) == 0)
+	if (wcslen(config.ServerName) == 0)
 	{
 		AfxMessageBox(IDS_NO_SERVER_NAME, 0, (UINT)-1);
 		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_ServerNameEdit->m_hWnd, 1);
@@ -165,13 +165,13 @@ void CServerConfigDlg::OnOK()
 	}
 
 	ServerControl& control = g_App->GetServerControl();
-	control.SetMaxPlayers(config.maxPlayers);
-	control.SetServerDescription(config.description);
-	control.SetServerName(config.serverName);
-	control.SetAllowNewPlayers(config.allowNewPlayers);    // SStartupInfo byte
-	control.SetListServerReporting(config.internetAccessible);
-	control.AssignServerPassword(config.password, wcslen(config.password));
-	control.SetAllowPvp(config.allowPvp);                  // SStartupInfo byte
+	control.SetMaxPlayers(config.MaxPlayers);
+	control.SetServerDescription(config.Description);
+	control.SetServerName(config.ServerName);
+	control.SetAllowNewPlayers(config.AllowNewPlayers);    // SStartupInfo byte
+	control.SetListServerReporting(config.InternetAccessible);
+	control.AssignServerPassword(config.Password, wcslen(config.Password));
+	control.SetAllowPvp(config.AllowPvp);                  // SStartupInfo byte
 
 	g_Players.BuildLocalUserDir();
 	char path[0x400] = "";
@@ -179,14 +179,14 @@ void CServerConfigDlg::OnOK()
 	FILE* file = fopen(path, "wb");
 	if (file != nullptr)
 	{
-		fwrite(&config.version, 4, 1, file);
-		fwrite(config.serverName, sizeof(config.serverName), 1, file);
-		fwrite(config.description, sizeof(config.description), 1, file);
-		fwrite(config.password, sizeof(config.password), 1, file);
-		fwrite(&config.allowNewPlayers, 1, 1, file);
-		fwrite(&config.internetAccessible, 1, 1, file);
-		fwrite(&config.maxPlayers, 4, 1, file);
-		fwrite(&config.allowPvp, 1, 1, file);
+		fwrite(&config.Version, 4, 1, file);
+		fwrite(config.ServerName, sizeof(config.ServerName), 1, file);
+		fwrite(config.Description, sizeof(config.Description), 1, file);
+		fwrite(config.Password, sizeof(config.Password), 1, file);
+		fwrite(&config.AllowNewPlayers, 1, 1, file);
+		fwrite(&config.InternetAccessible, 1, 1, file);
+		fwrite(&config.MaxPlayers, 4, 1, file);
+		fwrite(&config.AllowPvp, 1, 1, file);
 		fclose(file);
 	}
 	CDialog::OnOK();

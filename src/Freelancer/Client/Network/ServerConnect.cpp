@@ -140,12 +140,12 @@ bool StartServer(char const* iniPath)
     StartupInfo info;
     memset(&info, 0, sizeof(info));
     // DAT_0067eca4 is the exe's own module handle; nullptr names the same module.
-    GetModuleFileNameA(nullptr, info.modulePath, 0x104);
-    strcpy(info.iniPath, iniPath);
-    info.maxPlayers = 1;
-    info.port = 0x36d9;
-    info.allowPvp = 1;
-    info.allowNewPlayers = 1;
+    GetModuleFileNameA(nullptr, info.ModulePath, 0x104);
+    strcpy(info.INIPath, iniPath);
+    info.MaxPlayers = 1;
+    info.Port = 0x36d9;
+    info.AllowPvp = 1;
+    info.AllowNewPlayers = 1;
     return g_Server->Startup(info);     // +0x24
 }
 

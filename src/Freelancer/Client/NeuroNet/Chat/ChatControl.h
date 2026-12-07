@@ -36,9 +36,9 @@ class CRichTextWin;
 // One list entry FUN_00465110 / FUN_004669c0 build on the stack (alloca(Names.size() * 12)).
 struct ChatControlEntry
 {
-    unsigned key;               // +0x0 CHAT_ID::Id
-    RenderDisplayList* name;    // +0x4 the name-map value
-    ChatPlayerInfo* info;      // +0x8 the player-info value, or the shared zero record
+    unsigned Key;               // +0x0 CHAT_ID::Id
+    RenderDisplayList* Name;    // +0x4 the name-map value
+    ChatPlayerInfo* Info;      // +0x8 the player-info value, or the shared zero record
 };
 
 class CChatControl : public CWinControl  // retail: ChatControl
@@ -51,11 +51,11 @@ public:
     {
     public:
         CRowData()
-            : m_ChatID(CHAT_ID_CHANNEL1)
+            : ChatChannel(CHAT_ID_CHANNEL1)
         {
         }
 
-        ChatID m_ChatID;     // +0x08 -- the row's chat target
+        ChatID ChatChannel;     // +0x08 -- the row's chat target
     };
 
     // FUN_00464dc0

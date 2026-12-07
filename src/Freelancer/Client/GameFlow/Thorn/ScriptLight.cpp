@@ -82,12 +82,12 @@ GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* sourc
 {
     // FUN_00556fd0: operator new(8), both fields zeroed.
     GFLightWrapper* wrapper = new GFLightWrapper;
-    wrapper->light = nullptr;
-    wrapper->group = 0;
+    wrapper->Light = nullptr;
+    wrapper->Group = 0;
     // The 0xc8 light, its source, position and look-at orientation, then the enable through its
     // slot 1 -- all of it is EngineLightCreate.
-    wrapper->light = EngineLightCreate(frame12, source, direction);
-    wrapper->group = group;
+    wrapper->Light = EngineLightCreate(frame12, source, direction);
+    wrapper->Group = group;
     return wrapper;
 }
 
@@ -97,10 +97,10 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     GFLightWrapper* wrapper = *field;
     if (wrapper == nullptr)
         return;
-    if (wrapper->light != nullptr)
-        EngineLightDestroy(wrapper->light);
-    wrapper->light = nullptr;
-    wrapper->group = 0;
+    if (wrapper->Light != nullptr)
+        EngineLightDestroy(wrapper->Light);
+    wrapper->Light = nullptr;
+    wrapper->Group = 0;
     delete wrapper;
     *field = nullptr;
 }
@@ -111,7 +111,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
     // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
     // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
     // every value left on the stack stays a double.
-    if (d3d->type == LIGHT_DIRECTIONAL)
+    if (d3d->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
         *outScore = 3.0f;
@@ -119,7 +119,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
     }
 
     // Only an exact zero (not a NaN) is "not taken".
-    double const rangeSq = static_cast<double>(d3d->range) * static_cast<double>(d3d->range);
+    double const rangeSq = static_cast<double>(d3d->Range) * static_cast<double>(d3d->Range);
     if (rangeSq == 0.0)
     {
         *outScore = 0.0f;
@@ -137,7 +137,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
 
     // 2.0f is DAT_005d55b4; a point light keeps it.
     double base = 2.0;
-    if (d3d->type != LIGHT_POINT)
+    if (d3d->Type != LIGHT_POINT)
     {
         // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
         if (!(distSq < 1e-5))
@@ -148,7 +148,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
             double const cosAngle = dot / sqrt(distSq);
             float const cosAngleStored = static_cast<float>(cosAngle);
             // 2.0 is kept only when the angle is strictly inside the half cone.
-            double const cosHalfPhi = cos(static_cast<double>(d3d->phi) * 0.5);
+            double const cosHalfPhi = cos(static_cast<double>(d3d->Phi) * 0.5);
             if (!(cosAngle > cosHalfPhi))
                 base = cosAngleStored;
         }
@@ -176,10 +176,10 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         GFLightWrapper* wrapper = list[index];
         if (wrapper == nullptr)
             continue;
-        CEngineLight* light = wrapper->light;
+        CEngineLight* light = wrapper->Light;
         if (light == nullptr)
             continue;
-        if (wrapper->group != group)
+        if (wrapper->Group != group)
             continue;
 
         // FUN_00411370, then FUN_005586f0.
@@ -244,7 +244,7 @@ namespace
 
     CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
     {
-        return wrapper->light;
+        return wrapper->Light;
     }
 
 } // namespace
@@ -277,14 +277,14 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
       m_Wrapper(nullptr),
       m_RegistryIndex(-1)
 {
-    ThornLightProps const* const props = &desc->light;
+    ThornLightProps const* const props = &desc->Light;
     // Pos (+0x08) and Orient (+0x14) of the snap are a Csys.
-    m_Wrapper = GFLightWrapperCreate(reinterpret_cast<Csys const*>(&desc->pos),
+    m_Wrapper = GFLightWrapperCreate(reinterpret_cast<Csys const*>(&desc->Pos),
                                    ThornLightPropsD3d(props), ThornLightPropsTarget(props),
-                                   desc->ltGrp);
-    m_Orient = desc->orient;
-    m_Direction = desc->light.direction;
-    m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->light.on != 0);
+                                   desc->LtGrp);
+    m_Orient = desc->Orient;
+    m_Direction = desc->Light.Direction;
+    m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->Light.On != 0);
 }
 
 // LAB_004531e0. No script-frame transform.
@@ -418,10 +418,10 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
 {
-    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->name));
+    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->Name));
     if (GetTarget() == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
-              g_ScriptLightFile, 0x177, desc->name);
+              g_ScriptLightFile, 0x177, desc->Name);
 }
 
 // LAB_004535a0 .. LAB_00453640 -- the target's D3D-light facet, same slot; -1 without one.

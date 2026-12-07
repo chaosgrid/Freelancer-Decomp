@@ -275,9 +275,9 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
     // tells the parent -- 0xf001 for kind 2, 0xf002 for kind 3 -- with the row's text and index.
     if (m_Selectable == 0)
         return false;
-    if (event->action == WIN3D_MOUSE_RELEASE)
+    if (event->Action == WIN3D_MOUSE_RELEASE)
         return false;
-    if (event->button != WIN3D_MOUSE_LEFT)
+    if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
 
     m_SelectedIndex = m_HoverIndex;
@@ -292,12 +292,12 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
         text = m_Items[selected]->GetTextBuffer();
 
     unsigned const textArg = (unsigned)reinterpret_cast<uintptr_t>(text);
-    if (event->action == WIN3D_MOUSE_PRESS)
+    if (event->Action == WIN3D_MOUSE_PRESS)
     {
         m_Parent->ProcessMessage(WIN_MSG_PRESS, textArg, (unsigned)m_SelectedIndex);
         return true;
     }
-    if (event->action == WIN3D_MOUSE_DOUBLE_CLICK)
+    if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
         m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, textArg, (unsigned)m_SelectedIndex);
         return true;

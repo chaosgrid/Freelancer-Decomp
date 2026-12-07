@@ -33,21 +33,21 @@ typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long pac
 // AGGDESC size 0x2C — not the generic 0x14 DACOM descriptor.
 struct BigImageDesc
 {
-    unsigned long size;           // +0x00 must be 0x2C
-    const char* name;             // +0x04 "BigImage"
-    IRenderPipeline* pipeline;  // +0x08
-    IBigImageSource* imageSource; // +0x0C optional external image provider
-    unsigned long* srcFormat;     // +0x10 requested texture format
-    unsigned long* dstFormat;     // +0x14 input pixel format
-    const void* pixels;           // +0x18
-    unsigned long width;          // +0x1C
-    unsigned long height;         // +0x20
-    unsigned long pitch;          // +0x24
-    BigImageDrawTileFn drawTile;    // +0x28
+    unsigned long Size;           // +0x00 must be 0x2C
+    const char* Name;             // +0x04 "BigImage"
+    IRenderPipeline* Pipeline;  // +0x08
+    IBigImageSource* ImageSource; // +0x0C optional external image provider
+    unsigned long* SrcFormat;     // +0x10 requested texture format
+    unsigned long* DstFormat;     // +0x14 input pixel format
+    const void* Pixels;           // +0x18
+    unsigned long Width;          // +0x1C
+    unsigned long Height;         // +0x20
+    unsigned long Pitch;          // +0x24
+    BigImageDrawTileFn DrawTile;    // +0x28
 };
 
-static_assert(offsetof(BigImageDesc, pipeline) == 0x08, "BigImage pipeline field");
-static_assert(offsetof(BigImageDesc, drawTile) == 0x28, "BigImage callback field");
+static_assert(offsetof(BigImageDesc, Pipeline) == 0x08, "BigImage pipeline field");
+static_assert(offsetof(BigImageDesc, DrawTile) == 0x28, "BigImage callback field");
 static_assert(sizeof(BigImageDesc) == 0x2C, "BigImage descriptor extent");
 
 struct IBigImage2 : IDAComponent

@@ -92,12 +92,12 @@ struct HUDContactEntry
     // Watcher.target() - 8, or null: the IObjRW the row stands for.
     IObjRW* Object() const;
 
-    int m_Kind;                    // +0x00 ContactKind (icon / tooltip row)
-    BaseWatcher m_Watcher;         // +0x04
-    float m_Distance;              // +0x0c sort key, the range text
-    unsigned m_ID;                 // +0x10 the watched object's get_id
-    int m_Index;                   // +0x14 waypoint / best-path index (kinds 4 / 3)
-    unsigned char m_WatchListed;  // +0x18 the object is on the client watch list
+    int Kind;                    // +0x00 ContactKind (icon / tooltip row)
+    BaseWatcher Watcher;         // +0x04
+    float Distance;              // +0x0c sort key, the range text
+    unsigned ID;                 // +0x10 the watched object's get_id
+    int Index;                   // +0x14 waypoint / best-path index (kinds 4 / 3)
+    unsigned char WatchListed;  // +0x18 the object is on the client watch list
 
 private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;

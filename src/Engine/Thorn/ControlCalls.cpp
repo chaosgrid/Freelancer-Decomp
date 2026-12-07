@@ -8,8 +8,8 @@
 void ThornSetReverbProperties(IReverbControl* control,
                               const ThornReverb4* properties)
 {
-    control->SetReverb(properties->environment, properties->volume,
-                       properties->decay, properties->damping);
+    control->SetReverb(properties->Environment, properties->Volume,
+                       properties->Decay, properties->Damping);
 }
 
 void ThornSetFloorHeight(ICompoundControl* control, const float* height)

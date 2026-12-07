@@ -26,8 +26,8 @@ bool CUIRichTextWin::Create(CWin3D* newParent, void* data)
     if (created && data != nullptr)
     {
         UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(data);
-        m_NormWidth = bounds->right;
-        m_NormHeight = bounds->bottom;
+        m_NormWidth = bounds->Right;
+        m_NormHeight = bounds->Bottom;
     }
     return created;
 }

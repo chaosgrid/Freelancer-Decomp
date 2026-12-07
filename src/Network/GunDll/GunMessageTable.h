@@ -34,13 +34,13 @@ enum GunMessageBase : unsigned char
 
 struct GunMessageClass
 {
-    unsigned long type;
-    const char* element;
-    GunMessageDirection direction;
-    GunMessageBase base;
-    unsigned char size;          // bytes the factory allocates; 0: not built from received text
-    unsigned long vTable;        // the class's vtable in the original
-    const char* fields;
+    unsigned long Type;
+    const char* Element;
+    GunMessageDirection Direction;
+    GunMessageBase Base;
+    unsigned char Size;          // bytes the factory allocates; 0: not built from received text
+    unsigned long VTable;        // the class's vtable in the original
+    const char* Fields;
 };
 
 inline constexpr GunMessageClass g_GunMessageClasses[179] = {
@@ -230,7 +230,7 @@ inline const GunMessageClass* GunFindMessageClass(unsigned long type)
 {
     for (const GunMessageClass& gunMessageClass : g_GunMessageClasses)
     {
-        if (gunMessageClass.type == type)
+        if (gunMessageClass.Type == type)
             return &gunMessageClass;
     }
     return nullptr;

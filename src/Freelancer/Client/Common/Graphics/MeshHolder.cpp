@@ -47,7 +47,7 @@ namespace
         size_t const count = g_Win3DModelCache.size();
         for (size_t index = 0; index < count; ++index)
         {
-            if (g_Win3DModelCache[index].archHandle == archHandle)
+            if (g_Win3DModelCache[index].ArchHandle == archHandle)
                 return &g_Win3DModelCache[index];
         }
         return nullptr;
@@ -57,9 +57,9 @@ namespace
     void AppendModelCacheEntry(ArchetypeIndex archHandle)
     {
         Win3DModelCacheEntry entry;
-        entry.archHandle = archHandle;
-        entry.materialEntry = nullptr;
-        entry.auxMaterialEntry = nullptr;
+        entry.ArchHandle = archHandle;
+        entry.MaterialEntry = nullptr;
+        entry.AuxMaterialEntry = nullptr;
         g_Win3DModelCache.push_back(entry);
     }
 } // namespace
@@ -281,8 +281,8 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
 {
     // FUN_0059ec80 (thiscall on the holder, RET 0xc).
     NameKey name = {};
-    name.name = relPath;
-    name.crc = DACOM_CRC::GetCRC32(relPath);
+    name.Name = relPath;
+    name.CRC = DACOM_CRC::GetCRC32(relPath);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
     {
@@ -342,8 +342,8 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
     // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8).
     NameKey name = {};
-    name.name = path;
-    name.crc = DACOM_CRC::GetCRC32(path);
+    name.Name = path;
+    name.CRC = DACOM_CRC::GetCRC32(path);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
     {
@@ -385,10 +385,10 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
             size_t const count = g_Win3DModelCache.size();
             for (size_t index = 0; index < count; ++index)
             {
-                if (g_Win3DModelCache[index].archHandle == loaded)
+                if (g_Win3DModelCache[index].ArchHandle == loaded)
                 {
-                    g_Win3DModelCache[index].materialEntry = material;
-                    g_Win3DModelCache[index].auxMaterialEntry = auxMaterial;
+                    g_Win3DModelCache[index].MaterialEntry = material;
+                    g_Win3DModelCache[index].AuxMaterialEntry = auxMaterial;
                 }
             }
             result = true;
@@ -407,13 +407,13 @@ void Win3DModelCacheClear()
     for (size_t index = 0; index < count; ++index)
     {
         Win3DModelCacheEntry& entry = g_Win3DModelCache[index];
-        if (entry.archHandle != INVALID_ARCHETYPE_INDEX)
+        if (entry.ArchHandle != INVALID_ARCHETYPE_INDEX)
         {
-            DALib::g_Engine->ReleaseHandle(entry.archHandle);
-            entry.archHandle = INVALID_ARCHETYPE_INDEX;
+            DALib::g_Engine->ReleaseHandle(entry.ArchHandle);
+            entry.ArchHandle = INVALID_ARCHETYPE_INDEX;
         }
-        Archetype::ReleaseMaterialEntrySlot(&entry.materialEntry);
-        Archetype::ReleaseMaterialEntrySlot(&entry.auxMaterialEntry);
+        Archetype::ReleaseMaterialEntrySlot(&entry.MaterialEntry);
+        Archetype::ReleaseMaterialEntrySlot(&entry.AuxMaterialEntry);
     }
     // The storage is kept.
     g_Win3DModelCache.clear();
@@ -428,7 +428,7 @@ bool CClientMeshHolder::QueryAABB(ClientMeshAABB* outAABB)
 
     ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_EngineInstance);
     // IRenderer2 slot 4 (+0x10).
-    DALib::g_Renderer->GetBounds(arch, 1.0f, outAABB->values);
+    DALib::g_Renderer->GetBounds(arch, 1.0f, outAABB->Values);
     DALib::g_Engine->ReleaseHandle(arch);
     return true;
 }

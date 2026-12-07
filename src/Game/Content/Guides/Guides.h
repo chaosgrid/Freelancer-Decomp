@@ -58,12 +58,12 @@ int __cdecl ParseGuideBehavior(char const* name);
 class CGuideDescBase : public CContentRefObject
 {
 public:
-    int m_Type;                                    // +0x08 CreateGuide's switch (1..6)
-    CContentNpcShip* m_Ship;                       // +0x0c the NPC ship ctor stores itself
+    int Type;                                    // +0x08 CreateGuide's switch (1..6)
+    CContentNpcShip* Ship;                       // +0x0c the NPC ship ctor stores itself
 
     CGuideDescBase(int inType, CContentNpcShip* inShip)
-        : m_Type(inType)
-        , m_Ship(inShip)
+        : Type(inType)
+        , Ship(inShip)
     {
     }
 };
@@ -92,18 +92,18 @@ enum SpawnPlanKind
 
 struct SpawnPlan
 {
-    int kind = SPAWN_PLAN_NONE;         // +0x00 SpawnPlanKind
-    unsigned int ringID = 0;            // +0x04 kind 1: the ring the ships leave the lane at
-    unsigned int nextRingID = 0;        // +0x08 kind 1: the ring they were heading for
-    unsigned int dockTarget = 0;        // +0x0c kind 2: the launching object
-    Vector position;                    // +0x10 kind 7 / 8: the leader's position (unset before)
-    Vector destination;                 // +0x1c kind 7 / 8: its first goto point (unset before)
+    int Kind = SPAWN_PLAN_NONE;         // +0x00 SpawnPlanKind
+    unsigned int RingID = 0;            // +0x04 kind 1: the ring the ships leave the lane at
+    unsigned int NextRingID = 0;        // +0x08 kind 1: the ring they were heading for
+    unsigned int DockTarget = 0;        // +0x0c kind 2: the launching object
+    Vector Position;                    // +0x10 kind 7 / 8: the leader's position (unset before)
+    Vector Destination;                 // +0x1c kind 7 / 8: its first goto point (unset before)
     // +0x28: kind 7 along a zone path (FUN_06f64800, guide type 3): the path; +0x30 the point
     // index the ships head for, +0x34 the direction along the path (+1 / -1; FUN_06f61800).
-    PatrolPath* path = nullptr;
-    int pathPoint = -1;                 // +0x2c FUN_06f63cc0: the path point of the trade target
-    int pathTargetPoint = -1;           // +0x30
-    int pathDirection = 0;              // +0x34
+    PatrolPath* Path = nullptr;
+    int PathPoint = -1;                 // +0x2c FUN_06f63cc0: the path point of the trade target
+    int PathTargetPoint = -1;           // +0x30
+    int PathDirection = 0;              // +0x34
 };
 
 // Guide description of the types 1-4 (0x64 bytes, vtable 06fb8224 = the three base slots).
@@ -116,22 +116,22 @@ struct CGuideDesc : public CGuideDescBase
     // spawner's plan here whole, 0xe dwords; TU53 FUN_06f63cc0 reads it). The ctors set
     // the same defaults as the spawner's local (+0x10..+0x1c 0, +0x38 0, +0x3c / +0x40 -1,
     // +0x44 0; +0x20..+0x37 unset).
-    SpawnPlan m_Plan;
+    SpawnPlan Plan;
     // +0x48: the wander guide's zone (CreateGuide case 4 copies it to the guide's +0x2c; the
     // guide reads the zone id at +0 of it). Written by TU29 06ef4862.
-    unsigned int const* m_WanderZone = nullptr;
+    unsigned int const* WanderZone = nullptr;
     // +0x4c / +0x50: the goods the ship trades from the first target and back (TU44 cargo
     // generation 06f36b88-06f36b9c). The trade guide (FUN_06f06fe0) copies them to its
     // +0x2c / +0x30 and swaps them together with the two targets.
-    unsigned int m_TradeGood = 0;
-    unsigned int m_ReturnGood = 0;
+    unsigned int TradeGood = 0;
+    unsigned int ReturnGood = 0;
     // +0x54 / +0x58: where the ship comes from and where it goes (the GCS "home" lines read
     // the origin, "going to" the destination), +0x5c / +0x60: the bases reached from them
     // (FUN_06f06260 through FUN_06f06300). The guides of types 1-4 copy them (+0x14..+0x20).
-    unsigned int m_OriginID = 0;                  // +0x54
-    unsigned int m_DestinationID = 0;                  // +0x58
-    CContentBase* m_OriginBase = nullptr;         // +0x5c
-    CContentBase* m_DestinationBase = nullptr;         // +0x60
+    unsigned int OriginID = 0;                  // +0x54
+    unsigned int DestinationID = 0;                  // +0x58
+    CContentBase* OriginBase = nullptr;         // +0x5c
+    CContentBase* DestinationBase = nullptr;         // +0x60
 
     // FUN_06f061b0.
     CGuideDesc()
@@ -150,14 +150,14 @@ struct CGuideDesc : public CGuideDescBase
     void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
                     CContentBase** outBase2) const
     {
-        *outID1 = m_OriginID;
-        *outID2 = m_DestinationID;
+        *outID1 = OriginID;
+        *outID2 = DestinationID;
         if (outBase1 == nullptr)
             return;
-        *outBase1 = m_OriginBase;
+        *outBase1 = OriginBase;
         if (outBase2 == nullptr)
             return;
-        *outBase2 = m_DestinationBase;
+        *outBase2 = DestinationBase;
     }
 
     // FUN_06f06260 (RET 0x10; caller TU53 FUN_06f63cc0 06f647e5): the two
@@ -179,12 +179,12 @@ struct CGuideDesc : public CGuideDescBase
 class CMetaBehavior : public CGuideDescBase
 {
 public:
-    FixedString<0x100> m_Line;                         // +0x10 the whole value line
+    FixedString<0x100> Line;                         // +0x10 the whole value line
 
     CMetaBehavior(int inType, CContentNpcShip* inShip)
         : CGuideDescBase(inType, inShip)
     {
-        m_Line.Clear();
+        Line.Clear();
     }
 
     // Slot 3 (+0x0c), base 06ebf6f0: nothing.
@@ -200,7 +200,7 @@ public:
 class CMbGotoGuide : public CMetaBehavior
 {
 public:
-    // FUN_06f07b60: head (Type 5, Ship 0), Priority 0, Legs empty, m_TargetName empty, the
+    // FUN_06f07b60: head (Type 5, Ship 0), Priority 0, Legs empty, targetName empty, the
     // three flags 0 / 0 / 1.
     CMbGotoGuide();
     // FUN_06f06840: frees Legs.
@@ -211,20 +211,20 @@ public:
 
     // +0x114: the priority the goto guide gives its Guide directives (their Op.Priority):
     // "NORMAL" 1, "ALWAYS_EXECUTE" 0, else 0 from the ctor.
-    int m_Priority = 0;
-    std::list<NNPathLeg> m_Legs;                  // +0x118 copied into the guide's path
+    int Priority = 0;
+    std::list<NNPathLeg> Legs;                  // +0x118 copied into the guide's path
     // +0x124 / +0x130: the ctor does not write them (the dock description never sets +0x130;
     // the dock guide replaces the copied value with its target's position). The port starts
     // them at 0 instead of heap garbage.
-    Vector m_FirstPosition = {};                   // +0x124 values 1-3; guide +0x118
-    Vector m_Destination = {};                     // +0x130 values 4-6 (goto only)
-    float m_Range = 0.0f;                          // +0x13c value 7 (int); dock guide: value 5
-    FixedString<0x30> m_TargetName;                    // +0x140 value 0
+    Vector FirstPosition = {};                   // +0x124 values 1-3; guide +0x118
+    Vector Destination = {};                     // +0x130 values 4-6 (goto only)
+    float Range = 0.0f;                          // +0x13c value 7 (int); dock guide: value 5
+    FixedString<0x30> TargetName;                    // +0x140 value 0
     // Retail: only the ctor writes +0x174 / +0x175 (FUN_06f07b60, the loader's inlined copy
     // 06f066c5); no value of the line sets them, so the guide's cruise flags are always 0.
-    unsigned char m_Cruise = 0;                   // +0x174 guide +0x16c
-    unsigned char m_NoCruise = 0;                 // +0x175 guide +0x16d
-    unsigned char m_StartFollowing = 1;               // +0x176 value 8 (bool); guide +0x16e
+    unsigned char Cruise = 0;                   // +0x174 guide +0x16c
+    unsigned char NoCruise = 0;                 // +0x175 guide +0x16d
+    unsigned char StartFollowing = 1;               // +0x176 value 8 (bool); guide +0x16e
 };
 
 // MB_DOCKGUIDE (0x17c, vtable 06fb82b8 {.., sdd 06f07c10, Parse 06f0a030}; the loader runs
@@ -237,7 +237,7 @@ public:
     // FUN_06f0a030 (RET 4).
     void Parse(INIReader* reader) override;
 
-    unsigned int m_DockTargetID = 0;               // +0x178 value 4 (GetNicknameId)
+    unsigned int DockTargetID = 0;               // +0x178 value 4 (GetNicknameId)
 };
 
 // FUN_06f065e0 (cdecl; callers TU38 06f107ea, 06f18455): one [MetaBehavior] section. Per value:
@@ -270,8 +270,8 @@ public:
     // Ship / Type from the description, m_Done 0, vtable 06fb8240 (slots 0-2 = the base's
     // AddRef 06eacd40, Release 06eacd50, sdd 06f06eb0).
     explicit CContentGuide(CGuideDescBase const* desc)
-        : m_Ship(desc->m_Ship)
-        , m_Type(desc->m_Type)
+        : m_Ship(desc->Ship)
+        , m_Type(desc->Type)
     {
     }
     // The Clone slots start from a member-wise copy of the base (06f06f0a-06f06f25 and the

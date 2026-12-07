@@ -92,9 +92,9 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     std::list<EquipDesc> const cargo(GetPlayerEquipDescListRetail().GetItems()); // FUN_004c4060
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
-        if (Arch2Good(it->m_ArchID) == goodID)
+        if (Arch2Good(it->ArchID) == goodID)
         {
-            count = it->m_Count;
+            count = it->Count;
             break;
         }
     }
@@ -298,18 +298,18 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                 // unwind funclet.
                 struct PilotName
                 {
-                    HUDWideText name;
+                    HUDWideText Name;
                     ~PilotName()
                     {
-                        if (name.m_Text != nullptr)
-                            free(name.m_Text);
+                        if (Name.Text != nullptr)
+                            free(Name.Text);
                     }
                 };
                 PilotName pilot = {{nullptr, 0}};
-                GetShipPilotName(object, &pilot.name); // FUN_005472d0
-                if (pilot.name.m_Text != nullptr && pilot.name.m_Text[0] != 0)
+                GetShipPilotName(object, &pilot.Name); // FUN_005472d0
+                if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
                 {
-                    wcscpy(g_NNTextScratchB, pilot.name.m_Text);
+                    wcscpy(g_NNTextScratchB, pilot.Name.Text);
                     m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
                 }
             }
@@ -414,10 +414,10 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             EquipDesc* const desc = FindPlayerNonMissionEquipRetail(arch); // FUN_004c45d0
             IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
-            if (desc != nullptr && !desc->m_Equipped && player != nullptr)
+            if (desc != nullptr && !desc->Equipped && player != nullptr)
             {
                 IObjAffect* const affect = player;
-                affect->JettisonCargo(desc->m_ID, desc->m_Count, (int)GetPlayerConnectionID());
+                affect->JettisonCargo(desc->ID, desc->Count, (int)GetPlayerConnectionID());
             }
         }
     }

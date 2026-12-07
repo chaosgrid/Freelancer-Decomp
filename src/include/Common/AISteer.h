@@ -53,18 +53,18 @@
 struct ObstacleAvoidance
 {
     // Inlined into FUN_062db3b0: the vector ctor iterator over Slots (ICF-folded
-    // Watchable::Watchable) only zeroes each Slot.Timer; then m_CursorIndex = 0 and
-    // ResetContact. Nothing else is written; Owner/m_NoseDistance/Breadth/ElapsedTime come
-    // from AttachOwner and PathfindManager's ctor zeroes m_PhysSystemID afterwards.
+    // Watchable::Watchable) only zeroes each Slot.Timer; then cursorIndex = 0 and
+    // ResetContact. Nothing else is written; Owner/noseDistance/Breadth/ElapsedTime come
+    // from AttachOwner and PathfindManager's ctor zeroes physSystemID afterwards.
     ObstacleAvoidance();
 
     // FUN_062de220, __thiscall, RET 4. Owner = NewOwner, ElapsedTime = 0; then the owner's
-    // get_archetype_extents(Min, Max) (IObjInspect slot 10) sets m_NoseDistance = -Min.z and
+    // get_archetype_extents(Min, Max) (IObjInspect slot 10) sets noseDistance = -Min.z and
     // Breadth = max(|Max.x - Min.x|, |Max.y - Min.y|).
     void AttachOwner(IBehaviorManager* newOwner);
 
-    // FUN_062db780, called on this+0x2D4: Active, m_HasContact, m_ContactObjectID,
-    // m_ContactCloseRate, m_ContactTimer = 0, in that order.
+    // FUN_062db780, called on this+0x2D4: Active, hasContact, contactObjectID,
+    // contactCloseRate, contactTimer = 0, in that order.
     void ResetContact();
 
     // One candidate deflection direction. Timer counts down to 0 every tick
@@ -74,37 +74,37 @@ struct ObstacleAvoidance
     // Retail size 0x1c.
     struct Slot
     {
-        float timer;        // +0x00  cooldown; > 0 while "reserved"
-        Vector point;        // +0x04  candidate deflection point (world space)
-        Vector direction;     // +0x10  candidate deflection direction (unit-ish)
+        float Timer;        // +0x00  cooldown; > 0 while "reserved"
+        Vector Point;        // +0x04  candidate deflection point (world space)
+        Vector Direction;     // +0x10  candidate deflection direction (unit-ish)
     };
 
     // Update reads Owner+0xf0 (IBehaviorManager::m_WatchablePtr) and Owner+0xc
     // (IBehaviorManager::Pathfind, the PathfindManager this object is embedded in).
-    IBehaviorManager* m_Owner;          // +0x00
-    unsigned m_PhysSystemID;             // +0x04  PhySys system id (FindRayCollisions)
+    IBehaviorManager* Owner;          // +0x00
+    unsigned PhysSystemID;             // +0x04  PhySys system id (FindRayCollisions)
     // Both written only by AttachOwner from the owner's archetype extents. Update moves the
-    // ray start from the ship's position m_NoseDistance units along -Z (the nose), sizes the
-    // look-ahead from m_NoseDistance * 50 and the probe spiral radius from Breadth.
-    float m_NoseDistance;                  // +0x08  -Min.z
-    float m_Breadth;                       // +0x0C  max(|Max.x - Min.x|, |Max.y - Min.y|)
-    float m_ElapsedTime;                   // +0x10  running dt accumulator (drives the probe spiral angle)
+    // ray start from the ship's position noseDistance units along -Z (the nose), sizes the
+    // look-ahead from noseDistance * 50 and the probe spiral radius from Breadth.
+    float NoseDistance;                  // +0x08  -Min.z
+    float Breadth;                       // +0x0C  max(|Max.x - Min.x|, |Max.y - Min.y|)
+    float ElapsedTime;                   // +0x10  running dt accumulator (drives the probe spiral angle)
 
-    Slot m_Slots[25];                        // +0x14 .. +0x2CF
+    Slot Slots[25];                        // +0x14 .. +0x2CF
 
-    int m_CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
-    unsigned char m_Active;                     // +0x2D4  true while actively steering around a contact
+    int CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
+    unsigned char Active;                     // +0x2D4  true while actively steering around a contact
 
     // Point and Normal of the PhySys::RayHit that triggered avoidance (hit+0x04 and
     // hit+0x10; the hit's Object is not kept).
-    Vector m_ContactPoint;                        // +0x2D8
-    Vector m_ContactNormal;                        // +0x2E4
-    unsigned m_ContactObjectID;                     // +0x2F0  hit CSimple::Id (hit.Object+0xb0)
-    Vector m_AvoidDirection;                          // +0x2F4
-    Vector m_AvoidPoint;                                // +0x300
-    unsigned char m_HasContact;                          // +0x30C
-    float m_ContactTimer;                                  // +0x310
-    float m_ContactCloseRate;                                // +0x314
+    Vector ContactPoint;                        // +0x2D8
+    Vector ContactNormal;                        // +0x2E4
+    unsigned ContactObjectID;                     // +0x2F0  hit CSimple::Id (hit.Object+0xb0)
+    Vector AvoidDirection;                          // +0x2F4
+    Vector AvoidPoint;                                // +0x300
+    unsigned char HasContact;                          // +0x30C
+    float ContactTimer;                                  // +0x310
+    float ContactCloseRate;                                // +0x314
 
     // FUN_062de490, __thiscall, RET 4. Per-frame tick: ages the 25 slot timers; with a
     // physics system bound and the ship moving, casts a ray from the nose along a slowly
@@ -114,15 +114,15 @@ struct ObstacleAvoidance
     void Update(float dt);
 
     // FUN_062df2d0, __thiscall, RET 0, float on the x87 stack (its one caller FSTPs it).
-    // 1.0f unless Active with a watched owner; then by m_ContactCloseRate: > 5.0 -> 0.8f,
+    // 1.0f unless Active with a watched owner; then by contactCloseRate: > 5.0 -> 0.8f,
     // < 1.0 -> 0.4f, otherwise ((rate - 1.0) * 0.25)^2 * 0.4f + 0.4f.
     float GetCloseRateScale() const;
 
-    // FUN_062df360, __thiscall, RET 8. While Active: *OutDirection = m_AvoidDirection,
-    // *OutObjectId = m_ContactObjectID, true; otherwise false with both untouched.
+    // FUN_062df360, __thiscall, RET 8. While Active: *OutDirection = avoidDirection,
+    // *OutObjectId = contactObjectID, true; otherwise false with both untouched.
     bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
 
-    // FUN_062df3a0, __thiscall, RET 8. GetAvoidDirection's twin over m_AvoidPoint.
+    // FUN_062df3a0, __thiscall, RET 8. GetAvoidDirection's twin over avoidPoint.
     bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
 };
 
@@ -152,7 +152,7 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 //   +0x08C ObstacleAvoidance::Slot[8] m_DeflectionSlots (stride 0x1c, tiles exactly to +0x16C)
 //   +0x16C int    State       -- 0/1 while actively deflecting, 3 = idle
 //                                (this classifier's own default each tick)
-//   +0x170 unsigned  m_LastObstacleTag -- cached vtable+0x20 id of whichever
+//   +0x170 unsigned  lastObstacleTag -- cached vtable+0x20 id of whichever
 //                                obstacle drove the most recent decision
 //   +0x174..+0x17C Vector Heading -- current computed heading direction,
 //                                read+blended by UpdateHeadingBlend

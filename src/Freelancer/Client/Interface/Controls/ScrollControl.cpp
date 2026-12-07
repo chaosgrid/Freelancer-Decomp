@@ -199,15 +199,15 @@ CScrollControl::CScrollControl()
 {
     // FUN_0057fd50. Retail sets the working transforms to identity a second time; same values,
     // not repeated here.
-    m_Back.holder.Construct();
-    TransformSetIdentity(m_Back.xform);
-    TransformSetIdentity(m_Back.hp);
-    m_Next.holder.Construct();
-    TransformSetIdentity(m_Next.xform);
-    TransformSetIdentity(m_Next.hp);
-    m_Prev.holder.Construct();
-    TransformSetIdentity(m_Prev.xform);
-    TransformSetIdentity(m_Prev.hp);
+    m_Back.Holder.Construct();
+    TransformSetIdentity(m_Back.Xform);
+    TransformSetIdentity(m_Back.HP);
+    m_Next.Holder.Construct();
+    TransformSetIdentity(m_Next.Xform);
+    TransformSetIdentity(m_Next.HP);
+    m_Prev.Holder.Construct();
+    TransformSetIdentity(m_Prev.Xform);
+    TransformSetIdentity(m_Prev.HP);
     m_ThumbHolder.Construct();
     TransformSetIdentity(m_ThumbStart);
     TransformSetIdentity(m_ThumbEnd);
@@ -215,19 +215,19 @@ CScrollControl::CScrollControl()
     TransformSetIdentity(m_ThumbHP0);
     TransformSetIdentity(m_ThumbHP1);
 
-    m_Back.offset = {0.0f, 0.0f, 0.0f};
-    m_Back.mouseSize = {0.0f, 0.0f, 0.0f};
-    m_Next.offset = {0.0f, 0.0f, 0.0f};
-    m_Next.mouseSize = {0.0f, 0.0f, 0.0f};
-    m_Prev.offset = {0.0f, 0.0f, 0.0f};
-    m_Prev.mouseSize = {0.0f, 0.0f, 0.0f};
+    m_Back.Offset = {0.0f, 0.0f, 0.0f};
+    m_Back.MouseSize = {0.0f, 0.0f, 0.0f};
+    m_Next.Offset = {0.0f, 0.0f, 0.0f};
+    m_Next.MouseSize = {0.0f, 0.0f, 0.0f};
+    m_Prev.Offset = {0.0f, 0.0f, 0.0f};
+    m_Prev.MouseSize = {0.0f, 0.0f, 0.0f};
     m_ThumbOffset0 = {0.0f, 0.0f, 0.0f};
     m_ThumbOffset1 = {0.0f, 0.0f, 0.0f};
     m_ThumbMouse = {0.0f, 0.0f, 0.0f};
 
-    m_Back.noMeshRender = 0;
-    m_Next.noMeshRender = 0;
-    m_Prev.noMeshRender = 0;
+    m_Back.NoMeshRender = 0;
+    m_Next.NoMeshRender = 0;
+    m_Prev.NoMeshRender = 0;
     m_ThumbNoMeshRender = 0;
 
     // m_RepeatTime (+0x670) and m_PageTowardMin (+0x67b) are not written.
@@ -251,9 +251,9 @@ CScrollControl::CScrollControl()
 CScrollControl::~CScrollControl()
 {
     // FUN_00580190. Back, prev, next, thumb, in that order.
-    m_Back.holder.ReleaseWithAnim();
-    m_Prev.holder.ReleaseWithAnim();
-    m_Next.holder.ReleaseWithAnim();
+    m_Back.Holder.ReleaseWithAnim();
+    m_Prev.Holder.ReleaseWithAnim();
+    m_Next.Holder.ReleaseWithAnim();
     m_ThumbHolder.ReleaseWithAnim();
 
     // A held thumb, back plate or button drops the capture.
@@ -306,24 +306,24 @@ void CScrollControl::UpdateLayout()
         Vector const position = {CWin3D::m_Position.x, CWin3D::m_Position.y, CWin3D::m_Position.z};
         Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
 
-        m_Back.xform = m_Back.hp;
-        Vector moved = Add(Add(m_Back.offset, position), controlOffset);
-        m_Back.xform.translation.x += moved.x;
-        m_Back.xform.translation.y += moved.y;
-        m_Back.xform.translation.z += moved.z;
+        m_Back.Xform = m_Back.HP;
+        Vector moved = Add(Add(m_Back.Offset, position), controlOffset);
+        m_Back.Xform.translation.x += moved.x;
+        m_Back.Xform.translation.y += moved.y;
+        m_Back.Xform.translation.z += moved.z;
 
-        m_Next.xform = m_Next.hp;
-        moved = Add(Add(m_Next.offset, position), controlOffset);
-        m_Next.xform.translation.x += moved.x;
-        m_Next.xform.translation.y += moved.y;
-        m_Next.xform.translation.z += moved.z;
+        m_Next.Xform = m_Next.HP;
+        moved = Add(Add(m_Next.Offset, position), controlOffset);
+        m_Next.Xform.translation.x += moved.x;
+        m_Next.Xform.translation.y += moved.y;
+        m_Next.Xform.translation.z += moved.z;
 
         // Retail's second sum for prev goes through FUN_00422b80.
-        m_Prev.xform = m_Prev.hp;
-        moved = Add(Add(m_Prev.offset, position), controlOffset);
-        m_Prev.xform.translation.x += moved.x;
-        m_Prev.xform.translation.y += moved.y;
-        m_Prev.xform.translation.z += moved.z;
+        m_Prev.Xform = m_Prev.HP;
+        moved = Add(Add(m_Prev.Offset, position), controlOffset);
+        m_Prev.Xform.translation.x += moved.x;
+        m_Prev.Xform.translation.y += moved.y;
+        m_Prev.Xform.translation.z += moved.z;
 
         m_ThumbStart = m_ThumbHP0;
         moved = Add(Add(position, m_ThumbOffset0), controlOffset);
@@ -338,9 +338,9 @@ void CScrollControl::UpdateLayout()
         m_ThumbEnd.translation.z += moved.z;
     }
 
-    PushInstanceMatrix(&m_Back.holder, &m_Back.xform);
-    PushInstanceMatrix(&m_Next.holder, &m_Next.xform);
-    PushInstanceMatrix(&m_Prev.holder, &m_Prev.xform);
+    PushInstanceMatrix(&m_Back.Holder, &m_Back.Xform);
+    PushInstanceMatrix(&m_Next.Holder, &m_Next.Xform);
+    PushInstanceMatrix(&m_Prev.Holder, &m_Prev.Xform);
     UpdateThumb();
 }
 
@@ -361,7 +361,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     if (toMax < toMin)
     {
         // Nearer the top. Is the cursor, seen from the thumb's start, at least as far along the
-        // start->thumb line as the thumb itself?
+        // start->Thumb line as the thumb itself?
         Vector current;
         Vector start;
         HUDTransformPoint(&m_ThumbXform, &current, &zero);
@@ -591,76 +591,76 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
         {
             if (reader->IsValue("back_mesh"))
             {
-                LoadPartMesh(this, &m_Back.holder, reader->GetValueString(), &m_Back.xform);
+                LoadPartMesh(this, &m_Back.Holder, reader->GetValueString(), &m_Back.Xform);
             }
             else if (reader->IsValue("back_offset"))
             {
-                ReadVector(reader, &m_Back.offset);
+                ReadVector(reader, &m_Back.Offset);
                 UpdateLayout();
-                PushInstancePosition(&m_Back.holder, &m_Back.xform.translation);
+                PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
             }
             else if (reader->IsValue("back_hp"))
             {
                 // The hardpoint is asked of the Create argument, not of the linked parent.
-                TransformSetIdentity(m_Back.hp);
+                TransformSetIdentity(m_Back.HP);
                 if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Back.hp);
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Back.HP);
             }
             else if (reader->IsValue("back_mouse"))
             {
-                ReadVector(reader, &m_Back.mouseSize);
+                ReadVector(reader, &m_Back.MouseSize);
             }
             else if (reader->IsValue("back_no_mesh_render"))
             {
-                m_Back.noMeshRender = ReadFlag(reader);
+                m_Back.NoMeshRender = ReadFlag(reader);
             }
             else if (reader->IsValue("nextb_mesh"))
             {
-                LoadPartMesh(this, &m_Next.holder, reader->GetValueString(), &m_Next.xform);
+                LoadPartMesh(this, &m_Next.Holder, reader->GetValueString(), &m_Next.Xform);
             }
             else if (reader->IsValue("nextb_offset"))
             {
-                ReadVector(reader, &m_Next.offset);
+                ReadVector(reader, &m_Next.Offset);
                 UpdateLayout();
-                PushInstancePosition(&m_Next.holder, &m_Next.xform.translation);
+                PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
             }
             else if (reader->IsValue("nextb_hp"))
             {
-                TransformSetIdentity(m_Next.hp);
+                TransformSetIdentity(m_Next.HP);
                 if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Next.hp);
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Next.HP);
             }
             else if (reader->IsValue("nextb_mouse"))
             {
-                ReadVector(reader, &m_Next.mouseSize);
+                ReadVector(reader, &m_Next.MouseSize);
             }
             else if (reader->IsValue("nextb_no_mesh_render"))
             {
-                m_Next.noMeshRender = ReadFlag(reader);
+                m_Next.NoMeshRender = ReadFlag(reader);
             }
             else if (reader->IsValue("prevb_mesh"))
             {
-                LoadPartMesh(this, &m_Prev.holder, reader->GetValueString(), &m_Prev.xform);
+                LoadPartMesh(this, &m_Prev.Holder, reader->GetValueString(), &m_Prev.Xform);
             }
             else if (reader->IsValue("prevb_offset"))
             {
-                ReadVector(reader, &m_Prev.offset);
+                ReadVector(reader, &m_Prev.Offset);
                 UpdateLayout();
-                PushInstancePosition(&m_Prev.holder, &m_Prev.xform.translation);
+                PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
             }
             else if (reader->IsValue("prevb_hp"))
             {
-                TransformSetIdentity(m_Prev.hp);
+                TransformSetIdentity(m_Prev.HP);
                 if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Prev.hp);
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Prev.HP);
             }
             else if (reader->IsValue("prevb_mouse"))
             {
-                ReadVector(reader, &m_Prev.mouseSize);
+                ReadVector(reader, &m_Prev.MouseSize);
             }
             else if (reader->IsValue("prevb_no_mesh_render"))
             {
-                m_Prev.noMeshRender = ReadFlag(reader);
+                m_Prev.NoMeshRender = ReadFlag(reader);
             }
             else if (reader->IsValue("thumb_mesh"))
             {
@@ -741,48 +741,48 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
 {
     // FUN_00582120 (RET 0x6c). Hardpoints here are asked of the linked parent (+4).
     if (backMesh != nullptr)
-        LoadPartMesh(this, &m_Back.holder, backMesh, &m_Back.xform);
-    m_Back.offset = {backOffset->x, backOffset->y, backOffset->z};
+        LoadPartMesh(this, &m_Back.Holder, backMesh, &m_Back.Xform);
+    m_Back.Offset = {backOffset->x, backOffset->y, backOffset->z};
     UpdateLayout();
-    PushInstancePosition(&m_Back.holder, &m_Back.xform.translation);
+    PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
     if (backHP != nullptr)
     {
-        TransformSetIdentity(m_Back.hp);
+        TransformSetIdentity(m_Back.HP);
         if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, backHP, &m_Back.hp);
+            AskHardpoint(m_Parent, backHP, &m_Back.HP);
     }
-    m_Back.mouseSize = {backMouse->x, backMouse->y, backMouse->z};
-    m_Back.noMeshRender = backNoMeshRender ? 1 : 0;
+    m_Back.MouseSize = {backMouse->x, backMouse->y, backMouse->z};
+    m_Back.NoMeshRender = backNoMeshRender ? 1 : 0;
 
     if (nextMesh != nullptr)
-        LoadPartMesh(this, &m_Next.holder, nextMesh, &m_Next.xform);
-    m_Next.offset = {nextOffset->x, nextOffset->y, nextOffset->z};
+        LoadPartMesh(this, &m_Next.Holder, nextMesh, &m_Next.Xform);
+    m_Next.Offset = {nextOffset->x, nextOffset->y, nextOffset->z};
     UpdateLayout();
-    PushInstancePosition(&m_Next.holder, &m_Next.xform.translation);
+    PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
     if (nextHP != nullptr)
     {
-        TransformSetIdentity(m_Next.hp);
+        TransformSetIdentity(m_Next.HP);
         if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, nextHP, &m_Next.hp);
+            AskHardpoint(m_Parent, nextHP, &m_Next.HP);
     }
-    m_Next.mouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
-    m_Next.noMeshRender = nextNoMeshRender ? 1 : 0;
+    m_Next.MouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
+    m_Next.NoMeshRender = nextNoMeshRender ? 1 : 0;
 
     // Prev: all of it only with a mesh name.
     if (prevMesh != nullptr)
     {
-        LoadPartMesh(this, &m_Prev.holder, prevMesh, &m_Prev.xform);
-        m_Prev.offset = {prevOffset->x, prevOffset->y, prevOffset->z};
+        LoadPartMesh(this, &m_Prev.Holder, prevMesh, &m_Prev.Xform);
+        m_Prev.Offset = {prevOffset->x, prevOffset->y, prevOffset->z};
         UpdateLayout();
-        PushInstancePosition(&m_Prev.holder, &m_Prev.xform.translation);
+        PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
         if (prevHP != nullptr)
         {
-            TransformSetIdentity(m_Prev.hp);
+            TransformSetIdentity(m_Prev.HP);
             if (m_Parent != nullptr)
-                AskHardpoint(m_Parent, prevHP, &m_Prev.hp);
+                AskHardpoint(m_Parent, prevHP, &m_Prev.HP);
         }
-        m_Prev.mouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
-        m_Prev.noMeshRender = prevNoMeshRender ? 1 : 0;
+        m_Prev.MouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
+        m_Prev.NoMeshRender = prevNoMeshRender ? 1 : 0;
     }
 
     if (thumbMesh != nullptr)
@@ -818,11 +818,11 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
 bool CScrollControl::HitTest(Vector const* ray)
 {
     // LAB_00583130: any button, or a valid thumb.
-    if (RayHits(m_Back.mouseSize, m_Back.xform, ray))
+    if (RayHits(m_Back.MouseSize, m_Back.Xform, ray))
         return true;
-    if (RayHits(m_Next.mouseSize, m_Next.xform, ray))
+    if (RayHits(m_Next.MouseSize, m_Next.Xform, ray))
         return true;
-    if (RayHits(m_Prev.mouseSize, m_Prev.xform, ray))
+    if (RayHits(m_Prev.MouseSize, m_Prev.Xform, ray))
         return true;
     if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, ray))
         return true;
@@ -929,33 +929,33 @@ void CScrollControl::Draw()
 
     // The back plate: the untinted pass unless back_no_mesh_render, then depth test off and
     // always the idle-tinted pass.
-    if (m_Back.holder.HasInstance())
+    if (m_Back.Holder.HasInstance())
     {
-        if (m_Back.noMeshRender == 0)
-            DrawPartMesh(&m_Back.holder, &idle);
+        if (m_Back.NoMeshRender == 0)
+            DrawPartMesh(&m_Back.Holder, &idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
         unsigned long tint = idle;
-        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.holder.GetEngineInstance(), 1,
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.GetEngineInstance(), 1,
                                                reinterpret_cast<unsigned char const*>(&tint), 1,
                                                1.0f, 0);
     }
 
     // Next: hot while pressed or hovered; no tinted pass.
-    if (m_Next.holder.HasInstance())
+    if (m_Next.Holder.HasInstance())
     {
         unsigned long const* const color =
             (m_NextPressed != 0 || m_NextHover != 0) ? &hot : &idle;
-        if (m_Next.noMeshRender == 0)
-            DrawPartMesh(&m_Next.holder, color);
+        if (m_Next.NoMeshRender == 0)
+            DrawPartMesh(&m_Next.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
-    if (m_Prev.holder.HasInstance())
+    if (m_Prev.Holder.HasInstance())
     {
         unsigned long const* const color =
             (m_PrevPressed != 0 || m_PrevHover != 0) ? &hot : &idle;
-        if (m_Prev.noMeshRender == 0)
-            DrawPartMesh(&m_Prev.holder, color);
+        if (m_Prev.NoMeshRender == 0)
+            DrawPartMesh(&m_Prev.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
@@ -983,8 +983,8 @@ void CScrollControl::MouseOver(Vector const* ray)
 void CScrollControl::MouseEnter(Vector const* ray)
 {
     // LAB_005830a0 (RET 4): the hover bytes; a hovered valid thumb masks both buttons.
-    m_NextHover = RayHits(m_Next.mouseSize, m_Next.xform, ray) ? 1 : 0;
-    m_PrevHover = RayHits(m_Prev.mouseSize, m_Prev.xform, ray) ? 1 : 0;
+    m_NextHover = RayHits(m_Next.MouseSize, m_Next.Xform, ray) ? 1 : 0;
+    m_PrevHover = RayHits(m_Prev.MouseSize, m_Prev.Xform, ray) ? 1 : 0;
     m_ThumbHover = 0;
     if (m_ThumbValid == 0)
         return;
@@ -1010,7 +1010,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 
     // A held part lets go on the left-button release.
     bool const release =
-        event->button == WIN3D_MOUSE_LEFT && event->action == WIN3D_MOUSE_RELEASE;
+        event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_RELEASE;
     if (m_Dragging != 0)
     {
         if (release)
@@ -1050,7 +1050,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     }
 
     // Only {-1, 2} (the press) goes on.
-    if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_PRESS)
+    if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
     // The cursor ray: the pixel onto the near plane of the Win3D camera DAT_0067dbf8 through a
@@ -1082,7 +1082,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         CWin3D::PushCapture(this);
         startDrag = true;
     }
-    else if (RayHits(m_Next.mouseSize, m_Next.xform, &ray))
+    else if (RayHits(m_Next.MouseSize, m_Next.Xform, &ray))
     {
         // One step up at once, then auto-repeat from Update.
         CWin3D::PushCapture(this);
@@ -1098,7 +1098,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
-    else if (RayHits(m_Prev.mouseSize, m_Prev.xform, &ray))
+    else if (RayHits(m_Prev.MouseSize, m_Prev.Xform, &ray))
     {
         CWin3D::PushCapture(this);
         if (m_Value > m_MinRange)
@@ -1118,7 +1118,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         // The back plate.
         if (m_ThumbValid == 0)
             return true;
-        if (!RayHits(m_Back.mouseSize, m_Back.xform, &ray))
+        if (!RayHits(m_Back.MouseSize, m_Back.Xform, &ray))
             return true;
         CWin3D::PushCapture(this);
         if (m_SliderBehavior == 0)
@@ -1216,15 +1216,15 @@ void CScrollControl::AddAttachOffset(Vector const* delta)
 {
     // LAB_00583390 (RET 4): Delta onto the translation of every hardpoint transform; nothing
     // is re-laid out.
-    m_Back.hp.translation.x += delta->x;
-    m_Back.hp.translation.y += delta->y;
-    m_Back.hp.translation.z += delta->z;
-    m_Next.hp.translation.x += delta->x;
-    m_Next.hp.translation.y += delta->y;
-    m_Next.hp.translation.z += delta->z;
-    m_Prev.hp.translation.x += delta->x;
-    m_Prev.hp.translation.y += delta->y;
-    m_Prev.hp.translation.z += delta->z;
+    m_Back.HP.translation.x += delta->x;
+    m_Back.HP.translation.y += delta->y;
+    m_Back.HP.translation.z += delta->z;
+    m_Next.HP.translation.x += delta->x;
+    m_Next.HP.translation.y += delta->y;
+    m_Next.HP.translation.z += delta->z;
+    m_Prev.HP.translation.x += delta->x;
+    m_Prev.HP.translation.y += delta->y;
+    m_Prev.HP.translation.z += delta->z;
     m_ThumbHP0.translation.x += delta->x;
     m_ThumbHP0.translation.y += delta->y;
     m_ThumbHP0.translation.z += delta->z;

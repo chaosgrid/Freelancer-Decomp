@@ -33,14 +33,14 @@ namespace
     // caller does before ISystem slot 16 (length 0, first char 0).
     void ClearSystemObject(Universe::SystemObject* object)
     {
-        object->nickname.length = 0;
-        object->nickname.data[0] = '\0';
-        object->reputation.length = 0;
-        object->reputation.data[0] = '\0';
-        object->nextRing.length = 0;
-        object->nextRing.data[0] = '\0';
-        object->prevRing.length = 0;
-        object->prevRing.data[0] = '\0';
+        object->Nickname.Length = 0;
+        object->Nickname.Data[0] = '\0';
+        object->Reputation.Length = 0;
+        object->Reputation.Data[0] = '\0';
+        object->NextRing.Length = 0;
+        object->NextRing.Data[0] = '\0';
+        object->PrevRing.Length = 0;
+        object->PrevRing.Data[0] = '\0';
     }
 } // namespace
 
@@ -77,29 +77,29 @@ void CNNNavMap::BuildSystemItems()
     {
         if (!m_CurrentSystem->GetSystemObject(index, &object))
             continue;
-        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.archetypeID);
+        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
         if (arch == nullptr)
             continue;
 
-        unsigned type = arch->m_ObjectType;
+        unsigned type = arch->ObjectType;
         if ((type & OBJ_TRADELANE_RING) != 0)
         {
             // A trade lane ring is remembered; one in the middle of a
             // lane (both links set) gets no item of its own.
             NavMapRing ring;
-            ring.nickname.length = 0;
-            ring.nickname.data[0] = '\0';
-            ring.nextRing.length = 0;
-            ring.nextRing.data[0] = '\0';
-            ring.prevRing.length = 0;
-            ring.prevRing.data[0] = '\0';
-            ring.nickname = object.nickname.data;
-            ring.pos = object.pos;
-            ring.archetypeID = object.archetypeID;
-            ring.nextRing = object.nextRing.data;
-            ring.prevRing = object.prevRing.data; // FUN_00417c50(data, 0x20, prev_ring)
+            ring.Nickname.Length = 0;
+            ring.Nickname.Data[0] = '\0';
+            ring.NextRing.Length = 0;
+            ring.NextRing.Data[0] = '\0';
+            ring.PrevRing.Length = 0;
+            ring.PrevRing.Data[0] = '\0';
+            ring.Nickname = object.Nickname.Data;
+            ring.Pos = object.Pos;
+            ring.ArchetypeID = object.ArchetypeID;
+            ring.NextRing = object.NextRing.Data;
+            ring.PrevRing = object.PrevRing.Data; // FUN_00417c50(data, 0x20, prev_ring)
             m_LaneRings.push_back(ring);            // FUN_004a3020(last, 1, &Ring)
-            if (object.prevRing.data[0] != '\0' && object.nextRing.data[0] != '\0')
+            if (object.PrevRing.Data[0] != '\0' && object.NextRing.Data[0] != '\0')
                 type = 0;
         }
 
@@ -108,11 +108,11 @@ void CNNNavMap::BuildSystemItems()
 
         // Moons and planets face the system centre.
         float heading = 0.0f;
-        Archetype::ICliObj* const companion = arch->m_Companion;
+        Archetype::ICliObj* const companion = arch->Companion;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
         {
-            double const a = -(double)object.pos.x;
-            double const b = -(double)object.pos.z;
+            double const a = -(double)object.Pos.x;
+            double const b = -(double)object.Pos.z;
             double const length = sqrt(b * b + a * a);
             // x87: only "greater than 0" computes a heading (unordered does not).
             if (length > 0.0)
@@ -128,21 +128,21 @@ void CNNNavMap::BuildSystemItems()
             }
         }
 
-        unsigned const id = CreateID(object.nickname.data);
+        unsigned const id = CreateID(object.Nickname.Data);
         double const scale = (double)m_SystemScale;
-        float const x = (float)((double)object.pos.x * scale);
-        float const y = (float)((double)object.pos.y * scale);
-        float const z = (float)(scale * (double)object.pos.z);
+        float const x = (float)((double)object.Pos.x * scale);
+        float const y = (float)((double)object.Pos.y * scale);
+        float const z = (float)(scale * (double)object.Pos.z);
         NavMapItem* const item = AddItem(
-            NAV_MAP_ITEM_SOLAR, (int)type, x, y, z, arch->m_SolarRadius,
-            Archetype::CliSolarShapeName(companion), object.idsName, object.idsInfo, heading, id,
-            object.visit);
+            NAV_MAP_ITEM_SOLAR, (int)type, x, y, z, arch->SolarRadius,
+            Archetype::CliSolarShapeName(companion), object.IDsName, object.IDsInfo, heading, id,
+            object.Visit);
 
         // The item is used without a null test, as in retail.
         if ((type & OBJ_SUN) != 0)
-            item->mesh.SetUserFloat(4, NAV_MAP_SUN_ALPHA);
-        if (object.gotoValue != 0)
-            item->system = Universe::GetSystem(object.gotoValue);
+            item->Mesh.SetUserFloat(4, NAV_MAP_SUN_ALPHA);
+        if (object.GotoValue != 0)
+            item->System = Universe::GetSystem(object.GotoValue);
     }
 
     BuildLaneSegments(); // FUN_004981f0
@@ -163,9 +163,9 @@ void CNNNavMap::AddPlayerMarker()
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          0x219a, 0, heading, 0, 0);
     // No null test, as in retail.
-    m_PlayerItem->pulsePhase = -1.0f;
+    m_PlayerItem->PulsePhase = -1.0f;
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemIDRetail())
-        m_PlayerItem->shown = 0;
+        m_PlayerItem->Shown = 0;
 
     // The ten waypoint markers, tinted with the pulse palette
     // colour (the FUN_004a1af0 sequence inline) and scaled to 0.6.
@@ -189,11 +189,11 @@ void CNNNavMap::BuildLaneSegments()
         // A lane's first ring (no prev_ring, a next_ring) starts a
         // chain; it is marked used by emptying its nickname.
         NavMapRing& first = m_LaneRings[chain];
-        if (first.prevRing.data[0] != '\0' || first.nextRing.data[0] == '\0')
+        if (first.PrevRing.Data[0] != '\0' || first.NextRing.Data[0] == '\0')
             continue;
-        first.nickname.data[0] = '\0';
-        FixedString<32> name = first.nextRing;
-        Vector pos = {first.pos.x, first.pos.y, first.pos.z};
+        first.Nickname.Data[0] = '\0';
+        FixedString<32> name = first.NextRing;
+        Vector pos = {first.Pos.x, first.Pos.y, first.Pos.z};
 
         for (;;)
         {
@@ -205,9 +205,9 @@ void CNNNavMap::BuildLaneSegments()
             for (int index = 0; index < count; ++index)
             {
                 NavMapRing& ring = m_LaneRings[index];
-                if (ring.nickname.data[0] == '\0')
+                if (ring.Nickname.Data[0] == '\0')
                     continue;
-                if (_stricmp(name.data, ring.nickname.data) == 0)
+                if (_stricmp(name.Data, ring.Nickname.Data) == 0)
                 {
                     next = &ring;
                     break;
@@ -218,21 +218,21 @@ void CNNNavMap::BuildLaneSegments()
 
             NavMapSegment segment;
             double const endScale = (double)m_SystemScale;
-            float const endX = (float)((double)next->pos.x * endScale);
-            float const endY = (float)((double)next->pos.y * endScale);
-            float const endZ = (float)((double)next->pos.z * endScale);
+            float const endX = (float)((double)next->Pos.x * endScale);
+            float const endY = (float)((double)next->Pos.y * endScale);
+            float const endZ = (float)((double)next->Pos.z * endScale);
             double const startScale = (double)m_SystemScale;
-            segment.start.x = (float)((double)pos.x * startScale);
-            segment.start.y = (float)((double)pos.y * startScale);
-            segment.start.z = (float)((double)pos.z * startScale);
-            segment.end = {endX, endY, endZ};
+            segment.Start.x = (float)((double)pos.x * startScale);
+            segment.Start.y = (float)((double)pos.y * startScale);
+            segment.Start.z = (float)((double)pos.z * startScale);
+            segment.End = {endX, endY, endZ};
             m_LaneSegments.push_back(segment); // FUN_004a3680(last, 1, &Segment)
 
-            next->nickname.data[0] = '\0';
-            pos = next->pos;
-            if (next->nextRing.data[0] == '\0')
+            next->Nickname.Data[0] = '\0';
+            pos = next->Pos;
+            if (next->NextRing.Data[0] == '\0')
                 break;
-            name = next->nextRing.data; // strlen, clamped to 0x1f, copied, NUL
+            name = next->NextRing.Data; // strlen, clamped to 0x1f, copied, NUL
         }
     }
 
@@ -257,7 +257,7 @@ void CNNNavMap::BuildMapZones()
              it != zones->end(); ++it)
         {
             // Retail copies the 0xc0c record to the stack and reads the zone from the copy.
-            Universe::IZone const* const zone = it->zone;
+            Universe::IZone const* const zone = it->Zone;
             unsigned long const props = zone->GetProperties();
             bool add = false;
             if (pass == 0)
@@ -312,12 +312,12 @@ bool CNNNavMap::HasVisitedContent()
     {
         if (!m_CurrentSystem->GetSystemObject(index, &object))
             continue;
-        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.archetypeID);
-        if (arch != nullptr && (arch->m_ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
+        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
+        if (arch != nullptr && (arch->ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
             continue;
         unsigned char visit = 0;
-        GetPlayerVisitFlagsRetail(CreateID(object.nickname.data), &visit, 0, 0);
-        if (((visit | object.visit) & VISIT_SHOWN) != 0)
+        GetPlayerVisitFlagsRetail(CreateID(object.Nickname.Data), &visit, 0, 0);
+        if (((visit | object.Visit) & VISIT_SHOWN) != 0)
             return true;
     }
 

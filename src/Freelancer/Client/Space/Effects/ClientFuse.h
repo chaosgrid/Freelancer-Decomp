@@ -148,9 +148,9 @@ private:
 // One [start_effect] "hardpoint" entry: the 0x34-byte element of StartEffectAction+0x30.
 struct StartEffectHardpoint
 {
-    CacheString hardpoint; // +0x00
-    Matrix orientation;    // +0x04 "ori_offset" (identity by default, FUN_004215b0)
-    Vector posOffset;      // +0x28 "pos_offset"
+    CacheString Hardpoint; // +0x00
+    Matrix Orientation;    // +0x04 "ori_offset" (identity by default, FUN_004215b0)
+    Vector PosOffset;      // +0x28 "pos_offset"
 };
 
 // ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ private:
 // of ClientFuse; retail node 0x40 = next, prev, ClientFuse 0x38).
 struct FuseBurnNode
 {
-    FuseBurnNode* next;
-    FuseBurnNode* prev;
-    CClientFuse live;
+    FuseBurnNode* Next;
+    FuseBurnNode* Prev;
+    CClientFuse Live;
 };

@@ -45,7 +45,7 @@ namespace
 
     Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
     {
-        if (desc->parent == nullptr || desc->engine == nullptr)
+        if (desc->Parent == nullptr || desc->Engine == nullptr)
             return GR_INVALID_PARMS;
         ICOManager* dacom = DACOM_Acquire();
         IProfileParser* first = nullptr;
@@ -179,24 +179,24 @@ public:
             if (anim->m_UVTrack == nullptr)
                 return;
             const TriMeshUVAnim* uv = &anim->m_MeshLive->GetUVAnim();
-            float* dest = (float*)((unsigned char*)anim->m_UVTrack->base);
-            if (uv->lookupCount == 0)
+            float* dest = (float*)((unsigned char*)anim->m_UVTrack->Base);
+            if (uv->LookupCount == 0)
                 return;
             const double sum = (double)dt + (double)anim->m_Clock;
             anim->m_Clock = (float)sum;
-            if (sum >= (double)uv->period)
-                anim->m_Clock = (float)(sum - (double)uv->period);
-            const double position = (double)anim->m_Clock * (double)uv->fps;
-            const unsigned long frame = TriMeshFtol(position) % (uv->frameCount - 1);
+            if (sum >= (double)uv->Period)
+                anim->m_Clock = (float)(sum - (double)uv->Period);
+            const double position = (double)anim->m_Clock * (double)uv->Fps;
+            const unsigned long frame = TriMeshFtol(position) % (uv->FrameCount - 1);
             const float t = (float)(position - (double)((long)frame));
-            const unsigned long count = uv->lookupCount;
-            if (uv->interpolate != 0)
+            const unsigned long count = uv->LookupCount;
+            if (uv->Interpolate != 0)
             {
-                const float* a = uv->frames + count * frame * 2;
-                const float* b = uv->frames + (count * frame + count) * 2;
+                const float* a = uv->Frames + count * frame * 2;
+                const float* b = uv->Frames + (count * frame + count) * 2;
                 for (unsigned long index = 0; index < count; ++index)
                 {
-                    const long slot = uv->lookup[index];
+                    const long slot = uv->Lookup[index];
                     if (slot == -1)
                         continue;
                     const float u = (float)(
@@ -209,13 +209,13 @@ public:
                 return;
             }
             const unsigned long previous = TriMeshFtol(
-                ((double)anim->m_Clock - (double)dt) * (double)uv->fps);
+                ((double)anim->m_Clock - (double)dt) * (double)uv->Fps);
             if (frame == previous)
                 return;
-            const float* a = uv->frames + count * frame * 2;
+            const float* a = uv->Frames + count * frame * 2;
             for (unsigned long index = 0; index < count; ++index)
             {
-                const long slot = uv->lookup[index];
+                const long slot = uv->Lookup[index];
                 if (slot == -1)
                     continue;
                 dest[slot * 2] = a[index * 2];
@@ -262,10 +262,10 @@ public:
         m_MeshLive = inMesh;
         m_Mesh = inMesh;
         m_InstID = inInstID;
-        if (inMesh->GetUVAnim().lookupCount > 0)
+        if (inMesh->GetUVAnim().LookupCount > 0)
         {
             m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&inMesh->GetVertices().tex[0], m_UVTrack, inMesh->GetVertices().srcCount);
+            TriMeshStreamCopy(&inMesh->GetVertices().Tex[0], m_UVTrack, inMesh->GetVertices().SrcCount);
         }
         return 0;
     }
@@ -298,43 +298,43 @@ public:
         unsigned long drawFlags = flags | 0xC;
         if (m_UVTrack != nullptr)
         {
-            g_TriMeshSavedUV0 = desc->tex[0];
-            desc->tex[0] = *m_UVTrack;
+            g_TriMeshSavedUV0 = desc->Tex[0];
+            desc->Tex[0] = *m_UVTrack;
             drawFlags &= ~0x4ul;
         }
 
         VertexMemoryLock lock;
         std::memset(&lock, 0, sizeof(lock));
-        if (desc->flags != 0 && (drawFlags & 0x80) == 0 && !arch->GetPrebuiltListing(&lock.listing.vertexBuffer))
+        if (desc->Flags != 0 && (drawFlags & 0x80) == 0 && !arch->GetPrebuiltListing(&lock.Listing.VertexBuffer))
         {
             IVertexBufferManager* manager = g_VBManager;
-            if (manager->LockVertexMemory(desc->srcFvf, desc->srcCount, &lock) >= 0)
+            if (manager->LockVertexMemory(desc->SrcFvf, desc->SrcCount, &lock) >= 0)
             {
-                manager->CopyVertexData(lock.vertices, lock.listing.fvf, desc, 0, desc->srcCount);
+                manager->CopyVertexData(lock.Vertices, lock.Listing.Fvf, desc, 0, desc->SrcCount);
                 manager->UnlockVertexMemory(&lock);
             }
         }
 
         MaterialSubmitContext context;
         std::memset(&context, 0, sizeof(context));
-        context.inst = m_InstID;
-        context.world = world;
-        context.view = cameraView;
-        context.vbListing = &lock.listing;
+        context.Inst = m_InstID;
+        context.World = world;
+        context.View = cameraView;
+        context.VertexListing = &lock.Listing;
         for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
             TriMeshGroup* group = arch->GetGroups()[index];
             if (group->GetVertices() != group->GetSharedVertices())
-                context.vbListing = nullptr;
-            context.sourceVertices = group->GetVertices();
-            context.indices = group->GetIndices();
+                context.VertexListing = nullptr;
+            context.SourceVertices = group->GetVertices();
+            context.Indices = group->GetIndices();
             IMaterial* material = group->GetMaterial();
-            context.materialContext = group->GetMaterialContext();
-            context.replacedMaterial = nullptr;
+            context.MaterialContext = group->GetMaterialContext();
+            context.ReplacedMaterial = nullptr;
             if (extra != nullptr)
             {
-                context.replacedMaterial = material;
-                context.materialContext = group->GetMaterialContext();
+                context.ReplacedMaterial = material;
+                context.MaterialContext = group->GetMaterialContext();
                 material = extra;
             }
             if (group->GetIndexCount() == 0 || material == nullptr)
@@ -344,11 +344,11 @@ public:
                              group->GetIndexCount(), drawFlags);
             material->Teardown(&context);
             if ((long)group->GetBucket() >= 2)
-                context.vbListing = nullptr;
+                context.VertexListing = nullptr;
         }
 
         if (m_UVTrack != nullptr)
-            desc->tex[0] = g_TriMeshSavedUV0;
+            desc->Tex[0] = g_TriMeshSavedUV0;
         return 1;
     }
 
@@ -802,7 +802,7 @@ public:
 Genresult DACOM_API CTriMeshFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     RenderPluginDesc* extended = reinterpret_cast<RenderPluginDesc*>(desc);
-    if (extended->size != 0x10 || std::strcmp(extended->name, m_Name) != 0)
+    if (extended->Size != 0x10 || std::strcmp(extended->Name, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

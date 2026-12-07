@@ -84,18 +84,18 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         // velocity and the owner's CSimple id.
         CProjectile* const beamObj = ObjectCast<CProjectile>(beam->GetObject(), CObject::CLASS_BEAM);
         CProjectile::CreateParms parms;
-        parms.id = 0;
-        parms.objDB = GetClientObjDB();
-        parms.ownerPlayer = GetPlayerConnectionID();
-        parms.pos = info.pos;
-        parms.orient = info.orient;
-        parms.velocity = info.velocity;
-        parms.ownerID = static_cast<CSimple*>(launch->GetOwner())->GetID();
+        parms.ID = 0;
+        parms.ObjDB = GetClientObjDB();
+        parms.OwnerPlayer = GetPlayerConnectionID();
+        parms.Pos = info.Pos;
+        parms.Orient = info.Orient;
+        parms.Velocity = info.Velocity;
+        parms.OwnerID = static_cast<CSimple*>(launch->GetOwner())->GetID();
         beamObj->Init(parms);
 
         // The player's own launcher looks along ComputeProjectilePosAndVelocity_OneBarrel's
         // velocity; any other along the launch velocity.
-        Vector lookDir = info.velocity;
+        Vector lookDir = info.Velocity;
         unsigned char useLook = 0;
         if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW())
         {
@@ -107,7 +107,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
 
         beam->ActivateEffects(&lookDir, useLook);
 
-        projArch->m_Companion->Load(1);
+        projArch->Companion->Load(1);
         ClientObjDB_RegisterGameobj(beam, false);
     }
 }
@@ -128,7 +128,7 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
         {
             Archetype::CProjectileArchetype const* const munition =
                 launch->ProjectileArch();
-            if (munition->m_RequiresAmmo)
+            if (munition->RequiresAmmo)
             {
                 EquipDesc* const item = FindPlayerNonMissionEquipRetail(munition->GetID());
                 if (item != nullptr)
@@ -170,7 +170,7 @@ unsigned char CCliGunFX::TryFire(Vector const* target)
     {
         // The Seeker is read without a null test on the munition; unguided -> launch.
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
-        if (gun->MunitionArch()->m_Seeker == 0)
+        if (gun->MunitionArch()->Seeker == 0)
             FireProjectiles(target);
     }
     return fired;
@@ -210,7 +210,7 @@ void CCliGunFX::FireDirect(Vector const* target)
     CEGun* const gun = static_cast<CEGun*>(m_Equip);
     if (owner != 0)
         gun->SetTargetPoint(*target);
-    if (gun->MunitionArch()->m_Seeker == 0)
+    if (gun->MunitionArch()->Seeker == 0)
         FireProjectiles(target);
 }
 
@@ -239,9 +239,9 @@ unsigned char CCliLauncherFX::FireBarrelAim()
 
     // One shot record with this equipment's id to the server.
     FireWeaponInfo info;
-    info.objectID = m_Host->GetID();
-    info.hardpoints.insert(info.hardpoints.end(), 1u, m_Equip->GetID());
-    info.targetPos = aim;
+    info.ObjectID = m_Host->GetID();
+    info.Hardpoints.insert(info.Hardpoints.end(), 1u, m_Equip->GetID());
+    info.TargetPos = aim;
     GetLocalServerInterface()
         ->FireWeapon(GetPlayerConnectionID(), info);
     return fired;
@@ -258,7 +258,7 @@ IDString CCliLauncherFX::OneShotSoundID() const
     {
         Archetype::ISound* const linked = GetClientSoundArchLinked(m_OneShotSoundArch);
         if (linked != nullptr)
-            result.m_ID = GetClientSoundArchID(linked);
+            result.ID = GetClientSoundArchID(linked);
     }
     return result;
 }
@@ -306,9 +306,9 @@ namespace
         if (launch == nullptr || launch->EquipArch() == nullptr)
             return nullptr;
         Archetype::CRootArchetype* root = launch->GetArch();
-        if (root->m_Companion == nullptr)
+        if (root->Companion == nullptr)
             return nullptr;
-        return static_cast<Archetype::CCliLauncherArchetype*>(root->m_Companion);
+        return static_cast<Archetype::CCliLauncherArchetype*>(root->Companion);
     }
 } // namespace
 
@@ -326,12 +326,12 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
 
     // The use-animation, when there is one.
-    if (m_AnimJointIndex.value != -1)
+    if (m_AnimJointIndex.Value != -1)
     {
         DALib::g_Anim->EvalPlayback(
-            (unsigned long)m_AnimJointIndex.value, 0, 0.0f, 1.0f, nullptr,
+            (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, nullptr,
             AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
-        AnimDB::Add(m_AnimJointIndex.value);
+        AnimDB::Add(m_AnimJointIndex.Value);
     }
 
     // From the cockpit camera, on the player's own ship: a muzzle light instead of a particle.
@@ -356,7 +356,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
-                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->m_Nickname.GetString());
+                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->Nickname.GetString());
             return;
         }
 
@@ -388,19 +388,19 @@ void CCliLauncherFX::PlayMuzzleFX()
 
     // Barrel info not tested; no engine part -> done.
     CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(0);
-    if (barrel->engineIndex == -1)
+    if (barrel->EngineIndex == -1)
         return;
 
     // The arch is not tested; the effect is null when the pool is empty.
-    EffectArch* const effectArch = FindEffectArch(&companion->GetFlashParticle().m_ID);
+    EffectArch* const effectArch = FindEffectArch(&companion->GetFlashParticle().ID);
     CParticleEffect* const effect = ParticleEffectCreate();
     m_MuzzleEffect = effect;
 
     // The barrel's frame as the local transform, on the barrel's part.
     Transform barrelXform;
-    barrelXform.rotation = barrel->orient;
-    barrelXform.translation = barrel->position;
-    effect->Attach(m_Host, barrel->engineIndex, &barrelXform);
+    barrelXform.rotation = barrel->Orient;
+    barrelXform.translation = barrel->Position;
+    effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
 
     if (effect->Start(effectArch) == 0)
     {
@@ -413,13 +413,13 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
 {
     // FUN_0052ca50 (on +0x10). Reached from the ctor/dtor unwind funclets and inlined at the end
     // of FUN_0052caa0.
-    if (value == -1)
+    if (Value == -1)
         return;
 
-    DALib::g_Anim->StopPlayback((unsigned long)value);        // vt+0x38
+    DALib::g_Anim->StopPlayback((unsigned long)Value);        // vt+0x38
     DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-        (uintptr_t)(unsigned long)value));    // vt+0x28
-    value = -1;
+        (uintptr_t)(unsigned long)Value));    // vt+0x28
+    Value = -1;
 }
 
 FLauncherEffectCompanion::~FLauncherEffectCompanion()
@@ -438,11 +438,11 @@ CCliLauncherFX::CCliLauncherFX()
     , m_MuzzleEffect(nullptr)
     , m_DefaultEffectArch(nullptr)
 {
-    m_AnimJointIndex.value = -1;
-    m_Companion.m_EffectArch = nullptr;
-    m_Companion.m_Sound = nullptr;
-    m_Companion.m_Effect = nullptr;
-    m_Companion.m_Light = nullptr;
+    m_AnimJointIndex.Value = -1;
+    m_Companion.EffectArchetype = nullptr;
+    m_Companion.Sound = nullptr;
+    m_Companion.Effect = nullptr;
+    m_Companion.Light = nullptr;
 }
 
 // Helpers local to this file.
@@ -488,14 +488,14 @@ namespace
     // predicate): a live particle, an active sound, or a light without anim keys (+0xd4).
     bool LauncherCompanionAlive(EffectCompanion const* companion)
     {
-        CEffectBase const* const effect = companion->m_Effect;
+        CEffectBase const* const effect = companion->Effect;
         if (effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
-        ISoundSource* const sound = companion->m_Sound;
+        ISoundSource* const sound = companion->Sound;
         if (sound != nullptr && sound->IsActive() != 0)
             return true;
-        CGameLight const* const light = companion->m_Light;
-        return light != nullptr && light->GetAnim().m_Keys == nullptr;
+        CGameLight const* const light = companion->Light;
+        return light != nullptr && light->GetAnim().Keys == nullptr;
     }
 } // namespace
 
@@ -529,13 +529,13 @@ CCliLauncherFX::~CCliLauncherFX()
     if (m_DryFireSoundArch != nullptr)
         ReleaseClientSoundArch(m_DryFireSoundArch);
     // AnimDB::Rem is called even with a -1 handle.
-    AnimDB::Rem(m_AnimJointIndex.value);
-    if (m_AnimJointIndex.value != -1)
+    AnimDB::Rem(m_AnimJointIndex.Value);
+    if (m_AnimJointIndex.Value != -1)
     {
-        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.value);
+        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            (uintptr_t)(unsigned long)m_AnimJointIndex.value));
-        m_AnimJointIndex.value = -1;
+            (uintptr_t)(unsigned long)m_AnimJointIndex.Value));
+        m_AnimJointIndex.Value = -1;
     }
     // The multi_sparks02 arch.
     if (m_DefaultEffectArch != nullptr)
@@ -548,13 +548,13 @@ CCliLauncherFX::~CCliLauncherFX()
 void CCliLauncherFX::DropOnDestroying()
 {
     // AnimDB::Rem is called even with a -1 handle.
-    AnimDB::Rem(m_AnimJointIndex.value);
-    if (m_AnimJointIndex.value != -1)
+    AnimDB::Rem(m_AnimJointIndex.Value);
+    if (m_AnimJointIndex.Value != -1)
     {
-        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.value);
+        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            (uintptr_t)(unsigned long)m_AnimJointIndex.value));
-        m_AnimJointIndex.value = -1;
+            (uintptr_t)(unsigned long)m_AnimJointIndex.Value));
+        m_AnimJointIndex.Value = -1;
     }
     m_Host->RemoveEffect(&m_Companion);
     if (m_MuzzleEffect == nullptr)
@@ -586,13 +586,13 @@ bool CCliLauncherFX::Update(float dt)
             if (!LauncherCompanionAlive(&m_Companion))
             {
                 IDString sparksID;
-                sparksID.m_ID = CreateID("multi_sparks02");
+                sparksID.ID = CreateID("multi_sparks02");
                 Transform const local = IdentityTransform();
                 long const part = static_cast<CAttachedEquip*>(launch)->GetRootIndex();
                 // One-shot effect on DAT_00674c60 (FUN_00503070).
                 if (!sparksID.IsEmpty())
                 {
-                    CliCreateEffectOneShot(FindEffectArch(&sparksID.m_ID), m_Host,
+                    CliCreateEffectOneShot(FindEffectArch(&sparksID.ID), m_Host,
                                            (int)part, &local, &m_Companion);
                 }
             }
@@ -659,9 +659,9 @@ void CCliGunFX::Notify(Event code, void* param)
         {
             CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
             unsigned msgID = 0;
-            if (gun->GunArch()->m_AutoTurret)
+            if (gun->GunArch()->AutoTurret)
                 msgID = TURRET_DESTROYED_ID;
-            else if (gun->MunitionArch()->m_Seeker != 0)
+            else if (gun->MunitionArch()->Seeker != 0)
                 msgID = LAUNCHER_DESTROYED_ID;
             else
                 msgID = GUN_DESTROYED_ID;
@@ -680,7 +680,7 @@ void CCliGunFX::Notify(Event code, void* param)
         if (m_TurretVoice != nullptr)
         {
             IDString const* const motionSound =
-                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->m_Companion)->GetTurretSound();
+                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
             if (!motionSound->IsEmpty())
                 UnloadClientSoundArch(motionSound);
         }
@@ -702,7 +702,7 @@ bool CCliGunFX::Update(float dt)
             if (voice != nullptr)
             {
                 IDString const* const motionSound =
-                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->m_Companion)->GetTurretSound();
+                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
                 voice->Start(LookupClientSoundArch(motionSound), 0);
             }
         }
@@ -741,12 +741,12 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     CELauncher* const launch = LaunchEquip();
     Archetype::CLauncherArchetype const* const launchArch =
         static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
-    char const* const useAnimation = launchArch->m_UseAnimation.m_Value;
+    char const* const useAnimation = launchArch->UseAnimation.Value;
     if (useAnimation[0] != '\0')
     {
-        int const scriptIndex = launchArch->m_AnimIndex;
+        int const scriptIndex = launchArch->AnimIndex;
         long const rootIndex = launch->GetRootIndex();
-        m_AnimJointIndex.value = (int)DALib::g_Anim->PlayScript(
+        m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
             AsOpaqueDword(scriptIndex), rootIndex,
             useAnimation, nullptr, nullptr);
     }
@@ -755,7 +755,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     // Retail's companion accessor null-tests Equip and its arch, but both were already
     // dereferenced above.
     Archetype::CCliLauncherArchetype const* const launcherComp =
-        static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->m_Companion);
+        static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->Companion);
     IDString const* const dryFireSound = &launcherComp->GetDryFireSound();
     if (!dryFireSound->IsEmpty())
     {
@@ -768,7 +768,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     // and its companion are not tested.
     Archetype::CEquipmentArchetype* const munition = launch->GetProjectile();
     Archetype::CCliProjArchetype const* const munitionComp =
-        static_cast<Archetype::CCliProjArchetype const*>(munition->m_Companion);
+        static_cast<Archetype::CCliProjArchetype const*>(munition->Companion);
     IDString const* const oneShotSound = &munitionComp->GetOneShotSound();
     if (!oneShotSound->IsEmpty())
     {
@@ -781,7 +781,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     IDString const* const constEffect = &munitionComp->GetConstEffect();
     if (!constEffect->IsEmpty())
     {
-        m_ConstEffectArch = FindEffectArch(&constEffect->m_ID);
+        m_ConstEffectArch = FindEffectArch(&constEffect->ID);
         if (m_ConstEffectArch != nullptr)
         {
             m_ConstEffectArch->AddRef(1);
@@ -792,14 +792,14 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
                   "%s(%d) : *** ERROR: %s: [Effect] const_effect_name %s is missing from "
                   "effects.ini.",
                   "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp", 0x51,
-                  munition->m_Nickname.GetString(), constEffect->GetString());
+                  munition->Nickname.GetString(), constEffect->GetString());
         }
     }
 
     // The munition's explosion_arch into +0x24, referenced when found.
-    if (!munition->m_ExplosionArch.IsEmpty())
+    if (!munition->ExplosionArch.IsEmpty())
     {
-        m_MunitionExplosion = Archetype::GetExplosion(munition->m_ExplosionArch);
+        m_MunitionExplosion = Archetype::GetExplosion(munition->ExplosionArch);
         if (m_MunitionExplosion != nullptr)
             ExplosionArchAddRef(m_MunitionExplosion);
     }
@@ -835,7 +835,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
     // DALib::g_Sound live.
     IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->GetEquip()->EquipArch()->m_Companion)->GetTurretSound();
+        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->GetEquip()->EquipArch()->Companion)->GetTurretSound();
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
         return wrapper;
 

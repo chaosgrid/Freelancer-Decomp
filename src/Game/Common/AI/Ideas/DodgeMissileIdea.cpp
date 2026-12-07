@@ -73,10 +73,10 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     // Context is the IBehaviorManager; Context+0xc, Handle, Handle+0x14fc, its +0x84
     // owner and Handle+0x18 are all used by retail without a test.
     IBehaviorManager* const manager = m_Context;
-    AITarget* const nav = &m_Handle->m_SelfTarget;
+    AITarget* const nav = &m_Handle->SelfTarget;
     AITarget* const navTarget = nav;
-    IObjInspect const* const owner = nav->m_Iface;
-    ThrustManager* const thrust = &m_Handle->m_Thrust;
+    IObjInspect const* const owner = nav->Iface;
+    ThrustManager* const thrust = &m_Handle->Thrust;
 
     // DAT_0639f534 == 0x3e490fdb == pi/16, also the spread angle.
     float const spreadAngle = 0.19634954f;
@@ -126,9 +126,9 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         navTarget->RefreshPos();
 
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - navTarget->m_CachedPos.x,
-                      missilePos.y - navTarget->m_CachedPos.y,
-                      missilePos.z - navTarget->m_CachedPos.z };
+        Vector delta{ missilePos.x - navTarget->CachedPos.x,
+                      missilePos.y - navTarget->CachedPos.y,
+                      missilePos.z - navTarget->CachedPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
@@ -164,9 +164,9 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         navTarget->RefreshPos();
 
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - navTarget->m_CachedPos.x,
-                      missilePos.y - navTarget->m_CachedPos.y,
-                      missilePos.z - navTarget->m_CachedPos.z };
+        Vector delta{ missilePos.x - navTarget->CachedPos.x,
+                      missilePos.y - navTarget->CachedPos.y,
+                      missilePos.z - navTarget->CachedPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
@@ -241,10 +241,10 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 void CDodgeMissileIdea::Commit()
 {
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
+    m_Handle->Thrust.SetNudgeDirection(zeroVector);
     zeroVector.x = 0.0f;
     zeroVector.y = 0.0f;
     zeroVector.z = 0.0f;
-    m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
-    m_Handle->m_Thrust.SetThrustersActive(false);
+    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_Handle->Thrust.SetThrustersActive(false);
 }

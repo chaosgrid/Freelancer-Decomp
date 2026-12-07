@@ -220,23 +220,23 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             if (ringFlag)
             {
                 TradeLaneRingInfo ring;
-                ring.objectID = objectID;
-                ring.position = position;
-                ring.placement = placement;
-                ring.prevRing = prevRing;
-                ring.nextRing = nextRing;
-                ring.reputation = reputation;
+                ring.ObjectID = objectID;
+                ring.Position = position;
+                ring.Placement = placement;
+                ring.PrevRing = prevRing;
+                ring.NextRing = nextRing;
+                ring.Reputation = reputation;
                 rings.insert(std::pair<unsigned int const, TradeLaneRingInfo>(objectID, ring));
             }
 
             if (jumpGate || jumpHole)
             {
                 SystemJump jump;
-                jump.objectID = objectID;
-                jump.type = jumpGate ? 1 : (jumpHole ? 2 : -1);
-                jump.position = position;
-                jump.gotoSystem = gotoSystem;
-                jump.gotoObject = gotoObject;
+                jump.ObjectID = objectID;
+                jump.Type = jumpGate ? 1 : (jumpHole ? 2 : -1);
+                jump.Position = position;
+                jump.GotoSystem = gotoSystem;
+                jump.GotoObject = gotoObject;
                 m_Jumps.insert(m_Jumps.end(), 1, jump);
             }
         }
@@ -270,7 +270,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
 
     m_ZoneByID.clear();
     for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
-        m_ZoneByID[it->m_ZoneID] = &*it;
+        m_ZoneByID[it->ZoneID] = &*it;
 
     BuildPatrolPaths(&pathLabels);
     BuildTradeLanes(&rings);
@@ -279,8 +279,8 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     {
         for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
         {
-            if (it->m_Population.HasPopulationKeys())
-                it->m_Population.Validate();
+            if (it->Population.HasPopulationKeys())
+                it->Population.Validate();
         }
     }
 }
@@ -304,29 +304,29 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
         {
             // The 0x470 block.
             CSolarNpcDesc desc;
-            desc.m_System = this;
+            desc.System = this;
             while (reader->ReadValue())
                 ParseSolarNpcKey(reader, &desc);                          // FUN_06ed5590
 
             // Docked = a base was given, or the named object has a docking target.
             bool docked;
-            if (desc.m_Nickname.length != 0 && desc.m_Base == nullptr)
+            if (desc.Nickname.Length != 0 && desc.Base == nullptr)
             {
-                unsigned int const objectID = pub::GetNicknameID(desc.m_Nickname.data);
+                unsigned int const objectID = pub::GetNicknameID(desc.Nickname.Data);
                 unsigned int dockTarget;
                 pub::SpaceObj::GetDockingTarget(objectID, dockTarget);
                 docked = dockTarget != 0;
             }
             else
             {
-                docked = desc.m_Base != nullptr;
+                docked = desc.Base != nullptr;
             }
 
             // A named object with a behavior, a base, a docking target, a reputation or a
             // msg_id_prefix becomes a solar NPC.
-            if (desc.m_Nickname.length != 0 &&
-                (desc.m_StateGraph != -1 || desc.m_Base != nullptr || docked ||
-                 desc.m_ReputationGroup != 0xffffffff || desc.GetStoredMsgIDPrefix().length != 0))
+            if (desc.Nickname.Length != 0 &&
+                (desc.StateGraph != -1 || desc.Base != nullptr || docked ||
+                 desc.ReputationGroup != 0xffffffff || desc.GetStoredMsgIDPrefix().Length != 0))
             {
                 CSolarNpc npc(&desc);                                     // FUN_06ed5720
                 m_SolarNpcs.insert(m_SolarNpcs.end(), 1, npc);
@@ -570,7 +570,7 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (strcmp(nickname, (*it)->GetNickname().data) == 0)
+        if (strcmp(nickname, (*it)->GetNickname().Data) == 0)
             return *it;
     }
     return nullptr;
@@ -719,7 +719,7 @@ int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int
                                CContentNpcShip** outShip)
 {
     CContentNpcShipParams copy(*params);
-    copy.m_System = this;
+    copy.System = this;
 
     if ((dockTarget & ID_VALUE_MASK) != 0)
     {
@@ -749,7 +749,7 @@ int CSystemInfo::CreateNpcShips(std::list<CContentNpcShipParams> const* paramsLi
     {
         int const result = CreateNpcShip(&*it, dockTarget, &ship);
         // A failed SpacePop ship stops the loop.
-        if (result != 0 && it->m_ControllerID == g_SpacePopControllerID)
+        if (result != 0 && it->ControllerID == g_SpacePopControllerID)
             return result;
         if (outShips != nullptr && ship != nullptr)
             outShips->push_back(ship);
@@ -1001,7 +1001,7 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const* position)
         SystemZone* zone = it->second;
         if (zone == nullptr)
             continue;
-        float radius = pub::Zone::GetRadius(zone->m_ZoneID);
+        float radius = pub::Zone::GetRadius(zone->ZoneID);
         if (radius < bestRadius)
         {
             bestRadius = radius;
@@ -1034,12 +1034,12 @@ void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
     }
     out->m_CurrentPermutation = found.m_CurrentPermutation;
     out->m_Formations = found.m_Formations;                                     // FUN_06f79980
-    out->m_Factions.m_Items.clear();
-    out->m_Factions.m_Items.reserve(found.m_Factions.m_Items.size());
+    out->m_Factions.Items.clear();
+    out->m_Factions.Items.reserve(found.m_Factions.Items.size());
     for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-             found.m_Factions.m_Items.begin();
-         it != found.m_Factions.m_Items.end(); ++it)
-        out->m_Factions.m_Items.insert(out->m_Factions.m_Items.end(), *it);
+             found.m_Factions.Items.begin();
+         it != found.m_Factions.Items.end(); ++it)
+        out->m_Factions.Items.insert(out->m_Factions.Items.end(), *it);
 }
 
 // Helpers local to this file.
@@ -1048,7 +1048,7 @@ namespace
     // The comparator of the sort FUN_06f7f370: path labels by id, unsigned.
     bool PathLabelLess(ZonePathLabel const& a, ZonePathLabel const& b)
     {
-        return a.label.m_ID < b.label.m_ID;
+        return a.Label.ID < b.Label.ID;
     }
 } // namespace
 
@@ -1070,7 +1070,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         ZonePathLabel* const end = begin + labels->size();
         ZonePathLabel* first = begin;
         ZonePathLabel* last = begin;
-        while (last != end && last->label.m_ID == first->label.m_ID)
+        while (last != end && last->Label.ID == first->Label.ID)
             ++last;
 
         {
@@ -1125,7 +1125,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
             if (found == m_ZoneByID.end())
                 continue;
             SystemZone* zone = found->second;
-            if (zone == nullptr || zone->m_Path == nullptr)
+            if (zone == nullptr || zone->Path == nullptr)
                 continue;
             PatrolPath* path = zone->GetPath();                          // FUN_06fa8130
             bool known = false;
@@ -1227,9 +1227,9 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
 {
     // dy and dz are stored as floats, dx stays on the x87 stack; the sum is also kept as a
     // float.
-    double const deltaX = (double)point->x - viewer->m_Position.x;
-    float const deltaY = (float)((double)point->y - viewer->m_Position.y);
-    double const deltaZWide = (double)point->z - viewer->m_Position.z;
+    double const deltaX = (double)point->x - viewer->Position.x;
+    float const deltaY = (float)((double)point->y - viewer->Position.y);
+    double const deltaZWide = (double)point->z - viewer->Position.z;
     float const deltaZ = (float)deltaZWide;
     double const lengthSq = deltaZWide * deltaZ + (double)deltaY * deltaY
                           + deltaX * deltaX;
@@ -1243,9 +1243,9 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
         return false;
 
     // The third orientation column, negated; its square as (z*z + y*y) + x*x.
-    double const forwardX = -viewer->m_Orientation.e[0][2];
-    double const forwardY = -viewer->m_Orientation.e[1][2];
-    double const forwardZ = -viewer->m_Orientation.e[2][2];
+    double const forwardX = -viewer->Orientation.e[0][2];
+    double const forwardY = -viewer->Orientation.e[1][2];
+    double const forwardZ = -viewer->Orientation.e[2][2];
     double const forwardSq = forwardZ * forwardZ + forwardY * forwardY + forwardX * forwardX;
     float const forwardGuess = ReciprocalSqrtGuess((float)forwardSq);
     // From here the length square is the float copy.
@@ -1363,10 +1363,10 @@ void __cdecl VisitSystemInfos()
 // only after the compare, as retail. The fallback id is kept when FUN_06f683b0 accepts it.
 unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsigned int controllerID)
 {
-    if (name->length == 0)
+    if (name->Length == 0)
         return 0;
 
-    if (strcmp(name->data, "Player") == 0)
+    if (strcmp(name->Data, "Player") == 0)
     {
         CContentPlayerState* state = FindContentPlayerStateByLiveMission(&controllerID);
         if (state == nullptr)
@@ -1385,11 +1385,11 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
 
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (*name == (*it)->GetNickname().data && *it != nullptr)
+        if (*name == (*it)->GetNickname().Data && *it != nullptr)
             return (*it)->GetSpaceObjID();
     }
 
-    unsigned int id = pub::GetNicknameID(name->data);
+    unsigned int id = pub::GetNicknameID(name->Data);
     if (!IsSpaceObjTypeSet(id, this))
         id = 0;
     return id;
@@ -1474,7 +1474,7 @@ unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* cl
     for (std::vector<PatrolPathObject>::const_iterator object = objects.begin();
          object != objects.end(); ++object)
     {
-        unsigned int const id = object->objectID;
+        unsigned int const id = object->ObjectID;
         if (id == *excludeID)
             continue;
         // The squared distance from *ExcludeId (0.0 without one); both locations are fetched

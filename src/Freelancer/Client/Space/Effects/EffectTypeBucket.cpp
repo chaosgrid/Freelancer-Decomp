@@ -15,24 +15,24 @@ void EffectTypeBucket::PushFront(EffectTypeLink* node)
     if (node == nullptr)
         return;
 
-    node->next = m_Head;
-    node->prev = nullptr;
-    if (m_Head != nullptr)
+    node->Next = Head;
+    node->Prev = nullptr;
+    if (Head != nullptr)
     {
-        m_Head->prev = node;
-        m_Head = node;
-        ++m_Count;
+        Head->Prev = node;
+        Head = node;
+        ++Count;
         return;
     }
-    m_Tail = node;
-    m_Head = node;
-    ++m_Count;
+    Tail = node;
+    Head = node;
+    ++Count;
 }
 
 void CEffectBase::LinkToTypeList()
 {
     // FUN_004f7af0: no test of `this`, no range test on the type id.
-    if (m_TypeLink.owner != nullptr)
+    if (m_TypeLink.Owner != nullptr)
         return;
     if ((m_EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
         return;
@@ -40,7 +40,7 @@ void CEffectBase::LinkToTypeList()
     unsigned const typeID = m_EffectTypeID;
 
     EffectTypeLink* const node = &m_TypeLink;
-    m_TypeLink.owner = this;
+    m_TypeLink.Owner = this;
     g_EffectTypeBuckets[typeID].PushFront(node);
     m_RefCount += 1;
 }
@@ -50,36 +50,36 @@ void CEffectBase::UnlinkFromTypeListAndRelease()
     // Inlined in retail's bucket walk, FUN_004f7140 and FUN_004f73c0: only a linked effect is
     // touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
     // the bucket count drops, then the link's reference is released (signed; below 1 deletes).
-    if (m_TypeLink.owner == nullptr)
+    if (m_TypeLink.Owner == nullptr)
         return;
 
     EffectTypeBucket* const bucket = &g_EffectTypeBuckets[m_EffectTypeID];
     EffectTypeLink* const node = &m_TypeLink;
-    m_TypeLink.owner = nullptr;
+    m_TypeLink.Owner = nullptr;
 
-    EffectTypeLink* const prev = node->prev;
-    EffectTypeLink* const next = node->next;
+    EffectTypeLink* const prev = node->Prev;
+    EffectTypeLink* const next = node->Next;
     if (prev == nullptr)
     {
-        bucket->m_Head = next;
+        bucket->Head = next;
         if (next != nullptr)
-            next->prev = nullptr;
+            next->Prev = nullptr;
         else
-            bucket->m_Tail = nullptr;
+            bucket->Tail = nullptr;
     }
     else if (next == nullptr)
     {
-        bucket->m_Tail = prev;
-        prev->next = nullptr;
+        bucket->Tail = prev;
+        prev->Next = nullptr;
     }
     else
     {
-        prev->next = next;
-        next->prev = prev;
+        prev->Next = next;
+        next->Prev = prev;
     }
-    node->prev = nullptr;
-    node->next = nullptr;
-    --bucket->m_Count;
+    node->Prev = nullptr;
+    node->Next = nullptr;
+    --bucket->Count;
 
     int const remaining = (int)m_RefCount - 1;
     m_RefCount = (unsigned)remaining;
@@ -96,9 +96,9 @@ void EffectTypeListKillAll()
     for (int index = 0; index < EFFECT_TYPE_BUCKET_COUNT; ++index)
     {
         EffectTypeBucket* const bucket = &g_EffectTypeBuckets[index];
-        while (bucket->m_Head != nullptr)
+        while (bucket->Head != nullptr)
         {
-            CEffectBase* const effect = bucket->m_Head->owner;
+            CEffectBase* const effect = bucket->Head->Owner;
             effect->Kill();
             effect->UnlinkFromTypeListAndRelease();
         }

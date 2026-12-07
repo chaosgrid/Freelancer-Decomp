@@ -28,14 +28,14 @@ struct RetailVector {
     // +0x00: the VC6 vector's allocator<T> member, an empty class: one byte, then three
     // alignment bytes. Retail's FIREWEAPON / TRACTOROBJECTS packet ctors (rpclocal) store
     // this one byte; nothing reads it.
-    unsigned char m_AllocPad;
+    unsigned char AllocPad;
     unsigned char Pad_0x01[3]; // +0x01
-    T* m_Begin;                // +0x04  _First
-    T* m_End;                  // +0x08  _Last
-    T* m_Cap;                  // +0x0c  _End
+    T* Begin;                // +0x04  _First
+    T* End;                  // +0x08  _Last
+    T* Cap;                  // +0x0c  _End
 
     unsigned int Count() const {
-        return m_Begin != nullptr ? (unsigned int)(m_End - m_Begin) : 0;
+        return Begin != nullptr ? (unsigned int)(End - Begin) : 0;
     }
 };
 
@@ -48,27 +48,27 @@ struct RetailVector {
 struct StartupInfo {  // retail: SStartupInfo
     // +0x000: path of the module that owns GetClientInterface (the caller's own
     //         module; rpclocal overwrites this with its own path before forwarding).
-    char modulePath[0x104];
+    char ModulePath[0x104];
 
     // +0x104: path of freelancer.ini (DataConfig::startup / initial_world reader).
-    char iniPath[0x104];
+    char INIPath[0x104];
 
     // +0x208: max player count (PlayerDB::init, IClient slot 10 arg 0).
-    unsigned int maxPlayers;
+    unsigned int MaxPlayers;
 
     // +0x20c: the DirectPlay host port. Forwarded to IClient slot 10; RemoteClient passes it
     //         to CDPServer::BeginHosting, which adds it as the address's "port" component
     //         when non-zero. FLServer's -P switch sets it.
-    unsigned int port;
+    unsigned int Port;
 
     // +0x210: players may damage other players. Stored in g_AllowPvp by FUN_06cfffd0; the
     //         damage paths drop player-on-player hits while it is 0. FLServer: "Allow
     //         Players to Harm Other Players"; single player sets 1.
-    unsigned char allowPvp;
+    unsigned char AllowPvp;
 
     // +0x211: new accounts may be created (PlayerDB::init -> PlayerDB+0x0c, which gates
     //         account creation at login). FLServer: "Allow New Players"; single player 1.
-    unsigned char allowNewPlayers;
+    unsigned char AllowNewPlayers;
 
     // +0x212..0x213: padding
     unsigned char Pad_0x212[2];
@@ -81,15 +81,15 @@ struct StartupInfo {  // retail: SStartupInfo
 struct LoginInfo {  // retail: SLoginInfo
     // rpclocal's IServerImpl::Login (0x06d8cc70) copies a wide string from +0x00 and one
     // from +0xA0, then reads +0xC0; the receiver caps them at 0x28 and 0x10 characters.
-    wchar_t accountName[40];    // +0x00: account/character name (wide), 0x50 bytes
+    wchar_t AccountName[40];    // +0x00: account/character name (wide), 0x50 bytes
     // +0x50: not written by rpclocal's Login sender (0x06d8cc70, which copies only +0x00,
     // +0xA0 and +0xC0); no reader identified.
     unsigned char Field_0x50[0x50]; // +0x50: never written by the client (CLoginMgr::Login 005aa510 leaves it
                                     // uninitialised) nor copied by rpclocal
     // +0xA0: the second wide string; only its 16-character width is confirmed (the name is
     // the port's).
-    wchar_t password[16];     // +0xA0: second wide string, 0x20 bytes
-    unsigned int createFlag;    // +0xC0: nonzero = allow account creation
+    wchar_t Password[16];     // +0xA0: second wide string, 0x20 bytes
+    unsigned int CreateFlag;    // +0xC0: nonzero = allow account creation
     unsigned int Pad_C4;        // +0xC4: padding
 };
 #pragma pack(pop)
@@ -110,104 +110,104 @@ struct LoginInfo {  // retail: SLoginInfo
 // members do.
 struct FireWeaponInfo {  // retail: XFireWeaponInfo
     FireWeaponInfo()
-        : objectID(0)
+        : ObjectID(0)
     {
-        targetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
+        TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     }
 
-    unsigned int objectID;                     // +0x00
-    Vector targetPos;                          // +0x04  3 floats (rpclocal FUN_06d8f510)
-    std::vector<unsigned short> hardpoints;    // +0x10  element stride 2 ((last-first) >> 1)
+    unsigned int ObjectID;                     // +0x00
+    Vector TargetPos;                          // +0x04  3 floats (rpclocal FUN_06d8f510)
+    std::vector<unsigned short> Hardpoints;    // +0x10  element stride 2 ((last-first) >> 1)
 };
 
 // XActivateEquip — 8 bytes. Slot 1.
 // Retail size 0x8.
 struct ActivateEquipInfo {  // retail: XActivateEquip
-    unsigned int objectID;   // +0x00
-    unsigned short equipID;  // +0x04
-    bool activate;          // +0x06
+    unsigned int ObjectID;   // +0x00
+    unsigned short EquipID;  // +0x04
+    bool Activate;          // +0x06
     unsigned char Pad_0x07;  // +0x07
 };
 
 // XActivateCruise — 8 bytes. Slot 2.
 // Retail size 0x8.
 struct ActivateCruiseInfo {  // retail: XActivateCruise
-    unsigned int objectID;      // +0x00
-    bool activate;             // +0x04
-    unsigned char disruptCruise; // +0x05  2nd arg of IObjAffect::slot_50 (ToggleCruise)
+    unsigned int ObjectID;      // +0x00
+    bool Activate;             // +0x04
+    unsigned char DisruptCruise; // +0x05  2nd arg of IObjAffect::slot_50 (ToggleCruise)
     unsigned char Pad_0x06[2];  // +0x06
 };
 
 // XActivateThrusters — 8 bytes. Slot 3.
 // Retail size 0x8.
 struct ActivateThrustersInfo {  // retail: XActivateThrusters
-    unsigned int objectID;      // +0x00
-    bool activate;             // +0x04
+    unsigned int ObjectID;      // +0x00
+    bool Activate;             // +0x04
     unsigned char Pad_0x05[3];  // +0x05
 };
 
 // XSetTarget — 0x10 bytes. Slot 4.
 struct SetTargetInfo {  // retail: XSetTarget
-    unsigned int objectID;          // +0x00
-    unsigned short subObjID;        // +0x04  compared against the SUBOBJ_ID_NONE export
+    unsigned int ObjectID;          // +0x00
+    unsigned short SubObjID;        // +0x04  compared against the SUBOBJ_ID_NONE export
     unsigned short Pad_0x06;        // +0x06
-    unsigned int targetObjectID;    // +0x08
-    unsigned short targetSubObjID;  // +0x0c
+    unsigned int TargetObjectID;    // +0x08
+    unsigned short TargetSubObjID;  // +0x0c
     unsigned short Pad_0x0e;        // +0x0e
 };
 
 // XTractorObjects — IServer slot 5. Retail's VC6 vector at +0x08 owns its ids; the port
 // uses a modern std::vector.
 struct TractorObjectsInfo {  // retail: XTractorObjects
-    unsigned int objectID;                  // +0x00
-    unsigned short tractorEquipID;          // +0x04
+    unsigned int ObjectID;                  // +0x00
+    unsigned short TractorEquipID;          // +0x04
     unsigned short Pad_0x06;                // +0x06
-    std::vector<unsigned int> targetIDs;
+    std::vector<unsigned int> TargetIDs;
 };
 
 // XGoTradelane — 0x10 bytes. Slot 6.
 struct GoTradelaneInfo {  // retail: XGoTradelane
-    unsigned int objectID;        // +0x00  compared against the player's ship id (player+0x3e4)
-    unsigned int tradelaneRing1;  // +0x04
-    unsigned int tradelaneRing2;  // +0x08
+    unsigned int ObjectID;        // +0x00  compared against the player's ship id (player+0x3e4)
+    unsigned int TradelaneRing1;  // +0x04
+    unsigned int TradelaneRing2;  // +0x08
     // One byte, Server.dll FUN_06d0df40's 5th argument: copied unread into the type-4 message
     // it hands the other ships' IBehaviorManager and into the IClient +0x18 notification to
     // the observing players. Nothing in Server.dll tests it; the name is the port's.
-    bool midLane;              // +0x0c
+    bool MidLane;              // +0x0c
     unsigned char Pad_0x0d[3];    // +0x0d
 };
 
 // XJettisonCargo — 0x0c bytes. Slot 8.
 struct JettisonCargoInfo {  // retail: XJettisonCargo
-    unsigned int objectID;    // +0x00
-    unsigned short itemID;    // +0x04
+    unsigned int ObjectID;    // +0x00
+    unsigned short ItemID;    // +0x04
     unsigned short Pad_0x06;  // +0x06
-    unsigned int count;       // +0x08
+    unsigned int Count;       // +0x08
 };
 
 // SSPUseItem — 8 bytes. Slot 56.
 // Retail size 0x8.
 struct SPUseItem {  // retail: SSPUseItem
-    unsigned int objectID;   // +0x00
-    unsigned short itemID;   // +0x04
-    unsigned short count;    // +0x06
+    unsigned int ObjectID;   // +0x00
+    unsigned short ItemID;   // +0x04
+    unsigned short Count;    // +0x06
 };
 
 // SGFGoodBuyInfo — 0x10 bytes (rpclocal 0x06d8d5a0, Server 0x06d17bb0, ClientMarketRequestBuy).
 struct GFGoodBuyInfo {  // retail: SGFGoodBuyInfo
-    unsigned int baseID;   // +0x00
-    unsigned int null04;   // +0x04  always 0 from client
-    unsigned int goodID;   // +0x08
-    unsigned int count;    // +0x0c
+    unsigned int BaseID;   // +0x00
+    unsigned int Null04;   // +0x04  always 0 from client
+    unsigned int GoodID;   // +0x08
+    unsigned int Count;    // +0x0c
 };
 static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 
 // SGFGoodSellInfo — size unproven. Three dwords are serialized (rpclocal 0x06d8d600 /
 // Server 0x06d17bf0 / ClientMarketRequestSell); no reader touches past +0x08.
 struct GFGoodSellInfo {  // retail: SGFGoodSellInfo
-    unsigned int baseID;   // +0x00
-    unsigned int goodID;   // +0x04
-    unsigned int count;    // +0x08
+    unsigned int BaseID;   // +0x00
+    unsigned int GoodID;   // +0x04
+    unsigned int Count;    // +0x08
 };
 
 // SGFGoodVaporizedInfo — as SGFGoodSellInfo (rpclocal 0x06d8d650 / Server 0x06d17c30).
@@ -225,12 +225,12 @@ struct GFGoodVaporizedInfo {  // retail: SGFGoodVaporizedInfo
 
 // SSPObjUpdateInfo — 0x30 bytes. Slot 52.
 struct SPObjUpdateInfo {  // retail: SSPObjUpdateInfo
-    unsigned int objectID;       // +0x00
-    Quaternion orientation;      // +0x04  4 floats (rpclocal FUN_06d8f4f0)
-    Vector position;             // +0x14  3 floats (rpclocal FUN_06d8f510)
-    double timestamp;            // +0x20  read as an 8-byte double, narrowed to float on the wire
-    unsigned int throttleBits;   // +0x28  throttle float bits (serialized to packet+0x48)
-    unsigned char state;         // +0x2c  ship state/behavior byte (serialized to packet+0x20)
+    unsigned int ObjectID;       // +0x00
+    Quaternion Orientation;      // +0x04  4 floats (rpclocal FUN_06d8f4f0)
+    Vector Position;             // +0x14  3 floats (rpclocal FUN_06d8f510)
+    double Timestamp;            // +0x20  read as an 8-byte double, narrowed to float on the wire
+    unsigned int ThrottleBits;   // +0x28  throttle float bits (serialized to packet+0x48)
+    unsigned char State;         // +0x2c  ship state/behavior byte (serialized to packet+0x20)
     unsigned char Pad_0x2d[3];   // +0x2d
 };
 
@@ -238,25 +238,25 @@ struct SPObjUpdateInfo {  // retail: SSPObjUpdateInfo
 // StarSystem::MunitionCollision (FUN_06d0d500); the hit position stays raw float bits
 // because rpclocal's wire marshalling copies dwords.
 struct SPMunitionCollisionInfo {  // retail: SSPMunitionCollisionInfo
-    unsigned int projectileArchID; // +0x00  munition archetype id (Archetype::GetEquipment)
-    unsigned int attackerID;       // +0x04  shooter object id (MunitionImpact::ShooterId, DamageList inflictor)
-    unsigned int objectID;         // +0x08  Server.dll looks the object up by THIS field
-    unsigned short subObjID;       // +0x0c  sub-object hit (MunitionImpact +0x08)
+    unsigned int ProjectileArchID; // +0x00  munition archetype id (Archetype::GetEquipment)
+    unsigned int AttackerID;       // +0x04  shooter object id (MunitionImpact::ShooterId, DamageList inflictor)
+    unsigned int ObjectID;         // +0x08  Server.dll looks the object up by THIS field
+    unsigned short SubObjID;       // +0x0c  sub-object hit (MunitionImpact +0x08)
     unsigned short Pad_0x0e;       // +0x0e
-    unsigned int hitPosX;          // +0x10  hit position x (float bits, MunitionImpact +0x0c)
-    unsigned int hitPosY;          // +0x14  hit position y (float bits)
-    unsigned int hitPosZ;          // +0x18  hit position z (float bits)
+    unsigned int HitPosX;          // +0x10  hit position x (float bits, MunitionImpact +0x0c)
+    unsigned int HitPosY;          // +0x14  hit position y (float bits)
+    unsigned int HitPosZ;          // +0x18  hit position z (float bits)
 };
 
 // SSPObjCollisionInfo — 0x14 bytes. Slot 55.
 struct SPObjCollisionInfo {  // retail: SSPObjCollisionInfo
-    unsigned int targetObjectID;    // +0x00
-    unsigned short targetSubObjID;  // +0x04
+    unsigned int TargetObjectID;    // +0x00
+    unsigned short TargetSubObjID;  // +0x04
     unsigned short Pad_0x06;        // +0x06
-    unsigned int objectID;          // +0x08  Server.dll looks the object up by THIS field
-    unsigned short subObjID;        // +0x0c
+    unsigned int ObjectID;          // +0x08  Server.dll looks the object up by THIS field
+    unsigned short SubObjID;        // +0x0c
     unsigned short Pad_0x0e;        // +0x0e
-    unsigned int damageBits;        // +0x10  collision damage float bits (CollisionDamageInfo::Damage; packet+0x30)
+    unsigned int DamageBits;        // +0x10  collision damage float bits (CollisionDamageInfo::Damage; packet+0x30)
 };
 static_assert(sizeof(SPObjCollisionInfo) == 0x14, "SSPObjCollisionInfo sizeof 0x14");
 
@@ -264,9 +264,9 @@ static_assert(sizeof(SPObjCollisionInfo) == 0x14, "SSPObjCollisionInfo sizeof 0x
 struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     // +0x00: StarSystem::BadlandsCollision (FUN_06d0d6e0) passes it as the killer of
     // destroy(1, Id) on the object; the name is the port's.
-    unsigned int badLandsObjID;
-    unsigned int objectID;      // +0x04  the object destroyed (FindObject)
-    unsigned short subObjID;  // +0x08  serialized by rpclocal; Server.dll does not read it
+    unsigned int BadLandsObjID;
+    unsigned int ObjectID;      // +0x04  the object destroyed (FindObject)
+    unsigned short SubObjID;  // +0x08  serialized by rpclocal; Server.dll does not read it
     unsigned short Pad_0x0a;    // +0x0a
 };
 
@@ -320,9 +320,9 @@ enum class FLConnection : int {  // retail: EFLConnection
 // XSetManeuver — 0x0c bytes. HUD_Maneuvers::RequestManeuver fills
 // {shipFrom (watched player ship), ObjectId (target), Flag (behavior id)}.
 struct SetManeuverInfo {  // retail: XSetManeuver
-    unsigned int shipFrom;    // +0x00  player ship id (packet+0x20)
-    unsigned int objectID;    // +0x04  target object id (FUN_06d006c0)
-    unsigned int flag;        // +0x08  behavior/maneuver id (packet+0x28)
+    unsigned int ShipFrom;    // +0x00  player ship id (packet+0x20)
+    unsigned int ObjectID;    // +0x04  target object id (FUN_06d006c0)
+    unsigned int Flag;        // +0x08  behavior/maneuver id (packet+0x28)
 };
 
 // ---------------------------------------------------------------------------
@@ -345,7 +345,7 @@ struct EquipDesc;
 // Server.dll imports operator= by name, so all seven are COMMON_API and defined out of line
 // in src/Game/Common/Core/FLIDMaker.cpp.
 struct CharacterID {  // retail: CHARACTER_ID
-    char m_Buffer[0x200];
+    char Buffer[0x200];
 
     // Deviation: retail only zeroes Buffer[0]; the port zeroes the whole buffer.
     COMMON_API CharacterID();
@@ -373,12 +373,12 @@ COMMON_API bool operator!=(CharacterID const& lhs, CharacterID const& rhs);
 // there is no size assert. (The serialized payload is 0x90 bytes, the packet's size.)
 // ---------------------------------------------------------------------------
 struct CreateCharacterInfo {  // retail: SCreateCharacterInfo
-    wchar_t name[24];         // +0x00 .. +0x2f
+    wchar_t Name[24];         // +0x00 .. +0x2f
     // Server.dll FUN_06d4b790 looks each one up in NewChar::TheDB:
-    unsigned int factionID;  // [Faction] nickname id -- slot 0, faction tree +0x04
-    unsigned int baseID;  // home base id (a [Faction] `base`) -- slot 3, tree +0x40
-    unsigned int packageID;  // [Package] nickname id -- slot 1, tree +0x18
-    unsigned int pilotID;  // [Pilot] nickname id -- slot 2, tree +0x2c
+    unsigned int FactionID;  // [Faction] nickname id -- slot 0, faction tree +0x04
+    unsigned int BaseID;  // home base id (a [Faction] `base`) -- slot 3, tree +0x40
+    unsigned int PackageID;  // [Package] nickname id -- slot 1, tree +0x18
+    unsigned int PilotID;  // [Pilot] nickname id -- slot 2, tree +0x2c
 };
 
 // ServerStats — 0x2c bytes (11 dwords). GetServerStats copies Server.dll's global
@@ -386,17 +386,17 @@ struct CreateCharacterInfo {  // retail: SCreateCharacterInfo
 // +0x20..+0x28 with 0. rpclocal's body is a bare RET 4. Startup zero-fills it; the
 // counters below are the only other writers.
 struct ServerStats {
-    unsigned int playerCount;           // +0x00: active player count (overridden)
-    unsigned int loginSuccessCount;     // +0x04: Login, result 3
-    unsigned int logoutCount;           // +0x08: PlayerDB::logout
-    unsigned int loginFailCount;        // +0x0c: Login, other results
+    unsigned int PlayerCount;           // +0x00: active player count (overridden)
+    unsigned int LoginSuccessCount;     // +0x04: Login, result 3
+    unsigned int LogoutCount;           // +0x08: PlayerDB::logout
+    unsigned int LoginFailCount;        // +0x0c: Login, other results
     // +0x10: multiplayer player-ship deaths, incremented by EqObj's destroy override
     // (FUN_06ce8080) for a player-owned object with destroy kind 1, after the 0x14
     // group-control broadcast.
-    unsigned int playerDeathCount;
+    unsigned int PlayerDeathCount;
     unsigned int Field_0x14;            // +0x14: only the Startup zero-fill writes it
     unsigned int Field_0x18;            // +0x18: only the Startup zero-fill writes it
-    unsigned int abortMissionCount;     // +0x1c: AbortMission
+    unsigned int AbortMissionCount;     // +0x1c: AbortMission
     unsigned int Reserved1;             // +0x20: always 0
     unsigned int Reserved2;             // +0x24: always 0
     unsigned int Reserved3;             // +0x28: always 0
@@ -405,11 +405,11 @@ struct ServerStats {
 // CHAT_ID — 4-byte chat identifier, passed by value (?SubmitChat@IServerImpl@@UAEXUCHAT_ID@@...).
 // Low 16 bits = player/session ID, upper bits = flags/channel info.
 struct ChatID {  // retail: CHAT_ID
-    unsigned int m_ID;
+    unsigned int ID;
 
-    ChatID() : m_ID(0) {}
-    ChatID(unsigned int inID) : m_ID(inID) {}
-    unsigned short GetPlayerID() const { return (unsigned short)(m_ID & 0xFFFF); }
+    ChatID() : ID(0) {}
+    ChatID(unsigned int inID) : ID(inID) {}
+    unsigned short GetPlayerID() const { return (unsigned short)(ID & 0xFFFF); }
 };
 
 // DamageEntry is defined in DamageList.h.

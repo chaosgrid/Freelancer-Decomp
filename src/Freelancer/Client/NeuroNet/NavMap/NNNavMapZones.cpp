@@ -95,8 +95,8 @@ namespace
     // 0x005d2e94 ({state, value} pairs up to a zero state).
     struct NavMapStatePair
     {
-        int state;
-        int value;
+        int State;
+        int Value;
     };
     NavMapStatePair const g_NavMapRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};             // 5d2e34
     NavMapStatePair const g_NavMapRsOff[] = {{0x8d, 0}, {0, 0}};                        // 5d2e4c
@@ -108,15 +108,15 @@ namespace
     void ApplyRenderStates(NavMapStatePair const* table)
     {
         IRenderPipeline* const pipeline = DALib::g_Pipeline;
-        for (NavMapStatePair const* pair = table; pair->state != 0; ++pair)
-            pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value); // +0xf0
+        for (NavMapStatePair const* pair = table; pair->State != 0; ++pair)
+            pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value); // +0xf0
     }
 
     void ApplyStageStates(int stage, NavMapStatePair const* table)
     {
         IRenderPipeline* const pipeline = DALib::g_Pipeline;
-        for (NavMapStatePair const* pair = table; pair->state != 0; ++pair)
-            pipeline->SetTextureStageState(stage, pair->state, pair->value); // +0xf8
+        for (NavMapStatePair const* pair = table; pair->State != 0; ++pair)
+            pipeline->SetTextureStageState(stage, pair->State, pair->Value); // +0xf8
     }
 
     // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack
@@ -175,15 +175,15 @@ namespace
         unsigned char const* const vertices = reinterpret_cast<unsigned char const*>(source);
         RpVertexSrcDesc desc;
         memset(&desc, 0, sizeof(desc));
-        desc.flags = 2;
-        desc.position.base = vertices;
-        desc.position.byteSize = 0xc;
-        desc.position.stride = 0x10;
-        desc.diffuse.base = vertices + 0xc;
-        desc.diffuse.byteSize = 4;
-        desc.diffuse.stride = 0x10;
-        desc.srcFvf = 0x42;
-        desc.srcCount = (unsigned)count;
+        desc.Flags = 2;
+        desc.Position.Base = vertices;
+        desc.Position.ByteSize = 0xc;
+        desc.Position.Stride = 0x10;
+        desc.Diffuse.Base = vertices + 0xc;
+        desc.Diffuse.ByteSize = 4;
+        desc.Diffuse.Stride = 0x10;
+        desc.SrcFvf = 0x42;
+        desc.SrcCount = (unsigned)count;
         return desc;
     }
     RpVertexSrcDesc MakeTexDesc(NavMapTexVertex const* source, int count)
@@ -191,18 +191,18 @@ namespace
         unsigned char const* const vertices = reinterpret_cast<unsigned char const*>(source);
         RpVertexSrcDesc desc;
         memset(&desc, 0, sizeof(desc));
-        desc.flags = 2;
-        desc.position.base = vertices;
-        desc.position.byteSize = 0xc;
-        desc.position.stride = 0x18;
-        desc.diffuse.base = vertices + 0xc;
-        desc.diffuse.byteSize = 4;
-        desc.diffuse.stride = 0x18;
-        desc.tex[0].base = vertices + 0x10;
-        desc.tex[0].byteSize = 8;
-        desc.tex[0].stride = 0x18;
-        desc.srcFvf = 0x142;
-        desc.srcCount = (unsigned)count;
+        desc.Flags = 2;
+        desc.Position.Base = vertices;
+        desc.Position.ByteSize = 0xc;
+        desc.Position.Stride = 0x18;
+        desc.Diffuse.Base = vertices + 0xc;
+        desc.Diffuse.ByteSize = 4;
+        desc.Diffuse.Stride = 0x18;
+        desc.Tex[0].Base = vertices + 0x10;
+        desc.Tex[0].ByteSize = 8;
+        desc.Tex[0].Stride = 0x18;
+        desc.SrcFvf = 0x142;
+        desc.SrcCount = (unsigned)count;
         return desc;
     }
 
@@ -228,8 +228,8 @@ namespace
     // HalfZ * (Zoom - 1) stays unrounded.
     struct NavMapFrame
     {
-        Vector origin;
-        float size[3];
+        Vector Origin;
+        float Size[3];
     };
 
     NavMapFrame MakeZoneFrame(CNNNavMap const* map)
@@ -251,12 +251,12 @@ namespace
         float const pan1 = (float)((double)map->GetPanOffset().y * zoom);
         float const pan2 = (float)((double)map->GetPanOffset().z * zoom);
         NavMapFrame frame;
-        frame.origin.x = (float)(pan0 + (double)base0);
-        frame.origin.y = (float)((double)pan1 + (double)base1);
-        frame.origin.z = (float)((double)pan2 + base2);
-        frame.size[0] = (float)((double)map->GetMapSize().x * zoom);
-        frame.size[1] = (float)((double)map->GetMapSize().y * zoom);
-        frame.size[2] = (float)((double)map->GetMapSize().z * zoom);
+        frame.Origin.x = (float)(pan0 + (double)base0);
+        frame.Origin.y = (float)((double)pan1 + (double)base1);
+        frame.Origin.z = (float)((double)pan2 + base2);
+        frame.Size[0] = (float)((double)map->GetMapSize().x * zoom);
+        frame.Size[1] = (float)((double)map->GetMapSize().y * zoom);
+        frame.Size[2] = (float)((double)map->GetMapSize().z * zoom);
         return frame;
     }
 
@@ -270,14 +270,14 @@ namespace
         float const twoX = static_cast<float>(static_cast<double>(extentX) + static_cast<double>(extentX));
         float const twoZ = static_cast<float>(static_cast<double>(extentZ) + static_cast<double>(extentZ));
         double const x = (static_cast<double>(extentX) + static_cast<double>(point.x)) /
-                        static_cast<double>(twoX) * static_cast<double>(frame.size[0]);
+                        static_cast<double>(twoX) * static_cast<double>(frame.Size[0]);
         double const y = (NAV_MAP_ONE - (static_cast<double>(extentZ) + static_cast<double>(point.z)) /
                                           static_cast<double>(twoZ)) *
-                        static_cast<double>(frame.size[1]);
-        point.x = static_cast<float>(static_cast<double>(frame.origin.x) + x);
-        point.y = static_cast<float>(static_cast<double>(frame.origin.y) + y);
-        point.z = static_cast<float>(static_cast<double>(frame.size[2]) +
-                                      static_cast<double>(frame.origin.z));
+                        static_cast<double>(frame.Size[1]);
+        point.x = static_cast<float>(static_cast<double>(frame.Origin.x) + x);
+        point.y = static_cast<float>(static_cast<double>(frame.Origin.y) + y);
+        point.z = static_cast<float>(static_cast<double>(frame.Size[2]) +
+                                      static_cast<double>(frame.Origin.z));
     }
 
     // The zone's own visit byte (IZone slot 0x80) or'ed with the visit map's flags
@@ -448,7 +448,7 @@ bool CNNNavMap::BuildZoneShading()
         for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end();
              ++it)
         {
-            Universe::IZone const* const zone = it->zone;
+            Universe::IZone const* const zone = it->Zone;
             int const population = zone->GetPopulationCount();
             if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                     missionZoneCount))
@@ -477,7 +477,7 @@ bool CNNNavMap::BuildZoneShading()
 
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {
-        Universe::IZone const* const zone = it->zone;
+        Universe::IZone const* const zone = it->Zone;
         int const population = zone->GetPopulationCount();
         if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
@@ -672,7 +672,7 @@ bool CNNNavMap::BuildZoneShading()
             vertex->x = points[index].x;
             vertex->y = points[index].y;
             vertex->z = points[index].z;
-            vertex->diffuse = argb;
+            vertex->Diffuse = argb;
             ++vertex;
         }
 
@@ -996,7 +996,7 @@ bool CNNNavMap::BuildTerrainPatches()
             vertex->x = points[index].x;
             vertex->y = points[index].y;
             vertex->z = points[index].z;
-            vertex->diffuse = argb;
+            vertex->Diffuse = argb;
             vertex->u = static_cast<float>((static_cast<double>(points[index].x) -
                                             static_cast<double>(points[32].x)) * uvScale + NAV_MAP_HALF_D);
             vertex->v = static_cast<float>((static_cast<double>(points[index].y) -
@@ -1006,7 +1006,7 @@ bool CNNNavMap::BuildTerrainPatches()
         vertex->x = points[32].x;
         vertex->y = points[32].y;
         vertex->z = points[32].z;
-        vertex->diffuse = argb;
+        vertex->Diffuse = argb;
         vertex->u = 0.5f;
         vertex->v = 0.5f;
         ++vertex;
@@ -1118,8 +1118,8 @@ bool CNNNavMap::BuildTradeLanes()
         NavMapSegment const& lane = m_LaneSegments[(size_t)segment];
         Vector from;
         Vector to;
-        from = lane.start;
-        to = lane.end;
+        from = lane.Start;
+        to = lane.End;
         ProjectToFrame(this, frame, from);
         ProjectToFrame(this, frame, to);
 
@@ -1221,10 +1221,10 @@ void CNNNavMap::DrawZoneOutlines()
     Vector origin;
     Win3DVec3Add(&origin, &shifted, &panZoom); // FUN_00423b30
     NavMapFrame frame;
-    frame.origin = origin;
-    frame.size[0] = static_cast<float>(static_cast<double>(m_MapSize.x) * static_cast<double>(m_ZoomScale));
-    frame.size[1] = static_cast<float>(static_cast<double>(m_MapSize.y) * static_cast<double>(m_ZoomScale));
-    frame.size[2] = static_cast<float>(static_cast<double>(m_MapSize.z) * static_cast<double>(m_ZoomScale));
+    frame.Origin = origin;
+    frame.Size[0] = static_cast<float>(static_cast<double>(m_MapSize.x) * static_cast<double>(m_ZoomScale));
+    frame.Size[1] = static_cast<float>(static_cast<double>(m_MapSize.y) * static_cast<double>(m_ZoomScale));
+    frame.Size[2] = static_cast<float>(static_cast<double>(m_MapSize.z) * static_cast<double>(m_ZoomScale));
 
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones(); // ISystem +0x18
     int batchPoints = 0;
@@ -1232,7 +1232,7 @@ void CNNNavMap::DrawZoneOutlines()
     {
         // Retail copies the whole 0xc0c-byte entry to the stack (0049ad5b) and reads only its
         // zone pointer.
-        Universe::IZone const* const zone = it->zone;
+        Universe::IZone const* const zone = it->Zone;
         // m_OutlineObjectOrNebulaZonesOnly (+0xb48, also only ever zeroed) keeps the object and
         // nebula zones (0xffc0).
         if (m_OutlineObjectOrNebulaZonesOnly != 0 &&

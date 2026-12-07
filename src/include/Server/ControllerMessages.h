@@ -39,38 +39,38 @@ namespace Controller {
 // on or leaving a base.
 struct BaseMessage
 {
-    unsigned int baseID;        // +0x00
-    unsigned int playerID;      // +0x04
+    unsigned int BaseID;        // +0x00
+    unsigned int PlayerID;      // +0x04
 };
 
 // CARGO_SCANNED (0x03): IServerImpl::SPScanCargo, a player's ship scanned another's cargo.
 struct CargoScannedMessage
 {
-    unsigned int scannerID;     // +0x00
-    unsigned int scannedID;     // +0x04
+    unsigned int ScannerID;     // +0x00
+    unsigned int ScannedID;     // +0x04
 };
 
 // PLAYER_SAVE (0x04): PlayerData::SerializeToFile, a player's save file is being written; the
 // receivers append their sections to it.
 struct PlayerSaveMessage
 {
-    unsigned int playerID;      // +0x00
-    FILE* file;                 // +0x04
+    unsigned int PlayerID;      // +0x00
+    FILE* File;                 // +0x04
 };
 
 // PLAYER_LOAD (0x05): PlayerData::LoadSelectedCharacter, a player's save file was read; also
 // sent by CStory::OnLoad to the story mission with the same reader.
 struct PlayerLoadMessage
 {
-    unsigned int playerID;      // +0x00
-    INIReader* reader;          // +0x04
+    unsigned int PlayerID;      // +0x00
+    INIReader* Reader;          // +0x04
 };
 
 // PLAYER_LAUNCH (0x06): IServerImpl::PlayerLaunch, before the ship is created.
 struct PlayerLaunchMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int exitedBaseID;  // +0x04 the base the player just left; no receiver reads it
+    unsigned int PlayerID;      // +0x00
+    unsigned int ExitedBaseID;  // +0x04 the base the player just left; no receiver reads it
 };
 
 // COMM_COMPLETE (0x0b): a comm line finished playing. IServerImpl::CommComplete sends the
@@ -78,18 +78,18 @@ struct PlayerLaunchMessage
 // (CGcsConversationManager::Update) sends its own lines to SpaceSupport.
 struct CommCompleteMessage
 {
-    unsigned int listenerID;    // +0x00 the object spoken to
-    unsigned int systemID;      // +0x04 the listener's system, else the speaker's
-    unsigned int speakerID;     // +0x08
-    unsigned int lastTextID;    // +0x0c the id of the line's last text
-    unsigned int result;        // +0x10 CommResult (0 success); the conversation manager sends 0
+    unsigned int ListenerID;    // +0x00 the object spoken to
+    unsigned int SystemID;      // +0x04 the listener's system, else the speaker's
+    unsigned int SpeakerID;     // +0x08
+    unsigned int LastTextID;    // +0x0c the id of the line's last text
+    unsigned int Result;        // +0x10 CommResult (0 success); the conversation manager sends 0
 };
 
 // DOCK_CANCEL (0x10): CSrvShip::RequestCancel for a dock request.
 struct DockCancelMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int targetID;      // +0x04 the dock target of the request
+    unsigned int ShipID;        // +0x00
+    unsigned int TargetID;      // +0x04 the dock target of the request
     // +0x08: RequestCancel's third argument, 0 for every dock cancel (DockBehavior passes 0; the
     // network carries the argument as a byte, so the -1 of a formation cancel arrives as 255).
     // No receiver reads it.
@@ -99,29 +99,29 @@ struct DockCancelMessage
 // DOCK_COMPLETE (0x11): CStarSystem::CompleteDock, a ship reached its dock.
 struct DockCompleteMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int dockID;        // +0x04
-    unsigned int systemID;      // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int DockID;        // +0x04
+    unsigned int SystemID;      // +0x08
 };
 
 // DOCK_REQUEST (0x12): CSrvShip::RequestEvent for a dock request.
 struct DockRequestMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int dockTargetID;  // +0x04
-    unsigned int systemID;      // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int DockTargetID;  // +0x04
+    unsigned int SystemID;      // +0x08
     // +0x0c: the request's flag == 1 (pub::SpaceObj::DockRequest passes 1); SpaceSupport hands
     // it to TryStartDocking. The sender zeroes +0x0d..+0x0f.
-    bool noTimeout;
+    bool NoTimeout;
 };
 
 // TRADELANE_REQUEST (0x14): CSrvShip::RequestEvent for a trade lane.
 struct TradelaneRequestMessage
 {
-    unsigned int shipID;        // +0x00 the ship asking for the lane
-    unsigned int ringID;        // +0x04 the ring it enters
-    unsigned int endRingID;     // +0x08 the ring it travels to
-    unsigned int systemID;      // +0x0c
+    unsigned int ShipID;        // +0x00 the ship asking for the lane
+    unsigned int RingID;        // +0x04 the ring it enters
+    unsigned int EndRingID;     // +0x08 the ring it travels to
+    unsigned int SystemID;      // +0x0c
 };
 
 // TRADELANE_RELEASE (0x15), FORMATION_REQUEST (0x19) and FORMATION_LEAVE (0x1a): a ship's
@@ -129,48 +129,48 @@ struct TradelaneRequestMessage
 // CSrvShip::RequestEvent / RequestCancel.
 struct ShipRequestMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int targetID;      // +0x04
-    unsigned int systemID;      // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int TargetID;      // +0x04
+    unsigned int SystemID;      // +0x08
 };
 
 // TRADELANE_ENTER (0x16) and TRADELANE_EXIT (0x17): CStarSystem::NotifyGoTradelane /
 // NotifyStopTradelane, a ship entered or left a trade lane.
 struct TradelaneMessage
 {
-    unsigned int shipID;            // +0x00
-    unsigned int entranceRingID;    // +0x04 the ring the ship entered at
-    unsigned int exitRingID;        // +0x08 the ring it travels to
-    unsigned int systemID;          // +0x0c
+    unsigned int ShipID;            // +0x00
+    unsigned int EntranceRingID;    // +0x04 the ring the ship entered at
+    unsigned int ExitRingID;        // +0x08 the ring it travels to
+    unsigned int SystemID;          // +0x0c
 };
 
 // GF_OBJ_SELECT (0x1b): IServerImpl::GFObjSelect, a player on a base selected an object of
 // the base (a bar character).
 struct BarCharacterSelectMessage
 {
-    unsigned int characterID;   // +0x00
-    unsigned int playerID;      // +0x04
+    unsigned int CharacterID;   // +0x00
+    unsigned int PlayerID;      // +0x04
 };
 
 // GF_GOOD_BUY (0x1c): IServerImpl::GFGoodBuy, a player bought a good on a base. No controller
 // reads it.
 struct GoodBuyMessage
 {
-    unsigned int baseID;        // +0x00
-    unsigned int Field_0x04;    // +0x04 GFGoodBuyInfo::null04, 0 from the client
-    unsigned int goodID;        // +0x08
-    unsigned int count;         // +0x0c
-    unsigned int playerID;      // +0x10
+    unsigned int BaseID;        // +0x00
+    unsigned int Field_0x04;    // +0x04 GFGoodBuyInfo::Null04, 0 from the client
+    unsigned int GoodID;        // +0x08
+    unsigned int Count;         // +0x0c
+    unsigned int PlayerID;      // +0x10
 };
 
 // GF_GOOD_SELL (0x1d): IServerImpl::GFGoodSell, a player sold a good on a base. No controller
 // reads it.
 struct GoodSellMessage
 {
-    unsigned int baseID;        // +0x00
-    unsigned int goodID;        // +0x04
-    unsigned int count;         // +0x08
-    unsigned int playerID;      // +0x0c
+    unsigned int BaseID;        // +0x00
+    unsigned int GoodID;        // +0x04
+    unsigned int Count;         // +0x08
+    unsigned int PlayerID;      // +0x0c
 };
 
 // GF_GOOD_VAPORIZED (0x1e): IServerImpl::GFGoodVaporized, the three words of
@@ -180,46 +180,46 @@ struct GoodVaporizedMessage
     unsigned int Field_0x00;    // +0x00
     unsigned int Field_0x04;    // +0x04
     unsigned int Field_0x08;    // +0x08
-    unsigned int playerID;      // +0x0c
+    unsigned int PlayerID;      // +0x0c
 };
 
 // HAIL (0x1f): IServerImpl::Hail, a player hailed an object.
 struct HailMessage
 {
-    unsigned int shipID;        // +0x00 the player's ship
-    unsigned int targetID;      // +0x04 the hailed object
-    unsigned int systemID;      // +0x08
+    unsigned int ShipID;        // +0x00 the player's ship
+    unsigned int TargetID;      // +0x04 the hailed object
+    unsigned int SystemID;      // +0x08
 };
 
 // INTERFACE_ITEM_USED (0x21): IServerImpl::InterfaceItemUsed. No controller reads it.
 struct InterfaceItemUsedMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int itemID;        // +0x04
+    unsigned int PlayerID;      // +0x00
+    unsigned int ItemID;        // +0x04
 };
 
 // RTC_DONE (0x22): IServerImpl::RTCDone, a player's cut scene ended.
 struct RTCDoneMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int rtcID;         // +0x04 the cut scene's sequence id
+    unsigned int PlayerID;      // +0x00
+    unsigned int RtcID;         // +0x04 the cut scene's sequence id
 };
 
 // CARGO_JETTISONED (0x23): CSrvShip::JettisonCargo, a ship dropped cargo.
 struct CargoJettisonedMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned short equipID;     // +0x04 the cargo's equipment id
+    unsigned int ShipID;        // +0x00
+    unsigned short EquipID;     // +0x04 the cargo's equipment id
     unsigned short Field_0x06;  // +0x06 retail leaves it unwritten, the port writes 0
-    unsigned int goodID;        // +0x08
-    unsigned int count;         // +0x0c the amount dropped
+    unsigned int GoodID;        // +0x08
+    unsigned int Count;         // +0x0c the amount dropped
 };
 
 // ABORT_MISSION (0x24): IServerImpl::AbortMission, a player abandons the mission.
 struct AbortMissionMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int missionID;     // +0x04 the client's mission id; no receiver reads it
+    unsigned int PlayerID;      // +0x00
+    unsigned int MissionID;     // +0x04 the client's mission id; no receiver reads it
 };
 
 // SHIP_LEFT_SYSTEM (0x25): a ship left its system. IServerImpl::SystemSwitchOutComplete sends
@@ -227,37 +227,37 @@ struct AbortMissionMessage
 // object.
 struct ShipLeftSystemMessage
 {
-    unsigned int shipID;        // +0x00
+    unsigned int ShipID;        // +0x00
     // +0x04 the jump gate of a jump; for a dock exit the ship's m_DockedObjID, which
     // CSrvShip::Update clears when it queues the ship, so 0.
-    unsigned int gateID;
-    unsigned int systemID;      // +0x08 the system left
+    unsigned int GateID;
+    unsigned int SystemID;      // +0x08 the system left
 };
 
 // JUMP_IN_COMPLETE (0x26): CSrvShip::JumpInComplete, a ship finished its jump in.
 struct JumpInCompleteMessage
 {
-    unsigned int systemID;      // +0x00
-    unsigned int shipID;        // +0x04
+    unsigned int SystemID;      // +0x00
+    unsigned int ShipID;        // +0x04
 };
 
 // Msg0x27: CStarSystem::ProcessDockQueue, a docking ship's queue entry is served (land: the
 // ship has landed and its docking ends).
 struct DockEventMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int baseID;        // +0x04 the base of the dock entry
-    unsigned int targetID;      // +0x08 the dock target, 0 when that object has a docking base
-    bool land;                  // +0x0c; +0x0d..+0x0f are not written
+    unsigned int ShipID;        // +0x00
+    unsigned int BaseID;        // +0x04 the base of the dock entry
+    unsigned int TargetID;      // +0x08 the dock target, 0 when that object has a docking base
+    bool Land;                  // +0x0c; +0x0d..+0x0f are not written
 };
 
 // LOOT_SPAWNED (0x2b): CStarSystem::CreateLoot, a loot object was created.
 struct LootSpawnedMessage
 {
-    unsigned int lootID;        // +0x00
-    unsigned int sourceObjID;   // +0x04 the object that dropped it
-    unsigned int goodID;        // +0x08
-    int count;                  // +0x0c
+    unsigned int LootID;        // +0x00
+    unsigned int SourceObjID;   // +0x04 the object that dropped it
+    unsigned int GoodID;        // +0x08
+    int Count;                  // +0x0c
 };
 
 // MISSION_RESPONSE (0x2c): a player answered a mission offer. IServerImpl::MissionResponse
@@ -266,72 +266,72 @@ struct LootSpawnedMessage
 // Retail size 0x10.
 struct MissionResponseMessage
 {
-    unsigned int offerID;       // +0x00 controller id / bar character id / vendor offer id
-    unsigned int kind;          // +0x04 MissionOfferKind
-    unsigned char accepted;     // +0x08 the client's byte, passed on unchanged
-    unsigned int playerID;      // +0x0c
+    unsigned int OfferID;       // +0x00 controller id / bar character id / vendor offer id
+    unsigned int Kind;          // +0x04 MissionOfferKind
+    unsigned char Accepted;     // +0x08 the client's byte, passed on unchanged
+    unsigned int PlayerID;      // +0x0c
 };
 
 // PHANTOM_ENTER (0x2d) and PHANTOM_EXIT (0x2e): Server_PumpPhantomEvents, an object entered
 // or left a phantom (pub::Phantom).
 struct PhantomMessage
 {
-    unsigned int objectID;      // +0x00
-    void* phantom;              // +0x04 the phantom's handle (pub::Phantom::Create)
-    unsigned int systemID;      // +0x08
+    unsigned int ObjectID;      // +0x00
+    void* Phantom;              // +0x04 the phantom's handle (pub::Phantom::Create)
+    unsigned int SystemID;      // +0x08
 };
 
 // PLAYER_MANEUVER (0x2f): IServerImpl::SetManeuver in single player, the maneuver the
 // player picked on the HUD.
 struct PlayerManeuverMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int targetID;      // +0x04 SetManeuverInfo::objectID
-    unsigned int behaviorID;    // +0x08 SetManeuverInfo::flag
+    unsigned int PlayerID;      // +0x00
+    unsigned int TargetID;      // +0x04 SetManeuverInfo::ObjectID
+    unsigned int BehaviorID;    // +0x08 SetManeuverInfo::Flag
 };
 
 // POP_UP_DIALOG (0x30): IServerImpl::PopUpDialog, the player closed a pop-up dialog.
 struct PopUpDialogMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int buttons;       // +0x04 the button pressed (pub::Player::PopUpDialog bits)
+    unsigned int PlayerID;      // +0x00
+    unsigned int Buttons;       // +0x04 the button pressed (pub::Player::PopUpDialog bits)
 };
 
 // REQUEST_BEST_PATH (0x31): IServerImpl::RequestBestPath, a player asks for the best path
 // between two points; GameSupport answers with pub::Player::ReturnBestPath.
 struct BestPathRequestMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int clientCookie;  // +0x04 the client's request word, echoed in the reply header
-    unsigned int fromSystemID;  // +0x08
-    Vector fromPosition;        // +0x0c
-    Vector toPosition;          // +0x18
-    unsigned int toSystemID;    // +0x24
+    unsigned int PlayerID;      // +0x00
+    unsigned int ClientCookie;  // +0x04 the client's request word, echoed in the reply header
+    unsigned int FromSystemID;  // +0x08
+    Vector FromPosition;        // +0x0c
+    Vector ToPosition;          // +0x18
+    unsigned int ToSystemID;    // +0x24
 };
 
 // FREE_TERMINAL_REQUEST (0x32): the launch position search of the server asks Content for a
 // free terminal of a dock target that is not a docking ring.
 struct FreeTerminalRequestMessage
 {
-    unsigned int playerID;      // +0x00
-    unsigned int dockTargetID;  // +0x04
+    unsigned int PlayerID;      // +0x00
+    unsigned int DockTargetID;  // +0x04
 };
 
 // SPACE_ENTER (0x36): IServerImpl::PlayerLaunch, a player's ship is in space after a launch.
 struct SpaceEnterMessage
 {
-    unsigned int systemID;      // +0x00
-    unsigned int playerID;      // +0x04
-    unsigned int launchObjID;   // +0x08 the object launched from (Server_GetLaunchPosition)
-    int launchIndex;            // +0x0c the launch position's index, -1 for none
+    unsigned int SystemID;      // +0x00
+    unsigned int PlayerID;      // +0x04
+    unsigned int LaunchObjID;   // +0x08 the object launched from (Server_GetLaunchPosition)
+    int LaunchIndex;            // +0x0c the launch position's index, -1 for none
 };
 
 // SPACE_EXIT (0x37): CStarSystem::OnObjectDestroyed, a player's ship left space (destroyed,
 // docked or removed).
 struct SpaceExitMessage
 {
-    unsigned int systemID;      // +0x00
-    unsigned int playerID;      // +0x04
+    unsigned int SystemID;      // +0x00
+    unsigned int PlayerID;      // +0x04
 };
 
 // SYSTEM_EXIT (0x3a): a player leaves a system: a jump (CStarSystem::PlayerSwitchedOut), a
@@ -339,11 +339,11 @@ struct SpaceExitMessage
 // player removed from the system (character select and deselect, logout, cleanup).
 struct SystemExitMessage
 {
-    unsigned int systemID;      // +0x00 the system left
+    unsigned int SystemID;      // +0x00 the system left
     // +0x04: the system the player goes to; 0 when the player is removed from the system.
     // Cnd_SystemExit matches it against its second system.
-    unsigned int toSystemID;
-    unsigned int playerID;      // +0x08
+    unsigned int ToSystemID;
+    unsigned int PlayerID;      // +0x08
 };
 
 // SYSTEM_ENTER (0x3b): a player enters a system. IServerImpl::SystemSwitchOutComplete (the
@@ -351,26 +351,26 @@ struct SystemExitMessage
 // arrivalObjID and position zero.
 struct SystemEnterMessage
 {
-    unsigned int systemID;      // +0x00 the system entered
-    unsigned int otherSystemID; // +0x04 the system left (0 from CharacterSelect)
-    unsigned int playerID;      // +0x08
-    unsigned int arrivalObjID;  // +0x0c the arrival object, or 0
-    Vector position;            // +0x10
+    unsigned int SystemID;      // +0x00 the system entered
+    unsigned int OtherSystemID; // +0x04 the system left (0 from CharacterSelect)
+    unsigned int PlayerID;      // +0x08
+    unsigned int ArrivalObjID;  // +0x0c the arrival object, or 0
+    Vector Position;            // +0x10
 };
 
 // LAUNCH_COMPLETE (0x28): CSrvShip::LaunchComplete, a ship finished its launch.
 struct LaunchCompleteMessage
 {
-    unsigned int baseObjID;     // +0x00 the object launched from
-    unsigned int shipID;        // +0x04
+    unsigned int BaseObjID;     // +0x00 the object launched from
+    unsigned int ShipID;        // +0x04
 };
 
 // LOCATION_ENTER (0x29) and LOCATION_EXIT (0x2a): IServerImpl::LocationEnter / LocationExit,
 // a player entering or leaving a room of a base.
 struct LocationMessage
 {
-    unsigned int locationID;    // +0x00
-    unsigned int playerID;      // +0x04
+    unsigned int LocationID;    // +0x00
+    unsigned int PlayerID;      // +0x04
 };
 
 // COMBAT_STATE (0x1001): Content's combat_state_notification of the NPC ship and the solar
@@ -378,18 +378,18 @@ struct LocationMessage
 // target manager passes the reporting object and its target, or 0).
 struct CombatStateMessage
 {
-    unsigned int type;          // +0x00 pub::AI::CContentCallback::CSNType
-    unsigned int objectID;      // +0x04
-    unsigned int targetID;      // +0x08
-    unsigned int systemID;      // +0x0c
+    unsigned int Type;          // +0x00 pub::AI::CContentCallback::CSNType
+    unsigned int ObjectID;      // +0x04
+    unsigned int TargetID;      // +0x08
+    unsigned int SystemID;      // +0x0c
 };
 
 // COMBAT_DRIFT (0x1002, combat_drift_event, to SpaceSupport) and NPC_SYSTEM_EXIT (0x100a, an
 // NPC ship leaving its system, to the ship's controller with the system it left).
 struct NpcShipSystemMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int systemID;      // +0x04
+    unsigned int ShipID;        // +0x00
+    unsigned int SystemID;      // +0x04
 };
 
 // NPC_TURNED_HOSTILE (0x1003, the attitude sweep of the combat reputation code: objectID is
@@ -397,74 +397,74 @@ struct NpcShipSystemMessage
 // objectID is the NPC ship, otherID the object in its sights); both to SpaceSupport.
 struct ObjectPairMessage
 {
-    unsigned int objectID;      // +0x00
-    unsigned int otherID;       // +0x04
-    unsigned int systemID;      // +0x08
+    unsigned int ObjectID;      // +0x00
+    unsigned int OtherID;       // +0x04
+    unsigned int SystemID;      // +0x08
 };
 
 // FLEE_REQUEST (0x1004): request_flee_destination of the NPC ship, to SpaceSupport.
 struct FleeRequestMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int reason;        // +0x04 pub::AI::CContentCallback::FleeReason
-    unsigned int systemID;      // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int Reason;        // +0x04 pub::AI::CContentCallback::FleeReason
+    unsigned int SystemID;      // +0x08
 };
 
 // DAMAGE_REPUTATION (0x1005): the combat reputation code's damage handling, to controller 0.
 struct DamageReputationMessage
 {
-    unsigned int provoked;      // +0x00 1 at hostility 50 and for damage causes 5 and 6, 0 at 25
-    unsigned int attackerID;    // +0x04 the damage event's inflictorID
-    unsigned int victimID;      // +0x08 the damage event's objID (or its solar parent)
-    unsigned int systemID;      // +0x0c
+    unsigned int Provoked;      // +0x00 1 at hostility 50 and for damage causes 5 and 6, 0 at 25
+    unsigned int AttackerID;    // +0x04 the damage event's inflictorID
+    unsigned int VictimID;      // +0x08 the damage event's objID (or its solar parent)
+    unsigned int SystemID;      // +0x0c
 };
 
 // GUIDE_NOT_FOLLOWED (0x1006): an NPC ship played its fifth call-back comm line without the
 // player following (CContentNpcShip::OnCommLineDone), to the ship's controller.
 struct GuideNotFollowedMessage
 {
-    unsigned int shipID;            // +0x00
+    unsigned int ShipID;            // +0x00
     // +0x04: always 0 from the sender; the receivers fail the mission only when it is 0.
-    unsigned int noFail;
+    unsigned int NoFail;
     // +0x08: the mission's failure text, from the first queued directive by its GetType code
     // (the m_FailTextID of GotoShip, GotoSpline, GotoVec and Follow; for Guide and GuideShip,
-    // which report GotoVec's code, the bits of the float m_Op.m_GotoParams.m_TetherFarRange),
+    // which report GotoVec's code, the bits of the float m_Op.GotoParams.TetherFarRange),
     // or 1 without a directive or when that code is none of 3, 4, 5, 7, 8, 9. The mission
     // script shows 0x5462 for 1 and the value itself for any other.
-    unsigned int failTextID;
+    unsigned int FailTextID;
 };
 
 // LEAD_OBJECT (0x1008): lead_object_event of the NPC ship, to the ship's controller.
 struct LeadObjectMessage
 {
-    unsigned int shipID;        // +0x00 the NPC ship that leads
-    unsigned int watchedID;     // +0x04 the object it leads (GuideBehavior's watched object)
-    unsigned int progress;      // +0x08 pub::AI::CContentCallback::LeadProgressType
-    float value;                // +0x0c
-    Vector position;            // +0x10
+    unsigned int ShipID;        // +0x00 the NPC ship that leads
+    unsigned int WatchedID;     // +0x04 the object it leads (GuideBehavior's watched object)
+    unsigned int Progress;      // +0x08 pub::AI::CContentCallback::LeadProgressType
+    float Value;                // +0x0c
+    Vector Position;            // +0x10
 };
 
 // FORMATION_LEADER_CHANGED (0x1009): SpaceSupport picked a new leader for the formation of a
 // leader that left it, to controller 0.
 struct FormationLeaderChangedMessage
 {
-    CContentShipBase* newLeader;    // +0x00
-    CContentShipBase* oldLeader;    // +0x04
+    CContentShipBase* NewLeader;    // +0x00
+    CContentShipBase* OldLeader;    // +0x04
 };
 
 // PLAYER_MISSION_CHANGED (0x100b): a player's mission changed (joined, left, restored from
 // the save), to controller 0.
 struct PlayerMissionChangedMessage
 {
-    unsigned int missionControllerID;   // +0x00 the mission's controller, 0 for none
-    unsigned int playerID;              // +0x04
+    unsigned int MissionControllerID;   // +0x00 the mission's controller, 0 for none
+    unsigned int PlayerID;              // +0x04
 };
 
 // RUMOR_HEARD (0x100d): BaseSupport, after a bar character told a rumor, to controller 0.
 struct RumorHeardMessage
 {
-    unsigned int playerID;      // +0x00
-    FixedString<32> role;       // +0x04 the bar character's role
+    unsigned int PlayerID;      // +0x00
+    FixedString<32> Role;       // +0x04 the bar character's role
 };
 
 // NPC_SYSTEM_ENTER (0x100f): never sent; the mission script makes it for its own trigger
@@ -475,19 +475,19 @@ struct RumorHeardMessage
 // change). Cnd_NPCSystemEnter reads arrivalObjID only for the player's ship.
 struct NpcSystemEnterMessage
 {
-    unsigned int shipID;        // +0x00
-    unsigned int systemID;      // +0x04
-    unsigned int arrivalObjID;  // +0x08
+    unsigned int ShipID;        // +0x00
+    unsigned int SystemID;      // +0x04
+    unsigned int ArrivalObjID;  // +0x08
 };
 
 // TETHER_OBJECT (0x1011): tether_object_event of the NPC ship, to the ship's controller.
 struct TetherObjectMessage
 {
-    unsigned int shipID;        // +0x00 the NPC ship on the tether
-    unsigned int watchedID;     // +0x04 the object its ProximityWatcher watches
+    unsigned int ShipID;        // +0x00 the NPC ship on the tether
+    unsigned int WatchedID;     // +0x04 the object its ProximityWatcher watches
     unsigned int Field_0x08;    // +0x08 always 0; no receiver reads it
     // +0x0c: always 0 from the NPC ship; Cnd_TetherBroke keeps its tether while it is 0.
-    unsigned char tetherReleased;
+    unsigned char TetherReleased;
 };
 
 } // namespace Controller

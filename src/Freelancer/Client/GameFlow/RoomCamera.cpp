@@ -105,7 +105,7 @@ CRoomCamera::CRoomCamera(ViewRect const& viewport)
     m_Pos.z = 0.0f;
     TransformSetIdentity(m_View);
 
-    InitFromViewRect(&viewport.left);
+    InitFromViewRect(&viewport.Left);
 }
 
 CRoomCamera::~CRoomCamera()
@@ -472,7 +472,7 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
 
     // Width / Height of the Rect argument (extents, not edges), unrounded.
     const double rectAspect =
-        (double)viewport.m_Width / (double)viewport.m_Height;
+        (double)viewport.RectWidth / (double)viewport.RectHeight;
     cam->m_Aspect = (float)rectAspect;
     const double tanY = (double)cam->m_TanHalfFovX / rectAspect;
     cam->m_TanHalfFovY = (float)tanY;

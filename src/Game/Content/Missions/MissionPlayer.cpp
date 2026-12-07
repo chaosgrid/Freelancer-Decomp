@@ -21,7 +21,7 @@ CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMissio
     , m_ForceResendObjectives(0)
 {
     // After the vtable store.
-    m_Objectives.owner = this;
+    m_Objectives.Owner = this;
 }
 
 // 06f0e2b0 -> FUN_06f1cd40.
@@ -83,7 +83,7 @@ void CMissionPlayer::SendObjectives()
     // array if a BuildDescription failed above (every override returns true).
     pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
     for (unsigned int slot = 0; slot < count; ++slot)
-        sent[slot].type = 1;
+        sent[slot].Type = 1;
     unsigned int index = 0;
     it = m_Objectives.GetObjectives().begin();
     for (; it != m_Objectives.GetObjectives().end(); ++it)
@@ -94,7 +94,7 @@ void CMissionPlayer::SendObjectives()
             objective->SetIndex(-1);
             continue;
         }
-        if (m_ForceResendObjectives == 0 && (objective->GetObjective().type & 0x10) != 0)
+        if (m_ForceResendObjectives == 0 && (objective->GetObjective().Type & 0x10) != 0)
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
@@ -110,7 +110,7 @@ void CMissionPlayer::SendObjectives()
             if (known)
             {
                 // Clear 0x100 if set; else 0x20, and then 0x40 if set, otherwise 0x10.
-                unsigned int type = objective->GetObjective().type;
+                unsigned int type = objective->GetObjective().Type;
                 if ((type & 0x100) != 0)
                 {
                     objective->SetObjectiveType(type & ~0x100u);
@@ -119,7 +119,7 @@ void CMissionPlayer::SendObjectives()
                 {
                     if ((type & 0x20) != 0)
                         objective->SetObjectiveType(type & ~0x20u);
-                    type = objective->GetObjective().type;
+                    type = objective->GetObjective().Type;
                     if ((type & 0x40) != 0)
                         objective->SetObjectiveType(type & ~0x40u);
                     else
@@ -129,17 +129,17 @@ void CMissionPlayer::SendObjectives()
             else
             {
                 // Keep a clone in +0x28.
-                if ((objective->GetObjective().type & 0x40) != 0)
-                    objective->SetObjectiveType(objective->GetObjective().type & ~0x40u);
+                if ((objective->GetObjective().Type & 0x40) != 0)
+                    objective->SetObjectiveType(objective->GetObjective().Type & ~0x40u);
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.PushBack(kept);
             }
         }
         if (objective->GetIDs() == 1)
-            objective->SetObjectiveType((objective->GetObjective().type & 0x80) | 9);
+            objective->SetObjectiveType((objective->GetObjective().Type & 0x80) | 9);
         objective->SetIndex((int)index);
-        sent[index].type = objective->GetObjective().type;
-        sent[index].description = objective->GetObjective().description;
+        sent[index].Type = objective->GetObjective().Type;
+        sent[index].Description = objective->GetObjective().Description;
         ++index;
     }
 

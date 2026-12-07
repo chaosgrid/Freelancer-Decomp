@@ -54,19 +54,19 @@ struct CSimple;    // Simple.h
 // -------------------------------------------------------------------------------------------
 struct HUDContactRecord
 {
-    unsigned typeFlags;         // +0x00 the object's type mask (get_type)
-    Vector screen;              // +0x04 projected position (FUN_004ecfd0)
-    Vector world;               // +0x10 world position (get_position)
-    unsigned objectID;          // +0x1c get_id
-    float screenRadius;         // +0x20 the bracket's half size in pixels (FUN_004ecfd0)
-    unsigned char hot;         // +0x24 the contact nearest the mouse (FUN_004ed180 tail)
-    float distance;             // +0x28 distance to the player (FUN_004ecfd0)
-    unsigned char watchListed; // +0x2c the client gameobj's +0xa8 byte (FUN_005416c0 lookup)
-    unsigned char onScreen;    // +0x2d FUN_004ecfd0 succeeded
-    unsigned char playerShip;  // +0x2e a CShip with +0x2bd (m_IsPlayer) set
-    unsigned char valid;       // +0x2f the record holds a waypoint (standalone records only)
-    unsigned char isBestPath;  // +0x30 the object is the best-path waypoint's
-    unsigned char isWaypoint;  // +0x31 the object is the nav waypoint's
+    unsigned TypeFlags;         // +0x00 the object's type mask (get_type)
+    Vector Screen;              // +0x04 projected position (FUN_004ecfd0)
+    Vector World;               // +0x10 world position (get_position)
+    unsigned ObjectID;          // +0x1c get_id
+    float ScreenRadius;         // +0x20 the bracket's half size in pixels (FUN_004ecfd0)
+    unsigned char Hot;         // +0x24 the contact nearest the mouse (FUN_004ed180 tail)
+    float Distance;             // +0x28 distance to the player (FUN_004ecfd0)
+    unsigned char WatchListed; // +0x2c the client gameobj's +0xa8 byte (FUN_005416c0 lookup)
+    unsigned char OnScreen;    // +0x2d FUN_004ecfd0 succeeded
+    unsigned char PlayerShip;  // +0x2e a CShip with +0x2bd (m_IsPlayer) set
+    unsigned char Valid;       // +0x2f the record holds a waypoint (standalone records only)
+    unsigned char IsBestPath;  // +0x30 the object is the best-path waypoint's
+    unsigned char IsWaypoint;  // +0x31 the object is the nav waypoint's
 };
 
 // The lead-fire marker FUN_004ebf70 and FUN_004f1dd0 append to the list at +0x910 (node value
@@ -74,9 +74,9 @@ struct HUDContactRecord
 // list first (FUN_004f2d50).
 struct HUDLeadMarker
 {
-    BaseWatcher target;         // +0x00
-    Vector leadWorld;           // +0x08 CShip::get_tgt_lead_fire_pos
-    Vector leadScreen;          // +0x14 ICamera::ProjectVec of leadWorld
+    BaseWatcher Target;         // +0x00
+    Vector LeadWorld;           // +0x08 CShip::get_tgt_lead_fire_pos
+    Vector LeadScreen;          // +0x14 ICamera::ProjectVec of leadWorld
 };
 
 // The Font::String value of the name-label map at +0x8fc: retail's map node carries a bare
@@ -86,7 +86,7 @@ struct HUDNameLabel
     HUDNameLabel() = default;
     ~HUDNameLabel() = default;
 
-    FontString text;
+    FontString Text;
 
 private:
     HUDNameLabel(HUDNameLabel const&) = delete;
@@ -99,10 +99,10 @@ private:
 // Retail size 0x18.
 struct CameraRayHit
 {
-    CObject* object;            // +0x00 GetRoot of the hit part's object; null for no hit
-    long instance;              // +0x04 the hit part's engine instance (-1 for no hit)
-    Vector point;               // +0x08 the hit point
-    float distance;             // +0x14 |Point - camera position|
+    CObject* Object;            // +0x00 GetRoot of the hit part's object; null for no hit
+    long Instance;              // +0x04 the hit part's engine instance (-1 for no hit)
+    Vector Point;               // +0x08 the hit point
+    float Distance;             // +0x14 |Point - camera position|
 };
 
 // FUN_0051ddd0 (cdecl, returns Out) -- cast a ray from the camera's position to *To through the
@@ -122,10 +122,10 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
 // maxX, minX, maxY, minY, maxZ, minZ).
 struct HUDMeshRect
 {
-    float left;                 // +0x0 minX
-    float bottom;               // +0x4 minY (health / shield bars: minZ)
-    float width;                // +0x8 maxX - minX
-    float top;                  // +0xc maxY (bars: maxZ); the reticle keeps its height here
+    float Left;                 // +0x0 minX
+    float Bottom;               // +0x4 minY (health / shield bars: minZ)
+    float Width;                // +0x8 maxX - minX
+    float Top;                  // +0xc maxY (bars: maxZ); the reticle keeps its height here
 };
 
 class CHUDTargetableObjects : public CHUDItem, public CWinControl, public CEventHandler
@@ -375,9 +375,9 @@ bool HUDIsWaypointObjectID(unsigned objectID);
 // {0, 0, 2.0f}). FUN_004f4f50 runs on it once per HUD-camera frame through FUN_004f5330.
 struct HUDHazardWarning
 {
-    unsigned m_MineID;    // +0x0 the id of the last scanned mine within 2000 m, 0 when none
-    unsigned m_ZoneFlags; // +0x4 the zone mask of the last zone sample
-    float m_Timer;        // +0x8 seconds since the last zone sample
+    unsigned MineID;    // +0x0 the id of the last scanned mine within 2000 m, 0 when none
+    unsigned ZoneFlags; // +0x4 the zone mask of the last zone sample
+    float Timer;        // +0x8 seconds since the last zone sample
 
     // FUN_004f4f50.
     void Update(float deltaSeconds);

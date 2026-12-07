@@ -19,47 +19,47 @@
 // Retail FLIDMaker CRC state, 0x41c bytes.
 struct FlidCRCState
 {
-    unsigned int m_Table[256];
-    unsigned int m_RegisterWidth;
-    unsigned int m_CRCWidth;
-    unsigned int m_Polynomial;
-    unsigned int m_XorIn;
-    unsigned int m_XorOut;
-    unsigned char m_ReflectIn;
-    unsigned char m_UseTablePath;
-    unsigned int m_RunningCRC;
+    unsigned int Table[256];
+    unsigned int RegisterWidth;
+    unsigned int CRCWidth;
+    unsigned int Polynomial;
+    unsigned int XorIn;
+    unsigned int XorOut;
+    unsigned char ReflectIn;
+    unsigned char UseTablePath;
+    unsigned int RunningCRC;
 
-    // FUN_0630d330 (thiscall, RET 4): feeds one byte into m_RunningCRC.
+    // FUN_0630d330 (thiscall, RET 4): feeds one byte into runningCRC.
     void UpdateCRC(unsigned char byte);
 };
 
 // FUN_0630d330
 void FlidCRCState::UpdateCRC(unsigned char byte)
 {
-    if (m_ReflectIn != 0)
+    if (ReflectIn != 0)
     {
-        if (m_UseTablePath != 0)
+        if (UseTablePath != 0)
         {
-            unsigned int crc = m_RunningCRC;
-            m_RunningCRC = m_Table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
+            unsigned int crc = RunningCRC;
+            RunningCRC = Table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
             return;
         }
-        unsigned int shift = m_CRCWidth - 8;
-        m_RunningCRC =
+        unsigned int shift = CRCWidth - 8;
+        RunningCRC =
             ((unsigned int)byte << shift) ^
-            m_Table[m_RunningCRC & 0xFF] ^
-            (m_RunningCRC >> 8);
+            Table[RunningCRC & 0xFF] ^
+            (RunningCRC >> 8);
         return;
     }
 
-    unsigned int crc = m_RunningCRC;
-    unsigned int shift = m_CRCWidth - 8;
-    if (m_UseTablePath != 0)
+    unsigned int crc = RunningCRC;
+    unsigned int shift = CRCWidth - 8;
+    if (UseTablePath != 0)
     {
-        m_RunningCRC = m_Table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
+        RunningCRC = Table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
         return;
     }
-    m_RunningCRC = m_Table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
+    RunningCRC = Table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
 }
 
 FLIDMaker* FLIDMaker::s_TheMaker = nullptr;
@@ -141,14 +141,14 @@ namespace
     unsigned int FinalizeStaticID(FlidCRCState* state)
     {
         // The tail of CreateStaticID; bit 31 marks a static id.
-        unsigned int width32 = state->m_RegisterWidth;
-        unsigned int crcWidth = state->m_CRCWidth;
+        unsigned int width32 = state->RegisterWidth;
+        unsigned int crcWidth = state->CRCWidth;
         unsigned int msb = 1u << (crcWidth - 1);
         unsigned int mask = (msb * 2 - 1u) | 1u;
-        unsigned int xored = mask & (state->m_RunningCRC ^ state->m_XorOut);
+        unsigned int xored = mask & (state->RunningCRC ^ state->XorOut);
 
         unsigned int folded = 0;
-        if (state->m_ReflectIn == 0)
+        if (state->ReflectIn == 0)
         {
             folded = xored << (width32 - crcWidth);
         }
@@ -218,39 +218,39 @@ int FLIDMaker::Initialize()
         return 0;
     }
 
-    state->m_RegisterWidth = 0x20;
-    state->m_CRCWidth = 0x1e;
-    state->m_Polynomial = 0x8005;
-    state->m_XorIn = 0;
-    state->m_XorOut = 0;
-    state->m_ReflectIn = 1;
-    state->m_UseTablePath = 1;
-    state->m_RunningCRC = 0;
+    state->RegisterWidth = 0x20;
+    state->CRCWidth = 0x1e;
+    state->Polynomial = 0x8005;
+    state->XorIn = 0;
+    state->XorOut = 0;
+    state->ReflectIn = 1;
+    state->UseTablePath = 1;
+    state->RunningCRC = 0;
 
     unsigned int byteIndex = 0;
     do
     {
         unsigned int work = byteIndex;
-        if (state->m_ReflectIn != 0)
+        if (state->ReflectIn != 0)
             work = ReflectBits(byteIndex, 8);
 
-        unsigned int msb = 1u << (state->m_CRCWidth - 1);
-        work = work << (state->m_CRCWidth - 8);
+        unsigned int msb = 1u << (state->CRCWidth - 1);
+        work = work << (state->CRCWidth - 8);
         int bit = 8;
         do
         {
             if ((msb & work) == 0)
                 work = work << 1;
             else
-                work = (work * 2) ^ state->m_Polynomial;
+                work = (work * 2) ^ state->Polynomial;
             bit -= 1;
         } while (bit != 0);
 
-        if (state->m_ReflectIn != 0 && (int)state->m_CRCWidth > 0)
-            work = ReflectBits(work, (int)state->m_CRCWidth);
+        if (state->ReflectIn != 0 && (int)state->CRCWidth > 0)
+            work = ReflectBits(work, (int)state->CRCWidth);
 
         unsigned int mask = (msb * 2 - 1u) | 1u;
-        state->m_Table[byteIndex] = mask & work;
+        state->Table[byteIndex] = mask & work;
         byteIndex += 1;
     } while (byteIndex < 0x100);
 
@@ -278,7 +278,7 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     local[length] = '\0';
     AsciiToLower(local, length);
 
-    m_CRCState->m_RunningCRC = m_CRCState->m_XorIn;
+    m_CRCState->RunningCRC = m_CRCState->XorIn;
     unsigned int remain = length;
     char const* ptr = local;
     while (remain > 0)
@@ -312,12 +312,12 @@ unsigned int __cdecl CreateID(char const* name)
 
 void IDString::Clear()
 {
-    m_ID = 0;
+    ID = 0;
 }
 
 bool IDString::IsEmpty() const
 {
-    return m_ID == 0;
+    return ID == 0;
 }
 
 char const* IDString::GetString() const
@@ -328,7 +328,7 @@ char const* IDString::GetString() const
     char* slot = g_IDStringHexScratch + slotOffset;
     slot[0] = '0';
     slot[1] = 'x';
-    _itoa((int)m_ID, slot + 2, 16);
+    _itoa((int)ID, slot + 2, 16);
     return slot;
 }
 
@@ -342,42 +342,42 @@ CharacterID::CharacterID()
 {
     // RVA 0x1030. Deviation: retail writes only Buffer[0]; the port zeroes the whole buffer
     // (nothing reads past the terminator).
-    memset(m_Buffer, 0, sizeof(m_Buffer));
+    memset(Buffer, 0, sizeof(Buffer));
 }
 
 bool CharacterID::IsValid() const
 {
     // RVA 0x1040
-    return m_Buffer[0] != '\0';
+    return Buffer[0] != '\0';
 }
 
 void CharacterID::Invalidate()
 {
     // RVA 0x1050: one byte only.
-    m_Buffer[0] = '\0';
+    Buffer[0] = '\0';
 }
 
 CharacterID const& CharacterID::operator=(CharacterID const& other)
 {
     // RVA 0xce720: a strcpy loop, not a full-buffer copy.
-    strcpy(m_Buffer, other.m_Buffer);
+    strcpy(Buffer, other.Buffer);
     return *this;
 }
 
 // The comparisons (0632e740 / 0632e760 / 0632e780) use DACOM.DLL stricmp.
 bool operator<(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) < 0;
+    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) < 0;
 }
 
 bool operator==(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) == 0;
+    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) == 0;
 }
 
 bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) != 0;
+    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
 }
 
 unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)

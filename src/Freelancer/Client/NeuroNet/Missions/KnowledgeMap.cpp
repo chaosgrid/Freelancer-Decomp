@@ -26,8 +26,8 @@ namespace
     // then `end or Key < node key` is a miss).
     KnowledgeMapEntry const* KnowledgeFind(KnowledgeMap const* map, unsigned key)
     {
-        std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->m_Entries.find(key);
-        if (it == map->m_Entries.end())
+        std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->Entries.find(key);
+        if (it == map->Entries.end())
         {
             return nullptr;
         }
@@ -82,29 +82,29 @@ void KnowledgeMap::Load()
                 // A faction (empty name for a missing value).
                 char const* const nickname = reader.GetValueString(1);
                 FixedString<16> name;
-                name.length = 0;
-                name.data[0] = '\0';
+                name.Length = 0;
+                name.Data[0] = '\0';
                 if (nickname != nullptr)
                 {
-                    name.length = CopyBoundedString(name.data, 0x10, nickname);
+                    name.Length = CopyBoundedString(name.Data, 0x10, nickname);
                 }
                 id = Reputation::GetID(name);
             }
 
-            std::map<unsigned, KnowledgeMapEntry>::iterator const it = m_Entries.find(key);
-            if (it == m_Entries.end())
+            std::map<unsigned, KnowledgeMapEntry>::iterator const it = Entries.find(key);
+            if (it == Entries.end())
             {
                 KnowledgeMapEntry entry;
-                entry.id = id;
-                entry.flags = flags;
-                m_Entries.insert(std::pair<unsigned const, KnowledgeMapEntry>(key, entry));
+                entry.ID = id;
+                entry.Flags = flags;
+                Entries.insert(std::pair<unsigned const, KnowledgeMapEntry>(key, entry));
             }
             else
             {
                 KnowledgeMapLink link;
-                link.id = id;
-                link.flags = flags;
-                it->second.more.push_front(link);
+                link.ID = id;
+                link.Flags = flags;
+                it->second.More.push_front(link);
             }
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
@@ -118,38 +118,38 @@ void KnowledgeMap::MarkKnown(unsigned key)
     {
         return;
     }
-    KnowledgeMarkLine(entry->id, entry->flags);
-    for (std::forward_list<KnowledgeMapLink>::const_iterator it = entry->more.begin();
-         it != entry->more.end(); ++it)
+    KnowledgeMarkLine(entry->ID, entry->Flags);
+    for (std::forward_list<KnowledgeMapLink>::const_iterator it = entry->More.begin();
+         it != entry->More.end(); ++it)
     {
-        KnowledgeMarkLine(it->id, it->flags);
+        KnowledgeMarkLine(it->ID, it->Flags);
     }
 }
 
 bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
     // FUN_004592b0 (RET 0xc).
-    KnowledgeMapEntry const* entry = KnowledgeFind(this, text->m_MadLibID);
+    KnowledgeMapEntry const* entry = KnowledgeFind(this, text->GetMadLibID());
     if (entry == nullptr)
     {
-        for (FmtStr::Val const* val = text->m_Head; val != nullptr; val = val->m_Next)
+        for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
         {
             unsigned key = 0;
-            switch (val->m_TypeTag)
+            switch (val->TypeTag)
             {
             case FmtStr::TAG_STRING:
-                key = val->value;
+                key = val->Value;
                 // Marked known through DAT_0066d334 (not this) first.
                 g_KnowledgeMap->MarkKnown(key);
                 break;
             case FmtStr::TAG_SYSTEM:
-                key = (unsigned)Universe::GetSystem(val->value)->GetStridName();
+                key = (unsigned)Universe::GetSystem(val->Value)->GetStridName();
                 break;
             case FmtStr::TAG_BASE: // BASE vtable +0x8 (strid_name)
-                key = (unsigned)Universe::GetBase(val->value)->m_StridName;
+                key = (unsigned)Universe::GetBase(val->Value)->StridName;
                 break;
             case FmtStr::TAG_REP_GROUP:
-                key = Reputation::GetName(val->value);
+                key = Reputation::GetName(val->Value);
                 break;
             default:
                 continue;
@@ -165,8 +165,8 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
             return false;
         }
     }
-    *outID = entry->id;
-    *outFlags = entry->flags;
+    *outID = entry->ID;
+    *outFlags = entry->Flags;
     return true;
 }
 
@@ -210,39 +210,39 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     {
         return;
     }
-    g_KnowledgeMap->MarkKnown(text->m_MadLibID);
+    g_KnowledgeMap->MarkKnown(text->GetMadLibID());
 
     // DAT_0066d334 is re-read for every call.
-    for (FmtStr::Val const* val = text->m_Head; val != nullptr; val = val->m_Next)
+    for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
     {
-        switch (val->m_TypeTag)
+        switch (val->TypeTag)
         {
         case FmtStr::TAG_STRING:
-            g_KnowledgeMap->MarkKnown(val->value);
+            g_KnowledgeMap->MarkKnown(val->Value);
             break;
         case FmtStr::TAG_SYSTEM:
         {
             unsigned const key =
-                (unsigned)Universe::GetSystem(val->value)->GetStridName();
+                (unsigned)Universe::GetSystem(val->Value)->GetStridName();
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_BASE:
         {
             unsigned const key =
-                (unsigned)Universe::GetBase(val->value)->m_StridName;
+                (unsigned)Universe::GetBase(val->Value)->StridName;
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_REP_GROUP:
         {
-            unsigned const key = Reputation::GetName(val->value);
+            unsigned const key = Reputation::GetName(val->Value);
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_ZONE_ID: // only a zone that exists
         {
-            Universe::IZone const* const zone = Universe::GetZone(val->value);
+            Universe::IZone const* const zone = Universe::GetZone(val->Value);
             if (zone != nullptr)
             {
                 g_KnowledgeMap->MarkKnown((unsigned)zone->GetName());
@@ -250,7 +250,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
             break;
         }
         case FmtStr::TAG_FMT_STR: // a nested FmtStr
-            KnowledgeMapRevealFmtStr(val->subtree);
+            KnowledgeMapRevealFmtStr(val->Subtree);
             break;
         default:
             break;

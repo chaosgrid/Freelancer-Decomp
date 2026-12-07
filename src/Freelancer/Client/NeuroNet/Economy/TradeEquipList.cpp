@@ -64,7 +64,7 @@ namespace
         return (int)reinterpret_cast<intptr_t>(pointer);
     }
 
-    // Retail walks the circular VC6 list: from the first node, Steps times to ->next, where the
+    // Retail walks the circular VC6 list: from the first node, Steps times to ->Next, where the
     // head sentinel sits after the last item and before the first. Position Size is the head.
     size_t CircularListPosition(size_t size, int steps)
     {
@@ -95,58 +95,58 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
                          int* outIDsName, int* outIDsInfo, bool shopArchetype)
 {
     // FUN_004be6c0 (cdecl).
-    CGoodInfo const* const good = GoodList::FindByArchetype(item->m_ArchID);
+    CGoodInfo const* const good = GoodList::FindByArchetype(item->ArchID);
     outMesh->Clear();
     outMaterial->Clear();
 
     if (good == nullptr)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
         if (arch == nullptr)
             return;
-        outMesh->m_Value = arch->m_DAArchetype.m_Value;
+        outMesh->Value = arch->DAArchetype.Value;
         outMaterial->Clear();
-        Archetype::ICliObj* const companion = arch->m_Companion;
+        Archetype::ICliObj* const companion = arch->Companion;
         if (companion != nullptr)
         {
             Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
                 Archetype::CliObjMaterialPaths(companion);
-            if (paths->begin != nullptr && paths->end - paths->begin != 0)
-                outMaterial->m_Value = paths->begin->path;
+            if (paths->Begin != nullptr && paths->End - paths->Begin != 0)
+                outMaterial->Value = paths->Begin->Path;
         }
-        *outIDsName = arch->m_IDsName;
-        *outIDsInfo = arch->m_IDsInfo;
+        *outIDsName = arch->IDsName;
+        *outIDsInfo = arch->IDsInfo;
         return;
     }
 
-    if (good->m_ItemIcon.m_Value != nullptr && !shopArchetype)
+    if (good->ItemIcon.Value != nullptr && !shopArchetype)
     {
-        outMesh->m_Value = good->m_ItemIcon.m_Value;
+        outMesh->Value = good->ItemIcon.Value;
     }
     else
     {
-        outMesh->m_Value = good->m_ShopArchetype.m_Value;
+        outMesh->Value = good->ShopArchetype.Value;
         outMaterial->Clear();
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
-        if (good->m_MaterialLibrary.m_Value != nullptr)
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+        if (good->MaterialLibrary.Value != nullptr)
         {
-            outMaterial->m_Value = good->m_MaterialLibrary.m_Value;
+            outMaterial->Value = good->MaterialLibrary.Value;
         }
         else if (arch != nullptr)
         {
-            Archetype::ICliObj* const companion = arch->m_Companion;
+            Archetype::ICliObj* const companion = arch->Companion;
             if (companion != nullptr)
             {
                 Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
                     Archetype::CliObjMaterialPaths(companion);
-                if (paths->begin != nullptr && paths->end - paths->begin != 0)
-                    outMaterial->m_Value = paths->begin->path;
+                if (paths->Begin != nullptr && paths->End - paths->Begin != 0)
+                    outMaterial->Value = paths->Begin->Path;
             }
         }
     }
 
-    *outIDsName = good->m_IDsName;
-    *outIDsInfo = good->m_IDsInfo;
+    *outIDsName = good->IDsName;
+    *outIDsInfo = good->IDsInfo;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -309,7 +309,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     // FUN_004bef00.
     Show();
 
-    if (newItem->m_ArchID == 0)
+    if (newItem->ArchID == 0)
     {
         // Credits.
         m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(g_CreditsIconMesh), 0);
@@ -327,23 +327,23 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         int idsName = 0;
         int idsInfo;
         GetTradeItemVisuals(newItem, &mesh, &material, &idsName, &idsInfo, false);
-        if (mesh.m_Value != nullptr)
-            m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.m_Value), PointerArg(material.m_Value));
+        if (mesh.Value != nullptr)
+            m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.Value), PointerArg(material.Value));
         m_ItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
         // Truncated to an int percentage (100.0 is the double DAT_005ca320).
         m_HealthBar->SetUsed((float)(
-            (int)((double)newItem->m_Health * 100.0)));
+            (int)((double)newItem->Health * 100.0)));
     }
 
     wchar_t countText[58];
-    swprintf(countText, 58, g_CountFormat, newItem->m_Count);
+    swprintf(countText, 58, g_CountFormat, newItem->Count);
     m_ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
     // Byte +0 of the entry is the trade selection: its bit 0 becomes
     // bit 6 of +0x330 on both frames; any non-zero value lifts the row to draw layer 2, else a
     // pressed (+0x330 bit 0) item frame lifts it to 1. The name text keeps its layer.
     m_Item = newItem;
-    unsigned char const selection = (unsigned char)(newItem->m_Cached & 0xff);
+    unsigned char const selection = (unsigned char)(newItem->Cached & 0xff);
     unsigned char const bit6 = (unsigned char)(selection << 6);
     m_IconFrame->SetButtonBits(MergeBits(m_IconFrame->GetButtonBits(), bit6, 0x40));
     m_InfoFrame->SetButtonBits(MergeBits(m_InfoFrame->GetButtonBits(), bit6, 0x40));
@@ -460,11 +460,11 @@ int CTradeEquipList::SetMoney(int count)
         {
             // Every entry with the credits entry's id goes. Retail keeps comparing against the
             // freed node; its id is read once here.
-            unsigned short const creditsID = credits->m_ID;
+            unsigned short const creditsID = credits->ID;
             std::list<EquipDesc>::iterator it = m_Items.begin();
             while (it != m_Items.end())
             {
-                if (it->m_ID == creditsID)
+                if (it->ID == creditsID)
                     it = m_Items.Erase(it);
                 else
                     ++it;
@@ -505,7 +505,7 @@ void CTradeEquipList::Rebuild()
          it != playerList.end(); ++it)
     {
         EquipDesc const& desc = *it;
-        if (desc.m_Equipped || desc.m_Mission)
+        if (desc.Equipped || desc.Mission)
             continue;
         m_Items.Add(desc);
     }
@@ -541,7 +541,7 @@ void CTradeEquipList::Refresh(int index)
                 line->GetIconFrame()->Show();
                 line->GetIconMesh()->Show();
                 line->GetHealthBar()->Show();
-                if (line->GetItem() != nullptr && line->GetItem()->m_ArchID == 0)
+                if (line->GetItem() != nullptr && line->GetItem()->ArchID == 0)
                 {
                     line->GetIconFrame()->Disable();
                     line->GetIconMesh()->Disable();
@@ -588,7 +588,7 @@ void CTradeEquipList::Refresh(int index)
         line->GetIconFrame()->Show();
         line->GetIconMesh()->Show();
         line->GetHealthBar()->Show();
-        if (line->GetItem() != nullptr && line->GetItem()->m_ArchID == 0)
+        if (line->GetItem() != nullptr && line->GetItem()->ArchID == 0)
         {
             line->GetIconFrame()->Disable();
             line->GetIconMesh()->Disable();

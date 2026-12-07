@@ -8,7 +8,7 @@
 #include "Image.h"
 
 #include "Core/DataConfigProgress.h" // GetIntroConfigState: tgaPath DAT_0067c18c
-#include "Core/Globals.h"             // g_Display.m_DataPath DAT_00679e0c
+#include "Core/Globals.h"             // g_Display.DataPath DAT_00679e0c
 #include "Core/RenderMgr.h"           // g_RenderSurfaceWidth/Height
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "Render/PixelFormat.h"
@@ -45,20 +45,20 @@ namespace
     {
         ImageRenderStateSave(int newState, int value)
         {
-            pipeline = DALib::g_Pipeline;
-            state = newState;
-            pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
-            pipeline->SetRenderState((D3DRENDERSTATETYPE)state, value);
+            Pipeline = DALib::g_Pipeline;
+            State = newState;
+            Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
+            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, value);
         }
         ~ImageRenderStateSave()
         {
             // FUN_00405840.
-            pipeline->SetRenderState((D3DRENDERSTATETYPE)state, saved);
+            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
         }
 
-        IRenderPipeline* pipeline;
-        int state;
-        int saved;
+        IRenderPipeline* Pipeline;
+        int State;
+        int Saved;
 
     private:
         ImageRenderStateSave(ImageRenderStateSave const&) = delete;
@@ -69,8 +69,8 @@ namespace
     // 0x005e2590 (stage 1).
     struct TextureStageSetting
     {
-        int type;
-        int value;
+        int Type;
+        int Value;
     };
     TextureStageSetting const g_ImageStage0[] = {
         {1, 4}, {2, 2}, {3, 0}, {4, 4}, {5, 2}, {6, 0}, {0, 0}};
@@ -85,14 +85,14 @@ namespace
         explicit ImageMappedFile(IFileSystem* newFs)
         {
             // FUN_00575570 (RET 4).
-            m_Fs = newFs;
-            if (m_Fs != nullptr)
-                m_Fs->AddRef();
+            Fs = newFs;
+            if (Fs != nullptr)
+                Fs->AddRef();
             // Mapping (+0x08) is left unwritten: Open stores it before anything reads it, and
             // Close reads it only behind a valid Handle.
-            m_Handle = 0xffffffff;
-            m_Size = 0;
-            m_View = 0;
+            Handle = 0xffffffff;
+            Size = 0;
+            View = 0;
         }
 
         ~ImageMappedFile()
@@ -100,10 +100,10 @@ namespace
             // FUN_00565830: Close's body, then the IFileSystem member's own release (already
             // null by then).
             Close();
-            if (m_Fs != nullptr)
+            if (Fs != nullptr)
             {
-                m_Fs->Release();
-                m_Fs = nullptr;
+                Fs->Release();
+                Fs = nullptr;
             }
         }
 
@@ -113,16 +113,16 @@ namespace
         {
             FileSystemDesc desc;
             desc.Init(path, "FileSystem");
-            desc.m_FindHandle = findHandle;
-            m_Handle = (unsigned long)m_Fs->OpenByDesc(&desc);
-            if (m_Handle == 0xffffffff)
+            desc.FindHandle = findHandle;
+            Handle = (unsigned long)Fs->OpenByDesc(&desc);
+            if (Handle == 0xffffffff)
                 return -8;
-            m_Size = m_Fs->GetSize(m_Handle, 0);
-            m_Mapping = (unsigned long)m_Fs->CreateMapping(m_Handle, 0, 2, 0, 0, 0);
-            if (m_Mapping == 0xffffffff)
+            Size = Fs->GetSize(Handle, 0);
+            Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, 2, 0, 0, 0);
+            if (Mapping == 0xffffffff)
                 return -6;
-            m_View = (unsigned long)m_Fs->MapFileView(m_Mapping, 4, 0, 0, 0);
-            if (m_View != 0)
+            View = (unsigned long)Fs->MapFileView(Mapping, 4, 0, 0, 0);
+            if (View != 0)
                 return 0;
             return -1;
         }
@@ -130,32 +130,32 @@ namespace
         // FUN_005659b0.
         void Close()
         {
-            if (m_Handle != 0xffffffff)
+            if (Handle != 0xffffffff)
             {
-                if (m_Mapping != 0xffffffff)
+                if (Mapping != 0xffffffff)
                 {
-                    if (m_View != 0)
+                    if (View != 0)
                     {
-                        m_Fs->UnmapFileView(m_View);
-                        m_View = 0;
+                        Fs->UnmapFileView(View);
+                        View = 0;
                     }
-                    m_Fs->CloseFile(m_Mapping);
+                    Fs->CloseFile(Mapping);
                 }
-                m_Fs->CloseFile(m_Handle);
-                m_Handle = 0xffffffff;
+                Fs->CloseFile(Handle);
+                Handle = 0xffffffff;
             }
-            if (m_Fs != nullptr)
+            if (Fs != nullptr)
             {
-                m_Fs->Release();
-                m_Fs = nullptr;
+                Fs->Release();
+                Fs = nullptr;
             }
         }
 
-        unsigned long m_Handle;  // +0x00
-        unsigned long m_Size;    // +0x04
-        unsigned long m_Mapping; // +0x08
-        unsigned long m_View;    // +0x0c
-        IFileSystem* m_Fs;       // +0x10
+        unsigned long Handle;  // +0x00
+        unsigned long Size;    // +0x04
+        unsigned long Mapping; // +0x08
+        unsigned long View;    // +0x0c
+        IFileSystem* Fs;       // +0x10
 
     private:
         ImageMappedFile(ImageMappedFile const&) = delete;
@@ -262,10 +262,10 @@ bool CUIImage::LoadBmp(char const* path)
         return true;
 
     // Data path, a '\\' unless it is empty or already ends in one, tgaPath, then Path.
-    std::string fullPath(g_Display.m_DataPath.CStr());
+    std::string fullPath(g_Display.DataPath.CStr());
     if (!fullPath.empty() && fullPath[fullPath.size() - 1] != '\\')
         fullPath.append("\\");
-    fullPath.append(GetIntroConfigState()->tgaPath.text);
+    fullPath.append(GetIntroConfigState()->TGAPath.Text);
     fullPath.append(path);
 
     bool result = false;
@@ -302,17 +302,17 @@ bool CUIImage::LoadBmp(char const* path)
             // calls them srcFormat / dstFormat; ximage uses +0x10 to choose the texture format
             // and +0x14 to step the pixels).
             BigImageDesc desc;
-            desc.size = 0x2c;
-            desc.name = "BigImage";
-            desc.pipeline = DALib::g_Pipeline;
-            desc.imageSource = nullptr;
-            desc.srcFormat = &targetFormat;
-            desc.dstFormat = &imageFormat;
-            desc.pixels = dib.dsBm.bmBits;
-            desc.width = (unsigned long)dib.dsBm.bmWidth;
-            desc.height = (unsigned long)dib.dsBm.bmHeight;
-            desc.pitch = (unsigned long)dib.dsBm.bmWidthBytes;
-            desc.drawTile = &ScreenQuadDrawBigImageTile;
+            desc.Size = 0x2c;
+            desc.Name = "BigImage";
+            desc.Pipeline = DALib::g_Pipeline;
+            desc.ImageSource = nullptr;
+            desc.SrcFormat = &targetFormat;
+            desc.DstFormat = &imageFormat;
+            desc.Pixels = dib.dsBm.bmBits;
+            desc.Width = (unsigned long)dib.dsBm.bmWidth;
+            desc.Height = (unsigned long)dib.dsBm.bmHeight;
+            desc.Pitch = (unsigned long)dib.dsBm.bmWidthBytes;
+            desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
             Release();
             if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
@@ -339,7 +339,7 @@ bool CUIImage::LoadTGA(char const* path)
 
     // A "FileSystem" rooted at tgaPath under DALib::g_Data.
     FileSystemDesc desc;
-    desc.Init(GetIntroConfigState()->tgaPath.text, "FileSystem");
+    desc.Init(GetIntroConfigState()->TGAPath.Text, "FileSystem");
     IFileSystem* subFs = nullptr;
     if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                     reinterpret_cast<void**>(&subFs)) != 0)
@@ -359,7 +359,7 @@ bool CUIImage::LoadTGA(char const* path)
         if (mapped.Open(path, 0xffffffff) >= 0)
         {
             unsigned char const* const header =
-                reinterpret_cast<unsigned char const*>((uintptr_t)mapped.m_View);
+                reinterpret_cast<unsigned char const*>((uintptr_t)mapped.View);
 
             // Seeded with FUN_005b7010(0).
             unsigned long imageFormat = (unsigned long)PixelFormatFromD3D(0);
@@ -376,7 +376,7 @@ bool CUIImage::LoadTGA(char const* path)
                 PixelFormatFind(&imageFormat, 0x18, 8, 8, 8, 0);
 
             // Anything under 32 bits fails.
-            unsigned long const bpp = PixelFormatGetDesc((int)imageFormat)->bpp;
+            unsigned long const bpp = PixelFormatGetDesc((int)imageFormat)->Bpp;
             if (bpp >= 0x20)
             {
                 // The header width and height are signed.
@@ -396,17 +396,17 @@ bool CUIImage::LoadTGA(char const* path)
                     pixels = header + header[0] + 0x12;
 
                 BigImageDesc imageDesc;
-                imageDesc.size = 0x2c;
-                imageDesc.name = "BigImage";
-                imageDesc.pipeline = DALib::g_Pipeline;
-                imageDesc.imageSource = nullptr;
-                imageDesc.srcFormat = &targetFormat; // +0x10 (see LoadBmp)
-                imageDesc.dstFormat = &imageFormat;  // +0x14
-                imageDesc.pixels = pixels;
-                imageDesc.width = (unsigned long)width;
-                imageDesc.height = (unsigned long)height;
-                imageDesc.pitch = pitch;
-                imageDesc.drawTile = &ScreenQuadDrawBigImageTile;
+                imageDesc.Size = 0x2c;
+                imageDesc.Name = "BigImage";
+                imageDesc.Pipeline = DALib::g_Pipeline;
+                imageDesc.ImageSource = nullptr;
+                imageDesc.SrcFormat = &targetFormat; // +0x10 (see LoadBmp)
+                imageDesc.DstFormat = &imageFormat;  // +0x14
+                imageDesc.Pixels = pixels;
+                imageDesc.Width = (unsigned long)width;
+                imageDesc.Height = (unsigned long)height;
+                imageDesc.Pitch = pitch;
+                imageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
                 Release();
                 if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&imageDesc),
@@ -460,11 +460,11 @@ void CUIImage::Draw()
 
     // The two stage tables are not restored.
     IRenderPipeline* pipeline = DALib::g_Pipeline;
-    for (TextureStageSetting const* setting = g_ImageStage0; setting->type != 0; ++setting)
-        pipeline->SetTextureStageState(0, setting->type, setting->value);
+    for (TextureStageSetting const* setting = g_ImageStage0; setting->Type != 0; ++setting)
+        pipeline->SetTextureStageState(0, setting->Type, setting->Value);
     pipeline = DALib::g_Pipeline;
-    for (TextureStageSetting const* setting = g_ImageStage1; setting->type != 0; ++setting)
-        pipeline->SetTextureStageState(1, setting->type, setting->value);
+    for (TextureStageSetting const* setting = g_ImageStage1; setting->Type != 0; ++setting)
+        pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
     // Port-only Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred,

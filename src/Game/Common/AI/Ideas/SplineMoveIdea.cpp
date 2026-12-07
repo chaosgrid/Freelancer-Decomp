@@ -83,7 +83,7 @@ void CSplineMoveIdea::Commit()
     m_Face.Commit();
 
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->m_Thrust.SetNudgeDirection(zeroVector); // never tested
+    m_Handle->Thrust.SetNudgeDirection(zeroVector); // never tested
 
     m_PersistedT = 0.0f;
 }
@@ -150,19 +150,19 @@ int CSplineMoveIdea::Update(float dt)
     // FUN_062ebf50 on Handle+0x1364 into an envelope retail zeroes first. Its
     // Throttle is read twice: here and as the tail's first min-clamp.
     FormationFollowerEnvelope envelope;
-    envelope.speed = 0.0f;
-    envelope.throttle = 0.0f;
-    envelope.angularSpeed = 0.0f;
-    envelope.angularThrottle = 0.0f;
-    if (m_Handle->m_FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
-        m_Move.SetScale40(envelope.throttle);
+    envelope.Speed = 0.0f;
+    envelope.Throttle = 0.0f;
+    envelope.AngularSpeed = 0.0f;
+    envelope.AngularThrottle = 0.0f;
+    if (m_Handle->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
+        m_Move.SetScale40(envelope.Throttle);
 
-    AITarget* const elem = &m_Handle->m_SelfTarget;
+    AITarget* const elem = &m_Handle->SelfTarget;
 
     // AITarget::RefreshPos, inlined by retail.
     elem->RefreshPos();
     // The centre is copied once; both get_t_from_point and the look-ahead use the copy.
-    Vector const elemPos = elem->m_CachedPos;
+    Vector const elemPos = elem->CachedPos;
 
     float const t1 = m_Spline->GetTFromPoint(elemPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = t1;
@@ -181,7 +181,7 @@ int CSplineMoveIdea::Update(float dt)
     else
     {
         // Nearly stopped: use the heading, -(column 2).
-        Vector const column2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        Vector const column2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         dirA.x = -column2.x;
         dirA.y = -column2.y;
         dirA.z = -column2.z;
@@ -200,7 +200,7 @@ int CSplineMoveIdea::Update(float dt)
     // T3 = ((Radius + bonus) / m_SplineLength) + T2, rounded once.
     elem->RefreshPos();
     float const lookaheadRadiusBonus = wide ? 200.0f : 50.0f; // DAT_0639b22c / DAT_0639e6d4
-    float const t3 = (float)(((double)elem->m_CachedRadius + lookaheadRadiusBonus) / m_SplineLength + t2);
+    float const t3 = (float)(((double)elem->CachedRadius + lookaheadRadiusBonus) / m_SplineLength + t2);
     Vector const farPoint = m_Spline->CalculateSplineVector(t3);
 
     if (!wide)
@@ -233,8 +233,8 @@ int CSplineMoveIdea::Update(float dt)
 
     // Two min-clamps on the unrounded value: the first keeps it on less or
     // unordered, the second on less, equal or unordered.
-    if (!(bankBlend < envelope.throttle))
-        bankBlend = envelope.throttle;
+    if (!(bankBlend < envelope.Throttle))
+        bankBlend = envelope.Throttle;
     if (bankBlend > m_BankBlendCap)
         bankBlend = m_BankBlendCap;
 

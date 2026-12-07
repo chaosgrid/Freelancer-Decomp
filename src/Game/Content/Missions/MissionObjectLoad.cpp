@@ -58,69 +58,69 @@ namespace
         {
             if (reader->IsValue("nickname"))
             {
-                loot->m_Nickname = reader->GetValueString(0);
-                loot->m_LabelIDs.push_back(CreateID(loot->m_Nickname.data));
+                loot->Nickname = reader->GetValueString(0);
+                loot->LabelIDs.push_back(CreateID(loot->Nickname.Data));
             }
             else if (reader->IsValue("archetype"))
             {
                 FixedString<0x40> name;
                 name = reader->GetValueString(0);
-                pub::GetEquipmentID(loot->m_Info.equipArchID, name.data);
+                pub::GetEquipmentID(loot->Info.EquipArchID, name.Data);
             }
             else if (reader->IsValue("string_id"))
             {
-                loot->m_Info.nameID = (unsigned int)reader->GetValueInt(0);
+                loot->Info.NameID = (unsigned int)reader->GetValueInt(0);
             }
             else if (reader->IsValue("position"))
             {
-                loot->m_Info.position.x = reader->GetValueFloat(0);
-                loot->m_Info.position.y = reader->GetValueFloat(1);
-                loot->m_Info.position.z = reader->GetValueFloat(2);
+                loot->Info.Position.x = reader->GetValueFloat(0);
+                loot->Info.Position.y = reader->GetValueFloat(1);
+                loot->Info.Position.z = reader->GetValueFloat(2);
             }
             else if (reader->IsValue("rel_pos_obj"))
             {
-                loot->m_RelPosObj = reader->GetValueString(0);
-                loot->m_RelPos = 1;
+                loot->RelPosObj = reader->GetValueString(0);
+                loot->RelPos = 1;
             }
             else if (reader->IsValue("rel_pos_offset"))
             {
-                loot->m_RelPosOffset.x = reader->GetValueFloat(0);
-                loot->m_RelPosOffset.y = reader->GetValueFloat(1);
-                loot->m_RelPosOffset.z = reader->GetValueFloat(2);
+                loot->RelPosOffset.x = reader->GetValueFloat(0);
+                loot->RelPosOffset.y = reader->GetValueFloat(1);
+                loot->RelPosOffset.z = reader->GetValueFloat(2);
             }
             else if (reader->IsValue("orientation"))
             {
                 Matrix rotation;
                 ReadMissionOrientation(reader, &rotation);
-                loot->m_Info.orientation = rotation;
+                loot->Info.Orientation = rotation;
             }
             else if (reader->IsValue("velocity"))
             {
-                loot->m_Info.velocity.x = reader->GetValueFloat(0);
-                loot->m_Info.velocity.y = reader->GetValueFloat(1);
-                loot->m_Info.velocity.z = reader->GetValueFloat(2);
+                loot->Info.Velocity.x = reader->GetValueFloat(0);
+                loot->Info.Velocity.y = reader->GetValueFloat(1);
+                loot->Info.Velocity.z = reader->GetValueFloat(2);
             }
             else if (reader->IsValue("angular_velocity"))
             {
-                loot->m_Info.angularVelocity.x = reader->GetValueFloat(0);
-                loot->m_Info.angularVelocity.y = reader->GetValueFloat(1);
-                loot->m_Info.angularVelocity.z = reader->GetValueFloat(2);
+                loot->Info.AngularVelocity.x = reader->GetValueFloat(0);
+                loot->Info.AngularVelocity.y = reader->GetValueFloat(1);
+                loot->Info.AngularVelocity.z = reader->GetValueFloat(2);
             }
             else if (reader->IsValue("equip_amount"))
             {
-                loot->m_Info.units = (unsigned int)reader->GetValueInt(0);
+                loot->Info.Units = (unsigned int)reader->GetValueInt(0);
             }
             else if (reader->IsValue("health"))
             {
-                loot->m_Info.hitPtsScale = reader->GetValueFloat(0);
+                loot->Info.HitPtsScale = reader->GetValueFloat(0);
             }
             else if (reader->IsValue("label"))
             {
-                loot->m_LabelIDs.push_back(CreateID(reader->GetValueString(0)));
+                loot->LabelIDs.push_back(CreateID(reader->GetValueString(0)));
             }
             else if (reader->IsValue("can_jettison"))
             {
-                loot->m_CannotJettison = reader->GetValueBool(0) ? 0 : 1;
+                loot->CannotJettison = reader->GetValueBool(0) ? 0 : 1;
             }
         }
     }
@@ -153,8 +153,8 @@ namespace
         {
             if (reader->IsValue("nickname"))
             {
-                solar->m_Nickname = reader->GetValueString();
-                solar->m_LabelIDs.push_back(CreateID(solar->m_Nickname.data));
+                solar->Nickname = reader->GetValueString();
+                solar->LabelIDs.push_back(CreateID(solar->Nickname.Data));
             }
             else if (reader->IsValue("position"))
             {
@@ -162,64 +162,64 @@ namespace
                 float const y = reader->GetValueFloat(1);
                 float const x = reader->GetValueFloat(0);
                 float const z = reader->GetValueFloat(2);
-                solar->m_Position = {x, y, z};
+                solar->Position = {x, y, z};
             }
             else if (reader->IsValue("orientation"))
             {
-                ReadMissionSolarOrientation(reader, &solar->m_Orientation);
+                ReadMissionSolarOrientation(reader, &solar->Orientation);
             }
             else if (reader->IsValue("faction"))
             {
-                pub::Reputation::GetReputationGroup(solar->m_Faction, reader->GetValueString());
+                pub::Reputation::GetReputationGroup(solar->Faction, reader->GetValueString());
             }
             else if (reader->IsValue("string_id"))
             {
-                solar->m_Name.BeginMadLib((unsigned int)reader->GetValueInt(0));
-                solar->m_Name.EndMadLib();
+                solar->Name.BeginMadLib((unsigned int)reader->GetValueInt(0));
+                solar->Name.EndMadLib();
             }
             else if (reader->IsValue("pilot"))
             {
                 // Only when FUN_06f3e020 returns exactly 1.
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
-                if (GetPilotPersonality(&pilotID, &solar->m_Personality))
-                    solar->m_Pilot = 1;
+                if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
+                    solar->Pilot = 1;
             }
             else if (reader->IsValue("archetype"))
             {
-                solar->m_ArchetypeID = pub::GetNicknameID(reader->GetValueString());
+                solar->ArchetypeID = pub::GetNicknameID(reader->GetValueString());
             }
             else if (reader->IsValue("loadout"))
             {
-                pub::GetLoadoutID(solar->m_LoadoutID, reader->GetValueString());
+                pub::GetLoadoutID(solar->LoadoutID, reader->GetValueString());
             }
             else if (reader->IsValue("system"))
             {
-                pub::GetSystemID(solar->m_SystemID, reader->GetValueString(0));
+                pub::GetSystemID(solar->SystemID, reader->GetValueString(0));
             }
             else if (reader->IsValue("base"))
             {
-                pub::GetBaseID(solar->m_BaseID, reader->GetValueString());
+                pub::GetBaseID(solar->BaseID, reader->GetValueString());
             }
             else if (reader->IsValue("voice"))
             {
-                pub::GetVoiceID(solar->m_VoiceID, reader->GetValueString(0));
+                pub::GetVoiceID(solar->VoiceID, reader->GetValueString(0));
             }
             else if (reader->IsValue("radius"))
             {
-                solar->m_Radius = reader->GetValueFloat(0);
+                solar->Radius = reader->GetValueFloat(0);
             }
             else if (reader->IsValue("label"))
             {
-                solar->m_LabelIDs.push_back(CreateID(reader->GetValueString()));
+                solar->LabelIDs.push_back(CreateID(reader->GetValueString()));
             }
             else if (reader->IsValue("costume"))
             {
-                ParseSpaceCostume(&solar->m_SpaceCostume, reader);
+                ParseSpaceCostume(&solar->SpaceCostume, reader);
             }
             else if (reader->IsValue("visit"))
             {
                 if (_stricmp(reader->GetValueString(0), "unknowable") == 0)
-                    solar->m_Visit = 0x80;
+                    solar->Visit = 0x80;
             }
         }
     }
@@ -266,46 +266,46 @@ namespace
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
     {
-        group->ships.push_back(CMissionShip());
-        CMissionShip* current = &group->ships.back();
+        group->Ships.push_back(CMissionShip());
+        CMissionShip* current = &group->Ships.back();
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
             {
-                group->nickname = reader->GetValueString();
-                current->m_Nickname = group->nickname.data;
+                group->Nickname = reader->GetValueString();
+                current->Nickname = group->Nickname.Data;
                 unsigned int const nicknameID = CreateID(reader->GetValueString());
-                current->m_LabelIDs.push_back(nicknameID);
+                current->LabelIDs.push_back(nicknameID);
             }
             else if (reader->IsValue("npc"))
             {
-                current->m_NpcID.m_ID = CreateID(reader->GetValueString());
+                current->NpcID.ID = CreateID(reader->GetValueString());
             }
             else if (reader->IsValue("random_name"))
             {
-                current->m_RandomName = reader->GetValueBool(0) ? 1 : 0;
+                current->RandomName = reader->GetValueBool(0) ? 1 : 0;
             }
             else if (reader->IsValue("label"))
             {
-                current->m_LabelIDs.push_back(CreateID(reader->GetValueString()));
+                current->LabelIDs.push_back(CreateID(reader->GetValueString()));
             }
             else if (reader->IsValue("init_objectives"))
             {
                 // Only while +0x64 is empty.
-                if (current->m_InitMetaBehavior.IsEmpty())
-                    current->m_InitObjectives.m_ID = CreateID(reader->GetValueString(0));
+                if (current->InitMetaBehavior.IsEmpty())
+                    current->InitObjectives.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("init_metabehavior"))
             {
                 // Only while +0x54 is empty.
-                if (current->m_InitObjectives.IsEmpty())
-                    current->m_InitMetaBehavior.m_ID = CreateID(reader->GetValueString(0));
+                if (current->InitObjectives.IsEmpty())
+                    current->InitMetaBehavior.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("jumper"))
             {
                 unsigned char const jumper = reader->GetValueBool(0) ? 1 : 0;
-                current->m_Jumper = jumper;
-                current->m_OriginalJumpFlag = jumper;
+                current->Jumper = jumper;
+                current->OriginalJumpFlag = jumper;
             }
             else if (reader->IsValue("cargo"))
             {
@@ -314,20 +314,20 @@ namespace
                 if (pub::GetGoodID(goodID, reader->GetValueString(0)) == 0)
                 {
                     MissionShipCargo entry;
-                    entry.goodID = goodID;
-                    entry.count = (int)reader->GetValueFloat(1);
-                    current->m_Cargo.insert(current->m_Cargo.end(), 1, entry);
+                    entry.GoodID = goodID;
+                    entry.Count = (int)reader->GetValueFloat(1);
+                    current->Cargo.insert(current->Cargo.end(), 1, entry);
                 }
             }
             else if (reader->IsValue("hit_points"))
             {
                 int const hitPoints = reader->GetValueInt(0);
-                current->m_HitPoints = hitPoints;
-                current->m_OriginalHitPoints = hitPoints;
+                current->HitPoints = hitPoints;
+                current->OriginalHitPoints = hitPoints;
             }
             else if (reader->IsValue("radius"))
             {
-                current->m_Radius = reader->GetValueFloat(0);
+                current->Radius = reader->GetValueFloat(0);
             }
             else if (reader->IsValue("system"))
             {
@@ -337,7 +337,7 @@ namespace
                 {
                     CSystemInfo* system = FindSystemInfo(&systemID);
                     if (system != nullptr)
-                        group->system = system;
+                        group->System = system;
                 }
             }
             else if (reader->IsValue("position"))
@@ -346,49 +346,49 @@ namespace
                 float const y = reader->GetValueFloat(1);
                 float const x = reader->GetValueFloat(0);
                 float const z = reader->GetValueFloat(2);
-                group->position = {x, y, z};
+                group->Position = {x, y, z};
             }
             else if (reader->IsValue("rel_pos"))
             {
                 // The heading is in degrees (DAT_06fb6060 = pi/180).
-                group->relPos = 1;
-                group->relPosHeading = reader->GetValueFloat(0) * 0.0174532925f;
-                group->relPosObj = reader->GetValueString(1);
+                group->RelPos = 1;
+                group->RelPosHeading = reader->GetValueFloat(0) * 0.0174532925f;
+                group->RelPosObj = reader->GetValueString(1);
                 if (!reader->IsValueEmpty(2))
-                    group->relPosRange = reader->GetValueFloat(2);
+                    group->RelPosRange = reader->GetValueFloat(2);
             }
             else if (reader->IsValue("orientation"))
             {
                 // The [MsnSolar] normalisation, not the [MsnLoot] one.
-                group->orientationFlag = 1;
+                group->OrientationFlag = 1;
                 Matrix rotation;
                 ReadMissionSolarOrientation(reader, &rotation);
-                group->orientation = rotation;
+                group->Orientation = rotation;
             }
             else if (reader->IsValue("arrival_obj"))
             {
                 // Every slot's radius is zeroed.
-                std::vector<CMissionShip>::iterator shipIt = group->ships.begin();
-                for (; shipIt != group->ships.end(); ++shipIt)
-                    shipIt->m_Radius = 0.0f;
-                group->arrivalObj = reader->GetValueString(0);
+                std::vector<CMissionShip>::iterator shipIt = group->Ships.begin();
+                for (; shipIt != group->Ships.end(); ++shipIt)
+                    shipIt->Radius = 0.0f;
+                group->ArrivalObj = reader->GetValueString(0);
                 if (!reader->IsValueEmpty(1))
-                    group->arrivalDockIndex = reader->GetValueInt(1);
+                    group->ArrivalDockIndex = reader->GetValueInt(1);
             }
             else if (reader->IsValue("formation"))
             {
                 if (current != nullptr)
                 {
-                    group->ships.pop_back();
+                    group->Ships.pop_back();
                     current = nullptr;
                 }
-                group->formation.m_ID = CreateID(reader->GetValueString(0));
+                group->Formation.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("ship"))
             {
                 if (current != nullptr)
                 {
-                    group->ships.pop_back();
+                    group->Ships.pop_back();
                     current = nullptr;
                 }
                 FixedString<0x30> shipName;
@@ -398,14 +398,14 @@ namespace
                 std::list<MissionShipGroup>::iterator it = groups->begin();
                 for (; it != groups->end(); ++it)
                 {
-                    if (std::strcmp(shipName.data, it->nickname.data) == 0)
+                    if (std::strcmp(shipName.Data, it->Nickname.Data) == 0)
                         break;
                 }
                 if (it == groups->end())
                     continue;
                 {
-                    CMissionShip const copy(it->ships.front());
-                    group->ships.insert(group->ships.end(), 1, copy);
+                    CMissionShip const copy(it->Ships.front());
+                    group->Ships.insert(group->Ships.end(), 1, copy);
                 }
                 groups->erase(it);
             }
@@ -415,53 +415,53 @@ namespace
 
 // The stack template in FUN_06f172f0.
 MissionLoot::MissionLoot()
-    : m_SpaceObjID(0)
-    , m_Spawned(0)
-    , m_RelPos(0)
+    : SpaceObjID(0)
+    , Spawned(0)
+    , RelPos(0)
     , Field_0xe8(0)
-    , m_SubObjID(SUBOBJ_ID_NONE)
-    , m_CannotJettison(0)
+    , SubObjID(SUBOBJ_ID_NONE)
+    , CannotJettison(0)
 {
-    m_Nickname.Clear();
+    Nickname.Clear();
     // FUN_06f18c10. Retail does not write LootInfo +0x62/+0x63.
-    std::memset(&m_Info, 0, sizeof(m_Info));
-    m_Info.orientation.e[0][0] = 1.0f;
-    m_Info.orientation.e[1][1] = 1.0f;
-    m_Info.orientation.e[2][2] = 1.0f;
-    m_Info.canAITractor = 1;
-    m_Info.mission = 0;
-    m_RelPosObj.Clear();
-    m_RelPosOffset = {0.0f, 0.0f, 0.0f};
+    std::memset(&Info, 0, sizeof(Info));
+    Info.Orientation.e[0][0] = 1.0f;
+    Info.Orientation.e[1][1] = 1.0f;
+    Info.Orientation.e[2][2] = 1.0f;
+    Info.CanAITractor = 1;
+    Info.Mission = 0;
+    RelPosObj.Clear();
+    RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 // The stack template in FUN_06f172f0.
 MissionSolar::MissionSolar()
-    : m_SpaceObjID(0)
-    , m_Spawned(0)
-    , m_Pilot(0)
-    , m_Radius(150.0f)
-    , m_ArchetypeID(0)
-    , m_SystemID(0)
-    , m_LoadoutID(0)
-    , m_VibeGroupID(-1)
-    , m_Faction(0xffffffff)
-    , m_BaseID(0)
-    , m_VoiceID(0)
-    , m_CostumeID(0)
-    , m_Visit(0)
+    : SpaceObjID(0)
+    , Spawned(0)
+    , Pilot(0)
+    , Radius(150.0f)
+    , ArchetypeID(0)
+    , SystemID(0)
+    , LoadoutID(0)
+    , VibeGroupID(-1)
+    , Faction(0xffffffff)
+    , BaseID(0)
+    , VoiceID(0)
+    , CostumeID(0)
+    , Visit(0)
 {
-    m_Nickname.Clear();
-    std::memset(&m_Orientation, 0, sizeof(m_Orientation));
-    m_Orientation.e[0][0] = 1.0f;
-    m_Orientation.e[1][1] = 1.0f;
-    m_Orientation.e[2][2] = 1.0f;
-    m_Position = {0.0f, 0.0f, 0.0f};
+    Nickname.Clear();
+    std::memset(&Orientation, 0, sizeof(Orientation));
+    Orientation.e[0][0] = 1.0f;
+    Orientation.e[1][1] = 1.0f;
+    Orientation.e[2][2] = 1.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     // FUN_06eac5b0 leaves the accessories as they are.
-    m_SpaceCostume.m_PartIDs[0] = 0;
-    m_SpaceCostume.m_PartIDs[1] = 0;
-    m_SpaceCostume.m_PartIDs[2] = 0;
-    m_SpaceCostume.m_PartIDs[3] = 0;
-    m_SpaceCostume.m_AccessoryCount = 0;
+    SpaceCostume.PartIDs[0] = 0;
+    SpaceCostume.PartIDs[1] = 0;
+    SpaceCostume.PartIDs[2] = 0;
+    SpaceCostume.PartIDs[3] = 0;
+    SpaceCostume.AccessoryCount = 0;
 }
 
 // MissionDirectiveList's bodies (FUN_06f20230 copy, FUN_06ed2a00 Clear) are in
@@ -469,85 +469,85 @@ MissionSolar::MissionSolar()
 
 // FUN_06f20230 (the same body as the directive list copy).
 MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
-    : items(other.items)
+    : Items(other.Items)
 {
-    std::list<CMetaBehavior*>::iterator it = items.begin();
-    for (; it != items.end(); ++it)
+    std::list<CMetaBehavior*>::iterator it = Items.begin();
+    for (; it != Items.end(); ++it)
         (*it)->AddRef();
 }
 
 // Inlined in FUN_06f172f0 and the +0x114 node value dtor (FUN_06f1e120).
 MissionMetaBehaviorList::~MissionMetaBehaviorList()
 {
-    std::list<CMetaBehavior*>::iterator it = items.begin();
-    for (; it != items.end(); ++it)
+    std::list<CMetaBehavior*>::iterator it = Items.begin();
+    for (; it != Items.end(); ++it)
         (*it)->Release();
-    items.clear();
+    Items.clear();
 }
 
 // The template in FUN_06f18eb0.
 CMissionShip::CMissionShip()
-    : m_Jumper(0)
-    , m_OriginalJumpFlag(0)
-    , m_Priority(0)
-    , m_RandomName(0)
-    , m_HitPoints(-1)
-    , m_OriginalHitPoints(-1)
-    , m_Radius(7.0f)
+    : Jumper(0)
+    , OriginalJumpFlag(0)
+    , Priority(0)
+    , RandomName(0)
+    , HitPoints(-1)
+    , OriginalHitPoints(-1)
+    , Radius(7.0f)
 {
-    m_Nickname.Clear();
-    m_NpcID.Clear();
-    m_InitObjectives.Clear();
-    m_InitMetaBehavior.Clear();
+    Nickname.Clear();
+    NpcID.Clear();
+    InitObjectives.Clear();
+    InitMetaBehavior.Clear();
 }
 
 // FUN_06ed2a60. The unwind states follow the member order.
 CMissionShip::CMissionShip(CMissionShip const& other)
-    : m_Nickname(other.m_Nickname)
-    , m_NpcID(other.m_NpcID)
-    , m_LabelIDs(other.m_LabelIDs)
-    , m_Jumper(other.m_Jumper)
-    , m_OriginalJumpFlag(other.m_OriginalJumpFlag)
-    , m_Priority(other.m_Priority)
-    , m_RandomName(other.m_RandomName)
-    , m_InitObjectives(other.m_InitObjectives)
-    , m_Directives(other.m_Directives)
-    , m_InitMetaBehavior(other.m_InitMetaBehavior)
-    , m_Guide(other.m_Guide)
-    , m_Cargo(other.m_Cargo)
-    , m_HitPoints(other.m_HitPoints)
-    , m_OriginalHitPoints(other.m_OriginalHitPoints)
-    , m_Radius(other.m_Radius)
+    : Nickname(other.Nickname)
+    , NpcID(other.NpcID)
+    , LabelIDs(other.LabelIDs)
+    , Jumper(other.Jumper)
+    , OriginalJumpFlag(other.OriginalJumpFlag)
+    , Priority(other.Priority)
+    , RandomName(other.RandomName)
+    , InitObjectives(other.InitObjectives)
+    , Directives(other.Directives)
+    , InitMetaBehavior(other.InitMetaBehavior)
+    , Guide(other.Guide)
+    , Cargo(other.Cargo)
+    , HitPoints(other.HitPoints)
+    , OriginalHitPoints(other.OriginalHitPoints)
+    , Radius(other.Radius)
 {
 }
 
 // FUN_06ed34e0.
 CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 {
-    m_Nickname = other.m_Nickname.data;
-    m_NpcID = other.m_NpcID;
-    if (&m_LabelIDs != &other.m_LabelIDs)
-        m_LabelIDs = other.m_LabelIDs;
-    m_Jumper = other.m_Jumper;
-    m_OriginalJumpFlag = other.m_OriginalJumpFlag;
-    m_Priority = other.m_Priority;
-    m_RandomName = other.m_RandomName;
-    m_InitObjectives = other.m_InitObjectives;
-    m_Directives = other.m_Directives;
-    m_InitMetaBehavior = other.m_InitMetaBehavior;
+    Nickname = other.Nickname.Data;
+    NpcID = other.NpcID;
+    if (&LabelIDs != &other.LabelIDs)
+        LabelIDs = other.LabelIDs;
+    Jumper = other.Jumper;
+    OriginalJumpFlag = other.OriginalJumpFlag;
+    Priority = other.Priority;
+    RandomName = other.RandomName;
+    InitObjectives = other.InitObjectives;
+    Directives = other.Directives;
+    InitMetaBehavior = other.InitMetaBehavior;
     // No same-pointer test. The handle's raw stores do not touch the count.
-    if (m_Guide.pointer != nullptr)
+    if (Guide.Pointer != nullptr)
     {
-        m_Guide.pointer->Release();
-        m_Guide = nullptr;
+        Guide.Pointer->Release();
+        Guide = nullptr;
     }
-    m_Guide = other.m_Guide.pointer;
-    if (m_Guide.pointer != nullptr)
-        m_Guide.pointer->AddRef();
-    m_Cargo = other.m_Cargo;
-    m_HitPoints = other.m_HitPoints;
-    m_OriginalHitPoints = other.m_OriginalHitPoints;
-    m_Radius = other.m_Radius;
+    Guide = other.Guide.Pointer;
+    if (Guide.Pointer != nullptr)
+        Guide.Pointer->AddRef();
+    Cargo = other.Cargo;
+    HitPoints = other.HitPoints;
+    OriginalHitPoints = other.OriginalHitPoints;
+    Radius = other.Radius;
     return *this;
 }
 
@@ -555,33 +555,33 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 // it is destroyed.
 CMissionShip::~CMissionShip()
 {
-    if (m_Guide.pointer != nullptr)
+    if (Guide.Pointer != nullptr)
     {
-        m_Guide.pointer->Release();
-        m_Guide = nullptr;
+        Guide.Pointer->Release();
+        Guide = nullptr;
     }
 }
 
 // FUN_06f0e2d0. Retail writes the matrix and the position twice, with the same values.
 MissionShipGroup::MissionShipGroup()
-    : system(nullptr)
-    , relPosHeading(0.0f)
-    , relPosRange(2500.0f)
-    , relPos(0)
-    , orientationFlag(0)
-    , arrivalObjID(0)
-    , arrivalDockIndex(-1)
+    : System(nullptr)
+    , RelPosHeading(0.0f)
+    , RelPosRange(2500.0f)
+    , RelPos(0)
+    , OrientationFlag(0)
+    , ArrivalObjID(0)
+    , ArrivalDockIndex(-1)
 {
-    nickname.Clear();
-    std::memset(&orientation, 0, sizeof(orientation));
-    orientation.e[0][0] = 1.0f;
-    orientation.e[1][1] = 1.0f;
-    orientation.e[2][2] = 1.0f;
-    position = {0.0f, 0.0f, 0.0f};
-    relPosObj.Clear();
-    arrivalObj.Clear();
-    formation.Clear();
-    formation.m_ID = CreateID("transport_liberty");
+    Nickname.Clear();
+    std::memset(&Orientation, 0, sizeof(Orientation));
+    Orientation.e[0][0] = 1.0f;
+    Orientation.e[1][1] = 1.0f;
+    Orientation.e[2][2] = 1.0f;
+    Position = {0.0f, 0.0f, 0.0f};
+    RelPosObj.Clear();
+    ArrivalObj.Clear();
+    Formation.Clear();
+    Formation.ID = CreateID("transport_liberty");
 }
 
 // FUN_06f172f0. Any other header is skipped.
@@ -617,8 +617,8 @@ void CMissionObject::LoadMission(INIReader* reader)
             {
                 if (reader->IsValue("nickname"))
                 {
-                    record.nickname = reader->GetValueString(0);
-                    record.nicknameID.m_ID = CreateID(reader->GetValueString(0));
+                    record.Nickname = reader->GetValueString(0);
+                    record.NicknameID.ID = CreateID(reader->GetValueString(0));
                 }
                 else if (reader->IsValue("encounter_type"))
                 {
@@ -640,25 +640,25 @@ void CMissionObject::LoadMission(INIReader* reader)
                     }
                     if (paramsName != nullptr)
                     {
-                        if (record.params != nullptr)
+                        if (record.Params != nullptr)
                         {
-                            record.params->Release();
-                            record.params = nullptr;
+                            record.Params->Release();
+                            record.Params = nullptr;
                         }
-                        CreateRandEncParams(paramsName, &record.params.pointer);   // FUN_06efb830
-                        if (record.populator != nullptr)
+                        CreateRandEncParams(paramsName, &record.Params.Pointer);   // FUN_06efb830
+                        if (record.Populator != nullptr)
                         {
-                            record.populator->Release();
-                            record.populator = nullptr;
+                            record.Populator->Release();
+                            record.Populator = nullptr;
                         }
-                        CreateRandEncPopulator(populatorName, &record.populator.pointer);  // FUN_06efb980
-                        record.populator->Parse(reader, record.params);
+                        CreateRandEncPopulator(populatorName, &record.Populator.Pointer);  // FUN_06efb980
+                        record.Populator->Parse(reader, record.Params);
                     }
                     // Retail does this for every type and does not test the object.
-                    record.params->m_Labels.push_back(record.nicknameID.m_ID);
-                    record.params->m_Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
-                    record.params->m_ControllerID = m_ControllerID;
-                    record.params->m_Player = m_PlayerState;
+                    record.Params->Labels.push_back(record.NicknameID.ID);
+                    record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
+                    record.Params->ControllerID = m_ControllerID;
+                    record.Params->Player = m_PlayerState;
                 }
             }
             m_RandEncs.push_back(record);
@@ -669,8 +669,8 @@ void CMissionObject::LoadMission(INIReader* reader)
             MissionDirectiveList directives;
             IDString nickname;
             nickname.Clear();
-            LoadObjList(reader, &directives.m_Items, &nickname.m_ID);
-            m_ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.m_ID,
+            LoadObjList(reader, &directives.Items, &nickname.ID);
+            m_ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.ID,
                                                                                     directives));
         }
         else if (reader->IsHeader("MetaBehavior"))
@@ -679,9 +679,9 @@ void CMissionObject::LoadMission(INIReader* reader)
             MissionMetaBehaviorList objects;
             IDString nickname;
             nickname.Clear();
-            LoadMetaBehavior(reader, &objects.items, &nickname.m_ID);
+            LoadMetaBehavior(reader, &objects.Items, &nickname.ID);
             m_MetaBehaviors.insert(
-                std::map<unsigned int, MissionMetaBehaviorList>::value_type(nickname.m_ID, objects));
+                std::map<unsigned int, MissionMetaBehaviorList>::value_type(nickname.ID, objects));
         }
         else if (reader->IsHeader("Dialog"))
         {
@@ -692,8 +692,8 @@ void CMissionObject::LoadMission(INIReader* reader)
             {
                 unsigned int dialogID = CreateID(reader->GetValueString(0));
                 MissionDialog dialog;
-                dialog.m_ControllerID = m_ControllerID;
-                dialog.m_System = nullptr;
+                dialog.ControllerID = m_ControllerID;
+                dialog.System = nullptr;
                 dialog.Load(reader);
                 g_MissionDialogs.insert(
                     std::map<unsigned int, MissionDialog>::value_type(dialogID, dialog));

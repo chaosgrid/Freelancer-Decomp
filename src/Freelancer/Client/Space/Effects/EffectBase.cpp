@@ -99,9 +99,9 @@ CEffectBase::CEffectBase(unsigned typeID)
     m_EngineIndex = -1;
     m_RefCount = 1;
     m_EffectTypeID = typeID;
-    m_TypeLink.prev = nullptr;
-    m_TypeLink.next = nullptr;
-    m_TypeLink.owner = nullptr;
+    m_TypeLink.Prev = nullptr;
+    m_TypeLink.Next = nullptr;
+    m_TypeLink.Owner = nullptr;
 }
 
 void CEffectBase::AddRef()
@@ -135,7 +135,7 @@ unsigned char CEffectBase::Start(EffectArch* arch)
     EffectTypeInfo const* const info =
         EffectTypeInfoByIndex((int)m_EffectTypeID);
     if (info != nullptr)
-        m_Priority = info->priority;
+        m_Priority = info->Priority;
     return 1;
 }
 

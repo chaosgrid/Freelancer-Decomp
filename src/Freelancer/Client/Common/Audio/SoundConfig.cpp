@@ -42,11 +42,11 @@ namespace
     // +0x18 (target), +0x1c (rate per second), +0x20 (dirty).
     struct AudioFade
     {
-        float current;
-        float last;
-        float target;
-        float rate;
-        unsigned char dirty;
+        float Current;
+        float Last;
+        float Target;
+        float Rate;
+        unsigned char Dirty;
     };
 
     AudioFade g_AudioFade = {0.f, 0.f, 0.f, 0.f, 0};
@@ -195,10 +195,10 @@ float GetClientDialoguePanFactor()
 void SnapClientAudioFade(float value)
 {
     // FUN_004569b0 — +0x14 (last) is deliberately left alone, as in retail.
-    g_AudioFade.current = value;
-    g_AudioFade.target = value;
-    g_AudioFade.rate = 0.f;
-    g_AudioFade.dirty = 1;
+    g_AudioFade.Current = value;
+    g_AudioFade.Target = value;
+    g_AudioFade.Rate = 0.f;
+    g_AudioFade.Dirty = 1;
 }
 
 void SetClientAudioFade(float target, float seconds)
@@ -208,21 +208,21 @@ void SetClientAudioFade(float target, float seconds)
     if (seconds < 0.f)
         GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
-    g_AudioFade.target = target;
+    g_AudioFade.Target = target;
     // At or below 0, or unordered, the rate is 1e6; otherwise computed on the x87 and stored
     // as a float once.
     if (!(seconds > 0.f))
-        g_AudioFade.rate = 1000000.f;
+        g_AudioFade.Rate = 1000000.f;
     else
-        g_AudioFade.rate = (float)(
-            fabs((double)target - (double)g_AudioFade.current) /
+        g_AudioFade.Rate = (float)(
+            fabs((double)target - (double)g_AudioFade.Current) /
             (double)seconds);
 }
 
 void SetClientAudioFadeTargetRate(float target, float rate)
 {
-    g_AudioFade.target = target;
-    g_AudioFade.rate = rate;
+    g_AudioFade.Target = target;
+    g_AudioFade.Rate = rate;
 }
 
 bool TickClientAudioFade(float deltaSeconds)
@@ -230,34 +230,34 @@ bool TickClientAudioFade(float deltaSeconds)
     // FUN_00456a40 (thiscall on DAT_0066d2d0, RET 4). Unordered compares go on. Retail compares
     // the extended step with Target -- the same outcome as comparing the stored float, since
     // Target is a float itself.
-    if (g_AudioFade.current != g_AudioFade.target && g_AudioFade.rate != 0.f)
+    if (g_AudioFade.Current != g_AudioFade.Target && g_AudioFade.Rate != 0.f)
     {
-        if (g_AudioFade.target < g_AudioFade.current)
+        if (g_AudioFade.Target < g_AudioFade.Current)
         {
-            g_AudioFade.current = (float)(
-                (double)g_AudioFade.current -
-                (double)deltaSeconds * (double)g_AudioFade.rate);
-            if (g_AudioFade.current < g_AudioFade.target)
-                g_AudioFade.current = g_AudioFade.target;
+            g_AudioFade.Current = (float)(
+                (double)g_AudioFade.Current -
+                (double)deltaSeconds * (double)g_AudioFade.Rate);
+            if (g_AudioFade.Current < g_AudioFade.Target)
+                g_AudioFade.Current = g_AudioFade.Target;
         }
-        else if (g_AudioFade.target > g_AudioFade.current)
+        else if (g_AudioFade.Target > g_AudioFade.Current)
         {
-            g_AudioFade.current = (float)(
-                (double)deltaSeconds * (double)g_AudioFade.rate +
-                (double)g_AudioFade.current);
-            if (g_AudioFade.target < g_AudioFade.current)
-                g_AudioFade.current = g_AudioFade.target;
+            g_AudioFade.Current = (float)(
+                (double)deltaSeconds * (double)g_AudioFade.Rate +
+                (double)g_AudioFade.Current);
+            if (g_AudioFade.Target < g_AudioFade.Current)
+                g_AudioFade.Current = g_AudioFade.Target;
         }
     }
 
-    bool const changed = g_AudioFade.current != g_AudioFade.last;
-    unsigned char const wasDirty = g_AudioFade.dirty;
-    g_AudioFade.last = g_AudioFade.current;
-    g_AudioFade.dirty = 0;
+    bool const changed = g_AudioFade.Current != g_AudioFade.Last;
+    unsigned char const wasDirty = g_AudioFade.Dirty;
+    g_AudioFade.Last = g_AudioFade.Current;
+    g_AudioFade.Dirty = 0;
     return changed || wasDirty != 0;
 }
 
 float GetClientAudioFade()
 {
-    return g_AudioFade.current;
+    return g_AudioFade.Current;
 }

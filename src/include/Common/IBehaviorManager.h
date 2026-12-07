@@ -60,10 +60,10 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 //   - operator_new(0x24) at every allocation site (FUN_062d4cf0, and an inline
 //     duplicate inside FUN_062d4520) -- sizeof 0x24 (36 bytes).
 //   - +0x00/+0x04 Next/Prev: standard circular doubly-linked list, confirmed by
-//     the insert-before-anchor sequence in FUN_062d4cf0/FUN_062d4520 (new.next=
-//     anchor; new.prev=anchor.prev; anchor.prev=new; oldPrev.next=new) and the
-//     matching unlink sequence in FUN_062d4c50/FUN_062d4d20 (prev.next=next;
-//     next.prev=prev).
+//     the insert-before-anchor sequence in FUN_062d4cf0/FUN_062d4520 (new.Next=
+//     anchor; new.Prev=anchor.Prev; anchor.Prev=new; oldPrev.Next=new) and the
+//     matching unlink sequence in FUN_062d4c50/FUN_062d4d20 (prev.Next=next;
+//     next.Prev=prev).
 //   - +0x08 Mode: read by FUN_062d4450's expiry dispatch (CMP/DEC/JNZ against
 //     0 and 1) to pick which of the two delayed ops re-fires; written as a
 //     literal 0 by FUN_062d4520's own insert (QueueNotification) and literal 1
@@ -104,13 +104,13 @@ enum FormationNotification : unsigned
 
 struct NotificationNode
 {
-    NotificationNode* next;     // +0x00  intrusive list link
-    NotificationNode* prev;     // +0x04  intrusive list link
-    NotificationMode mode;       // +0x08
-    BaseWatcher watcherA;         // +0x0C .. +0x13
-    BaseWatcher watcherB;         // +0x14 .. +0x1B
-    FormationNotification extra; // +0x1C  forwarded verbatim (see notes above)
-    float timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
+    NotificationNode* Next;     // +0x00  intrusive list link
+    NotificationNode* Prev;     // +0x04  intrusive list link
+    NotificationMode Mode;       // +0x08
+    BaseWatcher WatcherA;         // +0x0C .. +0x13
+    BaseWatcher WatcherB;         // +0x14 .. +0x1B
+    FormationNotification Extra; // +0x1C  forwarded verbatim (see notes above)
+    float Timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
 };
 
 // One entry of IBehaviorManager's inline behavior-scoring scratch table (IBehaviorManager+0x10,
@@ -123,8 +123,8 @@ struct NotificationNode
 // Retail size 0x8.
 struct BehaviorScore
 {
-    float weight;       // +0x00
-    int behaviorIndex;  // +0x04
+    float Weight;       // +0x00
+    int BehaviorIndex;  // +0x04
 };
 
 // EXPORTS: member-level. Retail exports exactly the 41 methods marked COMMON_API below and
@@ -148,8 +148,8 @@ struct BehaviorManagerEvent
         EVENT_MISSILE_LAUNCHED = 6,   // BehaviorMissileLaunchedEvent: appended to the system manager's timer list
         EVENT_OBJECT_DYING = 7,       // {ObjectId}, sent when its death fuse is lit: the owner itself resets to its default behavior, a formation leader is suppressed
     };
-    int type;          // +0x00 -- 0..7
-    void* data;        // +0x04 -- per-case payload
+    int EventType;          // +0x00 -- 0..7
+    void* Data;        // +0x04 -- per-case payload
 };
 
 // The case-4 payload of IBehaviorManager::Slot00 (Common .text:062d41a5 .. 062d41fb reads
@@ -164,18 +164,18 @@ struct BehaviorTradelaneEvent
 {
     // +0x00 -- 1 entering a lane (NotifyGoTradelane), 0 leaving it (NotifyStopTradelane);
     // BaseFollowerBehavior::Slot22 (062cbecb..062cbf62) treats 0 as "left the lane".
-    unsigned char enteringLane;
+    unsigned char EnteringLane;
     // +0x01 -- 0 at both Server sites; 1 only from CShip::request_exit_tradelane (062b191c),
     // which sends it to the followers: a follower whose leader it names then requests its own
     // exit (062cbecb..062cbf3b).
-    unsigned char exitRequested;
-    unsigned char fastExit;    // +0x02
-    float speed;                // +0x04
+    unsigned char ExitRequested;
+    unsigned char FastExit;    // +0x02
+    float Speed;                // +0x04
     unsigned int Field_0x08;    // +0x08 always 0 (Server sites, CShip::request_exit_tradelane, the client's two
                                 // builders); no reader
-    unsigned int shipID;        // +0x0c
-    unsigned int entranceID;    // +0x10
-    unsigned int exitID;        // +0x14
+    unsigned int ShipID;        // +0x0c
+    unsigned int EntranceID;    // +0x10
+    unsigned int ExitID;        // +0x14
 };
 
 // The case-0 payload of IBehaviorManager::Slot00 ("this object took damage"). Common's
@@ -187,15 +187,15 @@ struct BehaviorTradelaneEvent
 // Retail size 0x24.
 struct BehaviorDamageEvent
 {
-    unsigned int systemID;            // +0x00
-    unsigned int inflictorID;         // +0x04 -- DamageList+0x14
-    unsigned int objID;               // +0x08 -- the damaged object's get_id()
-    EquipType equipType;             // +0x0c
-    Archetype::CollisionGroup::GroupType collisionGroupType;  // +0x10
-    int cause;                        // +0x14 -- DamageList+0x10
-    float damage;                     // +0x18 -- hit points before - after
-    float relativeDamage;             // +0x1c
-    float relativeHealth;             // +0x20
+    unsigned int SystemID;            // +0x00
+    unsigned int InflictorID;         // +0x04 -- DamageList+0x14
+    unsigned int ObjID;               // +0x08 -- the damaged object's get_id()
+    EquipType DamagedEquipType;             // +0x0c
+    Archetype::CollisionGroup::GroupType CollisionGroupType;  // +0x10
+    int Cause;                        // +0x14 -- DamageList+0x10
+    float Damage;                     // +0x18 -- hit points before - after
+    float RelativeDamage;             // +0x1c
+    float RelativeHealth;             // +0x20
 };
 
 // The case-3 payload of IBehaviorManager::Slot00 ("a ship left the system"). Common's case 3
@@ -208,9 +208,9 @@ struct BehaviorDamageEvent
 // Retail size 0xc.
 struct BehaviorLeftSystemEvent
 {
-    unsigned int gateID;    // +0x00 -- the dock / gate the ship left through, 0 if none
-    unsigned int gateType;  // +0x04 -- its get_type() object-type bits
-    unsigned int shipID;    // +0x08 -- the ship that left
+    unsigned int GateID;    // +0x00 -- the dock / gate the ship left through, 0 if none
+    unsigned int GateType;  // +0x04 -- its get_type() object-type bits
+    unsigned int ShipID;    // +0x08 -- the ship that left
 };
 
 // The case-5 payload of IBehaviorManager::Slot00 (a dock request). Common's case 5 reads
@@ -220,10 +220,10 @@ struct BehaviorLeftSystemEvent
 // recovered.
 struct BehaviorDockRequestEvent
 {
-    unsigned int targetID;    // +0x00 -- the dock target
-    unsigned int targetType;  // +0x04 -- the target's get_type() object-type bits
-    unsigned int shipID;      // +0x08 -- the docking ship
-    unsigned char hasPort;   // +0x0c -- a dock port was named (dock_port != -1)
+    unsigned int TargetID;    // +0x00 -- the dock target
+    unsigned int TargetType;  // +0x04 -- the target's get_type() object-type bits
+    unsigned int ShipID;      // +0x08 -- the docking ship
+    unsigned char HasPort;   // +0x0c -- a dock port was named (dock_port != -1)
 };
 
 // The case-6 payload of IBehaviorManager::Slot00 (a guided missile was fired at this ship),
@@ -233,8 +233,8 @@ struct BehaviorDockRequestEvent
 // Retail size 0x8.
 struct BehaviorMissileLaunchedEvent
 {
-    unsigned int ownerID;    // +0x00 -- the ship that fired it
-    unsigned int missileID;  // +0x04
+    unsigned int OwnerID;    // +0x00 -- the ship that fired it
+    unsigned int MissileID;  // +0x04
 };
 
 // The bits of IBehaviorManager::m_CombatAIFlags.

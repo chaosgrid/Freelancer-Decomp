@@ -54,12 +54,12 @@ namespace
 
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient)
 {
-    out.m_Pos.x = pos.x;
-    out.m_Pos.y = pos.y;
-    out.m_Pos.z = pos.z;
+    out.Pos.x = pos.x;
+    out.Pos.y = pos.y;
+    out.Pos.z = pos.z;
     unsigned cell = 0;
     for (; cell < 9; ++cell)
-        out.m_Orient.e[cell / 3][cell % 3] = orient.e[cell / 3][cell % 3];
+        out.Orient.e[cell / 3][cell % 3] = orient.e[cell / 3][cell % 3];
 }
 
 Csys::Csys()
@@ -68,30 +68,30 @@ Csys::Csys()
 
 void Csys::SetIdentity()
 {
-    m_Pos.x = 0.0f;
-    m_Pos.y = 0.0f;
-    m_Pos.z = 0.0f;
-    MatrixSetIdentity(m_Orient);
+    Pos.x = 0.0f;
+    Pos.y = 0.0f;
+    Pos.z = 0.0f;
+    MatrixSetIdentity(Orient);
 }
 
 void Csys::Init(Vector const& newPos, Matrix const& newOrient)
 {
-    CopyVector(m_Pos, newPos);
-    CopyMatrix(m_Orient, newOrient);
+    CopyVector(Pos, newPos);
+    CopyMatrix(Orient, newOrient);
 }
 
 Transform Csys::GetTransform() const
 {
     Transform out;
-    CopyMatrix(out.rotation, m_Orient);
-    CopyVector(out.translation, m_Pos);
+    CopyMatrix(out.rotation, Orient);
+    CopyVector(out.translation, Pos);
     return out;
 }
 
 void Csys::SetTransform(Transform const& xform)
 {
-    CopyVector(m_Pos, xform.translation);
-    CopyMatrix(m_Orient, xform.rotation);
+    CopyVector(Pos, xform.translation);
+    CopyMatrix(Orient, xform.rotation);
 }
 
 // The Csys transforms go through the 3DMathEngine (retail's TU cache DAT_063fceb8, lazily
@@ -101,11 +101,11 @@ void Csys::SetTransform(Transform const& xform)
 Vector Csys::TransFromFrame(Vector const& local) const
 {
     Vector rotated;
-    Acquire3DMathEngine()->TransformMatrix(rotated, m_Orient, local);
+    Acquire3DMathEngine()->TransformMatrix(rotated, Orient, local);
     Vector out;
-    out.x = rotated.x + m_Pos.x;
-    out.y = rotated.y + m_Pos.y;
-    out.z = rotated.z + m_Pos.z;
+    out.x = rotated.x + Pos.x;
+    out.y = rotated.y + Pos.y;
+    out.z = rotated.z + Pos.z;
     return out;
 }
 
@@ -113,7 +113,7 @@ Vector Csys::TransFromFrame(Vector const& local) const
 Matrix Csys::TransFromFrame(Matrix const& local) const
 {
     Matrix out;
-    Acquire3DMathEngine()->MulMatrix(out, m_Orient, local);
+    Acquire3DMathEngine()->MulMatrix(out, Orient, local);
     return out;
 }
 
@@ -121,8 +121,8 @@ Matrix Csys::TransFromFrame(Matrix const& local) const
 Csys Csys::TransFromFrame(Csys const& local) const
 {
     Csys out;
-    out.m_Pos = TransFromFrame(local.m_Pos);
-    out.m_Orient = TransFromFrame(local.m_Orient);
+    out.Pos = TransFromFrame(local.Pos);
+    out.Orient = TransFromFrame(local.Orient);
     return out;
 }
 
@@ -130,11 +130,11 @@ Csys Csys::TransFromFrame(Csys const& local) const
 Vector Csys::TransToFrame(Vector const& world) const
 {
     Vector delta;
-    delta.x = world.x - m_Pos.x;
-    delta.y = world.y - m_Pos.y;
-    delta.z = world.z - m_Pos.z;
+    delta.x = world.x - Pos.x;
+    delta.y = world.y - Pos.y;
+    delta.z = world.z - Pos.z;
     Vector out;
-    Acquire3DMathEngine()->TransposeTransform(out, m_Orient, delta);
+    Acquire3DMathEngine()->TransposeTransform(out, Orient, delta);
     return out;
 }
 
@@ -142,7 +142,7 @@ Vector Csys::TransToFrame(Vector const& world) const
 Matrix Csys::TransToFrame(Matrix const& world) const
 {
     Matrix transposed;
-    TransposeMatrix(transposed, m_Orient);
+    TransposeMatrix(transposed, Orient);
     Matrix out;
     Acquire3DMathEngine()->MulMatrix(out, transposed, world);
     return out;
@@ -152,8 +152,8 @@ Matrix Csys::TransToFrame(Matrix const& world) const
 Csys Csys::TransToFrame(Csys const& world) const
 {
     Csys out;
-    out.m_Pos = TransToFrame(world.m_Pos);
-    out.m_Orient = TransToFrame(world.m_Orient);
+    out.Pos = TransToFrame(world.Pos);
+    out.Orient = TransToFrame(world.Orient);
     return out;
 }
 
@@ -161,12 +161,12 @@ Csys Csys::TransToFrame(Csys const& world) const
 Csys Csys::GetInverse() const
 {
     Vector back;
-    Acquire3DMathEngine()->TransposeTransform(back, m_Orient, m_Pos);
+    Acquire3DMathEngine()->TransposeTransform(back, Orient, Pos);
     Csys out;
-    out.m_Pos.x = -back.x;
-    out.m_Pos.y = -back.y;
-    out.m_Pos.z = -back.z;
-    TransposeMatrix(out.m_Orient, m_Orient);
+    out.Pos.x = -back.x;
+    out.Pos.y = -back.y;
+    out.Pos.z = -back.z;
+    TransposeMatrix(out.Orient, Orient);
     return out;
 }
 
@@ -571,8 +571,8 @@ Csys __cdecl DALibEngineGetCsys(long handle)
         DALib::g_Engine->GetInstanceTransform(handle);
 
     Csys out;
-    out.m_Pos = xform->translation;
-    out.m_Orient = xform->rotation;
+    out.Pos = xform->translation;
+    out.Orient = xform->rotation;
     return out;
 }
 
@@ -582,9 +582,9 @@ Csys __cdecl DALibEngineGetCsys(long handle)
 float __cdecl CsysError(Csys const& a, Csys const& b)
 {
     float error = 0.0f;
-    float const deltaX = fabs(a.m_Pos.x - b.m_Pos.x);
-    float const deltaY = fabs(a.m_Pos.y - b.m_Pos.y);
-    float const deltaZ = fabs(a.m_Pos.z - b.m_Pos.z);
+    float const deltaX = fabs(a.Pos.x - b.Pos.x);
+    float const deltaY = fabs(a.Pos.y - b.Pos.y);
+    float const deltaZ = fabs(a.Pos.z - b.Pos.z);
 
     if (error < deltaX) error = deltaX;
     if (error < deltaY) error = deltaY;
@@ -596,7 +596,7 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
         unsigned col = 0;
         for (; col < 3; ++col)
         {
-            float const delta = fabs(a.m_Orient.e[row][col] - b.m_Orient.e[row][col]);
+            float const delta = fabs(a.Orient.e[row][col] - b.Orient.e[row][col]);
             if (error < delta) error = delta;
         }
     }
@@ -608,26 +608,26 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
 // QuaternionToMatrix; return codes are ignored.
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
-    double const dx = (double)(b.m_Pos.x) - (double)(a.m_Pos.x);
-    double const dy = (double)(b.m_Pos.y) - (double)(a.m_Pos.y);
-    float const dzF = (float)((double)(b.m_Pos.z) - (double)(a.m_Pos.z));
+    double const dx = (double)(b.Pos.x) - (double)(a.Pos.x);
+    double const dy = (double)(b.Pos.y) - (double)(a.Pos.y);
+    float const dzF = (float)((double)(b.Pos.z) - (double)(a.Pos.z));
     float const dxTF = (float)(dx * (double)(t));
     double const dyT = dy * (double)(t);
     double const dzT = (double)(dzF) * (double)(t);
 
     Csys result;
-    result.m_Pos.x = (float)((double)(dxTF) + (double)(a.m_Pos.x));
-    result.m_Pos.y = (float)(dyT + (double)(a.m_Pos.y));
-    result.m_Pos.z = (float)(dzT + (double)(a.m_Pos.z));
+    result.Pos.x = (float)((double)(dxTF) + (double)(a.Pos.x));
+    result.Pos.y = (float)(dyT + (double)(a.Pos.y));
+    result.Pos.z = (float)(dzT + (double)(a.Pos.z));
 
     Quaternion quatB;
     Quaternion quatA;
     Quaternion quatOut;
-    Acquire3DMathEngine()->MatrixToQuaternion(quatB, b.m_Orient);
-    Acquire3DMathEngine()->MatrixToQuaternion(quatA, a.m_Orient);
+    Acquire3DMathEngine()->MatrixToQuaternion(quatB, b.Orient);
+    Acquire3DMathEngine()->MatrixToQuaternion(quatA, a.Orient);
     Acquire3DMathEngine()->QuatSlerp(quatOut, quatA, quatB, t);
     Quaternion const quatTmp = quatOut;
-    Acquire3DMathEngine()->QuaternionToMatrix(result.m_Orient, quatTmp);
+    Acquire3DMathEngine()->QuaternionToMatrix(result.Orient, quatTmp);
     return result;
 }
 

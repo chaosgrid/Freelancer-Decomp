@@ -34,8 +34,8 @@ CTextRenderContext::CTextRenderContext()
     , m_Unused28(0)
 {
     // .text:06327380. Retail never writes +0x20 or +0x28; the port zeroes them.
-    m_DefaultAttrs.packed = DEFAULT_TEXT_ATTRIBS_PACKED;
-    m_CurrentAttrs.packed = DEFAULT_TEXT_ATTRIBS_PACKED;
+    m_DefaultAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
+    m_CurrentAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_PosH = 0;
     m_PosV = 0;
     m_OriginH = 0;
@@ -196,11 +196,11 @@ void CTextRenderContext::PushState()
 {
     // .text:06327690
     State saved;
-    saved.attributes = m_CurrentAttrs.packed;
-    saved.unused04 = 0; // retail leaves this stack dword unwritten; nothing reads it
-    saved.posV = m_PosV;
-    saved.posH = m_PosH;
-    GetClipRect(saved.clipRect);
+    saved.Attributes = m_CurrentAttrs.Packed;
+    saved.Unused04 = 0; // retail leaves this stack dword unwritten; nothing reads it
+    saved.PosV = m_PosV;
+    saved.PosH = m_PosH;
+    GetClipRect(saved.ClipRect);
     m_StateStack.push_front(saved);
 }
 
@@ -214,10 +214,10 @@ void CTextRenderContext::PopState()
         return;
     }
     const State& top = m_StateStack.front();
-    m_CurrentAttrs.packed = top.attributes;
-    m_PosV = top.posV;
-    m_PosH = top.posH;
-    SetClipRect(top.clipRect);
+    m_CurrentAttrs.Packed = top.Attributes;
+    m_PosV = top.PosV;
+    m_PosH = top.PosH;
+    SetClipRect(top.ClipRect);
     m_StateStack.pop_front();
 }
 
@@ -246,19 +246,19 @@ void CTextRenderContext::ResetToDefault()
 void CTextRenderContext::GetState(State& outState)
 {
     // .text:06327410
-    outState.attributes = m_CurrentAttrs.packed;
-    outState.posH = m_PosH;
-    outState.posV = m_PosV;
-    GetClipRect(outState.clipRect);
+    outState.Attributes = m_CurrentAttrs.Packed;
+    outState.PosH = m_PosH;
+    outState.PosV = m_PosV;
+    GetClipRect(outState.ClipRect);
 }
 
 void CTextRenderContext::SetState(const State& inState)
 {
     // .text:06327440
-    m_CurrentAttrs.packed = inState.attributes;
-    m_PosV = inState.posV;
-    m_PosH = inState.posH;
-    SetClipRect(inState.clipRect);
+    m_CurrentAttrs.Packed = inState.Attributes;
+    m_PosV = inState.PosV;
+    m_PosH = inState.PosH;
+    SetClipRect(inState.ClipRect);
 }
 
 // TextRenderContext's eleven device virtuals are pure (_purecall in .rdata:063a3de8).
@@ -330,7 +330,7 @@ CDeviceTRC::WinFont CDeviceTRC::s_Font[256];
 // Retail size 0x8c.
 struct StandardFontStyle : CTextRenderContext::FontDesc
 {
-    char nameBuffer[0x80];      // +0x0C
+    char NameBuffer[0x80];      // +0x0C
 };
 // Types and helpers local to this file.
 namespace
@@ -352,12 +352,12 @@ namespace
                 const int pattern = (i + 2) % 4;
                 StandardFontStyle& style = g_StandardFonts[i];
                 // FUN_06326250 (inlined for the first three).
-                style.name = style.nameBuffer;
-                SafeStrcpy(style.nameBuffer, 0x80, names[pattern]);
-                style.size = sizes[pattern];
-                style.bold = 0;
-                style.italic = 0;
-                style.underline = 0;
+                style.Name = style.NameBuffer;
+                SafeStrcpy(style.NameBuffer, 0x80, names[pattern]);
+                style.Size = sizes[pattern];
+                style.Bold = 0;
+                style.Italic = 0;
+                style.Underline = 0;
             }
         }
     } g_DefaultStandardFontsInit;
@@ -367,9 +367,9 @@ namespace
 // bytes, indexed bold | italic<<1 | underline<<2.
 struct RichFontCombination
 {
-    unsigned char bold;
-    unsigned char italic;
-    unsigned char underline;
+    unsigned char Bold;
+    unsigned char Italic;
+    unsigned char Underline;
 };
 // Helpers local to this file.
 namespace
@@ -395,17 +395,17 @@ namespace
 // LAB_063277b0 -- mFont's element constructor. +0x3C and the TEXTMETRICA are not touched.
 CDeviceTRC::WinFont::WinFont()
 {
-    memset(&m_LogFont, 0, sizeof(m_LogFont));
-    m_FontHandle = nullptr;
+    memset(&LogFont, 0, sizeof(LogFont));
+    FontHandle = nullptr;
 }
 
 // FUN_063277d0 -- mFont's element destructor.
 CDeviceTRC::WinFont::~WinFont()
 {
-    if (m_FontHandle != nullptr)
+    if (FontHandle != nullptr)
     {
-        DeleteObject(m_FontHandle);
-        m_FontHandle = nullptr;
+        DeleteObject(FontHandle);
+        FontHandle = nullptr;
     }
 }
 
@@ -413,23 +413,23 @@ CDeviceTRC::WinFont::~WinFont()
 // size (+0x3C); the caller rescales it. No null guard on Desc.Name.
 void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc)
 {
-    m_UnscaledSize = (int)desc.size;
-    memset(&m_LogFont, 0, sizeof(m_LogFont));
-    m_LogFont.lfHeight = m_UnscaledSize;
-    m_LogFont.lfWidth = 0;
-    m_LogFont.lfEscapement = 0;
-    m_LogFont.lfOrientation = 0;
-    m_LogFont.lfCharSet = 1;
-    m_LogFont.lfOutPrecision = 4;
-    m_LogFont.lfClipPrecision = 0;
-    m_LogFont.lfQuality = 4;
-    m_LogFont.lfPitchAndFamily = 0;
-    m_LogFont.lfWeight = desc.bold != 0 ? 700 : 400;
-    strncpy(m_LogFont.lfFaceName, desc.name, 0x1f);
-    m_LogFont.lfFaceName[0x1f] = '\0';
-    m_LogFont.lfItalic = desc.italic != 0 ? 1 : 0;
-    m_LogFont.lfStrikeOut = 0;
-    m_LogFont.lfUnderline = desc.underline != 0 ? 1 : 0;
+    UnscaledSize = (int)desc.Size;
+    memset(&LogFont, 0, sizeof(LogFont));
+    LogFont.lfHeight = UnscaledSize;
+    LogFont.lfWidth = 0;
+    LogFont.lfEscapement = 0;
+    LogFont.lfOrientation = 0;
+    LogFont.lfCharSet = 1;
+    LogFont.lfOutPrecision = 4;
+    LogFont.lfClipPrecision = 0;
+    LogFont.lfQuality = 4;
+    LogFont.lfPitchAndFamily = 0;
+    LogFont.lfWeight = desc.Bold != 0 ? 700 : 400;
+    strncpy(LogFont.lfFaceName, desc.Name, 0x1f);
+    LogFont.lfFaceName[0x1f] = '\0';
+    LogFont.lfItalic = desc.Italic != 0 ? 1 : 0;
+    LogFont.lfStrikeOut = 0;
+    LogFont.lfUnderline = desc.Underline != 0 ? 1 : 0;
 }
 
 // Helpers local to this file.
@@ -441,10 +441,10 @@ namespace
         for (int index = 0; index < MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT; ++index)
         {
             CDeviceTRC::WinFont& entry = fonts[index];
-            if (entry.m_FontHandle != nullptr)
+            if (entry.FontHandle != nullptr)
             {
-                DeleteObject(entry.m_FontHandle);
-                entry.m_FontHandle = nullptr;
+                DeleteObject(entry.FontHandle);
+                entry.FontHandle = nullptr;
             }
         }
     }
@@ -458,33 +458,33 @@ namespace
         for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
         {
             CTextRenderContext::FontDesc desc = {};
-            desc.name = base.name;
-            desc.size = base.size;
-            desc.bold = g_FontCombinations[sub].bold;
-            desc.italic = g_FontCombinations[sub].italic;
-            desc.underline = g_FontCombinations[sub].underline;
+            desc.Name = base.Name;
+            desc.Size = base.Size;
+            desc.Bold = g_FontCombinations[sub].Bold;
+            desc.Italic = g_FontCombinations[sub].Italic;
+            desc.Underline = g_FontCombinations[sub].Underline;
 
             CDeviceTRC::WinFont& entry = styleFonts[sub];
             entry.BuildRichTextLogFont(desc);
 
-            if (entry.m_FontHandle != nullptr)
+            if (entry.FontHandle != nullptr)
             {
-                DeleteObject(entry.m_FontHandle);
-                entry.m_FontHandle = nullptr;
+                DeleteObject(entry.FontHandle);
+                entry.FontHandle = nullptr;
             }
 
-            entry.m_LogFont.lfHeight = (LONG)((double)entry.m_UnscaledSize * (double)scale);
+            entry.LogFont.lfHeight = (LONG)((double)entry.UnscaledSize * (double)scale);
 
-            entry.m_FontHandle = CreateFontIndirectA(&entry.m_LogFont);
-            if (entry.m_FontHandle != nullptr)
+            entry.FontHandle = CreateFontIndirectA(&entry.LogFont);
+            if (entry.FontHandle != nullptr)
             {
                 HDC tempDC = CreateCompatibleDC(nullptr);
-                HGDIOBJ oldObj = SelectObject(tempDC, entry.m_FontHandle);
-                GetTextMetricsA(tempDC, &entry.m_Metrics);
+                HGDIOBJ oldObj = SelectObject(tempDC, entry.FontHandle);
+                GetTextMetricsA(tempDC, &entry.Metrics);
                 SelectObject(tempDC, oldObj);
                 DeleteDC(tempDC);
             }
-            if (entry.m_FontHandle == nullptr)
+            if (entry.FontHandle == nullptr)
             {
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                       "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x48e,
@@ -499,12 +499,12 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
     // .text:06326570. No bounds check: an index outside 0..31 writes past the table in retail
     // as well.
     StandardFontStyle& style = g_StandardFonts[styleIndex];
-    SafeStrcpy(style.nameBuffer, 0x80, desc.name);
-    style.name = style.nameBuffer;
-    style.bold = desc.bold;
-    style.italic = desc.italic;
-    style.underline = desc.underline;
-    style.size = desc.size;
+    SafeStrcpy(style.NameBuffer, 0x80, desc.Name);
+    style.Name = style.NameBuffer;
+    style.Bold = desc.Bold;
+    style.Italic = desc.Italic;
+    style.Underline = desc.Underline;
+    style.Size = desc.Size;
 }
 
 bool __cdecl InitializeRichText(int screenHeight)
@@ -554,17 +554,17 @@ void __cdecl ReinitializeRichTextFonts()
         CDeviceTRC::WinFont* const styleFonts = &CDeviceTRC::s_Font[styleIndex * SUB_ENTRIES_PER_FONT];
         for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
         {
-            if (styleFonts[sub].m_FontHandle != nullptr)
+            if (styleFonts[sub].FontHandle != nullptr)
             {
-                DeleteObject(styleFonts[sub].m_FontHandle);
-                styleFonts[sub].m_FontHandle = nullptr;
+                DeleteObject(styleFonts[sub].FontHandle);
+                styleFonts[sub].FontHandle = nullptr;
             }
         }
 
         StandardFontStyle const& style = g_StandardFonts[styleIndex];
         CTextRenderContext::FontDesc base = {};
-        base.name = style.name;
-        base.size = style.size;
+        base.Name = style.Name;
+        base.Size = style.Size;
         RebuildRichTextStyleFonts(styleFonts, base, g_RichTextFontScale);
     }
 }
@@ -615,10 +615,10 @@ void __cdecl CDeviceTRC::ReleaseFont(int index)
     for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; sub++)
     {
         WinFont* entry = &s_Font[index * SUB_ENTRIES_PER_FONT + sub];
-        if (entry->m_FontHandle != nullptr)
+        if (entry->FontHandle != nullptr)
         {
-            DeleteObject(entry->m_FontHandle);
-            entry->m_FontHandle = nullptr;
+            DeleteObject(entry->FontHandle);
+            entry->FontHandle = nullptr;
         }
     }
 }
@@ -628,15 +628,15 @@ int CDeviceTRC::GetCellWidth() const
     // RVA 0xC8010 (DAT_064019c4). The attribute byte is the flat (Style<<3)|Sub index into
     // mFont; no bounds check. DAT_064019c4 is 0x18 past get_cell_height's DAT_064019ac, so this
     // is tmMaxCharWidth, not tmAveCharWidth.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.packed & 0xFF);
-    return s_Font[combined].m_Metrics.tmMaxCharWidth;
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    return s_Font[combined].Metrics.tmMaxCharWidth;
 }
 
 int CDeviceTRC::GetCellHeight() const
 {
     // RVA 0xC8020 (DAT_064019ac), as get_cell_width.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.packed & 0xFF);
-    return s_Font[combined].m_Metrics.tmHeight;
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    return s_Font[combined].Metrics.tmHeight;
 }
 
 void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const
@@ -645,8 +645,8 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
     // were. No test of the DC.
     if (text == nullptr)
     {
-        size.ascent = 0;
-        size.descent = 0;
+        size.Ascent = 0;
+        size.Descent = 0;
         return;
     }
     if (len == -1)
@@ -655,21 +655,21 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
     }
 
     HDC const dc = m_MHdc;
-    const WinFont& entry = s_Font[(unsigned char)(m_CurrentAttrs.packed & 0xFF)];
-    HGDIOBJ const oldFont = SelectObject(dc, entry.m_FontHandle);
+    const WinFont& entry = s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)];
+    HGDIOBJ const oldFont = SelectObject(dc, entry.FontHandle);
     SIZE textSize;
     if (GetTextExtentPoint32W(m_MHdc, text, len, &textSize))
     {
-        size.height = textSize.cy;
-        size.width = textSize.cx;
+        size.Height = textSize.cy;
+        size.Width = textSize.cx;
     }
     else
     {
-        size.width = 0;
-        size.height = 0;
+        size.Width = 0;
+        size.Height = 0;
     }
-    size.ascent = entry.m_Metrics.tmAscent;
-    size.descent = entry.m_Metrics.tmDescent;
+    size.Ascent = entry.Metrics.tmAscent;
+    size.Descent = entry.Metrics.tmDescent;
     SelectObject(dc, oldFont);
 }
 
@@ -677,9 +677,9 @@ void CDeviceTRC::GetFontMetrics(int& ascent, int& descent) const
 {
     // RVA 0xC80F0 (DAT_064019b0 / DAT_064019b4): the cached metrics of the current font, as
     // get_cell_width; MHdc is never touched.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.packed & 0xFF);
-    ascent = s_Font[combined].m_Metrics.tmAscent;
-    descent = s_Font[combined].m_Metrics.tmDescent;
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    ascent = s_Font[combined].Metrics.tmAscent;
+    descent = s_Font[combined].Metrics.tmDescent;
 }
 
 void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
@@ -694,7 +694,7 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
 
     // The font is selected before the wcslen.
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.packed & 0xFF)].m_FontHandle);
+    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)].FontHandle);
     if (len == -1)
     {
         len = (int)wcslen(text);
@@ -745,7 +745,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
     }
 
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.packed & 0xFF)].m_FontHandle);
+    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)].FontHandle);
     if (len == -1)
     {
         len = (int)wcslen(text);
@@ -758,7 +758,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
         SetTextColor(m_MHdc, 0x0A0A0A);
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH + s_DropShadowX, m_PosV + m_OriginV + s_DropShadowY,
                     ETO_CLIPPED, nullptr, text, len, nullptr);
-        SetTextColor(m_MHdc, (m_CurrentAttrs.packed >> 8) & 0xFFFFFF);
+        SetTextColor(m_MHdc, (m_CurrentAttrs.Packed >> 8) & 0xFFFFFF);
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH, m_PosV + m_OriginV, ETO_CLIPPED, nullptr, text, len, nullptr);
     }
 
@@ -790,8 +790,8 @@ public:
     {
         if (filename == nullptr)
         {
-            m_Height = 0.0f;
-            m_Width = 0.0f;
+            Height = 0.0f;
+            Width = 0.0f;
             m_HdcSrc = nullptr;
             m_HBitmap = nullptr;
             m_HOldBmp = nullptr;
@@ -810,8 +810,8 @@ public:
             loadPath = path.c_str();
         }
 
-        m_Height = 0.0f;
-        m_Width = 0.0f;
+        Height = 0.0f;
+        Width = 0.0f;
         m_HdcSrc = nullptr;
         m_HOldBmp = nullptr;
         m_HBitmap = (HBITMAP)LoadImageA(nullptr, loadPath, IMAGE_BITMAP, 0, 0,
@@ -835,8 +835,8 @@ public:
             DIBSECTION dib;
             memset(&dib, 0, sizeof(dib));
             GetObjectA(m_HBitmap, sizeof(dib), &dib);
-            m_Width = (float)dib.dsBm.bmWidth;
-            m_Height = (float)dib.dsBm.bmHeight;
+            Width = (float)dib.dsBm.bmWidth;
+            Height = (float)dib.dsBm.bmHeight;
             m_HOldBmp = SelectObject(m_HdcSrc, m_HBitmap);
         }
         ReleaseDC(nullptr, screenDC);
@@ -869,13 +869,13 @@ void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
     if (draw)
     {
         StretchBlt(m_MHdc, m_OriginH + m_PosH, m_OriginV + m_PosV,
-                   (int)((double)g_RichTextImageScale * devImg->m_Width),
-                   (int)((double)g_RichTextImageScale * devImg->m_Height),
+                   (int)((double)g_RichTextImageScale * devImg->Width),
+                   (int)((double)g_RichTextImageScale * devImg->Height),
                    devImg->GetHdcSrc(), 0, 0,
-                   (int)devImg->m_Width, (int)devImg->m_Height, SRCCOPY);
+                   (int)devImg->Width, (int)devImg->Height, SRCCOPY);
     }
     // The sum is formed before truncation.
-    m_PosH = (int)((double)g_RichTextImageScale * devImg->m_Width + m_PosH);
+    m_PosH = (int)((double)g_RichTextImageScale * devImg->Width + m_PosH);
 }
 
 void CDeviceTRC::SetClipRect(const RECT& newClip)

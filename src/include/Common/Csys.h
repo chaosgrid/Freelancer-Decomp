@@ -43,8 +43,8 @@ public:
 
     Csys GetInverse() const;  // retail: get_inverse
 
-    Vector m_Pos;     // +0x00
-    Matrix m_Orient;  // +0x0C
+    Vector Pos;     // +0x00
+    Matrix Orient;  // +0x0C
 };
 
 static_assert(sizeof(Vector) == 0x0C, "Vector 3 float");

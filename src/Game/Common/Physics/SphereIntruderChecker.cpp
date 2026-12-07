@@ -62,13 +62,13 @@ void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center
 
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));  // +0x07..+0x0f are uninitialised in retail; never read
-    parms.systemID = systemID;
-    parms.physicalUnmoveable = 0;
-    parms.resolveCompoundMindists = 0;
-    parms.name[0] = '\0';
-    parms.position = center;
-    MatrixSetIdentity(parms.orientation);
-    parms.listener = this;
+    parms.SystemID = systemID;
+    parms.PhysicalUnmoveable = 0;
+    parms.ResolveCompoundMindists = 0;
+    parms.Name[0] = '\0';
+    parms.Position = center;
+    MatrixSetIdentity(parms.Orientation);
+    parms.Listener = this;
 
     void* handle = nullptr;  // CreatePhantom writes it on every path
     PhySys::CreatePhantom(parms, radius, handle);
