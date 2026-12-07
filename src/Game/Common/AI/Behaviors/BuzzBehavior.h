@@ -232,12 +232,12 @@ private:
     CDodgeIdea m_Dodge;
 
     // +0x258, size 0x9c. Ctor FUN_062d8970, vtable PTR_LAB_063a04f8 (COL 063a9b40).
-    // The ctor's highest write is +0x98 (.text:062d89e0) and m_Field2f4 bounds it above.
+    // The ctor's highest write is +0x98 (.text:062d89e0) and m_RandomDirection bounds it above.
     CBreakAwayIdea m_BreakAway;
 
-    // +0x2f4 (ends +0x300). RandomVector(1.0f) result, written by
-    // RecomputeApproach(). No other reader found.
-    Vector m_Field2f4;
+    // +0x2f4 (ends +0x300). A random unit direction (RandomVector(1.0f)) that
+    // RecomputeApproach() draws anew; nothing reads it.
+    Vector m_RandomDirection;
     float m_Field300;             // +0x300. Set to 300.0f by SetContext() (062c5d27); no reader in
                                 // .text:062c5af0..062c6d30.
     unsigned char m_Field304;     // +0x304. Zeroed by SetContext() and RecomputeApproach(); no reader in

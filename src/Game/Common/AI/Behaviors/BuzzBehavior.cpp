@@ -30,7 +30,7 @@ CBuzzBehavior::CBuzzBehavior(int inTypeID)
     , m_Afterburner()
     , m_Dodge()
     , m_BreakAway()
-    , m_Field2f4{}
+    , m_RandomDirection{}
     , m_Field300(0.0f)
     , m_Field304(0)
     , m_FastPathElapsed(0.0f)
@@ -121,7 +121,7 @@ void CBuzzBehavior::RecomputeApproach()
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;
     m_Field304 = 0;
-    m_Field2f4 = RandomVector(1.0f);
+    m_RandomDirection = RandomVector(1.0f);
 
     m_FastPathMaxDuration = 5.0f;
     m_AlignedElapsed = 0.0f;

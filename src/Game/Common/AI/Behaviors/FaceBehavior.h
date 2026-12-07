@@ -70,7 +70,7 @@ public:
 
     // Slot 1, LAB_062c8ac0. The binder; on success SetContext(Param1, Param3, Param2) on
     // Face and Afterburner (not Move), then
-    // m_Field1cc = Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f) (FUN_062e5b20).
+    // m_MaxAngularSpeedXY = Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f) (FUN_062e5b20).
     bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3) override;
 
     // Slot 3, FUN_062c9320: Behavior::OnEngage (FUN_062d20d0), zeroes
@@ -171,8 +171,8 @@ private:
     // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against engineKillParams'
     // engineKillSearchTime / engineKillFaceTime.
     float m_EngineKillStateElapsed;                  // +0x1c8. Zeroed by ctor/OnEngage().
-    float m_Field1cc;                  // +0x1cc. Zeroed by ctor; SetContext() stores Behavior_GetAngularSpeedXY(Owner, 0,
-                                     // 1.0f); no reader
+    float m_MaxAngularSpeedXY;         // +0x1cc. The owner's turn rate (Behavior_GetAngularSpeedXY(Owner, 0, 1.0f)),
+                                     // stored by SetContext(); zero until then. Nothing reads it.
     float m_Field1d0;                  // +0x1d0. Set to 0.9f by ctor. No other access found.
     unsigned char m_ThrottleRequested; // +0x1d4. Set by set_throttle() (slot 13); Update consumes it and finishes with
                                       // result 2

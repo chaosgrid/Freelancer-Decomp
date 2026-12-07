@@ -41,7 +41,7 @@ CFaceIdea::CFaceIdea()
     // Retail calls FUN_062e5ba0(this->Object, 1.0f) here while Object is still
     // null, so the result is 0.0f. SetThrottleScale() stores raw/derived the other
     // way round (raw in +0x90, derived in +0x94); that asymmetry is retail's.
-    , m_Field90(Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f))   // FUN_062e5ba0
+    , m_AngularSpeedCap(Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f))   // FUN_062e5ba0
     , m_TurnThrottle(1.0f)
     , m_AngularDistanceTravelled(BitCast<float>(0x3f1c28f6u))
     , m_AngleWeight9c(BitCast<float>(0x3e490fdbu))
@@ -135,7 +135,7 @@ void CFaceIdea::SetAxis(Vector const& axis)
 // them the other way round (retail's own asymmetry, see the declaration).
 void CFaceIdea::SetThrottleScale(float value)
 {
-    m_Field90 = value;
+    m_AngularSpeedCap = value;
     m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);   // FUN_062e5ba0
 }
 
