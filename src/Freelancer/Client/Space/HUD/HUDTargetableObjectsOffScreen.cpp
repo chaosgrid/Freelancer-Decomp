@@ -227,16 +227,15 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     reinterpret_cast<unsigned char*>(&color)[3] = (unsigned char)alpha;
     unsigned char const* const colorRGBA = reinterpret_cast<unsigned char const*>(&color);
 
-    // The contact's centre in the listener camera's frame (its orientation read as a transform)
-    // through DAT_00674b6c's InverseTransform.
+    // The contact's centre in the listener camera's frame through DAT_00674b6c's
+    // InverseTransform.
     ICamera* const listener = GetClientSoundListenerObject();
     Vector const center = object->GetCenterOfMass();
-    const float* const frame = (const float*)listener->GetOrientation();
+    const Transform frame = listener->GetTransform();
     if (g_HUDObjectsMath == nullptr)
         g_HUDObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
     Vector local;
-    g_HUDObjectsMath->InverseTransform(local, *reinterpret_cast<Transform const*>(frame),
-                                       center);
+    g_HUDObjectsMath->InverseTransform(local, frame, center);
 
     // The arrow's orientation: the rotation of the transform whose position is the arrow point
     // below.

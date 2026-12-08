@@ -331,17 +331,16 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
     // LAB_0052b370.
     if (!IsTriggered())
     {
-        // get_orientation is folded with get_transform (the object's whole Transform); it is
-        // called before the id is tested.
+        // The host's transform is read before the id is tested.
         Vector const velocity = {0.0f, 0.0f, 0.0f};
-        Matrix const& hostOrient = GetHost()->GetOrientation();
+        Transform const& hostXform = GetHost()->GetTransform();
 
         // A non-empty +0x28 is looked up again (not +0x2c) and started on DAT_00674c5c with no
         // companion out.
         if (!m_Effect.IsEmpty())
         {
             CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateEffectWorldOneShotOn(FindEffectArch(&m_Effect.ID),
-                                                                         reinterpret_cast<Transform const*>(&hostOrient), &velocity,
+                                                                         &hostXform, &velocity,
                                                                          nullptr);
         }
     }

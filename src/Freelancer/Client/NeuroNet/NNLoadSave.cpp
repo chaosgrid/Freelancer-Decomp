@@ -571,14 +571,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // Each list goes to the window position plus its offset (float adds).
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&m_Position);
-        Vector const namePosition = {m_Position.x + m_NameListOffset[0],
-                                     m_Position.y + m_NameListOffset[1],
-                                     m_Position.z + m_NameListOffset[2]};
+        SetPosition(&m_Placement.translation);
+        Vector const namePosition = {m_Placement.translation.x + m_NameListOffset[0],
+                                     m_Placement.translation.y + m_NameListOffset[1],
+                                     m_Placement.translation.z + m_NameListOffset[2]};
         m_NameList.SetPosition(&namePosition);
-        Vector const timePosition = {m_Position.x + m_TimeListOffset[0],
-                                     m_Position.y + m_TimeListOffset[1],
-                                     m_Position.z + m_TimeListOffset[2]};
+        Vector const timePosition = {m_Placement.translation.x + m_TimeListOffset[0],
+                                     m_Placement.translation.y + m_TimeListOffset[1],
+                                     m_Placement.translation.z + m_TimeListOffset[2]};
         m_TimeList.SetPosition(&timePosition);
         return 0;
     }

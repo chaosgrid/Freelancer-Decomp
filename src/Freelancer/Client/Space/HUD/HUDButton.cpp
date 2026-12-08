@@ -109,27 +109,27 @@ bool CWinButton::HitTest(Vector const* ray)
 void CWinButton::SetPosition(Vector const* newPosition)
 {
     // LAB_004c9320.
-    m_Position = *newPosition;
+    m_Placement.translation = *newPosition;
     m_RestPose.translation = *newPosition;
-    m_Orientation = m_RestPose.rotation;
-    m_Position = m_RestPose.translation;
+    m_Placement.rotation = m_RestPose.rotation;
+    m_Placement.translation = m_RestPose.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
 void CWinButton::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_004c92e0: the orientation, then the live orientation and position into the rest pose.
-    m_Orientation = *newOrientation;
-    m_RestPose.rotation = m_Orientation;
-    m_RestPose.translation = m_Position;
+    m_Placement.rotation = *newOrientation;
+    m_RestPose.rotation = m_Placement.rotation;
+    m_RestPose.translation = m_Placement.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
 void CWinButton::SetTransform(Transform const& newTransform)
 {
     // FUN_004c92b0.
-    m_Orientation = newTransform.rotation;
-    m_Position = newTransform.translation;
+    m_Placement.rotation = newTransform.rotation;
+    m_Placement.translation = newTransform.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
@@ -186,8 +186,8 @@ void CWinButton::Update()
     g_Win3DObjectMath->MulMatrix(live.rotation, m_RestPose.rotation,
                                  spin);
     live.translation = m_RestPose.translation;
-    m_Orientation = live.rotation;
-    m_Position = live.translation;
+    m_Placement.rotation = live.rotation;
+    m_Placement.translation = live.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
@@ -251,7 +251,7 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     m_Action.Length = 0;
     m_Action.Data[0] = '\0';
     CHUDItem::m_Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
-    m_Position = {0.0f, 0.0f, -5.0f};
+    m_Placement.translation = {0.0f, 0.0f, -5.0f};
     m_CommandID = 0;
 
     while (reader.ReadValue())
@@ -284,7 +284,7 @@ CHUD_Button::CHUD_Button(INIReader& reader)
             float const y = reader.GetValueFloat(1);
             float const x = reader.GetValueFloat(0);
             float const z = reader.GetValueFloat(2);
-            m_Position = {x, y, z};
+            m_Placement.translation = {x, y, z};
             m_RestPose.translation = {x, y, z};
             SetTransform(m_RestPose);
         }

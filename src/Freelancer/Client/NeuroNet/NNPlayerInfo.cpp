@@ -344,7 +344,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
     m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f); // slot 31
-    SetPosition(&m_Position);       // slot 5
+    SetPosition(&m_Placement.translation);       // slot 5
     m_StatsRequestTimer = 1.0f;
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }

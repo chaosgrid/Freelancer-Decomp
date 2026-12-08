@@ -237,17 +237,17 @@ void CSpaceCamera::Construct()
     // +0xbd..+0xbf) as the storage held them -- SetViewport (FUN_0040fd60) fills those in.
     for (int index = 0; index < 9; ++index)
     {
-        (&m_World.e[0][0])[index] = 0.0f;
-        (&m_View.e[0][0])[index] = 0.0f;
+        (&m_WorldXform.rotation.e[0][0])[index] = 0.0f;
+        (&m_ViewXform.rotation.e[0][0])[index] = 0.0f;
     }
-    m_World.e[0][0] = 1.0f;
-    m_World.e[1][1] = 1.0f;
-    m_World.e[2][2] = 1.0f;
-    m_View.e[0][0] = 1.0f;
-    m_View.e[1][1] = 1.0f;
-    m_View.e[2][2] = 1.0f;
-    m_WorldPos = {0.0f, 0.0f, 0.0f};
-    m_ViewPos = {0.0f, 0.0f, 0.0f};
+    m_WorldXform.rotation.e[0][0] = 1.0f;
+    m_WorldXform.rotation.e[1][1] = 1.0f;
+    m_WorldXform.rotation.e[2][2] = 1.0f;
+    m_ViewXform.rotation.e[0][0] = 1.0f;
+    m_ViewXform.rotation.e[1][1] = 1.0f;
+    m_ViewXform.rotation.e[2][2] = 1.0f;
+    m_WorldXform.translation = {0.0f, 0.0f, 0.0f};
+    m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
 
     m_ViewDirty = 1;
     m_Cut = 0;
@@ -295,23 +295,13 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     if (g_SpaceApp.m_ActiveCamera == newCam && !force)
         return;
 
-    // The outgoing camera's transform, read through slot 0x10 BEFORE anything is torn down;
-    // without one an identity (FUN_004215b0). Only the 3x3 part is read again, by the cut test.
-    float saved[12];
+    // The outgoing camera's transform, read BEFORE anything is torn down; without one an
+    // identity (FUN_004215b0). Only the 3x3 part is read again, by the cut test.
+    Transform saved;
     if (g_SpaceApp.m_ActiveCamera != nullptr)
-    {
-        const float* const src = (const float*)AsCamera(g_SpaceApp.m_ActiveCamera)->GetOrientation();
-        for (int i = 0; i < 12; ++i)
-            saved[i] = src[i];
-    }
+        saved = AsCamera(g_SpaceApp.m_ActiveCamera)->GetTransform();
     else
-    {
-        for (int i = 0; i < 12; ++i)
-            saved[i] = 0.0f;
-        saved[0] = 1.0f;
-        saved[4] = 1.0f;
-        saved[8] = 1.0f;
-    }
+        TransformSetIdentity(saved);
 
     // Slot 0x68 deactivates; FUN_0040f140(0) drops the sound listener.
     bool wasNone = false;
@@ -363,25 +353,16 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     g_SpaceApp.m_ActiveCamera = newCam;
     SetClientSoundListenerObject(newCam); // FUN_0040f140
 
-    float current[12];
+    Transform current;
     if (newCam != nullptr)
-    {
-        const float* const src = (const float*)AsCamera(newCam)->GetOrientation();
-        for (int i = 0; i < 12; ++i)
-            current[i] = src[i];
-    }
+        current = AsCamera(newCam)->GetTransform();
     else
-    {
-        for (int i = 0; i < 12; ++i)
-            current[i] = 0.0f;
-        current[0] = 1.0f;
-        current[4] = 1.0f;
-        current[8] = 1.0f;
-    }
+        TransformSetIdentity(current);
 
     // A cut raises +0xbc on the active camera, re-read from the controller -- null after a
     // switch to nothing, so no flag then.
-    if (SpaceCameraIsHardCut(saved, current, wasNone) && g_SpaceApp.m_ActiveCamera != nullptr)
+    if (SpaceCameraIsHardCut(&saved.rotation.e[0][0], &current.rotation.e[0][0], wasNone) &&
+        g_SpaceApp.m_ActiveCamera != nullptr)
         g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
 
@@ -735,12 +716,12 @@ unsigned long DACOM_API CSpaceCamera::Release()
 
 const Vector* DACOM_API CSpaceCamera::GetPosition()
 {
-    return &this->m_WorldPos;                    // LAB_0040f370: this + 0x28
+    return &this->m_WorldXform.translation;      // LAB_0040f370: this + 0x28
 }
 
 const Matrix* DACOM_API CSpaceCamera::GetOrientation()
 {
-    return &this->m_World;                 // LAB_0040f380: this + 0x04
+    return &this->m_WorldXform.rotation;   // LAB_0040f380: this + 0x04
 }
 
 int const* DACOM_API CSpaceCamera::GetViewport()
@@ -804,7 +785,7 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     local.y = (screenY - m_ScreenCenterY) * (m_ZNear / m_YScale);
     local.z = -m_ZNear;
     Matrix rotation;
-    rotation = this->m_World;
+    rotation = this->m_WorldXform.rotation;
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector dir;
@@ -867,16 +848,17 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector out;
-    g_CameraMathEngine->TransposeTransform(out, this->m_World, this->m_WorldPos);
+    g_CameraMathEngine->TransposeTransform(out, this->m_WorldXform.rotation,
+                                           this->m_WorldXform.translation);
 
-    const float* r = &this->m_World.e[0][0];
-    float* v = &this->m_View.e[0][0];
+    const float* r = &this->m_WorldXform.rotation.e[0][0];
+    float* v = &this->m_ViewXform.rotation.e[0][0];
     v[0] = r[0]; v[1] = r[3]; v[2] = r[6];
     v[3] = r[1]; v[4] = r[4]; v[5] = r[7];
     v[6] = r[2]; v[7] = r[5]; v[8] = r[8];
-    this->m_ViewPos.x = -out.x;
-    this->m_ViewPos.y = -out.y;
-    this->m_ViewPos.z = -out.z;
+    this->m_ViewXform.translation.x = -out.x;
+    this->m_ViewXform.translation.y = -out.y;
+    this->m_ViewXform.translation.z = -out.z;
 
     m_ViewDirty = 0;
     return &m_ViewXform;
@@ -969,8 +951,9 @@ void CSpaceCamera::ShearView(double shear)
     // Port-only (the widescreen HUD shift).
     for (int column = 0; column < 3; ++column)
     {
-        m_View.e[0][column] = (float)((double)m_View.e[0][column] -
-                                      shear * (double)m_View.e[2][column]);
+        m_ViewXform.rotation.e[0][column] = (float)((double)m_ViewXform.rotation.e[0][column] -
+                                                    shear * (double)m_ViewXform.rotation.e[2][column]);
     }
-    m_ViewPos.x = (float)((double)m_ViewPos.x - shear * (double)m_ViewPos.z);
+    m_ViewXform.translation.x = (float)((double)m_ViewXform.translation.x -
+                                        shear * (double)m_ViewXform.translation.z);
 }

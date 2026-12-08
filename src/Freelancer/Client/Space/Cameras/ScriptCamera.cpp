@@ -68,13 +68,6 @@ namespace
         return g_ScriptCameraMathEngine;
     }
 
-    // A {Orientation[9], Position[3]} pair laid out back to back is exactly x86math's Transform
-    // (0x30 bytes); retail hands the engine the address of the orientation.
-    Transform const& AsTransform(const Matrix& orientation9)
-    {
-        return *reinterpret_cast<Transform const*>(&orientation9);
-    }
-
     void Transpose3X3(Matrix& dst, const Matrix& src)
     {
         dst.e[0][0] = src.e[0][0]; dst.e[0][1] = src.e[1][0]; dst.e[0][2] = src.e[2][0];
@@ -201,7 +194,7 @@ CScriptCamObjectTransform::CScriptCamObjectTransform()
 {
     // Unlike the camera's sink, this one IS fully initialised (retail zeroes both watcher
     // dwords; BaseWatcher's default ctor does the same).
-    SetIdentity(m_OrientationA, &m_PositionA);
+    SetIdentity(m_TransformA.rotation, &m_TransformA.translation);
     SetIdentity(m_OrientationB, &m_PositionB);
 }
 
@@ -231,8 +224,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
     // That position in the FIRST transform's frame. The cache is used even with no object, so
     // a sink that lost its object keeps reporting the last place it saw it.
     Vector local;
-    ScriptCameraMathEngine()->InverseTransform(local, AsTransform(m_OrientationA),
-                                               m_PositionB);
+    ScriptCameraMathEngine()->InverseTransform(local, m_TransformA, m_PositionB);
     *outPosition3 = local;
     return GR_OK;
 }
@@ -250,7 +242,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
 
     // transpose(first orientation) x cached one.
     Matrix transposed;
-    Transpose3X3(transposed, m_OrientationA);
+    Transpose3X3(transposed, m_TransformA.rotation);
     Matrix product;
     ScriptCameraMathEngine()->MulMatrix(product, transposed, m_OrientationB);
     *outOrientation9 = product;
@@ -276,7 +268,7 @@ void CScriptCamera::Construct()
     m_NameLength = 0;
     m_Name[0] = '\0';
 
-    SetIdentity(m_Orientation, &m_Position);
+    SetIdentity(m_StartTransform.rotation, &m_StartTransform.translation);
 
     // Retail installs the ScriptCamera vptr here.
 
@@ -358,8 +350,8 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
     // A null transform leaves the stored one untouched.
     if (transform != nullptr)
     {
-        m_Orientation = transform->rotation;
-        m_Position = transform->translation;
+        m_StartTransform.rotation = transform->rotation;
+        m_StartTransform.translation = transform->translation;
     }
 }
 
@@ -407,8 +399,8 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.
-    m_ObjectTransform->SetOrientationA(m_Orientation);
-    m_ObjectTransform->SetPositionA(m_Position);
+    m_ObjectTransform->SetOrientationA(m_StartTransform.rotation);
+    m_ObjectTransform->SetPositionA(m_StartTransform.translation);
 
     // The stored name is a DATA-relative path.
     const char* const fullPath = GetFullFilename(m_Name);
@@ -497,7 +489,7 @@ void CScriptCamera::Update(float deltaSeconds)
     local.rotation = localOrientation;
     local.translation = localPosition;
     Transform world;
-    ScriptCameraMathEngine()->MulTransform(world, AsTransform(m_Orientation), local);
+    ScriptCameraMathEngine()->MulTransform(world, m_StartTransform, local);
 
     CSpaceCamera* const base = this;
     base->SetWorld(world.rotation);

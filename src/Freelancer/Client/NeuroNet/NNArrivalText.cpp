@@ -111,7 +111,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
 
     m_HoldTime = 2.0f;
     m_Delay = 4.0f;

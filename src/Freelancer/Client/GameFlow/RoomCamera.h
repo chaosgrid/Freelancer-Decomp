@@ -116,8 +116,7 @@ private:
     Vector m_PlaneX;             // +0x40
     Vector m_PlaneY;             // +0x4c
     unsigned long m_RefCount;      // +0x58
-    Matrix m_Orient;               // +0x5c  followed by Pos -- together a Transform
-    Vector m_Pos;                // +0x80
+    Transform m_WorldXform;        // +0x5c  orientation, then the position at +0x80
     Transform m_View;              // +0x8c  GetViewTransform's output
 
     struct LayoutCheck;

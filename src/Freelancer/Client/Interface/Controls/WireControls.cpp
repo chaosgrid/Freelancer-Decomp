@@ -172,13 +172,13 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
 
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
-        m_WireCenter.x = m_Offset.x + m_Position.x;
-        m_WireCenter.y = m_Offset.y + m_Position.y;
-        m_WireCenter.z = m_Offset.z + m_Position.z;
+        m_WireCenter.x = m_Offset.x + m_Placement.translation.x;
+        m_WireCenter.y = m_Offset.y + m_Placement.translation.y;
+        m_WireCenter.z = m_Offset.z + m_Placement.translation.z;
     }
     else
     {
-        m_WireCenter = m_Position;
+        m_WireCenter = m_Placement.translation;
     }
 }
 
@@ -191,7 +191,7 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
     GetAttachOrientation(&attach);
     Matrix result;
     WireMathEngine()->MulMatrix(result, *newOrientation, attach);
-    m_Orientation = result;
+    m_Placement.rotation = result;
     m_WireOrientation = result;
 }
 
@@ -290,8 +290,8 @@ void CWireStaticControl::Draw()
     if (m_UseColour != 0)
         memcpy(rgba, m_Colour, sizeof(rgba));
 
-    float const center[3] = {m_Position.x + m_Offset.x, m_Position.y + m_Offset.y,
-                             m_Position.z + m_Offset.z};
+    float const center[3] = {m_Placement.translation.x + m_Offset.x, m_Placement.translation.y + m_Offset.y,
+                             m_Placement.translation.z + m_Offset.z};
     m_WireCenter = {center[0], center[1], center[2]};
     Vector cornerA = {-m_HalfExtents.x, -m_HalfExtents.y, -m_HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
@@ -405,9 +405,9 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
     // FUN_005a3360.
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
     m_Offset = *newOffset;
-    m_WireCenter.x = m_Offset.x + m_Position.x;
-    m_WireCenter.y = m_Offset.y + m_Position.y;
-    m_WireCenter.z = m_Offset.z + m_Position.z;
+    m_WireCenter.x = m_Offset.x + m_Placement.translation.x;
+    m_WireCenter.y = m_Offset.y + m_Placement.translation.y;
+    m_WireCenter.z = m_Offset.z + m_Placement.translation.z;
     m_HalfExtents = *newHalfExtents;
     m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << 3) & WIRE_ALWAYS_WHITE));
     m_NoZEnable = newNoZEnable;

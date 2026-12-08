@@ -457,7 +457,7 @@ public:
     void* GetOwnerData() const { return m_OwnerData; }
     void SetOwnerData(void* value) { m_OwnerData = value; }
     // The stored hardpoint position itself (the virtual GetAttachPosition is slot 41).
-    Vector const& GetStoredAttachPosition() const { return m_AttachPosition; }
+    Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
     CClientMeshHolder m_MeshHolder;   // +0x080
@@ -494,17 +494,9 @@ private:
 
 protected:
     unsigned char m_PositionFlags;   // +0x2f4 -- bit0: instance position includes +0xa8
-    // +0x2f8: the orientation, then the position of the hardpoint this control is attached to
-    // -- together the Transform GetHardpointTransform fills.
-    union
-    {
-        struct
-        {
-            Matrix m_AttachOrientation;   // +0x2f8
-            Vector m_AttachPosition;      // +0x31c
-        };
-        Transform m_AttachXform;          // +0x2f8
-    };
+    // +0x2f8: the orientation and position of the hardpoint this control is attached to, as
+    // GetHardpointTransform fills them.
+    Transform m_AttachXform;
     unsigned char m_Attached;        // +0x328
 
 private:
@@ -527,7 +519,6 @@ struct CWinControl::LayoutCheck
     static_assert(offsetof(CWinControl, m_Captured) == 0x2d0, "CWinControl +0x2d0 captured");
     static_assert(offsetof(CWinControl, m_RequestedPosition) == 0x2e0, "CWinControl +0x2e0");
     static_assert(offsetof(CWinControl, m_PositionFlags) == 0x2f4, "CWinControl +0x2f4 flags");
-    static_assert(offsetof(CWinControl, m_AttachOrientation) == 0x2f8, "CWinControl +0x2f8 attach");
-    static_assert(offsetof(CWinControl, m_AttachPosition) == 0x31c, "CWinControl +0x31c attach pos");
+    static_assert(offsetof(CWinControl, m_AttachXform) == 0x2f8, "CWinControl +0x2f8 attach");
     static_assert(offsetof(CWinControl, m_Attached) == 0x328, "CWinControl +0x328 attached");
 };

@@ -37,7 +37,7 @@ CWinObject::~CWinObject()
 void CWinObject::SetPosition(Vector const* newPosition)
 {
     // FUN_004c91a0: tail-jumps into FUN_00420fd0 (SetInstancePosition only, no UpdateInstance).
-    m_Position = *newPosition;
+    m_Placement.translation = *newPosition;
     m_MeshHolder.SetPosition(newPosition);
 }
 

@@ -73,8 +73,7 @@ struct CScriptCamObjectTransform : CScriptCamSink
 private:
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
     BaseWatcher    m_Watched;         // +0x08  BaseWatcher on the driven object
-    Matrix         m_OrientationA;    // +0x10  identity
-    Vector          m_PositionA;    // +0x34  zero
+    Transform      m_TransformA;      // +0x10  identity rotation, zero translation
     Matrix         m_OrientationB;    // +0x40  identity
     Vector          m_PositionB;    // +0x64  zero
 
@@ -83,8 +82,8 @@ public:
 
     BaseWatcher const& GetWatched() const { return m_Watched; }
     BaseWatcher& GetWatched() { return m_Watched; }
-    void SetOrientationA(Matrix const& value) { m_OrientationA = value; }
-    void SetPositionA(Vector const& value) { m_PositionA = value; }
+    void SetOrientationA(Matrix const& value) { m_TransformA.rotation = value; }
+    void SetPositionA(Vector const& value) { m_TransformA.translation = value; }
 
     // Both setters are LAB_00451370, a `return 0` stub shared by twenty-one vtable slots across
     // the exe: this sink silently discards everything written to it.
@@ -124,10 +123,9 @@ private:
     unsigned                   m_NameLength;      // +0x108 (retail +0x10c)
     char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];   // +0x10c .. +0x210 (retail +0x110 .. +0x214)
 
-    // +0x210 (retail +0x214)  the transform the script starts from: a 3x3 orientation followed by a position,
-    // copied in as one run of twelve floats.
-    Matrix                     m_Orientation;
-    Vector                      m_Position;     // +0x234 .. +0x240 (retail +0x238 .. +0x244)
+    // +0x210 .. +0x240 (retail +0x214 .. +0x244)  the transform the script starts from, copied in
+    // as one run of twelve floats.
+    Transform                  m_StartTransform;
 
 public:
     // 0x0051e100. Runs the CGameCamera ctor, then allocates the two transform sinks. Either
@@ -163,8 +161,7 @@ struct CScriptCamera::LayoutCheck
     static_assert(offsetof(CScriptCamera, m_Name) == 0x10c, "SC +0x10c");
 
     // The name buffer runs right up against the transform: 0x10c + 0x104 == 0x210.
-    static_assert(offsetof(CScriptCamera, m_Orientation) == 0x210, "SC +0x210");
-    static_assert(offsetof(CScriptCamera, m_Position) == 0x234, "SC +0x234");
+    static_assert(offsetof(CScriptCamera, m_StartTransform) == 0x210, "SC +0x210");
 };
 
 static_assert(sizeof(CScriptCamera) == 0x240, "ScriptCamera is 0x240 (retail 0x244)");

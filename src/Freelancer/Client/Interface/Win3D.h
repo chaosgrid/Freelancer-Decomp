@@ -220,8 +220,8 @@ public:
     char const* GetWinClassName() const { return m_ClassName; }
     void SetWinClassName(char const* value) { m_ClassName = value; }
     CWin3D* GetCaptureNext() const { return m_CaptureNext; }
-    Matrix const& GetOrientation() const { return m_Orientation; }
-    Vector const& GetPosition() const { return m_Position; }
+    Matrix const& GetOrientation() const { return m_Placement.rotation; }
+    Vector const& GetPosition() const { return m_Placement.translation; }
     unsigned char GetFlags() const { return m_Flags; }
     bool HasFlag(Win3DFlags flag) const { return (m_Flags & flag) != 0; }
     // Sets / clears the given Win3DFlags bits (any combination).
@@ -248,17 +248,8 @@ private:
     CWin3D* m_CaptureNext;        // +0x38
 
 protected:
-    // +0x3c: the orientation, then the position -- together a Transform (FUN_00422690 and the
-    // layout code take the 12 floats at this+0x3c as one).
-    union
-    {
-        struct
-        {
-            Matrix m_Orientation;     // +0x3c
-            Vector m_Position;        // +0x60
-        };
-        Transform m_Placement;        // +0x3c
-    };
+    // The orientation (identity at construction) and the position.
+    Transform m_Placement;        // +0x3c
     unsigned char m_Flags;        // +0x6c (Win3DFlags)
     unsigned m_DrawLayer;         // +0x70
 
@@ -279,8 +270,7 @@ struct CWin3D::LayoutCheck
     static_assert(offsetof(CWin3D, m_ClassName) == 0x10, "CWin3D +0x10 class name");
     static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
     static_assert(offsetof(CWin3D, m_CaptureNext) == 0x38, "CWin3D +0x38 capture link");
-    static_assert(offsetof(CWin3D, m_Orientation) == 0x3c, "CWin3D +0x3c orientation");
-    static_assert(offsetof(CWin3D, m_Position) == 0x60, "CWin3D +0x60 position");
+    static_assert(offsetof(CWin3D, m_Placement) == 0x3c, "CWin3D +0x3c orientation, +0x60 position");
     static_assert(offsetof(CWin3D, m_Flags) == 0x6c, "CWin3D +0x6c flags");
     static_assert(offsetof(CWin3D, m_DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
     static_assert(offsetof(CWin3D, m_HitPriority) == 0x74, "CWin3D +0x74 hit priority");

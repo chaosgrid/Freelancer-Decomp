@@ -143,7 +143,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         long const inst = GetIndex();
         DALib::g_Engine->GetInstanceExtent(inst, 0,
                                          &radius, &center);
-        Transform const& xform = reinterpret_cast<Transform const&>(GetOrientation());
+        Transform const& xform = GetTransform();
         if (g_SolarMath == nullptr)
             g_SolarMath = Acquire3DMathEngine();
         Vector world;

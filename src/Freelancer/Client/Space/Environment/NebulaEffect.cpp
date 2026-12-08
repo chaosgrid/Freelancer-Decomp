@@ -820,10 +820,8 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
     CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
-    // 12 dwords: the 3x3 axes and, at +0x24, the position.
     ICamera* const cam = camera;
-    Transform xform;
-    memcpy(&xform, cam->GetOrientation(), sizeof(xform));
+    Transform const xform = cam->GetTransform();
     // The passed camera, not the active space camera.
     Win3DApplyCamera(cam);
     DrawFillSheets(xform.translation.x, xform.translation.y, xform.translation.z);
@@ -1963,8 +1961,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         return;
 
     ICamera* const cam = camera;
-    Transform view;
-    memcpy(&view, cam->GetOrientation(), sizeof(view));
+    Transform const view = cam->GetTransform();
     Vector const camPos = { view.translation.x, view.translation.y, view.translation.z };
     Vector const zonePos = m_Zone->GetPos();
 

@@ -144,7 +144,7 @@ void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
     SetIdentity9(&identity);
     Matrix const* source = &identity;
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
-        source = &m_AttachOrientation;
+        source = &m_AttachXform.rotation;
     *outOrientation = *source;
 }
 
@@ -153,7 +153,7 @@ void CCargoBarControl::GetAttachPosition(Vector* outPosition)
     // FUN_0055eaf0 (RET 4).
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
-        *outPosition = m_AttachPosition;
+        *outPosition = m_AttachXform.translation;
         return;
     }
     *outPosition = {0.0f, 0.0f, 0.0f};
@@ -185,10 +185,10 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         if (ini->IsValue("hardpoint"))
         {
             // The NEW parent's hardpoint; neither +0x1d0 nor +0x328 is written.
-            SetIdentity9(&m_AttachOrientation);
-            m_AttachPosition.z = 0.0f;
-            m_AttachPosition.y = 0.0f;
-            m_AttachPosition.x = 0.0f;
+            SetIdentity9(&m_AttachXform.rotation);
+            m_AttachXform.translation.z = 0.0f;
+            m_AttachXform.translation.y = 0.0f;
+            m_AttachXform.translation.x = 0.0f;
             if (newParent == nullptr)
                 continue;
             CWinControl* const parentControl = newParent->AsWinControl();
@@ -260,10 +260,10 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     m_Offset = *newOffset;
     if (hardpoint != nullptr)
     {
-        SetIdentity9(&m_AttachOrientation);
-        m_AttachPosition.z = 0.0f;
-        m_AttachPosition.y = 0.0f;
-        m_AttachPosition.x = 0.0f;
+        SetIdentity9(&m_AttachXform.rotation);
+        m_AttachXform.translation.z = 0.0f;
+        m_AttachXform.translation.y = 0.0f;
+        m_AttachXform.translation.x = 0.0f;
         if (m_Parent != nullptr)
         {
             CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -288,10 +288,10 @@ void CCargoBarControl::Draw()
     CWinControl::Draw();
 
     Transform matrix;
-    matrix.rotation = m_Orientation;
-    matrix.translation.x = m_Position.x + m_Offset.x;
-    matrix.translation.y = m_Position.y + m_Offset.y;
-    matrix.translation.z = m_Position.z + m_Offset.z;
+    matrix.rotation = m_Placement.rotation;
+    matrix.translation.x = m_Placement.translation.x + m_Offset.x;
+    matrix.translation.y = m_Placement.translation.y + m_Offset.y;
+    matrix.translation.z = m_Placement.translation.z + m_Offset.z;
     Win3DBindModelview(nullptr, &matrix);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -486,10 +486,10 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     // LAB_0055fa80 (RET 4). Unlike WinControl's there is no instance transform, no hit offset
     // and no parent notification.
     Transform xform;
-    xform.rotation = m_Orientation;
-    xform.translation.x = m_Position.x + m_Offset.x;
-    xform.translation.y = m_Position.y + m_Offset.y;
-    xform.translation.z = m_Position.z + m_Offset.z;
+    xform.rotation = m_Placement.rotation;
+    xform.translation.x = m_Placement.translation.x + m_Offset.x;
+    xform.translation.y = m_Placement.translation.y + m_Offset.y;
+    xform.translation.z = m_Placement.translation.z + m_Offset.z;
     return Win3DRayHitsAABBHalfExtents(&m_HalfExtents, &xform, ray);
 }
 

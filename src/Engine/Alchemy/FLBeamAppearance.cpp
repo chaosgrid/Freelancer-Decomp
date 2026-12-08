@@ -592,7 +592,8 @@ namespace AlchemyImpl
         state.PrevPos[2] = 0.0f;
         Transform basis;
         ICamera* const camera = g_DrawCookie;
-        ComposeTransform(&basis, reinterpret_cast<const Transform*>(camera->GetOrientation()), m_NodeWorldXform);
+        const Transform cameraXform = camera->GetTransform();
+        ComposeTransform(&basis, &cameraXform, m_NodeWorldXform);
         state.Xform = basis;
 
         const float* leadPos = &head->Pos.x;

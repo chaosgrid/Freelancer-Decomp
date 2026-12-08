@@ -440,10 +440,10 @@ void CUIScroll::SetScrollOffset(Vector const* offset)
     float const oldY = m_ScrollOffset.y;
     float const oldZ = m_ScrollOffset.z;
     m_ScrollOffset = *offset;
-    float const deltaZ = (float)((double)m_Position.z - oldZ);
+    float const deltaZ = (float)((double)m_Placement.translation.z - oldZ);
     Vector moved;
-    moved.x = (float)((double)m_Position.x - oldX + m_ScrollOffset.x);
-    moved.y = (float)((double)m_Position.y - oldY + m_ScrollOffset.y);
+    moved.x = (float)((double)m_Placement.translation.x - oldX + m_ScrollOffset.x);
+    moved.y = (float)((double)m_Placement.translation.y - oldY + m_ScrollOffset.y);
     moved.z = (float)((double)deltaZ + m_ScrollOffset.z);
     CWinControl::SetPosition(&moved);
 }
@@ -452,7 +452,7 @@ Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
     // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
     // +0x3dc inverse.
-    double const scale = (double)m_Position.z / ray->z;
+    double const scale = (double)m_Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -466,7 +466,7 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 {
     // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not DAT_0067d9fc.
-    double const scale = (double)m_Position.z / ray->z;
+    double const scale = (double)m_Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -963,9 +963,9 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         old = m_ScrollOffset;
         m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
         Vector base;
-        base.x = (float)((double)m_Position.x - old.x);
-        base.y = (float)((double)m_Position.y - old.y);
-        base.z = (float)((double)m_Position.z - old.z);
+        base.x = (float)((double)m_Placement.translation.x - old.x);
+        base.y = (float)((double)m_Placement.translation.y - old.y);
+        base.z = (float)((double)m_Placement.translation.z - old.z);
         Vector moved;
         moved.x = (float)((double)base.x + m_ScrollOffset.x);
         moved.y = (float)((double)base.y + m_ScrollOffset.y);

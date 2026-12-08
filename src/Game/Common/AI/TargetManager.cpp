@@ -134,9 +134,7 @@ void CTargetManager::SetAttackState(int newState)
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
 
-        // Slot 4 (get_orientation) is the /OPT:ICF fold of get_transform; retail reads the
-        // Translation at +0x24 of its result.
-        Transform const& xform = (Transform const&)sys->SelfTarget.Iface->GetOrientation();
+        Transform const& xform = sys->SelfTarget.Iface->GetTransform();
         m_AnchorPosition = xform.translation;
         break;
     }
@@ -845,9 +843,7 @@ void CTargetManager::UpdateAttackTargetOverride()
             }
             ++m_NumCandidatesB;
 
-            // Slot +0x10 (get_orientation), ICF-folded with get_transform; retail reads the
-            // Translation past the Matrix.
-            Vector const& elemPos = ((Transform const&)elem->Iface->GetOrientation()).translation;
+            Vector const& elemPos = elem->Iface->GetTransform().translation;
 
             // selfPos is retail's stack snapshot of the owner position. The differences are
             // rounded to float; the length runs unrounded.
@@ -958,8 +954,8 @@ void CTargetManager::UpdateAttackTargetOverride()
         }
 
         // Proximity to the owner against the same scaled 5000.0f limit, all unrounded with
-        // retail's inlined fast length; only strictly closer passes. Slot +0x10 again.
-        Vector const& candPos = ((Transform const&)cand->Iface->GetOrientation()).translation;
+        // retail's inlined fast length; only strictly closer passes.
+        Vector const& candPos = cand->Iface->GetTransform().translation;
         double const cdx = (double)candPos.x - selfPos.x;
         double const cdy = (double)candPos.y - selfPos.y;
         double const cdz = (double)candPos.z - selfPos.z;
@@ -985,7 +981,7 @@ void CTargetManager::UpdateAttackTargetOverride()
         // rejects.
         if (overrideTarget != nullptr && overrideTarget != owner0)
         {
-            Vector const& candPos2 = ((Transform const&)cand->Iface->GetOrientation()).translation;
+            Vector const& candPos2 = cand->Iface->GetTransform().translation;
             Vector const& ovrPos = overrideTarget->GetPosition();
             double const odx = (double)candPos2.x - ovrPos.x;
             double const ody = (double)candPos2.y - ovrPos.y;

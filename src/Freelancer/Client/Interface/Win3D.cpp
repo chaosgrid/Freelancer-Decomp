@@ -301,10 +301,10 @@ CWin3D::CWin3D()
     m_Parent = nullptr;
     m_NameLength = 0;
     m_Name[0] = '\0';
-    MatrixSetIdentity(m_Orientation);
-    m_Position.z = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.x = 0.0f;
+    MatrixSetIdentity(m_Placement.rotation);
+    m_Placement.translation.z = 0.0f;
+    m_Placement.translation.y = 0.0f;
+    m_Placement.translation.x = 0.0f;
     m_ClassName = nullptr;
     m_DrawLayer = 0;
     m_CaptureNext = nullptr;
@@ -356,7 +356,7 @@ bool CWin3D::HitTest(Vector const* /*Ray*/)
 void CWin3D::SetPosition(Vector const* newPosition)
 {
     // LAB_004b5020.
-    m_Position = *newPosition;
+    m_Placement.translation = *newPosition;
 }
 
 bool CWin3D::IsPositionInViewport(unsigned /*A*/)
@@ -368,7 +368,7 @@ bool CWin3D::IsPositionInViewport(unsigned /*A*/)
 void CWin3D::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_004b5040.
-    m_Orientation = *newOrientation;
+    m_Placement.rotation = *newOrientation;
 }
 
 void CWin3D::SetTransform(Transform const* newXform)

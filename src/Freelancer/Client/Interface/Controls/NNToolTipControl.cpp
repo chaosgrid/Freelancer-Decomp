@@ -189,7 +189,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     }
 
     // The caption's font scale at the CURRENT depth, then its extent.
-    m_Text.SetScale(0.35f, m_Position.z);
+    m_Text.SetScale(0.35f, m_Placement.translation.z);
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
 
@@ -236,7 +236,7 @@ void CNNToolTipControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
-    m_Text.SetScale(0.35f, m_Position.z);
+    m_Text.SetScale(0.35f, m_Placement.translation.z);
     m_Bounds[3] = -m_Height;
     m_Bounds[2] = m_Width;
     m_Bounds[0] = 0.0f;
@@ -246,7 +246,7 @@ void CNNToolTipControl::Draw()
     m_Width = (float)(unsigned)extent[0];
     m_Height = (float)(unsigned)extent[1];
 
-    ProjectedPoint const screen = ProjectUIPoint(&m_Position);
+    ProjectedPoint const screen = ProjectUIPoint(&m_Placement.translation);
     if (m_DrawBackground != 0)
     {
         float const padW = m_Width + 3.0f;

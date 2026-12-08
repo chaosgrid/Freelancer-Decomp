@@ -39,14 +39,14 @@ bool CTextWin::HitTest(Vector const* ray)
 {
     // FUN_004b51d0: the ray's point at this object's depth must sit inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const t = (double)m_Position.z / ray->z;
+    double const t = (double)m_Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - m_Position.x;
+    double const deltaX = t * ray->x - m_Placement.translation.x;
     if (deltaX < 0.0)
         return false;
     if (!(deltaX <= m_Width))
         return false;
-    double const deltaY = (double)m_Position.y - pointY;
+    double const deltaY = (double)m_Placement.translation.y - pointY;
     if (deltaY < 0.0)
         return false;
     if (!(deltaY <= m_Height))
@@ -101,10 +101,10 @@ void CTextWin::Draw()
 
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
-    TextWinProjectExtent(m_Width, m_Height, m_Position.z, &screenWidth, &screenHeight);
+    TextWinProjectExtent(m_Width, m_Height, m_Placement.translation.z, &screenWidth, &screenHeight);
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Position, &screenX, &screenY);
+    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY);
 
     FontStringDrawOrigin origin;
     origin.x = screenX;

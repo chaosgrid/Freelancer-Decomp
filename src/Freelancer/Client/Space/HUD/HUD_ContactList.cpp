@@ -640,7 +640,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8, 0);
 
     SetOffset(-0.323f, -0.241f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     SetHiddenWithChildren(true);
 
     // Previous / next contact.

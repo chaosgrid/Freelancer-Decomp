@@ -811,17 +811,17 @@ namespace
         }
         if (code == EQUIP_DEACTIVATING)
         {
-            // cloakin_fx in world space at the host's frame (the Transform its orientation
-            // points into) with its velocity, no companion.
+            // cloakin_fx in world space at the host's transform with its velocity, no
+            // companion.
             RemoveAppearanceInstanceValue((int)m_Host->GetIndex());
             Vector const velocity = m_Host->GetVelocity();
-            Matrix const& orientation = m_Host->GetOrientation();
+            Transform const& hostXform = m_Host->GetTransform();
             IDString fxID;
             fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakInFX;
             if (!fxID.IsEmpty())
             {
                 CliCreateEffectWorldOneShot(FindEffectArch(&fxID.ID),
-                                            reinterpret_cast<Transform const*>(&orientation),
+                                            &hostXform,
                                             &velocity, nullptr);
             }
             return;
@@ -1345,10 +1345,8 @@ namespace
             g_EngineNozzleMath->MulTransform(combined, *instance, hpXform);
             Transform const world = combined;
 
-            // The inverse of the host's frame (the Transform get_orientation points into carries
-            // the position at +0x24): rotation transposed, position -(M^T * P).
-            Transform const& hostFrame =
-                reinterpret_cast<Transform const&>(m_Host->GetOrientation());
+            // The inverse of the host's transform: rotation transposed, position -(M^T * P).
+            Transform const& hostFrame = m_Host->GetTransform();
             Matrix const& hostRotation = hostFrame.rotation;
             Vector hostPos;
             hostPos = hostFrame.translation;

@@ -193,14 +193,14 @@ bool CBaseRichTextWin::HitTest(Vector const* ray)
     // stays double.
     if (m_NeverHit != 0)
         return false;
-    double const t = (double)m_Position.z / ray->z;
+    double const t = (double)m_Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - m_Position.x;
+    double const deltaX = t * ray->x - m_Placement.translation.x;
     if (deltaX < 0.0)
         return false;
     if (!(deltaX <= (double)m_WorldRect[2] - m_WorldRect[0]))
         return false;
-    double const deltaY = (double)m_Position.y - pointY;
+    double const deltaY = (double)m_Placement.translation.y - pointY;
     if (deltaY < 0.0)
         return false;
     if (!(deltaY <= (double)m_WorldRect[1] - m_WorldRect[3]))
@@ -631,7 +631,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     along.y = 0.0f;
     along.z = 0.0f;
     Vector offset;
-    RichTextMathEngine()->TransformMatrix(offset, m_Orientation,
+    RichTextMathEngine()->TransformMatrix(offset, m_Placement.rotation,
                                           along);
     created->SetOffset(offset.x, offset.y, offset.z);
     created->SetTransform(&m_Placement);
@@ -670,9 +670,9 @@ void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
     float const old[3] = {m_AttachOffset.x, m_AttachOffset.y, m_AttachOffset.z};
     m_AttachOffset = *newOffset;
     Vector moved;
-    float const deltaZ = m_Position.z - old[2];
-    moved.x = (float)((double)m_Position.x - old[0] + m_AttachOffset.x);
-    moved.y = (float)((double)m_Position.y - old[1] + m_AttachOffset.y);
+    float const deltaZ = m_Placement.translation.z - old[2];
+    moved.x = (float)((double)m_Placement.translation.x - old[0] + m_AttachOffset.x);
+    moved.y = (float)((double)m_Placement.translation.y - old[1] + m_AttachOffset.y);
     moved.z = deltaZ + m_AttachOffset.z;
     CWinControl::SetPosition(&moved);
 }

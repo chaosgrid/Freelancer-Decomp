@@ -303,7 +303,7 @@ void CScrollControl::UpdateLayout()
     // and end add in a different order, as retail.
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
-        Vector const position = {CWin3D::m_Position.x, CWin3D::m_Position.y, CWin3D::m_Position.z};
+        Vector const position = {CWin3D::m_Placement.translation.x, CWin3D::m_Placement.translation.y, CWin3D::m_Placement.translation.z};
         Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
 
         m_Back.Xform = m_Back.HP;
@@ -839,7 +839,7 @@ void CScrollControl::SetPosition(Vector const* newPosition)
 void CScrollControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
-    m_Orientation = *newOrientation;
+    m_Placement.rotation = *newOrientation;
     UpdateLayout();
 }
 

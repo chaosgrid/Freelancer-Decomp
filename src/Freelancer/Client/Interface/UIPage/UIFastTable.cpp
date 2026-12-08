@@ -317,7 +317,7 @@ CUIFastTable::~CUIFastTable()
 Vector CUIFastTable::RayToLocal(Vector const* ray) const
 {
     // Position.z / Ray.z stays on the x87 stack; the three products are stored as floats.
-    double const scale = (double)m_Position.z / ray->z;
+    double const scale = (double)m_Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -1372,7 +1372,7 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     local.y = 0.0f;
     local.z = 0.0f;
     Vector offset;
-    UIFastTableMath()->TransformMatrix(offset, m_Orientation,
+    UIFastTableMath()->TransformMatrix(offset, m_Placement.rotation,
                                        local);
     m_ScrollBar->SetOffset(offset.x, offset.y, offset.z);
     m_ScrollBar->SetTransform(&m_Placement);

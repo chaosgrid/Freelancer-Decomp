@@ -161,10 +161,9 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     Transform offset;
     Win3DIdentityRotation3X3(&offset.rotation); // FUN_004215b0
     offset.translation = {0.0f, 0.0f, (float)SPACE_DUST_OFFSET_Z};
-    Transform const* const camXform =
-        reinterpret_cast<Transform const*>(camera->GetOrientation());
+    Transform const camXform = camera->GetTransform();
     Transform dustXform;
-    ComposeDustXform(camXform, &dustXform, &offset);
+    ComposeDustXform(&camXform, &dustXform, &offset);
     Vector const& dustPos = dustXform.translation;
 
     // The zone dust runs only when detail > 0.75 (not when unordered).

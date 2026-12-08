@@ -299,9 +299,9 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     aheadLocal = {0.0f, 0.0f, -ahead};
 
     // Cloud centre +0xf4 = the camera transform applied to that vector.
-    Transform const* const camXf = reinterpret_cast<Transform const*>(cam->GetOrientation());
+    Transform const camXf = cam->GetTransform();
     Vector centre;
-    AcquireCloudsMath()->TransformXform(centre, *camXf, aheadLocal);
+    AcquireCloudsMath()->TransformXform(centre, camXf, aheadLocal);
     m_Centre[0] = centre.x;
     m_Centre[1] = centre.y;
     m_Centre[2] = centre.z;
@@ -941,9 +941,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     if (m_PuffShapes[0] == nullptr)
         return;
 
-    // Twelve dwords copied from camera slot 4.
-    Transform camXform;
-    memcpy(&camXform, cam->GetOrientation(), sizeof(camXform));
+    Transform const camXform = cam->GetTransform();
     Vector unitZ = {0.0f, 0.0f, 1.0f};
 
     Vector w;

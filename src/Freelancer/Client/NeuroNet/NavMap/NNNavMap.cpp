@@ -891,7 +891,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     // (through slot 5), then FUN_004b5060.
     HideAndDeactivate();
     SetOffset(0.624f, -0.23f, -0.22f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

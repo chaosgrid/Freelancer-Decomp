@@ -339,7 +339,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
         // The inverse of the object's frame: rotation transposed (FUN_00447b60), translation
         // -(M^T * P) (FUN_00447be0); FUN_00447bb0 packs the two.
-        Transform const& objectFrame = reinterpret_cast<Transform const&>(GetOrientation());
+        Transform const& objectFrame = GetTransform();
         Matrix const& rotation = objectFrame.rotation;
         Vector objectPos;
         objectPos = objectFrame.translation;

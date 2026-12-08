@@ -514,6 +514,7 @@ unsigned CZone::GetSystem() const
 // 062d1ae0 (ICF, also slot +0x14) [+0xc]: the orientation and position as one transform.
 Transform const& CZone::GetTransform() const
 {
+    // m_Pos follows m_Orientation: the two are read as one Transform.
     return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 

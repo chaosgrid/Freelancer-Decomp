@@ -170,27 +170,27 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
     {
         placed = *newPosition;
     }
-    m_Position = placed;
+    m_Placement.translation = placed;
 
     if (HasInstance(this))
     {
         Vector instance;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            instance.x = m_Position.x + m_Offset.x;
-            instance.y = m_Position.y + m_Offset.y;
-            instance.z = m_Position.z + m_Offset.z;
+            instance.x = m_Placement.translation.x + m_Offset.x;
+            instance.y = m_Placement.translation.y + m_Offset.y;
+            instance.z = m_Placement.translation.z + m_Offset.z;
         }
         else
         {
-            instance = m_Position;
+            instance = m_Placement.translation;
         }
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &instance);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->SetPosition(&m_Position);
+        child->SetPosition(&m_Placement.translation);
 }
 
 void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
@@ -201,7 +201,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     Matrix result;
     StaticMathEngine()->MulMatrix(result, *newOrientation,
                                   attach);
-    m_Orientation = result;
+    m_Placement.rotation = result;
     if (!HasInstance(this))
         return;
 
@@ -257,8 +257,8 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                 // Filled from the NEW parent's hardpoint of that name (slot 36); the answer is
                 // +0x328.
                 strcpy(m_HardpointName, ini->GetValueString());
-                MatrixSetIdentity(m_AttachOrientation);
-                m_AttachPosition = {0.0f, 0.0f, 0.0f};
+                MatrixSetIdentity(m_AttachXform.rotation);
+                m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
                 if (newParent == nullptr)
                     continue;
                 CWinControl* const parentControl = newParent->AsWinControl();
@@ -589,9 +589,9 @@ void CNNStaticControl::ShowToolTip()
     }
     else
     {
-        info.WorldPos[0] = m_Position.x + m_Offset.x;
-        info.WorldPos[1] = m_Offset.y + m_Position.y;
-        info.WorldPos[2] = m_Offset.z + m_Position.z;
+        info.WorldPos[0] = m_Placement.translation.x + m_Offset.x;
+        info.WorldPos[1] = m_Offset.y + m_Placement.translation.y;
+        info.WorldPos[2] = m_Offset.z + m_Placement.translation.z;
     }
     info.HalfExtents[0] = m_HalfExtents.x;
     info.HalfExtents[1] = m_HalfExtents.y;
@@ -700,8 +700,8 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
     {
         // Filled from this control's parent's hardpoint; the answer is +0x328.
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachOrientation);
-        m_AttachPosition = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(m_AttachXform.rotation);
+        m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
         if (m_Parent != nullptr)
         {
             CWinControl* const parentControl = m_Parent->AsWinControl();

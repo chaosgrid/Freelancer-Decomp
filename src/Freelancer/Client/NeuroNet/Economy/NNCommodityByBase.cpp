@@ -495,7 +495,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
     RegisterEvent(USER_CANCEL);
     SetOffset(0.0f, 0.076f, -1.288f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
 
     // FUN_004b5060 with the window's current parent and no data, not Create's arguments.
     return CWin3D::Create(m_Parent, nullptr);

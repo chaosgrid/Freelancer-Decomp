@@ -393,12 +393,13 @@ void GFScriptSequence::Setup()
 {
     RefreshLoadingProgress();
     ICamera* const camera = GetRoomRuntimeCamera(m_Room);
-    const float* const transform = reinterpret_cast<const float*>(camera->GetOrientation());
+    const Transform transform = camera->GetTransform();
+    m_CameraPos[0] = transform.translation.x;
+    m_CameraPos[1] = transform.translation.y;
+    m_CameraPos[2] = transform.translation.z;
     int index = 0;
-    for (index = 0; index < 3; ++index)
-        m_CameraPos[index] = transform[9 + index];
     for (index = 0; index < 9; ++index)
-        m_CameraOrient[index] = transform[index];
+        m_CameraOrient[index] = transform.rotation.e[index / 3][index % 3];
     m_CameraHalfFovX = camera->GetHalfFovXDeg();
     m_CameraZNear = camera->GetZNear();
     m_CameraZFar = camera->GetZFar();

@@ -410,10 +410,10 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         else if (ini->IsValue("hardpoint"))
         {
             // The NEW parent's hardpoint, then copied into m_AttachPos.
-            SetIdentity9(&m_AttachOrientation);
-            m_AttachPosition.z = 0.0f;
-            m_AttachPosition.y = 0.0f;
-            m_AttachPosition.x = 0.0f;
+            SetIdentity9(&m_AttachXform.rotation);
+            m_AttachXform.translation.z = 0.0f;
+            m_AttachXform.translation.y = 0.0f;
+            m_AttachXform.translation.x = 0.0f;
             if (newParent != nullptr)
             {
                 CWinControl* const parentControl = newParent->AsWinControl();
@@ -421,7 +421,7 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
                 {
                     parentControl->GetHardpointTransform(ini->GetValueString(),
                                                          &m_AttachXform);
-                    m_AttachPos = m_AttachPosition;
+                    m_AttachPos = m_AttachXform.translation;
                 }
             }
         }
@@ -475,17 +475,17 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     m_ViewSize = *newViewSize;
     if (hardpoint != nullptr)
     {
-        SetIdentity9(&m_AttachOrientation);
-        m_AttachPosition.z = 0.0f;
-        m_AttachPosition.y = 0.0f;
-        m_AttachPosition.x = 0.0f;
+        SetIdentity9(&m_AttachXform.rotation);
+        m_AttachXform.translation.z = 0.0f;
+        m_AttachXform.translation.y = 0.0f;
+        m_AttachXform.translation.x = 0.0f;
         if (m_Parent != nullptr)
         {
             CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
             {
                 parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-                m_AttachPos = m_AttachPosition;
+                m_AttachPos = m_AttachXform.translation;
             }
         }
     }
@@ -604,13 +604,13 @@ void CShipViewControl::Update()
             axis = {0.0f, 0.0f, 0.0f};
             if (m_ShipHolder.GetEngineInstance() == -1 || m_Visuals != nullptr)
             {
-                ComputeScreenRect(&m_Position.x, true);
+                ComputeScreenRect(&m_Placement.translation.x, true);
                 return;
             }
             const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.GetEngineInstance());
             if (arch == -1)
             {
-                ComputeScreenRect(&m_Position.x, true);
+                ComputeScreenRect(&m_Placement.translation.x, true);
                 return;
             }
             float box[6];
@@ -642,7 +642,7 @@ void CShipViewControl::Update()
             }
             else
             {
-                ComputeScreenRect(&m_Position.x, true);
+                ComputeScreenRect(&m_Placement.translation.x, true);
                 return;
             }
 
@@ -672,7 +672,7 @@ void CShipViewControl::Update()
             m_ShipHolder.Update();
         }
     }
-    ComputeScreenRect(&m_Position.x, true);
+    ComputeScreenRect(&m_Placement.translation.x, true);
 }
 
 bool CShipViewControl::HitTest(Vector const* ray)

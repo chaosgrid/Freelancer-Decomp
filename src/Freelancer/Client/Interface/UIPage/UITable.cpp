@@ -280,7 +280,7 @@ void CUITable::SetTransform(Transform const* newXform)
 void CUITable::SetPosition(Vector const* newPosition)
 {
     // LAB_00598850.
-    m_Position = *newPosition;
+    m_Placement.translation = *newPosition;
     float w = 0.0f;
     Transform inverse;
     UITableMath()->GeneralInverse(inverse, w, m_Placement);

@@ -27,8 +27,7 @@ struct CRoomCamera::LayoutCheck
     static_assert(offsetof(CRoomCamera, m_PlaneX) == 0x40, "room camera +0x40");
     static_assert(offsetof(CRoomCamera, m_PlaneY) == 0x4c, "room camera +0x4c");
     static_assert(offsetof(CRoomCamera, m_RefCount) == 0x58, "room camera +0x58");
-    static_assert(offsetof(CRoomCamera, m_Orient) == 0x5c, "room camera Orient +0x5c");
-    static_assert(offsetof(CRoomCamera, m_Pos) == 0x80, "room camera Pos +0x80");
+    static_assert(offsetof(CRoomCamera, m_WorldXform) == 0x5c, "room camera orientation +0x5c, position +0x80");
     static_assert(offsetof(CRoomCamera, m_View) == 0x8c, "room camera View +0x8c");
 };
 static_assert(sizeof(CRoomCamera) == 0xbc, "room camera operator_new(0xbc)");
@@ -99,10 +98,10 @@ CRoomCamera::CRoomCamera(ViewRect const& viewport)
     : m_RefCount(1)
 {
     // FUN_00556280's head: FUN_004215b0 on +0x5c, FUN_004b5150 on +0x8c.
-    MatrixSetIdentity(m_Orient);
-    m_Pos.x = 0.0f;
-    m_Pos.y = 0.0f;
-    m_Pos.z = 0.0f;
+    MatrixSetIdentity(m_WorldXform.rotation);
+    m_WorldXform.translation.x = 0.0f;
+    m_WorldXform.translation.y = 0.0f;
+    m_WorldXform.translation.z = 0.0f;
     TransformSetIdentity(m_View);
 
     InitFromViewRect(&viewport.Left);
@@ -221,12 +220,12 @@ unsigned long DACOM_API CRoomCamera::Release()
 
 const Vector* DACOM_API CRoomCamera::GetPosition()
 {
-    return &m_Pos;
+    return &m_WorldXform.translation;
 }
 
 const Matrix* DACOM_API CRoomCamera::GetOrientation()
 {
-    return &m_Orient;
+    return &m_WorldXform.rotation;
 }
 
 int const* DACOM_API CRoomCamera::GetViewport()
@@ -272,13 +271,10 @@ double DACOM_API CRoomCamera::GetYScaleOverNear()
 
 int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    // LAB_005568b0. Slot 4 hands back +0x5c, which retail passes to the math
-    // engine's InverseTransform (+0x3c) as a whole Transform: the orientation and the
-    // position that follows it at +0x80.
-    Transform const* xform = reinterpret_cast<Transform const*>(GetOrientation());
+    // LAB_005568b0. The world point in camera space.
     CI3DMathEngine* math = LightsCameraMath();
     Vector local;
-    math->InverseTransform(local, *xform, *world);
+    math->InverseTransform(local, m_WorldXform, *world);
 
     // Fails when -near < z or the compare is unordered.
     if (!(-m_ZNear >= local.z))
@@ -380,17 +376,17 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
     // LAB_00556aa0.
     CI3DMathEngine* math = LightsCameraMath();
     Vector rotated;
-    math->TransposeTransform(rotated, m_Orient, m_Pos);
+    math->TransposeTransform(rotated, m_WorldXform.rotation, m_WorldXform.translation);
 
-    m_View.rotation.e[0][0] = m_Orient.e[0][0];
-    m_View.rotation.e[0][1] = m_Orient.e[1][0];
-    m_View.rotation.e[0][2] = m_Orient.e[2][0];
-    m_View.rotation.e[1][0] = m_Orient.e[0][1];
-    m_View.rotation.e[1][1] = m_Orient.e[1][1];
-    m_View.rotation.e[1][2] = m_Orient.e[2][1];
-    m_View.rotation.e[2][0] = m_Orient.e[0][2];
-    m_View.rotation.e[2][1] = m_Orient.e[1][2];
-    m_View.rotation.e[2][2] = m_Orient.e[2][2];
+    m_View.rotation.e[0][0] = m_WorldXform.rotation.e[0][0];
+    m_View.rotation.e[0][1] = m_WorldXform.rotation.e[1][0];
+    m_View.rotation.e[0][2] = m_WorldXform.rotation.e[2][0];
+    m_View.rotation.e[1][0] = m_WorldXform.rotation.e[0][1];
+    m_View.rotation.e[1][1] = m_WorldXform.rotation.e[1][1];
+    m_View.rotation.e[1][2] = m_WorldXform.rotation.e[2][1];
+    m_View.rotation.e[2][0] = m_WorldXform.rotation.e[0][2];
+    m_View.rotation.e[2][1] = m_WorldXform.rotation.e[1][2];
+    m_View.rotation.e[2][2] = m_WorldXform.rotation.e[2][2];
     m_View.translation.x = -rotated.x;
     m_View.translation.y = -rotated.y;
     m_View.translation.z = -rotated.z;
@@ -430,22 +426,22 @@ void DACOM_API CRoomCamera::Slot21()
 void CRoomCamera::SetPosition(Vector const* pos3)
 {
     // FUN_00556b70.
-    m_Pos.x = pos3->x;
-    m_Pos.y = pos3->y;
-    m_Pos.z = pos3->z;
+    m_WorldXform.translation.x = pos3->x;
+    m_WorldXform.translation.y = pos3->y;
+    m_WorldXform.translation.z = pos3->z;
 }
 
 void CRoomCamera::SetOrientation(Matrix const* orient9)
 {
     // FUN_00556b90.
-    m_Orient = *orient9;
+    m_WorldXform.rotation = *orient9;
 }
 
 void CRoomCamera::SetTransform(Transform const* transform)
 {
     // LAB_00556bb0: 0xc dwords into +0x5c -- the orientation and then the position.
-    m_Orient = transform->rotation;
-    m_Pos = transform->translation;
+    m_WorldXform.rotation = transform->rotation;
+    m_WorldXform.translation = transform->translation;
 }
 
 CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,

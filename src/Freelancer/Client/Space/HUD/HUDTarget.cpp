@@ -606,7 +606,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     }
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

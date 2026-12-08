@@ -1006,9 +1006,9 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4)
 {
     // The centre in view space (the math engine cached in DAT_063fce08).
-    Transform const* const cameraXform = reinterpret_cast<Transform const*>(camera->GetOrientation());
+    Transform const cameraXform = camera->GetTransform();
     Vector view;
-    Acquire3DMathEngine()->InverseTransform(view, *cameraXform, center);
+    Acquire3DMathEngine()->InverseTransform(view, cameraXform, center);
 
     // Behind the near plane (or unordered) -> 0.
     if (!(-(double)(camera->GetZNear()) >= (double)(view.z)))

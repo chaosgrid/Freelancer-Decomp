@@ -943,7 +943,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
 
         UpdateDrawLighting(camera);
         // ship.cpp's 3DMathEngine is DAT_00678b68.
-        Transform const& shipXform = reinterpret_cast<Transform const&>(GetOrientation());
+        Transform const& shipXform = GetTransform();
         Transform pilotXform;
         GetShipMathEngine()->MulTransform(pilotXform, shipXform,
                                           m_PilotTransform);

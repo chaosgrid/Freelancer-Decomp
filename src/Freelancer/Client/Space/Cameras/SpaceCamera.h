@@ -42,8 +42,8 @@ enum SpaceCameraSlot
     CAM_SLOT_SET_PROPERTY       = 0x4c   // FUN_0040f5f0  "fovx" / "fovy" / "znear" / "zfar"
 };
 
-// Retail object layout, byte for byte with FUN_0040f150. The world and view blocks are an
-// orientation followed by a position, so each is also reachable as one Transform.
+// Retail object layout, byte for byte with FUN_0040f150. The world and view blocks are each
+// one Transform: an orientation followed by a position.
 struct CSpaceCamera : ICamera
 {
     Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
@@ -69,19 +69,18 @@ struct CSpaceCamera : ICamera
 
     // The virtual slots above of the same names hand these members out; the getters named
     // GetStored... read them without a virtual call.
-    const Matrix& GetWorld() const { return m_World; }
-    void SetWorld(const Matrix& value) { m_World = value; }
-    void SetWorldPos(const Vector& value) { m_WorldPos = value; }
-    // The third-person camera and the death camera's hand-over copy floats into the world
-    // block with memcpy and per component.
-    Matrix& GetMutableWorld() { return m_World; }
-    Vector& GetMutableWorldPos() { return m_WorldPos; }
+    const Matrix& GetWorld() const { return m_WorldXform.rotation; }
+    void SetWorld(const Matrix& value) { m_WorldXform.rotation = value; }
+    void SetWorldPos(const Vector& value) { m_WorldXform.translation = value; }
+    // The third-person camera copies floats into the world block with memcpy and per component.
+    Matrix& GetMutableWorld() { return m_WorldXform.rotation; }
+    Vector& GetMutableWorldPos() { return m_WorldXform.translation; }
     const Transform& GetWorldXform() const { return m_WorldXform; }
     void MarkViewDirty() { m_ViewDirty = 1; }
-    const Matrix& GetView() const { return m_View; }
-    void SetView(const Matrix& value) { m_View = value; }
-    const Vector& GetViewPos() const { return m_ViewPos; }
-    void SetViewPos(const Vector& value) { m_ViewPos = value; }
+    const Matrix& GetView() const { return m_ViewXform.rotation; }
+    void SetView(const Matrix& value) { m_ViewXform.rotation = value; }
+    const Vector& GetViewPos() const { return m_ViewXform.translation; }
+    void SetViewPos(const Vector& value) { m_ViewXform.translation = value; }
     // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
     // x' = x - Shear * z.
     void ShearView(double shear);
@@ -105,25 +104,11 @@ struct CSpaceCamera : ICamera
     void ClearCut() { m_Cut = 0; }
 
 protected:
-    union
-    {
-        struct
-        {
-            Matrix m_World;       // +0x004  orientation, row-major; ctor writes identity
-            Vector m_WorldPos;    // +0x028
-        };
-        Transform m_WorldXform;   // +0x004
-    };
+    // +0x004  orientation (row-major; ctor writes identity), then position
+    Transform m_WorldXform;
     unsigned char m_ViewDirty;   // +0x034  ctor sets 1; slot 0x40 clears it after rebuilding
-    union
-    {
-        struct
-        {
-            Matrix m_View;        // +0x038  cached transpose(World)
-            Vector m_ViewPos;     // +0x05c  cached -(World * WorldPos)
-        };
-        Transform m_ViewXform;    // +0x038
-    };
+    // +0x038  cached transpose(World), then cached -(World * WorldPos)
+    Transform m_ViewXform;
     float  m_ScreenCenterX;       // +0x068  NOT initialised by the base ctor
     float  m_ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
     float  m_HalfWidth;           // +0x070  320.0f

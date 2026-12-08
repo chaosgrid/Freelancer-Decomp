@@ -330,15 +330,14 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         m_UpAxis.y = m_TargetOrientA.e[1][1];
         m_UpAxis.z = m_TargetOrientA.e[2][1];
 
-        // Slot 0x10's transform (twelve dwords) to the world transform, view dirty first.
+        // The watched object's transform to the world transform, view dirty first.
         CSpaceCamera* const space = SpaceCameraOf(this);
-        const float* const xform =
-            reinterpret_cast<const float*>(&WatchedObject(this)->GetOrientation());
+        const Transform& xform = WatchedObject(this)->GetTransform();
         space->MarkViewDirty();
-        memcpy(&space->GetMutableWorld(), xform, 9 * sizeof(float));
-        space->GetMutableWorldPos().x = xform[9];
-        space->GetMutableWorldPos().y = xform[10];
-        space->GetMutableWorldPos().z = xform[11];
+        memcpy(&space->GetMutableWorld(), &xform.rotation, 9 * sizeof(float));
+        space->GetMutableWorldPos().x = xform.translation.x;
+        space->GetMutableWorldPos().y = xform.translation.y;
+        space->GetMutableWorldPos().z = xform.translation.z;
 
         // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, -4) and identity.
         long hardpointHandle = 0;

@@ -767,14 +767,14 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     // Scaled onto this control's depth (Offset z + Position z), moved by
     // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is the scaled ray's
     // own and then 0.
-    double const k = ((double)m_Offset.z + (double)m_Position.z) /
+    double const k = ((double)m_Offset.z + (double)m_Placement.translation.z) /
                      (double)turned.z;
     float const x = (float)((double)turned.x * k);
     float const y = (float)((double)turned.y * k);
     double const z = k * (double)turned.z;
-    double const originX = (double)m_Position.x + (double)m_Offset.x;
+    double const originX = (double)m_Placement.translation.x + (double)m_Offset.x;
     float const originY = (float)((double)m_Offset.y +
-                                             (double)m_Position.y);
+                                             (double)m_Placement.translation.y);
     outPoint->x = (float)((double)x +
                                      (double)NAV_MAP_RAY_OFFSET_X);
     outPoint->y = (float)((double)y -

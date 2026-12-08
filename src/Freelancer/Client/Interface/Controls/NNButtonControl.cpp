@@ -326,13 +326,13 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     Vector instance;
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
-        instance.x = m_Offset.x + m_Position.x;
-        instance.y = m_Offset.y + m_Position.y;
-        instance.z = m_Offset.z + m_Position.z;
+        instance.x = m_Offset.x + m_Placement.translation.x;
+        instance.y = m_Offset.y + m_Placement.translation.y;
+        instance.z = m_Offset.z + m_Placement.translation.z;
     }
     else
     {
-        instance = m_Position;
+        instance = m_Placement.translation;
     }
     DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &instance);
     DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
@@ -349,10 +349,10 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     Matrix result;
     ButtonMathEngine()->MulMatrix(result, *newOrientation,
                                   attach);
-    m_Orientation = result;
+    m_Placement.rotation = result;
     if (!HasInstance(this))
         return;
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Orientation);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Placement.rotation);
     DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
 }
 
@@ -410,9 +410,9 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 
                 // FUN_00422b80 builds {+0x60 + offset} and the instance moves.
                 Vector placed;
-                placed.z = m_Offset.z + m_Position.z;
-                placed.y = m_Offset.y + m_Position.y;
-                placed.x = m_Position.x + m_Offset.x;
+                placed.z = m_Offset.z + m_Placement.translation.z;
+                placed.y = m_Offset.y + m_Placement.translation.y;
+                placed.x = m_Placement.translation.x + m_Offset.x;
                 DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &placed);
                 DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
                 continue;
@@ -421,8 +421,8 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             {
                 // The attach transform is reset, then filled from the NEW parent's
                 // hardpoint of that name. The name itself is not kept (+0x1d0 is untouched).
-                MatrixSetIdentity(m_AttachOrientation);
-                m_AttachPosition = {0.0f, 0.0f, 0.0f};
+                MatrixSetIdentity(m_AttachXform.rotation);
+                m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
                 if (newParent == nullptr)
                     continue;
                 CWinControl* const parentControl = newParent->AsWinControl();
@@ -795,9 +795,9 @@ void CNNButtonControl::ShowToolTip()
     }
     else
     {
-        info.WorldPos[0] = m_Position.x + m_Offset.x;
-        info.WorldPos[1] = m_Offset.y + m_Position.y;
-        info.WorldPos[2] = m_Offset.z + m_Position.z;
+        info.WorldPos[0] = m_Placement.translation.x + m_Offset.x;
+        info.WorldPos[1] = m_Offset.y + m_Placement.translation.y;
+        info.WorldPos[2] = m_Offset.z + m_Placement.translation.z;
     }
     info.HalfExtents[0] = m_HalfExtents.x; // +0x54 <- +0xb4
     info.HalfExtents[1] = m_HalfExtents.y;
@@ -894,9 +894,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (HasInstance(this))
     {
         Vector placed;
-        placed.x = m_Offset.x + m_Position.x;
-        placed.y = m_Offset.y + m_Position.y;
-        placed.z = m_Offset.z + m_Position.z;
+        placed.x = m_Offset.x + m_Placement.translation.x;
+        placed.y = m_Offset.y + m_Placement.translation.y;
+        placed.z = m_Offset.z + m_Placement.translation.z;
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &placed);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
@@ -906,8 +906,8 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         // The name is kept, the attach transform reset and filled from the
         // parent's hardpoint of that name (slot 36; its answer is not used).
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachOrientation);
-        m_AttachPosition = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(m_AttachXform.rotation);
+        m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
         if (m_Parent != nullptr)
         {
             CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -1007,9 +1007,9 @@ void CNNToggleButtonControl::PlaceToggleMesh()
     {
         // FUN_00422b80(+0xa8 + +0x60, +0xac + +0x64, +0xb0 + +0x68).
         Vector placed;
-        placed.x = m_Offset.x + m_Position.x;
-        placed.y = m_Offset.y + m_Position.y;
-        placed.z = m_Offset.z + m_Position.z;
+        placed.x = m_Offset.x + m_Placement.translation.x;
+        placed.y = m_Offset.y + m_Placement.translation.y;
+        placed.z = m_Offset.z + m_Placement.translation.z;
         DALib::g_Engine->SetInstancePosition(m_ToggleMesh.GetEngineInstance(), &placed);
         DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
         if (HasInstance(this))
@@ -1103,10 +1103,10 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     GetAttachOrientation(&attach);
     Matrix result;
     CockpitMulMatrix(&result, newOrientation, &attach); // FUN_0051a140
-    m_Orientation = result;
+    m_Placement.rotation = result;
     if (HasInstance(this))
     {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Orientation);
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Placement.rotation);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
     if (!HasToggleInstance(this))
@@ -1282,13 +1282,13 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             Vector placed;
             if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
             {
-                placed.x = m_Offset.x + m_Position.x;
-                placed.y = m_Offset.y + m_Position.y;
-                placed.z = m_Offset.z + m_Position.z;
+                placed.x = m_Offset.x + m_Placement.translation.x;
+                placed.y = m_Offset.y + m_Placement.translation.y;
+                placed.z = m_Offset.z + m_Placement.translation.z;
             }
             else
             {
-                placed = m_Position;
+                placed = m_Placement.translation;
             }
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.GetEngineInstance(), &placed);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);

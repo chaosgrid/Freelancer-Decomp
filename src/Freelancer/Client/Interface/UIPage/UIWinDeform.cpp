@@ -57,7 +57,7 @@ CUIWinDeform::~CUIWinDeform()
 void CUIWinDeform::SetPosition(Vector const* newPosition)
 {
     // LAB_0059bb40 (RET 4).
-    m_Position = *newPosition;
+    m_Placement.translation = *newPosition;
 
     if (m_Body.GetDeformable() == nullptr)
         return;

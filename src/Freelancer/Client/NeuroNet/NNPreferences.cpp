@@ -3351,7 +3351,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // On failure +0x32c (m_Closed) = 1.
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     m_DrawLayer = 0x64;
     m_DrawSubLayer = 6;
     m_Creating = 0;

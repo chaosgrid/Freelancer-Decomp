@@ -63,7 +63,7 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
     half.y = m_LocalHeight * -0.5f;
     half.z = 0.0f;
     Vector centre;
-    math->TransformMatrix(centre, m_Orientation, half);
+    math->TransformMatrix(centre, m_Placement.rotation, half);
     double const sumX = (double)centre.x + newPosition->x;
     double const sumY = (double)centre.y + newPosition->y;
     double const scale = -1.0 / newPosition->z;

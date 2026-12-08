@@ -299,7 +299,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         RegisterEvent(commands[i]);
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

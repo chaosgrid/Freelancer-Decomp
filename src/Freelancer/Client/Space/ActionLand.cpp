@@ -179,12 +179,11 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     zeroAxis = {0.0f, 0.0f, 0.0f};
     static_cast<IObjAffect*>(m_Ship)->SetAxisThrottle(zeroAxis);
 
-    // get_orientation is ICF-folded with get_transform: the pointer is the whole Transform.
-    // With a jump effect the end frame is its gate hardpoint frame (+0xa8) instead.
+    // Both frames start as the ship's transform. With a jump effect the end frame is its gate
+    // hardpoint frame (+0xa8) instead.
     Transform startXform;
     Transform endXform;
-    Transform const& shipXform =
-        reinterpret_cast<Transform const&>(m_Ship->GetOrientation());
+    Transform const& shipXform = m_Ship->GetTransform();
     startXform = shipXform;
     endXform = shipXform;
     JumpShipEffect* const effect = m_Ship->GetJumpEffect();

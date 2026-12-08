@@ -54,7 +54,7 @@ void CUIListBox::SetTransform(Transform const* newXform)
     // LAB_0059a530 (RET 4): then the shared extent projection (DAT_0067dbc0) with the new Z.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
-    UIWidgetProjectExtent(&m_Orientation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &m_Width,
+    UIWidgetProjectExtent(&m_Placement.rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &m_Width,
                           &m_Height);
 }
 

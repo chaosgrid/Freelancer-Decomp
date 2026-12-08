@@ -222,7 +222,7 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_MINIMIZE_HUD);
 
     SetOffset(0.005f, -0.365f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

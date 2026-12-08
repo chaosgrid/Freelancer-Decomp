@@ -187,7 +187,7 @@ void CEngineObject::SetTransform(Transform const& xform)
 
 Transform const& CEngineObject::GetTransform() const
 {
-    // this+0x08: Orientation followed by m_WorldPosition, one Transform.
+    // m_WorldPosition follows m_Orientation: the two are read as one Transform.
     return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 

@@ -383,7 +383,7 @@ void CNNRolloverControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);   // FUN_00421ed0(0xb71)
     Win3DDisable(WIN3D_CULL_FACE);    // FUN_00421ed0(0xb44)
 
-    m_Text.SetScale(0.29f, m_Position.z); // FUN_004145d0(0x3e947ae1, +0x68)
+    m_Text.SetScale(0.29f, m_Placement.translation.z); // FUN_004145d0(0x3e947ae1, +0x68)
     int extent[2];
     m_Text.GetExtent(extent); // FUN_00414570
     // Both extents are widened as unsigned.
@@ -398,7 +398,7 @@ void CNNRolloverControl::Draw()
 
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Position, &screenX, &screenY); // FUN_00417730(+0x60)
+    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY); // FUN_00417730(+0x60)
 
     if (m_DrawBackground != 0)
     {

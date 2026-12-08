@@ -171,10 +171,10 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachOrientation);
-        m_AttachPosition.z = 0.0f;
-        m_AttachPosition.y = 0.0f;
-        m_AttachPosition.x = 0.0f;
+        MatrixSetIdentity(m_AttachXform.rotation);
+        m_AttachXform.translation.z = 0.0f;
+        m_AttachXform.translation.y = 0.0f;
+        m_AttachXform.translation.x = 0.0f;
         // The current parent resolves the hardpoint; the result is not looked at.
         CWin3D* const parentWin = GetParent();
         if (parentWin != nullptr)
@@ -220,10 +220,10 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             else if (ini->IsValue("hardpoint"))
             {
                 // Unlike Init, the name is NOT copied to +0x1d0.
-                MatrixSetIdentity(m_AttachOrientation);
-                m_AttachPosition.z = 0.0f;
-                m_AttachPosition.y = 0.0f;
-                m_AttachPosition.x = 0.0f;
+                MatrixSetIdentity(m_AttachXform.rotation);
+                m_AttachXform.translation.z = 0.0f;
+                m_AttachXform.translation.y = 0.0f;
+                m_AttachXform.translation.x = 0.0f;
                 // The NEW parent (the argument, not +0x04) resolves it; the result is not
                 // looked at.
                 if (newParent != nullptr)
@@ -276,10 +276,10 @@ bool CNNTextControl::HitTest(Vector const* ray)
 
     // The sums Position + Offset stay at full precision; each half extent is rounded to a float
     // first.
-    double const sumX = (double)m_Position.x + (double)m_Offset.x;
-    double const sumY = (double)m_Position.y + (double)m_Offset.y;
+    double const sumX = (double)m_Placement.translation.x + (double)m_Offset.x;
+    double const sumY = (double)m_Placement.translation.y + (double)m_Offset.y;
     float const centreZ =
-        (float)((double)m_Position.z + (double)m_Offset.z);
+        (float)((double)m_Placement.translation.z + (double)m_Offset.z);
     float const halfWidth = m_Width * 0.5f;   // DAT_005c75e0
     float const halfHeight = m_Height * 0.5f;
     float const centreX = (float)(sumX + (double)halfWidth);
@@ -370,7 +370,7 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     Matrix product;
     g_TextControlMath->MulMatrix(product, *newOrientation,
                                  attach);
-    m_Orientation = product; // +0x3c
+    m_Placement.rotation = product; // +0x3c
 }
 
 void CNNTextControl::UpdateInactive()
@@ -635,7 +635,7 @@ void CNNTextControl::Draw()
                         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                     wchar_t* const whole = m_PendingText;
                     Vector sum;
-                    Win3DVec3Add(&sum, &m_Position, &m_Offset); // FUN_00423b30
+                    Win3DVec3Add(&sum, &m_Placement.translation, &m_Offset); // FUN_00423b30
                     m_FontString->SetScale(m_Width, sum.z);
                     m_FontString->SetText(whole);
                 }
@@ -644,15 +644,15 @@ void CNNTextControl::Draw()
             wchar_t typed[0x400];
             wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
             typed[m_TypedCount] = L'\0';
-            float const typedDepth = m_Position.z + m_Offset.z; // FUN_00422b80
+            float const typedDepth = m_Placement.translation.z + m_Offset.z; // FUN_00422b80
             m_FontString->SetScale(m_Width, typedDepth);
             m_FontString->SetText(typed);
         }
     }
 
     // Each sum rounded to a float (FUN_00422b80).
-    Vector const world = {m_Position.x + m_Offset.x, m_Position.y + m_Offset.y,
-                          m_Position.z + m_Offset.z};
+    Vector const world = {m_Placement.translation.x + m_Offset.x, m_Placement.translation.y + m_Offset.y,
+                          m_Placement.translation.z + m_Offset.z};
     m_FontString->SetScale(m_Width, world.z);
     // No line: nothing more, and no depth-test call.
     if (m_FontString->ChildCount() == 0) // FUN_004145a0
@@ -850,7 +850,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             // The pending text goes in whole; the depth is the z of FUN_00423b30.
             wchar_t* const text = m_PendingText;
-            float const depth = m_Position.z + m_Offset.z;
+            float const depth = m_Placement.translation.z + m_Offset.z;
             m_FontString->SetScale(m_Width, depth);
             m_FontString->SetText(text);
         }

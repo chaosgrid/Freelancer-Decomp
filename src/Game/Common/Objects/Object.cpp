@@ -492,7 +492,6 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, 0, &radius, &outCenter);
     CI3DMathEngine* const math = Acquire3DMathEngine();
     Vector world;
-    // this+0x08: Orientation followed by m_WorldPosition, one Transform.
     math->TransformXform(world, GetTransform(), outCenter);
     outCenter = world;
     return radius;

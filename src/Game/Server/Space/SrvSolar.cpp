@@ -188,8 +188,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
 
 // +0x250 .text:06d03070. The type bits pick the branch:
 //   0x40 or 0x800 -- somewhere on a 500-unit ring 350 units behind the solar.
-//     vt +0x10 is ICF-folded with get_transform, so the copy is the whole
-//     Transform. 2pi is the double .rdata:06d66b80.
+//     The solar's transform is copied whole. 2pi is the double .rdata:06d66b80.
 //   0x400 -- in place, turned round: a half turn about the local Y axis with
 //     cos/sin(pi) on the x87 (pi double .rdata:06d67728), both rows from the
 //     old values.
@@ -201,7 +200,7 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
 
     if ((typeBits & OBJ_JUMP_GATE) != 0 || (typeBits & OBJ_JUMP_HOLE) != 0)
     {
-        Transform const xform = reinterpret_cast<Transform const&>(GetOrientation());
+        Transform const xform = GetTransform();
         int const random = rand();
         double const angle = (double)((float)random * 3.0517578125e-05f)
                            * 6.2831854820251465;

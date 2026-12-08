@@ -126,7 +126,6 @@ void CSimple::CachePhysicalProps()
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, 0, &m_CachedRadius,
                                      &m_CachedCenterOfMass);
     Vector world;
-    // this+0x08: Orientation followed by m_WorldPosition, one Transform.
     Acquire3DMathEngine()->TransformXform(world, GetTransform(), m_CachedCenterOfMass);
     m_CachedCenterOfMass = world;
 }

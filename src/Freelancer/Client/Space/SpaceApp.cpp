@@ -594,13 +594,13 @@ void CSpaceApp::ArmDeathCamera()
     // The listener camera's (FUN_0040f130) transform into the death camera's World, its 3x3
     // into the shake matrix, its position into the drift accumulator.
     CSpaceCamera* const listener = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
-    const float* const src = (const float*)AsCamera(listener)->GetOrientation();
+    const Transform listenerXform = AsCamera(listener)->GetTransform();
     CSpaceCamera* const deathBase = death;
     deathBase->MarkViewDirty();
-    memcpy(&deathBase->GetMutableWorld(), src, 9 * sizeof(float));
-    memcpy(&deathBase->GetMutableWorldPos(), src + 9, 3 * sizeof(float));
-    death->SetShakeOrientation(*reinterpret_cast<const Matrix*>(src));
-    death->SetDriftPosition({src[9], src[10], src[11]});
+    deathBase->SetWorld(listenerXform.rotation);
+    deathBase->SetWorldPos(listenerXform.translation);
+    death->SetShakeOrientation(listenerXform.rotation);
+    death->SetDriftPosition(listenerXform.translation);
     death->RestartShake();
     death->SetDriftSpeed(1.0f);
 

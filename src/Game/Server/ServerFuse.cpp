@@ -917,11 +917,9 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
                     // Rotated into the ship's frame (CI3DMathEngine +0x30).
-                    Matrix const& orientation = GetOwner()->GetOrientation();
+                    Transform const& ownerXform = GetOwner()->GetTransform();
                     Vector rotated;
-                    Server_MathEngine()->Rotate(rotated,
-                                            reinterpret_cast<Transform const&>(orientation),
-                                            axis);
+                    Server_MathEngine()->Rotate(rotated, ownerXform, axis);
 
                     // Results unused.
                     Vector axisThrottle;

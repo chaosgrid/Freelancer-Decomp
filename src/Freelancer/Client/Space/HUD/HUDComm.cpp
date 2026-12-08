@@ -1195,10 +1195,9 @@ bool CommChannel::TickVoice(float dt)
             CSimple const* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
             if (speakerSimple != nullptr && listener != nullptr)
             {
-                // The speaker in the listener's frame (nine rotation floats, then the position).
+                // The speaker in the listener's frame.
                 Vector const speakerPos = speakerSimple->GetPosition();
-                Transform view;
-                memcpy(&view, listener->GetOrientation(), sizeof(view));
+                Transform const view = listener->GetTransform();
                 float const deltaX = speakerPos.x - view.translation.x;
                 float const deltaY = speakerPos.y - view.translation.y;
                 float const deltaZ = speakerPos.z - view.translation.z;

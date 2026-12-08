@@ -159,7 +159,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     // Create's body inlined; Win3D::Create(0, 0) is a direct (non-virtual) call.
     g_HUDTargetableObjects = this;
     CHUDItem::m_Name = "Targetable_Objects";
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     if (CWin3D::Create(nullptr, nullptr))
         RegisterEvent(USER_BUTTON0);
     CWin3D::SetName("Targetable_Objects");
@@ -394,7 +394,7 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
 bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
 {
     // FUN_004f17c0 (this = the WinControl face).
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     if (!CWin3D::Create(newParent, data))   // FUN_004b5060
         return false;
     RegisterEvent(USER_BUTTON0);        // FUN_005760d0
@@ -464,13 +464,12 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
 {
     // FUN_004ecfd0. The listener camera (FUN_0040f130).
     ICamera* const camera = GetClientSoundListenerObject();
-    const float* const view = (const float*)camera->GetViewTransform();
+    const Transform* const view = camera->GetViewTransform();
     if (g_HUDObjectsMath == nullptr)
         g_HUDObjectsMath = Acquire3DMathEngine();           // FUN_005b73e0
     Vector viewLocal;
     Vector const worldPoint = {world->x, world->y, world->z};
-    g_HUDObjectsMath->TransformXform(viewLocal, *reinterpret_cast<Transform const*>(view),
-                                     worldPoint);
+    g_HUDObjectsMath->TransformXform(viewLocal, *view, worldPoint);
 
     // Projection is tried only for an ordered ZNear <= -viewZ; NaN skips it.
     float const negViewZ = -viewLocal.z;
@@ -1851,15 +1850,14 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     // FUN_004f0620. FUN_0054baf0's result is not used.
     GetPlayerObjRW();
 
-    // The waypoint in the listener camera's frame: its orientation and position (read as one
-    // transform) inverted onto World by DAT_00674b6c.
+    // The waypoint in the listener camera's frame: its transform inverted onto World by
+    // DAT_00674b6c.
     ICamera* const listener = GetClientSoundListenerObject();   // FUN_0040f130
-    const float* const frame = (const float*)listener->GetOrientation();
+    const Transform frame = listener->GetTransform();
     if (g_HUDObjectsMath == nullptr)
         g_HUDObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
     Vector local;
-    g_HUDObjectsMath->InverseTransform(local, *reinterpret_cast<Transform const*>(frame),
-                                       record->World);
+    g_HUDObjectsMath->InverseTransform(local, frame, record->World);
 
     // Retail also builds this rotation product and copies it next to the arrow position; nothing
     // reads that copy.

@@ -122,7 +122,7 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     g_HUDWaypoint = this;
     CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     CWin3D::Create(nullptr, nullptr);
     m_SpawnCounter = 0;
     m_SpinAngle = 0.0f;
@@ -142,7 +142,7 @@ bool CHUD_Waypoint::Create(CWin3D* newParent, void* data)
 {
     // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Position);
+    SetPosition(&m_Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
