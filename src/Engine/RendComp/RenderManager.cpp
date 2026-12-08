@@ -361,11 +361,11 @@ int CRenderManager::LoadPlugins()
 
             RenderPluginDesc desc;
             desc.Size = 0x10;
-            desc.Name = line;
+            desc.InterfaceName = line;
             desc.Parent = m_Parent;
             desc.Engine = g_Engine;
             void* child = nullptr;
-            if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &child) >= 0)
+            if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
             {
                 // push_back, the value copied as is (FUN_06c27640).
                 PluginNode* node = new PluginNode();

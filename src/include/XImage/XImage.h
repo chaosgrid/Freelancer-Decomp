@@ -31,10 +31,9 @@ typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long pac
                                          float* destXy, float* uvQuad);
 
 // AGGDESC size 0x2C — not the generic 0x14 DACOM descriptor.
-struct BigImageDesc
+// Size must be 0x2C; InterfaceName is "BigImage".
+struct BigImageDesc : Aggdesc
 {
-    unsigned long Size;           // +0x00 must be 0x2C
-    const char* Name;             // +0x04 "BigImage"
     IRenderPipeline* Pipeline;  // +0x08
     IBigImageSource* ImageSource; // +0x0C optional external image provider
     unsigned long* SrcFormat;     // +0x10 requested texture format

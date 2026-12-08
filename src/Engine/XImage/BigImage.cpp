@@ -844,12 +844,12 @@ namespace
 
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override
         {
-            BigImageDesc* big = reinterpret_cast<BigImageDesc*>(desc);
-            if (big->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(big->Name, Name) != 0)
+            if (desc->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            BigImageDesc* big = static_cast<BigImageDesc*>(desc);
 
             CBigImage* image = new (std::nothrow) CBigImage();
             if (image == nullptr)

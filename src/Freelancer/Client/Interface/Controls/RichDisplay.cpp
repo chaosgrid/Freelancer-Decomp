@@ -831,7 +831,7 @@ void CBaseRichTextWin::EnsureSurface()
         PixelFormatFind(&srcFormat, 0x10, 5, 5, 5, 1);
         BigImageDesc desc;
         desc.Size = 0x2c;
-        desc.Name = "BigImage";
+        desc.InterfaceName = "BigImage";
         desc.Pipeline = DALib::g_Pipeline;
         desc.ImageSource = nullptr;
         desc.SrcFormat = &srcFormat;
@@ -843,7 +843,7 @@ void CBaseRichTextWin::EnsureSurface()
         desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
         IDAComponent* instance = nullptr;
-        if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+        if (DALib::g_Dacom->CreateInstance(&desc,
                                          reinterpret_cast<void**>(&instance)) == 0)
         {
             if (m_Image != nullptr)

@@ -158,10 +158,10 @@ namespace AlchemyImpl
 
         FXEffectCreateDesc desc;
         desc.Size = 8;
-        desc.NameAt4 = "FxEffect";
+        desc.InterfaceName = "FxEffect";
         desc.Archetype = archetype;
         desc.RootParent = rootParent;
-        const Genresult result = effect->Initialize(reinterpret_cast<Aggdesc*>(&desc));
+        const Genresult result = effect->Initialize(&desc);
         if (out != nullptr)
             *out = effect;
         if (archetype != nullptr)

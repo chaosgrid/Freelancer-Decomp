@@ -279,7 +279,7 @@ namespace AlchemyImpl
     {
         // FUN_0621eed0 reads desc+8 unconditionally (no size or null test); CreateEffect
         // passes {8, "FxEffect", archetype, param1}.
-        FXEffectCreateDesc* extended = reinterpret_cast<FXEffectCreateDesc*>(desc);
+        FXEffectCreateDesc* extended = static_cast<FXEffectCreateDesc*>(desc);
         IFxEffectArchetype* const initialArchetype = extended->Archetype;
         BindArchetype(initialArchetype);
         return InstantiateNodesFromArchetype(initialArchetype, extended);

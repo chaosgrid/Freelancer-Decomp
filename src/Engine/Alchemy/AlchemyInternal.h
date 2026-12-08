@@ -32,11 +32,10 @@ namespace AlchemyImpl
     using ::IFxEffectLibrary;
     using ::IFxEffect;
 
-    // FxEffect initialization is not a DACOM aggregation descriptor.
-    struct FXEffectCreateDesc
+    // The descriptor CFXEffectLibrary::CreateEffect hands IFxEffect::Initialize: Size is 8,
+    // InterfaceName is "FxEffect"; Initialize reads the members without testing either.
+    struct FXEffectCreateDesc : Aggdesc
     {
-        unsigned long Size;
-        const char* NameAt4;
         IFxEffectArchetype* Archetype;
         IDAComponent* RootParent;
     };

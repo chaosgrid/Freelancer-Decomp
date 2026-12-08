@@ -801,12 +801,12 @@ public:
 // runs the dtor FUN_06c21080 and frees the plugin.
 Genresult DACOM_API CTriMeshFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    RenderPluginDesc* extended = reinterpret_cast<RenderPluginDesc*>(desc);
-    if (extended->Size != 0x10 || std::strcmp(extended->Name, Name) != 0)
+    if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
+    RenderPluginDesc* extended = static_cast<RenderPluginDesc*>(desc);
     CTriMeshPlugin* plugin = new (std::nothrow) CTriMeshPlugin();
     if (plugin == nullptr)
     {

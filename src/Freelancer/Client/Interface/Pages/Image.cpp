@@ -303,7 +303,7 @@ bool CUIImage::LoadBmp(char const* path)
             // and +0x14 to step the pixels).
             BigImageDesc desc;
             desc.Size = 0x2c;
-            desc.Name = "BigImage";
+            desc.InterfaceName = "BigImage";
             desc.Pipeline = DALib::g_Pipeline;
             desc.ImageSource = nullptr;
             desc.SrcFormat = &targetFormat;
@@ -315,7 +315,7 @@ bool CUIImage::LoadBmp(char const* path)
             desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
             Release();
-            if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+            if (DALib::g_Dacom->CreateInstance(&desc,
                                              reinterpret_cast<void**>(&m_BigImage)) == 0)
             {
                 result = true;
@@ -397,7 +397,7 @@ bool CUIImage::LoadTGA(char const* path)
 
                 BigImageDesc imageDesc;
                 imageDesc.Size = 0x2c;
-                imageDesc.Name = "BigImage";
+                imageDesc.InterfaceName = "BigImage";
                 imageDesc.Pipeline = DALib::g_Pipeline;
                 imageDesc.ImageSource = nullptr;
                 imageDesc.SrcFormat = &targetFormat; // +0x10 (see LoadBmp)
@@ -409,7 +409,7 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
                 Release();
-                if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&imageDesc),
+                if (DALib::g_Dacom->CreateInstance(&imageDesc,
                                                  reinterpret_cast<void**>(&m_BigImage)) == 0)
                 {
                     result = true;

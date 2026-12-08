@@ -103,10 +103,9 @@ struct CVMeshWireFactory final : CDacomComponentFactory
 // The 0x10 descriptor g_RenderManager's plugin loader (FUN_06c33a10) hands DACOM CreateInstance
 // for every [g_RenderManager] name. The VMesh factory
 // (LAB_06c2db50) requires exactly this size, and FUN_06c2d720 requires +8 and +0xC non-null.
-struct RenderPluginDesc
+// Size is 0x10; InterfaceName is the [g_RenderManager] line, cut at the first tab/space/';'.
+struct RenderPluginDesc : Aggdesc
 {
-    unsigned long Size;         // +0x00 0x10
-    const char* Name;           // +0x04 the [g_RenderManager] line, cut at the first tab/space/';'
     IDAComponent* Parent;       // +0x08 g_RenderManager +0x28 (the system container)
     IEngine* Engine;            // +0x0C DAT_06c37d4c
 };
