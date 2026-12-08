@@ -27,7 +27,7 @@ namespace
     CObject const* CObjectOfClass(IObjInspect const* obj, unsigned mask)
     {
         CObject const* const c = obj->Cobject();
-        if (c != nullptr && ((unsigned)c->GetObjectClass() & mask) == mask)
+        if (c != nullptr && ((unsigned)c->ObjectClass & mask) == mask)
             return c;
         return nullptr;
     }

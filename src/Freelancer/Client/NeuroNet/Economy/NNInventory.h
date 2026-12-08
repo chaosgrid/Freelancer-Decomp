@@ -188,8 +188,6 @@ public:
     InventoryShipModel const& GetShip() const { return m_Ship; }
     InventoryShipModel& GetShip() { return m_Ship; }
     unsigned char GetDealerMode() const { return m_DealerMode; }
-    CNNDealer* GetDealer() const { return m_Dealer; }
-    void SetDealer(CNNDealer* value) { m_Dealer = value; }
     CacheString const& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
     void ClearPendingMountHardpoint() { m_PendingMountHardpoint.Clear(); }
     void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.Value = value; }
@@ -213,8 +211,8 @@ protected:
     InventoryShipModel m_Ship;         // +0x330
     unsigned char m_DealerMode;        // +0x35c -- NN_Dealer's ctor sets 1
 
-private:
-    CNNDealer* m_Dealer;                 // +0x360 -- the dealer window this inventory sits next to
+public:
+    CNNDealer* Dealer;                 // +0x360 -- the dealer window this inventory sits next to
 
 protected:
     // +0x364..+0x37c: the dealer's "transfer item" panel -- NN_Dealer's slot 45 FUN_00480d10
@@ -374,7 +372,6 @@ private:
     CWinControl* m_TradeRouteText;       // +0x96c "m_TradeRouteText" (slot 45 stores it)
     CWinControl* m_TradeRouteButton;     // +0x970 "m_TradeRouteButton" (slot 45 stores it)
 
-private:
     CNNInventory(CNNInventory const&) = delete;
     CNNInventory& operator=(CNNInventory const&) = delete;
 };

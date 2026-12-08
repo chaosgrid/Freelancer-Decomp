@@ -659,8 +659,8 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (victim != nullptr)
         {
-            unsigned int killerID = killer->GetSpaceObjID();
-            unsigned int victimID = victim->GetSpaceObjID();
+            unsigned int killerID = killer->SpaceObjID;
+            unsigned int victimID = victim->SpaceObjID;
             if (FindContentPlayerStateByShip(&killerID) != nullptr &&
                 FindContentPlayerStateByShip(&victimID) == nullptr)
             {
@@ -829,13 +829,13 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (!HasFormationWingmen(msg->NewLeader))
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->GetSpaceObjID(), msg->OldLeader->GetSpaceObjID()))
+        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->SpaceObjID, msg->OldLeader->SpaceObjID))
             return;
-        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->GetSpaceObjID(), msg->OldLeader->GetSpaceObjID());
+        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->SpaceObjID, msg->OldLeader->SpaceObjID);
         CGcsCombatEvent event;
         event.System = system;
-        event.ObjectA = msg->NewLeader->GetSpaceObjID();
-        event.ObjectB = msg->OldLeader->GetSpaceObjID();
+        event.ObjectA = msg->NewLeader->SpaceObjID;
+        event.ObjectB = msg->OldLeader->SpaceObjID;
         event.Type = GCS_EVENT_LEADER_CHANGED;
         g_GcsConversations.QueueConversation(&event);
         return;
@@ -897,7 +897,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (!IsRandBelow(0.0083333338f)) // DAT_06fb6230 (1/120)
             continue;
         CContentPlayerShip* const playerShip = player->GetShipObject();
-        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->GetSpaceObjID()))
+        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
             continue;
 
         // A local copy of the system's space objects.
@@ -990,7 +990,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (speaker == nullptr)
             continue;
 
-        RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->GetSpaceObjID(), playerShip->GetSpaceObjID());
+        RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->SpaceObjID, playerShip->SpaceObjID);
         // Kind 2 below DAT_06fb6234 (1/30), else 1 below DAT_06fb6238 (0.2) of a second roll,
         // else 0. The result is dropped.
         CGcsFidgetEvent event;

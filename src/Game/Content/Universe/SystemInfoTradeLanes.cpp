@@ -284,7 +284,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
                                        int entryIndex, TradeLane** lane)
 {
     // The player state is not null-tested.
-    unsigned int shipID = playerShip->GetSpaceObjID();
+    unsigned int shipID = playerShip->SpaceObjID;
     if ((FindContentPlayerStateByShip(&shipID)->GetFlags() & PLAYER_FLAG_MISSION_DEST_SYSTEM) != 0)
         return;
 
@@ -344,7 +344,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         [](std::pair<SystemZone*, float> const& entry) { return entry.second; })->first;
 
     std::vector<int> indices;
-    indices.reserve(zone->Population.GetEncounters().size());
+    indices.reserve(zone->Population.Encounters.size());
 
     // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). The
     // original leaves Rep unset when GetSolarRep fails; here it starts at -1.
@@ -355,11 +355,11 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     pub::Reputation::GetAffiliation(rep, affiliation);
 
     // The encounters whose factions hold one hostile to the owner.
-    for (int index = 0; (unsigned int)index < zone->Population.GetEncounters().size(); ++index)
+    for (int index = 0; (unsigned int)index < zone->Population.Encounters.size(); ++index)
     {
         // Hostile starts as a copy of the encounter's factions and is then filtered in place
         // from a second copy.
-        WeightedVector<unsigned int> hostile(zone->Population.GetEncounters()[index].m_Factions);
+        WeightedVector<unsigned int> hostile(zone->Population.Encounters[index].Factions);
         CollectHostileFactions(hostile, affiliation, &hostile);
         if (!hostile.Items.empty())
             indices.push_back(index);
@@ -369,7 +369,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     // list nor the formation vector is tested for empty, as retail.
     int const count = (int)indices.size();
     int const picked = indices.data()[RandomIndex(count)];
-    EncounterFormation const* formation = zone->Population.GetEncounters()[picked].GetFormations().data();
+    EncounterFormation const* formation = zone->Population.Encounters[picked].GetFormations().data();
 
     WeightedVector<unsigned int> hostileFactions;
     CollectHostileFactions(formation->Factions, affiliation, &hostileFactions);

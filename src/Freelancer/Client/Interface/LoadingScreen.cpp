@@ -41,13 +41,13 @@ namespace
 
 CLoadingProgressBar::CLoadingProgressBar()
 {
-    m_Period = 3.0f;
+    Period = 3.0f;
     m_Bar = nullptr;
     m_Text = nullptr;
     g_LoadingScreenStarted = 0;
     ClearFlags(WIN3D_ACTIVE);
-    m_Field32c = 0;
-    m_Fraction = 0.0f;
+    Field32c = 0;
+    Fraction = 0.0f;
 }
 
 CLoadingProgressBar::~CLoadingProgressBar()
@@ -71,9 +71,9 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIDsStringWWithRawFallback(IDS_LOADING, m_Caption, 0x20);
+    GetIDsStringWWithRawFallback(IDS_LOADING, Caption, 0x20);
     if (m_Text != nullptr)
-        m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption), 0);
+        m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(Caption), 0);
 
     return CWin3D::Create(newParent, data);
 }
@@ -202,31 +202,31 @@ void CLoadingScreen::Update(float deltaSeconds)
         // A negative dt resets; zero, positive and unordered advance.
         if (deltaSeconds < 0.0f)
         {
-            bar->SetPhase(0.0f);
-            bar->SetFraction(0.0f);
+            bar->Phase = 0.0f;
+            bar->Fraction = 0.0f;
         }
         else
         {
             // The sum stays double; it is stored once, and again after Period is subtracted
             // while it is still above Period.
-            double const period = (double)bar->GetPeriod();
-            double phase = (double)deltaSeconds + (double)bar->GetPhase();
-            bar->SetPhase((float)phase);
+            double const period = (double)bar->Period;
+            double phase = (double)deltaSeconds + (double)bar->Phase;
+            bar->Phase = (float)phase;
             if (phase > period)
             {
                 do
                 {
                     phase -= period;
                 } while (phase > period);
-                bar->SetPhase((float)phase);
+                bar->Phase = (float)phase;
             }
             // Unordered gives 1.0.
-            bar->SetFraction((deltaSeconds < 1.0f) ? deltaSeconds : 1.0f);
+            bar->Fraction = (deltaSeconds < 1.0f) ? deltaSeconds : 1.0f;
         }
 
         if (bar->GetBar() != nullptr)
         {
-            TickMaterialAnimationPlayback(bar->GetFraction());
+            TickMaterialAnimationPlayback(bar->Fraction);
             bar->GetBar()->Draw();
         }
         if (bar->GetText() != nullptr)
@@ -256,7 +256,7 @@ void CLoadingScreen::CreateProgressBar()
     m_ProgressBar = bar;
     bar->Create(nullptr, nullptr);
     bar->SetName("LoadingProgressBar");
-    bar->SetWinClassName("LoadingProgressBar");
+    bar->ClassName = "LoadingProgressBar";
 }
 
 void LoadingScreenCreateProgressBar()

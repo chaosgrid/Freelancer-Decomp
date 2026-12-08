@@ -35,16 +35,16 @@ namespace
 void DeformPart::Construct()
 {
     *this = DeformPart();
-    m_Flags = 1;
+    Flags = 1;
 }
 
 // FUN_065f6760, the part dtor.
 void DeformPart::Reset()
 {
-    g_VertexBuffer->DestroyVB(&m_VB.Listing.VertexBuffer);
-    m_VB.Capacity = 0;
-    g_IndexBuffer->DestroyIB(&m_IB.Scratch.IndexBuffer);
-    m_IB.Capacity = 0;
+    g_VertexBuffer->DestroyVB(&VB.Listing.VertexBuffer);
+    VB.Capacity = 0;
+    g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
+    IB.Capacity = 0;
 
     // FUN_065f17e0 on +0 with no null test.
     if (m_LOD != nullptr)
@@ -117,9 +117,9 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
         index += 1;
     }
     if (maxVertexCapacity > 0)
-        m_VB.Capacity = maxVertexCapacity;
+        VB.Capacity = maxVertexCapacity;
     if (maxIndexCount > 0)
-        m_IB.Capacity = maxIndexCount;
+        IB.Capacity = maxIndexCount;
     return 1;
 }
 
@@ -131,7 +131,7 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
         return ok;
 
     CI3DMathEngine* math = AcquireMathEngine();
-    const Transform* boneAtC = &m_LOD->GetBoneSlots()[0].GetLocalTransform();
+    const Transform* boneAtC = &m_LOD->GetBoneSlots()[0].LocalTransform;
     Vector transformed;
     math->TransformXform(transformed,
                          *boneAtC,
@@ -152,14 +152,14 @@ bool DeformPart::SelectLOD(int lodIndex)
     }
     CDeformMesh* next = m_Meshes[lodIndex];
     m_Current = next;
-    if ((m_Flags & DEFORM_PART_LOD_CHANGED) == 0 && old == next)
+    if ((Flags & DEFORM_PART_LOD_CHANGED) == 0 && old == next)
     {
-        m_Flags = (unsigned char)(m_Flags & (unsigned char)(~DEFORM_PART_LOD_CHANGED));
+        Flags = (unsigned char)(Flags & (unsigned char)(~DEFORM_PART_LOD_CHANGED));
         this->m_LODIndex = lodIndex;
         return old != m_Current;
     }
     // Retail's XOR/AND/XOR sets bit 0 whatever it was (it does not toggle).
-    m_Flags = (unsigned char)(m_Flags | DEFORM_PART_LOD_CHANGED);
+    Flags = (unsigned char)(Flags | DEFORM_PART_LOD_CHANGED);
     this->m_LODIndex = lodIndex;
     return old != m_Current;
 }
@@ -167,7 +167,7 @@ bool DeformPart::SelectLOD(int lodIndex)
 // FUN_065f69c0 (thiscall; its one argument is never read). Retail returns AL = 1.
 void DeformPart::MarkSkinDirty()
 {
-    m_Flags = (unsigned char)(m_Flags | DEFORM_PART_SKIN_STALE);
+    Flags = (unsigned char)(Flags | DEFORM_PART_SKIN_STALE);
 }
 
 // FUN_065f69d0 (thiscall on the part: Camera, Unused).
@@ -175,30 +175,30 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 {
     if (m_Current == nullptr)
         return 1;
-    const bool vbSelected = g_VertexBuffer->SelectVB(m_VB.Listing.VertexBuffer) >= 0;
-    const unsigned char flags = this->m_Flags;
+    const bool vbSelected = g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) >= 0;
+    const unsigned char flags = this->Flags;
     const unsigned char rebuild = ((flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected) ? 1 : 0;
     if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild != 0)
     {
-        if (m_Current->Skin(m_LOD, &m_VB, rebuild) == 0)
+        if (m_Current->Skin(m_LOD, &VB, rebuild) == 0)
             return 0;
-        if (g_VertexBuffer->SelectVB(m_VB.Listing.VertexBuffer) < 0)
+        if (g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) < 0)
             return 0;
     }
     const bool ibSelected =
-        g_IndexBuffer->SelectIB(m_IB.Scratch.IndexBuffer,
-                                (unsigned int)(m_VB.Listing.BaseVertex), 0, 0) >= 0;
-    if ((this->m_Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
+        g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
+                                (unsigned int)(VB.Listing.BaseVertex), 0, 0) >= 0;
+    if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
-        if (m_Current->FillIndexBuffer(&m_IB) == 0)
+        if (m_Current->FillIndexBuffer(&IB) == 0)
             return 0;
-        if (g_IndexBuffer->SelectIB(m_IB.Scratch.IndexBuffer,
-                                    (unsigned int)(m_VB.Listing.BaseVertex), 0,
+        if (g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
+                                    (unsigned int)(VB.Listing.BaseVertex), 0,
                                     0) < 0)
             return 0;
     }
     m_Current->Draw(camera, this);
-    this->m_Flags = (unsigned char)(this->m_Flags & (unsigned char)~(DEFORM_PART_LOD_CHANGED | DEFORM_PART_SKIN_STALE));
+    this->Flags = (unsigned char)(this->Flags & (unsigned char)~(DEFORM_PART_LOD_CHANGED | DEFORM_PART_SKIN_STALE));
     return 1;
 }
 
@@ -290,7 +290,7 @@ namespace
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
 {
     const Transform* const root =
-        &holder->GetBoneSlots()[0].GetLocalTransform();
+        &holder->GetBoneSlots()[0].LocalTransform;
     Vector rootPos;
     MathTransformVec3(&rootPos, &root->rotation, &root->translation);
     Transform inverseRoot;
@@ -304,10 +304,10 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     {
         CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
         const BoneVertexList* const list = &m_BoneVerts[boneIndex];
-        const unsigned char boneFlags = bone->GetFlags();
+        const unsigned char boneFlags = bone->Flags;
         if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
         {
-            bone->SetFlags((unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED));
+            bone->Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
             if (list->Start != nullptr && (list->Finish - list->Start) != 0)
             {
                 m_SkinnedBoneCount += 1;
@@ -522,7 +522,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
     CBoneRuntime* const boneSlots = part->GetLOD()->GetBoneSlots();
     const Transform* const root =
-        &boneSlots[0].GetLocalTransform();
+        &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();
     int haveView = 1;
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
@@ -543,13 +543,13 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     }
 
     MaterialSubmitContext context;
-    context.Inst = boneSlots[0].GetInstance();
+    context.Inst = boneSlots[0].Instance;
     context.World = root;
     context.View = view;
     context.SourceVertices = nullptr;
     context.Indices = nullptr;
-    context.VertexListing = &part->GetMutableVB().Listing;
-    context.IndexScratch = &part->GetMutableIB().Scratch;
+    context.VertexListing = &part->VB.Listing;
+    context.IndexScratch = &part->IB.Scratch;
     // Retail leaves +0x1C as stack garbage; the port cannot reproduce that and stores 0.
     context.ReplacedMaterial = nullptr;
     context.MaterialContext = nullptr;

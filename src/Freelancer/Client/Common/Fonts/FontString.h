@@ -262,7 +262,9 @@ private:
     FontStringChildSlot* m_ChildBegin; // +0x10
     FontStringChildSlot* m_ChildEnd;   // +0x14
     FontStringChildSlot* m_ChildCap;   // +0x18
-    IFont* m_FontIface;           // +0x1c
+public:
+    IFont* FontIface;           // +0x1c
+private:
     int m_ExtentW;                // +0x20
     int m_ExtentH;                // +0x24
     int m_LayoutGen;              // +0x28
@@ -280,8 +282,6 @@ private:
 
 public:
     wchar_t* GetText() const { return m_Text; }
-    IFont* GetFontIface() const { return m_FontIface; }
-    void SetFontIface(IFont* fontIface) { m_FontIface = fontIface; }
     void SetMaxLines(int maxLines) { m_MaxLines = maxLines; }
     // The child slots exist and are not empty (no layout rebuild).
     bool HasChildSlots() const { return m_ChildBegin != nullptr && (m_ChildEnd - m_ChildBegin) != 0; }

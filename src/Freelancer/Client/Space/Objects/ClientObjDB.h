@@ -49,7 +49,7 @@ void ClientObjDB_UpdateAll(float dt);
 // FUN_00541510: unregister and delete every Gameobj whose slot 86 (+0x158) reports it done.
 void ClientObjDB_Reap();
 
-// FUN_005419a0: the Gameobj wrapping Obj, found in the bucket its m_ObjectClass selects.
+// FUN_005419a0: the Gameobj wrapping Obj, found in the bucket its ObjectClass selects.
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj);
 
 // FUN_00540e90 -- FreeSpatial(DAT_00678ae0) and null it (StarSysLoadINI entry).

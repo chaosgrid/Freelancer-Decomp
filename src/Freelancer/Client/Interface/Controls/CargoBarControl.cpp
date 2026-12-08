@@ -179,7 +179,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
             float const y = (float)ini->GetValueFloat(1);
             float const x = (float)ini->GetValueFloat(0);
             float const z = (float)ini->GetValueFloat(2);
-            m_Offset = {x, y, z};
+            Offset = {x, y, z};
             continue;
         }
         if (ini->IsValue("hardpoint"))
@@ -202,7 +202,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
             float const y = (float)ini->GetValueFloat(1);
             float const x = (float)ini->GetValueFloat(0);
             float const z = (float)ini->GetValueFloat(2);
-            m_HalfExtents = {x, y, z};
+            HalfExtents = {x, y, z};
             continue;
         }
         if (ini->IsValue("horizontal"))
@@ -257,7 +257,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
 {
     // FUN_0055ee80 (RET 0x20).
     SetMesh(meshPath, 0);
-    m_Offset = *newOffset;
+    Offset = *newOffset;
     if (hardpoint != nullptr)
     {
         SetIdentity9(&m_AttachXform.rotation);
@@ -271,7 +271,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
                 parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
         }
     }
-    m_HalfExtents = *newHalfExtents;
+    HalfExtents = *newHalfExtents;
     m_Horizontal = newHorizontal;
     m_ToolTip2IDs = newToolTip2IDs;
     m_ToolTip = (newToolTip2IDs != 0) ? 1 : 0;
@@ -288,10 +288,10 @@ void CCargoBarControl::Draw()
     CWinControl::Draw();
 
     Transform matrix;
-    matrix.rotation = m_Placement.rotation;
-    matrix.translation.x = m_Placement.translation.x + m_Offset.x;
-    matrix.translation.y = m_Placement.translation.y + m_Offset.y;
-    matrix.translation.z = m_Placement.translation.z + m_Offset.z;
+    matrix.rotation = Placement.rotation;
+    matrix.translation.x = Placement.translation.x + Offset.x;
+    matrix.translation.y = Placement.translation.y + Offset.y;
+    matrix.translation.z = Placement.translation.z + Offset.z;
     Win3DBindModelview(nullptr, &matrix);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -304,8 +304,8 @@ void CCargoBarControl::Draw()
     // Nothing but the border when Capacity == 0.
     if (m_Capacity != 0.0f)
     {
-        float const width2 = m_HalfExtents.x + m_HalfExtents.x;
-        float const height2 = m_HalfExtents.y + m_HalfExtents.y;
+        float const width2 = HalfExtents.x + HalfExtents.x;
+        float const height2 = HalfExtents.y + HalfExtents.y;
 
         if (m_Horizontal != 0)
         {
@@ -317,7 +317,7 @@ void CCargoBarControl::Draw()
                 {
                     headLength = m_HeadSegment / m_Capacity * width2;
                     Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                    DrawBarQuad(-m_HalfExtents.x, -m_HalfExtents.y, headLength, height2);
+                    DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height2);
                 }
 
                 // The tail segment ends at Used. Unlike the head, it scales through a double
@@ -329,13 +329,13 @@ void CCargoBarControl::Draw()
                 {
                     tailLength = (float)(inverse * m_TailSegment * width2);
                     Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                    float const tailStart = usedLength - m_HalfExtents.x - tailLength;
-                    DrawBarQuad(tailStart, -m_HalfExtents.y, tailLength, height2);
+                    float const tailStart = usedLength - HalfExtents.x - tailLength;
+                    DrawBarQuad(tailStart, -HalfExtents.y, tailLength, height2);
                 }
 
                 float const fillLength = usedLength - headLength - tailLength;
                 Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
-                DrawBarQuad(headLength - m_HalfExtents.x, -m_HalfExtents.y, fillLength, height2);
+                DrawBarQuad(headLength - HalfExtents.x, -HalfExtents.y, fillLength, height2);
             }
         }
         else if (height2 != 0.0f)
@@ -346,7 +346,7 @@ void CCargoBarControl::Draw()
             {
                 headLength = m_HeadSegment / m_Capacity * height2;
                 Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                DrawBarQuad(-m_HalfExtents.x, -m_HalfExtents.y, width2, headLength);
+                DrawBarQuad(-HalfExtents.x, -HalfExtents.y, width2, headLength);
             }
 
             double const inverse = 1.0 / m_Capacity;
@@ -356,13 +356,13 @@ void CCargoBarControl::Draw()
             {
                 tailLength = (float)(inverse * m_TailSegment * height2);
                 Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                float const tailStart = usedLength - m_HalfExtents.y - tailLength;
-                DrawBarQuad(-m_HalfExtents.x, tailStart, width2, tailLength);
+                float const tailStart = usedLength - HalfExtents.y - tailLength;
+                DrawBarQuad(-HalfExtents.x, tailStart, width2, tailLength);
             }
 
             float const fillLength = usedLength - headLength - tailLength;
             Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
-            DrawBarQuad(-m_HalfExtents.x, headLength - m_HalfExtents.y, width2, fillLength);
+            DrawBarQuad(-HalfExtents.x, headLength - HalfExtents.y, width2, fillLength);
         }
     }
 
@@ -370,10 +370,10 @@ void CCargoBarControl::Draw()
     {
         Win3DColor4Ub(chrome[0], chrome[1], chrome[2], chrome[3]);
         Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(-m_HalfExtents.x, -m_HalfExtents.y, 0.0f);
-        Win3DVertex3f(m_HalfExtents.x, -m_HalfExtents.y, 0.0f);
-        Win3DVertex3f(m_HalfExtents.x, m_HalfExtents.y, 0.0f);
-        Win3DVertex3f(-m_HalfExtents.x, m_HalfExtents.y, 0.0f);
+        Win3DVertex3f(-HalfExtents.x, -HalfExtents.y, 0.0f);
+        Win3DVertex3f(HalfExtents.x, -HalfExtents.y, 0.0f);
+        Win3DVertex3f(HalfExtents.x, HalfExtents.y, 0.0f);
+        Win3DVertex3f(-HalfExtents.x, HalfExtents.y, 0.0f);
         Win3DEnd();
     }
 
@@ -486,11 +486,11 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     // LAB_0055fa80 (RET 4). Unlike WinControl's there is no instance transform, no hit offset
     // and no parent notification.
     Transform xform;
-    xform.rotation = m_Placement.rotation;
-    xform.translation.x = m_Placement.translation.x + m_Offset.x;
-    xform.translation.y = m_Placement.translation.y + m_Offset.y;
-    xform.translation.z = m_Placement.translation.z + m_Offset.z;
-    return Win3DRayHitsAABBHalfExtents(&m_HalfExtents, &xform, ray);
+    xform.rotation = Placement.rotation;
+    xform.translation.x = Placement.translation.x + Offset.x;
+    xform.translation.y = Placement.translation.y + Offset.y;
+    xform.translation.z = Placement.translation.z + Offset.z;
+    return Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
 }
 
 intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)

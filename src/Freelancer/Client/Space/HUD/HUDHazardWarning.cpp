@@ -62,7 +62,7 @@ namespace
         CObject* const object = base->Cobject();
         if (object == nullptr)
             return nullptr;
-        if (((unsigned)object->GetObjectClass() & mask) != mask)
+        if (((unsigned)object->ObjectClass & mask) != mask)
             return nullptr;
         return object;
     }

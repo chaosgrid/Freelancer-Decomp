@@ -23,7 +23,7 @@ struct GoTradelaneInfo;
 // ship's lane effects) and +0x174 (the player's tunnel effect), and flag bytes at +0x184 /
 // +0x185. The effects come from the ring solar's TradeLane equipment companion (CliEQTradeLane,
 // CliArch.cpp CCliTradeLaneArchetype): the tl_player_* / tl_ship_* / tl_ring_* effect ids and the
-// timings m_SecsBeforeEnter/Exit/Splash.
+// timings SecsBeforeEnter/Exit/Splash.
 //
 // The TLR joint spin and the HpRightLane / HpLeftLane tube effects of the ring itself live in
 // ClientEquipFX.cpp (CCliTradeLaneEquipFX, FUN_00516af0 .. FUN_00516ea0).
@@ -43,33 +43,37 @@ struct TradeLaneRingRuntime
 private:
     TradeLaneRingRuntime* m_LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
     TradeLaneRingRuntime* m_LivePrev; // +0x04
+public:
     // +0x08..+0x13 -- a std::list<unsigned> of ship ids. +0x08 is its allocator byte (the new node
     // gets the Side argument's byte there; nothing reads it), +0x0c the head node
     // (FUN_0042a7e0, node {Next, Prev, Id}), +0x10 the size.
-    unsigned char m_Side;              // +0x08
-    TlShipListNode* m_ShipListSentinel; // +0x0c
+    unsigned char Side;              // +0x08
+    TlShipListNode* ShipListSentinel; // +0x0c
+private:
     int m_ShipListCount;               // +0x10
-    BaseWatcher m_RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
-    unsigned char m_SideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
+public:
+    BaseWatcher RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
+    unsigned char SideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
     // +0x1d -- 1 when the node is made or reused (FUN_00515200); FUN_00516910 stores "no ship is
     // using the lane" in it. The ring's tl_ring_active effect is only (re)started while it is set.
-    unsigned char m_Active;
+    unsigned char Active;
     // +0x20 -- the glow fade block FUN_004fcbe0 / 004fcbf0 / 004fcc40 run on.
-    float m_GlowMax;                   // +0x20  the larger of CliEQTradeLane +0xa4 / +0xa0
-    float m_GlowMin;                   // +0x24  the smaller
-    float m_GlowScale;                 // +0x28  the current value; 4fcbe0 sets 1.0f, 515200 0
-    float m_GlowParam;                 // +0x2c  the fade rate (per second)
+    float GlowMax;                   // +0x20  the larger of CliEQTradeLane +0xa4 / +0xa0
+    float GlowMin;                   // +0x24  the smaller
+    float GlowScale;                 // +0x28  the current value; 4fcbe0 sets 1.0f, 515200 0
+    float GlowParam;                 // +0x2c  the fade rate (per second)
     // +0x30 -- an effect companion {arch, sound, particle, light} (FUN_005154a0): the ring's
     // tl_ring_active effect.
-    EffectCompanion m_EffectCompanion; // +0x30
+    EffectCompanion Companion; // +0x30
 
+private:
     // FUN_004fcbe0 (on ring + 0x20): the current glow to 1.0f.
     void InitGlow();
     // FUN_004fcbf0 (on ring + 0x20): max / min of A and B (A > B keeps A as
     // the max, anything else -- NaN included -- B), the rate Param when above 0, else 0.
     void SetGlowRange(float param, float a, float b);
     // FUN_004fcc40 (on ring + 0x20) -- the glow moves towards its target at
-    // m_GlowParam per second: 0 with no ship probe or the probe outside m_GlowMax, 1 inside m_GlowMin,
+    // GlowParam per second: 0 with no ship probe or the probe outside GlowMax, 1 inside GlowMin,
     // a linear ramp in between.
     float UpdateGlow(float dt, Vector const* probeA, Vector const* probeB);
     // FUN_00514050 (on ring + 0x30): the companion's particle (+8), when there
@@ -81,13 +85,9 @@ public:
     void SetLiveNext(TradeLaneRingRuntime* liveNext) { m_LiveNext = liveNext; }
     TradeLaneRingRuntime* GetLivePrev() const { return m_LivePrev; }
     void SetLivePrev(TradeLaneRingRuntime* livePrev) { m_LivePrev = livePrev; }
-    TlShipListNode* GetShipListSentinel() const { return m_ShipListSentinel; }
     int GetShipListCount() const { return m_ShipListCount; }
-    unsigned char GetSideKey() const { return m_SideKey; }
-    void SetActive(unsigned char active) { m_Active = active; }
-    EffectCompanion const& GetEffectCompanion() const { return m_EffectCompanion; }
     // The ring's tl_ring_active effect stopped and released.
-    void StopRingEffect() { m_EffectCompanion.StopAndClear(); }
+    void StopRingEffect() { Companion.StopAndClear(); }
 
     // push_back, inlined twice in retail.
     void PushShipID(unsigned shipID);

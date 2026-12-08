@@ -90,7 +90,7 @@ struct CBeamEffect : CEffectBase
     ~CBeamEffect() override;
 
 private:
-    BeamEffectArch* m_Arch;         // +0x6C  from EffectArch.m_VisBeam
+    BeamEffectArch* m_Arch;         // +0x6C  from EffectArch.VisBeam
     unsigned char m_BeamFlags;       // // +0x70  bit0 visible, bit1 hit, bit2 hit the player,
                                    //        bit3 use look dir
     float m_CullRadius;              // +0x74  = 50.0; slot +8 hands it out as the sphere radius

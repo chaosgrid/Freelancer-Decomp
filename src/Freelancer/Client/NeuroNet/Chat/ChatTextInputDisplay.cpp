@@ -284,10 +284,10 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     // DAT_005c75e0 = 0.5f.
     float const halfW = m_NormWidth * 0.5f;
     float const halfH = m_NormHeight * 0.5f;
-    m_HalfExtents = {halfW, halfH, 0.0f};
+    HalfExtents = {halfW, halfH, 0.0f};
     m_HitOffset = {halfW, halfH, 0.0f};
-    m_DrawLayer = 7;
-    m_DrawSubLayer = 7;
+    DrawLayer = 7;
+    DrawSubLayer = 7;
     return result;
 }
 
@@ -528,7 +528,7 @@ void CChatTextInputDisplay::Draw()
                 m_Background.Loaded = 1;
         }
         // Drawn whether or not the load succeeded.
-        m_Background.Draw(&m_Placement, m_NormWidth, m_NormHeight);   // FUN_0045e470
+        m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);   // FUN_0045e470
     }
     CRichTextEditWin::Draw();   // FUN_0057c440
 }

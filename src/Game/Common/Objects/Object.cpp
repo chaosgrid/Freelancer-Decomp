@@ -92,7 +92,7 @@ namespace
     {
         if (object == nullptr)
             return;
-        std::list<CObject*>* list = ListForClass(object->GetObjectClass());
+        std::list<CObject*>* list = ListForClass(object->ObjectClass);
         if (list == nullptr)
             return;
         std::list<CObject*>::iterator it = list->begin();
@@ -172,7 +172,7 @@ CObject::CObject(Class objectClass)
 {
     // FUN_062af2e0. The node-pool refcount (DAT_063fc438) around the containers is VC6
     // allocator internals.
-    this->m_ObjectClass = objectClass;
+    this->ObjectClass = objectClass;
     m_PhysicsSystemID = 0;
     m_BodyPtr = nullptr;
     PhyPart = nullptr;
@@ -189,7 +189,7 @@ CObject::CObject(Class objectClass)
 // order.
 CObject::CObject(CObject const& other)
     : CEngineObject(other)
-    , m_ObjectClass(other.m_ObjectClass)
+    , ObjectClass(other.ObjectClass)
     , m_PhysicsSystemID(other.m_PhysicsSystemID)
     , m_BodyPtr(other.m_BodyPtr)
     , PhyPart(other.PhyPart)
@@ -200,7 +200,7 @@ CObject::CObject(CObject const& other)
     , Phantoms(other.Phantoms)
     , CollisionStateMgr(other.CollisionStateMgr)
     , m_Archetype(other.m_Archetype)
-    , m_Advisors(other.m_Advisors)
+    , Advisors(other.Advisors)
     , m_RefCount(other.m_RefCount)
 {
     // The containers are deep-copied; the archetype is not AddRef'd and RefCount (+0x98) is the
@@ -215,7 +215,7 @@ CObject::~CObject()
     if (m_EngineInstanceID != -1)
         DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
     // CBase::notify_of_destruction is the ICF body at 062ed730.
-    for (std::list<CBase*>::iterator it = m_Advisors.begin(); it != m_Advisors.end(); ++it)
+    for (std::list<CBase*>::iterator it = Advisors.begin(); it != Advisors.end(); ++it)
         (*it)->NotifyOfDestruction(this);
     // DetachPhantom unlinks the node itself.
     while (!Phantoms.empty())
@@ -404,7 +404,7 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
     for (std::list<CObject*>::iterator it = list->begin(); it != list->end(); ++it)
     {
         CObject* const obj = *it;
-        if (!ClassHasSimpleID(obj->m_ObjectClass))
+        if (!ClassHasSimpleID(obj->ObjectClass))
             continue;
         CSimple* const simple = static_cast<CSimple*>(obj);
         if (simple->GetID() == id)
@@ -734,10 +734,10 @@ void CObject::Advise(CBase* advisor, bool on)
     // FUN_062af660. Duplicates are allowed; removal erases every copy.
     if (on)
     {
-        m_Advisors.push_back(advisor);
+        Advisors.push_back(advisor);
         return;
     }
-    m_Advisors.remove(advisor);
+    Advisors.remove(advisor);
 }
 
 void CObject::EnableCollisionsR(bool enable)

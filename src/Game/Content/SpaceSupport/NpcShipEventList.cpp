@@ -45,7 +45,7 @@ namespace
                                                      CContentNpcShip const* ship)
     {
         std::list<NpcShipEvent>::iterator it = events.begin();
-        while (it != events.end() && it->Ship->GetSpaceObjID() != ship->GetSpaceObjID())
+        while (it != events.end() && it->Ship->SpaceObjID != ship->SpaceObjID)
             ++it;
         return it;
     }
@@ -63,7 +63,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
             static_cast<pub::Controller::CommCompleteMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->Ship->GetSpaceObjID() == done->SpeakerID && it->CommLineID == done->LastTextID &&
+            if (it->Ship->SpaceObjID == done->SpeakerID && it->CommLineID == done->LastTextID &&
                 done->Result == 0)
             {
                 it->Ship->OnCommLineDone();
@@ -77,7 +77,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         ObjectDestroyedMessage const* destroyed = static_cast<ObjectDestroyedMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->Ship->GetSpaceObjID() == destroyed->ObjID)
+            if (it->Ship->SpaceObjID == destroyed->ObjID)
             {
                 m_Events.erase(it);
                 return;
@@ -103,21 +103,21 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
             break;
         case NPC_SHIP_EVENT_LEAD:
             m_LastLeadProgress = 0;
-            ship->LeadObjectEvent(ship->GetSpaceObjID(), it->ObjectID,
+            ship->LeadObjectEvent(ship->SpaceObjID, it->ObjectID,
                                     (pub::AI::CContentCallback::LeadProgressType)it->LeadProgress,
                                     it->Value, it->Position);
             it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_FOLLOW:
             m_LastFollowStatus = 0;
-            ship->FollowEvent(ship->GetSpaceObjID(), it->ObjectID,
+            ship->FollowEvent(ship->SpaceObjID, it->ObjectID,
                                (pub::AI::CContentCallback::FollowStatusType)it->FollowStatus,
                                it->Value);
             it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_TETHER:
             m_LastTetherStatus = 0;
-            ship->TetherObjectEvent(ship->GetSpaceObjID(), it->ObjectID,
+            ship->TetherObjectEvent(ship->SpaceObjID, it->ObjectID,
                                       (pub::AI::CContentCallback::TetherStatusType)it->TetherStatus,
                                       it->Position);
             it->TimerID = 0;

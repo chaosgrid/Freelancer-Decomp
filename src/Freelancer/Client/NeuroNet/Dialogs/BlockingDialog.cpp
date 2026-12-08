@@ -16,7 +16,7 @@
 CWinfactory<CBlockingDialog> g_BlockingDialogFactory("BlockingDialog");
 
 CBlockingDialog::CBlockingDialog()
-    : m_CursorDrawFlag(1)
+    : CursorDrawFlag(1)
 {
     // Inlined in FUN_004747c0.
     PushClientTimingPause();                      // FUN_0042d6c0
@@ -36,11 +36,11 @@ bool CBlockingDialog::Create(CWin3D* newParent, void* data)
     // FUN_00474490.
     MouseSetCursor("Arrow", false); // FUN_0041dde0
 
-    m_DrawLayer = 0x64;
-    m_DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
+    DrawLayer = 0x64;
+    DrawSubLayer = 6;
+    CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);
-    m_HalfExtents = {2.0f, 2.0f, 0.0f};
+    HalfExtents = {2.0f, 2.0f, 0.0f};
 
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }
@@ -75,8 +75,8 @@ void BlockingDialogClose()
         return;
     CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(found);
     if (IsLetterboxVisible())
-        dialog->SetCursorDrawFlag(0);
-    NNModalResumeGame(dialog->GetCursorDrawFlag());
+        dialog->CursorDrawFlag = 0;
+    NNModalResumeGame(dialog->CursorDrawFlag);
     dialog->ReleaseMouse();
     CWin3D::DeleteTree(dialog);
 }

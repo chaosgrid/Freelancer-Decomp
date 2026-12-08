@@ -379,17 +379,17 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     unsigned int dstSize = 0;
     unsigned int dstCap = 0;
     if (dstBegin != nullptr) {
-        dstSize = (unsigned int)(outLoadout.end() - dstBegin);
-        dstCap = (unsigned int)(outLoadout.GetCap() - dstBegin);
+        dstSize = (unsigned int)(outLoadout.End - dstBegin);
+        dstCap = (unsigned int)(outLoadout.Cap - dstBegin);
     }
     if (srcCount <= dstSize) {
         for (unsigned int i = 0; i < srcCount; i++) {
             dstBegin[i] = srcBegin[i];
         }
         if (srcCount > 0) {
-            outLoadout.SetEnd(dstBegin + srcCount);
+            outLoadout.End = dstBegin + srcCount;
         } else {
-            outLoadout.SetEnd(dstBegin);
+            outLoadout.End = dstBegin;
         }
         return 0;
     }
@@ -400,7 +400,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
         for (unsigned int i = dstSize; i < srcCount; i++) {
             new (&dstBegin[i]) EquipDesc(srcBegin[i]);
         }
-        outLoadout.SetEnd(dstBegin + srcCount);
+        outLoadout.End = dstBegin + srcCount;
         return 0;
     }
     // Reallocate: operator delete (FUN_06d5ffb0) on the old Begin without a null test, then
@@ -412,8 +412,8 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     for (unsigned int i = 0; i < srcCount; i++) {
         new (&newBuf[i]) EquipDesc(srcBegin[i]);
     }
-    outLoadout.SetEnd(newBuf + srcCount);
-    outLoadout.SetCap(newBuf + srcCount);
+    outLoadout.End = newBuf + srcCount;
+    outLoadout.Cap = newBuf + srcCount;
     return 0;
 }
 

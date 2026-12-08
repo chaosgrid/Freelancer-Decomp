@@ -134,7 +134,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
 {
     // FUN_004b2c90 (RET 8).
     SetMesh(g_BackgroundMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); // FUN_005a1340
 
     {
         Vector const position = {0.0f, -0.204f, 0.0f};
@@ -336,7 +336,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const target = reinterpret_cast<float const*>(a);
         SetOffset(target[0], target[1], target[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
         PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN); // FUN_005645c0
         return 0;
     }
@@ -697,13 +697,13 @@ void CNNRepair::Draw()
     // The hovered row's frames draw at 0x65.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->SetDrawLayer(0x64);
+        child->DrawLayer = 0x64;
         if (m_Hovered < 0)
             continue;
         CWinControl* const control = child->AsWinControl(); // slot 2
         if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
             control == m_TextAreas[m_Hovered])
-            child->SetDrawLayer(0x65);
+            child->DrawLayer = 0x65;
     }
 
     CWireStaticControl::JoinColumn(m_IconFrames, 9);     // FUN_005a4b50

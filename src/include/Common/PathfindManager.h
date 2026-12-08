@@ -116,7 +116,7 @@ public:
     //   if ([ECX+0x16c] != 3 && byte [ECX+0x180] != 0) AL = 1; // Reaction.State / inReaction
     //   return AL == 0;                                       // SETZ
     // True while the obstacle avoidance has no contact and no obstacle reaction is running.
-    // Callers: SystemManager's tick (.text:062e677e) stores it in ThrustManager::m_CruiseUnobstructed,
+    // Callers: SystemManager's tick (.text:062e677e) stores it in ThrustManager::CruiseUnobstructed,
     // the gate engage_cruise checks; .text:062d3c01 and .text:062fe296. Retail name unknown.
     bool IsCruiseUnobstructed() const
     {
@@ -244,7 +244,9 @@ private:
     // its capsules by half of m_CoastDistanceFrom300.
     float m_MaxSpeedCoastDistance;               // +0x1F8
     float m_CoastDistanceFrom300;                // +0x1FC
-    Vector m_CachedTargetPosition;               // +0x200 ctor: 0; ClassifyShipObstaclePhase reads it
+public:
+    Vector CachedTargetPosition;               // +0x200 ctor: 0; ClassifyShipObstaclePhase reads it
+private:
     float m_AvoidRecordTimer;                    // +0x20C
     float m_AvoidRecordPeriod;                   // +0x210 0.1f
     // +0x214..+0x243: the avoidance record RefreshAvoidance rebuilds and the Ideas read.
@@ -278,14 +280,12 @@ private:
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
-    const Vector& GetCachedTargetPosition() const { return m_CachedTargetPosition; }
-    void SetCachedTargetPosition(const Vector& value) { m_CachedTargetPosition = value; }
     // Stores x, y, z one component at a time.
     void SetCachedTargetPosition(float x, float y, float z)
     {
-        m_CachedTargetPosition.x = x;
-        m_CachedTargetPosition.y = y;
-        m_CachedTargetPosition.z = z;
+        CachedTargetPosition.x = x;
+        CachedTargetPosition.y = y;
+        CachedTargetPosition.z = z;
     }
     int GetAvoidRecordKind() const { return m_AvoidRecordKind; }
     const Vector& GetAvoidTargetPoint() const { return m_AvoidTargetPoint; }

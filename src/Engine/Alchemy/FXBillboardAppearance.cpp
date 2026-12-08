@@ -366,7 +366,7 @@ namespace AlchemyImpl
     } // namespace
 
     // +0x50: basic / rect / perp / dust are FUN_0623fb50 itself; oriented FUN_0622e640
-    // (0xF0004D58) and beam FUN_0620db40 (0x0BA0B3BB) hand out m_LocalTransform first.
+    // (0xF0004D58) and beam FUN_0620db40 (0x0BA0B3BB) hand out LocalTransform first.
     const BillboardPropertyClass BASIC_CLASS = {
         g_BasicFlags, CountOf(g_BasicFlags), g_BasicSingleRamps, CountOf(g_BasicSingleRamps),
         g_BasicAnimatedRamps, CountOf(g_BasicAnimatedRamps), 0, g_BasicPropertyRows};
@@ -523,7 +523,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Beam FUN_0620db40 (oriented FUN_0622e640): m_LocalTransform (inner +0x88) first, then
+    // Beam FUN_0620db40 (oriented FUN_0622e640): LocalTransform (inner +0x88) first, then
     // FUN_0623fb50.
     Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
                                                                   IAnimatedTransform** out)

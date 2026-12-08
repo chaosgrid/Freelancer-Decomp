@@ -257,10 +257,6 @@ public:
     void SetLoginPassword(std::wstring&& value) { m_LoginPassword = std::move(value); }
     void SetCreateAccount(unsigned char value) { m_CreateAccount = value; }
     unsigned char GetLoginStatus() const { return m_LoginStatus; }
-    COwnerList<CharacterSet::CharacterInfo> const& GetCharacters() const { return m_Characters; }
-    COwnerList<CharacterSet::CharacterInfo>& GetCharacters() { return m_Characters; }
-    unsigned int GetSaveFailureCount() const { return m_SaveFailureCount; }
-    void SetSaveFailureCount(unsigned int value) { m_SaveFailureCount = value; }
     void SetCharacterInfoArrived(unsigned char value) { m_CharacterInfoArrived = value; }
     wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
     unsigned int GetServerListPage() const { return m_ServerListPage; }
@@ -280,10 +276,14 @@ private:
     float m_LoginTimeout;                              // +0x1ac 50000.0f (DAT_005e64c4)
     unsigned char m_LoginResponse;                   // +0x1b0 set by OnLoginResponse
     unsigned char m_LoginStatus;                      // +0x1b1 5 at construction, 3 = accepted
-    COwnerList<CharacterSet::CharacterInfo> m_Characters; // +0x1b4 filled by FUN_005aa9c0
+public:
+    COwnerList<CharacterSet::CharacterInfo> Characters; // +0x1b4 filled by FUN_005aa9c0
+private:
     unsigned int Field_0x1c8;                       // +0x1c8 zeroed by the port's ctor only (static object), never read
                                                     // or written in retail
-    unsigned int m_SaveFailureCount;                  // +0x1cc FUN_005aa9c0 (.text:005aac82)
+public:
+    unsigned int SaveFailureCount;                  // +0x1cc FUN_005aa9c0 (.text:005aac82)
+private:
     float m_CharacterInfoTimeout;                              // +0x1d0 3000.0f (DAT_005e64c8)
     unsigned char m_CharacterInfoArrived;            // +0x1d4
     // +0x1d8 -- a copy of every NewChar [Faction] record (0x50 bytes each, NewCharFaction,

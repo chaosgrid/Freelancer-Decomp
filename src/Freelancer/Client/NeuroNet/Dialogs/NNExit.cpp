@@ -107,8 +107,8 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, 0x727, 0);
     m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, 0x728, 0);
 
-    m_DrawLayer = 0x6e;
-    m_DrawSubLayer = 6;
+    DrawLayer = 0x6e;
+    DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     HUDPushInputFocus(this);
     RegisterEvent(USER_YES);
@@ -177,7 +177,7 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     float const* const offset3 = reinterpret_cast<float const*>(a);
     SetOffset(offset3[0], offset3[1], offset3[2]);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return 0;
 }
 

@@ -42,8 +42,8 @@ BOOL CEditAccountDlg::OnInitDialog()
 	CDialog::OnInitDialog();
 	LockServer();
 	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->Name.c_str());
-	std::list<CaseInsensitiveWString>::const_iterator character = m_Account->GetCharacters().begin();
-	while (character != m_Account->GetCharacters().end())
+	std::list<CaseInsensitiveWString>::const_iterator character = m_Account->Characters.begin();
+	while (character != m_Account->Characters.end())
 	{
 		m_CharacterList.AddItem(character->c_str(), 0);
 		++character;

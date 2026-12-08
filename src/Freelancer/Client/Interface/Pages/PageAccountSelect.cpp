@@ -41,7 +41,7 @@ namespace
 
 CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , m_Result(0)
+    , Result(0)
     , m_SlideT(0.0)
     , m_Leaving(0)
     , m_LeaveDirection(ACCOUNT_SELECT_LEAVE_NONE)
@@ -67,7 +67,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     // FUN_005727f0. MasterWin::Create (FUN_00591cd0) with no payload.
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
-    m_Result = MENU_STATE_NONE;
+    Result = MENU_STATE_NONE;
 
     // Through the IUIPage face (slot 4).
     m_AccountID = static_cast<CUITextEdit*>(FindWidget("AccountID"));
@@ -218,9 +218,9 @@ void CPageAccountSelect::Update()
             m_AccountID->HideAndDeactivate();
             m_AccountBox->HideAndDeactivate();
             if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_SERVER_SELECT)
-                m_Result = MENU_STATE_SERVER_SELECT;
+                Result = MENU_STATE_SERVER_SELECT;
             else if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_BACK)
-                m_Result = MENU_STATE_MAIN_MENU;
+                Result = MENU_STATE_MAIN_MENU;
             m_Leaving = 0;
         }
     }

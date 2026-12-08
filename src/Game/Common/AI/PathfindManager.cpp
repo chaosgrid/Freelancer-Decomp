@@ -98,9 +98,9 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_Avoidance.AttachOwner(m_Owner);
 
     m_Avoidance.PhysSystemID = 0;
-    m_CachedTargetPosition.z = 0.0f;
-    m_CachedTargetPosition.y = 0.0f;
-    m_CachedTargetPosition.x = 0.0f;
+    CachedTargetPosition.z = 0.0f;
+    CachedTargetPosition.y = 0.0f;
+    CachedTargetPosition.x = 0.0f;
     m_ZoneProbePeriod = 1.0f;
 
     // Three phase offsets, rand() * (1/32768) (DAT_063997d0) * Period, rand() called in

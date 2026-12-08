@@ -50,7 +50,7 @@ namespace LaunchActionVars
 // Helpers local to this file.
 namespace
 {
-    // The `Obj && (m_ObjectClass & 0x103) == 0x103 ? Obj : 0` receiver retail builds before
+    // The `Obj && (ObjectClass & 0x103) == 0x103 ? Obj : 0` receiver retail builds before
     // every CEqObj::set_control_exclusion call in this file; the call itself is made
     // through the possibly-null result with no test.
     CEqObj* EqObjOrNull(CObject* obj)

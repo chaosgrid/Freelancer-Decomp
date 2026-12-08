@@ -105,7 +105,7 @@ namespace
             return nullptr;
         CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr ||
-            ((unsigned)eqObj->GetObjectClass() & classMask) != classMask)
+            ((unsigned)eqObj->ObjectClass & classMask) != classMask)
             return nullptr;
         return eqObj;
     }
@@ -173,9 +173,9 @@ void CSpaceApp::UpdateSpaceDocking()
                     }
                 }
                 // HUD_Status is not null-tested.
-                if (GetHUDStatus()->GetRearView() == 1)
+                if (GetHUDStatus()->RearView == 1)
                     HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-                if (GetHUDStatus()->GetTurretView() == 1)
+                if (GetHUDStatus()->TurretView == 1)
                     HUDPostCommand(USER_AUTO_TURRET, 0);
                 if (!IsLetterboxVisible())
                 {
@@ -355,7 +355,7 @@ void CSpaceApp::Resize(int width, int height)
 void CSpaceApp::RestoreViewAfterRear()
 {
     CHUD_Status* const status = GetHUDStatus();
-    if (status->GetTurretView() != 0)
+    if (status->TurretView != 0)
     {
         if (m_CameraReady != 0)
             SwitchCameraMode("turret", nullptr);
@@ -407,8 +407,8 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         if (HUDIsMousePickBlocked())
             return false;
         status = GetHUDStatus();
-        status->SetTurretView(status->GetTurretView() == 0 ? 1 : 0);
-        if (GetHUDStatus()->GetTurretView() != 0)
+        status->TurretView = status->TurretView == 0 ? 1 : 0;
+        if (GetHUDStatus()->TurretView != 0)
         {
             // The player's behaviour manager drops its steering direction.
             IBehaviorManager* const manager =
@@ -432,10 +432,10 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         // The rear view follows the key (the command record's key-down
         // byte, FUN_00576240 +0x18). With the mouse pick blocked only a rear view already up
         // gets through (to be released).
-        if (HUDIsMousePickBlocked() && GetHUDStatus()->GetRearView() == 0)
+        if (HUDIsMousePickBlocked() && GetHUDStatus()->RearView == 0)
             return false;
-        GetHUDStatus()->SetRearView(HUDCommandRecord()->KeyDown != 0 ? 1 : 0);
-        if (GetHUDStatus()->GetRearView() != 0)
+        GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown != 0 ? 1 : 0;
+        if (GetHUDStatus()->RearView != 0)
         {
             if (app->m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("rearview", nullptr);
@@ -454,7 +454,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
 
     case USER_REARVIEW_CAMERA_MODE_OFF:
         // Rear view off; the same tail as 0x38's release.
-        GetHUDStatus()->SetRearView(0);
+        GetHUDStatus()->RearView = 0;
         if (app->m_ActiveCamera != &app->m_RearView)
         {
             GetHUDStatus()->UpdateSpecialModeCaptions();
@@ -569,25 +569,25 @@ void CSpaceApp::ArmDeathCamera()
         {
             // Something close -- the rear view and the turret view closed when up, and the
             // drift limited to 100.
-            if (GetHUDStatus()->GetRearView() == 1)
+            if (GetHUDStatus()->RearView == 1)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-            if (GetHUDStatus()->GetTurretView() == 1)
+            if (GetHUDStatus()->TurretView == 1)
                 HUDPostCommand(USER_AUTO_TURRET, 0);
-            death->SetMaxDriftSpeed(100.0f);
+            death->MaxDriftSpeed = 100.0f;
             crowded = true;
         }
         else
         {
             // Nothing close -- only the rear view is closed.
-            if (GetHUDStatus()->GetRearView() == 1)
+            if (GetHUDStatus()->RearView == 1)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
         }
     }
     if (!crowded)
-        death->SetMaxDriftSpeed(200.0f);
+        death->MaxDriftSpeed = 200.0f;
 
     // A first-person view goes to "third_person" on the player's object first.
-    death->SetDriftDamping(0.5f);
+    death->DriftDamping = 0.5f;
     if (g_SpaceApp.m_ActiveCamera == &g_SpaceApp.m_FirstPerson)
         SwitchCameraMode("third_person", GetPlayerObjRW());
 
@@ -599,10 +599,10 @@ void CSpaceApp::ArmDeathCamera()
     deathBase->MarkViewDirty();
     deathBase->SetWorld(listenerXform.rotation);
     deathBase->SetWorldPos(listenerXform.translation);
-    death->SetShakeOrientation(listenerXform.rotation);
-    death->SetDriftPosition(listenerXform.translation);
+    death->ShakeOrientation = listenerXform.rotation;
+    death->DriftPosition = listenerXform.translation;
     death->RestartShake();
-    death->SetDriftSpeed(1.0f);
+    death->DriftSpeed = 1.0f;
 
     // The player's object narrowed with mask 0x103 (a CEqObj); control exclusion 3 set unless
     // it already is.

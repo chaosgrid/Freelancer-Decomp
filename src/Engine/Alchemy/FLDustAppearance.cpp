@@ -421,23 +421,23 @@ namespace AlchemyImpl
                         const double firstZ = (double)c.z - dz;
                         const double firstY = (double)c.y - dy;
                         unsigned short i0 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
+                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
+                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - dx);
                             vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, firstY);
                             StoreAlchemyFpuFloat(vert->z, firstZ);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i0 = g_DustDrawContext.GetVertCount();
+                            i0 = g_DustDrawContext.VertCount;
                             g_DustDrawContext.StepVertCount();
-                            g_DustDrawContext.SetLockedVerts(vert + 1);
+                            g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
+                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
+                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + sideX);
                             const double secondY = (double)c.y + sideY;
                             vert->Diffuse = diffuse;
@@ -445,14 +445,14 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i1 = g_DustDrawContext.GetVertCount();
+                            i1 = g_DustDrawContext.VertCount;
                             g_DustDrawContext.StepVertCount();
-                            g_DustDrawContext.SetLockedVerts(vert + 1);
+                            g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
+                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
+                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - sideX);
                             const double thirdY = (double)c.y - sideY;
                             vert->Diffuse = diffuse;
@@ -460,26 +460,26 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i2 = g_DustDrawContext.GetVertCount();
-                            g_DustDrawContext.SetLockedVerts(vert + 1);
+                            i2 = g_DustDrawContext.VertCount;
+                            g_DustDrawContext.LockedVerts = vert + 1;
                             g_DustDrawContext.StepVertCount();
                         }
                         const double lastY = (double)c.y + by;
                         float lastZ;
                         StoreAlchemyFpuFloat(lastZ, (double)c.z + bz);
                         unsigned short i3 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
+                        if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
+                            AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + bx);
                             vert->z = lastZ;
                             vert->Diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, lastY);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i3 = g_DustDrawContext.GetVertCount();
+                            i3 = g_DustDrawContext.VertCount;
                             g_DustDrawContext.StepVertCount();
-                            g_DustDrawContext.SetLockedVerts(vert + 1);
+                            g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
                     }

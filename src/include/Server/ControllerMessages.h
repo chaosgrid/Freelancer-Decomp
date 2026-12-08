@@ -228,7 +228,7 @@ struct AbortMissionMessage
 struct ShipLeftSystemMessage
 {
     unsigned int ShipID;        // +0x00
-    // +0x04 the jump gate of a jump; for a dock exit the ship's m_DockedObjID, which
+    // +0x04 the jump gate of a jump; for a dock exit the ship's DockedObjID, which
     // CSrvShip::Update clears when it queues the ship, so 0.
     unsigned int GateID;
     unsigned int SystemID;      // +0x08 the system left

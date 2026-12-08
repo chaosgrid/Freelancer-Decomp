@@ -285,8 +285,8 @@ namespace
     		{
     			_swprintf(versionText, L"%d", g_ServerVersion);
     			ServerControl& control = g_App->GetServerControl();
-    			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.GetMutableAppGUID(),
-    				control.GetListServerHost().c_str(), control.GetListServerPort(), versionText);
+    			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.AppGUID,
+    				control.GetListServerHost().c_str(), control.ListServerPort, versionText);
     			g_App->SetGunWrapper(wrapper);
     		}
     		if (g_App->GetGunWrapper() != NULL)
@@ -391,7 +391,7 @@ namespace
     	CFLServerDoc* document = NULL;
     	if (g_App != NULL)
     	{
-    		SetupServerFpu(g_App->GetServerControl().IsUnmaskFpuExceptions());
+    		SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
     		int savedLevel = g_App->GetServerControl().GetLogLevel();
     		g_App->GetServerControl().SetLogLevel(4);
     		CString text;
@@ -535,7 +535,7 @@ BOOL CFLServerApp::InitInstance()
 	CFLServerCommandLineInfo commandLine;
 	ParseCommandLine(commandLine);
 
-	SetupServerFpu(m_ServerControl.IsUnmaskFpuExceptions());
+	SetupServerFpu(m_ServerControl.UnmaskFpuExceptions);
 
 	if (!ProcessShellCommand(commandLine))
 	{
@@ -777,11 +777,11 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 			g_ServerRunning = 0;
 			return false;
 		}
-		g_GunThread = m_ServerControl.IsListServerReporting()
+		g_GunThread = m_ServerControl.ListServerReporting
 			? ::CreateThread(NULL, 0, GunThreadProc, NULL, 0, NULL) : NULL;
 	}
 	SetRemoteClientSessionName(m_ServerControl.GetServerName().c_str());
-	SetRemoteClientPassword(m_ServerControl.GetServerPassword().c_str());
+	SetRemoteClientPassword(m_ServerControl.ServerPassword.c_str());
 	SetRemoteClientResponseData(m_ServerControl.GetAllowPvp() != 0, m_ServerControl.GetAllowNewPlayers() != 0,
 		(int)g_ServerVersion, m_ServerControl.GetServerDescription().c_str(), g_Server.GetServerID(),
 		g_Server.GetServerSig());
@@ -856,7 +856,7 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
 // players, signature, server id) and "GameDesc" (the description).
 bool CFLServerApp::UpdateGunReport()
 {
-	if (!m_ServerControl.IsListServerReporting())
+	if (!m_ServerControl.ListServerReporting)
 	{
 		return true;
 	}
@@ -881,7 +881,7 @@ bool CFLServerApp::UpdateGunReport()
 			wcscat(cursor, L",");
 			cursor += 1;
 		}
-		const wchar_t* password = m_ServerControl.GetServerPassword().c_str();
+		const wchar_t* password = m_ServerControl.ServerPassword.c_str();
 		_swprintf(cursor, L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().MaxPlayers,
 			wcslen(password) > 0 ? 1 : 0, (int)m_ServerControl.GetAllowPvp(),
 			(int)m_ServerControl.GetAllowNewPlayers(), g_Server.GetServerSig(), g_Server.GetServerID());

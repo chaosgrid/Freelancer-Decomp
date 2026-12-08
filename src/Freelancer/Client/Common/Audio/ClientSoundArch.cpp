@@ -111,8 +111,6 @@ namespace
         // The stored range ends (the non-virtual reads of m_RangeMin / m_RangeMax).
         float GetStoredRangeMin() const { return m_RangeMin; }
         float GetStoredRangeMax() const { return m_RangeMax; }
-        unsigned GetFlags() const { return m_Flags; }
-        void SetFlags(unsigned flags) { m_Flags = flags; }
 
         // Both range ends -1.0 (no range), the far end first.
         void ResetRange()
@@ -142,7 +140,9 @@ namespace
         int m_SmArchID;
         float m_RangeMin;
         float m_RangeMax;
-        unsigned m_Flags;
+    public:
+        unsigned Flags;
+    private:
         unsigned m_LOD[2];
         CClientSoundArch* m_Linked;
         unsigned short m_UnlinkedUseCount; // +0x28 uses counted while the lod link resolves to NONE
@@ -157,7 +157,7 @@ namespace
         static_assert(offsetof(CClientSoundArch, m_File) == 8, "file @ +8");
         static_assert(offsetof(CClientSoundArch, m_SmArchID) == 0xC, "sm @ +0xC");
         static_assert(offsetof(CClientSoundArch, m_RangeMin) == 0x10, "range @ +0x10");
-        static_assert(offsetof(CClientSoundArch, m_Flags) == 0x18, "flags @ +0x18");
+        static_assert(offsetof(CClientSoundArch, Flags) == 0x18, "flags @ +0x18");
         static_assert(offsetof(CClientSoundArch, m_LOD) == 0x1C, "lod @ +0x1C");
         static_assert(offsetof(CClientSoundArch, m_Linked) == 0x24, "linked @ +0x24");
         static_assert(offsetof(CClientSoundArch, m_UseCount) == 0x2A, "use @ +0x2A");
@@ -284,7 +284,7 @@ namespace
         void __thiscall SetPan(float newPan) override;
         void __thiscall SetLooping(unsigned char looping) override
         {
-            m_Flags = (unsigned char)((m_Flags & ~SOURCE_LOOP) | (looping & 1u));
+            Flags = (unsigned char)((Flags & ~SOURCE_LOOP) | (looping & 1u));
         }
         // Slots 35..37 in the Sound::Source and Sound::StreamedSource tables are the imported
         // do-nothings IDPMsgHandler::OnAddHost (RET 4, slots 35 and 36) and
@@ -313,10 +313,6 @@ namespace
         // FUN_00429140 -- the Sound::Source destructor body every slot 41 runs.
         void Teardown();
 
-        int GetType() const { return m_Type; }
-        void SetType(int value) { m_Type = value; }
-        unsigned char GetFlags() const { return m_Flags; }
-        void SetFlags(unsigned char value) { m_Flags = value; }
         // m_Pitch (SetPitch is the slot 38 setter).
         void StorePitch(float value) { m_Pitch = value; }
         Archetype::ISound* GetArch() const { return m_Arch; }
@@ -324,12 +320,12 @@ namespace
         void SetAttenuationDBBits(float const& bits) { BitCopy(m_AttenuationDB, bits); }
         float GetMixerScale() const { return m_MixerScale; }
 
-    private:
-        int m_Type;                     // +0x04  category (0 sfx, 1 interface, 2/5 voice, 3 music, 4 ambient)
+        int Type;                     // +0x04  category (0 sfx, 1 interface, 2/5 voice, 3 music, 4 ambient)
 
     protected:
         int m_PauseTick;                // +0x08  0 = running; slot 26 stores the tick, slot 27 clears
-        unsigned char m_Flags;          // +0x0C  1 loop, 2 cockpit, 4 g_SoundManager-played, 8 started, 0x10 tick latched
+    public:
+        unsigned char Flags;          // +0x0C  1 loop, 2 cockpit, 4 g_SoundManager-played, 8 started, 0x10 tick latched
 
     private:
         float m_Pitch;                  // +0x10
@@ -546,7 +542,7 @@ namespace
     // FUN_0042b030's field defaults.
     CClientSoundArch::CClientSoundArch()
         : m_NicknameID(0), m_File(nullptr), m_SmArchID(-1), m_RangeMin(DEFAULT_RANGE_MIN),
-          m_RangeMax(DEFAULT_RANGE_MAX), m_Flags(DEFAULT_FLAGS), m_Linked(nullptr), m_UnlinkedUseCount(0),
+          m_RangeMax(DEFAULT_RANGE_MAX), Flags(DEFAULT_FLAGS), m_Linked(nullptr), m_UnlinkedUseCount(0),
           m_UseCount(0), m_RefCount(1)
     {
         m_LOD[0] = 0;
@@ -573,7 +569,7 @@ namespace
     unsigned CClientSoundArch::GetSourceType()
     {
         // LAB_0042add0.
-        return (m_Flags >> 16) & 0xf;
+        return (Flags >> 16) & 0xf;
     }
 
     int CClientSoundArch::GetUseCount()
@@ -590,7 +586,7 @@ namespace
     int CClientSoundArch::GetAttenuation()
     {
         // LAB_0042ade0: signed byte.
-        return (signed char)(m_Flags & 0xff);
+        return (signed char)(Flags & 0xff);
     }
 
     float CClientSoundArch::GetRangeMin()
@@ -608,13 +604,13 @@ namespace
     unsigned char CClientSoundArch::IsStreamer()
     {
         // LAB_0042ae10.
-        return (unsigned char)((m_Flags >> 26) & 1);
+        return (unsigned char)((Flags >> 26) & 1);
     }
 
     unsigned char CClientSoundArch::Is2d()
     {
         // LAB_0042ae20.
-        return (unsigned char)((m_Flags >> 27) & 1);
+        return (unsigned char)((Flags >> 27) & 1);
     }
 
     // LAB_0042bf10 — arch slot 11 is not a range but a *random pitch* offset: when flag
@@ -629,9 +625,9 @@ namespace
                 return 0.f;
             return m_Linked->GetRandomPitch();
         }
-        if ((m_Flags & SOUND_ARCH_RANDOM_PITCH) == 0)
+        if ((Flags & SOUND_ARCH_RANDOM_PITCH) == 0)
             return 0.f;
-        int const pitchRange = (signed char)((m_Flags >> 8) & 0xff);
+        int const pitchRange = (signed char)((Flags >> 8) & 0xff);
         if (pitchRange <= 0)
             return 0.f;
         return (float)(rand() % (2 * pitchRange + 1) - pitchRange);
@@ -640,16 +636,16 @@ namespace
     unsigned char CClientSoundArch::IsPitchBendable()
     {
         // LAB_0042ae30.
-        return (unsigned char)((m_Flags >> 24) & 1);
+        return (unsigned char)((Flags >> 24) & 1);
     }
 
     // FUN_00429950 — extra attenuation from the current audio mode (DAT_00667cac). Flag 2 on
     // the source marks it as belonging to the cockpit/interior mix.
     float SourceModeDB(CSoundSource const* source, int mode)
     {
-        if (mode == CLIENT_AUDIO_MODE_HUD && (source->GetFlags() & SOURCE_COCKPIT) == 0)
+        if (mode == CLIENT_AUDIO_MODE_HUD && (source->Flags & SOURCE_COCKPIT) == 0)
             return GetClientCockpitAttenuation(); // _DAT_00667c9c
-        if (mode == CLIENT_AUDIO_MODE_SPACE && (source->GetFlags() & SOURCE_COCKPIT) != 0)
+        if (mode == CLIENT_AUDIO_MODE_SPACE && (source->Flags & SOURCE_COCKPIT) != 0)
             return -1e10f;
         return 0.f;
     }
@@ -666,7 +662,7 @@ namespace
         double base = 0.0;
         double modeDB = 0.0;
         bool duck = false;
-        switch (source->GetType())
+        switch (source->Type)
         {
         case SOUND_SOURCE_SFX:
             base = g_AudioSfxDB;
@@ -743,7 +739,7 @@ namespace
     // tick the sound started on (ISoundManager::OneShotAlreadyExpired reads it).
     unsigned long DACOM_API CSoundSource::GetStartTick()
     {
-        if ((m_Flags & SOURCE_TICK_LATCHED) == 0)
+        if ((Flags & SOURCE_TICK_LATCHED) == 0)
             MarkStarted();
         return (unsigned long)m_StartTick;
     }
@@ -763,7 +759,7 @@ namespace
 
     unsigned char DACOM_API CSoundSource::IsLooping()
     {
-        return (unsigned char)(m_Flags & 1);
+        return (unsigned char)(Flags & 1);
     }
 
     // LAB_00429940 -- slot 8: the archetype's slot 0. No test of the archetype.
@@ -1081,7 +1077,7 @@ namespace
 
     void __thiscall CSoundSource::SetStartOffset(int offset)
     {
-        if ((m_Flags & SOURCE_TICK_LATCHED) != 0)
+        if ((Flags & SOURCE_TICK_LATCHED) != 0)
         {
             unsigned const now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)(now - (unsigned)offset);
@@ -1102,7 +1098,7 @@ namespace
     {
         if (DALib::g_Sound == nullptr)
             return;
-        if ((m_Flags & SOURCE_TICK_LATCHED) != 0)
+        if ((Flags & SOURCE_TICK_LATCHED) != 0)
         {
             unsigned const now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)((unsigned)m_StartTick +
@@ -1152,7 +1148,7 @@ namespace
     void CClientSoundArch::ResolveLOD(int lod)
     {
         // No test of `this`.
-        m_Flags |= SOUND_ARCH_LOD_RESOLVED;
+        Flags |= SOUND_ARCH_LOD_RESOLVED;
         if (m_Linked == nullptr)
             m_Linked = this;
 
@@ -1207,7 +1203,7 @@ namespace
     Archetype::ISound* CClientSoundArch::GetLinked()
     {
         // No test of `this`.
-        if ((m_Flags & SOUND_ARCH_LOD_RESOLVED) == 0)
+        if ((Flags & SOUND_ARCH_LOD_RESOLVED) == 0)
             ResolveLOD(g_SoundLOD);
         return m_Linked;
     }
@@ -1269,14 +1265,14 @@ namespace
     // finished once start tick + slot 30 is below the g_SoundManager clock (slot 44, unsigned).
     unsigned char __thiscall CSoundSource::IsFinished()
     {
-        if ((m_Flags & SOURCE_LOOP) != 0)
+        if ((Flags & SOURCE_LOOP) != 0)
             return 0;
-        if (m_Arch == nullptr || (DALib::g_Sound == nullptr && (m_Flags & SOURCE_PLAYED) != 0))
+        if (m_Arch == nullptr || (DALib::g_Sound == nullptr && (Flags & SOURCE_PLAYED) != 0))
             return 1;
 
-        if ((m_Flags & SOURCE_STARTED) == 0)
+        if ((Flags & SOURCE_STARTED) == 0)
             return 0;
-        if ((m_Flags & SOURCE_PLAYED) == 0)
+        if ((Flags & SOURCE_PLAYED) == 0)
             return 0;
         if (m_Arch->GetSmArchID() == -1)
             return 1;
@@ -1292,15 +1288,15 @@ namespace
     // the same value); no test of the source or of DALib::g_Sound.
     unsigned long DACOM_API CSoundSource::MarkStarted()
     {
-        if ((m_Flags & SOURCE_STARTED) != 0)
+        if ((Flags & SOURCE_STARTED) != 0)
             return 0;
-        if ((m_Flags & SOURCE_PLAYED) != 0 && (m_Flags & SOURCE_TICK_LATCHED) == 0)
+        if ((Flags & SOURCE_PLAYED) != 0 && (Flags & SOURCE_TICK_LATCHED) == 0)
         {
             unsigned const now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)(now - (unsigned)m_StartTick);
-            m_Flags = (unsigned char)(m_Flags | SOURCE_TICK_LATCHED);
+            Flags = (unsigned char)(Flags | SOURCE_TICK_LATCHED);
         }
-        m_Flags = (unsigned char)(m_Flags | SOURCE_STARTED);
+        Flags = (unsigned char)(Flags | SOURCE_STARTED);
         return 0;
     }
 
@@ -1315,7 +1311,7 @@ namespace
             float base = 0.f;
             float modeDB = 0.f;
             bool duck = false;
-            switch (m_Type)
+            switch (Type)
             {
             case SOUND_SOURCE_SFX:
                 modeDB = SourceModeDB(this, GetClientAudioMode());
@@ -1678,10 +1674,10 @@ namespace
     // held is released (vt+8).
     void CSoundSource::StopLinked()
     {
-        if ((m_Flags & SOURCE_PLAYED) != 0)
+        if ((Flags & SOURCE_PLAYED) != 0)
         {
             m_Arch->Release();
-            if ((m_Flags & SOURCE_PLAYED) != 0)
+            if ((Flags & SOURCE_PLAYED) != 0)
                 DALib::g_Sound->DetachPlayKey(this);
         }
         g_PlayingSources.Erase(m_ListNode);
@@ -1742,12 +1738,12 @@ namespace
         this->m_Arch = linked;
         if (linked == nullptr)
             return 0;
-        m_Type = (int)linked->GetSourceType(); // slot 2
+        Type = (int)linked->GetSourceType(); // slot 2
         m_StartTick = extra;
-        m_Flags = (unsigned char)(m_Flags & ~(SOURCE_STARTED | SOURCE_TICK_LATCHED));
+        Flags = (unsigned char)(Flags & ~(SOURCE_STARTED | SOURCE_TICK_LATCHED));
         // Flag 4 (g_SoundManager-played) first needs DALib::g_Sound and the archetype's slot 3;
         // either failing answers false before anything is linked.
-        if ((m_Flags & SOURCE_PLAYED) != 0)
+        if ((Flags & SOURCE_PLAYED) != 0)
         {
             if (DALib::g_Sound == nullptr)
                 return 0;
@@ -1764,8 +1760,8 @@ namespace
     // FUN_00429040 (thiscall, RET 4) -- the base Sound::Source constructor: the flag byte's top
     // three bits kept, +0x28 = DAT_00667c58 (FLT_MAX), then DAT_00667cbc counts it.
     CSoundSource::CSoundSource(unsigned char bit2, unsigned char oldFlags)
-        : m_Type(0), m_PauseTick(0),
-          m_Flags((unsigned char)((oldFlags & 0xe0u) | ((bit2 & 1u) << 2))),
+        : Type(0), m_PauseTick(0),
+          Flags((unsigned char)((oldFlags & 0xe0u) | ((bit2 & 1u) << 2))),
           m_Pitch(0.f), m_StartTick(0), m_Arch(nullptr), m_AttenuationDB(0.f), m_Pan(0.f), m_RefCount(1),
           m_MixerScale(MIXER_NO_SCORE), m_ListNode(nullptr)
     {
@@ -1997,7 +1993,7 @@ namespace
                   "was started",
                   g_SoundCpp, 0x8bf, GetArch()->GetFileName());
         }
-        m_Flags = (unsigned char)(((m_Flags ^ looping) & 1u) ^ m_Flags);
+        Flags = (unsigned char)(((Flags ^ looping) & 1u) ^ Flags);
     }
 
     // LAB_0042a0a0 -- slot 40: faded out -- +0x3c set and the +0x1c dB at or below the +0x34
@@ -2096,7 +2092,7 @@ namespace
         m_SmArchID = src->m_SmArchID;
         m_RangeMin = src->m_RangeMin;
         m_RangeMax = src->m_RangeMax;
-        m_Flags = (src->m_Flags & 0x3fffffff) | (m_Flags & 0xc0000000);
+        Flags = (src->Flags & 0x3fffffff) | (Flags & 0xc0000000);
         m_LOD[0] = src->m_LOD[0];
         m_LOD[1] = src->m_LOD[1];
         m_Linked = src->m_Linked;
@@ -2186,7 +2182,7 @@ namespace
         {
             if (_stricmp(value, TYPES[index]) == 0)
             {
-                m_Flags = ((TYPE_IDS[index] << 16) ^ m_Flags) & 0xf0000 ^ m_Flags;
+                Flags = ((TYPE_IDS[index] << 16) ^ Flags) & 0xf0000 ^ Flags;
                 return true;
             }
         }
@@ -2206,7 +2202,7 @@ namespace
         if (reader.IsValue("attenuation"))
         {
             int const atten = (int)reader.GetValueFloat(0);
-            m_Flags = (m_Flags & 0xffffff00) | ((unsigned)atten & 0xff);
+            Flags = (Flags & 0xffffff00) | ((unsigned)atten & 0xff);
             return true;
         }
         if (reader.IsValue("range"))
@@ -2224,9 +2220,9 @@ namespace
             // No test of the value pointer.
             char const* value = reader.GetValueString();
             if (_stricmp("space", value) == 0)
-                m_Flags = (m_Flags & 0xff1fffff) | SOUND_ARCH_PERSIST_SPACE;
+                Flags = (Flags & 0xff1fffff) | SOUND_ARCH_PERSIST_SPACE;
             else if (_stricmp("gameflow", value) == 0)
-                m_Flags = (m_Flags & 0xff2fffff) | SOUND_ARCH_PERSIST_GAMEFLOW;
+                Flags = (Flags & 0xff2fffff) | SOUND_ARCH_PERSIST_GAMEFLOW;
             else
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'persistent' value %s.\n",
                       g_SoundArchCpp, 0x2fd, value);
@@ -2246,29 +2242,29 @@ namespace
         if (reader.IsValue("streamer"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            m_Flags = (bit << 26) ^ (m_Flags & ~SOUND_ARCH_STREAMER);
+            Flags = (bit << 26) ^ (Flags & ~SOUND_ARCH_STREAMER);
             return true;
         }
         if (reader.IsValue("is_2d"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            m_Flags = (bit << 27) ^ (m_Flags & ~SOUND_ARCH2D);
+            Flags = (bit << 27) ^ (Flags & ~SOUND_ARCH2D);
             return true;
         }
         if (reader.IsValue("pitch_bendable"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            m_Flags = (bit << 24) ^ (m_Flags & ~SOUND_ARCH_PITCH_BENDABLE);
+            Flags = (bit << 24) ^ (Flags & ~SOUND_ARCH_PITCH_BENDABLE);
             return true;
         }
         if (reader.IsValue("crv_pitch"))
         {
-            m_Flags = m_Flags | SOUND_ARCH_PITCH_BENDABLE | SOUND_ARCH_RANDOM_PITCH;
+            Flags = Flags | SOUND_ARCH_PITCH_BENDABLE | SOUND_ARCH_RANDOM_PITCH;
             // Retail also reads the curve's random-pitch range and stores it in the
             // Flags byte at bits 8-15 (consumed by GetRandomPitch as `Flags >> 8`).
             float const pitch = reader.GetValueFloat(0);
             unsigned char const pitchByte = (unsigned char)(int)pitch;
-            m_Flags = (m_Flags & 0xffff00ff) | ((unsigned)pitchByte << 8);
+            Flags = (Flags & 0xffff00ff) | ((unsigned)pitchByte << 8);
             return true;
         }
         // "lod1" fills both lod slots, "lod2" only the second.
@@ -2351,7 +2347,7 @@ namespace
         CStreamedSource* const source =
             static_cast<CStreamedSource*>(handle);
         *slot = source;
-        source->SetType(sourceType);
+        source->Type = sourceType;
         source->SetFade(0.f, fadeTime);
         return 1;
     }
@@ -2533,7 +2529,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
     }
 
     // Looping.
-    self->SetFlags((unsigned char)(self->GetFlags() | 1u));
+    self->Flags = (unsigned char)(self->Flags | 1u);
     return self;
 }
 
@@ -2551,7 +2547,7 @@ void CThrusterSoundSource::Tick()
     // Every functioning thruster that could thrust (equip-FX wrapper list at ship +0xb8,
     // equipment type exactly 0x400) adds its thrust and its connection position.
     EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(m_Ship->GetEquipFX().Head);
+        static_cast<EquipFXListNode*>(m_Ship->EquipFX.Head);
     float sumX = 0.0f;
     float sumY = 0.0f;
     float sumZ = 0.0f;
@@ -2682,7 +2678,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 // The attenuation (signed low byte of +0x18) clamped to [-96 (DAT_005ca16c), 0];
                 // an unordered compare keeps the value.
                 double const atten =
-                    (double)(signed char)(scratch.GetFlags() & 0xff);
+                    (double)(signed char)(scratch.Flags & 0xff);
                 float clamped;
                 if (atten > 0.0)
                     clamped = 0.0f;
@@ -2698,8 +2694,8 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                           g_SoundArchCpp, 0x1c9, TextOrEmpty(scratch.GetFile()));
                 }
                 int const clampedInt = (int)clamped;
-                scratch.SetFlags((scratch.GetFlags() & 0xffffff00) |
-                                ((unsigned)clampedInt & 0xff));
+                scratch.Flags = (scratch.Flags & 0xffffff00) |
+                                ((unsigned)clampedInt & 0xff);
 
                 if (scratch.GetStoredRangeMin() < 0.0f)
                 {
@@ -2745,7 +2741,7 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
     for (; it != g_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->GetFlags() >> 20) & mask) & 0xf) == 0)
+        if ((((arch->Flags >> 20) & mask) & 0xf) == 0)
             continue;
         if (arch->GetSmArchID() == -1)
             arch->Acquire();
@@ -2759,7 +2755,7 @@ void UnloadClientSoundArchesByCategory(unsigned mask)
     for (; it != g_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->GetFlags() >> 20) & mask) & 0xf) == 0)
+        if ((((arch->Flags >> 20) & mask) & 0xf) == 0)
             continue;
         if (arch->GetSmArchID() == -1)
             arch->Release();
@@ -2894,10 +2890,10 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     // tables: a do-nothing). Slot 35 takes a non-const pointer and only reads it.
     if (playKey != nullptr)
     {
-        unsigned char bits = source->GetFlags();
+        unsigned char bits = source->Flags;
         bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & 2u) ^ bits);
         bits = (unsigned char)(((*keyFlags ^ bits) & 1u) ^ bits);
-        source->SetFlags(bits);
+        source->Flags = bits;
         source->SetAttenuationDBBits(playKey->AttenuationDB);
         source->SetPosition(const_cast<Vector*>(&playKey->Position));
     }
@@ -3223,7 +3219,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
                 continue;
             if (source->Update(&g_MixerListener, deltaSeconds) == 0)
                 continue;
-            unsigned char const flags = source->GetFlags();
+            unsigned char const flags = source->Flags;
             if ((flags & SOURCE_PLAYED) == 0)
                 continue;
             if (!(source->GetMixerScale() == MIXER_NO_SCORE) && g_MixerRankedCount < MIXER_MAX_ENTRIES)
@@ -3248,7 +3244,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
         for (unsigned index = 0; index < g_MixerRankedCount; ++index)
         {
             CSoundSource* const source = g_MixerRanked[index];
-            if ((source->GetFlags() & SOURCE_STARTED) == 0)
+            if ((source->Flags & SOURCE_STARTED) == 0)
                 source->MarkStarted();
         }
         DALib::g_Sound->ReplaceAttachedList(reinterpret_cast<void**>(g_MixerRanked),
@@ -3419,7 +3415,7 @@ void SetClientSoundSourceType(ISoundSource* sourcePtr, int type)
 {
     // A plain store into the source's +0x04 (HUD_Comm's FUN_004cae10). No null test: the
     // callers only reach it after a successful FUN_00428680.
-    static_cast<CSoundSource*>(sourcePtr)->SetType(type);
+    static_cast<CSoundSource*>(sourcePtr)->Type = type;
 }
 
 bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, float* outDB)

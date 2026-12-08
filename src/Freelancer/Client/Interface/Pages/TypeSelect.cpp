@@ -144,7 +144,7 @@ void CTextMsgButton::SetFlagsE4E5(unsigned char a, unsigned char b)
 // ---------------------------------------------------------------------------------------
 
 CTypeSelect::CTypeSelect()
-    : m_NextState(MENU_STATE_NONE)
+    : NextState(MENU_STATE_NONE)
     , m_Version(nullptr)
     , m_SensApi(nullptr)
     , m_IsNetworkAlive(nullptr)
@@ -192,7 +192,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     m_AnimTime = 1.0;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     if (m_SensApi == nullptr)
     {
@@ -301,12 +301,12 @@ void CTypeSelect::Destroy()
         CWin3D* const next = child->GetNextSibling();
         char classCopy[32];
         classCopy[0] = '\0';
-        if (child->GetWinClassName() != nullptr)
+        if (child->ClassName != nullptr)
         {
-            size_t length = strlen(child->GetWinClassName());
+            size_t length = strlen(child->ClassName);
             if (length >= 0x20)
                 length = 0x1f;
-            memcpy(classCopy, child->GetWinClassName(), length);
+            memcpy(classCopy, child->ClassName, length);
             classCopy[length] = '\0';
         }
         child->Destroy();
@@ -378,7 +378,7 @@ void CTypeSelect::Update()
     }
     if (m_Phase >= 2)
     {
-        m_NextState = m_PendingCommand;
+        NextState = m_PendingCommand;
         m_Animating = 0;
     }
 }
@@ -459,7 +459,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         return true;
 
     case MENU_STATE_FLASHER:
-        m_NextState = (int)a;
+        NextState = (int)a;
         return true;
 
     default:

@@ -191,7 +191,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
 
     // A hit on the target itself is not a blocker.
     CObject const* targetObj = target->Cobject();
-    if (targetObj == nullptr || ((unsigned)targetObj->GetObjectClass() & 1) != 1)
+    if (targetObj == nullptr || ((unsigned)targetObj->ObjectClass & 1) != 1)
         targetObj = nullptr;
 
     FLauncherFireCacheSlot* const slots = m_LineOfFireCache;
@@ -279,7 +279,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
         CObject* const hitObj = hits[i].Object;
         if (hitObj == nullptr)
             continue;
-        unsigned const hitClass = (unsigned)hitObj->GetObjectClass();
+        unsigned const hitClass = (unsigned)hitObj->ObjectClass;
         if ((hitClass & CObject::CLASS_EQ_OBJ) != CObject::CLASS_EQ_OBJ)
             continue;
         if (hitClass != CObject::CLASS_SOLAR && hitClass != CObject::CLASS_SHIP)

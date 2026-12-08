@@ -272,7 +272,7 @@ CPageServerSelect::CServerRowData::~CServerRowData()
 
 CPageServerSelect::CPageServerSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , m_Result(0)
+    , Result(0)
     , m_Connect(nullptr)
     , m_MainMenu(nullptr)
     , m_SetFilter(nullptr)
@@ -385,10 +385,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ListRequested = 0;
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
-    m_Filter.SetVersionMin((unsigned)g_Client.PackedVersion);
-    m_Filter.SetVersionMax((unsigned)g_Client.PackedVersion);
+    m_Filter.VersionMin = (unsigned)g_Client.PackedVersion;
+    m_Filter.VersionMax = (unsigned)g_Client.PackedVersion;
     m_SelectedServerID = 0xffffffff;
-    m_Result = MENU_STATE_NONE;
+    Result = MENU_STATE_NONE;
 
     m_Connect = static_cast<CUITextMsgButton*>(FindWidget("Connect"));
     m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
@@ -1011,7 +1011,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_ESCAPE)
     {
         // Back to the main menu at once.
-        m_Result = MENU_STATE_MAIN_MENU;
+        Result = MENU_STATE_MAIN_MENU;
         MouseSetCursor("Arrow", true);
         return true;
     }
@@ -1315,12 +1315,12 @@ void CPageServerSelect::Update()
             m_Version->HideAndDeactivate();
             if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
             {
-                m_Result = MENU_STATE_LOGIN;
+                Result = MENU_STATE_LOGIN;
                 LoadingScreenStart();
             }
             else if (m_LeaveDirection == SERVER_SELECT_LEAVE_BACK)
             {
-                m_Result = MENU_STATE_MAIN_MENU;
+                Result = MENU_STATE_MAIN_MENU;
             }
             m_Leaving = 0;
         }
@@ -1337,7 +1337,7 @@ bool CPageServerSelect::OnEvent(unsigned msgID)
         return UIPage::CMasterWin::OnEvent(msgID);
     if (m_Leaving == 0)
     {
-        m_Result = MENU_STATE_MAIN_MENU;
+        Result = MENU_STATE_MAIN_MENU;
         MouseSetCursor("Arrow", true);
     }
     return true;

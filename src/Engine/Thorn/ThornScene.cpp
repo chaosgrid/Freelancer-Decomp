@@ -327,8 +327,8 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->GetSnap().SceneBlob[5];
-        m_SceneFrontAxis = entity->GetSnap().SceneBlob[6];
+        m_SceneUpAxis = entity->Snap.SceneBlob[5];
+        m_SceneFrontAxis = entity->Snap.SceneBlob[6];
     }
     // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
@@ -534,7 +534,7 @@ ThornEntitySnap* ThornScene::EntitySnap(int index)
 {
     if (!EntityExists(index))
         return nullptr;
-    return &EntityAt(index)->GetMutableSnap();
+    return &EntityAt(index)->Snap;
 }
 
 ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
@@ -546,7 +546,7 @@ ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
          entry != m_Entities.end(); ++entry)
     {
         if (seen == index)
-            return &entry->second->GetMutableSnap();
+            return &entry->second->Snap;
         ++seen;
     }
     return nullptr;

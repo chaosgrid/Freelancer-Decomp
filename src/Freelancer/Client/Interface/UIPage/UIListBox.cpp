@@ -25,27 +25,27 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
 {
     // FUN_0059a490 (RET 8): ListBox's Create inlined, then the payload's width / height into
     // both the unprojected and the projected extent.
-    m_SelectedIndex = -1;
-    m_HoverIndex = -1;
-    m_HighlightIndex = -1;
-    m_ItemCount = 0;
-    m_VisibleRows = 0x10;
-    m_FirstVisible = 0;
-    m_DrawFrame = 1;
-    m_DrawRowRules = 0;
-    m_Selectable = 1;
+    SelectedIndex = -1;
+    HoverIndex = -1;
+    HighlightIndex = -1;
+    ItemCount = 0;
+    VisibleRows = 0x10;
+    FirstVisible = 0;
+    DrawFrame = 1;
+    DrawRowRules = 0;
+    Selectable = 1;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     if (payload == nullptr)
         return true;
 
     UIPayloadBounds const* desc = static_cast<UIPayloadBounds const*>(payload);
     m_LocalWidth = desc->Right;
-    m_Width = desc->Right;
+    Width = desc->Right;
     m_LocalHeight = desc->Bottom;
-    m_Height = desc->Bottom;
+    Height = desc->Bottom;
     return true;
 }
 
@@ -54,8 +54,8 @@ void CUIListBox::SetTransform(Transform const* newXform)
     // LAB_0059a530 (RET 4): then the shared extent projection (DAT_0067dbc0) with the new Z.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
-    UIWidgetProjectExtent(&m_Placement.rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &m_Width,
-                          &m_Height);
+    UIWidgetProjectExtent(&Placement.rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &Width,
+                          &Height);
 }
 
 void CUIListBox::Draw()
@@ -63,7 +63,7 @@ void CUIListBox::Draw()
     // 0x0059a6a0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set, then ListBox's Draw (a tail jump to 0x005a2360).
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&m_Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+        UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CUIListBoxBase::Draw();
 }
 

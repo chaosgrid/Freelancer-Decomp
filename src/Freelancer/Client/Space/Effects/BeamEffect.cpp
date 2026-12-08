@@ -107,17 +107,17 @@ CBeamEffect::~CBeamEffect()
 unsigned char CBeamEffect::Start(EffectArch* effectArch)
 {
     // No null test on the arch.
-    BeamEffectArch* const beamArch = effectArch->GetVisBeam();
+    BeamEffectArch* const beamArch = effectArch->VisBeam;
     m_Arch = beamArch;
     if (beamArch == nullptr)
         return 0;
 
     // Retail hardcodes EFT_CODE_PROJ_EFFECT (0x2c) for the beam bucket.
     constexpr unsigned BEAM_EFFECT_TYPE_ID = EFT_CODE_PROJ_EFFECT;
-    m_EffectTypeID = BEAM_EFFECT_TYPE_ID;
+    EffectTypeID = BEAM_EFFECT_TYPE_ID;
     EffectTypeInfo* typeInfo = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID);
     if (typeInfo != nullptr)
-        m_Priority = typeInfo->Priority;
+        Priority = typeInfo->Priority;
 
     RemoveEffectFlags(EFFECT_FLAG_DEACTIVATED);
     // Inlined FUN_004f7af0.
@@ -200,11 +200,11 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // Below the perf level (or unordered) the beam is killed (FUN_004f7bd0 inlined).
     float const perf = GetPerfGenericEffectPerf();
-    if (!(m_Priority >= perf))
+    if (!(Priority >= perf))
     {
 // FUN_004f7bd0 — Effect's own vtable slot +4 (kill / stop), shared by the base table
 // 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, then the FUN_004f7db0 body inlined
-// (except that the empty-watcher branch calls FUN_004f7bd0 itself), then m_EffectFlags |= 2.
+// (except that the empty-watcher branch calls FUN_004f7bd0 itself), then EffectFlags |= 2.
         CEffectBase::Kill();
         return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
     }
@@ -227,7 +227,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     // The pbubble test: NegZ - Radius must be strictly inside Near + (Far - Near) * (1 - perf)
     // (NaN leaves).
     EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     float const nearDistance = negZ - radius;
     float const threshold = (typeInfo->PbubbleFar - typeInfo->PbubbleNear) *
                                 (float)(1.0 - (double)perf) +
@@ -237,8 +237,8 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // The two side planes (camera +0x80/+0x88 and +0x90/+0x94): outside when the plane distance
     // is greater than the radius or NaN.
-    float const distX = fabsf(viewPos.x) * cam->GetPlaneX().x + viewPos.z * cam->GetPlaneX().z;
-    float const distY = fabsf(viewPos.y) * cam->GetPlaneY().y + viewPos.z * cam->GetPlaneY().z;
+    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
+    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
     if (!(distX <= radius) || !(distY <= radius))
     {
         m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
@@ -287,7 +287,7 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
         return 0;
 
     Transform stackXform;
-    Transform* useXform = &m_LocalXform;
+    Transform* useXform = &LocalXform;
 
     // With a watched object and an engine instance (+0x40 != -1): instance transform x local;
     // otherwise the local transform at +0x10.
@@ -295,7 +295,7 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
             GetEngineIndex());
-        EffectMath()->MulTransform(stackXform, *instanceXform, m_LocalXform);
+        EffectMath()->MulTransform(stackXform, *instanceXform, LocalXform);
         useXform = &stackXform;
     }
 

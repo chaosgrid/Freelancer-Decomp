@@ -29,7 +29,7 @@
 
 // .text:06cee360. The IObjRW / IObjInspectImpl prefix is built by the base
 // initialiser; this sets GameObject's own state: m_MarkedByPlayers (+0x14),
-// m_LastDamageTime (+0x20) = 0, m_OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
+// LastDamageTime (+0x20) = 0, m_OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
 // +0x38 / +0x39 = 0, +0x3c = 1.0f, m_Destroyed (+0x40) / m_InDamageCallback
 // (+0x41) = 0, m_PendingDamage (+0x44) with Cause (+0x54) = 0x18.
 CSrvGameObject::CSrvGameObject()

@@ -126,7 +126,7 @@ namespace
     // is bound, then by ~CClientMeshHolder, which finds nothing.
     void DeleteMountHolder(CClientMeshHolder* holder)
     {
-        if (holder->GetEngineInstance() != -1)
+        if (holder->EngineInstance != -1)
             holder->ReleaseWithAnim();
         delete holder;
     }
@@ -596,21 +596,21 @@ void CShipViewControl::Update()
             HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEG_TO_RAD);
             HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEG_TO_RAD);
             HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEG_TO_RAD);
-            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.GetEngineInstance(), m);
+            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, m);
             m_ShipHolder.Update();
 
             // With no equipment shown, re-centre the hull on its longest axis.
             Vector axis;
             axis = {0.0f, 0.0f, 0.0f};
-            if (m_ShipHolder.GetEngineInstance() == -1 || m_Visuals != nullptr)
+            if (m_ShipHolder.EngineInstance == -1 || m_Visuals != nullptr)
             {
-                ComputeScreenRect(&m_Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation.x, true);
                 return;
             }
-            const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.GetEngineInstance());
+            const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.EngineInstance);
             if (arch == -1)
             {
-                ComputeScreenRect(&m_Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation.x, true);
                 return;
             }
             float box[6];
@@ -642,7 +642,7 @@ void CShipViewControl::Update()
             }
             else
             {
-                ComputeScreenRect(&m_Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation.x, true);
                 return;
             }
 
@@ -663,16 +663,16 @@ void CShipViewControl::Update()
             moved.translation.x = (tip.x - centre.x) * 0.5f;
             moved.translation.y = (tip.y - centre.y) * 0.5f;
             moved.translation.z = (tip.z - centre.z) * 0.5f;
-            DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.GetEngineInstance(), &moved);
-            DALib::g_Engine->UpdateInstance(m_ShipHolder.GetEngineInstance(), 0, nullptr);
+            DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &moved);
+            DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, nullptr);
         }
         else
         {
-            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.GetEngineInstance(), &m_ObjectOrientation);
+            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, &m_ObjectOrientation);
             m_ShipHolder.Update();
         }
     }
-    ComputeScreenRect(&m_Placement.translation.x, true);
+    ComputeScreenRect(&Placement.translation.x, true);
 }
 
 bool CShipViewControl::HitTest(Vector const* ray)
@@ -986,8 +986,8 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     m_ShipHolder.LoadFromPath(path, materialPath, false);
     // The player ship's damaged parts.
     if (dpConnect)
-        GFShipApplyCollisionDamage(m_ShipHolder.GetEngineInstance());
-    SetInstance(m_ShipHolder.GetEngineInstance(), fixedDistance);
+        GFShipApplyCollisionDamage(m_ShipHolder.EngineInstance);
+    SetInstance(m_ShipHolder.EngineInstance, fixedDistance);
 
     // Move the ship so that its sphere centre sits at the origin of the framed transform.
     float radius;
@@ -1004,8 +1004,8 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     Transform placed;
     SetIdentity9(&placed.rotation);
     placed.translation = local;
-    DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.GetEngineInstance(), &placed);
-    DALib::g_Engine->UpdateInstance(m_ShipHolder.GetEngineInstance(), 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
+    DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, nullptr);
     return m_Instance != -1;
 }
 
@@ -1293,8 +1293,8 @@ void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 
     m_Camera.SetViewportEx(m_ScreenRect, 1);
     // CSpaceCamera::SetNearFar's two stores, inlined.
-    m_Camera.SetZNear(0.1f);
-    m_Camera.SetZFar(10000.0f);
+    m_Camera.ZNear = 0.1f;
+    m_Camera.ZFar = 10000.0f;
 }
 
 intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)

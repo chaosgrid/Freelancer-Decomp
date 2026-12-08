@@ -69,67 +69,59 @@ struct CSpaceCamera : ICamera
 
     // The virtual slots above of the same names hand these members out; the getters named
     // GetStored... read them without a virtual call.
-    const Matrix& GetWorld() const { return m_WorldXform.rotation; }
-    void SetWorld(const Matrix& value) { m_WorldXform.rotation = value; }
-    void SetWorldPos(const Vector& value) { m_WorldXform.translation = value; }
+    const Matrix& GetWorld() const { return WorldXform.rotation; }
+    void SetWorld(const Matrix& value) { WorldXform.rotation = value; }
+    void SetWorldPos(const Vector& value) { WorldXform.translation = value; }
     // The third-person camera copies floats into the world block with memcpy and per component.
-    Matrix& GetMutableWorld() { return m_WorldXform.rotation; }
-    Vector& GetMutableWorldPos() { return m_WorldXform.translation; }
-    const Transform& GetWorldXform() const { return m_WorldXform; }
-    void MarkViewDirty() { m_ViewDirty = 1; }
-    const Matrix& GetView() const { return m_ViewXform.rotation; }
-    void SetView(const Matrix& value) { m_ViewXform.rotation = value; }
-    const Vector& GetViewPos() const { return m_ViewXform.translation; }
-    void SetViewPos(const Vector& value) { m_ViewXform.translation = value; }
+    Matrix& GetMutableWorld() { return WorldXform.rotation; }
+    Vector& GetMutableWorldPos() { return WorldXform.translation; }
+    void MarkViewDirty() { ViewDirty = 1; }
+    const Matrix& GetView() const { return ViewXform.rotation; }
+    void SetView(const Matrix& value) { ViewXform.rotation = value; }
+    const Vector& GetViewPos() const { return ViewXform.translation; }
+    void SetViewPos(const Vector& value) { ViewXform.translation = value; }
     // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
     // x' = x - Shear * z.
     void ShearView(double shear);
-    float GetScreenCenterX() const { return m_ScreenCenterX; }
-    void SetScreenCenterX(float value) { m_ScreenCenterX = value; }
     float GetScreenCenterY() const { return m_ScreenCenterY; }
-    float GetXScale() const { return m_XScale; }
-    float GetYScale() const { return m_YScale; }
-    const Vector& GetPlaneX() const { return m_PlaneX; }
-    const Vector& GetPlaneY() const { return m_PlaneY; }
     float GetStoredHalfFovXDeg() const { return m_HalfFovXDeg; }
     float GetStoredFovYDeg() const { return m_FovYDeg; }
     float GetStoredAspect() const { return m_Aspect; }
-    float GetStoredZNear() const { return m_ZNear; }
-    void SetZNear(float value) { m_ZNear = value; }
-    float GetStoredZFar() const { return m_ZFar; }
-    void SetZFar(float value) { m_ZFar = value; }
     const int* GetStoredViewport() const { return m_Viewport; }
-    unsigned char GetCut() const { return m_Cut; }
-    void RaiseCut() { m_Cut = 1; }
-    void ClearCut() { m_Cut = 0; }
+    void RaiseCut() { Cut = 1; }
+    void ClearCut() { Cut = 0; }
 
-protected:
     // +0x004  orientation (row-major; ctor writes identity), then position
-    Transform m_WorldXform;
-    unsigned char m_ViewDirty;   // +0x034  ctor sets 1; slot 0x40 clears it after rebuilding
+    Transform WorldXform;
+    unsigned char ViewDirty;   // +0x034  ctor sets 1; slot 0x40 clears it after rebuilding
     // +0x038  cached transpose(World), then cached -(World * WorldPos)
-    Transform m_ViewXform;
-    float  m_ScreenCenterX;       // +0x068  NOT initialised by the base ctor
+    Transform ViewXform;
+    float  ScreenCenterX;       // +0x068  NOT initialised by the base ctor
+protected:
     float  m_ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
     float  m_HalfWidth;           // +0x070  320.0f
     float  m_HalfHeight;          // +0x074  240.0f
-    float  m_XScale;              // +0x078  m_HalfWidth / tan(HalfFovX)
-    float  m_YScale;              // +0x07c  -(m_HalfHeight / (0.75 * tan(HalfFovX)))
-    Vector  m_PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
-    Vector  m_PlaneY;           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
+public:
+    float  XScale;              // +0x078  m_HalfWidth / tan(HalfFovX)
+    float  YScale;              // +0x07c  -(m_HalfHeight / (0.75 * tan(HalfFovX)))
+    Vector  PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
+    Vector  PlaneY;           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
+protected:
     float  m_HalfFovXDeg;         // +0x098  35.0f
     float  m_FovYDeg;             // +0x09c  atan(0.75 * tan(HalfFovX)) in degrees
     float  m_Aspect;              // +0x0a0  1.3333334f
-    float  m_ZNear;               // +0x0a4  3.0f      (DAT_00610530)
-    float  m_ZFar;                // +0x0a8  250000.0f (DAT_00610534)
+public:
+    float  ZNear;               // +0x0a4  3.0f      (DAT_00610530)
+    float  ZFar;                // +0x0a8  250000.0f (DAT_00610534)
+protected:
     // +0x0ac  the viewport, as Common's ViewRect: left, top, right, bottom in pixels. Slot 0x14
     // hands the whole thing out and the base ctor leaves it alone -- it is FUN_0040fd60 (and its
     // two-argument twin FUN_0040fb80) that fills it in, deriving the aspect, the half-extents,
     // the screen centre and both frustum planes from it. Retail stores four INTS here.
     int    m_Viewport[4];
-    unsigned char m_Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
-
 public:
+    unsigned char Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
+
     // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.
     void Construct();
 
@@ -177,7 +169,7 @@ public:
     void ScreenToNearPlane(Vector& out, float screenX, float screenY) const;
 
 private:
-    // The X frustum plane and m_XScale, and the Y plane and m_YScale, as every projection
+    // The X frustum plane and XScale, and the Y plane and YScale, as every projection
     // rebuild inlines them.
     void RebuildPlaneX(double tanX);
     void RebuildPlaneY(double tanY);
@@ -191,7 +183,7 @@ static_assert(sizeof(CSpaceCamera) == 0xc0, "CSpaceCamera must be 0xc0");
 inline ICamera* AsCamera(CSpaceCamera* cam) { return cam; }
 
 // Port-only (Widescreen.h): the Hor+ factor for this camera's stored viewport.
-// +0x98 is the horizontal half-angle on a 4:3 surface; the planes, m_XScale and +0x9c use
+// +0x98 is the horizontal half-angle on a 4:3 surface; the planes, XScale and +0x9c use
 // tan(+0x98) times this factor.
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
 

@@ -350,7 +350,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
     // The window mesh (slot 38) and the hit box from it.
     SetMesh(g_InfoWindowMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); // FUN_005a1340
 
     {
         Vector const position = {0.397f, 0.238f, 0.0f};
@@ -543,7 +543,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     }
 
     SetOffset(0.0f, 0.0f, 0.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 

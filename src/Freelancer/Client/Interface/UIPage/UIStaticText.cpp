@@ -26,7 +26,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
     // FUN_00599ac0 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     InitTextDefaults();
 
@@ -64,7 +64,7 @@ void CUIStaticText::Draw()
     // 0x00599ce0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set, then TextWin's Draw (a tail jump to 0x005a1d40).
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&m_Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+        UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CTextWin::Draw();
 }
 

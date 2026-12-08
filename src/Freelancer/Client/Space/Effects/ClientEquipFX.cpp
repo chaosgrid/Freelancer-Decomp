@@ -133,24 +133,24 @@ namespace
     CliEquipFXListNode*& EquipFXSentinelRef(CClientGameobj* host)
     {
         return reinterpret_cast<CliEquipFXListNode*&>(
-            static_cast<CClientEquippedObj*>(host)->GetEquipFX().Head);
+            static_cast<CClientEquippedObj*>(host)->EquipFX.Head);
     }
 
     int& EquipFXCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->GetEquipFX().Count;
+        return static_cast<CClientEquippedObj*>(host)->EquipFX.Count;
     }
 
     // EquippedObj +0xc4 / +0xc8 -- the std::list of FuseBurnNode (FUN_00534240 Ignite /
     // FUN_00534010 Burn). Sentinel allocated in the EquippedObj ctor.
     FuseBurnNode*& HostFuseSentinelRef(CClientGameobj* host)
     {
-        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->GetFuses().Head);
+        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->Fuses.Head);
     }
 
     int& HostFuseCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->GetFuses().Count;
+        return static_cast<CClientEquippedObj*>(host)->Fuses.Count;
     }
 
 } // namespace
@@ -297,7 +297,7 @@ namespace
         // float for the rest.
         double const periodExt =
             ((double)rand() * RAND_UNIT * BLINK_JITTER_SCALE + BLINK_JITTER_BASE) *
-            view->GetAvgDelay();
+            view->AvgDelay;
         float const period = (float)periodExt;
         // Only a period above zero (not NaN) blinks.
         if (periodExt > 0.0)
@@ -306,7 +306,7 @@ namespace
             double const rateExt = 1.0 / (double)period;
             m_BlinkRate = (float)rateExt;
             // blink_duration at or below the period (or NaN) is used as is, above it the period.
-            float const lit = (view->GetBlinkDuration() > period) ? period : view->GetBlinkDuration();
+            float const lit = (view->BlinkDuration > period) ? period : view->BlinkDuration;
             m_BlinkDuty = (float)(rateExt * (double)lit);
         }
 
@@ -318,7 +318,7 @@ namespace
         DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, m_TexFrame);
 
         // Only an intensity above zero.
-        if (!(view->GetIntensity() > 0.0f))
+        if (!(view->Intensity > 0.0f))
             return 1;
 
         // Only an exact 0.0 rate is quiet.
@@ -342,17 +342,17 @@ namespace
         m_EngineLight = light;
 
         unsigned char rgb[3];
-        rgb[0] = LightColorByte(view->GetColor().r);
-        rgb[1] = LightColorByte(view->GetColor().g);
-        rgb[2] = LightColorByte(view->GetColor().b);
+        rgb[0] = LightColorByte(view->Color.r);
+        rgb[1] = LightColorByte(view->Color.g);
+        rgb[2] = LightColorByte(view->Color.b);
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(view->GetIntensity());
+        light->SetRadius(view->Intensity);
 
         // A cone below 180 is a spot (type 2), anything else (NaN too) a point.
-        if (view->GetLightsourceCone() < FULL_CONE_DEGREES)
+        if (view->LightsourceCone < FULL_CONE_DEGREES)
         {
             light->SetType(LIGHT_SPOT, true);
-            light->SetConeAngle(view->GetLightsourceCone());
+            light->SetConeAngle(view->LightsourceCone);
         }
         else
         {
@@ -379,7 +379,7 @@ namespace
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
         float fade = 1.0f;
-        // Only m_FlareConeCos[0] strictly above m_FlareConeCos[1] fades.
+        // Only FlareConeCos[0] strictly above FlareConeCos[1] fades.
         if (view->GetFlareConeCos()[0] > view->GetFlareConeCos()[1])
         {
             const Vector* const camPos = AsCamera(cam)->GetPosition();
@@ -425,30 +425,30 @@ namespace
 
         float const brightness = m_BlinkBrightness;
         ColorRGB glow;
-        glow.r = brightness * view->GetGlowColor().r;
-        glow.g = brightness * view->GetGlowColor().g;
-        glow.b = brightness * view->GetGlowColor().b;
+        glow.r = brightness * view->GlowColor.r;
+        glow.g = brightness * view->GlowColor.g;
+        glow.b = brightness * view->GlowColor.b;
 
         // The bulb colour, min_color + brightness * (color - min_color); x and y go through a
         // float temporary, z stays unrounded.
         ColorRGB span;
-        span.r = view->GetColor().r - view->GetMinColor().r;
-        span.g = view->GetColor().g - view->GetMinColor().g;
-        span.b = view->GetColor().b - view->GetMinColor().b;
+        span.r = view->Color.r - view->MinColor.r;
+        span.g = view->Color.g - view->MinColor.g;
+        span.b = view->Color.b - view->MinColor.b;
         float const scaledX = brightness * span.r;
         float const scaledY = brightness * span.g;
         ColorRGB bulb;
-        bulb.r = scaledX + view->GetMinColor().r;
-        bulb.g = scaledY + view->GetMinColor().g;
-        bulb.b = (float)((double)brightness * span.b + view->GetMinColor().b);
+        bulb.r = scaledX + view->MinColor.r;
+        bulb.g = scaledY + view->MinColor.g;
+        bulb.b = (float)((double)brightness * span.b + view->MinColor.b);
 
         glow.r = glow.r * fade;
         glow.g = glow.g * fade;
         glow.b = glow.b * fade;
 
         Vector const position = {world.translation.x, world.translation.y, world.translation.z};
-        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->GetBulbSize(),
-                               view->GetGlowSize());
+        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->BulbSize,
+                               view->GlowSize);
         return 1;
     }
 
@@ -464,9 +464,9 @@ namespace
         *out = world.translation;
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(self->m_Companion);
-        if (view->GetBulbSize() < view->GetGlowSize())
-            return view->GetGlowSize();
-        return view->GetBulbSize();
+        if (view->BulbSize < view->GlowSize)
+            return view->GlowSize;
+        return view->BulbSize;
     }
 
     // Slot 3 -- 0x0053e4a0, empty.
@@ -476,15 +476,15 @@ namespace
     unsigned char CCliEquipLight::IsAlive()
     {
         CCliEquipLight* const self = this;
-        return (unsigned char)(self->GetEffectFlags() & EFFECT_FLAG_LIVE);
+        return (unsigned char)(self->EffectFlags & EFFECT_FLAG_LIVE);
     }
 
     // Slot 5 -- LAB_004fdcf0 (both arguments unread): bit 0 cleared, its old value back.
     unsigned char CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
     {
         CCliEquipLight* const self = this;
-        unsigned char const flags = self->GetEffectFlags();
-        self->SetEffectFlags((unsigned char)(flags & ~EFFECT_FLAG_LIVE));
+        unsigned char const flags = self->EffectFlags;
+        self->EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
         return (unsigned char)(flags & EFFECT_FLAG_LIVE);
     }
 
@@ -588,7 +588,7 @@ namespace
             CEffectBase const* const effect = m_Companion.Effect;
             ISoundSource* const sound = m_Companion.Sound;
             CGameLight const* const light = m_Companion.Light;
-            if ((effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0) ||
+            if ((effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0) ||
                 (sound != nullptr && sound->IsActive() != 0) ||
                 (light != nullptr && light->GetAnim().Keys == nullptr))
             {
@@ -601,7 +601,7 @@ namespace
         {
             // Nothing while any of the same three still runs, otherwise a fresh light.
             CEffectBase const* const effect = m_Companion.Effect;
-            if (effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
                 return;
             ISoundSource* const sound = m_Companion.Sound;
             if (sound != nullptr && sound->IsActive() != 0)
@@ -741,7 +741,7 @@ namespace
             return false;
         CSimple* simple = nullptr;
         if (host != nullptr && host->GetObject() != nullptr &&
-            ((unsigned)host->GetObject()->GetObjectClass() & mask) == mask)
+            ((unsigned)host->GetObject()->ObjectClass & mask) == mask)
         {
             simple = static_cast<CSimple*>(host->GetObject());
         }
@@ -1717,7 +1717,7 @@ namespace
         Archetype::CCliTradeLaneArchetype* const comp =
             static_cast<Archetype::CCliTradeLaneArchetype*>(m_Equip->EquipArch()->Companion);
 
-        EffectArch* const laneFX = FindEffectArch(&comp->GetRingTube().ID);
+        EffectArch* const laneFX = FindEffectArch(&comp->RingTube.ID);
         if (laneFX != nullptr)
         {
             long hpHandle = 0;
@@ -1737,7 +1737,7 @@ namespace
             }
         }
 
-        EffectArch* const shieldFX = FindEffectArch(&comp->GetRingShield().ID);
+        EffectArch* const shieldFX = FindEffectArch(&comp->RingShield.ID);
         if (shieldFX == nullptr)
             return;
 
@@ -2320,7 +2320,7 @@ namespace
         wrapper->m_ShipsUsingLane = 0;
         wrapper->m_TlrLeft.ChildIndex = -1;
         wrapper->m_TlrRight.ChildIndex = -1;
-        wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->Companion)->GetSpinMax();
+        wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->Companion)->SpinMax;
         wrapper->FindTlrHardpoints();
         wrapper->AttachLaneEffects();
         // FUN_0040c690 on the companion, no test.
@@ -2342,8 +2342,8 @@ namespace
         // is on the unrounded value.
         Archetype::CCliTradeLaneArchetype const* const comp =
             static_cast<Archetype::CCliTradeLaneArchetype const*>(m_Equip->EquipArch()->Companion);
-        float const spinAccel = comp->GetSpinAccel();
-        float const spinMax = comp->GetSpinMax();
+        float const spinAccel = comp->SpinAccel;
+        float const spinMax = comp->SpinMax;
         double const step = (double)spinAccel * (double)dt;
         if (m_ShipsUsingLane == 0)
         {

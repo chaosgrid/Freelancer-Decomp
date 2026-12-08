@@ -16,7 +16,7 @@ constexpr int EFFECT_TYPE_BUCKET_COUNT = 0x2f;
 
 struct CEffectBase;
 
-// A bucket node: an effect's m_TypeLink (CEffectBase +0x60..+0x68). The bucket's head and tail
+// A bucket node: an effect's TypeLink (CEffectBase +0x60..+0x68). The bucket's head and tail
 // and the node links point at this node, not at the effect.
 struct EffectTypeLink
 {
@@ -29,10 +29,10 @@ struct EffectTypeLink
 struct EffectTypeBucket
 {
     int Count;              // DAT_00674ce0[i]
-    EffectTypeLink* Head;   // DAT_00674ce4[i] — an effect's m_TypeLink
+    EffectTypeLink* Head;   // DAT_00674ce4[i] — an effect's TypeLink
     EffectTypeLink* Tail;   // DAT_00674ce8[i]
 
-    // FUN_004fc920 — prepend Node (an effect's m_TypeLink) into Bucket.
+    // FUN_004fc920 — prepend Node (an effect's TypeLink) into Bucket.
     void PushFront(EffectTypeLink* node);
 };
 

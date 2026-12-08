@@ -60,7 +60,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
     , m_Arms()
 {
-    // FUN_0629e030. Identity unless Owner is a ship (m_ObjectClass & 0x503) with a hpTractorSource
+    // FUN_0629e030. Identity unless Owner is a ship (ObjectClass & 0x503) with a hpTractorSource
     // hardpoint, which then supplies the ship-space Transform. Retail does not test the archetype
     // or hardpoint name; on failure it rewrites the same identity.
     m_HPXform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);

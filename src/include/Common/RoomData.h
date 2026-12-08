@@ -22,7 +22,7 @@
 class INIReader;
 struct CObject;
 
-// SetpointProperties::m_CharType: the "pc" / "npc" / "none" / "rpc" token of the setpoint name
+// SetpointProperties::CharType: the "pc" / "npc" / "none" / "rpc" token of the setpoint name
 // (extract_from_name, combine_to_name).
 enum SetpointCharType
 {
@@ -46,7 +46,7 @@ enum SetpointPosture
 // ---------------------------------------------------------------------------
 // SetpointProperties — sizeof 0x24. Parsed from setpoint name convention
 // "zs/pc/Segment/00/Name/posture" (or "zg/..." for a zone-group setpoint).
-// Retail (0x1b190/0x1b1b0 ctor/clear): +0=bValid byte(0), +1=m_ZoneScript byte(0),
+// Retail (0x1b190/0x1b1b0 ctor/clear): +0=bValid byte(0), +1=ZoneScript byte(0),
 // +4=char_type(-1), +8=segment(str*), +0xC=zone(-1), +0x10=name[16], +0x20=posture(-1).
 // Confirmed by combine_to_name (0x1b660), the exact reverse of extract_from_name
 // (0x1b2b0): builds "Zs|Zg / pc|npc|rpc / Segment / %02d(Zone) / NameBuffer / posture".
@@ -64,24 +64,17 @@ struct COMMON_API SetpointProperties
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
-public:
-    unsigned char GetValid() const { return m_Valid; }
-    unsigned char GetZoneScript() const { return m_ZoneScript; }
-    void SetZoneScript(unsigned char value) { m_ZoneScript = value; }
-    int GetCharType() const { return m_CharType; }
-    void SetCharType(int value) { m_CharType = value; }
     char const* GetSegment() const { return m_Segment; }
-    int GetPosture() const { return m_Posture; }
-    void SetPosture(int value) { m_Posture = value; }
 
+    unsigned char Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
+    unsigned char ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
+    int CharType;               // +0x04  -1=none, 0=npc, 1=pc, 2=rpc
 private:
-    unsigned char m_Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
-    unsigned char m_ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
-    int m_CharType;               // +0x04  -1=none, 0=npc, 1=pc, 2=rpc
     char const* m_Segment;        // +0x08  malloc'd string
-    int m_Zone;                   // +0x0C  zone number (-1 default)
-    char m_NameBuffer[16];        // +0x10  uppercase segment copy
-    int m_Posture;                // +0x20  0=stand,1=sitlow,2=sithigh,3=special, -1 default/unset
+public:
+    int Zone;                   // +0x0C  zone number (-1 default)
+    char NameBuffer[16];        // +0x10  uppercase segment copy
+    int Posture;                // +0x20  0=stand,1=sitlow,2=sithigh,3=special, -1 default/unset
 };
 
 // ---------------------------------------------------------------------------
@@ -133,7 +126,7 @@ struct COMMON_API CharPlaceInfo
 {
     CharPlaceInfo();
     // Retail exports neither a copy ctor nor operator=: placements live behind pointers
-    // (RoomData::m_CharacterPlacements) and RoomData's own copy only copies those pointers.
+    // (RoomData::CharacterPlacements) and RoomData's own copy only copies those pointers.
     // (The implicit trivial copy ctor is not exported; operator= is deleted so that no
     // implicit copy assignment is exported either.)
     ~CharPlaceInfo();
@@ -146,16 +139,16 @@ struct COMMON_API CharPlaceInfo
 
     char const* Name;           // +0x00
     // Retail also carries a Csys Frame (+0x04..+0x33, identity by default) and three
-    // fields sourced from the matching Setpoint's SetpointProperties (+0x34 m_CharType,
-    // +0x38 Posture, +0x3c m_ZoneScript) here, ahead of StartScript at +0x40.
+    // fields sourced from the matching Setpoint's SetpointProperties (+0x34 CharType,
+    // +0x38 Posture, +0x3c ZoneScript) here, ahead of StartScript at +0x40.
     // read_CharacterPlacement_block (INI [CharacterPlacement]) only ever supplies
     // Name/StartScript, leaving these three at their defaults; RoomData::read_set_script's
     // post-loop over Setpoints (0x06278e20, after the main Thorn entity loop) populates them
     // for every Setpoint whose Props.bValid is set (its name matched the zs/zg convention).
     Csys Frame;                 // +0x04, identity by default
-    int CharType;                // +0x34, default -1 -- copy of SetpointProperties::m_CharType
+    int CharType;                // +0x34, default -1 -- copy of SetpointProperties::CharType
     int Posture;                 // +0x38, default -1 -- copy of SetpointProperties::Posture
-    unsigned char ZoneScript;   // +0x3c, default 0 -- copy of SetpointProperties::m_ZoneScript
+    unsigned char ZoneScript;   // +0x3c, default 0 -- copy of SetpointProperties::ZoneScript
     char const* StartScript;    // +0x40
 };
 
@@ -239,7 +232,7 @@ struct COMMON_API RoomLightInfo
     // +0x30 -- RoomData::add_set_script_light (0x15960) copies this from
     // ThornLightProperties+0xC/+0x10/+0x14. A direction, not a colour: read_set_script's
     // "LtShadowSource"/"LtGlareSource" branch (06274ec9) rotates it by the entity's orientation
-    // and normalizes it into RoomData's Shadow/m_GlareLightDirection; the ctor/clear default is
+    // and normalizes it into RoomData's Shadow/GlareLightDirection; the ctor/clear default is
     // (0, 0, -1.0f).
     Vector Direction;
     // +0x3C -- ThornLightProperties+0x28. Retail's named-light branch compares exactly this
@@ -249,8 +242,8 @@ struct COMMON_API RoomLightInfo
     // other values is not established by any call site in this module, hence the neutral name.
     int Mode;
     // +0x40 -- ThornLightProperties+0x2C/+0x30/+0x34. The RGB colour: the same
-    // named-light branch stores this triple verbatim into RoomData::m_ShadowLightColor /
-    // m_GlareLightColor (06274f9d / 062750cb) on both the mode==3 and mode!=3 paths, i.e. it is
+    // named-light branch stores this triple verbatim into RoomData::ShadowLightColor /
+    // GlareLightColor (06274f9d / 062750cb) on both the mode==3 and mode!=3 paths, i.e. it is
     // the one field that survives unchanged regardless of the geometry interpretation.
     float Color[3];
     // +0x4C, 0x58 bytes -- the undecoded tail of ThornLightProperties (+0x38..+0x90); nothing
@@ -449,7 +442,7 @@ public:
     ~RoomData();
     RoomData& operator=(RoomData const& other) = default;
 
-    // 06277c50: read_from_ini(File) unless m_Loaded, then m_Loaded = true.
+    // 06277c50: read_from_ini(File) unless Loaded, then Loaded = true.
     void Load();  // retail: load
     void Unload();  // retail: unload
     // Retail 0x06277c10 stores param_1 at +0x00 and param_2 at +0x04, and its only caller
@@ -532,95 +525,72 @@ private:
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:
-    unsigned GetBaseID() const { return m_BaseID; }
-    void SetBaseID(unsigned value) { m_BaseID = value; }
-    unsigned GetRoomID() const { return m_RoomID; }
-    void SetRoomID(unsigned value) { m_RoomID = value; }
-    bool IsLoaded() const { return m_Loaded; }
     char* GetNickname() const { return m_Nickname; }
     char* const* GetAnimations() const { return m_Animations; }
-    const bool* GetAnimationLoop() const { return m_AnimationLoop; }
-    int GetAnimationCount() const { return m_AnimationCount; }
+    const bool* GetAnimationLoop() const { return AnimationLoop; }
     char* GetGoodscartScript() const { return m_GoodscartScript; }
-    unsigned GetGoodscartPriorityID() const { return m_GoodscartPriorityID; }
-    const IDString& GetMusic() const { return m_Music; }
-    const IDString& GetAmbient() const { return m_Ambient; }
-    bool IsMusicLoop() const { return m_MusicLoop; }
-    bool IsAmbientLoop() const { return m_AmbientLoop; }
-    const Vector& GetAmbientColor() const { return m_AmbientColor; }
-    bool HasShadowLight() const { return m_ShadowLight; }
-    bool HasGlareLight() const { return m_GlareLight; }
-    bool IsGlareLightWorldSpaceDir() const { return m_GlareLightWorldSpaceDir; }
-    const Vector& GetGlareLightPosition() const { return m_GlareLightPosition; }
-    const Vector& GetGlareLightDirection() const { return m_GlareLightDirection; }
-    const Vector& GetGlareLightColor() const { return m_GlareLightColor; }
-    const std::vector<RoomCameraInfo*>& GetCameras() const { return m_Cameras; }
-    const std::vector<RoomLightInfo*>& GetLights() const { return m_Lights; }
-    const std::vector<RoomPropInfo*>& GetProps() const { return m_Props; }
-    const std::vector<SetpointInfo*>& GetSetpoints() const { return m_Setpoints; }
-    const std::vector<CharPlaceInfo*>& GetCharacterPlacements() const { return m_CharacterPlacements; }
-    const std::vector<ShipPlaceInfo*>& GetShipPlacements() const { return m_ShipPlacements; }
-    const std::vector<RoomButtonInfo*>& GetHotspots() const { return m_Hotspots; }
-    const std::vector<FlashLightSetInfo*>& GetFlashLightSets() const { return m_FlashLightSets; }
-    const std::vector<AmbientScriptInfo*>& GetAmbientScripts() const { return m_AmbientScripts; }
-    const RoomCameraInfo& GetCamera() const { return m_Camera; }
 
-private:
     // Retail field map, in retail order. init (06277c10) writes +0x00..+0x10, read_RoomInfo_block
     // (06275490) +0x14..+0xc8, read_Sound_block (06275860) +0xcc..+0xd5, read_set_script
     // (06274b40) +0xd8..+0x130 and the record vectors, read_Camera_block (06275aa0) +0x1c4,
     // setup_Camera (06275bb0) +0x1c8.
-    unsigned m_BaseID;                    // +0x00
-    unsigned m_RoomID;                    // +0x04
+    unsigned BaseID;                    // +0x00
+    unsigned RoomID;                    // +0x04
     // +0x08: set by init (0) and load (1). Neither the ctor nor clear() writes it (06274150,
     // 06274540): it stays uninitialised until init, its only creator (BaseData::read_Room_block)
     // calling init right after the ctor.
-    bool m_Loaded;
+    bool Loaded;
+private:
     char* m_Nickname;                     // +0x0c  malloc_strcpy (init)
     char* m_File;                         // +0x10  malloc_strcpy (init)
     // +0x14 "animation" / "animation_oneshot" names, +0x94 their loop flags (1 / 0), +0xb4 the
     // count. read_RoomInfo_block indexes both arrays by the count with no bound check.
     char* m_Animations[0x20];             // +0x14
-    bool m_AnimationLoop[0x20];           // +0x94
-    int m_AnimationCount;                 // +0xb4
+public:
+    bool AnimationLoop[0x20];           // +0x94
+    int AnimationCount;                 // +0xb4
+private:
     char* m_GoodscartScript;              // +0xb8  "goodscart_script" value 0
-    unsigned m_GoodscartPriorityID;       // +0xbc  CreateID(value 1), 0 without one; RtcSlider gate
-    bool m_CutoffShadowZFlag;                // +0xc0
-    float m_CutoffShadowZ;                // +0xc4
-    float m_ExtraShadowHeightOffset;      // +0xc8
-    IDString m_Music;                    // +0xcc  [Sound] music = id [, oneshot]
-    IDString m_Ambient;                  // +0xd0  [Sound] ambient = id [, oneshot]
-    bool m_MusicLoop;                    // +0xd4  1 unless "oneshot"
-    bool m_AmbientLoop;                  // +0xd5  1 unless "oneshot"
+public:
+    unsigned GoodscartPriorityID;       // +0xbc  CreateID(value 1), 0 without one; RtcSlider gate
+    bool CutoffShadowZFlag;                // +0xc0
+    float CutoffShadowZ;                // +0xc4
+    float ExtraShadowHeightOffset;      // +0xc8
+    IDString Music;                    // +0xcc  [Sound] music = id [, oneshot]
+    IDString Ambient;                  // +0xd0  [Sound] ambient = id [, oneshot]
+    bool MusicLoop;                    // +0xd4  1 unless "oneshot"
+    bool AmbientLoop;                  // +0xd5  1 unless "oneshot"
     // +0xd8: the set_script's ambient entity (Thorn type 9): three ints / 255.0. clear (1,1,1).
-    Vector m_AmbientColor;
+    Vector AmbientColor;
     // +0xe4..+0x108: the set_script light named "LtShadowSource"; +0x10c..+0x130 the one named
     // "LtGlareSource". The flag at +0xe5 / +0x10d is 1 when the light is directional (D3D light
     // type 3 in the light blob): then the direction (+0xf4 / +0x11c) is the blob's direction
     // turned by the entity's orientation (3DMathEngine slot 11) and normalized; for any other
     // light type only the position (+0xe8 / +0x110, the entity's own) is written.
-    bool m_ShadowLight;                  // +0xe4
-    bool m_ShadowLightWorldSpaceDir;     // +0xe5  clear: 1
-    Vector m_ShadowLightPosition;         // +0xe8
-    Vector m_ShadowLightDirection;        // +0xf4  clear: (0, 1, 0)
-    Vector m_ShadowLightColor;            // +0x100 the blob's diffuse colour
-    bool m_GlareLight;                   // +0x10c
-    bool m_GlareLightWorldSpaceDir;      // +0x10d clear: 1
-    Vector m_GlareLightPosition;          // +0x110
-    Vector m_GlareLightDirection;         // +0x11c clear: (0, 1, 0)
-    Vector m_GlareLightColor;             // +0x128
+    bool ShadowLight;                  // +0xe4
+    bool ShadowLightWorldSpaceDir;     // +0xe5  clear: 1
+    Vector ShadowLightPosition;         // +0xe8
+    Vector ShadowLightDirection;        // +0xf4  clear: (0, 1, 0)
+    Vector ShadowLightColor;            // +0x100 the blob's diffuse colour
+    bool GlareLight;                   // +0x10c
+    bool GlareLightWorldSpaceDir;      // +0x10d clear: 1
+    Vector GlareLightPosition;          // +0x110
+    Vector GlareLightDirection;         // +0x11c clear: (0, 1, 0)
+    Vector GlareLightColor;             // +0x128
     // The owned record vectors. destroy() deletes every element; clear() only empties them.
-    std::vector<RoomCameraInfo*> m_Cameras;           // +0x134 set_script cameras (type 3)
-    std::vector<RoomLightInfo*> m_Lights;             // +0x144 set_script lights (type 5, on)
-    std::vector<RoomPropInfo*> m_Props;               // +0x154 set_script compounds (type 1)
-    std::vector<SetpointInfo*> m_Setpoints;           // +0x164 set_script setpoints (types 3, 7)
-    std::vector<CharPlaceInfo*> m_CharacterPlacements; // +0x174 one per zs/zg setpoint
+    std::vector<RoomCameraInfo*> Cameras;           // +0x134 set_script cameras (type 3)
+    std::vector<RoomLightInfo*> Lights;             // +0x144 set_script lights (type 5, on)
+    std::vector<RoomPropInfo*> Props;               // +0x154 set_script compounds (type 1)
+    std::vector<SetpointInfo*> Setpoints;           // +0x164 set_script setpoints (types 3, 7)
+    std::vector<CharPlaceInfo*> CharacterPlacements; // +0x174 one per zs/zg setpoint
     // +0x184: [PlayerShipPlacement] and [ForSaleShipPlacement] in file order; the bytes +0x34 /
     // +0x35 of the record tell them apart. freelancer.exe FUN_00448a60 indexes it directly.
-    std::vector<ShipPlaceInfo*> m_ShipPlacements;
-    std::vector<RoomButtonInfo*> m_Hotspots;          // +0x194 [Hotspot]
-    std::vector<FlashLightSetInfo*> m_FlashLightSets; // +0x1a4 [FlashlightSet] / [FlashlightLine]
-    std::vector<AmbientScriptInfo*> m_AmbientScripts; // +0x1b4 [Room] scene =
+    std::vector<ShipPlaceInfo*> ShipPlacements;
+    std::vector<RoomButtonInfo*> Hotspots;          // +0x194 [Hotspot]
+    std::vector<FlashLightSetInfo*> FlashLightSets; // +0x1a4 [FlashlightSet] / [FlashlightLine]
+    std::vector<AmbientScriptInfo*> AmbientScripts; // +0x1b4 [Room] scene =
+private:
     char* m_CameraName;                   // +0x1c4 [Camera] name
-    RoomCameraInfo m_Camera;              // +0x1c8 the camera setup_Camera resolved
+public:
+    RoomCameraInfo Camera;              // +0x1c8 the camera setup_Camera resolved
 };

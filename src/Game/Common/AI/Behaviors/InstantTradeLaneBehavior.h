@@ -74,9 +74,9 @@ public:
     // Slot 4, FUN_062cef40 (.text:062cef66-062cef87):
     //   CObject const* Obj = m_OwnerContext->cobject();        // vtbl+0x150,
     //                                                       // IObjInspect slot 84
-    //   CShip* Ship = (Obj && (Obj->m_ObjectClass & 0x503) == 0x503)
+    //   CShip* Ship = (Obj && (Obj->ObjectClass & 0x503) == 0x503)
     //                     ? (CShip*)Obj : nullptr;          // +0x4c IS CObject::
-    //                                                       // m_ObjectClass, Object.h
+    //                                                       // ObjectClass, Object.h
     //   Ship->request_exit_tradelane();                     // called unconditionally
     void RequestExitTradeLane();
 

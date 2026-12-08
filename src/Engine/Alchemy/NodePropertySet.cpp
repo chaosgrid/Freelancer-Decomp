@@ -239,9 +239,9 @@ namespace AlchemyImpl
     // FUN_06224710: +0x84 a new FxAnimatedTransform stored with AddRef, the creation
     // reference released; no Reset, unlike the base set's.
     CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet()
-        : m_MeshID(0), m_UseParticleTransform(0), m_ParticleTransform(nullptr)
+        : MeshID(0), UseParticleTransform(0), m_ParticleTransform(nullptr)
     {
-        m_MeshName.Assign("");
+        MeshName.Assign("");
         CFXAnimatedTransform* const created = new CFXAnimatedTransform();
         m_ParticleTransform = created;
         m_ParticleTransform->AddRef();

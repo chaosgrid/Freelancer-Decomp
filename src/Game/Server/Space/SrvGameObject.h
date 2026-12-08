@@ -774,18 +774,16 @@ public:
     // round from that player's cargo (PlayerData::RemoveCargo).
     bool UseAmmo(Vector const& target);
 
-    double GetLastDamageTime() const { return m_LastDamageTime; }
-    void SetLastDamageTime(double value) { m_LastDamageTime = value; }
 
 protected:
     int m_FireCount;               // +0x0c  the factory stores 0
 
-private:
+public:
     // +0x10 -- a DOUBLE: Timing::read of the last damage, written by
     // EqObj::ApplyEquipEntry (.text:06ceb86c) and read by EqObj::update's
     // weapons-offline repair (.text:06ce7f72). The factory never writes it
     // (operator new garbage in retail); the port zeroes it.
-    double m_LastDamageTime;
+    double LastDamageTime;
 };
 
 // .rdata:06d65574 (RTTI .?AUSrvMineDropper@@).
@@ -880,7 +878,7 @@ public:
 
     // -- GameObject / EqObj slots Ship overrides (vtable .rdata:06d6711c) ----
     // +0x170 .text:06d01a60 (RET 8): GameObject::EnterSystem (FUN_06cee6e0,
-    // called directly), then m_DockedObjID = 0.
+    // called directly), then DockedObjID = 0.
     void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms) override;
     // +0x188 .text:06d01a10 (RET 4): a cause-6 list on a ship nobody owns
     // first drops out of cruise (IObjAffect slot_50(false, true, 0)), then
@@ -945,7 +943,7 @@ public:
     //   .text:06d01c4e  ADD ECX,0xc4
     //   .text:06d01c54  JMP [->COMMON.DLL::SubObjectID::EquipIdMaker::CreateEquipID]
     // i.e. an object that belongs to a PLAYER must take its ids from that
-    // player's own PlayerData::m_EquipIDMaker (+0x3C8) instead; only unowned
+    // player's own PlayerData::EquipIDGenerator (+0x3C8) instead; only unowned
     // objects mint them here. StarSystem::AddCargo is the single caller.
     unsigned short AllocateEquipID();
 
@@ -995,8 +993,6 @@ public:
     // TickJettison (.text:06d016e9).
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
-    unsigned int GetDockedObjID() const { return m_DockedObjID; }
-    void SetDockedObjID(unsigned int value) { m_DockedObjID = value; }
     void SetDockExitTimer(float value) { m_DockExitTimer = value; }
     unsigned char GetDockInUse() const { return m_DockInUse; }
 
@@ -1053,8 +1049,8 @@ public:
     // byte-compatible with retail's, so the members below reproduce the ORDER
     // and the types, not the absolute addresses. Names for what retail leaves
     // anonymous are the port's own, as m_ShipGone is in StarSystem.h.
+    unsigned int DockedObjID;            // +0x90  the dock object's id; 0 == the live path
 private:
-    unsigned int m_DockedObjID;            // +0x90  the dock object's id; 0 == the live path
     float m_DockExitTimer;                  // +0x94  seconds; armed to 12.0f or 0.0f
     // +0x98 -- m_DockInUse / bWaitingForDock. FUN_06d01e80 sets it to
     // `(RequestType == 0 && Response == 3)` = `(EventRequestType::StationJumpDock &&
@@ -1513,7 +1509,7 @@ private:
 //   FUN_06d00180  remove(Ship*) -- every matching node; Ship::~Ship
 //                 (.text:06d00fae)
 // Drained by Server_PhysicsUpdate (FUN_06d001d0, .text:06d001e7 .. 06d0026b):
-// controller event 0x25 {ship id, m_DockedObjID, system id} per ship,
+// controller event 0x25 {ship id, DockedObjID, system id} per ship,
 // then the list is emptied.
 // A global std::list IS that initialiser/teardown pair: the compiler emits the
 // same construct-then-atexit(destroy) sequence for it.

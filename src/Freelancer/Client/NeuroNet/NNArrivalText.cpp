@@ -111,10 +111,10 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
 
     m_HoldTime = 2.0f;
-    m_Delay = 4.0f;
+    Delay = 4.0f;
 
     // FUN_004b5060 with the window's current parent (+0x04), not NewParent.
     return CWin3D::Create(GetParent(), data);
@@ -143,14 +143,14 @@ void CNNArrivalText::Update()
             m_Caption->HideAndDeactivate();
             return;
         }
-        if (m_Delay <= 0.0f)
+        if (Delay <= 0.0f)
             m_Caption->ShowAndActivate();
     }
 
     // The visible bit is sampled here. A caption showing with its delay spent goes away as soon
     // as the mission-objective banner (DAT_00672400) or HUD_Comm's window is up.
     bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
-    if (m_Delay <= 0.0f && wasVisible)
+    if (Delay <= 0.0f && wasVisible)
     {
         if (g_MissionObjectiveWindow != nullptr || HUDCommIsWindowOpen())
         {
@@ -167,8 +167,8 @@ void CNNArrivalText::Update()
         // float) and a negative delay shows the caption.
         if (g_MissionObjectiveWindow == nullptr && !HUDCommIsWindowOpen())
         {
-            m_Delay = (float)((double)m_Delay - GetClientFrameTimeCapped());
-            if (m_Delay < 0.0f)
+            Delay = (float)((double)Delay - GetClientFrameTimeCapped());
+            if (Delay < 0.0f)
                 m_Caption->ShowAndActivate();
         }
     }
@@ -217,9 +217,9 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     // a negative result is clamped to 0.
     if (!(arrivalTime > 0.0f))
         return;
-    m_Delay = arrivalTime - (static_cast<float>(length) * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
-    if (m_Delay < 0.0f)
-        m_Delay = 0.0f;
+    Delay = arrivalTime - (static_cast<float>(length) * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
+    if (Delay < 0.0f)
+        Delay = 0.0f;
 }
 
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
@@ -265,11 +265,11 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
         _swprintf(g_NNTextScratchB, format, g_NNTextScratchA);
         CharUpperW(g_NNTextScratchB);
         m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        m_Delay = 2.0f;
+        Delay = 2.0f;
     }
 
     if (resetDelay)
-        m_Delay = 2.0f;
+        Delay = 2.0f;
 }
 
 void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
@@ -290,7 +290,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
     CharUpperW(g_NNTextScratchB);
     m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-    m_Delay = 2.0f;
+    Delay = 2.0f;
 }
 
 bool CNNArrivalText::IsCaptionVisible() const
@@ -341,10 +341,10 @@ void NNArrivalTextHurry()
     CNNArrivalText* const self = g_NNArrivalText;
     if (self == nullptr)
         return;
-    if (self->GetDelay() > 0.0f)
+    if (self->Delay > 0.0f)
     {
-        if (self->GetDelay() > 1.0f)
-            self->SetDelay(1.0f);
+        if (self->Delay > 1.0f)
+            self->Delay = 1.0f;
         return;
     }
     self->DestroySelf();
@@ -356,7 +356,7 @@ void NNArrivalTextShowRaw(float delay, uintptr_t arg)
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
-    self->SetDelay(delay);
+    self->Delay = delay;
     self->SetWaitForLetterbox(0);
     self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, arg, 0);
 }

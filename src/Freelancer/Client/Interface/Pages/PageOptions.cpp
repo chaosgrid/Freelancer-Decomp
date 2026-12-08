@@ -19,8 +19,8 @@ namespace
 
 CPageOptions::CPageOptions()
     : UIPage::CMasterWin(nullptr)
-    , m_Result(0)
-    , m_Preferences(nullptr)
+    , Result(0)
+    , Preferences(nullptr)
 {
     // FUN_005735d0. Retail leaves +0xb8 unwritten; the static object starts zeroed, which is
     // what the initialiser above reproduces.
@@ -36,11 +36,11 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     // FUN_00573650. With no page data MasterWin::Create only reparents, registers and sets the
     // flags; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
-    m_Result = MENU_STATE_NONE;
+    Result = MENU_STATE_NONE;
     // No null test on the factory result, as retail.
     CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));
-    m_Preferences = created->AsWinControl();
+    Preferences = created->AsWinControl();
     return true;
 }
 
@@ -53,7 +53,7 @@ bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
     if (a != OPTIONS_CMD_MAIN_MENU)
         return false;
-    m_Result = MENU_STATE_MAIN_MENU;
+    Result = MENU_STATE_MAIN_MENU;
     return true;
 }
 

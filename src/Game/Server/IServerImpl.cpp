@@ -223,12 +223,12 @@ void IServerImpl::OnConnect(unsigned int sessionID) {
 }
 
 void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
-    // Outside single player, a slot that already has a client (+0x348 m_ClientID) is a
+    // Outside single player, a slot that already has a client (+0x348 ClientID) is a
     // duplicate login and is dropped.
     bool isSP = SinglePlayer();
     if (!isSP) {
         PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
-        if (player && player->GetClientID() != 0) return;
+        if (player && player->ClientID != 0) return;
     }
     unsigned char result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
@@ -278,7 +278,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.Pad_0x15[1] = 0;
     info.Pad_0x15[2] = 0;
     info.DisplayName[0] = L'\0';
-    info.VibeHandle = slot.GetRepVibe();
+    info.VibeHandle = slot.RepVibe;
     info.Relations = static_cast< ::Reputation::Relation*>(
         ::operator new(::Reputation::GroupCount() * 8));
     wchar_t const* vibeName = nullptr;
@@ -294,7 +294,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     // To every active slot.
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active)) {
-        g_ClientInterface->SendServerSetReputation(active->GetClientID(), info);
+        g_ClientInterface->SendServerSetReputation(active->ClientID, info);
     }
 
     // Value-initialised: arrivalObjID and position are zero.
@@ -312,7 +312,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
     // The result code is not tested.
-    int affiliationVibe = slot.GetRepVibe();
+    int affiliationVibe = slot.RepVibe;
     unsigned int affiliation = NO_AFFILIATION;
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
@@ -466,7 +466,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     }
 
     slot.CurrentBase = baseID;
-    slot.SetLastBaseID(baseID);
+    slot.LastBaseID = baseID;
     slot.EnteredBaseID = baseID;
 
     GetBaseDB()->LoadBase(sessionID, baseID);   // FUN_06d14230
@@ -609,11 +609,11 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
         unsigned int SessionID;       // +0x34
     };
     TradeResponseMessage message;
-    message.Field00 = info.GetField00();
-    message.Flag08 = info.GetFlag08();
-    message.Field04 = info.GetField04();
-    message.OfferedGoods = info.GetOfferedGoods();                     // appending operator=
-    message.RequestedGoods = info.GetRequestedGoods();
+    message.Field00 = info.Field00;
+    message.Flag08 = info.Flag08;
+    message.Field04 = info.Field04;
+    message.OfferedGoods = info.OfferedGoods;                     // appending operator=
+    message.RequestedGoods = info.RequestedGoods;
     message.SessionID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
 }

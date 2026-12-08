@@ -281,7 +281,7 @@ CLoginMgr::CLoginMgr()
     , m_LoginResponse(0)
     , m_LoginStatus(5)
     , Field_0x1c8(0)
-    , m_SaveFailureCount(0)
+    , SaveFailureCount(0)
     , m_CharacterInfoTimeout(3000.0f)          // DAT_005e64c8
     , m_CharacterInfoArrived(0)
     , m_CharacterSelectTimeout(3000.0f)          // DAT_005e64cc
@@ -692,7 +692,7 @@ int CLoginMgr::Connect(bool disconnectFirst)
         m_ConnectedFlag = 0;
         m_LoginResponse = 0;
         m_CharacterInfoArrived = 0;
-        m_Characters.Free();          // FUN_005ae7a0
+        Characters.Free();          // FUN_005ae7a0
         m_CharacterSelectResponse = 0;
     }
 
@@ -809,7 +809,7 @@ bool CLoginMgr::Logout()
     m_ConnectedFlag = 0;
     m_LoginResponse = 0;
     m_CharacterInfoArrived = 0;
-    m_Characters.Free();          // inlined OwnerList::free
+    Characters.Free();          // inlined OwnerList::free
     m_CharacterSelectResponse = 0;
     return true;
 }
@@ -872,7 +872,7 @@ int CLoginMgr::RequestCharacterInfo()
     }
 
     m_CharacterInfoArrived = 0;
-    m_Characters.Free();              // inlined OwnerList::free
+    Characters.Free();              // inlined OwnerList::free
     g_Server->CharacterInfoReq(GetPlayerConnectionID(), false); // +0x4c
     return WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 }
@@ -886,7 +886,7 @@ int CLoginMgr::DestroyCharacter(CharacterID const& charID)
     }
 
     m_CharacterInfoArrived = 0;
-    m_Characters.Free();
+    Characters.Free();
     g_Server->DestroyCharacter(charID, GetPlayerConnectionID()); // +0x5c
     return WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 }
@@ -900,12 +900,12 @@ int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
     }
 
     m_CharacterInfoArrived = 0;
-    m_Characters.Free();
+    Characters.Free();
     g_Server->CreateNewCharacter(info, GetPlayerConnectionID()); // +0x58
     int result = WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 
     // No answer, or an answer that brought characters -> the wait's result.
-    if (m_CharacterInfoArrived == 0 || m_Characters.GetHead() != nullptr)
+    if (m_CharacterInfoArrived == 0 || Characters.GetHead() != nullptr)
     {
         return result;
     }
@@ -917,7 +917,7 @@ int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
 
     // RequestCharacterInfo's body inlined; its success becomes a refusal.
     m_CharacterInfoArrived = 0;
-    m_Characters.Free();
+    Characters.Free();
     g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
     result = WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
     if (result == SERVER_WAIT_ANSWERED)
@@ -932,7 +932,7 @@ CharacterSet::CharacterInfo* CLoginMgr::CharacterAt(int index)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     int count = 0;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (count == index)
         {
@@ -1305,7 +1305,7 @@ void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* name)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (wcscmp(node->Data->Name.c_str(), name) == 0)
         {
@@ -1319,7 +1319,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* name)
 CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByID(CharacterID const& charID)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (node->Data->ID == charID)
         {
@@ -1333,7 +1333,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByID(CharacterID const& cha
 CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (node->Data->IsRestart != 0)
         {
@@ -1347,7 +1347,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
 CharacterSet::CharacterInfo* CLoginMgr::FindAutoSaveCharacter()
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (node->Data->IsAutoSave != 0)
         {
@@ -1377,7 +1377,7 @@ bool CLoginMgr::SelectAutoCharacter()
 {
     MetaNode<CharacterSet::CharacterInfo>* found = nullptr;
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (!SinglePlayer())
         {
@@ -1432,7 +1432,7 @@ bool CLoginMgr::SelectAutoCharacter()
 bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (m_Characters.Traverse(node, true))
+    while (Characters.Traverse(node, true))
     {
         if (node->Data->ID == charID) // ??8@YA_NABUCHARACTER_ID@@0@Z
         {

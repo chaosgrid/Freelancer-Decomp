@@ -153,7 +153,7 @@ public:
     // InnerApplyDesc.
     void ApplyDesc(const ThornEntitySnap* snap);
     virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
-    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
+    // Refresh Snap.Pos / Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
     // return them.
     const Vector* InnerGetPos();
     const Matrix* InnerGetOrient();
@@ -253,10 +253,7 @@ private:
 
 public:
     // Entity vtable +0x04 in retail: the descriptor's type.
-    int GetType() const { return m_Snap.Type; }
-    const ThornEntitySnap& GetSnap() const { return m_Snap; }
-    // IScriptEngine slots 8 / 9 hand the descriptor out by pointer; retail entity vtable +0x1c.
-    ThornEntitySnap& GetMutableSnap() { return m_Snap; }
+    int GetType() const { return Snap.Type; }
     const ThornUserProps& GetUserProps() const { return *m_UserProps; }
     const Vector& GetLoadPos() const { return m_LoadPos; }
     const Matrix& GetLoadOrient() const { return m_LoadOrient; }
@@ -274,9 +271,6 @@ public:
     IScriptControl* GetScriptControl() const { return m_ScriptControl; }
     // Fov, near, far, aspect.
     const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
-    float GetFloorHeight() const { return m_FloorHeight; }
-    // FUN_06f40f90 in retail takes const float*.
-    void SetFloorHeight(float height) { m_FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
     // Eight words.
     const float* GetAudio() const { return m_Audio; }
@@ -291,7 +285,9 @@ private:
     std::optional<std::string> m_TemplateStorage;
     ThornMonitorLinks m_MonitorLinks;
     std::optional<ThornUserProps> m_UserProps;
-    ThornEntitySnap m_Snap;
+public:
+    ThornEntitySnap Snap;
+private:
     // Entity +0x38 / +0x44 (FUN_06f40c40 / FUN_06f40c60): the pose loaded by
     // the last ApplyDesc, in the parent Csys when there is one. SetPos/
     // SetOrient and the slot-5 refresh update Snap only; IScriptEngine slots
@@ -335,8 +331,10 @@ private:
     // FUN_06f41540 / 06f460f0: runtime +0xec..+0xf8, separate from Snap +0xd4..+0xe0.
     float m_CameraRuntimeProps[4];
 
+public:
     // Type-specific save/load (FUN_06f2aa10 / FUN_06f28a60); not in the 0x54 common snapshot.
-    float m_FloorHeight;
+    float FloorHeight;
+private:
     int m_LightMask;
     int m_LightOn;
     int m_LightInfinite;

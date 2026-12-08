@@ -74,9 +74,7 @@ struct TriMeshGroup
     void AllocateExtraStreams();
     void FreeExtraStreams();
 
-    unsigned long GetType() const { return m_Type; }
     IMaterial* GetMaterial() const { return m_Material; }
-    void* GetMaterialContext() const { return m_MaterialContext; }
     unsigned long GetMinIndex() const { return m_MinIndex; }
     unsigned long GetMaxIndex() const { return m_MaxIndex; }
     unsigned short* GetIndices() const { return m_Indices; }
@@ -86,7 +84,6 @@ struct TriMeshGroup
     RpVertexSrcDesc* GetVertices() const { return m_Vertices; }
     void SetVertices(RpVertexSrcDesc* value) { m_Vertices = value; }
     RpVertexSrcDesc* GetSharedVertices() const { return m_SharedVertices; }
-    unsigned long GetBucket() const { return m_Bucket; }
     // Stores the index after the last one and counts it.
     void AppendIndex(unsigned short index);
 
@@ -94,11 +91,15 @@ private:
     // The archetype owns its groups and edits them through the IMesh face-group calls.
     friend class CTriMeshArch;
 
-    unsigned long m_Type;              // +0x00 D3D primitive type: 4 list, 5 strip
-    unsigned long m_MaterialCRC;         // +0x04 CRC of the lower-cased "Material_name"
+public:
+    unsigned long Type;              // +0x00 D3D primitive type: 4 list, 5 strip
+    unsigned long MaterialCRC;         // +0x04 CRC of the lower-cased "Material_name"
+private:
     IMaterial* m_Material;               // +0x08 bound by the hook-up (LAB_06c262a0)
-    void* m_MaterialContext;             // +0x0C IMesh Get/SetFaceGroupMaterialContext; Draw passes
+public:
+    void* MaterialContext;             // +0x0C IMesh Get/SetFaceGroupMaterialContext; Draw passes
                                        //       it into submit ctx+0x20.
+private:
     unsigned long m_MinIndex;            // +0x10 FUN_06c279a0: smallest raw index, subtracted out
     unsigned long m_MaxIndex;            // +0x14 FUN_06c279a0: largest raw index
     unsigned short* m_Indices;           // +0x18 "Face_indices" / "Tristrip_indices", rebased
@@ -110,9 +111,9 @@ private:
     RpVertexSrcDesc* m_SharedVertices;  // +0x30 the archetype's +0x1C; == Vertices when shared
     unsigned long* m_ExtraIndexCounts;   // +0x34 new(0x10) (FUN_06c29000): per extra stream count
     RpVertexStream* m_ExtraStreams;     // +0x38 new(0x50): four streams, IMesh channels 0x4000..
-    unsigned long m_Bucket;              // +0x3C hook-up sort key 0..4 (IMaterial flags)
-
 public:
+    unsigned long Bucket;              // +0x3C hook-up sort key 0..4 (IMaterial flags)
+
     // FUN_06c25e30. Defined in TriMeshArch.cpp.
     const unsigned long** ChannelIndexArray(unsigned long channel);
 };
@@ -182,9 +183,6 @@ public:
 
     int HookUpMaterials() { return m_HookFacet.HookUpMaterials(); }
     const std::vector<TriMeshGroup*>& GetGroups() const { return m_Groups; }
-    const RpVertexSrcDesc& GetVertices() const { return m_Vertices; }
-    // The instance draw swaps its UV0 track into the shared vertex source.
-    RpVertexSrcDesc& GetMutableVertices() { return m_Vertices; }
     const TriMeshUVAnim& GetUVAnim() const { return m_UVAnim; }
 
 private:
@@ -192,7 +190,9 @@ private:
     CRenderableFacet m_RenderableFacet;      // +0x08
     // +0x0C..+0x18: VC6 std::vector<TriMeshGroup*> (allocator byte, first, last, end).
     std::vector<TriMeshGroup*> m_Groups;
-    RpVertexSrcDesc m_Vertices;             // +0x1C the shared vertex source (loader, FUN_06c25140)
+public:
+    RpVertexSrcDesc Vertices;             // +0x1C the shared vertex source (loader, FUN_06c25140)
+private:
     TriMeshUVAnim m_UVAnim;                 // +0x8C
     unsigned long m_Flags;                   // +0xA8 TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box
                                            //       cached, bit3 centroid computed

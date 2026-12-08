@@ -27,7 +27,7 @@ class CWinControl;
 struct CWin3D;
 struct IEnvironment;
 
-// The IntroFocus states (MenuNavState::m_CurrentState, MenuNavState::EnterState's cases). The pages'
+// The IntroFocus states (MenuNavState::CurrentState, MenuNavState::EnterState's cases). The pages'
 // Result fields and the main-menu column's button commands are values of the same set.
 enum MenuState : int
 {
@@ -67,25 +67,25 @@ enum IntroMode : int
 
 struct MenuNavState
 {
-private:
-    int m_CurrentState;           // +0x004
-    int m_PrevState;              // +0x008
+    int CurrentState;           // +0x004
+    int PrevState;              // +0x008
     // +0x00c -- the character the next state works on: case 16 copies the new-game record's
     // id here, poll indices 3 / 8 copy the page's pick; case 12 selects it when
-    // m_HasCharacterPick is set.
-    CharacterID m_CharacterID;
-    unsigned char m_HasCharacterPick; // +0x20c -- m_CharacterID holds a pick (Init clears it)
+    // PickedCharacterValid is set.
+    CharacterID PickedCharacter;
+    unsigned char PickedCharacterValid; // +0x20c -- PickedCharacter holds a pick (Init clears it)
     // +0x210 -- the menu logo Image (vftable 0x005e2718, 0x18 bytes): Init loads DAT_0067bf4c
     // into it, Exit releases it, the Update frame tail draws it.
-    CUIImage m_LogoImage;
+    CUIImage LogoImage;
+private:
     CWin3D* m_ActivePage;          // +0x228 -- Destroy on it before every page change
-    unsigned char m_LoadingScreenSettled; // +0x22c -- the first settled frame hid the loading screen
-    unsigned char m_FromMultiplayer; // +0x22d -- case 4 (multiplayer) set it: case 1 restarts SP
+public:
+    unsigned char LoadingScreenSettled; // +0x22c -- the first settled frame hid the loading screen
+    unsigned char FromMultiplayer; // +0x22d -- case 4 (multiplayer) set it: case 1 restarts SP
     // +0x230 -- the sub-millisecond rest of the script clock: Init zeroes it, the frame tail
     // hands the whole milliseconds to the script manager and keeps the remainder here.
-    float m_ScriptTimeRemainder;
+    float ScriptTimeRemainder;
 
-public:
     // FUN_005739c0 -- the single-player session start: SetMultiPlayer(0), +0x22d = 0, the
     // "SinglePlayer" login, then ConnectToServer && LoginToServer && Reset / list copy /
     // RequestCharacterInfo. False when any step fails.
@@ -100,16 +100,11 @@ public:
     // The active page destroyed and dropped (Destroy on it when there is one).
     void ReleaseActivePage();
 
-    void SetCurrentState(int currentState) { m_CurrentState = currentState; }
-    void SetPrevState(int prevState) { m_PrevState = prevState; }
-    void SetHasCharacterPick(unsigned char hasCharacterPick) { m_HasCharacterPick = hasCharacterPick; }
     void SetActivePage(CWin3D* activePage) { m_ActivePage = activePage; }
-    void SetLoadingScreenSettled(unsigned char loadingScreenSettled) { m_LoadingScreenSettled = loadingScreenSettled; }
-    void SetScriptTimeRemainder(float scriptTimeRemainder) { m_ScriptTimeRemainder = scriptTimeRemainder; }
     // The menu logo loaded from Path into the logo Image.
-    bool LoadLogoImage(char const* path) { return m_LogoImage.Load(path); }
+    bool LoadLogoImage(char const* path) { return LogoImage.Load(path); }
     // The logo Image's picture released.
-    void ReleaseLogoImage() { m_LogoImage.Release(); }
+    void ReleaseLogoImage() { LogoImage.Release(); }
 
 private:
     // EnterState's long cases (FUN_005743a0 runs them inline).

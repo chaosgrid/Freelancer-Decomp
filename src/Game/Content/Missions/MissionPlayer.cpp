@@ -16,7 +16,7 @@
 CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMission)
     : m_PlayerID(inPlayerID)
     , m_Mission(inMission)
-    , m_PlayerState(FindContentPlayerState(inPlayerID))
+    , PlayerState(FindContentPlayerState(inPlayerID))
     , m_TradelanePathChecked(0)
     , m_ForceResendObjectives(0)
 {
@@ -51,20 +51,20 @@ void CMissionPlayer::SendObjectives()
     // The player's live mission must be this one or none.
     if (m_Mission == nullptr)
         return;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return;
-    unsigned int liveMission = m_PlayerState->GetLiveMission();
-    if (liveMission != m_Mission->GetControllerID() && liveMission != 0)
+    unsigned int liveMission = PlayerState->GetLiveMission();
+    if (liveMission != m_Mission->ControllerID && liveMission != 0)
         return;
 
-    m_Mission->SetObjectiveResendTimer(0.0f);
+    m_Mission->ObjectiveResendTimer = 0.0f;
 
     // Visible objectives whose BuildDescription succeeds.
     unsigned int count = 0;
     std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
     for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
-        if ((*it)->GetHidden() != 0)
+        if ((*it)->Hidden != 0)
             continue;
         if ((*it)->BuildDescription())
             ++count;
@@ -72,8 +72,8 @@ void CMissionPlayer::SendObjectives()
 
     if (count == 0)
     {
-        pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->GetControllerID(), nullptr, 0,
-                                          m_Mission->GetMissionTitle(), m_Mission->GetMissionType(),
+        pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, nullptr, 0,
+                                          m_Mission->GetMissionTitle(), m_Mission->MissionType,
                                           m_Mission->GetMissionOffer());
         return;
     }
@@ -89,12 +89,12 @@ void CMissionPlayer::SendObjectives()
     for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
         CMissionObjective* objective = *it;
-        if (objective->GetHidden() != 0)
+        if (objective->Hidden != 0)
         {
-            objective->SetIndex(-1);
+            objective->Index = -1;
             continue;
         }
-        if (m_ForceResendObjectives == 0 && (objective->GetObjective().Type & 0x10) != 0)
+        if (m_ForceResendObjectives == 0 && (objective->Objective.Type & 0x10) != 0)
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
@@ -110,7 +110,7 @@ void CMissionPlayer::SendObjectives()
             if (known)
             {
                 // Clear 0x100 if set; else 0x20, and then 0x40 if set, otherwise 0x10.
-                unsigned int type = objective->GetObjective().Type;
+                unsigned int type = objective->Objective.Type;
                 if ((type & 0x100) != 0)
                 {
                     objective->SetObjectiveType(type & ~0x100u);
@@ -119,7 +119,7 @@ void CMissionPlayer::SendObjectives()
                 {
                     if ((type & 0x20) != 0)
                         objective->SetObjectiveType(type & ~0x20u);
-                    type = objective->GetObjective().Type;
+                    type = objective->Objective.Type;
                     if ((type & 0x40) != 0)
                         objective->SetObjectiveType(type & ~0x40u);
                     else
@@ -129,22 +129,22 @@ void CMissionPlayer::SendObjectives()
             else
             {
                 // Keep a clone in +0x28.
-                if ((objective->GetObjective().Type & 0x40) != 0)
-                    objective->SetObjectiveType(objective->GetObjective().Type & ~0x40u);
+                if ((objective->Objective.Type & 0x40) != 0)
+                    objective->SetObjectiveType(objective->Objective.Type & ~0x40u);
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.PushBack(kept);
             }
         }
-        if (objective->GetIDs() == 1)
-            objective->SetObjectiveType((objective->GetObjective().Type & 0x80) | 9);
-        objective->SetIndex((int)index);
-        sent[index].Type = objective->GetObjective().Type;
-        sent[index].Description = objective->GetObjective().Description;
+        if (objective->IDs == 1)
+            objective->SetObjectiveType((objective->Objective.Type & 0x80) | 9);
+        objective->Index = (int)index;
+        sent[index].Type = objective->Objective.Type;
+        sent[index].Description = objective->Objective.Description;
         ++index;
     }
 
-    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->GetControllerID(), sent, count,
-                                      m_Mission->GetMissionTitle(), m_Mission->GetMissionType(),
+    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, sent, count,
+                                      m_Mission->GetMissionTitle(), m_Mission->MissionType,
                                       m_Mission->GetMissionOffer());
     delete[] sent;
 }

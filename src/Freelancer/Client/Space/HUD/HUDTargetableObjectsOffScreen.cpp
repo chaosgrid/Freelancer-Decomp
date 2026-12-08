@@ -60,8 +60,8 @@ namespace
                       (double)deltaX * (double)deltaX);
         CSpaceCamera const* const ui = Win3DGetCamera();
         double const pickRadius = (double)(-1.0f) / (double)(-1.3f) *
-                                  (double)scale / (double)ui->GetStoredZNear() *
-                                  (double)ui->GetStoredZNear() * (double)ui->GetXScale();
+                                  (double)scale / (double)ui->ZNear *
+                                  (double)ui->ZNear * (double)ui->XScale;
         return pickRadius >= cursorDistance;
     }
 
@@ -378,7 +378,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     bool healthBar = false;
     if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
     {
-        unsigned const classValue = (unsigned)barObject->GetObjectClass();
+        unsigned const classValue = (unsigned)barObject->ObjectClass;
         bool indestructible = false;
         if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
             !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
@@ -423,7 +423,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     Transform barXform;
     g_HUDObjectsMath->MulTransform(
         barXform, arrowXform,
-        Win3DGetCamera()->GetWorldXform());
+        Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &barXform);
     Win3DBegin(WIN3D_QUADS);   // FUN_00421670
     Win3DColor3Ub(0, 0, 0);    // FUN_00421a70

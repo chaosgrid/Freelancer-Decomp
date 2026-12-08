@@ -13,7 +13,7 @@
 #include "Space/Objects/GameObj.h"            // GameobjEffectListStorage, GameobjEffectList, CClientGameobj
 #include "CliLauncher.h"      // CliEffectListCopyPayload, CliEffectCompanionArmStop
 #include "Common/Graphics/GameLight.h"       // CGameLight, GameLightVirtualDisable
-#include "Common/Graphics/VisEffectArch.h" // EffectArch::m_EffectType
+#include "Common/Graphics/VisEffectArch.h" // EffectArch::EffectType
 #include "Common/Hierarchy.h"                // IsDescendant (DetachPart)
 #include "SoundManager/SoundManager.h"       // ISoundSource
 
@@ -91,7 +91,7 @@ void GameobjEffectList::Sweep()
     while (node != m_Head)
     {
         EffectCompanion* const companion = &node->Companion;
-        bool keep = companion->Effect != nullptr && (companion->Effect->GetEffectFlags() & 2) == 0;
+        bool keep = companion->Effect != nullptr && (companion->Effect->EffectFlags & 2) == 0;
         if (!keep && companion->Sound != nullptr && companion->Sound->IsActive() != 0)
             keep = true;
         if (!keep && companion->Light != nullptr && companion->Light->GetAnim().Keys == nullptr)
@@ -132,7 +132,7 @@ void GameobjEffectListStorage::Clear(int effectType)
         if (effectType != 0)
         {
             if (node->Companion.EffectArchetype == nullptr ||
-                node->Companion.EffectArchetype->GetEffectType() != effectType)
+                node->Companion.EffectArchetype->EffectType != effectType)
                 continue;
         }
         CliEffectCompanionArmStop(&node->Companion);
@@ -190,10 +190,10 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         bool moved = false;
         if (newOwner != nullptr)
         {
-            // Still alive: a particle without the dead bit (m_EffectFlags & 2), else an active sound,
+            // Still alive: a particle without the dead bit (EffectFlags & 2), else an active sound,
             // else a light with no animation keys (+0xd4).
             bool alive = false;
-            if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
                 alive = true;
             else if (sound != nullptr && sound->IsActive() != 0)
                 alive = true;

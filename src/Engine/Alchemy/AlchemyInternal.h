@@ -235,16 +235,12 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-    public:
-        unsigned long GetMeshID() const { return m_MeshID; }
-        const FXHashedName& GetMeshName() const { return m_MeshName; }
-        unsigned char GetUseParticleTransform() const { return m_UseParticleTransform; }
         IAnimatedTransform* GetParticleTransform() const { return m_ParticleTransform; }
 
+        unsigned long MeshID;
+        FXHashedName MeshName;
+        unsigned char UseParticleTransform;
     private:
-        unsigned long m_MeshID;
-        FXHashedName m_MeshName;
-        unsigned char m_UseParticleTransform;
         IAnimatedTransform* m_ParticleTransform;
     };
 

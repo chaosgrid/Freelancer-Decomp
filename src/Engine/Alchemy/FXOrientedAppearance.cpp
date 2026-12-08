@@ -173,7 +173,7 @@ namespace AlchemyImpl
     // FUN_0622c500, __stdcall on the node: the draw and fill in one, with no batcher
     // branch; g_DrawCounters[6] is bumped before the empty test. Particles with Alpha == 0
     // or an ordered size < 1e-11 (0x2d2febff) are skipped. The per-particle frame comes
-    // from m_LocalTransform (+0x8c, unchecked as in retail). Camera fade (flag 0x40):
+    // from LocalTransform (+0x8c, unchecked as in retail). Camera fade (flag 0x40):
     // F = 1 - |N . D| with N = col0 x col1 of the frame and D the unit vector to the
     // camera (length summed x, z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips,
     // F > 0.866025 scales Alpha by ((0.98481 - F) * 8.41883)^2. The last vertex goes
@@ -381,11 +381,11 @@ namespace AlchemyImpl
                 }
                 else if (corner != 3)
                     y = LoadAppearanceScalar(corners[corner][1]);
-                const long count = g_OrientedDrawContext.GetVertCount();
+                const long count = g_OrientedDrawContext.VertCount;
                 indices[corner] = (unsigned short)g_OrientedDrawContext.GetRequestedVerts();
                 if (count > (long)g_OrientedDrawContext.GetRequestedVerts())
                     continue;
-                AlchemyVertex* const vertex = g_OrientedDrawContext.GetLockedVerts();
+                AlchemyVertex* const vertex = g_OrientedDrawContext.LockedVerts;
                 if (corner == 0)
                 {
                     vertex->x = (float)LoadAppearanceScalar(corners[0][0]);
@@ -420,7 +420,7 @@ namespace AlchemyImpl
                     vertex->v = values[4];
                 }
                 indices[corner] = (unsigned short)count;
-                g_OrientedDrawContext.SetLockedVerts(vertex + 1);
+                g_OrientedDrawContext.LockedVerts = vertex + 1;
                 g_OrientedDrawContext.StepVertCount();
             }
             StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);

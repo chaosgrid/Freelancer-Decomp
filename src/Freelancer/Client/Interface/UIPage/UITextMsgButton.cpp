@@ -63,13 +63,13 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
     half.y = m_LocalHeight * -0.5f;
     half.z = 0.0f;
     Vector centre;
-    math->TransformMatrix(centre, m_Placement.rotation, half);
+    math->TransformMatrix(centre, Placement.rotation, half);
     double const sumX = (double)centre.x + newPosition->x;
     double const sumY = (double)centre.y + newPosition->y;
     double const scale = -1.0 / newPosition->z;
-    m_Offset.x = (float)(sumX * scale - newPosition->x);
-    m_Offset.y = (float)(sumY * scale - newPosition->y);
-    m_Offset.z = -1.0f - newPosition->z;
+    Offset.x = (float)(sumX * scale - newPosition->x);
+    Offset.y = (float)(sumY * scale - newPosition->y);
+    Offset.z = -1.0f - newPosition->z;
     CBaseRichTextWin::SetPosition(newPosition);
 }
 
@@ -82,8 +82,8 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
         return;
     Matrix identity;
     MatrixSetIdentity(identity);
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &identity);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &identity);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
 void CUITextMsgButton::ApplyCaptionLayout()
@@ -198,7 +198,7 @@ void CUITextMsgButton::Draw()
     // 0x0059a310: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set.
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&m_Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+        UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
     CBaseRichTextWin::Draw();
 }

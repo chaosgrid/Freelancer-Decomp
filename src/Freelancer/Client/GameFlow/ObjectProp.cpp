@@ -77,7 +77,7 @@ CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
     , m_Instance(ROOM_OBJECT_NO_INSTANCE)
     , m_Type(0)
     , m_Detached(0)
-    , m_RoomMain(0)
+    , RoomMain(0)
     , m_Hardpoints(nullptr)
 {
     // FUN_00445f40. Retail runs both FUN_00555a40 and FUN_00555a70 on +0x4c.
@@ -110,7 +110,7 @@ void CObjectProp::Update(double deltaSeconds)
 {
     // FUN_00446a60. Flashlights.Update is FUN_00558470.
     float const delta = (float)deltaSeconds;
-    if (HasRunningLights() != 0)
+    if (RunningLights != 0)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, 2, AsOpaqueDword(delta));
@@ -132,10 +132,10 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
     // A type-5 prop first casts its shadow (FUN_0044b370).
     if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
-        GetOwner()->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
+        Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
                           0);
     }
-    GetOwner()->DrawObject(this); // FUN_0044af60
+    Owner->DrawObject(this); // FUN_0044af60
 }
 
 void CObjectProp::DrawTranslucent(ICamera* camera)
@@ -145,7 +145,7 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
         return;
     if (m_Detached != 0)
         return;
-    if (HasRunningLights() == 0)
+    if (RunningLights == 0)
         return;
     m_Flashlights.Draw(camera);
 }
@@ -203,7 +203,7 @@ void CObjectProp::Load(PropData const& data)
         {
             // +0x13 = the companion's envmap material is not empty; FUN_0041c540, FUN_005595a0.
             Archetype::ICliObj* companion = arch->Companion;
-            SetEnvMap(Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0);
+            EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
             long handle = -1;
             m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_Data, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),
@@ -264,7 +264,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     // The current base's slot for the indirection. Retail reads each through IBase's vtable
     // (+0x18 .. +0x50, getters of +0x30 .. +0x68); the port's Universe::IBase publishes the same
     // fields directly.
-    Universe::IBase* base = Universe::GetBase(GetOwner()->GetBaseID());
+    Universe::IBase* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->ShipSml[0];
     if (_stricmp(templateObject, "$ship_sml_02") == 0)

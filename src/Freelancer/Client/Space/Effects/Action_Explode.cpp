@@ -45,14 +45,14 @@ namespace
     // DAT_005cbf58 (double): the scatter radius as a share of debris_impulse.
     constexpr double PIECE_SCATTER_SHARE = 0.25;
 
-    // The Gameobj's object narrowed by (m_ObjectClass & Mask) == Mask, null otherwise -- the
+    // The Gameobj's object narrowed by (ObjectClass & Mask) == Mask, null otherwise -- the
     // tests every call site here inlines.
     CObject* NarrowGameobjObject(CClientGameobj* gameobj, unsigned mask)
     {
         if (gameobj == nullptr)
             return nullptr;
         CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->GetObjectClass() & mask) != mask)
+        if (obj == nullptr || ((unsigned)obj->ObjectClass & mask) != mask)
             return nullptr;
         return obj;
     }

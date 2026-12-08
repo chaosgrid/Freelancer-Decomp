@@ -103,7 +103,7 @@ static const unsigned long LOOP_FLAG_POSE_AXIS_X = 0x8;
 static const unsigned long LOOP_FLAG_POSE_AXIS_Y = 0x10;
 static const unsigned long LOOP_FLAG_POSE_AXIS_Z = 0x20;
 static const unsigned long LOOP_FLAG_KEEP_OUTGOING = 0x80;
-// CTypedChannel::m_PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
+// CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
 // IChannel::Play flags: bit 0 plays backwards (the remaining bits become LoopFlags).

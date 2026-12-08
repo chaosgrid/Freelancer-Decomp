@@ -179,18 +179,18 @@ namespace
         RoomData* const room = FindLocationRoomEntry(locationID)->Room;
 
         // Unless this+0x58 is set, a non-looping music / ambience is cleared.
-        unsigned musicID = room->GetMusic().ID;
-        unsigned ambientID = room->GetAmbient().ID;
+        unsigned musicID = room->Music.ID;
+        unsigned ambientID = room->Ambient.ID;
         if (!g_LocationKeepAudio)
         {
-            if (!room->IsMusicLoop())
+            if (!room->MusicLoop)
                 musicID = 0;
-            if (!room->IsAmbientLoop())
+            if (!room->AmbientLoop)
                 ambientID = 0;
         }
 
-        SetClientBackgroundMusic(musicID, room->IsMusicLoop() ? 1u : 0u, -1.f);
-        SetClientBackgroundAmbient(ambientID, room->IsAmbientLoop() ? 1u : 0u, -1.f);
+        SetClientBackgroundMusic(musicID, room->MusicLoop ? 1u : 0u, -1.f);
+        SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? 1u : 0u, -1.f);
         g_LocationKeepAudio = false;
 
         // music_fade_time; the fades go through the Gf script manager DAT_0066d2d0.
@@ -257,7 +257,7 @@ void BuildClientLocationMaps()
              roomIt != it->Rooms.end(); ++roomIt)
         {
             g_LocationRooms.insert(std::map<unsigned, FLocationRoomEntry*>::value_type(
-                roomIt->Room->GetRoomID(), &(*roomIt)));
+                roomIt->Room->RoomID, &(*roomIt)));
         }
     }
 }
@@ -271,7 +271,7 @@ void ClearClientLocationMaps()
         for (std::list<FLocationRoomEntry>::iterator roomIt = baseIt->Rooms.begin();
              roomIt != baseIt->Rooms.end(); ++roomIt)
         {
-            unsigned const locationID = roomIt->Room->GetRoomID();
+            unsigned const locationID = roomIt->Room->RoomID;
             FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(locationID);
             if (roomEntry->RefCount > 0)
             {
@@ -355,7 +355,7 @@ namespace
     {
         // Retail hands this base id to FUN_004496b0; the port's CRoomRuntime::Create reads the same
         // RoomData +0x00 itself, so only the lookup (and its FDUMP on a miss) is kept.
-        unsigned const roomBaseID = FindLocationBaseEntry(entry->Room->GetBaseID())->Base->BaseID;
+        unsigned const roomBaseID = FindLocationBaseEntry(entry->Room->BaseID)->Base->BaseID;
         (void)roomBaseID;
         entry->State = new FLocationRoomState();
         entry->State->Characters.Complete = 0;
@@ -622,7 +622,7 @@ void SetClientLocationBaseMissionListComplete(unsigned baseID)
 void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 {
     // FUN_0043a960. Caller: IClient slot 39 (FUN_004378f0).
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(offer.GetBaseID());
+    FLocationBaseEntry* const entry = FindLocationBaseEntry(offer.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Upsert(offer);
 }
@@ -639,7 +639,7 @@ void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
 void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 {
     // FUN_0043a6c0. Caller: IClient slot 44 (FUN_00437a70).
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(news.GetBaseID());
+    FLocationBaseEntry* const entry = FindLocationBaseEntry(news.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Upsert(news);
 }
@@ -703,7 +703,7 @@ void SetClientLocationRoomCharactersComplete(unsigned locationID)
 void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior)
 {
     // FUN_0043ade0.
-    FLocationRoomState* const state = FindClientLocationRoomState(behavior.GetLocationID());
+    FLocationRoomState* const state = FindClientLocationRoomState(behavior.LocationID);
     if (state != nullptr)
         state->ScriptBehaviors.Upsert(behavior);
 }
@@ -727,7 +727,7 @@ void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID)
 void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script)
 {
     // FUN_0043b080.
-    FLocationRoomState* const state = FindClientLocationRoomState(script.GetRoomID());
+    FLocationRoomState* const state = FindClientLocationRoomState(script.RoomID);
     if (state != nullptr)
         state->AmbientScripts.Upsert(script);
 }
@@ -772,9 +772,9 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 
 bool IsClientLocationRoomLoaded(unsigned locationID)
 {
-    // FUN_0043a340. RoomData +0x08 is RoomData::load's m_Loaded (Common .text:06277c53).
+    // FUN_0043a340. RoomData +0x08 is RoomData::load's Loaded (Common .text:06277c53).
     FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
-    return entry->Room->IsLoaded();
+    return entry->Room->Loaded;
 }
 
 CRoomRuntime* GetClientCurrentLocationRuntime()
@@ -894,7 +894,7 @@ namespace
                   g_LocationControllerCpp, 0x120, location);
             return 0;
         }
-        FLocationBaseEntry* const entry = FindLocationBaseEntry(room->GetBaseID());
+        FLocationBaseEntry* const entry = FindLocationBaseEntry(room->BaseID);
         if (entry == nullptr)
             return 0;
         return entry->Base->BaseID;
@@ -1046,7 +1046,7 @@ void ChangeClientLocation(unsigned location)
         RoomData* const room = BaseDataListGet()->GetUnloadedRoomData(location);
         if (room != nullptr)
         {
-            g_LocationCurrentBaseEntry = FindLocationBaseEntry(room->GetBaseID());
+            g_LocationCurrentBaseEntry = FindLocationBaseEntry(room->BaseID);
         }
         else
         {

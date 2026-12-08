@@ -179,7 +179,7 @@ HUDSubTargetFlash::HUDSubTargetFlash()
     m_Color[1] = 0;
     m_Color[2] = 0;
     m_Color[3] = 0;
-    m_SubID = SUBOBJ_ID_NONE;
+    SubID = SUBOBJ_ID_NONE;
     m_Timer = 0.0f;
     m_Duration = 0.6f;         // 0x3f19999a
     m_BaseSize = 16.0f;        // 0x41800000
@@ -197,9 +197,9 @@ HUDSubTargetFlash::HUDSubTargetFlash()
 void HUDSubTargetFlash::Update(float deltaSeconds, unsigned short newSubID)
 {
     // FUN_004dfc40.
-    if (newSubID != m_SubID)
+    if (newSubID != SubID)
     {
-        m_SubID = newSubID;
+        SubID = newSubID;
         m_Timer = m_Duration;
         if (newSubID != SUBOBJ_ID_NONE)
         {
@@ -433,7 +433,7 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     m_HitCenter.x = -0.387f;     // 0xbec624dd
     m_HitCenter.y = -0.29f;      // 0xbe947ae1
     m_HitCenter.z = -1.0f;
-    m_ClassName = "HUD_Target";
+    ClassName = "HUD_Target";
     m_HitHalfWidth = 0.11f;      // 0x3de147ae
     m_HitHalfHeight = 0.11f;
 
@@ -487,9 +487,9 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
                                          nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
     // The collapsed hit box.
-    m_HalfExtents.x = 0.109f;  // 0x3ddf3b64
-    m_HalfExtents.y = 0.02f;   // 0x3ca3d70a
-    m_HalfExtents.z = 0.0f;
+    HalfExtents.x = 0.109f;  // 0x3ddf3b64
+    HalfExtents.y = 0.02f;   // 0x3ca3d70a
+    HalfExtents.z = 0.0f;
     m_HitOffset.x = -0.402f;   // 0xbecdd2f2
     m_HitOffset.y = -0.371f;   // 0xbebdf3b6
     m_HitOffset.z = 0.0f;
@@ -606,7 +606,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     }
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
@@ -752,7 +752,7 @@ void CHUDTarget::DrawViewObject()
 
     // A flashing sub-target of a CEqObj -- its centre of mass, else the object's position --
     // projected through the view camera gets the bracket.
-    if (m_SubTargetFlash.GetSubID() == SUBOBJ_ID_NONE)
+    if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
     {
         return;
     }
@@ -762,7 +762,7 @@ void CHUDTarget::DrawViewObject()
     }
     CEqObj* const eqObj = static_cast<CEqObj*>(static_cast<CObject*>(simple));
     Vector where;
-    if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.GetSubID(), where))
+    if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.SubID, where))
     {
         where = WatchedObject(m_ViewObject)->GetPosition();
     }
@@ -831,9 +831,9 @@ void CHUDTarget::UpdateLabels()
         label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->SetOffsetY((float)((double)label->GetOffset().y - 0.004));
+            label->SetOffsetY((float)((double)label->Offset.y - 0.004));
         }
-        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->GetOffset()), 0);
+        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->Offset), 0);
     }
 
     // The name line (Mode 0) with the faction short name.
@@ -844,7 +844,7 @@ void CHUDTarget::UpdateLabels()
         m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
         // The flashing sub-target's name, when it has one.
         bool subDone = false;
-        if (m_SubTargetFlash.GetSubID() != SUBOBJ_ID_NONE)
+        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
         {
             GetSubTargetName(subName);
             if (subName[0] != 0)
@@ -892,7 +892,7 @@ void CHUDTarget::UpdateLabels()
                 wcscpy(nameText, pilot.Text);
                 havePilot = true;
             }
-            if (m_SubTargetFlash.GetSubID() != SUBOBJ_ID_NONE)
+            if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
             {
                 GetSubTargetName(subName);
                 if (subName[0] != 0)
@@ -941,7 +941,7 @@ void CHUDTarget::UpdateLabels()
 void CHUDTarget::OnViewObjectChanged()
 {
     // FUN_004e4690.
-    m_SubTargetFlash.SetSubID(SUBOBJ_ID_NONE);
+    m_SubTargetFlash.SubID = SUBOBJ_ID_NONE;
     // NN_Scanner is a Win3D window (NNScanner.h), not a flat MenuUi record.
     CWin3D* const scanner = Win3DFindByName("NN_Scanner");
     if (scanner != nullptr)
@@ -1312,7 +1312,7 @@ void CHUDTarget::Update()
     if (playerShip != nullptr && WatchedObject(m_ViewObject) != nullptr)
     {
         unsigned short const sub = playerShip->GetSubTarget();
-        bool const changed = sub != m_SubTargetFlash.GetSubID();
+        bool const changed = sub != m_SubTargetFlash.SubID;
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
         if (m_Expanded != 0 && changed)
         {
@@ -1375,7 +1375,7 @@ void CHUDTarget::OnMoveFinished()
     m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
     m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
     m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
-    m_HalfExtents = {0.109f, 0.02f, 0.0f};
+    HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
     m_LabelRefreshTimer = ONE;
 }
@@ -1431,9 +1431,9 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
         m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
-        m_HalfExtents.x = 0.131f;  // 0x3e0624dd
-        m_HalfExtents.y = 0.117f;  // 0x3def9db2
-        m_HalfExtents.z = 0.0f;
+        HalfExtents.x = 0.131f;  // 0x3e0624dd
+        HalfExtents.y = 0.117f;  // 0x3def9db2
+        HalfExtents.z = 0.0f;
         m_HitOffset.x = -0.379f;   // 0xbec20c4a
         m_HitOffset.y = -0.266f;   // 0xbe883127
         m_HitOffset.z = 0.0f;
@@ -1735,7 +1735,7 @@ void CHUDTarget::OpenScanner()
     }
     unsigned archID = 0;
     CObject const* const targetObject = scanTarget->Cobject();
-    if (targetObject != nullptr && ((unsigned)targetObject->GetObjectClass() & CObject::CLASS_OBJECT) != 0)
+    if (targetObject != nullptr && ((unsigned)targetObject->ObjectClass & CObject::CLASS_OBJECT) != 0)
     {
         archID = targetObject->GetArchetype()->Nickname.ID;
     }
@@ -2074,7 +2074,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
 {
     // FUN_004e49c0.
     out[0] = 0;
-    if (m_SubTargetFlash.GetSubID() == SUBOBJ_ID_NONE)
+    if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
     {
         return;
     }
@@ -2086,7 +2086,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     wchar_t name[0x80];
     unsigned length = 0;
-    ArchGroup* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.GetSubID());
+    ArchGroup* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.SubID);
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
@@ -2095,7 +2095,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     else
     {
         CAttachedEquip* const attached =
-            CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.GetSubID()));
+            CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
         if (attached == nullptr || !attached->IsConnected())
         {
             return;
@@ -2151,7 +2151,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     if (camera->ProjectVec(outScreen, &worldPoint) == 0)
     {
         // Off screen: the camera's screen centre (+0x68 / +0x6c).
-        outScreen->x = m_ViewCamera.GetScreenCenterX();
+        outScreen->x = m_ViewCamera.ScreenCenterX;
         outScreen->y = m_ViewCamera.GetScreenCenterY();
         return;
     }

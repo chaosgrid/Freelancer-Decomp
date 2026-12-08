@@ -649,7 +649,7 @@ void FontString::Construct()
     m_ChildBegin = nullptr;
     m_ChildEnd = nullptr;
     m_ChildCap = nullptr;
-    m_FontIface = nullptr;
+    FontIface = nullptr;
     m_ExtentW = 0;
     m_ExtentH = 0;
     m_LayoutGen = 0;
@@ -724,15 +724,15 @@ void FontString::SetFont(IFont* font)
 {
     // FUN_004ea670 (thiscall, RET 4). The size is re-read each pass; no null test on the child,
     // no look at the kind byte.
-    if (m_FontIface == font)
+    if (FontIface == font)
         return;
-    m_FontIface = font;
+    FontIface = font;
     for (unsigned index = 0;
          m_ChildBegin != nullptr &&
          index < static_cast<unsigned>(m_ChildEnd - m_ChildBegin);
          ++index)
     {
-        m_ChildBegin[index].Child->BindFont(m_FontIface);
+        m_ChildBegin[index].Child->BindFont(FontIface);
     }
     m_LayoutGen = 0;
 }
@@ -805,7 +805,7 @@ void FontString::SetText(wchar_t const* text)
 
 void FontString::SetScale(float worldSize, float viewDepth)
 {
-    // FUN_004145d0. DAT_0067dc70 and DAT_0067dc9c are not font globals: they are the m_XScale
+    // FUN_004145d0. DAT_0067dc70 and DAT_0067dc9c are not font globals: they are the XScale
     // (+0x78) and ZNear (+0xa4) of the Win3D scene camera DAT_0067dbf8, read straight out of it.
     // Retail compares against double 0.001; no float lies in [0.001, 0.001f), so the float
     // compare is the same test.
@@ -816,8 +816,8 @@ void FontString::SetScale(float worldSize, float viewDepth)
         depth = 1.0f;
     }
     double const term =
-        ((double)cam->GetXScale() / (double)cam->GetStoredZNear()) *
-        ((double)cam->GetStoredZNear() / (double)depth) *
+        ((double)cam->XScale / (double)cam->ZNear) *
+        ((double)cam->ZNear / (double)depth) *
         (double)worldSize +
         0.5;
     int const key = (int)std::floor(term);
@@ -858,7 +858,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
             result = new CNumberStringChild();
         else
             result = new CFontStringChild();
-        result->BindFont(m_FontIface);
+        result->BindFont(FontIface);
     }
 
     // The size is re-read. The kind byte of a replaced child of the other kind stays as it was.
@@ -884,7 +884,7 @@ void FontString::Rebuild()
     m_LayoutGen = g_FontLayoutGeneration;
 
     wchar_t const* text = this->m_Text;
-    if (text == nullptr || text[0] == L'\0' || m_FontIface == nullptr)
+    if (text == nullptr || text[0] == L'\0' || FontIface == nullptr)
     {
         return;
     }
@@ -909,7 +909,7 @@ void FontString::Rebuild()
         }
         float const wrapWidth =
             (float)(double)(unsigned)m_ScaleKey;
-        FontStringWordWrap(m_FontIface, text, wrapWidth, linePtrs, lineCaps, &lineCount,
+        FontStringWordWrap(FontIface, text, wrapWidth, linePtrs, lineCaps, &lineCount,
                            (int)maxLines);
 
         // Trailing spaces cut, never below one character.
@@ -941,7 +941,7 @@ void FontString::Rebuild()
     else
     {
         // IFont slot 9: anything that fits gives one line with the whole text.
-        if (m_FontIface->ProbeString(m_ScaleKey, text, -1) > 0)
+        if (FontIface->ProbeString(m_ScaleKey, text, -1) > 0)
         {
             lineCount = 1;
             EnsureChild(0, 0)->SetText(this->m_Text);

@@ -35,16 +35,15 @@ class CSphereHandle : public IMatHookUp
 {
 public:
     IMaterial** GetMaterials() const { return m_Materials; }
-    unsigned long GetSides() const { return m_Sides; }
-    float GetRadius() const { return m_Radius; }
-    float GetScale() const { return m_Scale; }
 
 private:
     IMaterial** m_Materials;       // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
-    unsigned long m_Sides;          // +0x08 "Sides": the number of materials
-    float m_Radius;                 // +0x0C "Radius"; -1.0f after a reset
-    float m_Scale;                  // +0x10 not written by the ctor; the load seeds 1.0f and an
+public:
+    unsigned long Sides;          // +0x08 "Sides": the number of materials
+    float Radius;                 // +0x0C "Radius"; -1.0f after a reset
+    float Scale;                  // +0x10 not written by the ctor; the load seeds 1.0f and an
                                   //       g_AtmosphereMaterial's parameter 8 overwrites it
+private:
     char** m_MaterialNames;         // +0x14 operator new(Sides * 4): _strdup'd, lowercased "M%d"
                                   //       names, 0 where the name did not load
     IMaterialLibrary* m_Library;    // +0x18 the load's library argument, AddRef'd
@@ -53,7 +52,7 @@ public:
     // FUN_06c2a950, then the reset FUN_06c2a9a0.
     CSphereHandle()
         : m_Materials(nullptr)
-        , m_Sides(0)
+        , Sides(0)
         , m_MaterialNames(nullptr)
         , m_Library(nullptr)
     {
@@ -74,15 +73,15 @@ public:
     // FUN_06c2a9b0.
     int Reset()
     {
-        m_Radius = -1.0f;
+        Radius = -1.0f;
         if (m_MaterialNames != nullptr)
         {
-            for (unsigned long index = 0; index < m_Sides; ++index)
+            for (unsigned long index = 0; index < Sides; ++index)
                 std::free(m_MaterialNames[index]);
             delete[] m_MaterialNames;
             m_MaterialNames = nullptr;
         }
-        for (unsigned long index = 0; index < m_Sides; ++index)
+        for (unsigned long index = 0; index < Sides; ++index)
         {
             if (m_Materials[index] != nullptr)
             {
@@ -92,7 +91,7 @@ public:
         }
         delete[] m_Materials;
         m_Materials = nullptr;
-        m_Sides = 0;
+        Sides = 0;
         return 0;
     }
 
@@ -105,7 +104,7 @@ public:
     int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VbManager*/,
              IMaterialLibrary* inLibrary)
     {
-        m_Scale = 1.0f;
+        Scale = 1.0f;
         if (file->OpenNode("Sphere") == 0)
             return -1;
 
@@ -121,7 +120,7 @@ public:
                 readCount == 4)
             {
                 read = true;
-                m_Radius = value;
+                Radius = value;
             }
             file->CloseFile((unsigned long)handle);
         }
@@ -139,7 +138,7 @@ public:
                 readCount == 4)
             {
                 read = true;
-                m_Sides = value;
+                Sides = value;
             }
             file->CloseFile((unsigned long)handle);
         }
@@ -147,16 +146,16 @@ public:
         {
             FdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x63,
                     "SphereMeshArchetype: load: no sides! invalid sphere file?");
-            m_Sides = 0;
+            Sides = 0;
         }
 
-        if (m_Sides != 0)
+        if (Sides != 0)
         {
-            m_Materials = new IMaterial*[m_Sides]();
-            m_MaterialNames = new char*[m_Sides]();
+            m_Materials = new IMaterial*[Sides]();
+            m_MaterialNames = new char*[Sides]();
 
             char buffer[0x80];
-            for (unsigned long index = 0; index < m_Sides; ++index)
+            for (unsigned long index = 0; index < Sides; ++index)
             {
                 char nodeName[0x80];
                 std::sprintf(nodeName, "M%d", (int)index);
@@ -204,7 +203,7 @@ public:
             }
             HookUpMaterials();
 
-            if (m_Sides > 6)
+            if (Sides > 6)
             {
                 IMaterial* candidate = m_Materials[6];
                 if (candidate != nullptr)
@@ -220,7 +219,7 @@ public:
                             value.Type = 0;
                             value.Payload0 = 0;
                             candidate->GetParameterValue(8, &value);
-                            BitCopy(m_Scale, value.Payload0); // a pointer for types 5-7
+                            BitCopy(Scale, value.Payload0); // a pointer for types 5-7
                             if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
                             {
                                 if (value.Payload0 != 0)
@@ -271,7 +270,7 @@ public:
         if (m_Library == nullptr)
             return -1;
         unsigned char failed = 0;
-        for (unsigned long index = 0; index < m_Sides; ++index)
+        for (unsigned long index = 0; index < Sides; ++index)
         {
             IMaterial* previous = m_Materials[index];
             NameKey query;
@@ -840,11 +839,11 @@ public:
         m_Radius = 1.0f;
         if (m_Arch == nullptr)
             return 0;
-        m_Radius = m_Arch->GetRadius();
+        m_Radius = m_Arch->Radius;
         unsigned long index = 0;
-        if (m_Arch->GetSides() == 0)
+        if (m_Arch->Sides == 0)
             return 0;
-        for (; index < m_Arch->GetSides(); ++index)
+        for (; index < m_Arch->Sides; ++index)
         {
             SphereMaterialSlot* slot = new SphereMaterialSlot();
             IMaterial* material = m_Arch->GetMaterials()[index];
@@ -864,7 +863,7 @@ public:
             return -1;
         m_Arch->HookUpMaterials();
         std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-        for (unsigned long index = 0; index < m_Arch->GetSides(); ++index)
+        for (unsigned long index = 0; index < m_Arch->Sides; ++index)
         {
             SphereMaterialSlot* slot = *walk;
             IMaterial* previous = slot->Material;
@@ -941,8 +940,8 @@ public:
             MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, *world);
         Transform oriented = modelview;  // FUN_06c2c610
         Transform pipelined = oriented;
-        const float scaledRadius = m_Arch->GetScale() * m_Arch->GetRadius();
-        const float archRadius = m_Arch->GetRadius();
+        const float scaledRadius = m_Arch->Scale * m_Arch->Radius;
+        const float archRadius = m_Arch->Radius;
 
         // The corner indices of each cube face.
         const int faceCorners[6][4] = {
@@ -1353,9 +1352,9 @@ public:
         // FUN_06c2afb0: radius < 0.0f (unordered included) -> extent = radius, else
         // Scale * Radius.
         Vector center = {0.0f, 0.0f, 0.0f};
-        float extent = sphere->GetRadius();
-        if (0.0f <= sphere->GetRadius())
-            extent = sphere->GetScale() * sphere->GetRadius();
+        float extent = sphere->Radius;
+        if (0.0f <= sphere->Radius)
+            extent = sphere->Scale * sphere->Radius;
         g_Engine->SetInstanceExtent(instID, 1, extent, &center);
         // FUN_06c2a060: a non-multi insert. An InstId already mapped keeps its old node and the
         // new instance leaks; the returned iterator is never end(), so retail's == end branch
@@ -1424,9 +1423,9 @@ public:
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
-        if (sphere->GetRadius() >= 0.0f)
+        if (sphere->Radius >= 0.0f)
         {
-            const float extent = sphere->GetScale() * sphere->GetRadius();
+            const float extent = sphere->Scale * sphere->Radius;
             const float neg = -extent;
             box[0] = extent;
             box[1] = neg;

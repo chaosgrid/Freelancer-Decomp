@@ -273,7 +273,7 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     // The steering target cached at PathfindManager+0x200.
-    Vector const target = Owner->GetPathfind()->GetCachedTargetPosition();
+    Vector const target = Owner->GetPathfind()->CachedTargetPosition;
     bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
                               + (double)(target.x) * target.x) > 1.0;
 
@@ -873,7 +873,7 @@ int PathfindManager::ClassifyObstaclePhase()
     m_HasCachedObstacle = false;
 
     IBehaviorManager* const owner = this->m_Owner;
-    Vector workingTarget = owner->GetPathfind()->GetCachedTargetPosition();
+    Vector workingTarget = owner->GetPathfind()->CachedTargetPosition;
     m_TargetPosition = workingTarget;
 
     // Behaviour 10 never reacts.

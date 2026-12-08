@@ -41,10 +41,10 @@ namespace Archetype
 // The engine-instance handle a RoomObject answers with when it has none (FUN_00450870 -1).
 static const InstanceIndex ROOM_OBJECT_NO_INSTANCE = INVALID_INSTANCE_INDEX;
 
-// CRoomObject::m_RenderMode (FUN_0044af60): how the object is drawn.
+// CRoomObject::RenderMode (FUN_0044af60): how the object is drawn.
 enum RoomRenderMode
 {
-    ROOM_RENDER_MESH = 0,        // renderer slot 7 (with the "envmapbasic" override when m_EnvMap)
+    ROOM_RENDER_MESH = 0,        // renderer slot 7 (with the "envmapbasic" override when EnvMap)
     ROOM_RENDER_STARSPHERE = 1,  // appearance slot 10 (DrawStarsphere)
     ROOM_RENDER_BACKDROP = 2     // appearance slot 9 (DrawBackdrop)
 };
@@ -77,47 +77,27 @@ struct CRoomObject
     virtual void OnHotspotLeave(unsigned long cookie, int const* point); // 11 +0x2c no-op
     virtual void OnHotspotClick(unsigned long cookie, int const* point); // 12 +0x30 no-op
 
-    // FUN_00559590 -- m_AmbientSource's +0x6c (three ints, 0..255 each), or null.
+    // FUN_00559590 -- AmbientSource's +0x6c (three ints, 0..255 each), or null.
     int const* GetAmbientOverride() const;
 
-    unsigned char IsNoUpdate() const { return m_NoUpdate; }
-    void SetNoUpdate(unsigned char value) { m_NoUpdate = value; }
-    CRoomRuntime* GetOwner() const { return m_Owner; }
-    void SetAmbientSource(void* value) { m_AmbientSource = value; }
-    void SetVisible(unsigned char value) { m_Visible = value; }
-    unsigned char IsLit() const { return m_Lit; }
-    void SetLit(unsigned char value) { m_Lit = value; }
-    unsigned char IsFogEnabled() const { return m_Fog; }
-    void SetFog(unsigned char value) { m_Fog = value; }
-    unsigned char HasEnvMap() const { return m_EnvMap; }
-    void SetEnvMap(unsigned char value) { m_EnvMap = value; }
-    unsigned char HasRunningLights() const { return m_RunningLights; }
-    void SetRunningLights(unsigned char value) { m_RunningLights = value; }
-    unsigned char GetLightGroup() const { return m_LightGroup; }
-    void SetLightGroup(unsigned char value) { m_LightGroup = value; }
-    unsigned char GetLayer() const { return m_Layer; }
-    void SetLayer(unsigned char value) { m_Layer = value; }
-    int GetRenderMode() const { return m_RenderMode; }
-    void SetRenderMode(int value) { m_RenderMode = value; }
 
-private:
-    unsigned char m_NoUpdate;      // +0x04 FUN_00558ac0 skips slot 5 while it is set
-    CRoomRuntime* m_Owner;          // +0x08 the room whose FUN_0044b570 draws this object
+    unsigned char NoUpdate;      // +0x04 FUN_00558ac0 skips slot 5 while it is set
+    CRoomRuntime* Owner;          // +0x08 the room whose FUN_0044b570 draws this object
     // +0x0c: the CThornScene whose +0x6c FUN_00559590 hands back (three ints). Kept as void*
     // and read at the offset: typing it CThornScene* and reading CThornScene::Ambient through
     // a cast changes how the room draw functions are inlined.
-    void* m_AmbientSource;
-    unsigned char m_Visible;       // +0x10 1 -- slot 2; clear means black ambient
-    unsigned char m_Lit;           // +0x11 1 -- FUN_0044ae80 picks lights only when set
-    unsigned char m_Fog;           // +0x12 1 -- D3DRS_FOGENABLE when room fog is active
-    unsigned char m_EnvMap;        // +0x13 0 -- FUN_0044af60 render mode 0 "envmapbasic"
-    unsigned char m_RunningLights; // +0x14 0 -- flashlights updated and drawn (RoomPropInfo)
-    unsigned char m_LightGroup;     // +0x15 0 -- FUN_00557170 group filter
-    unsigned char m_Layer;          // +0x16 0 -- the FUN_0044b570 sort key
-    int m_RenderMode;               // +0x18 0 -- FUN_0044af60: 0 renderer, 1 / 2 appearance
+    void* AmbientSource;
+    unsigned char Visible;       // +0x10 1 -- slot 2; clear means black ambient
+    unsigned char Lit;           // +0x11 1 -- FUN_0044ae80 picks lights only when set
+    unsigned char Fog;           // +0x12 1 -- D3DRS_FOGENABLE when room fog is active
+    unsigned char EnvMap;        // +0x13 0 -- FUN_0044af60 render mode 0 "envmapbasic"
+    unsigned char RunningLights; // +0x14 0 -- flashlights updated and drawn (RoomPropInfo)
+    unsigned char LightGroup;     // +0x15 0 -- FUN_00557170 group filter
+    unsigned char Layer;          // +0x16 0 -- the FUN_0044b570 sort key
+    int RenderMode;               // +0x18 0 -- FUN_0044af60: 0 renderer, 1 / 2 appearance
 
+    float FloorHeight;            // +0x1c 0 -- slots 3 / 4; the shadow plane (FUN_0044b370)
 protected:
-    float m_FloorHeight;            // +0x1c 0 -- slots 3 / 4; the shadow plane (FUN_0044b370)
     // +0x20..+0x2f: a std::vector of MaterialLib entries (retail's allocator byte at +0x20
     // takes the low byte of the ctor argument); FUN_005594b0 releases every entry through
     // FUN_0041b030. Filled by FUN_0041c540 when the object loads its mesh.

@@ -83,12 +83,12 @@ CHUD_Status* GetHUDStatus()
 bool HUDStatusIsTurretView()
 {
     // No null test, as retail.
-    return g_HUDStatus->GetTurretView() != 0;
+    return g_HUDStatus->TurretView != 0;
 }
 
 bool HUDStatusIsRearView()
 {
-    return g_HUDStatus->GetRearView() != 0;
+    return g_HUDStatus->RearView != 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -153,8 +153,8 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     , m_ShowWeaponList(1)
     , m_LastShowWeaponList(1)
     , m_UsingTradeLane(0)
-    , m_TurretView(0)
-    , m_RearView(0)
+    , TurretView(0)
+    , RearView(0)
     , m_WeaponTopRow(0)
     , m_PendingExpandedSync(1)
     , m_DockingOrTradeLaneCaption(0)
@@ -170,7 +170,7 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     CHUDItem::m_Name = "Test_Status";
     CHUD_Status::Create(nullptr, nullptr);   // direct (non-virtual) call
     CWin3D::SetName("HUD_Status");
-    m_ClassName = "HUD_Status";
+    ClassName = "HUD_Status";
 
     m_HitCenter.x = 0.418f;      // +0x4b0 (retail +0x4b4)
     m_HitCenter.y = -0.29f;
@@ -223,7 +223,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
                                          "Interface\\hud\\HUD_shipinfo_min.cmp", &minimizedPos,
                                          nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
-    m_HalfExtents = {0.105f, 0.02f, 0.0f};
+    HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
 
     // The open button sits at m_HomePosition.
@@ -319,7 +319,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     m_LootButton->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
@@ -526,11 +526,11 @@ void CHUD_Status::RefreshWeaponRows()
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
     Vector local;
-    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
-                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                 cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
-                                 cam->GetYScale() * cam->GetStoredZNear());
-    local.z = -cam->GetStoredZNear();
+                                 cam->YScale * cam->ZNear);
+    local.z = -cam->ZNear;
     Matrix orientation;
     orientation = cam->GetWorld();
     if (g_HUDStatusMath == nullptr)
@@ -703,7 +703,7 @@ void CHUD_Status::OnMoveFinished()
     // Closing, done -- collapsed, session flag 2 cleared, and the minimized hit box back.
     m_Expanded = 0;
     SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, false);
-    m_HalfExtents = {0.105f, 0.02f, 0.0f};
+    HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
 }
 
@@ -737,7 +737,7 @@ void CHUD_Status::OnScaleFinished()
             m_WeaponListScroll->Show();
         }
         m_MinimizedFrame->Hide();
-        m_HalfExtents = {0.131f, 0.117f, 0.0f};
+        HalfExtents = {0.131f, 0.117f, 0.0f};
         m_HitOffset = {0.376f, -0.267f, 0.0f};
         return;
     }
@@ -1138,10 +1138,10 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     // the cancel caption is hidden; the text is hidden as well unless the rear view is up or
     // the mouse-flight hold has fired without behaviour 10. Otherwise both show.
     bool hideCancel = false;
-    if (m_TurretView == 0 && (IsMouseFlightUnlocked() || hideText) && !tradelane)
+    if (TurretView == 0 && (IsMouseFlightUnlocked() || hideText) && !tradelane)
     {
         hideCancel = true;
-        if (m_RearView != 0)
+        if (RearView != 0)
         {
             hideText = false;
         }
@@ -1167,7 +1167,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         return;
     }
 
-    if (m_TurretView != 0)
+    if (TurretView != 0)
     {
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? 0x615u : 0x633u, 0);
         if (tradelane)
@@ -1175,7 +1175,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
             return;
         }
     }
-    else if (m_RearView != 0)
+    else if (RearView != 0)
     {
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62b, 0);
         if (tradelane)
@@ -1201,7 +1201,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     wchar_t keyName[0x100];
     wcscpy(keyName, L"???"); // DAT_005d0214
     unsigned command = USER_TURN_SHIP;
-    if (m_TurretView != 0)
+    if (TurretView != 0)
     {
         command = USER_AUTO_TURRET;
     }
@@ -1901,12 +1901,12 @@ bool CHUD_Status::OnEvent(unsigned msgID)
             USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN};
         static unsigned const SHIP_COMMANDS[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
                                                   USER_X_UNROTATE};
-        if (m_RearView != 0)
+        if (RearView != 0)
         {
             return true;
         }
         unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
-        HUDPostCommand(m_TurretView != 0 ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
+        HUDPostCommand(TurretView != 0 ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
         return true;
     }
 

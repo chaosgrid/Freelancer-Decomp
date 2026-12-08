@@ -397,17 +397,14 @@ namespace AlchemyImpl
         // Read-only head of this instance's particle list (node+0xd8).
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
-        IGenericFx* GetBatchNext() const { return m_BatchNext; }
-        void SetBatchNext(IGenericFx* value) { m_BatchNext = value; }
         void SetBatchPrev(IGenericFx* value) { m_BatchPrev = value; }
 
     private:
         // Retail outer +4 / +8: the batch-list links FUN_06201c70 writes (prev, next) and
         // FUN_06201cc0 walks through [outer+8]. See BatchList (AlDrawContext.h).
         IGenericFx* m_BatchPrev = nullptr;
-        IGenericFx* m_BatchNext = nullptr;
-
     public:
+        IGenericFx* BatchNext = nullptr;
 
         // FUN_0623fc30 -- the node-base half of every class's archetype copy constructor
         // (FUN_06244120 / FUN_06244f90 / FUN_06245b30, 18 callers). Duration_ =

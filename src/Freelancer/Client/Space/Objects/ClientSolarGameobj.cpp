@@ -55,15 +55,15 @@ namespace
 CClientSolarGameobj::CClientSolarGameobj()
     : CClientEquippedObj(ClientGameobjKind::SOLAR)
 {
-    // FUN_005475b0. m_DockScript's buffer past the first char is not written.
-    m_StarSphere = 0;
-    m_DockScript.Length = 0;
-    m_DockScript.Data[0] = '\0';
-    m_TradeLaneIdle = 1;
-    m_BurnColor.r = 1.0f;
-    m_BurnColor.g = 1.0f;
-    m_BurnColor.b = 1.0f;
-    m_JumpEffectID.Clear();
+    // FUN_005475b0. DockScript's buffer past the first char is not written.
+    StarSphere = 0;
+    DockScript.Length = 0;
+    DockScript.Data[0] = '\0';
+    TradeLaneIdle = 1;
+    BurnColor.r = 1.0f;
+    BurnColor.g = 1.0f;
+    BurnColor.b = 1.0f;
+    JumpEffectID.Clear();
     m_JumpGateEffect = nullptr;
 }
 
@@ -116,9 +116,9 @@ void CClientSolarGameobj::Update(float dt)
         m_JumpGateEffect->Update(dt); // FUN_00502f00
 
     // The star's slot 2 (LAB_00511690).
-    if (m_StarSphere != nullptr)
+    if (StarSphere != nullptr)
     {
-        m_StarSphere->UpdateIntensity(dt);
+        StarSphere->UpdateIntensity(dt);
     }
 }
 
@@ -126,12 +126,12 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
     // LAB_00548110 -- the solar's radius about Center. A star gives its owner's position and
     // its glow extent.
-    if (m_StarSphere != nullptr)
+    if (StarSphere != nullptr)
     {
         Vector starPos;
-        m_StarSphere->GetOwnerPosition(&starPos);
+        StarSphere->GetOwnerPosition(&starPos);
         center = starPos;
-        return m_StarSphere->MaxGlowScale();
+        return StarSphere->MaxGlowScale();
     }
 
     // A planet / star / moon type (TypeBits & 7; no null test on the narrowed object) -> the
@@ -163,14 +163,14 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
     // A star is drawn only with option 0x24 on, and gives {4, 0xffff}.
-    if (m_StarSphere != nullptr)
+    if (StarSphere != nullptr)
     {
         if (GetGameOption(GAME_OPT_SUN) == 0)
         {
             *outLOD = lod;
             return outLOD;
         }
-        m_StarSphere->DrawSimple(camera);
+        StarSphere->DrawSimple(camera);
         *outLOD = 0xffff0004;
         return outLOD;
     }
@@ -334,32 +334,32 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             float const red = reader.GetValueFloat(0);
             float const blue = reader.GetValueFloat(2);
             float const INV255 = 1.0f / 255.0f; // DAT_005c7f68
-            m_BurnColor.r = red * INV255;
-            m_BurnColor.g = green * INV255;
-            m_BurnColor.b = blue * INV255;
+            BurnColor.r = red * INV255;
+            BurnColor.g = green * INV255;
+            BurnColor.b = blue * INV255;
         }
         else if (reader.IsValue("dock_script"))
         {
-            m_DockScript = reader.GetValueString();
+            DockScript = reader.GetValueString();
         }
         else if (reader.IsValue("voice"))
         {
             // No null test on the narrowed object.
             char const* const voice = reader.GetValueString();
             CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
-            solar->SetVoiceID(CreateID(voice));
+            solar->VoiceID = CreateID(voice);
         }
         else if (reader.IsValue("jump_effect"))
         {
-            m_JumpEffectID.ID = CreateID(reader.GetValueString());
+            JumpEffectID.ID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("star"))
         {
             // FUN_0050c630 (a listed star).
-            m_StarSphere = StarSphereCreateListed(this);
+            StarSphere = StarSphereCreateListed(this);
             char path[0x104];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_Data);
-            m_StarSphere->Load(path, reader.GetValueString());
+            StarSphere->Load(path, reader.GetValueString());
         }
     }
 
@@ -455,7 +455,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         CObject* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
-            m_TradeLaneIdle =
+            TradeLaneIdle =
                 TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(param));
     }
     CClientEquippedObj::Notify(code, param);

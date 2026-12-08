@@ -1326,9 +1326,9 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
         return GR_OK;
     const CBoneRuntime* const bone = binding->Bone;
     const Transform* const boneLocal =
-        &bone->GetLocalTransform();
+        &bone->LocalTransform;
     Vector axis = {boneLocal->rotation.e[0][2], boneLocal->rotation.e[1][2], boneLocal->rotation.e[2][2]};
-    const InstanceIndex parent = g_Engine->GetInstanceParent(bone->GetInstance());
+    const InstanceIndex parent = g_Engine->GetInstanceParent(bone->Instance);
     if (parent != INVALID_INSTANCE_INDEX)
     {
         const Matrix* const orientation = g_Engine->GetInstanceOrientation(parent);

@@ -111,10 +111,10 @@ namespace
 // FUN_06c276a0.
 void TriMeshGroup::Initialize()
 {
-    m_Type = D3DPT_TRIANGLELIST;
-    m_MaterialCRC = 0;
+    Type = D3DPT_TRIANGLELIST;
+    MaterialCRC = 0;
     m_Material = nullptr;
-    m_MaterialContext = nullptr;
+    MaterialContext = nullptr;
     m_MinIndex = 0;
     m_MaxIndex = 0;
     m_Indices = nullptr;
@@ -122,7 +122,7 @@ void TriMeshGroup::Initialize()
     m_EdgeIndices = nullptr;
     m_EdgeAngles = nullptr;
     m_EdgeCount = 0;
-    m_Bucket = 4;
+    Bucket = 4;
     m_Vertices = nullptr;
     m_SharedVertices = nullptr;
     m_ExtraIndexCounts = nullptr;
@@ -260,10 +260,10 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
     SetIndices(source->m_IndexCount, source->m_Indices);
     SetEdges(source->m_EdgeCount, source->m_EdgeIndices, source->m_EdgeAngles);
-    m_Type = source->m_Type;
+    Type = source->Type;
     m_MinIndex = source->m_MinIndex;
     m_MaxIndex = source->m_MaxIndex;
-    m_MaterialCRC = source->m_MaterialCRC;
+    MaterialCRC = source->MaterialCRC;
     if (m_Material != nullptr)
     {
         m_Material->Release();
@@ -272,9 +272,9 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
     m_Material = source->m_Material;
     if (m_Material != nullptr)
         m_Material->AddRef();
-    m_MaterialContext = source->m_MaterialContext;
+    MaterialContext = source->MaterialContext;
     m_SharedVertices = source->m_SharedVertices;
-    m_Bucket = source->m_Bucket;
+    Bucket = source->Bucket;
     if (source->m_Vertices != source->m_SharedVertices)
     {
         m_Vertices = TriMeshDescNew();
@@ -313,8 +313,8 @@ TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
 // FUN_06c27a50 (thiscall).
 void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
-    m_Type = source->m_Type;
-    m_MaterialCRC = source->m_MaterialCRC;
+    Type = source->Type;
+    MaterialCRC = source->MaterialCRC;
     if (m_Material != nullptr)
     {
         m_Material->Release();
@@ -323,7 +323,7 @@ void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
     m_Material = source->m_Material;
     if (m_Material != nullptr)
         m_Material->AddRef();
-    m_MaterialContext = source->m_MaterialContext;
+    MaterialContext = source->MaterialContext;
 }
 
 // FUN_06c28f50 (thiscall).
@@ -352,7 +352,7 @@ bool TriMeshGroup::HasChannels(unsigned long channels) const
 // dropped, odd strip positions swap the last two corners.
 void TriMeshGroup::ConvertStripToList()
 {
-    if (m_Type != D3DPT_TRIANGLESTRIP)
+    if (Type != D3DPT_TRIANGLESTRIP)
         return;
     const unsigned long triangleSlots = m_IndexCount - 2;
     unsigned short* list = (unsigned short*)new unsigned char[triangleSlots * 3 * 2];
@@ -383,5 +383,5 @@ void TriMeshGroup::ConvertStripToList()
     m_Indices = (unsigned short*)new unsigned char[written * 2];
     std::memcpy(m_Indices, list, written * 2);
     delete[] (const unsigned char*)list;
-    m_Type = D3DPT_TRIANGLELIST;
+    Type = D3DPT_TRIANGLELIST;
 }

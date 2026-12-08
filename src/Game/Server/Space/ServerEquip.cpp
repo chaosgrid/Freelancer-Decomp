@@ -255,7 +255,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
 CSrvLauncher::CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
     , m_FireCount(0)
-    , m_LastDamageTime(0.0)
+    , LastDamageTime(0.0)
 {
 }
 

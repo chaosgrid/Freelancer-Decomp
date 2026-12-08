@@ -117,7 +117,7 @@ protected:
     IBehaviorManager* m_Context;    // +0x0c. SetContext()'s 3rd arg. Retail's ctors leave it
                                    // uninitialized; the port zeroes it. MoveIdea's SetPosition /
                                    // SetWatchObject / Commit and SplineMoveIdea's SetContext /
-                                   // Commit write m_AvoidExcludeID and m_CachedTargetPosition in
+                                   // Commit write m_AvoidExcludeID and CachedTargetPosition in
                                    // its PathfindManager (+0x0c) without testing either level,
                                    // as retail does (e.g. 062d584e / 062d5865).
     unsigned char m_Attached;         // +0x10. Ctor-zeroed; SetContext() sets 1

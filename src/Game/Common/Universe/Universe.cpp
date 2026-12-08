@@ -784,7 +784,7 @@ namespace
 
                 // The system id is the CSystem's nickname id so far (+0x4c).
                 CZone stack;
-                stack.SetSystemID(system.NicknameID);
+                stack.SystemID = system.NicknameID;
                 stack.ReadZoneValues(reader);
                 Universe::IZone* const inserted = InsertZone(stack);
                 if (inserted != nullptr)

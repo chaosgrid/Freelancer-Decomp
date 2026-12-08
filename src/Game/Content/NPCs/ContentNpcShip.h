@@ -180,10 +180,6 @@ public:
     double GetLastHailTime() const { return m_LastHailTime; }
     unsigned int GetCreationKind() const { return m_CreationKind; }
     void SetCommLinesLeft(int value) { m_CommLinesLeft = value; }
-    float GetLongevity() const { return m_Longevity; }
-    void SetLongevity(float value) { m_Longevity = value; }
-    float GetLifeTime() const { return m_LifeTime; }
-    void SetLifeTime(float value) { m_LifeTime = value; }
     IDString const& GetPilotID() const { return m_PilotID; }
     bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount != 0; }
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
@@ -217,15 +213,19 @@ private:
     // +0x1b8: 5 from the ctor and from the event list's timer; each call-back comm line that
     // has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
     int m_CommLinesLeft = 5;
-    // +0x1bc params +0x104: the life m_LifeTime is refilled to while a player is near or the
+public:
+    // +0x1bc params +0x104: the life LifeTime is refilled to while a player is near or the
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
-    float m_Longevity;
+    float Longevity;
+private:
     // +0x1c0: params +0x10c (ctor FUN_06f336a0); no known reader.
     float Field_0x1c0;
     unsigned int m_Loadout;                          // +0x1c4 params +0x7c
+public:
     // +0x1c8 params +0x108: the remaining life; run down by UpdateNpcShipLives at
     // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.
-    float m_LifeTime;
+    float LifeTime;
+private:
     IDString m_PilotID;                             // +0x1cc cleared. TODO: writer
     pub::AI::Personality m_Personality;              // +0x1d0
     // +0x5a8 params +0x78: when set, CountNpcShipsNear (FUN_06f67440, the encounter density

@@ -9,7 +9,7 @@
 
 #pragma once
 
-// Not m_StarGlow (that is m_StarSphere, PTR_FUN_005db658). Load creates the NebulaClouds (0x12c)
+// Not m_StarGlow (that is StarSphere, PTR_FUN_005db658). Load creates the NebulaClouds (0x12c)
 // with FUN_00550180 / FUN_00550240; DrawPanels and the Nebula slot at 005091a0 both call
 // FUN_00551500 on them.
 

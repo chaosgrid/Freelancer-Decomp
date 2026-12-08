@@ -128,7 +128,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	// Command-line /C switch: with a saved configuration,
 	// accept it without showing the dialog. Retail tests the (already closed) FILE pointer for
 	// non-null.
-	if (g_App->GetServerControl().IsAutoAcceptConfig() && file != nullptr)
+	if (g_App->GetServerControl().AutoAcceptConfig && file != nullptr)
 	{
 		OnOK();
 	}
@@ -169,7 +169,7 @@ void CServerConfigDlg::OnOK()
 	control.SetServerDescription(config.Description);
 	control.SetServerName(config.ServerName);
 	control.SetAllowNewPlayers(config.AllowNewPlayers);    // SStartupInfo byte
-	control.SetListServerReporting(config.InternetAccessible);
+	control.ListServerReporting = config.InternetAccessible;
 	control.AssignServerPassword(config.Password, wcslen(config.Password));
 	control.SetAllowPvp(config.AllowPvp);                  // SStartupInfo byte
 

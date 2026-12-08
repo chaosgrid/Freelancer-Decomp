@@ -419,7 +419,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 
     // TU48 FUN_06f50650 (no null test) +0x58, 0 = any jump type.
     unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
-    int const jumpPreference = GetFactionProps(&offerGroupID)->GetJumpPreference();
+    int const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
 
     for (unsigned int jumpIndex = 0; jumpIndex < system->GetJumps().size(); ++jumpIndex)
     {
@@ -504,10 +504,10 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
         {
             // TU48 FUN_06f50650 (no null test), looked up twice.
             unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
-            if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_LAWFUL &&
+            if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL &&
                 zone->Lawful)
                 keep = true;
-            else if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_UNLAWFUL &&
+            else if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_UNLAWFUL &&
                      zone->Unlawful)
                 keep = true;
         }

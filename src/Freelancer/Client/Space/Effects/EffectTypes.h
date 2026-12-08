@@ -1,4 +1,4 @@
-// The effect type table (EffectType and the [m_EffectType] rows) and the effect LOD screen-size
+// The effect type table (EffectType and the [EffectType] rows) and the effect LOD screen-size
 // table.
 //
 // The rows live in retail PTR_s_EFT_NONE_00612a68 (stride 0x28, FUN_004fd500/560/5a0); the LOD
@@ -8,7 +8,7 @@
 
 #pragma once
 
-// The [m_EffectType] rows, in the order of g_EffectTypeTable; the names are the retail strings
+// The [EffectType] rows, in the order of g_EffectTypeTable; the names are the retail strings
 // (PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0).
 enum EffectType
 {
@@ -113,7 +113,7 @@ EffectTypeInfo* EffectTypeInfoByIndex(int index);
 // test on Index, as retail. Caller: the splash-hit one-shot FUN_0053a230 (0x0053a268).
 bool EffectTypeWithinPerf(int index);
 
-// FUN_004fd5a0 — parse one [m_EffectType] section into g_EffectTypeTable.
+// FUN_004fd5a0 — parse one [EffectType] section into g_EffectTypeTable.
 bool LoadEffectTypeSection(class INIReader* reader);
 
 // FUN_0042dae0 — parse one [EffectLOD] section into g_EffectLODTable.

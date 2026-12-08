@@ -119,7 +119,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
 
-    DALib::g_Renderer->RenderInstance(archAnchor, m_EngineInstance, 1.0f, slotFlags, xform, nullptr);
+    DALib::g_Renderer->RenderInstance(archAnchor, EngineInstance, 1.0f, slotFlags, xform, nullptr);
 }
 
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,

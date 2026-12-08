@@ -129,7 +129,7 @@ namespace AlchemyImpl
     CFXEmitterPropertySet::CFXEmitterPropertySet()
         : m_FrequencyRamp(nullptr), m_MaxParticlesRamp(nullptr), m_InitLifeSpanRamp(nullptr),
           m_PressureRamp(nullptr), m_EmitCountRamp(nullptr), m_VelocityApproachRamp(nullptr),
-          m_InitialParticles(0), m_LODCurveRamp(nullptr)
+          InitialParticles(0), m_LODCurveRamp(nullptr)
     {
         MakeAnimatedSingleRamp(100.0f, &m_FrequencyRamp);
         MakeAnimatedSingleRamp(10000.0f, &m_MaxParticlesRamp);
@@ -231,7 +231,7 @@ namespace AlchemyImpl
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_InitialParticles;
+        *out = InitialParticles;
         return GR_OK;
     }
 
@@ -240,7 +240,7 @@ namespace AlchemyImpl
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
             return GR_ALE_CREATE_FAIL;
-        m_InitialParticles = value;
+        InitialParticles = value;
         return GR_OK;
     }
 
@@ -344,13 +344,13 @@ namespace AlchemyImpl
         const float elapsed = (float)elapsedExt;
         long emitCount = (long)(elapsedExt * frequency);
 
-        // First frame after construction / re-association: m_InitialParticles (+0x64) is
+        // First frame after construction / re-association: InitialParticles (+0x64) is
         // added (unsigned) and the previous position reset to the current translation.
         if (m_ResetEmitHistory != 0)
         {
             m_ResetEmitHistory = 0;
             emitCount =
-                (long)((unsigned long)emitCount + set->GetInitialParticles());
+                (long)((unsigned long)emitCount + set->InitialParticles);
             m_PrevNodePos = m_NodeWorldXform.translation;
         }
 

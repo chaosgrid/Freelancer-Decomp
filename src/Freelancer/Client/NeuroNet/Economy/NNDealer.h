@@ -138,26 +138,22 @@ public:
     // object's group is copied into m_BaseFeeling (+0x990). Table holds Count 8-byte entries.
     static void ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table);
 
-    CNNInventory* GetInventory() const { return m_Inventory; }
-    void SetInventory(CNNInventory* value) { m_Inventory = value; }
-    int GetTradeMode() const { return m_TradeMode; }
-    void SetTradeMode(int value) { m_TradeMode = value; }
     void SetField980(int value) { m_Field980 = value; }
-    int GetQuantity() const { return m_Quantity; }
-    void SetQuantity(int value) { m_Quantity = value; }
     bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
     CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
 
-private:
     // --- retail members (retail offsets) ---
-    CNNInventory* m_Inventory;          // +0x974 -- the inventory this dealer sits next to
-    int m_TradeMode;                   // +0x978 -- NNTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0
+    CNNInventory* Inventory;          // +0x974 -- the inventory this dealer sits next to
+    int TradeMode;                   // +0x978 -- NNTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0
+private:
     int m_ShipPackageGoodID;                    // +0x97c
     int m_Field980;                    // +0x980 -- vestigial: ctor 1; NN_Inventory's SetProperty sets 1 with the trade
                                      // mode; never read
     unsigned char m_Field984;          // +0x984 -- vestigial: ctor 0; a click on a row's m_ItemButton clears it; never read
-    int m_Quantity;                    // +0x988 -- 1
+public:
+    int Quantity;                    // +0x988 -- 1
+private:
     unsigned char m_PreviewingShip;          // +0x98c -- 0; RestorePlayerShipView clears it
     float m_BaseFeeling;               // +0x990 -- GetBaseFactionFeeling() (ctor)
     CWinControl* m_WelcomeText;         // +0x994 "m_WelcomeText"
@@ -190,7 +186,6 @@ private:
     int m_ShipHullPrice;                    // +0x9f8 -- 0
     int m_PlayerShipTradeInValue;                    // +0x9fc -- the partner ship's value (RestorePlayerShipView)
 
-private:
     CNNDealer(CNNDealer const&) = delete;
     CNNDealer& operator=(CNNDealer const&) = delete;
 };

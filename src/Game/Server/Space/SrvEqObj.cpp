@@ -76,9 +76,9 @@ CEqObj* CSrvGameObject::Ceqobj() const
     CObject* obj = Cobj();
     if (obj == nullptr)
         return nullptr;
-    // Retail's own narrowing test on this family is the m_ObjectClass mask, not
-    // RTTI: Ship::create checks (m_ObjectClass & 0x503) == 0x503, Loot::create
-    // (m_ObjectClass & 0x803) == 0x803. Everything CEqObj-derived carries 0x103.
+    // Retail's own narrowing test on this family is the ObjectClass mask, not
+    // RTTI: Ship::create checks (ObjectClass & 0x503) == 0x503, Loot::create
+    // (ObjectClass & 0x803) == 0x803. Everything CEqObj-derived carries 0x103.
     if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return nullptr;
     return static_cast<CEqObj*>(obj);
@@ -90,7 +90,7 @@ CEqObj* CSrvGameObject::Ceqobj() const
 
 // The "is this object a connected player's CURRENT ship" test retail inlines at
 // every difficulty-scale site (DamageHull / _equip / _shield / _group /
-// _power): get_id() first, then CSimple+0xb4 through the (m_ObjectClass & 3) guard
+// _power): get_id() first, then CSimple+0xb4 through the (ObjectClass & 3) guard
 // (its null dereferenced, as in retail), PlayerDB::is_valid inlined, then
 // PlayerData+0x3e4 against the id. Null when any of them fails.
 PlayerData* CSrvEqObj::PlayerOfShip() const
@@ -105,7 +105,7 @@ PlayerData* CSrvEqObj::PlayerOfShip() const
     return &data;
 }
 
-// Retail's inlined CSolar narrowing ((m_ObjectClass & 0x303) == 0x303) at the
+// Retail's inlined CSolar narrowing ((ObjectClass & 0x303) == 0x303) at the
 // loot-visit sites. Null for everything that is not a solar.
 CSolar* CSrvEqObj::AsSolar() const
 {
@@ -246,7 +246,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 // Helpers local to this file.
 namespace
 {
-    // IObjRW::cobject() under the (m_ObjectClass & 0x803) == 0x803 test -- the loot
+    // IObjRW::cobject() under the (ObjectClass & 0x803) == 0x803 test -- the loot
     // narrowing both tractor slots inline. Null when it is not loot.
     CLoot* EqObj_LootOf(IObjRW* obj)
     {
@@ -877,7 +877,7 @@ bool CSrvEqObj::Update(float dt)
                 continue;
             if (!equip->IsDisabled())
                 continue;
-            double const since = now - static_cast<CSrvLauncher*>(*it)->GetLastDamageTime();
+            double const since = now - static_cast<CSrvLauncher*>(*it)->LastDamageTime;
             if (!(since > 60.0))
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
@@ -994,7 +994,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
 }
 
 // FUN_06ce83c0 (only caller EqObj::destroy): CSimple+0xb4 through the
-// (m_ObjectClass & 3) guard; retail dereferences the null the guard produces.
+// (ObjectClass & 3) guard; retail dereferences the null the guard produces.
 unsigned int CSrvEqObj::OwnerPlayer() const
 {
     return Csimple()->GetOwnerPlayer();
@@ -1501,7 +1501,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     // A valid owning player with an open trade (PlayerData+0x3cc) freezes the
     // decay.
     unsigned int const owner = Csimple()->GetOwnerPlayer();
-    if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
+    if (g_Players.IsValid(owner) && g_Players[owner].GetTradeOffer() != nullptr)
         return;
     if (!decayFlag)
         return;

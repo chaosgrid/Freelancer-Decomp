@@ -540,7 +540,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             }
 
             // The first three floats are set to 1.0f again after the user-data hand-off.
-            DALib::g_Engine->SetInstanceUserData(newShell->Handle.GetEngineInstance(),
+            DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance,
                                                &newShell->UserData[0]);
             newShell->UserData[0] = 1.0f;
             newShell->UserData[1] = 1.0f;
@@ -909,11 +909,11 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Transform const& zoneXf = zone.GetTransform();
     Transform scaled;
     AcquireNebulaMath()->MulTransform(scaled, zoneXf, scaleXf);
-    DALib::g_Engine->SetInstanceMatrix(shell->Handle.GetEngineInstance(), &scaled);
+    DALib::g_Engine->SetInstanceMatrix(shell->Handle.EngineInstance, &scaled);
 
-    if (shell->Handle.GetEngineInstance() != INVALID_INSTANCE_INDEX)
+    if (shell->Handle.EngineInstance != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Renderer->RenderInstance(camera, shell->Handle.GetEngineInstance(), 1.0f, DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr,
+        DALib::g_Renderer->RenderInstance(camera, shell->Handle.EngineInstance, 1.0f, DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr,
                               nullptr);
     }
 
@@ -1590,9 +1590,9 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     const Vector* const camPosPtr = cam->GetPosition();
     Vector camPos;
     camPos = *camPosPtr;
-    // The camera's cut flag, byte +0xbc of the camera object (CSpaceCamera::m_Cut, raised by
+    // The camera's cut flag, byte +0xbc of the camera object (CSpaceCamera::Cut, raised by
     // FUN_0054bd50 when the view jumps); retail reads it raw.
-    unsigned char const cameraCut = camera->GetCut();
+    unsigned char const cameraCut = camera->Cut;
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
     // timer is above 1.0 or the camera cut, then restart that timer.

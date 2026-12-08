@@ -84,7 +84,7 @@ CDestroyMission::CDestroyMission(unsigned int const* inControllerID, CRandomMiss
     , m_MissionData(inData)
 {
     m_DestSystem = FindSystemInfo(&m_MissionData->DestSys);
-    m_MissionType = m_MissionData->Offers.front()->Type;
+    MissionType = m_MissionData->Offers.front()->Type;
     CSMEventData const enter(SMET_ENTER);
     CStateMachineGroup::Process(&enter);
 }
@@ -130,7 +130,7 @@ void CDestroyMission::EndMission()
 // LAB_06ef0460: +0x10 is the reward the TU38 body splits.
 void CDestroyMission::OnMissionSucceed()
 {
-    m_Reward = (unsigned int)m_MissionData->Reward;
+    Reward = (unsigned int)m_MissionData->Reward;
     CRandomMissionObject::OnMissionSucceed();
 }
 
@@ -250,7 +250,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             {
                 pub::Controller::PlayerSaveMessage const* save =
                     static_cast<pub::Controller::PlayerSaveMessage const*>(controller->DataPtr);
-                if (pub::SinglePlayer() && save->PlayerID == m_PlayerState->GetPlayerID())
+                if (pub::SinglePlayer() && save->PlayerID == PlayerState->GetPlayerID())
                 {
                     // CanSave: FUN_06f8a590.
                     if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())

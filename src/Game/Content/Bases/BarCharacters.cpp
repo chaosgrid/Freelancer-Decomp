@@ -292,7 +292,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         {
             unsigned int controller = pub::Controller::Create(
                 "content.dll", data->Type.Data, data->Mission, pub::Controller::ABOVE_NORMAL);
-            state->JoinMissionAsGroup(controller, state->GetBaseRecord()->GetBaseID(),
+            state->JoinMissionAsGroup(controller, state->GetBaseRecord()->BaseID,
                                       &character->Nickname, false, 0);     // FUN_06f488b0
             pub::Controller::MissionResponseMessage msg;
             msg.OfferID = controller;
@@ -397,7 +397,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
     BarCharacter character;
     character.Create(desc);                                             // FUN_06ea7d20
     std::map<unsigned int, BaseRoomState>::iterator state =
-        m_RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(desc->RoomID,
+        RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(desc->RoomID,
                                                                         BaseRoomState())).first;
     state->second.Characters.push_front(character);
     return state->second.Characters.begin();
@@ -422,7 +422,7 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
     }
 
     // Retail does not test the find.
-    BaseRoomState& state = m_RoomStates.find(character->RoomID)->second;
+    BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
     {
         if (character->Behavior != 0xffffffff)
@@ -534,7 +534,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     behavior.OfferKind = pub::Controller::MISSION_OFFER_CONTROLLER;
 
     BaseRoomState* roomState =
-        &m_RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(script->LocationID,
+        &RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(script->LocationID,
                                                                          BaseRoomState()))
              .first->second;
 
@@ -591,7 +591,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             newCharacter.Create(&desc);                                     // FUN_06ea7d20
             behavior.StringArray[index] = role->Role.Data;
             behavior.IDArray[index] = newCharacter.CharacterID;
-            BaseRoomState& state = m_RoomStates[script->LocationID];
+            BaseRoomState& state = RoomStates[script->LocationID];
             state.Characters.push_front(newCharacter);
             character = state.Characters.begin();
         }
@@ -612,20 +612,20 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         scene.Characters.insert(scene.Characters.begin(), character);
     }
 
-    m_BarScenes.push_back(scene);
+    BarScenes.push_back(scene);
     return sceneID;
 }
 
 // FUN_06ea9fc0 (06ea9fc0-06eaa0e7).
 void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles)
 {
-    for (std::list<BarScene>::iterator scene = m_BarScenes.begin(); scene != m_BarScenes.end();
+    for (std::list<BarScene>::iterator scene = BarScenes.begin(); scene != BarScenes.end();
          ++scene)
     {
         if (scene->SceneID == sceneID)
         {
             scene->Release(keepRoles);          // FUN_06eac2f0
-            m_BarScenes.erase(scene);
+            BarScenes.erase(scene);
             break;
         }
     }
@@ -636,8 +636,8 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
 bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
                                     BaseRoomState** outRoomState, unsigned int characterID)
 {
-    for (std::map<unsigned int, BaseRoomState>::iterator state = m_RoomStates.begin();
-         state != m_RoomStates.end(); ++state)
+    for (std::map<unsigned int, BaseRoomState>::iterator state = RoomStates.begin();
+         state != RoomStates.end(); ++state)
     {
         for (BarCharacterList::iterator it = state->second.Characters.begin();
              it != state->second.Characters.end(); ++it)
@@ -740,7 +740,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             break;
 
         BarMissionOfferData offerData;
-        if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->GetBaseID(),
+        if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->BaseID,
                                   Desc.Affiliation, &offerData))                 // FUN_06f041c0
         {
             out->Kind = BAR_OFFER_MISSION;

@@ -328,16 +328,16 @@ void CActSave::Parse(INIReader& reader)
 // FUN_06ec4820.
 bool CActSave::Execute()
 {
-    m_Mission->SetTriggerSavePending(1);
+    m_Mission->TriggerSavePending = 1;
     m_Mission->SetSaveTriggerID(m_SaveTriggerID);
     // Retail does this lookup (FUN_06fa7200) and discards the result.
     (void)m_Mission->GetTriggerMap().lower_bound(m_SaveTriggerID);
     FmtStr text;
     text.BeginMadLib(0x762);
     text.EndMadLib();
-    pub::Player::DisplayMissionMessage(m_Mission->GetPlayerID(), text,
+    pub::Player::DisplayMissionMessage(m_Mission->PlayerID, text,
                                        MISSION_MSG_OBJECTIVE, true);
-    pub::Save(m_Mission->GetPlayerID(), m_SaveType);
+    pub::Save(m_Mission->PlayerID, m_SaveType);
     return true;
 }
 
@@ -363,17 +363,17 @@ void CActSetVibeOfferBaseHack::Parse(INIReader& reader)
 // base's vibe to the player's).
 bool CActSetVibeOfferBaseHack::Execute()
 {
-    if (m_Mission->GetPlayerState() == nullptr)
+    if (m_Mission->PlayerState == nullptr)
         return true;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
-    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
+    if (m_Mission->PlayerState->GetShipObject() == nullptr)
         return true;
     int baseRep = -1;
     int playerRep = -1;
     if (pub::SpaceObj::GetSolarRep(m_BaseID, baseRep) != 0)
         return true;
-    if (pub::Player::GetRep(m_Mission->GetPlayerID(), playerRep) != 0)
+    if (pub::Player::GetRep(m_Mission->PlayerID, playerRep) != 0)
         return true;
     pub::Reputation::SetAttitude(baseRep, playerRep, 1.0f);
     return true;
@@ -411,9 +411,9 @@ void CActAdjAcct::Parse(INIReader& reader)
 // FUN_06ec7ef0: FUN_06f49b00 gate, then FUN_06f48030.
 bool CActAdjAcct::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
     {
-        unsigned int const playerID = m_Mission->GetPlayerState()->GetPlayerID();
+        unsigned int const playerID = m_Mission->PlayerState->GetPlayerID();
         pub::Player::AdjustCash(playerID, m_Amount);
     }
     return true;
@@ -442,7 +442,7 @@ void CActForceLand::Parse(INIReader& reader)
 // LAB_06ec8ae0.
 bool CActForceLand::Execute()
 {
-    pub::Player::ForceLand(m_Mission->GetPlayerID(), m_BaseID);
+    pub::Player::ForceLand(m_Mission->PlayerID, m_BaseID);
     return true;
 }
 
@@ -488,7 +488,7 @@ void CActPlayNN::Parse(INIReader& reader)
 // LAB_06ecd370.
 bool CActPlayNN::Execute()
 {
-    pub::Player::SendNNMessage(m_Mission->GetPlayerID(), m_MessageID);
+    pub::Player::SendNNMessage(m_Mission->PlayerID, m_MessageID);
     return true;
 }
 
@@ -508,7 +508,7 @@ void CActPlaySoundEffect::Parse(INIReader& reader)
 // LAB_06ecd3c0.
 bool CActPlaySoundEffect::Execute()
 {
-    pub::Audio::PlaySoundEffect(m_Mission->GetPlayerID(), m_SoundID);
+    pub::Audio::PlaySoundEffect(m_Mission->PlayerID, m_SoundID);
     return true;
 }
 
@@ -530,10 +530,10 @@ void CActPobjIdle::Parse(INIReader& /*Reader*/)
 // LAB_06ecd510. The player ship is not null-checked.
 bool CActPobjIdle::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     pub::AI::CDirectiveIdleOp op;
-    pub::AI::SubmitDirective(m_Mission->GetPlayerState()->GetShipObject()->GetSpaceObjID(), &op);
+    pub::AI::SubmitDirective(m_Mission->PlayerState->GetShipObject()->SpaceObjID, &op);
     return true;
 }
 
@@ -559,7 +559,7 @@ bool CActSetOffer::Execute()
 {
     ResetMadLib(m_Mission->GetMutableMissionOffer(), m_OfferID);
     if (m_Mission->GetMissionOffer().GetMadLibID() != 1 && m_Mission->GetMissionOffer().GetMadLibID() != 0)
-        pub::Player::DisplayMissionMessage(m_Mission->GetPlayerID(), m_Mission->GetMissionOffer(),
+        pub::Player::DisplayMissionMessage(m_Mission->PlayerID, m_Mission->GetMissionOffer(),
                                            MISSION_MSG_HISTORY, true);
     m_Mission->RenumberAllObjectives();
     return true;
@@ -604,7 +604,7 @@ void CActRevertCam::Parse(INIReader& /*Reader*/)
 // FUN_06ece750 (RevertStaticCam = FUN_06eb8d10).
 bool CActRevertCam::Execute()
 {
-    if (pub::Player::RevertCamera(m_Mission->GetPlayerID()) == 0)
+    if (pub::Player::RevertCamera(m_Mission->PlayerID) == 0)
         m_Mission->RevertStaticCam();
     return true;
 }
@@ -737,7 +737,7 @@ bool CActDockRequest::Execute()
     CContentPlayerState* const player = GetFirstContentPlayerState();
     if (player == nullptr)
         return false;
-    unsigned int const shipID = player->GetShipObject()->GetSpaceObjID();
+    unsigned int const shipID = player->GetShipObject()->SpaceObjID;
     pub::SpaceObj::DockRequest(shipID, m_TargetID);
     return true;
 }
@@ -764,7 +764,7 @@ void CActEnableManeuver::Parse(INIReader& reader)
 // LAB_06ec8710. The player state is not null-checked.
 bool CActEnableManeuver::Execute()
 {
-    return pub::AI::EnableManeuver(m_Mission->GetPlayerState()->GetShipID(), m_ManeuverID,
+    return pub::AI::EnableManeuver(m_Mission->PlayerState->GetShipID(), m_ManeuverID,
                                     m_Enable != 0);
 }
 
@@ -784,7 +784,7 @@ void CActLockManeuvers::Parse(INIReader& reader)
 // LAB_06ec5fa0. The player state is not null-checked.
 bool CActLockManeuvers::Execute()
 {
-    return pub::AI::LockManeuvers(m_Mission->GetPlayerState()->GetShipID(), m_Lock != 0);
+    return pub::AI::LockManeuvers(m_Mission->PlayerState->GetShipID(), m_Lock != 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -829,8 +829,8 @@ void CActNagClamp::Parse(INIReader& reader)
 // FUN_06ecb420 (SetCommMuted = FUN_06f33fd0).
 bool CActNagClamp::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
-    for (; it != m_Mission->GetNpcObjects().end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
+    for (; it != m_Mission->NpcObjects.end(); ++it)
         it->second->SetCommMuted(m_Clamp != 0);
     m_Mission->SetNagClamp(m_Clamp);
     return true;
@@ -854,11 +854,11 @@ void CActPlayerEnemyClamp::Parse(INIReader& reader)
 // FUN_06eccb90: FUN_06f49b00 gate.
 bool CActPlayerEnemyClamp::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
-    if ((m_Mission->GetPlayerState()->GetShipID() & ID_VALUE_MASK) == 0)
+    if ((m_Mission->PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
         return true;
-    pub::AI::SetPlayerEnemyClamp(m_Mission->GetPlayerState()->GetShipObject()->GetSpaceObjID(), m_MinClamp,
+    pub::AI::SetPlayerEnemyClamp(m_Mission->PlayerState->GetShipObject()->SpaceObjID, m_MinClamp,
                                     m_MaxClamp);
     return true;
 }
@@ -1053,7 +1053,7 @@ bool CActNNIDs::Execute()
     FmtStr text;
     text.BeginMadLib((unsigned int)m_TextID);
     text.EndMadLib();
-    pub::Player::DisplayMissionMessage(m_Mission->GetPlayerID(), text,
+    pub::Player::DisplayMissionMessage(m_Mission->PlayerID, text,
                                        (MissionMessageType)m_MessageType, true);
     return true;
 }
@@ -1104,10 +1104,10 @@ bool CActPlayMusic::Execute()
 {
     if (m_Cancel != 0)
     {
-        pub::Audio::CancelMusic(m_Mission->GetPlayerID());
+        pub::Audio::CancelMusic(m_Mission->PlayerID);
         return true;
     }
-    pub::Audio::SetMusic(m_Mission->GetPlayerID(), m_Music);
+    pub::Audio::SetMusic(m_Mission->PlayerID, m_Music);
     return true;
 }
 
@@ -1133,8 +1133,8 @@ void CActPlayerCanDock::Parse(INIReader& reader)
 // FUN_06eccb00: FUN_06f49b00 gate, then FUN_06f47ba0.
 bool CActPlayerCanDock::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr)
-        m_Mission->GetPlayerState()->SetDockAccess(m_CanDock, &m_Exceptions);
+    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
+        m_Mission->PlayerState->SetDockAccess(m_CanDock, &m_Exceptions);
     return true;
 }
 
@@ -1161,8 +1161,8 @@ void CActPlayerCanTradelane::Parse(INIReader& reader)
 // FUN_06ecce90: FUN_06f49b00 gate, then FUN_06f47d60.
 bool CActPlayerCanTradelane::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr)
-        m_Mission->GetPlayerState()->SetTradelaneAccess(m_CanTradelane, &m_Exceptions);
+    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
+        m_Mission->PlayerState->SetTradelaneAccess(m_CanTradelane, &m_Exceptions);
     return true;
 }
 
@@ -1241,8 +1241,8 @@ void CActSetInitialPlayerPos::Parse(INIReader& reader)
 // FUN_06ecdad0.
 bool CActSetInitialPlayerPos::Execute()
 {
-    if (pub::Player::SetInitialPos(m_Mission->GetPlayerID(), m_Position) == 0)
-        pub::Player::SetInitialOrnt(m_Mission->GetPlayerID(), m_Orientation);
+    if (pub::Player::SetInitialPos(m_Mission->PlayerID, m_Position) == 0)
+        pub::Player::SetInitialOrnt(m_Mission->PlayerID, m_Orientation);
     return true;
 }
 
@@ -1276,8 +1276,8 @@ bool CActAdjHealth::Execute()
 {
     std::map<unsigned int, float> healths;
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(m_FormationID);
-    while (member != m_Mission->GetLabelObjects().upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_FormationID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
     {
         float health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(member->second, health);
@@ -1340,17 +1340,17 @@ bool CActCallThorn::Execute()
     if ((targetID & ID_VALUE_MASK) == 0)
         return false;
     int const scriptMode = m_Mode;
-    pub::SpaceObj::RequestSpaceScript(targetID, m_Position, scriptMode, m_Mission->GetPlayerID(),
+    pub::SpaceObj::RequestSpaceScript(targetID, m_Position, scriptMode, m_Mission->PlayerID,
                                       m_Script.Data);
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     m_Mission->SetCutsceneActive(1);
-    unsigned int const shipID = m_Mission->GetPlayerState()->GetShipID();
+    unsigned int const shipID = m_Mission->PlayerState->GetShipID();
     if ((shipID & ID_VALUE_MASK) != 0)
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(1);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
-    for (; it != m_Mission->GetNpcObjects().end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
+    for (; it != m_Mission->NpcObjects.end(); ++it)
         it->second->SetCommMuted(true);
     SpacePopSetGcsClampEnabled(1);
     return true;
@@ -1381,8 +1381,8 @@ bool CActCloak::Execute()
 {
     unsigned int const key = CreateID(m_Formation.Data);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(key);
-    while (member != m_Mission->GetLabelObjects().upper_bound(key))
+        m_Mission->LabelObjects.lower_bound(key);
+    while (member != m_Mission->LabelObjects.upper_bound(key))
     {
         FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
         std::list<FixedString<0x30>>::iterator listed = m_Mission->DecloakedNames.begin();
@@ -1453,7 +1453,7 @@ bool CActLockDock::Execute()
     unsigned int const noPlayer = 0; // DAT_06fb4654
     if (strcmp(m_Target.Data, "Player") == 0)
     {
-        unsigned int const playerID = m_Mission->GetPlayerID();
+        unsigned int const playerID = m_Mission->PlayerID;
         if (m_Mode == LOCK_DOCK_LOCK)
         {
             RegisterContentGateLock(playerID, gateID);
@@ -1469,7 +1469,7 @@ bool CActLockDock::Execute()
     if (strcmp(m_Target.Data, "Everyone") != 0)
         return true;
 
-    unsigned int const playerID = m_Mission->GetPlayerID();
+    unsigned int const playerID = m_Mission->PlayerID;
     if (m_Mode == LOCK_DOCK_LOCK)
     {
         RegisterContentGateLock(playerID, gateID);
@@ -1586,7 +1586,7 @@ bool CActAddAmbient::Execute()
     desc.ScriptID = 1;
     desc.Flags = 0;
     desc.Name = m_Path.Data;
-    desc.Filter = m_Mission->GetPlayerID();
+    desc.Filter = m_Mission->PlayerID;
     m_Handle = (int)pub::GF::AmbientScriptCreate(desc);
     MissionAmbientScene scene;
     scene.Path = m_Path;
@@ -1613,14 +1613,14 @@ void CActRemoveAmbient::Parse(INIReader& reader)
 // FUN_06ece220: only the first matching scene of +0x310.
 bool CActRemoveAmbient::Execute()
 {
-    std::list<MissionAmbientScene>::iterator it = m_Mission->GetMutableAmbientScenes().begin();
-    for (; it != m_Mission->GetMutableAmbientScenes().end(); ++it)
+    std::list<MissionAmbientScene>::iterator it = m_Mission->AmbientScenes.begin();
+    for (; it != m_Mission->AmbientScenes.end(); ++it)
     {
         if (_stricmp(it->Path.Data, m_Path.Data) != 0)
             continue;
         unsigned long sceneHandle = (unsigned long)it->Handle;
         pub::GF::AmbientScriptDestroy(&sceneHandle);
-        m_Mission->GetMutableAmbientScenes().erase(it);
+        m_Mission->AmbientScenes.erase(it);
         return true;
     }
     return true;
@@ -1757,7 +1757,7 @@ bool CActPopUpDialog::Execute()
     FmtStr text;
     text.BeginMadLib(m_TextID);
     text.EndMadLib();
-    pub::Player::PopUpDialog(m_Mission->GetPlayerID(), title, text, m_Buttons);
+    pub::Player::PopUpDialog(m_Mission->PlayerID, title, text, m_Buttons);
     return true;
 }
 
@@ -1791,8 +1791,8 @@ void CActSetPriority::Parse(INIReader& reader)
 bool CActSetPriority::Execute()
 {
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(m_FormationID);
-    while (member != m_Mission->GetLabelObjects().upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_FormationID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
     {
         CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
         if (npc != nullptr)
@@ -1892,25 +1892,25 @@ void CActSetLifeTime::Parse(INIReader& reader)
 }
 
 // LAB_06ec8e70: the named NPC, else every NPC of +0xa4 carrying the label (+0x17c list).
-// Longevity / m_LifeTime are NPC +0x1bc / +0x1c8.
+// Longevity / LifeTime are NPC +0x1bc / +0x1c8.
 bool CActSetLifeTime::Execute()
 {
     CContentNpcShip* const named = m_Mission->FindNpcByName(&m_Label);
     if (named != nullptr)
     {
-        named->SetLongevity(m_LifeTime);
-        named->SetLifeTime(m_LifeTime);
+        named->Longevity = m_LifeTime;
+        named->LifeTime = m_LifeTime;
         return true;
     }
     unsigned int const labelID = CreateID(m_Label.Data);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
-    for (; it != m_Mission->GetNpcObjects().end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
+    for (; it != m_Mission->NpcObjects.end(); ++it)
     {
         CContentNpcShip* const ship = it->second;
         if (ship->HasLabel(labelID))
         {
-            ship->SetLongevity(m_LifeTime);
-            ship->SetLifeTime(m_LifeTime);
+            ship->Longevity = m_LifeTime;
+            ship->LifeTime = m_LifeTime;
         }
     }
     return true;
@@ -1943,8 +1943,8 @@ bool CActGiveMb::Execute()
     if (ship == nullptr)
         return true;
     std::map<unsigned int, MissionMetaBehaviorList>::const_iterator meta =
-        m_Mission->GetMetaBehaviors().find(m_ListID);
-    if (meta == m_Mission->GetMetaBehaviors().end())
+        m_Mission->MetaBehaviors.find(m_ListID);
+    if (meta == m_Mission->MetaBehaviors.end())
         return true;
     ship->CancelDirectives();                                            // FUN_06f57740
     std::list<CMetaBehavior*> const& items = meta->second.Items;
@@ -1977,7 +1977,7 @@ void CActGiveObjList::Parse(INIReader& reader)
 // FUN_06f57840.
 bool CActGiveObjList::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     CContentNpcShip* const named = m_Mission->FindNpcByName(&m_Npc);
     CContentShipBase* ship = named;
@@ -1985,15 +1985,15 @@ bool CActGiveObjList::Execute()
     {
         if (_stricmp("Player", m_Npc.Data) != 0)
             return true;
-        ship = m_Mission->GetPlayerState()->GetShipObject();
+        ship = m_Mission->PlayerState->GetShipObject();
         if (ship == nullptr)
             return true;
     }
-    std::map<unsigned int, MissionDirectiveList>::const_iterator it = m_Mission->GetObjLists().find(m_ListID);
-    if (it == m_Mission->GetObjLists().end())
+    std::map<unsigned int, MissionDirectiveList>::const_iterator it = m_Mission->ObjLists.find(m_ListID);
+    if (it == m_Mission->ObjLists.end())
         return true;
     // Only an NPC (the player's own ship id matches) reaches the guide call.
-    if (ship->GetSpaceObjID() != m_Mission->GetPlayerState()->GetShipID())
+    if (ship->SpaceObjID != m_Mission->PlayerState->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
     ship->SetDirectives(&it->second.Items, 0);
     return true;
@@ -2039,23 +2039,23 @@ bool CActInvulnerable::Execute()
     unsigned int const key = CreateID(m_Label.Data);
     if (key == PLAYER_LABEL_ID)
     {
-        if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+        if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
             return true;
-        pub::SpaceObj::SetInvincible(m_Mission->GetPlayerState()->GetShipID(), m_Invulnerable != 0,
+        pub::SpaceObj::SetInvincible(m_Mission->PlayerState->GetShipID(), m_Invulnerable != 0,
                                      m_PlayerCanDamage != 0, m_MaxHPLoss);
         return true;
     }
 
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(key);
-    if (member == m_Mission->GetLabelObjects().upper_bound(key))
+        m_Mission->LabelObjects.lower_bound(key);
+    if (member == m_Mission->LabelObjects.upper_bound(key))
     {
-        if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+        if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
             return true;
-        CSystemInfo* const system = m_Mission->GetPlayerState()->GetSystemRecord();
+        CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
         if (system == nullptr)
             return true;
-        unsigned int const objectID = system->FindObjectIDByName(&m_Label, m_Mission->GetControllerID());
+        unsigned int const objectID = system->FindObjectIDByName(&m_Label, m_Mission->ControllerID);
         if ((objectID & ID_VALUE_MASK) != 0)
             pub::SpaceObj::SetInvincible(objectID, m_Invulnerable != 0, m_PlayerCanDamage != 0, m_MaxHPLoss);
         return true;
@@ -2095,7 +2095,7 @@ bool CActInvulnerable::Execute()
         if (result != 0)
             (void)m_Mission->FindNpcByID(&member->second);
         ++member;
-    } while (member != m_Mission->GetLabelObjects().upper_bound(key));
+    } while (member != m_Mission->LabelObjects.upper_bound(key));
     return true;
 }
 
@@ -2131,14 +2131,14 @@ bool CActMarkObj::Execute()
     bool result = true;
     unsigned int const key = CreateID(m_Label.Data);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(key);
-    if (member == m_Mission->GetLabelObjects().end())
+        m_Mission->LabelObjects.lower_bound(key);
+    if (member == m_Mission->LabelObjects.end())
     {
         unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
         m_Mission->MarkMissionObject(objectID, m_Mode, m_Label);
         return true;
     }
-    if (member == m_Mission->GetLabelObjects().upper_bound(key))
+    if (member == m_Mission->LabelObjects.upper_bound(key))
         return true;
 
     do
@@ -2148,7 +2148,7 @@ bool CActMarkObj::Execute()
         CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
         if (npc != nullptr)
         {
-            name = npc->GetNickname().Data;
+            name = npc->Nickname.Data;
         }
         else
         {
@@ -2169,7 +2169,7 @@ bool CActMarkObj::Execute()
         else
             result = false;
         ++member;
-    } while (member != m_Mission->GetLabelObjects().upper_bound(key));
+    } while (member != m_Mission->LabelObjects.upper_bound(key));
     return result;
 }
 
@@ -2196,13 +2196,13 @@ void CActJumper::Parse(INIReader& reader)
 // mission +0x1c (FindJumperNpc = FUN_06f14980, RemoveJumperNpc = FUN_06f14e30).
 bool CActJumper::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
-    for (; it != m_Mission->GetNpcObjects().end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
+    for (; it != m_Mission->NpcObjects.end(); ++it)
     {
         CContentNpcShip* const npc = it->second;
         if (!npc->HasLabel(m_LabelID))
             continue;
-        CMissionShip* const ship = m_Mission->FindMissionShip(&npc->GetNickname());
+        CMissionShip* const ship = m_Mission->FindMissionShip(&npc->Nickname);
         if (ship == nullptr)
             continue;
         ship->Jumper = m_Jumper;
@@ -2210,7 +2210,7 @@ bool CActJumper::Execute()
         {
             FixedString<0x30> name;
             name.Clear();
-            name = npc->GetNickname().Data;
+            name = npc->Nickname.Data;
             if (m_Mission->FindJumperNpc(&name) == nullptr)
             {
                 MissionJumper jumper;
@@ -2221,7 +2221,7 @@ bool CActJumper::Execute()
         }
         else
         {
-            unsigned int const objectID = npc->GetSpaceObjID();
+            unsigned int const objectID = npc->SpaceObjID;
             m_Mission->RemoveJumperNpc(&objectID);
         }
     }
@@ -2315,20 +2315,20 @@ bool CActSendComm::Execute()
     unsigned int const receiverMasked = receiverID & ID_VALUE_MASK;
     if (receiverMasked == 0 && !anyone)
         result = false;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return result;
     if (senderMasked == 0)
         return result;
     if (receiverMasked == 0 && !anyone)
         return result;
-    CSystemInfo* const system = m_Mission->GetPlayerState()->GetSystemRecord();
+    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
     if (system == nullptr)
         return result;
 
     float commDuration = 0.5f;
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
-    else if (receiverID == m_Mission->GetPlayerState()->GetShipID() && receiverMasked == 0)
+    else if (receiverID == m_Mission->PlayerState->GetShipID() && receiverMasked == 0)
         commDuration = 1.0f;
 
     if (m_SpeakerCostume.PartIDs[0] != 0)
@@ -2398,8 +2398,8 @@ bool CActEtherComm::Execute()
     {
         commDuration = (float)m_Duration;
     }
-    else if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr &&
-             receiverID == m_Mission->GetPlayerState()->GetShipID() && (receiverID & ID_VALUE_MASK) == 0)
+    else if (FindContentPlayerState(m_Mission->PlayerID) != nullptr &&
+             receiverID == m_Mission->PlayerState->GetShipID() && (receiverID & ID_VALUE_MASK) == 0)
     {
         commDuration = 1.0f;
     }
@@ -2442,9 +2442,9 @@ bool CActSetOrient::Execute()
     Vector position;
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(objectID, position, currentOrientation);
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
-    CSystemInfo* const system = m_Mission->GetPlayerState()->GetSystemRecord();
+    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
     if (system == nullptr)
         return true;
     Matrix rotation;
@@ -2524,7 +2524,7 @@ bool CActRelocateForm::Execute()
     CContentNpcShip* const npc = m_Mission->FindNpcByName(&m_Label);
     if (npc == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return false;
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, npc->GetFormationID());
@@ -2546,8 +2546,8 @@ bool CActRelocateForm::Execute()
         position = worldPosition;
         Matrix orientation;
         orientation = worldRotation;
-        unsigned int const systemID = m_Mission->GetPlayerState()->GetSystemRecord()->GetSystemID();
-        unsigned int const shipID = member->GetSpaceObjID();
+        unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
+        unsigned int const shipID = member->SpaceObjID;
         RelocateShip(&shipID, &systemID, &position, &orientation);
     }
     return true;
@@ -2574,9 +2574,9 @@ bool CActRelocateShip::Execute()
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
     if ((objectID & ID_VALUE_MASK) == 0)
         return false;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
-    unsigned int const systemID = m_Mission->GetPlayerState()->GetSystemRecord()->GetSystemID();
+    unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
     Vector position;
     position = m_Placement.translation;
     Matrix orientation;
@@ -2639,10 +2639,10 @@ bool CActRemoveCargo::Execute()
     finder.GoodID = goodID;
     finder.Found = 0;
     finder.SubObjID = SUBOBJ_ID_NONE;
-    pub::Player::EnumerateCargo(m_Mission->GetPlayerID(), finder);
+    pub::Player::EnumerateCargo(m_Mission->PlayerID, finder);
     if ((finder.SubObjID & ID_VALUE_MASK) == 0)
         return true;
-    pub::Player::RemoveCargo(m_Mission->GetPlayerID(), finder.SubObjID,
+    pub::Player::RemoveCargo(m_Mission->PlayerID, finder.SubObjID,
                              (unsigned int)m_Count);
     return true;
 }
@@ -2727,17 +2727,17 @@ void CActStaticCam::Parse(INIReader& reader)
 // FUN_06eceae0: the same cutscene clamps as Act_CallThorn.
 bool CActStaticCam::Execute()
 {
-    if (pub::Player::SetCamera(m_Mission->GetPlayerID(), m_Camera, m_Fov, m_Aspect) != 0)
+    if (pub::Player::SetCamera(m_Mission->PlayerID, m_Camera, m_Fov, m_Aspect) != 0)
         return true;
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     m_Mission->SetCutsceneActive(1);
-    unsigned int const shipID = m_Mission->GetPlayerState()->GetShipID();
+    unsigned int const shipID = m_Mission->PlayerState->GetShipID();
     if ((shipID & ID_VALUE_MASK) != 0)
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(1);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->GetNpcObjects().begin();
-    for (; it != m_Mission->GetNpcObjects().end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
+    for (; it != m_Mission->NpcObjects.end(); ++it)
         it->second->SetCommMuted(true);
     SpacePopSetGcsClampEnabled(1);
     return true;
@@ -2823,9 +2823,9 @@ void CActNNPath::Parse(INIReader& reader)
 // LAB_06ecc610 (the mission's NN path +0x21c; Reset = FUN_06f1c990).
 bool CActNNPath::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return false;
-    CSystemInfo* const system = m_Mission->GetPlayerState()->GetSystemRecord();
+    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
     if (system == nullptr)
         return false;
     MissionNNPath& path = m_Mission->GetNNPath();
@@ -2866,10 +2866,10 @@ void CActPlayerForm::Parse(INIReader& reader)
 // LAB_06eccfc0 (FormFormation = FUN_06f66ec0). Both ships are appended null or not.
 bool CActPlayerForm::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     std::list<CContentShipBase*> ships;
-    ships.push_back(m_Mission->GetPlayerState()->GetShipObject());
+    ships.push_back(m_Mission->PlayerState->GetShipObject());
     ships.push_back(m_Mission->FindNpcByName(&m_Npc));
     FormFormation(&ships, m_Formation, false);
     return true;
@@ -2919,9 +2919,9 @@ bool CActSetRep::Execute()
         return false;
     int rep = 0;
     int result;
-    if (player && FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr)
+    if (player && FindContentPlayerState(m_Mission->PlayerID) != nullptr)
     {
-        result = pub::Player::GetRep(m_Mission->GetPlayerID(), rep);
+        result = pub::Player::GetRep(m_Mission->PlayerID, rep);
     }
     else
     {
@@ -2965,7 +2965,7 @@ void CActSetShipAndLoadout::Parse(INIReader& reader)
 // LAB_06ec9a70.
 bool CActSetShipAndLoadout::Execute()
 {
-    pub::Player::SetShipAndLoadout(m_Mission->GetPlayerID(), m_ShipArchID, m_Loadout);
+    pub::Player::SetShipAndLoadout(m_Mission->PlayerID, m_ShipArchID, m_Loadout);
     return true;
 }
 
@@ -3034,7 +3034,7 @@ float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float 
         CollectFormationMembers(&members, npc->GetFormationID());
         std::vector<CContentShipBase*>::iterator it = members.begin();
         for (; it != members.end(); ++it)
-            SetObjectAttitude((*it)->GetSpaceObjID(), objB, result, result);
+            SetObjectAttitude((*it)->SpaceObjID, objB, result, result);
     }
     RecordVibeSolar(this, objA);
     RecordVibeSolar(this, objB);
@@ -3095,28 +3095,28 @@ void CActSetVibeLbl::Parse(INIReader& reader)
 // null-test NPC B, unlike the NPC-to-NPC pass.
 bool CActSetVibeLbl::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator aIt = m_Mission->GetNpcObjects().begin();
-    for (; aIt != m_Mission->GetNpcObjects().end(); ++aIt)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator aIt = m_Mission->NpcObjects.begin();
+    for (; aIt != m_Mission->NpcObjects.end(); ++aIt)
     {
         CContentNpcShip* const npcA = aIt->second;
         if (!npcA->HasLabel(m_LabelA))
             continue;
-        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->GetNpcObjects().begin();
-        for (; bIt != m_Mission->GetNpcObjects().end(); ++bIt)
+        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->NpcObjects.begin();
+        for (; bIt != m_Mission->NpcObjects.end(); ++bIt)
         {
             CContentNpcShip* const npcB = bIt->second;
             if (npcB == nullptr || !npcB->HasLabel(m_LabelB))
                 continue;
-            if ((npcA->GetSpaceObjID() & ID_VALUE_MASK) != 0 && (npcB->GetSpaceObjID() & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), npcB->GetSpaceObjID(), m_Lo, m_Hi);
+            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(npcA->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
         std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
         for (; sIt != m_Mission->MissionSolars.end(); ++sIt)
         {
             if (!sIt->HasLabel(&m_LabelB))
                 continue;
-            if ((npcA->GetSpaceObjID() & ID_VALUE_MASK) != 0 && (sIt->SpaceObjID & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), sIt->SpaceObjID, m_Lo, m_Hi);
+            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (sIt->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(npcA->SpaceObjID, sIt->SpaceObjID, m_Lo, m_Hi);
         }
     }
     std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
@@ -3124,14 +3124,14 @@ bool CActSetVibeLbl::Execute()
     {
         if (!sIt->HasLabel(&m_LabelA))
             continue;
-        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->GetNpcObjects().begin();
-        for (; bIt != m_Mission->GetNpcObjects().end(); ++bIt)
+        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->NpcObjects.begin();
+        for (; bIt != m_Mission->NpcObjects.end(); ++bIt)
         {
             CContentNpcShip* const npcB = bIt->second;
             if (!npcB->HasLabel(m_LabelB))
                 continue;
-            if ((sIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->GetSpaceObjID() & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(sIt->SpaceObjID, npcB->GetSpaceObjID(), m_Lo, m_Hi);
+            if ((sIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(sIt->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
     }
     return true;
@@ -3162,8 +3162,8 @@ bool CActSetVibeLblToShip::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(m_FormationID);
-    while (member != m_Mission->GetLabelObjects().upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_FormationID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
     {
         if ((member->second & ID_VALUE_MASK) != 0 && (shipID & ID_VALUE_MASK) != 0)
             m_Mission->SetObjectVibe(member->second, shipID, m_Lo, m_Hi);
@@ -3197,8 +3197,8 @@ bool CActSetVibeShipToLbl::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->GetLabelObjects().lower_bound(m_FormationID);
-    while (member != m_Mission->GetLabelObjects().upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_FormationID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
     {
         if ((shipID & ID_VALUE_MASK) != 0 && (member->second & ID_VALUE_MASK) != 0)
             m_Mission->SetObjectVibe(shipID, member->second, m_Lo, m_Hi);
@@ -3642,7 +3642,7 @@ bool CActStartDialog::Execute()
         m_DelayPending = 0;
         return true;
     }
-    unsigned int const playerID = m_Mission->GetPlayerID();
+    unsigned int const playerID = m_Mission->PlayerID;
     bool const result = StartMissionDialog(&m_DialogID, &playerID);
     if (m_DelaySeconds != -1)
         m_DelayPending = 1;

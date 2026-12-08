@@ -32,8 +32,8 @@
 
 // The turn-angle clamp of the camera block of a ship archetype's ini loader (the ini value handler
 // 0x0040763f, CCliShipArchetype::ReadUnknown below; the third-person camera's attach FUN_00518af0
-// reads the block back). camera_angular_acceleration lands in m_CamAngularAccel (+0x6c) while
-// camera_angular_slerp_multiplier, which retail tests FIRST, lands in m_CamAngularSlerp (+0x70),
+// reads the block back). camera_angular_acceleration lands in CamAngularAccel (+0x6c) while
+// camera_angular_slerp_multiplier, which retail tests FIRST, lands in CamAngularSlerp (+0x70),
 // and the three turn angles are clamped before the degrees-to-radians conversion, not after.
 // Clamped to [0, 90] DEGREES and then converted to radians.
 // Helpers local to this file.
@@ -347,7 +347,7 @@ namespace Archetype
     // for n == 0), end = cap = begin + n.
     void CliDistanceRecord::CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src)
     {
-        dst->m_DistanceThreshold = src->m_DistanceThreshold;
+        dst->DistanceThreshold = src->DistanceThreshold;
         dst->m_EffectIDCookie = src->m_EffectIDCookie;
         unsigned idCount = 0;
         if (src->m_EffectIDBegin != nullptr)
@@ -384,7 +384,7 @@ namespace Archetype
     void CliDistanceRecord::Assign(CliDistanceRecord const* src)
     {
         CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
-        m_DistanceThreshold = src->m_DistanceThreshold;
+        DistanceThreshold = src->DistanceThreshold;
         if (this != src)
             AssignVc6Vector(GetEffectIDVector(), mutableSrc->GetEffectIDVector());
         AssignVc6Vector(GetLiveVector(), mutableSrc->GetLiveVector());
@@ -651,7 +651,7 @@ namespace Archetype
         if (added == nullptr)
             return true;
 
-        added->SetDistanceThreshold(threshold);
+        added->DistanceThreshold = threshold;
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {
@@ -967,7 +967,7 @@ namespace Archetype
             CliDistanceRecord* it = records->Begin;
             while (index < count)
             {
-                if (distance < it->GetDistanceThreshold())
+                if (distance < it->DistanceThreshold)
                 {
                     if (index == 0)
                         return nullptr;
@@ -1049,19 +1049,19 @@ namespace Archetype
 
     // Factory caseD_3 (vptr 005c77b8).
     CCliShipArchetype::CCliShipArchetype()
-        : m_CameraOffsetX(0.0f)
-        , m_CameraOffsetY(0.0f)
+        : CameraOffsetX(0.0f)
+        , CameraOffsetY(0.0f)
     {
-        m_BayDoorsOpenSnd.Clear();
-        m_BayDoorsCloseSnd.Clear();
-        m_CockpitINI.Clear();
-        m_PilotMesh.Clear();
-        m_CamAngularAccel = 0.07f;
-        m_CamAngularSlerp = 0.04f;
-        m_CamHorizontalTurnAngle = 0.2f;
-        m_CamVerticalTurnUpAngle = 0.2f;
-        m_CamVerticalTurnDownAngle = 0.2f;
-        m_CamTurnLookAhead = 0.5f;
+        BayDoorsOpenSnd.Clear();
+        BayDoorsCloseSnd.Clear();
+        CockpitINI.Clear();
+        PilotMesh.Clear();
+        CamAngularAccel = 0.07f;
+        CamAngularSlerp = 0.04f;
+        CamHorizontalTurnAngle = 0.2f;
+        CamVerticalTurnUpAngle = 0.2f;
+        CamVerticalTurnDownAngle = 0.2f;
+        CamTurnLookAhead = 0.5f;
     }
 
     // LAB_00407560. The three turn angles go through
@@ -1074,68 +1074,68 @@ namespace Archetype
 
         if (reader->IsValue("bay_doors_open_snd"))
         {
-            m_BayDoorsOpenSnd.ID = CreateID(reader->GetValueString());
+            BayDoorsOpenSnd.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("bay_doors_close_snd"))
         {
-            m_BayDoorsCloseSnd.ID = CreateID(reader->GetValueString());
+            BayDoorsCloseSnd.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("cockpit"))
         {
-            m_CockpitINI.Value = StringAlloc(reader->GetValueString(), true);
+            CockpitINI.Value = StringAlloc(reader->GetValueString(), true);
             return true;
         }
 
         if (reader->IsValue("pilot_mesh"))
         {
-            m_PilotMesh.ID = CreateID(reader->GetValueString());
+            PilotMesh.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("camera_offset"))
         {
-            m_CameraOffsetX = reader->GetValueFloat(0);
-            m_CameraOffsetY = reader->GetValueFloat(1);
+            CameraOffsetX = reader->GetValueFloat(0);
+            CameraOffsetY = reader->GetValueFloat(1);
             return true;
         }
 
         if (reader->IsValue("camera_angular_slerp_multiplier"))
         {
-            m_CamAngularSlerp = reader->GetValueFloat(0);
+            CamAngularSlerp = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("camera_angular_acceleration"))
         {
-            m_CamAngularAccel = reader->GetValueFloat(0);
+            CamAngularAccel = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("camera_horizontal_turn_angle"))
         {
-            m_CamHorizontalTurnAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
+            CamHorizontalTurnAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
             return true;
         }
 
         if (reader->IsValue("camera_vertical_turn_up_angle"))
         {
-            m_CamVerticalTurnUpAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
+            CamVerticalTurnUpAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
             return true;
         }
 
         if (reader->IsValue("camera_vertical_turn_down_angle"))
         {
-            m_CamVerticalTurnDownAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
+            CamVerticalTurnDownAngle = ShipCameraClampTurnAngle(reader->GetValueFloat(0));
             return true;
         }
 
         if (reader->IsValue("camera_turn_look_ahead_slerp_amount"))
         {
-            m_CamTurnLookAhead = reader->GetValueFloat(0);
+            CamTurnLookAhead = reader->GetValueFloat(0);
             return true;
         }
 
@@ -1153,32 +1153,32 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliShipArchetype* src = AsCliShip(donor);
-        if (src->m_BayDoorsOpenSnd.ID != m_BayDoorsOpenSnd.ID)
-            m_BayDoorsOpenSnd.ID = src->m_BayDoorsOpenSnd.ID;
-        if (src->m_BayDoorsCloseSnd.ID != m_BayDoorsCloseSnd.ID)
-            m_BayDoorsCloseSnd.ID = src->m_BayDoorsCloseSnd.ID;
-        if (src->m_CamAngularSlerp != m_CamAngularSlerp)
-            m_CamAngularSlerp = src->m_CamAngularSlerp;
-        if (src->m_CamAngularAccel != m_CamAngularAccel)
-            m_CamAngularAccel = src->m_CamAngularAccel;
-        if (src->m_CamHorizontalTurnAngle != m_CamHorizontalTurnAngle)
-            m_CamHorizontalTurnAngle = src->m_CamHorizontalTurnAngle;
-        if (src->m_CamVerticalTurnUpAngle != m_CamVerticalTurnUpAngle)
-            m_CamVerticalTurnUpAngle = src->m_CamVerticalTurnUpAngle;
-        if (src->m_CamVerticalTurnDownAngle != m_CamVerticalTurnDownAngle)
-            m_CamVerticalTurnDownAngle = src->m_CamVerticalTurnDownAngle;
-        if (src->m_CamTurnLookAhead != m_CamTurnLookAhead)
-            m_CamTurnLookAhead = src->m_CamTurnLookAhead;
-        if (src->m_CameraOffsetX != m_CameraOffsetX || src->m_CameraOffsetY != m_CameraOffsetY)
+        if (src->BayDoorsOpenSnd.ID != BayDoorsOpenSnd.ID)
+            BayDoorsOpenSnd.ID = src->BayDoorsOpenSnd.ID;
+        if (src->BayDoorsCloseSnd.ID != BayDoorsCloseSnd.ID)
+            BayDoorsCloseSnd.ID = src->BayDoorsCloseSnd.ID;
+        if (src->CamAngularSlerp != CamAngularSlerp)
+            CamAngularSlerp = src->CamAngularSlerp;
+        if (src->CamAngularAccel != CamAngularAccel)
+            CamAngularAccel = src->CamAngularAccel;
+        if (src->CamHorizontalTurnAngle != CamHorizontalTurnAngle)
+            CamHorizontalTurnAngle = src->CamHorizontalTurnAngle;
+        if (src->CamVerticalTurnUpAngle != CamVerticalTurnUpAngle)
+            CamVerticalTurnUpAngle = src->CamVerticalTurnUpAngle;
+        if (src->CamVerticalTurnDownAngle != CamVerticalTurnDownAngle)
+            CamVerticalTurnDownAngle = src->CamVerticalTurnDownAngle;
+        if (src->CamTurnLookAhead != CamTurnLookAhead)
+            CamTurnLookAhead = src->CamTurnLookAhead;
+        if (src->CameraOffsetX != CameraOffsetX || src->CameraOffsetY != CameraOffsetY)
         {
-            m_CameraOffsetX = src->m_CameraOffsetX;
-            m_CameraOffsetY = src->m_CameraOffsetY;
+            CameraOffsetX = src->CameraOffsetX;
+            CameraOffsetY = src->CameraOffsetY;
         }
     }
 
     // FUN_00407990: __RTDynamicCast to CliShip (no null test), RefCount saved, CliRoot's
     // operator= inlined (no FUN_00402500 -- the LOD list stays shared with the donor), the
-    // members m_BayDoorsOpenSnd..m_CamTurnLookAhead (+0x54..+0x80) copied, RefCount restored.
+    // members BayDoorsOpenSnd..CamTurnLookAhead (+0x54..+0x80) copied, RefCount restored.
     // Retail copies the dwords +0x54..+0x84, the first of them a field the port does not have.
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {
@@ -1187,18 +1187,18 @@ namespace Archetype
 
         AssignRootMembers(donorShip);
 
-        m_BayDoorsOpenSnd.ID = donorShip->m_BayDoorsOpenSnd.ID;
-        m_BayDoorsCloseSnd.ID = donorShip->m_BayDoorsCloseSnd.ID;
-        m_CockpitINI.Value = donorShip->m_CockpitINI.Value;
-        m_PilotMesh.ID = donorShip->m_PilotMesh.ID;
-        m_CameraOffsetX = donorShip->m_CameraOffsetX;
-        m_CameraOffsetY = donorShip->m_CameraOffsetY;
-        m_CamAngularAccel = donorShip->m_CamAngularAccel;
-        m_CamAngularSlerp = donorShip->m_CamAngularSlerp;
-        m_CamHorizontalTurnAngle = donorShip->m_CamHorizontalTurnAngle;
-        m_CamVerticalTurnUpAngle = donorShip->m_CamVerticalTurnUpAngle;
-        m_CamVerticalTurnDownAngle = donorShip->m_CamVerticalTurnDownAngle;
-        m_CamTurnLookAhead = donorShip->m_CamTurnLookAhead;
+        BayDoorsOpenSnd.ID = donorShip->BayDoorsOpenSnd.ID;
+        BayDoorsCloseSnd.ID = donorShip->BayDoorsCloseSnd.ID;
+        CockpitINI.Value = donorShip->CockpitINI.Value;
+        PilotMesh.ID = donorShip->PilotMesh.ID;
+        CameraOffsetX = donorShip->CameraOffsetX;
+        CameraOffsetY = donorShip->CameraOffsetY;
+        CamAngularAccel = donorShip->CamAngularAccel;
+        CamAngularSlerp = donorShip->CamAngularSlerp;
+        CamHorizontalTurnAngle = donorShip->CamHorizontalTurnAngle;
+        CamVerticalTurnUpAngle = donorShip->CamVerticalTurnUpAngle;
+        CamVerticalTurnDownAngle = donorShip->CamVerticalTurnDownAngle;
+        CamTurnLookAhead = donorShip->CamTurnLookAhead;
 
         m_RefCount = savedRef;
     }
@@ -1654,23 +1654,23 @@ namespace Archetype
     // FUN_0040a9e0, stores in retail order.
     CCliEQLightArchetype::CCliEQLightArchetype()
     {
-        m_AvgDelay = 0.0f;
-        m_Intensity = 0.0f;
-        m_BulbSize = 1.0f;
-        m_GlowSize = 1.0f;
-        m_MinColor.r = 0.0f;
-        m_MinColor.g = 0.0f;
-        m_MinColor.b = 0.0f;
-        m_GlowColor.r = 0.0f;
-        m_GlowColor.g = 0.0f;
-        m_GlowColor.b = 0.0f;
-        m_Color.r = 0.0f;
-        m_Color.g = 0.0f;
-        m_Color.b = 0.0f;
-        m_FlareConeCos[0] = -1.0f;
-        m_FlareConeCos[1] = -1.0f;
-        m_BlinkDuration = 0.3f;
-        m_LightsourceCone = 180.0f;
+        AvgDelay = 0.0f;
+        Intensity = 0.0f;
+        BulbSize = 1.0f;
+        GlowSize = 1.0f;
+        MinColor.r = 0.0f;
+        MinColor.g = 0.0f;
+        MinColor.b = 0.0f;
+        GlowColor.r = 0.0f;
+        GlowColor.g = 0.0f;
+        GlowColor.b = 0.0f;
+        Color.r = 0.0f;
+        Color.g = 0.0f;
+        Color.b = 0.0f;
+        FlareConeCos[0] = -1.0f;
+        FlareConeCos[1] = -1.0f;
+        BlinkDuration = 0.3f;
+        LightsourceCone = 180.0f;
     }
 
     // LAB_0040ab30 -- CliEQLight companion keys (FlashLight.cpp consumers).
@@ -1687,16 +1687,16 @@ namespace Archetype
             float r = reader->GetValueFloat(0) * COLOR_SCALE;
             float g = reader->GetValueFloat(1) * COLOR_SCALE;
             float b = reader->GetValueFloat(2) * COLOR_SCALE;
-            m_Color.r = r;
-            m_Color.g = g;
-            m_Color.b = b;
+            Color.r = r;
+            Color.g = g;
+            Color.b = b;
             // The copy into glow_color happens only while all three glow components are
             // still exactly 0.0 (unordered skips too), so a `color=` line seeds an unset glow.
-            if (m_GlowColor.r == 0.0f && m_GlowColor.g == 0.0f && m_GlowColor.b == 0.0f)
+            if (GlowColor.r == 0.0f && GlowColor.g == 0.0f && GlowColor.b == 0.0f)
             {
-                m_GlowColor.r = r;
-                m_GlowColor.g = g;
-                m_GlowColor.b = b;
+                GlowColor.r = r;
+                GlowColor.g = g;
+                GlowColor.b = b;
             }
             return true;
         }
@@ -1706,9 +1706,9 @@ namespace Archetype
             float r = reader->GetValueFloat(0);
             float g = reader->GetValueFloat(1);
             float b = reader->GetValueFloat(2);
-            m_GlowColor.r = r * COLOR_SCALE;
-            m_GlowColor.g = g * COLOR_SCALE;
-            m_GlowColor.b = b * COLOR_SCALE;
+            GlowColor.r = r * COLOR_SCALE;
+            GlowColor.g = g * COLOR_SCALE;
+            GlowColor.b = b * COLOR_SCALE;
             return true;
         }
 
@@ -1717,39 +1717,39 @@ namespace Archetype
             float r = reader->GetValueFloat(0);
             float g = reader->GetValueFloat(1);
             float b = reader->GetValueFloat(2);
-            m_MinColor.r = r * COLOR_SCALE;
-            m_MinColor.g = g * COLOR_SCALE;
-            m_MinColor.b = b * COLOR_SCALE;
+            MinColor.r = r * COLOR_SCALE;
+            MinColor.g = g * COLOR_SCALE;
+            MinColor.b = b * COLOR_SCALE;
             return true;
         }
 
         if (reader->IsValue("avg_delay"))
         {
-            m_AvgDelay = reader->GetValueFloat(0);
+            AvgDelay = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("intensity"))
         {
-            m_Intensity = reader->GetValueFloat(0);
+            Intensity = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("bulb_size"))
         {
-            m_BulbSize = reader->GetValueFloat(0);
+            BulbSize = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("glow_size"))
         {
-            m_GlowSize = reader->GetValueFloat(0);
+            GlowSize = reader->GetValueFloat(0);
             return true;
         }
 
         if (reader->IsValue("blink_duration"))
         {
-            m_BlinkDuration = reader->GetValueFloat(0);
+            BlinkDuration = reader->GetValueFloat(0);
             return true;
         }
 
@@ -1759,16 +1759,16 @@ namespace Archetype
             // extended precision before the float store; double is the closest the port gets.
             float v0 = reader->GetValueFloat(0);
             float v1 = reader->GetValueFloat(1);
-            m_FlareConeCos[0] = (float)(
+            FlareConeCos[0] = (float)(
                 cos((double)v1 * (double)DEG_TO_RAD));
-            m_FlareConeCos[1] = (float)(
+            FlareConeCos[1] = (float)(
                 cos((double)v0 * (double)DEG_TO_RAD));
             return true;
         }
 
         if (reader->IsValue("lightsource_cone"))
         {
-            m_LightsourceCone = reader->GetValueFloat(0);
+            LightsourceCone = reader->GetValueFloat(0);
             return true;
         }
 
@@ -1783,45 +1783,45 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQLightArchetype* src = static_cast<CCliEQLightArchetype*>(donor);
-        if (!(src->m_Color.r == m_Color.r) || !(src->m_Color.g == m_Color.g) ||
-            !(src->m_Color.b == m_Color.b))
+        if (!(src->Color.r == Color.r) || !(src->Color.g == Color.g) ||
+            !(src->Color.b == Color.b))
         {
-            m_Color.r = src->m_Color.r;
-            m_Color.g = src->m_Color.g;
-            m_Color.b = src->m_Color.b;
+            Color.r = src->Color.r;
+            Color.g = src->Color.g;
+            Color.b = src->Color.b;
         }
-        if (!(src->m_GlowColor.r == m_GlowColor.r) || !(src->m_GlowColor.g == m_GlowColor.g) ||
-            !(src->m_GlowColor.b == m_GlowColor.b))
+        if (!(src->GlowColor.r == GlowColor.r) || !(src->GlowColor.g == GlowColor.g) ||
+            !(src->GlowColor.b == GlowColor.b))
         {
-            m_GlowColor.r = src->m_GlowColor.r;
-            m_GlowColor.g = src->m_GlowColor.g;
-            m_GlowColor.b = src->m_GlowColor.b;
+            GlowColor.r = src->GlowColor.r;
+            GlowColor.g = src->GlowColor.g;
+            GlowColor.b = src->GlowColor.b;
         }
-        if (!(src->m_MinColor.r == m_MinColor.r) || !(src->m_MinColor.g == m_MinColor.g) ||
-            !(src->m_MinColor.b == m_MinColor.b))
+        if (!(src->MinColor.r == MinColor.r) || !(src->MinColor.g == MinColor.g) ||
+            !(src->MinColor.b == MinColor.b))
         {
-            m_MinColor.r = src->m_MinColor.r;
-            m_MinColor.g = src->m_MinColor.g;
-            m_MinColor.b = src->m_MinColor.b;
+            MinColor.r = src->MinColor.r;
+            MinColor.g = src->MinColor.g;
+            MinColor.b = src->MinColor.b;
         }
-        if (!(src->m_AvgDelay == m_AvgDelay))
-            m_AvgDelay = src->m_AvgDelay;
-        if (!(src->m_Intensity == m_Intensity))
-            m_Intensity = src->m_Intensity;
-        if (!(src->m_BulbSize == m_BulbSize))
-            m_BulbSize = src->m_BulbSize;
-        if (!(src->m_GlowSize == m_GlowSize))
-            m_GlowSize = src->m_GlowSize;
-        if (!(src->m_BlinkDuration == m_BlinkDuration))
-            m_BlinkDuration = src->m_BlinkDuration;
-        if (!(src->m_FlareConeCos[0] == m_FlareConeCos[0]) ||
-            !(src->m_FlareConeCos[1] == m_FlareConeCos[1]))
+        if (!(src->AvgDelay == AvgDelay))
+            AvgDelay = src->AvgDelay;
+        if (!(src->Intensity == Intensity))
+            Intensity = src->Intensity;
+        if (!(src->BulbSize == BulbSize))
+            BulbSize = src->BulbSize;
+        if (!(src->GlowSize == GlowSize))
+            GlowSize = src->GlowSize;
+        if (!(src->BlinkDuration == BlinkDuration))
+            BlinkDuration = src->BlinkDuration;
+        if (!(src->FlareConeCos[0] == FlareConeCos[0]) ||
+            !(src->FlareConeCos[1] == FlareConeCos[1]))
         {
-            m_FlareConeCos[0] = src->m_FlareConeCos[0];
-            m_FlareConeCos[1] = src->m_FlareConeCos[1];
+            FlareConeCos[0] = src->FlareConeCos[0];
+            FlareConeCos[1] = src->FlareConeCos[1];
         }
-        if (!(src->m_LightsourceCone == m_LightsourceCone))
-            m_LightsourceCone = src->m_LightsourceCone;
+        if (!(src->LightsourceCone == LightsourceCone))
+            LightsourceCone = src->LightsourceCone;
     }
 
     // FUN_0040b0a0: __RTDynamicCast to CliEQLight (no null test), RefCount saved,
@@ -1831,23 +1831,23 @@ namespace Archetype
         CCliEQLightArchetype* src = static_cast<CCliEQLightArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_Color.r = src->m_Color.r;
-        m_Color.g = src->m_Color.g;
-        m_Color.b = src->m_Color.b;
-        m_GlowColor.r = src->m_GlowColor.r;
-        m_GlowColor.g = src->m_GlowColor.g;
-        m_GlowColor.b = src->m_GlowColor.b;
-        m_MinColor.r = src->m_MinColor.r;
-        m_MinColor.g = src->m_MinColor.g;
-        m_MinColor.b = src->m_MinColor.b;
-        m_BulbSize = src->m_BulbSize;
-        m_GlowSize = src->m_GlowSize;
-        m_AvgDelay = src->m_AvgDelay;
-        m_BlinkDuration = src->m_BlinkDuration;
-        m_Intensity = src->m_Intensity;
-        m_FlareConeCos[0] = src->m_FlareConeCos[0];
-        m_FlareConeCos[1] = src->m_FlareConeCos[1];
-        m_LightsourceCone = src->m_LightsourceCone;
+        Color.r = src->Color.r;
+        Color.g = src->Color.g;
+        Color.b = src->Color.b;
+        GlowColor.r = src->GlowColor.r;
+        GlowColor.g = src->GlowColor.g;
+        GlowColor.b = src->GlowColor.b;
+        MinColor.r = src->MinColor.r;
+        MinColor.g = src->MinColor.g;
+        MinColor.b = src->MinColor.b;
+        BulbSize = src->BulbSize;
+        GlowSize = src->GlowSize;
+        AvgDelay = src->AvgDelay;
+        BlinkDuration = src->BlinkDuration;
+        Intensity = src->Intensity;
+        FlareConeCos[0] = src->FlareConeCos[0];
+        FlareConeCos[1] = src->FlareConeCos[1];
+        LightsourceCone = src->LightsourceCone;
         m_RefCount = savedRef;
     }
 
@@ -2233,7 +2233,7 @@ namespace Archetype
         // Unlike the base's surface_hit_effects, the appended record is not null-tested.
         float threshold = reader->GetValueFloat(0);
         CliDistanceRecord* added = PushEmptyDistanceRecord(&m_ShieldHitEffects);
-        added->SetDistanceThreshold(threshold);
+        added->DistanceThreshold = threshold;
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {
@@ -2299,28 +2299,28 @@ namespace Archetype
 
     CCliLauncherArchetype::CCliLauncherArchetype()
     {
-        m_FlashParticle.Clear();
-        m_FlashRadius = 4.0f;
-        m_LightAnimLength = 0;
-        m_LightAnim[0] = 0;
-        m_DryFireSound.Clear();
+        FlashParticle.Clear();
+        FlashRadius = 4.0f;
+        LightAnimLength = 0;
+        LightAnim[0] = 0;
+        DryFireSound.Clear();
     }
 
     void CCliLauncherArchetype::AssignLightAnim(char const* text)
     {
         if (text == nullptr)
         {
-            m_LightAnimLength = 0;
-            m_LightAnim[0] = 0;
+            LightAnimLength = 0;
+            LightAnim[0] = 0;
             return;
         }
 
         unsigned len = (unsigned)strlen(text);
         if (len >= 0x20)
             len = 0x1f;
-        memcpy(m_LightAnim, text, len);
-        m_LightAnim[len] = 0;
-        m_LightAnimLength = len;
+        memcpy(LightAnim, text, len);
+        LightAnim[len] = 0;
+        LightAnimLength = len;
     }
 
     // FUN_0040a4d0.
@@ -2331,7 +2331,7 @@ namespace Archetype
 
         if (reader->IsValue("flash_radius"))
         {
-            m_FlashRadius = reader->GetValueFloat(0);
+            FlashRadius = reader->GetValueFloat(0);
             return true;
         }
 
@@ -2343,13 +2343,13 @@ namespace Archetype
 
         if (reader->IsValue("flash_particle_name"))
         {
-            m_FlashParticle.ID = CreateID(reader->GetValueString());
+            FlashParticle.ID = CreateID(reader->GetValueString());
             return true;
         }
 
         if (reader->IsValue("dry_fire_sound"))
         {
-            m_DryFireSound.ID = CreateID(reader->GetValueString());
+            DryFireSound.ID = CreateID(reader->GetValueString());
             return true;
         }
 
@@ -2365,12 +2365,12 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
-        if (!(src->m_FlashRadius == m_FlashRadius))
-            m_FlashRadius = src->m_FlashRadius;
-        if (strcmp(src->m_LightAnim, m_LightAnim) != 0)
-            AssignLightAnim(src->m_LightAnim);
-        if (src->m_FlashParticle.ID != m_FlashParticle.ID)
-            m_FlashParticle.ID = src->m_FlashParticle.ID;
+        if (!(src->FlashRadius == FlashRadius))
+            FlashRadius = src->FlashRadius;
+        if (strcmp(src->LightAnim, LightAnim) != 0)
+            AssignLightAnim(src->LightAnim);
+        if (src->FlashParticle.ID != FlashParticle.ID)
+            FlashParticle.ID = src->FlashParticle.ID;
     }
 
     // LAB_0040a720: __RTDynamicCast to CliEQLauncher (no null test), RefCount saved,
@@ -2381,10 +2381,10 @@ namespace Archetype
         CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_FlashParticle.ID = src->m_FlashParticle.ID;
-        m_FlashRadius = src->m_FlashRadius;
-        AssignLightAnim(src->m_LightAnim);
-        m_DryFireSound.ID = src->m_DryFireSound.ID;
+        FlashParticle.ID = src->FlashParticle.ID;
+        FlashRadius = src->FlashRadius;
+        AssignLightAnim(src->LightAnim);
+        DryFireSound.ID = src->DryFireSound.ID;
         m_RefCount = savedRef;
     }
 
@@ -2439,10 +2439,10 @@ namespace Archetype
         CCliGunArchetype* src = static_cast<CCliGunArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_FlashParticle.ID = src->m_FlashParticle.ID;
-        m_FlashRadius = src->m_FlashRadius;
-        AssignLightAnim(src->m_LightAnim);
-        m_DryFireSound.ID = src->m_DryFireSound.ID;
+        FlashParticle.ID = src->FlashParticle.ID;
+        FlashRadius = src->FlashRadius;
+        AssignLightAnim(src->LightAnim);
+        DryFireSound.ID = src->DryFireSound.ID;
         m_TurretSound.ID = src->m_TurretSound.ID;
         m_RefCount = savedRef;
     }
@@ -2691,29 +2691,29 @@ namespace Archetype
     // before anything reads them, so the port starts them null.
     CCliTradeLaneArchetype::CCliTradeLaneArchetype()
     {
-        m_PlayerEnter.Clear();
-        m_PlayerTravel.Clear();
-        m_PlayerSplash.Clear();
-        m_PlayerExit.Clear();
-        m_PlayerDisrupt.Clear();
-        m_ShipEnter.Clear();
-        m_ShipTravel.Clear();
-        m_ShipSplash.Clear();
-        m_ShipExit.Clear();
-        m_ShipDisrupt.Clear();
-        m_RingActive.Clear();
-        m_RingShield.Clear();
-        m_RingTube.Clear();
-        m_RingActiveStart.Clear();
-        m_RingActiveLoop.Clear();
-        m_RingActiveEnd.Clear();
-        m_SecsBeforeEnter = 1.0f;
-        m_SecsBeforeSplash = 1.0f;
-        m_SecsBeforeExit = 1.0f;
-        m_ActivationEnd = 300.0f;
-        m_ActivationStart = 600.0f;
-        m_SpinAccel = 25.0f;
-        m_SpinMax = 50.0f;
+        PlayerEnter.Clear();
+        PlayerTravel.Clear();
+        PlayerSplash.Clear();
+        PlayerExit.Clear();
+        PlayerDisrupt.Clear();
+        ShipEnter.Clear();
+        ShipTravel.Clear();
+        ShipSplash.Clear();
+        ShipExit.Clear();
+        ShipDisrupt.Clear();
+        RingActive.Clear();
+        RingShield.Clear();
+        RingTube.Clear();
+        RingActiveStart.Clear();
+        RingActiveLoop.Clear();
+        RingActiveEnd.Clear();
+        SecsBeforeEnter = 1.0f;
+        SecsBeforeSplash = 1.0f;
+        SecsBeforeExit = 1.0f;
+        ActivationEnd = 300.0f;
+        ActivationStart = 600.0f;
+        SpinAccel = 25.0f;
+        SpinMax = 50.0f;
         m_EffectRefCount = 0;
         unsigned index = 0;
         while (index < 5)
@@ -2735,22 +2735,22 @@ namespace Archetype
             IDString CCliTradeLaneArchetype::* Field;
         };
         static IDKey const idKeys[16] = {
-            { "tl_player_enter", &CCliTradeLaneArchetype::m_PlayerEnter },
-            { "tl_player_travel", &CCliTradeLaneArchetype::m_PlayerTravel },
-            { "tl_player_splash", &CCliTradeLaneArchetype::m_PlayerSplash },
-            { "tl_player_exit", &CCliTradeLaneArchetype::m_PlayerExit },
-            { "tl_player_disrupt", &CCliTradeLaneArchetype::m_PlayerDisrupt },
-            { "tl_ship_enter", &CCliTradeLaneArchetype::m_ShipEnter },
-            { "tl_ship_travel", &CCliTradeLaneArchetype::m_ShipTravel },
-            { "tl_ship_splash", &CCliTradeLaneArchetype::m_ShipSplash },
-            { "tl_ship_exit", &CCliTradeLaneArchetype::m_ShipExit },
-            { "tl_ship_disrupt", &CCliTradeLaneArchetype::m_ShipDisrupt },
-            { "tl_ring_active", &CCliTradeLaneArchetype::m_RingActive },
-            { "tl_ring_shield", &CCliTradeLaneArchetype::m_RingShield },
-            { "tl_ring_tube", &CCliTradeLaneArchetype::m_RingTube },
-            { "tl_ring_active_start", &CCliTradeLaneArchetype::m_RingActiveStart },
-            { "tl_ring_active_loop", &CCliTradeLaneArchetype::m_RingActiveLoop },
-            { "tl_ring_active_end", &CCliTradeLaneArchetype::m_RingActiveEnd },
+            { "tl_player_enter", &CCliTradeLaneArchetype::PlayerEnter },
+            { "tl_player_travel", &CCliTradeLaneArchetype::PlayerTravel },
+            { "tl_player_splash", &CCliTradeLaneArchetype::PlayerSplash },
+            { "tl_player_exit", &CCliTradeLaneArchetype::PlayerExit },
+            { "tl_player_disrupt", &CCliTradeLaneArchetype::PlayerDisrupt },
+            { "tl_ship_enter", &CCliTradeLaneArchetype::ShipEnter },
+            { "tl_ship_travel", &CCliTradeLaneArchetype::ShipTravel },
+            { "tl_ship_splash", &CCliTradeLaneArchetype::ShipSplash },
+            { "tl_ship_exit", &CCliTradeLaneArchetype::ShipExit },
+            { "tl_ship_disrupt", &CCliTradeLaneArchetype::ShipDisrupt },
+            { "tl_ring_active", &CCliTradeLaneArchetype::RingActive },
+            { "tl_ring_shield", &CCliTradeLaneArchetype::RingShield },
+            { "tl_ring_tube", &CCliTradeLaneArchetype::RingTube },
+            { "tl_ring_active_start", &CCliTradeLaneArchetype::RingActiveStart },
+            { "tl_ring_active_loop", &CCliTradeLaneArchetype::RingActiveLoop },
+            { "tl_ring_active_end", &CCliTradeLaneArchetype::RingActiveEnd },
         };
         unsigned index = 0;
         while (index < 16)
@@ -2769,13 +2769,13 @@ namespace Archetype
             float CCliTradeLaneArchetype::* Field;
         };
         static FloatKey const floatKeys[7] = {
-            { "secs_before_enter", &CCliTradeLaneArchetype::m_SecsBeforeEnter },
-            { "secs_before_exit", &CCliTradeLaneArchetype::m_SecsBeforeExit },
-            { "secs_before_splash", &CCliTradeLaneArchetype::m_SecsBeforeSplash },
-            { "activation_start", &CCliTradeLaneArchetype::m_ActivationStart },
-            { "activation_end", &CCliTradeLaneArchetype::m_ActivationEnd },
-            { "spin_max", &CCliTradeLaneArchetype::m_SpinMax },
-            { "spin_accel", &CCliTradeLaneArchetype::m_SpinAccel },
+            { "secs_before_enter", &CCliTradeLaneArchetype::SecsBeforeEnter },
+            { "secs_before_exit", &CCliTradeLaneArchetype::SecsBeforeExit },
+            { "secs_before_splash", &CCliTradeLaneArchetype::SecsBeforeSplash },
+            { "activation_start", &CCliTradeLaneArchetype::ActivationStart },
+            { "activation_end", &CCliTradeLaneArchetype::ActivationEnd },
+            { "spin_max", &CCliTradeLaneArchetype::SpinMax },
+            { "spin_accel", &CCliTradeLaneArchetype::SpinAccel },
         };
         index = 0;
         while (index < 7)
@@ -2803,39 +2803,39 @@ namespace Archetype
 
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
         char const* const file = "E:\\FL\\Scratch\\Source\\Client\\cmn\\CliArch.cpp";
-        if (!(src->m_SpinMax == m_SpinMax))
+        if (!(src->SpinMax == SpinMax))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", file,
-                  0x747, (double)m_SpinMax, (double)src->m_SpinMax);
-            m_SpinMax = src->m_SpinMax;
+                  0x747, (double)SpinMax, (double)src->SpinMax);
+            SpinMax = src->SpinMax;
         }
-        if (!(src->m_SpinAccel == m_SpinAccel))
+        if (!(src->SpinAccel == SpinAccel))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", file,
-                  0x748, (double)m_SpinAccel, (double)src->m_SpinAccel);
-            m_SpinAccel = src->m_SpinAccel;
+                  0x748, (double)SpinAccel, (double)src->SpinAccel);
+            SpinAccel = src->SpinAccel;
         }
-        if (!(src->m_SecsBeforeEnter == m_SecsBeforeEnter))
+        if (!(src->SecsBeforeEnter == SecsBeforeEnter))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_enter' changed to %f.",
-                  file, 0x74a, (double)m_SecsBeforeEnter,
-                  (double)src->m_SecsBeforeEnter);
-            m_SecsBeforeEnter = src->m_SecsBeforeEnter;
+                  file, 0x74a, (double)SecsBeforeEnter,
+                  (double)src->SecsBeforeEnter);
+            SecsBeforeEnter = src->SecsBeforeEnter;
         }
-        if (!(src->m_SecsBeforeSplash == m_SecsBeforeSplash))
+        if (!(src->SecsBeforeSplash == SecsBeforeSplash))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_splash' changed to %f.",
-                  file, 0x74b, (double)m_SecsBeforeSplash,
-                  (double)src->m_SecsBeforeSplash);
-            m_SecsBeforeSplash = src->m_SecsBeforeSplash;
+                  file, 0x74b, (double)SecsBeforeSplash,
+                  (double)src->SecsBeforeSplash);
+            SecsBeforeSplash = src->SecsBeforeSplash;
         }
-        if (src->m_SecsBeforeExit == m_SecsBeforeExit)
+        if (src->SecsBeforeExit == SecsBeforeExit)
             return;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
-              file, 0x74c, (double)m_SecsBeforeExit,
-              (double)src->m_SecsBeforeExit);
-        m_SecsBeforeExit = src->m_SecsBeforeExit;
+              file, 0x74c, (double)SecsBeforeExit,
+              (double)src->SecsBeforeExit);
+        SecsBeforeExit = src->SecsBeforeExit;
     }
 
     // LAB_0040c4d0: __RTDynamicCast to CliEQTradeLane (no null test), RefCount saved,
@@ -2846,29 +2846,29 @@ namespace Archetype
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        m_PlayerEnter = src->m_PlayerEnter;
-        m_PlayerTravel = src->m_PlayerTravel;
-        m_PlayerSplash = src->m_PlayerSplash;
-        m_PlayerExit = src->m_PlayerExit;
-        m_PlayerDisrupt = src->m_PlayerDisrupt;
-        m_ShipEnter = src->m_ShipEnter;
-        m_ShipTravel = src->m_ShipTravel;
-        m_ShipSplash = src->m_ShipSplash;
-        m_ShipExit = src->m_ShipExit;
-        m_ShipDisrupt = src->m_ShipDisrupt;
-        m_RingActive = src->m_RingActive;
-        m_RingShield = src->m_RingShield;
-        m_RingTube = src->m_RingTube;
-        m_RingActiveStart = src->m_RingActiveStart;
-        m_RingActiveLoop = src->m_RingActiveLoop;
-        m_RingActiveEnd = src->m_RingActiveEnd;
-        m_SecsBeforeEnter = src->m_SecsBeforeEnter;
-        m_SecsBeforeExit = src->m_SecsBeforeExit;
-        m_SecsBeforeSplash = src->m_SecsBeforeSplash;
-        m_ActivationStart = src->m_ActivationStart;
-        m_ActivationEnd = src->m_ActivationEnd;
-        m_SpinAccel = src->m_SpinAccel;
-        m_SpinMax = src->m_SpinMax;
+        PlayerEnter = src->PlayerEnter;
+        PlayerTravel = src->PlayerTravel;
+        PlayerSplash = src->PlayerSplash;
+        PlayerExit = src->PlayerExit;
+        PlayerDisrupt = src->PlayerDisrupt;
+        ShipEnter = src->ShipEnter;
+        ShipTravel = src->ShipTravel;
+        ShipSplash = src->ShipSplash;
+        ShipExit = src->ShipExit;
+        ShipDisrupt = src->ShipDisrupt;
+        RingActive = src->RingActive;
+        RingShield = src->RingShield;
+        RingTube = src->RingTube;
+        RingActiveStart = src->RingActiveStart;
+        RingActiveLoop = src->RingActiveLoop;
+        RingActiveEnd = src->RingActiveEnd;
+        SecsBeforeEnter = src->SecsBeforeEnter;
+        SecsBeforeExit = src->SecsBeforeExit;
+        SecsBeforeSplash = src->SecsBeforeSplash;
+        ActivationStart = src->ActivationStart;
+        ActivationEnd = src->ActivationEnd;
+        SpinAccel = src->SpinAccel;
+        SpinMax = src->SpinMax;
         m_EffectRefCount = src->m_EffectRefCount;
         for (int i = 0; i < 5; ++i)
             m_Effects[i] = src->m_Effects[i];
@@ -2883,14 +2883,14 @@ namespace Archetype
         if (m_EffectRefCount == 0)
         {
             static IDString CCliTradeLaneArchetype::* const playerIDs[5] = {
-                &CCliTradeLaneArchetype::m_PlayerEnter, &CCliTradeLaneArchetype::m_PlayerTravel,
-                &CCliTradeLaneArchetype::m_PlayerSplash, &CCliTradeLaneArchetype::m_PlayerExit,
-                &CCliTradeLaneArchetype::m_PlayerDisrupt,
+                &CCliTradeLaneArchetype::PlayerEnter, &CCliTradeLaneArchetype::PlayerTravel,
+                &CCliTradeLaneArchetype::PlayerSplash, &CCliTradeLaneArchetype::PlayerExit,
+                &CCliTradeLaneArchetype::PlayerDisrupt,
             };
             static IDString CCliTradeLaneArchetype::* const shipIDs[5] = {
-                &CCliTradeLaneArchetype::m_ShipEnter, &CCliTradeLaneArchetype::m_ShipTravel,
-                &CCliTradeLaneArchetype::m_ShipSplash, &CCliTradeLaneArchetype::m_ShipExit,
-                &CCliTradeLaneArchetype::m_ShipDisrupt,
+                &CCliTradeLaneArchetype::ShipEnter, &CCliTradeLaneArchetype::ShipTravel,
+                &CCliTradeLaneArchetype::ShipSplash, &CCliTradeLaneArchetype::ShipExit,
+                &CCliTradeLaneArchetype::ShipDisrupt,
             };
             unsigned slot = 0;
             while (slot < 5)
@@ -3130,7 +3130,7 @@ namespace Archetype
         // The raw reads FUN_00545670 case 2 makes on a ship archetype's companion (a CliShip by
         // the factory table): +0x58 bay_doors_open_snd, +0x5c bay_doors_close_snd.
         CCliShipArchetype* const ship = static_cast<CCliShipArchetype*>(static_cast<CCliObjArchetype*>(companion));
-        return open ? &ship->GetBayDoorsOpenSnd() : &ship->GetBayDoorsCloseSnd();
+        return open ? &ship->BayDoorsOpenSnd : &ship->BayDoorsCloseSnd;
     }
 
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open)
@@ -3224,7 +3224,7 @@ namespace Archetype
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode)
     {
         // FUN_004252d0 (cdecl).
-        for (EquipDesc const* desc = items->begin(); desc != items->end(); ++desc)
+        for (EquipDesc const* desc = items->begin(); desc != items->End; ++desc)
         {
             CEquipmentArchetype* const arch = GetEquipment(desc->ArchID);
             if (arch == nullptr)

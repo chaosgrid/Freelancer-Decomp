@@ -22,7 +22,7 @@ struct CGameLight;   // Common/Graphics/GameLight.h
 struct ISoundSource; // SoundManager.h
 class CClientGameobj; // Space/Objects/GameObj.h
 
-// CEffectBase::m_EffectFlags (+0x08).
+// CEffectBase::EffectFlags (+0x08).
 enum EffectFlag
 {
     EFFECT_FLAG_LIVE = 0x1,        // CCliEquipLight: set by the owner's effect-list sweep (FUN_004fd040), cleared by UpdateVisibility; IsAlive is this bit
@@ -46,15 +46,9 @@ struct CEffectBase
     virtual ~CEffectBase();
     static void operator delete(void* memory, size_t size);
 
-    unsigned char GetEffectFlags() const { return m_EffectFlags; }
-    void SetEffectFlags(unsigned char value) { m_EffectFlags = value; }
-    void AddEffectFlags(unsigned flags) { m_EffectFlags = (unsigned char)(m_EffectFlags | flags); }
-    void RemoveEffectFlags(unsigned flags) { m_EffectFlags = (unsigned char)(m_EffectFlags & ~flags); }
-    Transform const& GetLocalXform() const { return m_LocalXform; }
-    void SetLocalXform(Transform const& value) { m_LocalXform = value; }
+    void AddEffectFlags(unsigned flags) { EffectFlags = (unsigned char)(EffectFlags | flags); }
+    void RemoveEffectFlags(unsigned flags) { EffectFlags = (unsigned char)(EffectFlags & ~flags); }
     int GetEngineIndex() const { return m_EngineIndex; }
-    void SetFrozenVelocity(Vector const& value) { m_FrozenVelocity = value; }
-    unsigned GetEffectTypeID() const { return m_EffectTypeID; }
 
     // The translation moved by Dt times the frozen velocity (the bucket walk FUN_004f7810 runs
     // it while EngineIndex is -1). x87: the x and y products stay unrounded; the z product is
@@ -69,34 +63,35 @@ struct CEffectBase
 protected:
     VisEffectArch* m_Vis;            // +0x04
 
-private:
-    unsigned char m_EffectFlags;     // +0x08  bit0 live (light), bit1 deactivated
+public:
+    unsigned char EffectFlags;     // +0x08  bit0 live (light), bit1 deactivated
 
-protected:
-    float m_Priority;                // +0x0C  1.0, or the type info's priority
-    Transform m_LocalXform;         // +0x10 … +0x3F
+    float Priority;                // +0x0C  1.0, or the type info's priority
+    Transform LocalXform;         // +0x10 … +0x3F
 
 private:
     int m_EngineIndex;               // +0x40  = -1
-    BaseWatcher m_Watcher;           // +0x44 … +0x4B
-    Vector m_FrozenVelocity;         // +0x4C … +0x57  the freeze stores the instance's velocity;
+public:
+    BaseWatcher Watcher;           // +0x44 … +0x4B
+    Vector FrozenVelocity;         // +0x4C … +0x57  the freeze stores the instance's velocity;
                                    //               added to the translation while EngineIndex
                                    //               is -1 (FUN_004f7810)
+private:
     unsigned m_RefCount;             // +0x58  FUN_004f7a80 / FUN_004f7a90
 
-protected:
-    unsigned m_EffectTypeID;         // +0x5C
+public:
+    unsigned EffectTypeID;         // +0x5C
+
+    EffectTypeLink TypeLink;       // +0x60 … +0x6B  node of its type bucket's list
 
 private:
-    EffectTypeLink m_TypeLink;       // +0x60 … +0x6B  node of its type bucket's list
-
     struct LayoutCheck;
 
 public:
     // FUN_004f7db0 — detach the effect from its engine instance and keep it where it is. Nothing
     // when EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, call
     // ITSELF (with the index still set and the watcher still empty that recurses without end;
-    // kept as retail), then m_EffectFlags |= 2. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
+    // kept as retail), then EffectFlags |= 2. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
     // CObject vt+0x54), or zero; +0x10 = GetInstanceTransform(index) × local through
     // CI3DMathEngine::MulTransform (DAT_00674f50); EngineIndex = -1.
     void FreezeToWorld();
@@ -109,8 +104,8 @@ public:
     // The object the watcher holds, or null. Retail spells this inline everywhere.
     IObjRW* WatchedObject() const;
 
-    // FUN_004f7af0 — link the effect into g_EffectTypeBuckets[m_EffectTypeID] unless it is linked
-    // (m_TypeLink.owner) or dead (m_EffectFlags bit 1); the link holds a reference (RefCount + 1).
+    // FUN_004f7af0 — link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked
+    // (TypeLink.owner) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
     // Defined in EffectTypeBucket.cpp.
     void LinkToTypeList();
 
@@ -127,9 +122,9 @@ static_assert(sizeof(CEffectBase) == 0x6c, "EffectBase through +0x68");
 struct CEffectBase::LayoutCheck
 {
     static_assert(offsetof(CEffectBase, m_EngineIndex) == 0x40, "EngineIndex");
-    static_assert(offsetof(CEffectBase, m_FrozenVelocity) == 0x4c, "FrozenVelocity");
+    static_assert(offsetof(CEffectBase, FrozenVelocity) == 0x4c, "FrozenVelocity");
     static_assert(offsetof(CEffectBase, m_RefCount) == 0x58, "RefCount");
-    static_assert(offsetof(CEffectBase, m_EffectTypeID) == 0x5c, "EffectTypeId");
+    static_assert(offsetof(CEffectBase, EffectTypeID) == 0x5c, "EffectTypeId");
 };
 
 // The 0x10-byte effect companion every client object keeps its live effects in (filled by

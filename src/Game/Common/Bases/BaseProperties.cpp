@@ -45,15 +45,15 @@ MissionVendorProperties::MissionVendorProperties()
 
 // .text:06308d10: memberwise.
 MissionVendorProperties::MissionVendorProperties(MissionVendorProperties const& other)
-    : m_Key(other.m_Key)
-    , m_BaseID(other.m_BaseID)
-    , m_OfferID(other.m_OfferID)
-    , m_OfferKind(other.m_OfferKind)
-    , m_MissionClass(other.m_MissionClass)
-    , m_Title(other.m_Title)
-    , m_Description(other.m_Description)
-    , m_Briefing(other.m_Briefing)
-    , m_IconTextureID(other.m_IconTextureID)
+    : Key(other.Key)
+    , BaseID(other.BaseID)
+    , OfferID(other.OfferID)
+    , OfferKind(other.OfferKind)
+    , MissionClass(other.MissionClass)
+    , Title(other.Title)
+    , Description(other.Description)
+    , Briefing(other.Briefing)
+    , IconTextureID(other.IconTextureID)
 {
 }
 
@@ -67,50 +67,50 @@ MissionVendorProperties::~MissionVendorProperties()
 MissionVendorProperties& MissionVendorProperties::operator=(MissionVendorProperties const& other)
 {
     Destroy();
-    m_Key = other.m_Key;
-    m_BaseID = other.m_BaseID;
-    m_OfferID = other.m_OfferID;
-    m_OfferKind = other.m_OfferKind;
-    m_MissionClass = other.m_MissionClass;
-    m_Title = other.m_Title;
-    m_Description = other.m_Description;
-    m_Briefing = other.m_Briefing;
-    m_IconTextureID = other.m_IconTextureID;
+    Key = other.Key;
+    BaseID = other.BaseID;
+    OfferID = other.OfferID;
+    OfferKind = other.OfferKind;
+    MissionClass = other.MissionClass;
+    Title = other.Title;
+    Description = other.Description;
+    Briefing = other.Briefing;
+    IconTextureID = other.IconTextureID;
     return *this;
 }
 
 // .text:0631a970
 void MissionVendorProperties::Clear()
 {
-    m_Key = -1;
-    m_BaseID = 0;
-    m_OfferID = 0;
-    m_OfferKind = 0;
-    m_MissionClass = 0;
-    DestroyAndZero(m_Title);
-    DestroyAndZero(m_Description);
-    DestroyAndZero(m_Briefing);
-    m_IconTextureID = 0;
+    Key = -1;
+    BaseID = 0;
+    OfferID = 0;
+    OfferKind = 0;
+    MissionClass = 0;
+    DestroyAndZero(Title);
+    DestroyAndZero(Description);
+    DestroyAndZero(Briefing);
+    IconTextureID = 0;
 }
 
 // .text:0631a9d0. clear() releases the texts again, a no-op on an empty chain.
 void MissionVendorProperties::Destroy()
 {
-    m_Title.Destroy();
-    m_Description.Destroy();
-    m_Briefing.Destroy();
+    Title.Destroy();
+    Description.Destroy();
+    Briefing.Destroy();
     Clear();
 }
 
 unsigned long MissionVendorProperties::GetKey() const
 {
-    return (unsigned long)m_Key;
+    return (unsigned long)Key;
 }
 
 // .text:0631add0
 char const* MissionVendorProperties::GetIconTexture() const
 {
-    switch (m_MissionClass)
+    switch (MissionClass)
     {
     case MISSION_CLASS_DESTROY: return "MIS_destroy";
     case MISSION_CLASS_DESTROY_INSTALLATION: return "MIS_destroyinstallation";
@@ -126,29 +126,29 @@ char const* MissionVendorProperties::GetIconTexture() const
 void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
 {
     Destroy();
-    m_Key = -1;
-    m_BaseID = desc.BaseID;
-    m_OfferID = desc.OfferID;
-    m_OfferKind = desc.OfferKind;
-    m_MissionClass = desc.MissionClass;
-    m_Title = desc.Title;
-    m_Description = desc.Description;
-    m_Briefing = desc.Briefing;
-    m_IconTextureID = desc.IconTextureID;
+    Key = -1;
+    BaseID = desc.BaseID;
+    OfferID = desc.OfferID;
+    OfferKind = desc.OfferKind;
+    MissionClass = desc.MissionClass;
+    Title = desc.Title;
+    Description = desc.Description;
+    Briefing = desc.Briefing;
+    IconTextureID = desc.IconTextureID;
 }
 
 // .text:0631aa50
 void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_Key, 4);
-    buf->PutVoid(&m_BaseID, 4);
-    buf->PutVoid(&m_OfferID, 4);
-    buf->PutVoid(&m_OfferKind, 4);
-    buf->PutVoid(&m_MissionClass, 4);
-    buf->PutFmtStr(m_Title);
-    buf->PutFmtStr(m_Description);
-    buf->PutFmtStr(m_Briefing);
-    buf->PutVoid(&m_IconTextureID, 4);
+    buf->PutVoid(&Key, 4);
+    buf->PutVoid(&BaseID, 4);
+    buf->PutVoid(&OfferID, 4);
+    buf->PutVoid(&OfferKind, 4);
+    buf->PutVoid(&MissionClass, 4);
+    buf->PutFmtStr(Title);
+    buf->PutFmtStr(Description);
+    buf->PutFmtStr(Briefing);
+    buf->PutVoid(&IconTextureID, 4);
 }
 
 // .text:0631ab00. Every dword before the texts goes through retail's own parameter stack cell
@@ -159,21 +159,21 @@ void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
     buf->GetVoid(&scratch, 4);
-    m_Key = (int)scratch;
+    Key = (int)scratch;
     buf->GetVoid(&scratch, 4);
-    m_BaseID = scratch;
+    BaseID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_OfferID = scratch;
+    OfferID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_OfferKind = scratch;
+    OfferKind = scratch;
     buf->GetVoid(&scratch, 4);
-    m_MissionClass = scratch;
-    m_Title = buf->GetFmtStr();
-    m_Description = buf->GetFmtStr();
-    m_Briefing = buf->GetFmtStr();
+    MissionClass = scratch;
+    Title = buf->GetFmtStr();
+    Description = buf->GetFmtStr();
+    Briefing = buf->GetFmtStr();
     unsigned int trailingScratch = 0;
     buf->GetVoid(&trailingScratch, 4);
-    m_IconTextureID = trailingScratch;
+    IconTextureID = trailingScratch;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,10 +188,10 @@ MissionVendorAcceptanceInfo::MissionVendorAcceptanceInfo()
 
 // .text:06308da0: memberwise.
 MissionVendorAcceptanceInfo::MissionVendorAcceptanceInfo(MissionVendorAcceptanceInfo const& other)
-    : m_Key(other.m_Key)
-    , m_TargetID(other.m_TargetID)
-    , m_Accepted(other.m_Accepted)
-    , m_Reason(other.m_Reason)
+    : Key(other.Key)
+    , TargetID(other.TargetID)
+    , Accepted(other.Accepted)
+    , Reason(other.Reason)
 {
 }
 
@@ -205,36 +205,36 @@ MissionVendorAcceptanceInfo::~MissionVendorAcceptanceInfo()
 MissionVendorAcceptanceInfo& MissionVendorAcceptanceInfo::operator=(MissionVendorAcceptanceInfo const& other)
 {
     Destroy();
-    m_Key = other.m_Key;
-    m_TargetID = other.m_TargetID;
-    m_Accepted = other.m_Accepted;
-    m_Reason = other.m_Reason;
+    Key = other.Key;
+    TargetID = other.TargetID;
+    Accepted = other.Accepted;
+    Reason = other.Reason;
     return *this;
 }
 
 // .text:0631af30
 void MissionVendorAcceptanceInfo::Clear()
 {
-    m_Key = -1;
-    m_TargetID = 0;
-    m_Accepted = false;
-    DestroyAndZero(m_Reason);
+    Key = -1;
+    TargetID = 0;
+    Accepted = false;
+    DestroyAndZero(Reason);
 }
 
 // .text:0631af60
 void MissionVendorAcceptanceInfo::Destroy()
 {
-    m_Reason.Destroy();
+    Reason.Destroy();
     Clear();
 }
 
 // .text:0631af90
 void MissionVendorAcceptanceInfo::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_Key, 4);
-    buf->PutVoid(&m_TargetID, 4);
-    buf->PutBool(m_Accepted);
-    buf->PutFmtStr(m_Reason);
+    buf->PutVoid(&Key, 4);
+    buf->PutVoid(&TargetID, 4);
+    buf->PutBool(Accepted);
+    buf->PutFmtStr(Reason);
 }
 
 // .text:0631afe0. The same stack-cell quirk as MissionVendorProperties::unmarshal.
@@ -242,17 +242,17 @@ void MissionVendorAcceptanceInfo::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
     buf->GetVoid(&scratch, 4);
-    m_Key = (int)scratch;
+    Key = (int)scratch;
     buf->GetVoid(&scratch, 4);
-    m_TargetID = scratch;
-    m_Accepted = buf->GetBool();
-    m_Reason = buf->GetFmtStr();
+    TargetID = scratch;
+    Accepted = buf->GetBool();
+    Reason = buf->GetFmtStr();
 }
 
 // 0x06261d90
 unsigned long MissionVendorAcceptanceInfo::GetKey() const
 {
-    return (unsigned long)m_Key;
+    return (unsigned long)Key;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,16 +269,16 @@ NewsBroadcastProperties::NewsBroadcastProperties()
 // duplicated, although destroy() frees it: destroying both the copy and the original frees the
 // string twice, as in retail. No retail module calls this constructor.
 NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& other)
-    : m_Key(other.m_Key)
-    , m_BaseID(other.m_BaseID)
-    , m_Breaking(other.m_Breaking)
-    , m_Autoselect(other.m_Autoselect)
-    , m_Icon(other.m_Icon)
-    , m_CategoryName(other.m_CategoryName)
-    , m_Headline(other.m_Headline)
-    , m_Text(other.m_Text)
+    : Key(other.Key)
+    , BaseID(other.BaseID)
+    , Breaking(other.Breaking)
+    , Autoselect(other.Autoselect)
+    , Icon(other.Icon)
+    , CategoryName(other.CategoryName)
+    , Headline(other.Headline)
+    , Text(other.Text)
     , m_LogoTexture(other.m_LogoTexture)
-    , m_AudioID(other.m_AudioID)
+    , AudioID(other.AudioID)
 {
 }
 
@@ -292,16 +292,16 @@ NewsBroadcastProperties::~NewsBroadcastProperties()
 NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastProperties const& other)
 {
     Destroy();
-    m_Key = other.m_Key;
-    m_BaseID = other.m_BaseID;
-    m_Breaking = other.m_Breaking;
-    m_Autoselect = other.m_Autoselect;
-    m_Icon = other.m_Icon;
-    m_CategoryName = other.m_CategoryName;
-    m_Headline = other.m_Headline;
-    m_Text = other.m_Text;
+    Key = other.Key;
+    BaseID = other.BaseID;
+    Breaking = other.Breaking;
+    Autoselect = other.Autoselect;
+    Icon = other.Icon;
+    CategoryName = other.CategoryName;
+    Headline = other.Headline;
+    Text = other.Text;
     MallocStrcpy(&m_LogoTexture, other.m_LogoTexture);
-    m_AudioID = other.m_AudioID;
+    AudioID = other.AudioID;
     return *this;
 }
 
@@ -309,31 +309,31 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
 // freed), so clear() on a record that still owns one leaks it, as in retail.
 void NewsBroadcastProperties::Clear()
 {
-    m_Key = -1;
-    m_BaseID = 0;
-    m_Breaking = false;
-    m_Autoselect = false;
-    m_Icon = 0;
-    DestroyAndZero(m_CategoryName);
-    DestroyAndZero(m_Headline);
-    DestroyAndZero(m_Text);
+    Key = -1;
+    BaseID = 0;
+    Breaking = false;
+    Autoselect = false;
+    Icon = 0;
+    DestroyAndZero(CategoryName);
+    DestroyAndZero(Headline);
+    DestroyAndZero(Text);
     m_LogoTexture = nullptr;
-    m_AudioID = 0;
+    AudioID = 0;
 }
 
 // .text:0631b360
 void NewsBroadcastProperties::Destroy()
 {
-    m_CategoryName.Destroy();
-    m_Headline.Destroy();
-    m_Text.Destroy();
+    CategoryName.Destroy();
+    Headline.Destroy();
+    Text.Destroy();
     MallocStrfree(&m_LogoTexture);
     Clear();
 }
 
 unsigned long NewsBroadcastProperties::GetKey() const
 {
-    return (unsigned long)m_Key;
+    return (unsigned long)Key;
 }
 
 // .text:0631b790
@@ -346,31 +346,31 @@ char const* NewsBroadcastProperties::GetLogoTexture() const
 void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 {
     Destroy();
-    m_Key = -1;
-    m_BaseID = desc.BaseID;
-    m_Breaking = desc.Breaking;
-    m_Autoselect = desc.Autoselect;
-    m_Icon = desc.Icon;
-    m_CategoryName = desc.CategoryName;
-    m_Headline = desc.Headline;
-    m_Text = desc.Text;
+    Key = -1;
+    BaseID = desc.BaseID;
+    Breaking = desc.Breaking;
+    Autoselect = desc.Autoselect;
+    Icon = desc.Icon;
+    CategoryName = desc.CategoryName;
+    Headline = desc.Headline;
+    Text = desc.Text;
     MallocStrcpy(&m_LogoTexture, desc.LogoTexture);
-    m_AudioID = CreateID(desc.AudioName);
+    AudioID = CreateID(desc.AudioName);
 }
 
 // .text:0631b3f0
 void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_Key, 4);
-    buf->PutVoid(&m_BaseID, 4);
-    buf->PutBool(m_Breaking);
-    buf->PutBool(m_Autoselect);
-    buf->PutVoid(&m_Icon, 4);
-    buf->PutFmtStr(m_CategoryName);
-    buf->PutFmtStr(m_Headline);
-    buf->PutFmtStr(m_Text);
+    buf->PutVoid(&Key, 4);
+    buf->PutVoid(&BaseID, 4);
+    buf->PutBool(Breaking);
+    buf->PutBool(Autoselect);
+    buf->PutVoid(&Icon, 4);
+    buf->PutFmtStr(CategoryName);
+    buf->PutFmtStr(Headline);
+    buf->PutFmtStr(Text);
     buf->PutString(m_LogoTexture);
-    buf->PutFLID(m_AudioID);
+    buf->PutFLID(AudioID);
 }
 
 // .text:0631b490. The same stack-cell quirk as MissionVendorProperties::unmarshal. LogoTexture
@@ -379,18 +379,18 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
     buf->GetVoid(&scratch, 4);
-    m_Key = (int)scratch;
+    Key = (int)scratch;
     buf->GetVoid(&scratch, 4);
-    m_BaseID = scratch;
-    m_Breaking = buf->GetBool();
-    m_Autoselect = buf->GetBool();
+    BaseID = scratch;
+    Breaking = buf->GetBool();
+    Autoselect = buf->GetBool();
     buf->GetVoid(&scratch, 4);
-    m_Icon = scratch;
-    m_CategoryName = buf->GetFmtStr();
-    m_Headline = buf->GetFmtStr();
-    m_Text = buf->GetFmtStr();
+    Icon = scratch;
+    CategoryName = buf->GetFmtStr();
+    Headline = buf->GetFmtStr();
+    Text = buf->GetFmtStr();
     m_LogoTexture = buf->GetString();
-    m_AudioID = buf->GetFLID();
+    AudioID = buf->GetFLID();
 }
 
 // ---------------------------------------------------------------------------
@@ -400,16 +400,16 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // .text:0632d890. The inline Costume constructor zeroes the four part ids and the accessory
 // count; retail leaves Cost.AccessoryIDs uninitialised, the port zeroes them too.
 CharacterProperties::CharacterProperties()
-    : m_Key(0)
+    : Key(0)
     , SessionID(0)
     , RoomID(0)
     , NameIDs(0)
     , FactionID(0xffffffff)
-    , NameWide(nullptr)
-    , NameAnsi(nullptr)
+    , m_NameWide(nullptr)
+    , m_NameAnsi(nullptr)
     , CharType(0)
     , Posture(0)
-    , Script(nullptr)
+    , m_Script(nullptr)
     , BehaviorID(0xffffffff)
     , VoiceID(0)
 {
@@ -427,17 +427,17 @@ CharacterProperties::~CharacterProperties()
 // inline operator= (the count-bounded copy).
 CharacterProperties& CharacterProperties::operator=(CharacterProperties const& other)
 {
-    m_Key = other.m_Key;
+    Key = other.Key;
     SessionID = other.SessionID;
     RoomID = other.RoomID;
     NameIDs = other.NameIDs;
     FactionID = other.FactionID;
-    MallocWstrcpy(&NameWide, other.NameWide);
-    MallocStrcpy(&NameAnsi, other.NameAnsi);
+    MallocWstrcpy(&m_NameWide, other.m_NameWide);
+    MallocStrcpy(&m_NameAnsi, other.m_NameAnsi);
     CharType = other.CharType;
     Posture = other.Posture;
     AssignCostume(Cost, other.Cost);
-    MallocStrcpy(&Script, other.Script);
+    MallocStrcpy(&m_Script, other.m_Script);
     BehaviorID = other.BehaviorID;
     VoiceID = other.VoiceID;
     return *this;
@@ -447,34 +447,34 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
 // as malloc_strfree), +0x18 and +0x58; no other field is touched.
 void CharacterProperties::Destroy()
 {
-    MallocWstrfree(&NameWide);
-    MallocStrfree(&NameAnsi);
-    MallocStrfree(&Script);
-    NameWide = nullptr;
-    Script = nullptr;
-    NameAnsi = nullptr;
+    MallocWstrfree(&m_NameWide);
+    MallocStrfree(&m_NameAnsi);
+    MallocStrfree(&m_Script);
+    m_NameWide = nullptr;
+    m_Script = nullptr;
+    m_NameAnsi = nullptr;
 }
 
 unsigned long CharacterProperties::GetKey() const
 {
-    return m_Key;
+    return Key;
 }
 
 // .text:0632dc10. No destroy(): NameWide is set to null and the two strings are duplicated
 // over the old pointers, so init() on a populated record leaks them, as in retail.
 void CharacterProperties::Init(CharacterDescription const& desc)
 {
-    m_Key = 0;
+    Key = 0;
     SessionID = 0;
     RoomID = desc.RoomID;
     NameIDs = desc.NameIDs;
     FactionID = desc.FactionID;
-    NameWide = nullptr;
-    MallocStrcpy(&NameAnsi, desc.Location);
+    m_NameWide = nullptr;
+    MallocStrcpy(&m_NameAnsi, desc.Location);
     CharType = 0;
     Posture = 0;
     AssignCostume(Cost, desc.Cost);
-    MallocStrcpy(&Script, desc.Script);
+    MallocStrcpy(&m_Script, desc.Script);
     BehaviorID = desc.BehaviorID;
     VoiceID = desc.VoiceID;
 }
@@ -482,16 +482,16 @@ void CharacterProperties::Init(CharacterDescription const& desc)
 // .text:0632d910
 void CharacterProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_Key, 4);
+    buf->PutVoid(&Key, 4);
     buf->PutVoid(&SessionID, 4);
     buf->PutVoid(&RoomID, 4);
     buf->PutVoid(&NameIDs, 4);
     buf->PutVoid(&FactionID, 4);
-    buf->PutWstring(NameWide);
+    buf->PutWstring(m_NameWide);
     buf->PutCostume(Cost);
-    buf->PutString(Script);
+    buf->PutString(m_Script);
     buf->PutVoid(&BehaviorID, 4);
-    buf->PutString(NameAnsi);
+    buf->PutString(m_NameAnsi);
     buf->PutVoid(&CharType, 4);
     buf->PutVoid(&Posture, 4);
     buf->PutVoid(&VoiceID, 4);
@@ -503,7 +503,7 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
     buf->GetVoid(&scratch, 4);
-    m_Key = scratch;
+    Key = scratch;
     buf->GetVoid(&scratch, 4);
     SessionID = scratch;
     buf->GetVoid(&scratch, 4);
@@ -512,12 +512,12 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     NameIDs = scratch;
     buf->GetVoid(&scratch, 4);
     FactionID = scratch;
-    NameWide = buf->GetWstring();
+    m_NameWide = buf->GetWstring();
     AssignCostume(Cost, buf->GetCostume());
-    Script = buf->GetString();
+    m_Script = buf->GetString();
     buf->GetVoid(&scratch, 4);
     BehaviorID = scratch;
-    NameAnsi = buf->GetString();
+    m_NameAnsi = buf->GetString();
     buf->GetVoid(&scratch, 4);
     CharType = scratch;
     buf->GetVoid(&scratch, 4);
@@ -564,10 +564,10 @@ void AmbientScriptInfo::Destroy()
 
 // .text:0631b7a0
 AmbientScriptProperties::AmbientScriptProperties()
-    : m_Key(-1)
-    , m_RoomID(0)
-    , m_ScriptID(0)
-    , m_Flag(true)
+    : Key(-1)
+    , RoomID(0)
+    , ScriptID(0)
+    , Flag(true)
     , m_Name(nullptr)
 {
 }
@@ -581,10 +581,10 @@ AmbientScriptProperties::~AmbientScriptProperties()
 // .text:0631b7f0. Name is set to null, not freed.
 void AmbientScriptProperties::Clear()
 {
-    m_Key = -1;
-    m_RoomID = 0;
-    m_ScriptID = 0;
-    m_Flag = true;
+    Key = -1;
+    RoomID = 0;
+    ScriptID = 0;
+    Flag = true;
     m_Name = nullptr;
 }
 
@@ -598,7 +598,7 @@ void AmbientScriptProperties::Destroy()
 // 0x06261d90 (ICF-folded with BaseData::get_base_id and other first-dword getters).
 unsigned long AmbientScriptProperties::GetKey() const
 {
-    return (unsigned long)m_Key;
+    return (unsigned long)Key;
 }
 
 // .text:0631b8e0. With no self test, self-assignment frees Name before reading Other.Name,
@@ -606,10 +606,10 @@ unsigned long AmbientScriptProperties::GetKey() const
 AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptProperties const& other)
 {
     Destroy();
-    m_Key = other.m_Key;
-    m_RoomID = other.m_RoomID;
-    m_ScriptID = other.m_ScriptID;
-    m_Flag = other.m_Flag;
+    Key = other.Key;
+    RoomID = other.RoomID;
+    ScriptID = other.ScriptID;
+    Flag = other.Flag;
     MallocStrcpy(&m_Name, other.m_Name);
     return *this;
 }
@@ -621,23 +621,23 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
 void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
 {
     MallocStrfree(&m_Name);
-    m_RoomID = 0;
-    m_ScriptID = 0;
-    m_Key = 0;
-    m_Flag = true;
-    m_RoomID = desc.RoomID;
-    m_ScriptID = desc.ScriptID;
-    m_Flag = (unsigned char)desc.Flags != 0;
+    RoomID = 0;
+    ScriptID = 0;
+    Key = 0;
+    Flag = true;
+    RoomID = desc.RoomID;
+    ScriptID = desc.ScriptID;
+    Flag = (unsigned char)desc.Flags != 0;
     MallocStrcpy(&m_Name, desc.Name);
 }
 
 // .text:0631b810
 void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_Key, 4);
-    buf->PutVoid(&m_RoomID, 4);
-    buf->PutVoid(&m_ScriptID, 4);
-    buf->PutBool(m_Flag);
+    buf->PutVoid(&Key, 4);
+    buf->PutVoid(&RoomID, 4);
+    buf->PutVoid(&ScriptID, 4);
+    buf->PutBool(Flag);
     buf->PutString(m_Name);
 }
 
@@ -647,12 +647,12 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
     buf->GetVoid(&scratch, 4);
-    m_Key = (int)scratch;
+    Key = (int)scratch;
     buf->GetVoid(&scratch, 4);
-    m_RoomID = scratch;
+    RoomID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_ScriptID = scratch;
-    m_Flag = buf->GetBool();
+    ScriptID = scratch;
+    Flag = buf->GetBool();
     m_Name = buf->GetString();
 }
 

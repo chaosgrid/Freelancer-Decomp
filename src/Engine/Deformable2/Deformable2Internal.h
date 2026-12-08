@@ -440,22 +440,16 @@ enum BoneFlag
 // Retail size 0x70.
 struct CBoneRuntime : IEngineInstance
 {
+    InstanceIndex Instance;   // +0x04 engine instance (slot 0), -1 until bound
+    BoneSlot* Source;        // +0x08 &Skeleton->Bones[i]
+    Transform LocalTransform; // +0x0C rotation followed by position
+    unsigned char Flags;
+    unsigned char FlagPadding[3];
 private:
-    InstanceIndex m_Instance;   // +0x04 engine instance (slot 0), -1 until bound
-    BoneSlot* m_Source;        // +0x08 &Skeleton->Bones[i]
-    Transform m_LocalTransform; // +0x0C rotation followed by position
-    unsigned char m_Flags;
-    unsigned char m_FlagPadding[3];
     Transform m_WorldMatrix;    // +0x40
 
 public:
-    InstanceIndex GetInstance() const { return m_Instance; }
-    const Transform& GetLocalTransform() const { return m_LocalTransform; }
-    unsigned char GetFlags() const { return m_Flags; }
     const Transform& GetWorldMatrix() const { return m_WorldMatrix; }
-    void SetInstance(InstanceIndex value) { m_Instance = value; }
-    void SetSource(BoneSlot* value) { m_Source = value; }
-    void SetFlags(unsigned char value) { m_Flags = value; }
     void ResetWorldMatrix() { TransformSetIdentity(m_WorldMatrix); }
 
     // The per-slot body of the FUN_065f1550 construct loop.
@@ -690,19 +684,16 @@ private:
     CDeformMesh** m_Meshes;        // +0x08 counted body (FUN_065f67f0)
     int m_MeshCount;               // +0x0C
     int m_LODIndex;                // +0x10
-    DeformVBDesc m_VB;            // +0x14
-    DeformIBDesc m_IB;            // +0x24
+public:
+    DeformVBDesc VB;            // +0x14
+    DeformIBDesc IB;            // +0x24
     // Bit 0: the LOD changed (FUN_065f6930) -- rebuild both buffers; bit 1: the skin is
     // stale (FUN_065f69c0). FUN_065f69d0 clears both after a draw.
-    unsigned char m_Flags;         // +0x30 = 1
+    unsigned char Flags;         // +0x30 = 1
 
-public:
     FLODHolder* GetLOD() const { return m_LOD; }
     CDeformMesh* GetCurrent() const { return m_Current; }
     int GetLODIndex() const { return m_LODIndex; }
-    // The material context carries the buffers for the material to fill.
-    DeformVBDesc& GetMutableVB() { return m_VB; }
-    DeformIBDesc& GetMutableIB() { return m_IB; }
 
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
     void Reset(); // FUN_065f6760
@@ -730,34 +721,25 @@ typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 // Retail size 0x2c.
 struct CDeformInstance : IChannelSink
 {
-private:
     // +0x00 vtable PTR_FUN_06601308 (3 slots)
-    int m_PartCount;           // +0x04
-    DeformPart* m_PartArray;  // +0x08 counted array body (header at -4)
-    IkListNode* m_ListHead;          // +0x0C
-    IkListNode* m_ListTail;          // +0x10
-    int m_ListCount;           // +0x14
-    IChannelSink* m_ForwardSink;  // +0x18 Create arg3: the sink the notifications go on to
-    void* m_DefaultScript;        // +0x1C Create arg4: the script of a Play without one
-    float m_BaseHeight;           // +0x20 SetHeight (FUN_065f50b0); added to the pose Y
-    float m_RootHeightOffset;     // +0x24 FUN_065f4de0: root bone Y (bone+0x34) - m_BaseHeight
-    float m_RateCookie;        // +0x28 DAT_0660314c / rand phase
+    int PartCount;           // +0x04
+    DeformPart* PartArray;  // +0x08 counted array body (header at -4)
+    IkListNode* ListHead;          // +0x0C
+    IkListNode* ListTail;          // +0x10
+    int ListCount;           // +0x14
+    IChannelSink* ForwardSink;  // +0x18 Create arg3: the sink the notifications go on to
+    void* DefaultScript;        // +0x1C Create arg4: the script of a Play without one
+    float BaseHeight;           // +0x20 SetHeight (FUN_065f50b0); added to the pose Y
+    float RootHeightOffset;     // +0x24 FUN_065f4de0: root bone Y (bone+0x34) - BaseHeight
+    float RateCookie;        // +0x28 DAT_0660314c / rand phase
 
+private:
     // List primitives (DeformInstance.cpp).
     void UnlinkListNode(IkListNode* node);
     void LinkListNode(IkListNode* node);
     void DeleteListNode(IkListNode* node);
 
 public:
-    int GetPartCount() const { return m_PartCount; }
-    DeformPart* GetPartArray() const { return m_PartArray; }
-    IkListNode* GetListHead() const { return m_ListHead; }
-    int GetListCount() const { return m_ListCount; }
-    float GetBaseHeight() const { return m_BaseHeight; }
-    float GetRootHeightOffset() const { return m_RootHeightOffset; }
-    float GetRateCookie() const { return m_RateCookie; }
-    void SetBaseHeight(float value) { m_BaseHeight = value; }
-    void SetRateCookie(float value) { m_RateCookie = value; }
 
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
                           ChannelKeyBatch* batch) override;                 // FUN_065f5210

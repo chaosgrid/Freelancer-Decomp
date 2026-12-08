@@ -43,7 +43,7 @@ namespace
     bool HasInstance(CWinControl const* control)
     {
         // Several slots inline this test instead of calling FUN_00420d60.
-        return control->GetMeshHolder().GetEngineInstance() !=
+        return control->GetMeshHolder().EngineInstance !=
                INVALID_INSTANCE_INDEX;
     }
 } // namespace
@@ -65,8 +65,8 @@ CWinControl::CWinControl()
     m_AttachXform.translation.y = 0.0f;
     m_AttachXform.translation.x = 0.0f;
 
-    m_Offset = {0.0f, 0.0f, 0.0f};
-    m_HalfExtents = {0.0f, 0.0f, 0.0f};
+    Offset = {0.0f, 0.0f, 0.0f};
+    HalfExtents = {0.0f, 0.0f, 0.0f};
 
     m_Captured = 0;
     m_NoZEnable = 0;
@@ -126,13 +126,13 @@ bool CWinControl::HitTest(Vector const* ray)
     xform.translation = {0.0f, 0.0f, 0.0f};
     if (m_MeshHolder.HasInstance())
     {
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
     }
     else
     {
-        xform.translation.x = m_Placement.translation.x + m_Offset.x;
-        xform.translation.y = m_Placement.translation.y + m_Offset.y;
-        xform.translation.z = m_Placement.translation.z + m_Offset.z;
+        xform.translation.x = Placement.translation.x + Offset.x;
+        xform.translation.y = Placement.translation.y + Offset.y;
+        xform.translation.z = Placement.translation.z + Offset.z;
     }
     xform.translation.x = xform.translation.x + m_HitOffset.x;
     xform.translation.y = xform.translation.y + m_HitOffset.y;
@@ -140,7 +140,7 @@ bool CWinControl::HitTest(Vector const* ray)
     if (m_IdentityHitOrientation != 0)
         SetIdentity3X3(&xform.rotation);
 
-    bool const hit = Win3DRayHitsAABBHalfExtents(&m_HalfExtents, &xform, ray);
+    bool const hit = Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
     if (!hit)
         return hit;
 
@@ -168,36 +168,36 @@ bool CWinControl::HitTest(Vector const* ray)
 void CWinControl::SetPosition(Vector const* newPosition)
 {
     // FUN_005a0880.
-    m_Placement.translation = *newPosition;
+    Placement.translation = *newPosition;
     if (HasInstance(this))
     {
         Vector placed;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            placed.x = m_Offset.x + m_Placement.translation.x;
-            placed.y = m_Placement.translation.y + m_Offset.y;
-            placed.z = m_Placement.translation.z + m_Offset.z;
+            placed.x = Offset.x + Placement.translation.x;
+            placed.y = Placement.translation.y + Offset.y;
+            placed.z = Placement.translation.z + Offset.z;
         }
         else
         {
-            placed = m_Placement.translation;
+            placed = Placement.translation;
         }
-        SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->SetPosition(&m_Placement.translation);
+        child->SetPosition(&Placement.translation);
 }
 
 void CWinControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_005a0950.
-    m_Placement.rotation = *newOrientation;
+    Placement.rotation = *newOrientation;
     if (m_MeshHolder.HasInstance())
     {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(),
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance,
                                               const_cast<Matrix*>(newOrientation));
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
     }
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetOrientation(newOrientation);
@@ -326,15 +326,15 @@ void CWinControl::LoadINI(char const* path)
             float const y = ini.GetValueFloat(1);
             float const x = ini.GetValueFloat(0);
             float const z = ini.GetValueFloat(2);
-            m_Offset = {x, y, z};
+            Offset = {x, y, z};
             if (!m_MeshHolder.HasInstance())
                 continue;
 
             Vector placed;
-            placed.z = m_Offset.z + m_Placement.translation.z;
-            placed.y = m_Offset.y + m_Placement.translation.y;
-            placed.x = m_Offset.x + m_Placement.translation.x;
-            SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
+            placed.z = Offset.z + Placement.translation.z;
+            placed.y = Offset.y + Placement.translation.y;
+            placed.x = Offset.x + Placement.translation.x;
+            SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
             continue;
         }
         if (ini.IsValue("subcontrol"))
@@ -344,7 +344,7 @@ void CWinControl::LoadINI(char const* path)
             float const y = ini.GetValueFloat(1);
             float const x = ini.GetValueFloat(0);
             float const z = ini.GetValueFloat(2);
-            m_HalfExtents = {x, y, z};
+            HalfExtents = {x, y, z};
             continue;
         }
         if (ini.IsValue("no_z_enable"))
@@ -354,7 +354,7 @@ void CWinControl::LoadINI(char const* path)
         }
         if (ini.IsValue("z_order"))
         {
-            m_DrawLayer = (unsigned)(int)ini.GetValueFloat(0);
+            DrawLayer = (unsigned)(int)ini.GetValueFloat(0);
             continue;
         }
         if (ini.IsValue("tooltip"))
@@ -391,10 +391,10 @@ void CWinControl::SetOffset(float x, float y, float z)
 {
     // FUN_005a0250.
     Vector delta;
-    delta.x = x - m_Offset.x;
-    delta.y = y - m_Offset.y;
-    delta.z = z - m_Offset.z;
-    m_Offset = {x, y, z};
+    delta.x = x - Offset.x;
+    delta.y = y - Offset.y;
+    delta.z = z - Offset.z;
+    Offset = {x, y, z};
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const childControl = child->AsWinControl();
@@ -404,7 +404,7 @@ void CWinControl::SetOffset(float x, float y, float z)
     if (m_Parent != nullptr)
         SetPosition(&m_Parent->GetPosition());
     else
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
 }
 
 void CWinControl::CaptureMouse()
@@ -470,7 +470,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     // +0xa8 added.
     if (m_MeshHolder.HasInstance())
     {
-        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
         key.Name = name;
@@ -482,9 +482,9 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
             local.rotation = hardpoint.Orient;
             local.translation = hardpoint.Position;
             *outXform = local;
-            outXform->translation.x = m_Offset.x + outXform->translation.x;
-            outXform->translation.y = m_Offset.y + outXform->translation.y;
-            outXform->translation.z = m_Offset.z + outXform->translation.z;
+            outXform->translation.x = Offset.x + outXform->translation.x;
+            outXform->translation.y = Offset.y + outXform->translation.y;
+            outXform->translation.z = Offset.z + outXform->translation.z;
             return true;
         }
     }
@@ -492,9 +492,9 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     outXform->translation.z = 0.0f;
     outXform->translation.y = 0.0f;
     outXform->translation.x = 0.0f;
-    outXform->translation.x = m_Offset.x + outXform->translation.x;
-    outXform->translation.y = m_Offset.y + outXform->translation.y;
-    outXform->translation.z = m_Offset.z + outXform->translation.z;
+    outXform->translation.x = Offset.x + outXform->translation.x;
+    outXform->translation.y = Offset.y + outXform->translation.y;
+    outXform->translation.z = Offset.z + outXform->translation.z;
     return false;
 }
 
@@ -522,11 +522,11 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
     {
         Transform xform;
         SetIdentity3X3(&xform.rotation);
-        xform.translation.x = m_Offset.x + m_Placement.translation.x;
-        xform.translation.y = m_Offset.y + m_Placement.translation.y;
-        xform.translation.z = m_Offset.z + m_Placement.translation.z;
-        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        xform.translation.x = Offset.x + Placement.translation.x;
+        xform.translation.y = Offset.y + Placement.translation.y;
+        xform.translation.z = Offset.z + Placement.translation.z;
+        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
     }
     RefreshAttachment();
 }
@@ -572,7 +572,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             ShowAndActivate();
         return 1;
     case WIN_PROP_DISABLE:
-        m_Flags = (unsigned char)((m_Flags & ~WIN3D_ACTIVE) | (a == 0 ? 1 : 0));
+        Flags = (unsigned char)((Flags & ~WIN3D_ACTIVE) | (a == 0 ? 1 : 0));
         return 1;
     case WIN_PROP_TOOL_TIP:
         m_ToolTipIDs = (int)a;
@@ -586,30 +586,30 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_PROP_OFFSET:
     {
         float const* const newOffset = reinterpret_cast<float const*>(a);
-        m_Offset = {newOffset[0], newOffset[1], newOffset[2]};
+        Offset = {newOffset[0], newOffset[1], newOffset[2]};
         if (!HasInstance(this))
             return 0;
 
         Vector placed;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            placed.x = m_Offset.x + m_Placement.translation.x;
-            placed.y = m_Offset.y + m_Placement.translation.y;
-            placed.z = m_Offset.z + m_Placement.translation.z;
+            placed.x = Offset.x + Placement.translation.x;
+            placed.y = Offset.y + Placement.translation.y;
+            placed.z = Offset.z + Placement.translation.z;
         }
         else
         {
-            placed = m_Placement.translation;
+            placed = Placement.translation;
         }
-        SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
         return 0;
     }
     case WIN_PROP_GET_OFFSET:
     {
         float* const out = reinterpret_cast<float*>(a);
-        out[0] = m_Offset.x;
-        out[1] = m_Offset.y;
-        out[2] = m_Offset.z;
+        out[0] = Offset.x;
+        out[1] = Offset.y;
+        out[2] = Offset.z;
         return 0;
     }
     case WIN_PROP_ORIENTATION:
@@ -617,18 +617,18 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             Transform xform;
             xform.rotation = *reinterpret_cast<Matrix const*>(a);
-            xform.translation.x = m_Placement.translation.x + m_Offset.x;
-            xform.translation.y = m_Placement.translation.y + m_Offset.y;
-            xform.translation.z = m_Placement.translation.z + m_Offset.z;
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+            xform.translation.x = Placement.translation.x + Offset.x;
+            xform.translation.y = Placement.translation.y + Offset.y;
+            xform.translation.z = Placement.translation.z + Offset.z;
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
         }
         return 1;
     case WIN_PROP_FLAG2D2:
         m_Field2d2 = (a != 0) ? 1 : 0;
         return 1;
     case WIN_PROP_GET_INSTANCE:
-        return (intptr_t)m_MeshHolder.GetEngineInstance();
+        return (intptr_t)m_MeshHolder.EngineInstance;
     case WIN_PROP_GET_MESH_PATH:
         strncpy(reinterpret_cast<char*>(a), m_MeshPath, (size_t)b);
         return 0;

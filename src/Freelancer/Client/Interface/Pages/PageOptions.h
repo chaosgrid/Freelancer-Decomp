@@ -44,15 +44,12 @@ public:
     // slot 23 FUN_005736a0 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
-    CWinControl* GetPreferences() const { return m_Preferences; }
-    void SetPreferences(CWinControl* value) { m_Preferences = value; }
-    int GetResult() const { return m_Result; }
-    void SetResult(int value) { m_Result = value; }
 
 private:
     UIPageDesc m_Desc;        // retail +0x8c
-    int m_Result;              // retail +0xb4 -- DAT_0067a884
-    CWinControl* m_Preferences; // retail +0xb8 -- DAT_0067a888
+public:
+    int Result;              // retail +0xb4 -- DAT_0067a884
+    CWinControl* Preferences; // retail +0xb8 -- DAT_0067a888
 };
 
 // DAT_0067a7d0.

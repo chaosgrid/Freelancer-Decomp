@@ -30,7 +30,7 @@ void MissionNNPath::StartTimer()
     pub::Controller::TimerExpired timer;
     timer.Param1 = id;
     timer.Param2 = 0;
-    pub::SetTimer(m_Mission->GetControllerID(), timer, 1.0f);
+    pub::SetTimer(m_Mission->ControllerID, timer, 1.0f);
 }
 
 // FUN_06f1be20 (GetLabelObjectID inlined twice). The cases that fall through rebuild, resend
@@ -47,18 +47,18 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
     case Message::BASE_EXIT:
         if (m_State == NN_PATH_TIMER_RUNNING &&
-            owner->GetPlayerID() == static_cast<pub::Controller::BaseMessage const*>(messageParms)->PlayerID &&
-            (owner->GetPlayerID() & ID_VALUE_MASK) != 0)
+            owner->PlayerID == static_cast<pub::Controller::BaseMessage const*>(messageParms)->PlayerID &&
+            (owner->PlayerID & ID_VALUE_MASK) != 0)
             m_State = NN_PATH_SUSPENDED;
         return m_State;
 
     case Message::TRADELANE_ENTER:
     {
-        if (m_State != NN_PATH_TIMER_RUNNING || FindContentPlayerState(owner->GetPlayerID()) == nullptr)
+        if (m_State != NN_PATH_TIMER_RUNNING || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->ShipID != owner->GetPlayerState()->GetShipID() ||
+        if (lane->ShipID != owner->PlayerState->GetShipID() ||
             (lane->ShipID & ID_VALUE_MASK) == 0)
             return m_State;
         m_State = NN_PATH_SUSPENDED;
@@ -68,11 +68,11 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
 
     case Message::TRADELANE_EXIT:
     {
-        if (m_State != NN_PATH_SUSPENDED || FindContentPlayerState(owner->GetPlayerID()) == nullptr)
+        if (m_State != NN_PATH_SUSPENDED || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->ShipID != owner->GetPlayerState()->GetShipID() ||
+        if (lane->ShipID != owner->PlayerState->GetShipID() ||
             (lane->ShipID & ID_VALUE_MASK) == 0)
             return m_State;
         StartTimer();
@@ -88,22 +88,22 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         return m_State;
 
     case Message::SPACE_ENTER:
-        if (owner->GetPlayerID() != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->PlayerID ||
-            (owner->GetPlayerID() & ID_VALUE_MASK) == 0)
+        if (owner->PlayerID != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->PlayerID ||
+            (owner->PlayerID & ID_VALUE_MASK) == 0)
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
         {
             StartTimer();
             m_State = NN_PATH_TIMER_RUNNING;
         }
-        if (owner->GetPlayerState()->GetSystemID() == m_SystemID)
+        if (owner->PlayerState->GetSystemID() == m_SystemID)
             m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
         launched = true;
         break;
 
     case Message::SPACE_EXIT:
-        if (owner->GetPlayerID() == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
-            (owner->GetPlayerID() & ID_VALUE_MASK) != 0)
+        if (owner->PlayerID == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
+            (owner->PlayerID & ID_VALUE_MASK) != 0)
             m_TargetObjectID = 0;
         return m_State;
 
@@ -117,7 +117,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
         pub::Controller::SystemEnterMessage const* const systemEnter =
             static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
-        if (systemEnter->PlayerID != owner->GetPlayerID() || FindContentPlayerState(owner->GetPlayerID()) == nullptr)
+        if (systemEnter->PlayerID != owner->PlayerID || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
         if (systemEnter->SystemID != m_SystemID)
         {
@@ -141,9 +141,9 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     {
         pub::Controller::PlayerMissionChangedMessage const* const changed =
             static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
-        if (changed->PlayerID != owner->GetPlayerID())
+        if (changed->PlayerID != owner->PlayerID)
             return m_State;
-        if (changed->MissionControllerID != owner->GetControllerID() &&
+        if (changed->MissionControllerID != owner->ControllerID &&
             (changed->MissionControllerID & ID_VALUE_MASK) != 0)
             return m_State;
         break;
@@ -192,16 +192,16 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
 void MissionNNPath::Rebuild()
 {
     CMissionObject* owner = m_Mission;
-    if (FindContentPlayerState(owner->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(owner->PlayerID) == nullptr)
         return;
-    CSystemInfo* system = owner->GetPlayerState()->GetSystemRecord();
+    CSystemInfo* system = owner->PlayerState->GetSystemRecord();
     if (system == nullptr)
         return;
 
     unsigned int target = 0;
     // Retail's stack slot is left as it was when FUN_06f2a190 finds no connection.
     Vector destination = {0.0f, 0.0f, 0.0f};
-    bool const hasShip = owner->GetPlayerState()->GetShipObject() != nullptr;
+    bool const hasShip = owner->PlayerState->GetShipObject() != nullptr;
     if (system->GetSystemID() == m_SystemID)
     {
         if (hasShip && m_Label.Length != 0)
@@ -234,7 +234,7 @@ void MissionNNPath::Rebuild()
     float const radius = m_TargetRadius + 200.0f;
     // GetPosition = FUN_06f47af0; the BuildNNPath result is not read.
     Vector playerPosition;
-    BuildNNPath(system, owner->GetPlayerState()->GetPosition(&playerPosition), &destination, &m_Legs,
+    BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
                 0x19, &radius, 0);
 
     int ids = m_TravelIDs;
@@ -286,14 +286,14 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
         {
             objective->SetObjectiveType(index != 0 ? 9u : 0xau);
         }
-        sent[(size_t)index].Type = objective->GetObjective().Type;
-        sent[(size_t)index].Description = objective->GetObjective().Description;
+        sent[(size_t)index].Type = objective->Objective.Type;
+        sent[(size_t)index].Description = objective->Objective.Description;
         ++index;
     }
 
-    pub::Player::SetMissionObjectives(m_Mission->GetPlayerID(), m_Mission->GetControllerID(), sent.data(),
+    pub::Player::SetMissionObjectives(m_Mission->PlayerID, m_Mission->ControllerID, sent.data(),
                                       (unsigned int)count, m_Mission->GetMissionTitle(),
-                                      m_Mission->GetMissionType(), m_Mission->GetMissionOffer());
+                                      m_Mission->MissionType, m_Mission->GetMissionOffer());
 }
 
 // FUN_06f1c990. Retail clears the label twice and does not touch the list's +0x10 Owner.

@@ -339,7 +339,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-    object->SetBody(body, system.GetSystemID());
+    object->SetBody(body, system.SystemID);
     body->client_data = object;
 
     // With enableCollisions and a body, a collision state manager, enabled immediately.
@@ -744,7 +744,7 @@ namespace
             if (vpRealObjectConstructionTemplate.Material == nullptr)
                 vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
             IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-            object->SetBody(body, system.GetSystemID());
+            object->SetBody(body, system.SystemID);
             body->client_data = object;
         }
 

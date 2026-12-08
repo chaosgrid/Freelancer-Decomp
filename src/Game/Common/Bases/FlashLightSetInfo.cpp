@@ -121,11 +121,11 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
 
         // Every setpoint is compared; the last case-insensitive match wins.
         SetpointInfo const* found = nullptr;
-        for (unsigned setpointIndex = 0; setpointIndex < room->m_Setpoints.size(); ++setpointIndex)
+        for (unsigned setpointIndex = 0; setpointIndex < room->Setpoints.size(); ++setpointIndex)
         {
             // DACOM.DLL stricmp, not the CRT.
-            if (CallDacomStricmp(setpointName, room->m_Setpoints[setpointIndex]->Name) == 0)
-                found = room->m_Setpoints[setpointIndex];
+            if (CallDacomStricmp(setpointName, room->Setpoints[setpointIndex]->Name) == 0)
+                found = room->Setpoints[setpointIndex];
         }
 
         if (found != nullptr)

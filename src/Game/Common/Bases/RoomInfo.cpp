@@ -66,14 +66,14 @@ void RoomCameraInfo::Destroy()
 
 // 0627b190. +2/+3 and NameBuffer[1..15] are not written.
 SetpointProperties::SetpointProperties()
-    : m_Valid(0)
-    , m_ZoneScript(0)
-    , m_CharType(SETPOINT_CHAR_NONE)
+    : Valid(0)
+    , ZoneScript(0)
+    , CharType(SETPOINT_CHAR_NONE)
     , m_Segment(nullptr)
-    , m_Zone(-1)
-    , m_Posture(SETPOINT_POSTURE_UNSET)
+    , Zone(-1)
+    , Posture(SETPOINT_POSTURE_UNSET)
 {
-    m_NameBuffer[0] = '\0';
+    NameBuffer[0] = '\0';
 }
 
 // 0627b1d0 (ICF-shared with destroy()).
@@ -84,15 +84,15 @@ SetpointProperties::~SetpointProperties()
 
 // 0627b200. Segment is duplicated here (unlike operator=).
 SetpointProperties::SetpointProperties(SetpointProperties const& other)
-    : m_Valid(other.m_Valid)
-    , m_ZoneScript(other.m_ZoneScript)
-    , m_CharType(other.m_CharType)
+    : Valid(other.Valid)
+    , ZoneScript(other.ZoneScript)
+    , CharType(other.CharType)
     , m_Segment(nullptr)
 {
     MallocStrcpy(const_cast<char**>(&m_Segment), other.m_Segment);
-    m_Zone = other.m_Zone;
-    strcpy(m_NameBuffer, other.m_NameBuffer);
-    m_Posture = other.m_Posture;
+    Zone = other.Zone;
+    strcpy(NameBuffer, other.NameBuffer);
+    Posture = other.Posture;
 }
 
 // 06261270 (??4SetpointProperties, ICF-folded with MissileUseStruct::operator=): a plain
@@ -100,13 +100,13 @@ SetpointProperties::SetpointProperties(SetpointProperties const& other)
 // old one leaks -- retail's own hazard, kept.
 SetpointProperties& SetpointProperties::operator=(SetpointProperties const& other)
 {
-    m_Valid = other.m_Valid;
-    m_ZoneScript = other.m_ZoneScript;
-    m_CharType = other.m_CharType;
+    Valid = other.Valid;
+    ZoneScript = other.ZoneScript;
+    CharType = other.CharType;
     m_Segment = other.m_Segment;
-    m_Zone = other.m_Zone;
-    memcpy(m_NameBuffer, other.m_NameBuffer, sizeof(m_NameBuffer));
-    m_Posture = other.m_Posture;
+    Zone = other.Zone;
+    memcpy(NameBuffer, other.NameBuffer, sizeof(NameBuffer));
+    Posture = other.Posture;
     return *this;
 }
 
@@ -114,13 +114,13 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
 // is the freeing variant).
 void SetpointProperties::Clear()
 {
-    m_Valid = 0;
-    m_ZoneScript = 0;
-    m_CharType = SETPOINT_CHAR_NONE;
+    Valid = 0;
+    ZoneScript = 0;
+    CharType = SETPOINT_CHAR_NONE;
     m_Segment = nullptr;
-    m_Zone = -1;
-    m_NameBuffer[0] = '\0';
-    m_Posture = SETPOINT_POSTURE_UNSET;
+    Zone = -1;
+    NameBuffer[0] = '\0';
+    Posture = SETPOINT_POSTURE_UNSET;
 }
 
 // 0627b1d0
@@ -135,11 +135,11 @@ void SetpointProperties::Destroy()
 // MSVCRT gives the sign-extended char retail passes.
 void SetpointProperties::SetSegment(char const* newSegment)
 {
-    strcpy(m_NameBuffer, newSegment);
-    size_t length = strlen(m_NameBuffer);
+    strcpy(NameBuffer, newSegment);
+    size_t length = strlen(NameBuffer);
     size_t index = 0;
     for (index = 0; index < length; ++index)
-        m_NameBuffer[index] = (char)toupper((unsigned char)m_NameBuffer[index]);
+        NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
 }
 
 // Helpers local to this file.
@@ -173,7 +173,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes, as retail.
     if (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0)
     {
-        m_Valid = 0;
+        Valid = 0;
         MallocStrfree(&work);
         return;
     }
@@ -182,7 +182,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     // crashes below, exactly as retail does).
     if (postureToken == nullptr)
         postureToken = "";
-    m_Valid = 1;
+    Valid = 1;
     if (prefixToken == nullptr || charTypeToken == nullptr || segmentToken == nullptr ||
         zoneToken == nullptr || nameToken == nullptr)
     {
@@ -191,21 +191,21 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     }
 
     if (strcmp(prefixToken, "zs") == 0)
-        m_ZoneScript = 1;
+        ZoneScript = 1;
     else if (strcmp(prefixToken, "zg") == 0)
-        m_ZoneScript = 0;
+        ZoneScript = 0;
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name prefix %s (of %s) is not zs/ or zg/\n",
               g_SetpointSource, 0x87, prefixToken, fullName);
 
     if (strcmp(charTypeToken, "pc") == 0)
-        m_CharType = SETPOINT_CHAR_PC;
+        CharType = SETPOINT_CHAR_PC;
     else if (strcmp(charTypeToken, "npc") == 0)
-        m_CharType = SETPOINT_CHAR_NPC;
+        CharType = SETPOINT_CHAR_NPC;
     else if (strcmp(charTypeToken, "none") == 0)
-        m_CharType = SETPOINT_CHAR_NONE;
+        CharType = SETPOINT_CHAR_NONE;
     else if (strcmp(charTypeToken, "rpc") == 0)
-        m_CharType = SETPOINT_CHAR_RPC;
+        CharType = SETPOINT_CHAR_RPC;
     else
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: setpoint character type %s (of %s) is not pc, npc, none, or rpc\n",
@@ -215,7 +215,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     MallocStrcpy(const_cast<char**>(&m_Segment), segmentToken);
 
     char* zoneEnd = nullptr;
-    m_Zone = strtol(zoneToken, &zoneEnd, 10);
+    Zone = strtol(zoneToken, &zoneEnd, 10);
     if (zoneEnd != nullptr && *zoneEnd != '\0')
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint zone number %s (of %s) is not a number\n",
               g_SetpointSource, 0xac, zoneToken, fullName);
@@ -223,19 +223,19 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     SetSegment(nameToken);
 
     if (strcmp(postureToken, "stand") == 0)
-        m_Posture = SETPOINT_POSTURE_STAND;
+        Posture = SETPOINT_POSTURE_STAND;
     else if (strcmp(postureToken, "sitlow") == 0)
-        m_Posture = SETPOINT_POSTURE_SIT_LOW;
+        Posture = SETPOINT_POSTURE_SIT_LOW;
     else if (strcmp(postureToken, "sithigh") == 0)
-        m_Posture = SETPOINT_POSTURE_SIT_HIGH;
+        Posture = SETPOINT_POSTURE_SIT_HIGH;
     else
     {
-        if (m_ZoneScript == 0)
+        if (ZoneScript == 0)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: invalid posture %s in setpoint marker %s - if this is a special "
                   "relocation marker, mark it with Zs\n",
                   g_SetpointSource, 0xc8, postureToken, fullName);
-        m_Posture = SETPOINT_POSTURE_SPECIAL;
+        Posture = SETPOINT_POSTURE_SPECIAL;
     }
 
     MallocStrfree(&work);
@@ -244,17 +244,17 @@ void SetpointProperties::ExtractFromName(char const* fullName)
 // 0627b660: unchecked appends into the shared buffer.
 char const* SetpointProperties::CombineToName() const
 {
-    if (m_Valid == 0)
+    if (Valid == 0)
         return nullptr;
 
     g_SetpointNameBuffer[0] = '\0';
-    strcat(g_SetpointNameBuffer, m_ZoneScript != 0 ? "Zs/" : "Zg/");
+    strcat(g_SetpointNameBuffer, ZoneScript != 0 ? "Zs/" : "Zg/");
 
-    if (m_CharType == SETPOINT_CHAR_PC)
+    if (CharType == SETPOINT_CHAR_PC)
         strcat(g_SetpointNameBuffer, "pc/");
-    else if (m_CharType == SETPOINT_CHAR_RPC)
+    else if (CharType == SETPOINT_CHAR_RPC)
         strcat(g_SetpointNameBuffer, "rpc/");
-    else if (m_CharType == SETPOINT_CHAR_NPC)
+    else if (CharType == SETPOINT_CHAR_NPC)
         strcat(g_SetpointNameBuffer, "npc/");
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_SetpointSource, 0xfe,
@@ -265,19 +265,19 @@ char const* SetpointProperties::CombineToName() const
     strcat(g_SetpointNameBuffer, "/");
 
     char zoneText[0x40];
-    sprintf(zoneText, "%02d/", m_Zone);
+    sprintf(zoneText, "%02d/", Zone);
     strcat(g_SetpointNameBuffer, zoneText);
 
-    strcat(g_SetpointNameBuffer, m_NameBuffer);
+    strcat(g_SetpointNameBuffer, NameBuffer);
     strcat(g_SetpointNameBuffer, "/");
 
-    if (m_Posture == SETPOINT_POSTURE_STAND)
+    if (Posture == SETPOINT_POSTURE_STAND)
         strcat(g_SetpointNameBuffer, "stand");
-    else if (m_Posture == SETPOINT_POSTURE_SIT_LOW)
+    else if (Posture == SETPOINT_POSTURE_SIT_LOW)
         strcat(g_SetpointNameBuffer, "sitlow");
-    else if (m_Posture == SETPOINT_POSTURE_SIT_HIGH)
+    else if (Posture == SETPOINT_POSTURE_SIT_HIGH)
         strcat(g_SetpointNameBuffer, "sithigh");
-    else if (m_Posture == SETPOINT_POSTURE_SPECIAL)
+    else if (Posture == SETPOINT_POSTURE_SPECIAL)
         strcat(g_SetpointNameBuffer, "special");
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_SetpointSource, 0x127,
@@ -504,7 +504,7 @@ RoomPropInfo::RoomPropInfo()
     , PriorityID(0)
     , RunningLights(false)
 {
-    // RVA 0x13510. m_Fog is +0x3e.
+    // RVA 0x13510. Fog is +0x3e.
     Frame.SetIdentity();
 }
 

@@ -56,7 +56,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks);
 
 // FUN_06f36050 (cdecl; caller TU29 06ef4ff4 for trade-guided ships): picks the good an NPC
 // ship carries from the markets of its guide's two bases (CGuideDesc +0x5c / +0x60) and the
-// m_MarketGoods of its faction, stores the pick in the guide description (+0x4c, +0x50), and
+// MarketGoods of its faction, stores the pick in the guide description (+0x4c, +0x50), and
 // fills Out and Params->Cargo with it fitted to the hold. The system argument is not read.
 void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                            std::vector<CargoPick>* out);

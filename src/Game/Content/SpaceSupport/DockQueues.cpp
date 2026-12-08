@@ -167,7 +167,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
     std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
     for (; it != g_DockingShips.end(); ++it)
     {
-        if (it->ShipID == leader->GetSpaceObjID())
+        if (it->ShipID == leader->SpaceObjID)
             break;
     }
     if (it == g_DockingShips.end())
@@ -177,7 +177,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(it->DockTargetID, it->DockIndex, info);
     if (info.Value == TERM_JUMP || info.Value == TERM_AIRLOCK)
-        CancelShipDocking(ship->GetSpaceObjID(), dockTargetID, false);
+        CancelShipDocking(ship->SpaceObjID, dockTargetID, false);
 }
 
 // FUN_06f6eca0.
@@ -226,7 +226,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
     if (members.empty())
         members.push_back(ship);
     for (int index = 0; index < (int)members.size(); ++index)
-        pub::SpaceObj::ActivateEquipment(members[index]->GetSpaceObjID(), &info);
+        pub::SpaceObj::ActivateEquipment(members[index]->SpaceObjID, &info);
 }
 
 // FUN_06f6e810. The system is looked up at the first matching entry of either list and
@@ -274,7 +274,7 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 0; index < (int)members.size(); ++index)
     {
-        unsigned int memberID = members[index]->GetSpaceObjID();
+        unsigned int memberID = members[index]->SpaceObjID;
         if (memberID != shipID)
             CancelShipDocking(memberID, passThrough, false);
     }
@@ -349,12 +349,12 @@ void __cdecl UpdateDockQueues()
             continue;
         }
         pub::AI::CDirectiveCancelOp cancel;
-        pub::AI::SubmitDirective(kick.Ship->GetSpaceObjID(), &cancel);
+        pub::AI::SubmitDirective(kick.Ship->SpaceObjID, &cancel);
         if (kick.Redock)
         {
             pub::AI::CDirectiveDockOp dock;
             dock.DockObjectID = kick.DockTargetID;
-            pub::AI::SubmitDirective(kick.Ship->GetSpaceObjID(), &dock);
+            pub::AI::SubmitDirective(kick.Ship->SpaceObjID, &dock);
         }
     }
 }
@@ -461,7 +461,7 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
     DockQueueEntry entry;
     entry.Time = GetContentGameTime();
     entry.SystemID = systemID;
-    entry.ShipID = ship->GetSpaceObjID();
+    entry.ShipID = ship->SpaceObjID;
     entry.DockTargetID = *dockTargetID;
     entry.DockIndex = *dockIndex;
     entry.FinishOnClear = false;
@@ -755,13 +755,13 @@ void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int c
         DockQueueEntry entry;
         entry.Time = GetContentGameTime();
         entry.SystemID = *systemID;
-        entry.ShipID = members[index]->GetSpaceObjID();
+        entry.ShipID = members[index]->SpaceObjID;
         entry.DockTargetID = *dockTargetID;
         entry.DockIndex = *dockIndex;
         entry.FinishOnClear = false;
         entry.NoTimeout = false;
         g_DockingShips.push_back(entry);
-        unsigned int memberID = members[index]->GetSpaceObjID();
+        unsigned int memberID = members[index]->SpaceObjID;
         pub::SpaceObj::Dock(memberID, *dockTargetID, *dockIndex, DOCK_HOST_RESPONSE_PROCEED);
     }
 }
@@ -776,7 +776,7 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
     CollectFormationMembers(&members, ship->GetFormationID());
     for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
     {
-        unsigned int memberID = (*it)->GetSpaceObjID();
+        unsigned int memberID = (*it)->SpaceObjID;
         if (FindContentPlayerStateByShip(&memberID) != nullptr)
             return true;
     }
@@ -789,7 +789,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
     if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
         return;
     CContentShipBase* leader = FindFormationLeader(ship->GetFormationID());
-    unsigned int const leaderID = leader->GetSpaceObjID();
+    unsigned int const leaderID = leader->SpaceObjID;
     std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
     while (it != g_DockingShips.end() && it->ShipID != leaderID)
         ++it;
@@ -806,13 +806,13 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
     DockQueueEntry entry;
     entry.Time = GetContentGameTime();
     entry.SystemID = ship->GetSystem()->GetSystemID();
-    entry.ShipID = ship->GetSpaceObjID();
+    entry.ShipID = ship->SpaceObjID;
     entry.DockTargetID = dockTargetID;
     entry.DockIndex = dockIndex;
     entry.FinishOnClear = false;
     entry.NoTimeout = false;
     g_DockingShips.push_back(entry);
-    unsigned int shipID = ship->GetSpaceObjID();
+    unsigned int shipID = ship->SpaceObjID;
     pub::SpaceObj::Dock(shipID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
 }
 
@@ -941,13 +941,13 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
     std::vector<CContentShipBase*> playerMembers;
     for (int index = 1; index < (int)members.size(); ++index)
     {
-        CContentSpaceObj* object = system->FindSpaceObj(members[index]->GetSpaceObjID());
+        CContentSpaceObj* object = system->FindSpaceObj(members[index]->SpaceObjID);
         if (object != nullptr)
         {
             npcMembers.push_back(static_cast<CContentShipBase*>(object));
             continue;
         }
-        unsigned int memberID = members[index]->GetSpaceObjID();
+        unsigned int memberID = members[index]->SpaceObjID;
         playerMembers.push_back(FindContentPlayerStateByShip(&memberID)->GetShipObject());
     }
 
@@ -978,7 +978,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
         MissionDirectiveList directives;
         directives.Items = leader->CopyDirectives();
         std::list<DockQueueEntry>::iterator entry =
-            FindDockQueueEntry(&g_DockingShips, player->GetSpaceObjID());
+            FindDockQueueEntry(&g_DockingShips, player->SpaceObjID);
         if (!directives.Items.empty())
         {
             CObjListDock* dock = directives.Items.front()->GetType() == OBJLIST_DOCK
@@ -986,14 +986,14 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
                                      : nullptr;
             if (dock != nullptr)
             {
-                pub::AI::CDirectiveDockOp op(dock->GetOp());
+                pub::AI::CDirectiveDockOp op(dock->Op);
                 if (entry != g_DockingShips.end())
                 {
                     op.DockObjectID = entry->DockTargetID;
                     op.HasDockPortIndex = 1;
                     op.DockPortIndex = entry->DockIndex;
                 }
-                pub::AI::SubmitDirective(player->GetSpaceObjID(), &op);
+                pub::AI::SubmitDirective(player->SpaceObjID, &op);
             }
         }
         else if (entry != g_DockingShips.end())
@@ -1003,7 +1003,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             op.DockObjectID = entry->DockTargetID;
             op.HasDockPortIndex = 1;
             op.DockPortIndex = entry->DockIndex;
-            pub::AI::SubmitDirective(player->GetSpaceObjID(), &op);
+            pub::AI::SubmitDirective(player->SpaceObjID, &op);
         }
     }
 }
@@ -1026,7 +1026,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 0; index < (int)members.size(); ++index)
     {
-        unsigned int memberID = members[index]->GetSpaceObjID();
+        unsigned int memberID = members[index]->SpaceObjID;
         CContentPlayerState* player = FindContentPlayerStateByShip(&memberID);
         if (player == nullptr)
             continue;

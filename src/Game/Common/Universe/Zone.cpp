@@ -431,7 +431,7 @@ namespace
 CZone::CZone()
 {
     m_NicknameID = 0;
-    m_SystemID = 0;
+    SystemID = 0;
     m_Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     m_Pos = MakeVector(0.0f, 0.0f, 0.0f);
     m_Shape = 0;
@@ -508,7 +508,7 @@ unsigned CZone::GetID() const
 // 062a66a0 (ICF) [+0x8]
 unsigned CZone::GetSystem() const
 {
-    return m_SystemID;
+    return SystemID;
 }
 
 // 062d1ae0 (ICF, also slot +0x14) [+0xc]: the orientation and position as one transform.

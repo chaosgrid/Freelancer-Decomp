@@ -196,7 +196,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_UseParticleTransform;
+        *out = UseParticleTransform;
         return GR_OK;
     }
 
@@ -206,17 +206,17 @@ namespace AlchemyImpl
     {
         if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
-        m_UseParticleTransform = value;
+        UseParticleTransform = value;
         return GR_OK;
     }
 
-    // FUN_06226be0 / FUN_06226c10: m_MeshID.
+    // FUN_06226be0 / FUN_06226c10: MeshID.
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropInt(unsigned long hash,
                                                                  unsigned long* out)
     {
         if (hash != MESH_ID_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_MeshID;
+        *out = MeshID;
         return GR_OK;
     }
 
@@ -225,7 +225,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_ID_HASH)
             return GR_ALE_CREATE_FAIL;
-        m_MeshID = value;
+        MeshID = value;
         return GR_OK;
     }
 
@@ -235,7 +235,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_NAME_HASH)
             return CFXNodePropertySet::GetPropName(hash, out);
-        *out = m_MeshName.Buffer;
+        *out = MeshName.Buffer;
         return GR_OK;
     }
 
@@ -245,7 +245,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_NAME_HASH)
             return CFXNodePropertySet::SetPropName(hash, text);
-        m_MeshName.Assign(text);
+        MeshName.Assign(text);
         return GR_OK;
     }
 
@@ -311,12 +311,12 @@ namespace AlchemyImpl
                              *world12,
                              *reinterpret_cast<const Vector*>(&six[3])); // +0x28
 
-        // IFxMeshFactory slot 3 with the set's m_MeshID (+0x60) and m_MeshName buffer (+0x74,
+        // IFxMeshFactory slot 3 with the set's MeshID (+0x60) and MeshName buffer (+0x74,
         // never null: assigned "" at construction). The only callee, freelancer.exe
         // FUN_004f6810, reads neither argument.
         CFXMeshAppearancePropertySet* const set = MeshProps();
-        void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->GetMeshID());
-        void* const meshNameArg = set->GetMeshName().Buffer;
+        void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
+        void* const meshNameArg = set->MeshName.Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
         if (factory->CreateMesh(meshIDArg, meshNameArg, worldSix, &mesh) != 0)
         {
@@ -329,7 +329,7 @@ namespace AlchemyImpl
         // animated transform at Age / Duration, into IFxMesh slot 3. The transform is always
         // present (built by FUN_06224710, filled in place by the .ale reader), so retail
         // tests only the byte.
-        if (set->GetUseParticleTransform() != 0)
+        if (set->UseParticleTransform != 0)
         {
             Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                { 0.0f, 0.0f, 0.0f } };
@@ -467,7 +467,7 @@ namespace AlchemyImpl
             {
                 CI3DMathEngine* const math = Acquire3DMath();
                 CFXMeshAppearancePropertySet* const set = MeshProps();
-                if (set->GetUseParticleTransform() != 0)
+                if (set->UseParticleTransform != 0)
                 {
                     Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        { 0.0f, 0.0f, 0.0f } };

@@ -39,47 +39,47 @@ bool LoadStringChecked(CString& out, UINT id)
 
 // .text:00401440 — stores in retail order.
 ServerControl::ServerControl()
-	: m_ServerPassword()
+	: ServerPassword()
 	, m_MaxConsoleLines(100000)
 	, m_ConsoleTrimLines(200)
 	, m_ListServerHost()
 	, m_ServerName()
 	, m_ServerDescription()
 	, m_LogFile(nullptr)
-	, m_LogCategories()
+	, LogCategories()
 	, m_LogLevel(4)
 	, Field_0x794(true)
 	, m_LogOpen(false)
-	, m_UnmaskFpuExceptions(false)
-	, m_AutoAcceptConfig(false)
+	, UnmaskFpuExceptions(false)
+	, AutoAcceptConfig(false)
 {
-	memset(m_INIFileName, 0, sizeof(m_INIFileName));
+	memset(INIFileName, 0, sizeof(INIFileName));
 	memset(m_INIPath, 0, sizeof(m_INIPath));
 	memset(Field_0x104, 0, sizeof(Field_0x104));
-	memset(&m_StartupInfo, 0, sizeof(m_StartupInfo));
-	m_StartupInfo.AllowPvp = 0;
-	m_StartupInfo.Port = 0x36d9;
-	m_StartupInfo.AllowNewPlayers = 1;
-	memset(m_INIDir, 0, sizeof(m_INIDir));
-	memset(m_INIDrive, 0, sizeof(m_INIDrive));
+	memset(&StartupParams, 0, sizeof(StartupParams));
+	StartupParams.AllowPvp = 0;
+	StartupParams.Port = 0x36d9;
+	StartupParams.AllowNewPlayers = 1;
+	memset(INIDir, 0, sizeof(INIDir));
+	memset(INIDrive, 0, sizeof(INIDrive));
 
-	strcpy(m_INIFileName, "freelancer.ini");
+	strcpy(INIFileName, "freelancer.ini");
 	strcpy(m_INIPath, "freelancer.ini");
 
 	m_UpdatePeriod = 0.05f;
 	memset(m_Title, 0, sizeof(m_Title));
 
 	m_ListServerHost.assign("localhost");
-	m_ListServerPort = 0x9988;
+	ListServerPort = 0x9988;
 	m_ServerName.assign(g_EmptyWide);
 	m_ServerDescription.assign(g_EmptyWide);
 
 	memset(m_BandwidthLogPath, 0, sizeof(m_BandwidthLogPath));
-	memset(m_LocalServerINIPath, 0, sizeof(m_LocalServerINIPath));
+	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
 
-	m_LogCategories.insert(m_LogCategories.end(), 1, 0x10000);
+	LogCategories.insert(LogCategories.end(), 1, 0x10000);
 
-	memset(&m_AppGUID, 0, sizeof(m_AppGUID));
+	memset(&AppGUID, 0, sizeof(AppGUID));
 }
 
 // .text:00401730
@@ -99,7 +99,7 @@ ServerControl::~ServerControl()
 // .text:004018b0
 bool ServerControl::SetAppGUID(const GUID* guid)
 {
-	m_AppGUID = *guid;
+	AppGUID = *guid;
 	return true;
 }
 
@@ -108,26 +108,26 @@ bool ServerControl::SetINIPath(const char* path)
 {
 	if (*path == '\0')
 	{
-		strcpy(m_INIPath, m_INIFileName);
-		strcpy(m_LocalServerINIPath, g_LocalServerPrefix);
-		strcat(m_LocalServerINIPath, m_INIFileName);
+		strcpy(m_INIPath, INIFileName);
+		strcpy(LocalServerINIPath, g_LocalServerPrefix);
+		strcat(LocalServerINIPath, INIFileName);
 	}
 	else
 	{
-		_splitpath(path, m_INIDrive, m_INIDir, nullptr, nullptr);
-		_makepath(m_INIPath, m_INIDrive, m_INIDir, m_INIFileName, nullptr);
+		_splitpath(path, INIDrive, INIDir, nullptr, nullptr);
+		_makepath(m_INIPath, INIDrive, INIDir, INIFileName, nullptr);
 
 		char localName[0x104];
 		strcpy(localName, g_LocalServerPrefix);
-		strcat(localName, m_INIFileName);
-		_makepath(m_LocalServerINIPath, m_INIDrive, m_INIDir, localName, nullptr);
+		strcat(localName, INIFileName);
+		_makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
 	}
-	strcpy(m_StartupInfo.INIPath, m_INIPath);
+	strcpy(StartupParams.INIPath, m_INIPath);
 	return true;
 }
 
 // .text:00401a20 — a 0x104-character path passes the length test, so retail's copy writes its
-// terminator into m_StartupInfo.IniPath[0]; the copy goes through the struct base to keep that.
+// terminator into StartupParams.IniPath[0]; the copy goes through the struct base to keep that.
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
 	if (*modulePath == '\0')
@@ -139,7 +139,7 @@ bool ServerControl::SetClientModulePath(const char* modulePath)
 	{
 		return false;
 	}
-	memcpy((char*)&m_StartupInfo, modulePath, length + 1);
+	memcpy((char*)&StartupParams, modulePath, length + 1);
 	return true;
 }
 
@@ -150,7 +150,7 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 	{
 		return false;
 	}
-	m_StartupInfo.MaxPlayers = maxPlayers;
+	StartupParams.MaxPlayers = maxPlayers;
 	return true;
 }
 
@@ -207,7 +207,7 @@ bool ServerControl::WriteLog(const char* data, int count)
 // .text:00401d40
 bool ServerControl::AddLogCategory(int category)
 {
-	m_LogCategories.insert(m_LogCategories.end(), 1, category);
+	LogCategories.insert(LogCategories.end(), 1, category);
 	return true;
 }
 
@@ -294,7 +294,7 @@ bool ServerControl::SetListServerHost(const char* hostName)
 // .text:004021a0
 bool ServerControl::SetListServerPort(int port)
 {
-	m_ListServerPort = port;
+	ListServerPort = port;
 	return true;
 }
 
@@ -315,7 +315,7 @@ bool ServerControl::SetServerDescription(const wchar_t* text)
 // .text:00402330
 bool ServerControl::SetServerPort(unsigned int port)
 {
-	m_StartupInfo.Port = port;
+	StartupParams.Port = port;
 	return true;
 }
 
@@ -329,29 +329,29 @@ void ServerControl::SetBandwidthLogPath(const char* path)
 // .text:00402370
 void ServerControl::SetAllowNewPlayers(unsigned char value)
 {
-	m_StartupInfo.AllowNewPlayers = value;
+	StartupParams.AllowNewPlayers = value;
 }
 
 // .text:00402380 — returns the raw byte.
 unsigned char ServerControl::GetAllowNewPlayers() const
 {
-	return m_StartupInfo.AllowNewPlayers;
+	return StartupParams.AllowNewPlayers;
 }
 
 // .text:00402390
 void ServerControl::SetAllowPvp(unsigned char value)
 {
-	m_StartupInfo.AllowPvp = value;
+	StartupParams.AllowPvp = value;
 }
 
 // .text:004023a0
 unsigned char ServerControl::GetAllowPvp() const
 {
-	return m_StartupInfo.AllowPvp;
+	return StartupParams.AllowPvp;
 }
 
 // .text:004023b0
 void ServerControl::SetAutoAcceptConfig(bool value)
 {
-	m_AutoAcceptConfig = value;
+	AutoAcceptConfig = value;
 }

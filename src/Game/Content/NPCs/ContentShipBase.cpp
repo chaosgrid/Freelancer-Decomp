@@ -97,7 +97,7 @@ unsigned int CContentShipBase::GetCargoHoldSize() const
 unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 {
     unsigned int occupied = 0;
-    unsigned int id = m_SpaceObjID;
+    unsigned int id = SpaceObjID;
     pub::SpaceObj::GetCargoSpaceOccupied(id, occupied);
     return occupied;
 }
@@ -212,7 +212,7 @@ void CContentShipBase::GetTradeLaneRings(unsigned int* out120, unsigned int* out
 void CContentShipBase::CancelDirectives()
 {
     pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(m_SpaceObjID, &op);
+    pub::AI::SubmitDirective(SpaceObjID, &op);
     std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->Release();
@@ -235,7 +235,7 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
 {
     m_Priority = inPriority;
     pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(m_SpaceObjID, &op);
+    pub::AI::SubmitDirective(SpaceObjID, &op);
 
     std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
@@ -309,7 +309,7 @@ void CContentShipBase::RestartDirectives()
 void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 {
     pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(m_SpaceObjID, &op);
+    pub::AI::SubmitDirective(SpaceObjID, &op);
 
     std::list<CObjListDirective*>& items = m_Directives.Items;
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
@@ -326,23 +326,23 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 
     if (!items.empty() && items.front()->GetType() == OBJLIST_DOCK)
     {
-        unsigned int ownID = m_SpaceObjID;
+        unsigned int ownID = SpaceObjID;
         int dockIndex = 0;
         CObjListDock* dock = dynamic_cast<CObjListDock*>(items.front());
         if (dock != nullptr)
         {
-            if (GetShipDockingTarget(&ownID, &dock->GetMutableOp().DockObjectID, &dockIndex, nullptr))
+            if (GetShipDockingTarget(&ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
             {
-                dock->GetMutableOp().HasDockPortIndex = 1;
-                dock->GetMutableOp().DockPortIndex = dockIndex;
+                dock->Op.HasDockPortIndex = 1;
+                dock->Op.DockPortIndex = dockIndex;
             }
         }
         else
         {
             CObjListInstantTradelane* lane =
                 static_cast<CObjListInstantTradelane*>(items.front());
-            if (GetShipDockingTarget(&ownID, &lane->GetMutableOp().TradeLaneID, &dockIndex, nullptr))
-                reinterpret_cast<unsigned char*>(&lane->GetMutableOp().LaneSpeed)[0] = 1;
+            if (GetShipDockingTarget(&ownID, &lane->Op.TradeLaneID, &dockIndex, nullptr))
+                reinterpret_cast<unsigned char*>(&lane->Op.LaneSpeed)[0] = 1;
         }
     }
 
@@ -368,7 +368,7 @@ bool CContentShipBase::HasNoDirectives() const
 // FUN_06f57c60.
 bool CContentShipBase::SubmitDirective(pub::AI::CBaseOp* op)
 {
-    return pub::AI::SubmitDirective(m_SpaceObjID, op) == 1;
+    return pub::AI::SubmitDirective(SpaceObjID, op) == 1;
 }
 
 // FUN_06f57c80.
@@ -381,5 +381,5 @@ int CContentShipBase::GetPriority() const
 void CContentShipBase::SetPriority(int const* inPriority)
 {
     m_Priority = *inPriority;
-    pub::AI::SetDirectivePriority(m_SpaceObjID, (pub::AI::DirectivePriority)(*inPriority));
+    pub::AI::SetDirectivePriority(SpaceObjID, (pub::AI::DirectivePriority)(*inPriority));
 }

@@ -21,11 +21,9 @@ public:
     MaKeyBlock* DACOM_API KeyBlock() override;
     void DACOM_API CRCOut(unsigned long* out) override;
 
-    unsigned long GetNameCRC() const { return m_NameCRC; }
-    void SetNameCRC(unsigned long value) { m_NameCRC = value; }
 
+    unsigned long NameCRC; // +4
 private:
-    unsigned long m_NameCRC; // +4
     MaKeyBlock m_Keys;      // +8
     unsigned long m_RefCount; // +18
 };

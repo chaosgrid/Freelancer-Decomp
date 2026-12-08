@@ -542,7 +542,7 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterTable->ClearSelection();
 
     // The scroll bar is shown only when the roster does not fit.
-    int const characterCount = (int)g_LoginMgr.GetCharacters().Count();
+    int const characterCount = (int)g_LoginMgr.Characters.Count();
     unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
     m_CharacterScroll->SetRange(0.0f, (float)characterCount);
     int const visibleRows = (int)rowCount - 1;
@@ -731,7 +731,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
                 CharacterSet::CharacterInfo* newOne = nullptr;
                 CharacterSet::CharacterInfo* oldOne = nullptr;
-                int const count = (int)g_LoginMgr.GetCharacters().Count();
+                int const count = (int)g_LoginMgr.Characters.Count();
                 for (int index = 0; index < count; ++index)
                 {
                     if (newOne != nullptr && oldOne != nullptr)
@@ -825,7 +825,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         m_CharacterTable->GetRow(0)->Hoverable = 0;
         m_CharacterTable->ClearSelection();
 
-        int const characterCount = (int)g_LoginMgr.GetCharacters().Count();
+        int const characterCount = (int)g_LoginMgr.Characters.Count();
         unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
         m_CharacterScroll->SetRange(0.0f, (float)characterCount);
         int const visibleRows = (int)rowCount - 1;
@@ -921,7 +921,7 @@ void CPageCharacterSelect::UpdateButtons()
     bool const none = m_SelectedCharacter == g_NoCharacterID;
     SetButtonActiveAndInteractive(m_LoadCharacter, !none);
     SetButtonActiveAndInteractive(m_DeleteCharacter, !none);
-    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.GetCharacters().Count() < 5);
+    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.Characters.Count() < 5);
 }
 
 bool CPageCharacterSelect::OnEvent(unsigned msgID)
@@ -1000,7 +1000,7 @@ void CPageCharacterSelect::Update()
             m_Motd->ShowAndActivate();
             m_Title->ShowAndActivate();
             m_CharacterTable->ShowAndActivate();
-            int const count = (int)g_LoginMgr.GetCharacters().Count();
+            int const count = (int)g_LoginMgr.Characters.Count();
             if (count > (int)m_CharacterTable->GetRowEdges().size() - 1)
                 m_CharacterScroll->ShowAndActivate();
             else

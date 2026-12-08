@@ -159,7 +159,7 @@ struct IObjAffect
     // Caller: pub::AI::update_formation_state (.text:06d5d9c2).
 
     virtual int SetFormationOffset(Vector const& offset) = 0;  //  5 +0x14
-    // Ship .text:06d02940: copies Offset into retail CShip+0x1c0 (CShip::m_FormationOffset, the field
+    // Ship .text:06d02940: copies Offset into retail CShip+0x1c0 (CShip::FormationOffset, the field
     // get_formation_offset reads), then the same player report with get_formation_leader.
 
     virtual int AddFormationFollower(IObjRW* follower) = 0;  //  6 +0x18
@@ -465,7 +465,7 @@ public:
     int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 
-    // The port's delegate-cast helpers (CSimple / CShip / CEqObj by m_ObjectClass mask) are
+    // The port's delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are
     // file-local functions in IObjInspectImpl.cpp: retail inlines those tests and exports no
     // such members.
 };

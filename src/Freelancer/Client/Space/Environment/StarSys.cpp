@@ -614,7 +614,7 @@ void StarSphereLayer::Load()
         {
             float extent = 0.0f;
             Vector center = {0.0f, 0.0f, 0.0f};
-            DALib::g_Engine->GetInstanceExtent(Holder.GetEngineInstance(), 0, &extent,
+            DALib::g_Engine->GetInstanceExtent(Holder.EngineInstance, 0, &extent,
                                              &center);
             Holder.SetPosition(&center); // FUN_00420fd0
             Holder.Update();              // FUN_00421070
@@ -666,11 +666,11 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
     {
         // Draw order: basic stars, complex stars, nebulae.
         if (Layers[1].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[1].Holder.GetEngineInstance());
+            appearance->DrawStarsphere(camera, Layers[1].Holder.EngineInstance);
         if (Layers[2].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[2].Holder.GetEngineInstance());
+            appearance->DrawStarsphere(camera, Layers[2].Holder.EngineInstance);
         if (Layers[0].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[0].Holder.GetEngineInstance());
+            appearance->DrawStarsphere(camera, Layers[0].Holder.EngineInstance);
     }
     if (appearance != nullptr)
         appearance->Release();
@@ -683,7 +683,7 @@ unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0}; // DAT_0067986c
 
 StarSphereBackground g_StarSphereBackground; // DAT_00679900, static ctor LAB_00552b60
 
-// ------------------------------------------------------------------------ m_StarSphere
+// ------------------------------------------------------------------------ StarSphere
 
 StarSphereBackground::StarSphereBackground()
 {

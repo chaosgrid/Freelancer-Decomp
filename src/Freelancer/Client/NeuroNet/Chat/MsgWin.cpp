@@ -134,7 +134,7 @@ void CMsgWin::Update()
             int const ticks = (int)clock();
             int const nowMs = (ticks / 1000) * 1000;
             if ((unsigned)(nowMs - store->GetLastClockMs()) >
-                (unsigned)store->GetMaxAgeMs())
+                (unsigned)store->MaxAgeMs)
                 store->RebuildRecent();
         }
         if (m_SnapshotGeneration != m_Snapshot->Generation)

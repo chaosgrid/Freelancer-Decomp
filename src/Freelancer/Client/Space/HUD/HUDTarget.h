@@ -15,8 +15,8 @@
 // -------------------------------------------------------------------------------------------
 struct HUDSubTargetFlash
 {
+    unsigned short SubID;     // +0x00
 private:
-    unsigned short m_SubID;     // +0x00
     float m_Timer;              // +0x04  counts down from Duration
     float m_Duration;           // +0x08  0.6f
     float m_BaseSize;           // +0x0c  16.0f
@@ -30,8 +30,6 @@ public:
     // FUN_004dfbd0
     HUDSubTargetFlash();
 
-    unsigned short GetSubID() const { return m_SubID; }
-    void SetSubID(unsigned short subID) { m_SubID = subID; }
 
     // FUN_004dfc40 -- a new SubId restarts the flash (Timer = Duration) and, unless it is
     // SUBOBJ_ID_NONE, plays UI sound slot 0x18; then a positive Timer runs down by

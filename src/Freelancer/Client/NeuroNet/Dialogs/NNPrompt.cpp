@@ -161,8 +161,8 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
                                      nullptr, &exitPosition, nullptr, &exitExtents, 0, 0, 0, 0, 0,
                                      0, 0);
 
-    m_DrawLayer = 0x6e;
-    m_DrawSubLayer = 6;
+    DrawLayer = 0x6e;
+    DrawSubLayer = 6;
 
     if (m_Mode == PROMPT_MODE_YES_NO)
     {
@@ -243,7 +243,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
         return 0;
     }
     if (msg != WIN_NOTIFY_CLICK)

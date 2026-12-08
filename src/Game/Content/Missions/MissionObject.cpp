@@ -70,24 +70,24 @@ bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
 
 // FUN_06f0e3e0. The heartbeat interval is 0x3d088889 (1/30 s).
 CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* parms)
-    : m_ControllerID(*inControllerID)
-    , m_PlayerState(nullptr)
-    , m_PlayerID(0)
-    , m_Reward(0)
-    , m_HeartbeatInterval(0.0333333351f)
-    , m_TriggerSavePending(0)
-    , m_PendingDestroy(0)
-    , m_JumpPending(0)
-    , m_JumpTimer(-1.0f)
-    , m_MissionType(7)
-    , m_Destroyed(0)
-    , m_ObjectiveResendTimer(0.0f)
+    : ControllerID(*inControllerID)
+    , PlayerState(nullptr)
+    , PlayerID(0)
+    , Reward(0)
+    , HeartbeatInterval(0.0333333351f)
+    , TriggerSavePending(0)
+    , PendingDestroy(0)
+    , JumpPending(0)
+    , JumpTimer(-1.0f)
+    , MissionType(7)
+    , Destroyed(0)
+    , ObjectiveResendTimer(0.0f)
     , Field_0x88(0)
-    , m_JumpDelay(3)
+    , JumpDelay(3)
 {
     (void)parms;
     Field_0x38.Clear();
-    pub::Controller::SetHeartbeatInterval(m_ControllerID, m_HeartbeatInterval);
+    pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
 }
 
 // FUN_06f0e770 -> FUN_06f0ed00. The vtable is reset to 06fb85d8 first, so the slot calls below
@@ -95,11 +95,11 @@ CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* p
 CMissionObject::~CMissionObject()
 {
     RandEncs.clear();
-    while (!m_Players.empty() && m_Players.begin()->second != nullptr)
-        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(m_Players.begin()->second->GetPlayerID()));
+    while (!Players.empty() && Players.begin()->second != nullptr)
+        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(Players.begin()->second->GetPlayerID()));
     // A jumper out of every system (state not 0) is owned by nobody else.
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
         if (it->Npc == nullptr || it->State == JUMPER_IN_SYSTEM)
             continue;
@@ -112,16 +112,16 @@ CMissionObject::~CMissionObject()
 // FUN_06f0f100. Slot 21 is vtbl +0x54.
 void CMissionObject::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    if (m_Destroyed != 0)
+    if (Destroyed != 0)
         return;
-    if (m_PendingDestroy == 0)
+    if (PendingDestroy == 0)
     {
         HandleMissionMessage(messageID, messageParms);
-        if (m_PendingDestroy == 0)
+        if (PendingDestroy == 0)
             return;
     }
-    pub::Controller::Destroy(m_ControllerID);
-    m_Destroyed = 1;
+    pub::Controller::Destroy(ControllerID);
+    Destroyed = 1;
 }
 
 // LAB_06ea1450.
@@ -228,12 +228,12 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             if (legIt == legs->begin())
             {
                 objective->SetObjectiveType((unsigned int)firstType);
-                objective->SetIDs(firstIDs);
+                objective->IDs = firstIDs;
             }
             else
             {
                 objective->SetObjectiveType((unsigned int)legType);
-                objective->SetIDs(legIDs);
+                objective->IDs = legIDs;
             }
             int repA = -1;
             pub::SpaceObj::GetRep(legIt->ObjectA, repA);
@@ -246,7 +246,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
                 nodes.insert(ins, createdB);
             CNNObjectiveType5* objectiveB = static_cast<CNNObjectiveType5*>(createdB);
             objectiveB->SetObjectiveType((unsigned int)legType);
-            objectiveB->SetIDs(legIDs);
+            objectiveB->IDs = legIDs;
             objectiveB->FillPath(repB, gotoSystemID, system->GetSystemID(), legIt->PointB);
         }
         else if (legIt->Kind == NN_PATH_LEG_FLIGHT)
@@ -254,7 +254,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             int rep = -1;
             if (targetObjectID != 0)
                 pub::SpaceObj::GetRep(targetObjectID, rep);
-            objective->SetIDs(targetIDs);
+            objective->IDs = targetIDs;
             objective->SetObjectiveType((unsigned int)targetType);
             objective->FillPath(rep, gotoSystemID, system->GetSystemID(), legIt->PointB);
         }
@@ -279,8 +279,8 @@ bool CMissionObject::Slot17() { return true; }
 // FUN_06f1b6d0.
 CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.find(inPlayerID);
-    if (it != m_Players.end())
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
+    if (it != Players.end())
         return it->second;
     CContentPlayerState* state = FindContentPlayerState(inPlayerID);
     if (state == nullptr)
@@ -290,15 +290,15 @@ CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
         return nullptr;
     // new(0x3c).
     CMissionPlayer* player = new CMissionPlayer(inPlayerID, this);
-    m_Players.insert(std::make_pair(inPlayerID, player));
+    Players.insert(std::make_pair(inPlayerID, player));
     return player;
 }
 
 // FUN_06f1b830.
 CMissionPlayer* CMissionObject::FindPlayer(unsigned int inPlayerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.find(inPlayerID);
-    if (it == m_Players.end())
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
+    if (it == Players.end())
         return nullptr;
     return it->second;
 }
@@ -310,7 +310,7 @@ void CMissionObject::RemovePlayer(CMissionPlayer* player)
         return;
     player->GetObjectives().Clear();
     player->SendObjectives();
-    m_Players.erase(player->GetPlayerID());
+    Players.erase(player->GetPlayerID());
     delete player;
 }
 
@@ -323,9 +323,9 @@ void CMissionObject::RemovePlayerByID(unsigned int inPlayerID)
 // LAB_06f1b890.
 CMissionPlayer* CMissionObject::GetFirstPlayer()
 {
-    if (m_Players.empty())
+    if (Players.empty())
         return nullptr;
-    return m_Players.begin()->second;
+    return Players.begin()->second;
 }
 
 // FUN_06f0fc40. The +0xd0 loot records are not touched.
@@ -340,20 +340,20 @@ void CMissionObject::EndMission()
     m_MissionTitle.Reset();
     m_MissionOffer.Reset();
     MissionNpcs.clear();
-    m_NpcObjects.clear();
+    NpcObjects.clear();
     MissionShips.clear();
-    m_ObjLists.clear();
-    m_MetaBehaviors.clear();
+    ObjLists.clear();
+    MetaBehaviors.clear();
     MissionSolars.clear();
     RandEncs.clear();
-    m_PendingDestroy = 1;
+    PendingDestroy = 1;
 }
 
 // FUN_06f1ca50.
 void CMissionObject::SetPlayer(unsigned int inPlayerID)
 {
-    m_PlayerID = inPlayerID;
-    m_PlayerState = FindContentPlayerState(inPlayerID);
+    PlayerID = inPlayerID;
+    PlayerState = FindContentPlayerState(inPlayerID);
 }
 
 // Variables local to this file.
@@ -373,7 +373,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     {
         pub::Controller::BaseMessage const* const baseExit =
             static_cast<pub::Controller::BaseMessage const*>(messageParms);
-        if (baseExit->PlayerID == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+        if (baseExit->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
             g_ObjectiveTimerRunning = false;
         return;
     }
@@ -381,7 +381,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     {
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
-        if (spaceEnter->PlayerID == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+        if (spaceEnter->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
             g_ObjectiveTimerRunning = true;
         return;
     }
@@ -392,12 +392,12 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     // The compare uses the unrounded x87 sum (FST keeps ST0); a double sum of two floats is
     // exact here.
     double const sum = (double)(*static_cast<float const*>(messageParms)) +
-                       (double)m_ObjectiveResendTimer;
-    m_ObjectiveResendTimer = (float)sum;
+                       (double)ObjectiveResendTimer;
+    ObjectiveResendTimer = (float)sum;
     if (!(sum >= 180.0))
         return;
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
     {
         CMissionPlayer* player = FindPlayer(it->first);
         if (player == nullptr)
@@ -412,8 +412,8 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
 bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool visible)
 {
     bool found = false;
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
     {
         CMissionPlayer* player = it->second;
         if (player == nullptr)
@@ -421,9 +421,9 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
         std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
         for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
         {
-            if (*nicknameID != (*objIt)->GetNickname().ID)
+            if (*nicknameID != (*objIt)->Nickname.ID)
                 continue;
-            (*objIt)->SetHidden(visible ? 0 : 1);
+            (*objIt)->Hidden = visible ? 0 : 1;
             found = true;
             break;
         }
@@ -434,8 +434,8 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
 // FUN_06f1b310: no early exit, every match of every player.
 void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
     {
         CMissionPlayer* player = it->second;
         if (player == nullptr)
@@ -444,12 +444,12 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
         for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
-            if (*nicknameID != objective->GetNickname().ID)
+            if (*nicknameID != objective->Nickname.ID)
                 continue;
             objective->SetObjectiveType((unsigned int)state);
-            if (objective->GetIndex() > -1)
-                pub::Player::SetMissionObjectiveState(player->GetPlayerID(), m_ControllerID,
-                                                      objective->GetIndex(),
+            if (objective->Index > -1)
+                pub::Player::SetMissionObjectiveState(player->GetPlayerID(), ControllerID,
+                                                      objective->Index,
                                                       (unsigned int)state);
         }
     }
@@ -458,8 +458,8 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
 // FUN_06f1b3d0: no null test on the records.
 void CMissionObject::ClearObjectives()
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
     {
         CMissionPlayer* player = it->second;
         player->GetObjectives().Clear();
@@ -470,23 +470,23 @@ void CMissionObject::ClearObjectives()
 // FUN_06f1b480: null records skipped.
 void CMissionObject::HideAllObjectives()
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
     {
         CMissionPlayer* player = it->second;
         if (player == nullptr)
             continue;
         std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
         for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
-            (*objIt)->SetHidden(1);
+            (*objIt)->Hidden = 1;
     }
 }
 
 // FUN_06f1b610.
 void CMissionObject::RenumberAllObjectives()
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
-    for (; it != m_Players.end(); ++it)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
+    for (; it != Players.end(); ++it)
         RenumberObjectives(it->first);
 }
 
@@ -499,14 +499,14 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
     for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
     {
         CMissionObjective* objective = *objIt;
-        if (objective->GetHidden() != 0)
+        if (objective->Hidden != 0)
         {
-            objective->SetIndex(-1);
+            objective->Index = -1;
             continue;
         }
         if (nextIndex != 0)
             objective->SetObjectiveType(10);
-        objective->SetIndex(nextIndex);
+        objective->Index = nextIndex;
         ++nextIndex;
     }
     player->SendObjectives();
@@ -526,7 +526,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 {
     using pub::Controller::Message;
     // No player state: return without the tail.
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     if (messageID != Message::PLAYER_LOGOUT && messageID != Message::GROUP_MEMBER_LEFT)
         NotifyRandEncs(messageID, messageParms);
@@ -536,15 +536,15 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     {
     case Message::PLAYER_SAVE:
         // Single player only, skipped while a trigger save is pending.
-        if (FindContentPlayerState(m_PlayerID) == nullptr)
+        if (FindContentPlayerState(PlayerID) == nullptr)
             break;
-        if (static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->PlayerID != m_PlayerID)
+        if (static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->PlayerID != PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
-        if (m_TriggerSavePending != 0)
+        if (TriggerSavePending != 0)
             break;
-        if (m_PlayerState->GetShipObject() != nullptr)
+        if (PlayerState->GetShipObject() != nullptr)
             SnapshotMissionObjects();
         {
             FILE* file = static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->File;
@@ -556,11 +556,11 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     case Message::PLAYER_LOAD:
     {
         // The reader's state is kept around the load.
-        if (FindContentPlayerState(m_PlayerID) == nullptr)
+        if (FindContentPlayerState(PlayerID) == nullptr)
             break;
         pub::Controller::PlayerLoadMessage const* const load =
             static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-        if (load->PlayerID != m_PlayerID)
+        if (load->PlayerID != PlayerID)
             break;
         INIReader* reader = load->Reader;
         INIReader::State saved;
@@ -575,14 +575,14 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         // Single player only: every +0x134 name is spawned again, then the list is emptied.
         if (!pub::SinglePlayer())
             break;
-        if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID != m_PlayerID)
+        if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID != PlayerID)
             break;
         {
-            std::list<FixedString<0x30>>::iterator it = m_RespawnSolars.begin();
-            for (; it != m_RespawnSolars.end(); ++it)
+            std::list<FixedString<0x30>>::iterator it = RespawnSolars.begin();
+            for (; it != RespawnSolars.end(); ++it)
                 SpawnMissionSolar(&*it, nullptr);
         }
-        m_RespawnSolars.clear();
+        RespawnSolars.clear();
         break;
 
     case Message::PLAYER_LOGOUT:
@@ -590,11 +590,11 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     {
         RemovePlayerByID(parms[0]);
         std::vector<unsigned int>::iterator docked =
-            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[0]);
-        if (docked != m_DockedPlayerIDs.end())
-            m_DockedPlayerIDs.erase(docked);
+            std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), parms[0]);
+        if (docked != DockedPlayerIDs.end())
+            DockedPlayerIDs.erase(docked);
         bool fail = false;
-        if (m_PlayerID == parms[0])
+        if (PlayerID == parms[0])
         {
             // The mission's own player: fail, or hand the mission to the first remaining
             // record's player.
@@ -611,7 +611,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                     SetPlayer(0);
             }
         }
-        else if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->IsGroupMember(parms[0]) &&
+        else if (FindContentPlayerState(PlayerID) != nullptr && PlayerState->IsGroupMember(parms[0]) &&
                  FailOnGroupMemberLeave(parms[0]))
         {
             fail = true;
@@ -621,19 +621,19 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             OnMissionFail();
             SetPlayer(0);
         }
-        if (m_PlayerState == nullptr)
-            m_PendingDestroy = 1;
+        if (PlayerState == nullptr)
+            PendingDestroy = 1;
         break;
     }
 
     case Message::GROUP_MEMBER_JOINED:
         // A group member of the player joins the mission (FUN_06f48ba0); retail does not
         // null-test the member's state.
-        if (FindContentPlayerState(m_PlayerID) == nullptr)
+        if (FindContentPlayerState(PlayerID) == nullptr)
             break;
-        if (!m_PlayerState->IsGroupMember(parms[0]))
+        if (!PlayerState->IsGroupMember(parms[0]))
             break;
-        FindContentPlayerState(parms[0])->JoinMission(&m_ControllerID, m_PlayerID, false, 0);
+        FindContentPlayerState(parms[0])->JoinMission(&ControllerID, PlayerID, false, 0);
         break;
 
     case Message::HEARTBEAT:
@@ -642,12 +642,12 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::ABORT_MISSION:
     {
-        if (static_cast<pub::Controller::AbortMissionMessage const*>(messageParms)->PlayerID != m_PlayerID)
+        if (static_cast<pub::Controller::AbortMissionMessage const*>(messageParms)->PlayerID != PlayerID)
             break;
-        if (FindContentPlayerState(m_PlayerID) == nullptr)
+        if (FindContentPlayerState(PlayerID) == nullptr)
             break;
         // GetLiveMission = FUN_06f487c0 (cached state +0xd8).
-        if (m_PlayerState->GetLiveMission() != m_ControllerID)
+        if (PlayerState->GetLiveMission() != ControllerID)
             break;
         OnMissionFail();
         break;
@@ -659,8 +659,8 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::JUMP_IN_COMPLETE:
         // A pending jump starts its timer.
-        if (m_JumpPending != 0)
-            m_JumpTimer = 0.0f;
+        if (JumpPending != 0)
+            JumpTimer = 0.0f;
         break;
 
     case Message::Msg0x27:
@@ -672,7 +672,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         if (docked == nullptr)
             break;
         unsigned int dockedID = docked->GetPlayerID();
-        m_DockedPlayerIDs.push_back(dockedID);
+        DockedPlayerIDs.push_back(dockedID);
         break;
     }
 
@@ -683,10 +683,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
         std::vector<unsigned int>::iterator docked =
-            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), spaceEnter->PlayerID);
-        if (docked != m_DockedPlayerIDs.end())
-            m_DockedPlayerIDs.erase(docked);
-        if (spaceEnter->PlayerID != m_PlayerID)
+            std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), spaceEnter->PlayerID);
+        if (docked != DockedPlayerIDs.end())
+            DockedPlayerIDs.erase(docked);
+        if (spaceEnter->PlayerID != PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
@@ -706,7 +706,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     case Message::SPACE_EXIT:
         if (!pub::SinglePlayer())
             break;
-        if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID != m_PlayerID)
+        if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID != PlayerID)
             break;
         SnapshotMissionObjects();
         break;
@@ -737,9 +737,9 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     }
 
     // The common tail: slot 19 (vtbl +0x4c) while this is the player's live mission.
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
-    if (m_PlayerState->GetLiveMission() != m_ControllerID)
+    if (PlayerState->GetLiveMission() != ControllerID)
         return;
     UpdateObjectiveTimer(messageID, messageParms);
 }
@@ -748,21 +748,21 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
     // A live mission NPC's ship slot gets its jumper flag back.
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(destroyed->ObjID);
-    if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(destroyed->ObjID);
+    if (npcIt != NpcObjects.end() && npcIt->second != nullptr)
     {
-        CMissionShip* ship = FindMissionShip(&npcIt->second->GetNickname());
+        CMissionShip* ship = FindMissionShip(&npcIt->second->Nickname);
         if (ship != nullptr)
             ship->Jumper = ship->OriginalJumpFlag;
     }
     // The first jumper entry of that SpaceObj is unlinked (its NPC is not null-tested).
     {
-        std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-        for (; it != m_Jumpers.end(); ++it)
+        std::list<MissionJumper>::iterator it = Jumpers.begin();
+        for (; it != Jumpers.end(); ++it)
         {
-            if (it->Npc->GetSpaceObjID() == destroyed->ObjID)
+            if (it->Npc->SpaceObjID == destroyed->ObjID)
             {
-                m_Jumpers.erase(it);
+                Jumpers.erase(it);
                 break;
             }
         }
@@ -770,10 +770,10 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     RemoveRandEncMember(&destroyed->ObjID);
     // RemoveMissionObject = FUN_06f74620, single player only.
     {
-        CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
+        CContentPlayerState* state = FindContentPlayerState(PlayerID);
         if (pub::SinglePlayer() && state != nullptr)
         {
-            CSystemInfo* system = m_PlayerState->GetSystemRecord();
+            CSystemInfo* system = PlayerState->GetSystemRecord();
             if (system != nullptr)
                 system->RemoveMissionObject(destroyed->ObjID);
         }
@@ -782,12 +782,12 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     // destroyed in transit); otherwise a [MsnSolar] / [MsnLoot] record with that id is marked 2
     // (the loot walk only when no solar matched).
     bool const noSystem = (destroyed->SystemID & ID_VALUE_MASK) == 0;
-    npcIt = m_NpcObjects.find(destroyed->ObjID);
-    if (npcIt != m_NpcObjects.end())
+    npcIt = NpcObjects.find(destroyed->ObjID);
+    if (npcIt != NpcObjects.end())
     {
         if (noSystem && npcIt->second != nullptr)
             delete npcIt->second;
-        m_NpcObjects.erase(npcIt);
+        NpcObjects.erase(npcIt);
     }
     else
     {
@@ -819,38 +819,38 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     }
     // Every label entry of that SpaceObj leaves +0xec.
     {
-        std::multimap<unsigned int, unsigned int>::iterator it = m_LabelObjects.begin();
-        while (it != m_LabelObjects.end())
+        std::multimap<unsigned int, unsigned int>::iterator it = LabelObjects.begin();
+        while (it != LabelObjects.end())
         {
             if (it->second == destroyed->ObjID)
-                it = m_LabelObjects.erase(it);
+                it = LabelObjects.erase(it);
             else
                 ++it;
         }
     }
     // Nothing more for a docked player (+0xdc): the ship's destruction is no mission failure.
-    if (std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), destroyed->OwnerPlayer) !=
-        m_DockedPlayerIDs.end())
+    if (std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), destroyed->OwnerPlayer) !=
+        DockedPlayerIDs.end())
         return;
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     // IsGroupMember = FUN_06f48190, GetGroupSize = FUN_06f480c0.
     unsigned int shipID = 0;
-    if (m_PlayerState->GetShipObject() != nullptr)
-        shipID = m_PlayerState->GetShipObject()->GetSpaceObjID();
-    if (m_PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID && FailOnPlayerDeath())
+    if (PlayerState->GetShipObject() != nullptr)
+        shipID = PlayerState->GetShipObject()->SpaceObjID;
+    if (PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID && FailOnPlayerDeath())
     {
         OnMissionFail();
         return;
     }
-    if (m_PlayerState->IsGroupMember(destroyed->OwnerPlayer) &&
+    if (PlayerState->IsGroupMember(destroyed->OwnerPlayer) &&
         FailOnGroupMemberDeath(destroyed->OwnerPlayer))
     {
         OnMissionFail();
         return;
     }
-    if (m_PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID &&
-        m_PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
+    if (PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID &&
+        PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
         OnMissionFail();
 }
 
@@ -862,10 +862,10 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
     // SpaceObj id renumbers every player, then the walk goes on with the next record.
     CContentSpaceObj const* object = changed->NewLeader;
     CContentNpcShip const* npc = static_cast<CContentNpcShip const*>(changed->OldLeader);
-    if (npc->GetControllerID() != m_ControllerID)
+    if (npc->GetControllerID() != ControllerID)
         return;
-    std::map<unsigned int, CMissionPlayer*>::iterator recordIt = m_Players.begin();
-    for (; recordIt != m_Players.end(); ++recordIt)
+    std::map<unsigned int, CMissionPlayer*>::iterator recordIt = Players.begin();
+    for (; recordIt != Players.end(); ++recordIt)
     {
         CMissionPlayer* record = recordIt->second;
         if (record == nullptr)
@@ -874,7 +874,7 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
         for (; objIt != record->GetObjectives().GetObjectives().end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
-            if (objective->GetHidden() != 0)
+            if (objective->Hidden != 0)
                 continue;
             if (objective->GetType() != NNOBJ_REP_INST)
                 continue;
@@ -882,10 +882,10 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
             unsigned int const targetID = GetLabelObjectID(label);
             if ((targetID & ID_VALUE_MASK) == 0)
                 continue;
-            if (targetID != object->GetSpaceObjID())
+            if (targetID != object->SpaceObjID)
                 continue;
-            std::map<unsigned int, CMissionPlayer*>::iterator playerIt = m_Players.begin();
-            for (; playerIt != m_Players.end(); ++playerIt)
+            std::map<unsigned int, CMissionPlayer*>::iterator playerIt = Players.begin();
+            for (; playerIt != Players.end(); ++playerIt)
                 RenumberObjectives(playerIt->first);
             break;
         }
@@ -898,66 +898,66 @@ void CMissionObject::OnNpcShipCreated(void const* messageParms)
     CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
     CContentNpcShip* npc = *npcParms;
     // NPC +0x170 is its controller.
-    if (npc->GetControllerID() != m_ControllerID)
+    if (npc->GetControllerID() != ControllerID)
         return;
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     // A [MarkObj] name (strcmp) marks the new NPC.
     bool markObjHit = false;
-    std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
-    for (; it != m_MarkObjNames.end(); ++it)
+    std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
+    for (; it != MarkObjNames.end(); ++it)
     {
-        if (std::strcmp(npc->GetNickname().Data, it->Data) == 0)
+        if (std::strcmp(npc->Nickname.Data, it->Data) == 0)
         {
             markObjHit = true;
             break;
         }
     }
     if (markObjHit)
-        pub::Player::MarkObj(m_PlayerID, npc->GetSpaceObjID(), 1);
-    CMissionShip* ship = FindMissionShip(&npc->GetNickname());
+        pub::Player::MarkObj(PlayerID, npc->SpaceObjID, 1);
+    CMissionShip* ship = FindMissionShip(&npc->Nickname);
     if (ship != nullptr && ship->Jumper != 0)
     {
         // FUN_06f1e440 appends {0, 0}, then the new node's npc is set.
         MissionJumper jumper;
         jumper.Npc = nullptr;
         jumper.State = JUMPER_IN_SYSTEM;
-        m_Jumpers.push_back(jumper);
-        m_Jumpers.back().Npc = npc;
+        Jumpers.push_back(jumper);
+        Jumpers.back().Npc = npc;
     }
     AttachRandEncNpc(npcParms);
     // Every label id on the NPC (+0x17c) goes into the +0xec multimap.
     std::list<unsigned int>::const_iterator formIt = npc->GetLabelIDs().begin();
     for (; formIt != npc->GetLabelIDs().end(); ++formIt)
-        m_LabelObjects.insert(std::make_pair(*formIt, npc->GetSpaceObjID()));
+        LabelObjects.insert(std::make_pair(*formIt, npc->SpaceObjID));
 }
 
 // FUN_06f0fda0. The reward is split by the group size (unsigned division) and paid through
 // FUN_06f48050; FUN_06f48a20 ends the mission for the whole group.
 void CMissionObject::OnMissionSucceed()
 {
-    CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
+    CContentPlayerState* state = FindContentPlayerState(PlayerID);
     if (state == nullptr)
     {
         EndMission();
         return;
     }
     unsigned int const groupSize = state->GetGroupSize();
-    state->RewardGroup((int)(m_Reward / groupSize));
+    state->RewardGroup((int)(Reward / groupSize));
     ClearObjectives();
     EndMission();
-    state->EndLiveMission(m_ControllerID, VNPC_MISSION_SUCCEEDED, true);
+    state->EndLiveMission(ControllerID, VNPC_MISSION_SUCCEEDED, true);
 }
 
 // FUN_06f0fea0 (ClearObjectives inlined).
 void CMissionObject::OnMissionFail()
 {
     ClearObjectives();
-    CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
-    if (state != nullptr && state->GetLiveMission() == m_ControllerID)
+    CContentPlayerState* state = FindContentPlayerState(PlayerID);
+    if (state != nullptr && state->GetLiveMission() == ControllerID)
     {
         EndMission();
-        state->EndLiveMission(m_ControllerID, VNPC_MISSION_FAILED, true);
+        state->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, true);
         return;
     }
     EndMission();
@@ -986,39 +986,39 @@ void CMissionObject::OnNpcSystemEnter(void const* parms)
 // FUN_06f15940.
 unsigned int CMissionObject::GetLabelShipID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return 0;
-    if (m_PlayerState->GetShipObject() == nullptr)
+    if (PlayerState->GetShipObject() == nullptr)
         return 0;
     // "Player" is .rdata:06fb4708.
     if (_stricmp(label->Data, "Player") == 0)
     {
-        if (FindContentPlayerState(m_PlayerID) == nullptr)
+        if (FindContentPlayerState(PlayerID) == nullptr)
             return 0;
-        if (m_PlayerState->GetShipObject() == nullptr)
+        if (PlayerState->GetShipObject() == nullptr)
             return 0;
-        return m_PlayerState->GetShipObject()->GetSpaceObjID();
+        return PlayerState->GetShipObject()->SpaceObjID;
     }
     CContentNpcShip* npc = FindNpcByName(label);
     if (npc == nullptr)
         return 0;
-    return npc->GetSpaceObjID();
+    return npc->SpaceObjID;
 }
 
 // FUN_06f15710: with a live player ship, the first +0xa4 entry (in key order) whose nickname
 // matches (stricmp); a null value or no match falls back to FUN_06f15840.
 CContentNpcShip* CMissionObject::FindNpcByName(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->GetShipObject() != nullptr)
+    if (FindContentPlayerState(PlayerID) != nullptr && PlayerState->GetShipObject() != nullptr)
     {
-        std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
-        for (; it != m_NpcObjects.end(); ++it)
+        std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.begin();
+        for (; it != NpcObjects.end(); ++it)
         {
             // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
             // skips a null entry first.
             if (it->second == nullptr)
                 continue;
-            if (_stricmp(it->second->GetNickname().Data, label->Data) != 0)
+            if (_stricmp(it->second->Nickname.Data, label->Data) != 0)
                 continue;
             if (it->second != nullptr)
                 return it->second;
@@ -1040,17 +1040,17 @@ CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label
         std::vector<CMissionShip>::iterator slotIt = groupIt->Ships.begin();
         for (; slotIt != groupIt->Ships.end(); ++slotIt)
         {
-            std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
-            for (; it != m_NpcObjects.end(); ++it)
+            std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.begin();
+            for (; it != NpcObjects.end(); ++it)
             {
                 // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
                 // skips a null entry first.
                 if (it->second == nullptr)
                     continue;
-                if (_stricmp(it->second->GetNickname().Data, slotIt->Nickname.Data) == 0)
+                if (_stricmp(it->second->Nickname.Data, slotIt->Nickname.Data) == 0)
                     break;
             }
-            if (it == m_NpcObjects.end())
+            if (it == NpcObjects.end())
                 continue;
             CContentNpcShip* npc = it->second;
             if (npc == nullptr)
@@ -1076,13 +1076,13 @@ CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const
             std::list<unsigned int>::iterator idIt = armIt->MemberIDs.begin();
             for (; idIt != armIt->MemberIDs.end(); ++idIt)
             {
-                std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
-                for (; it != m_NpcObjects.end(); ++it)
+                std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.begin();
+                for (; it != NpcObjects.end(); ++it)
                 {
-                    if (it->second->GetSpaceObjID() == *idIt)
+                    if (it->second->SpaceObjID == *idIt)
                         break;
                 }
-                if (it == m_NpcObjects.end())
+                if (it == NpcObjects.end())
                     continue;
                 CContentNpcShip* npc = it->second;
                 if (npc == nullptr)
@@ -1098,9 +1098,9 @@ CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const
 // FUN_06f15b90 (GetLootID inlined).
 unsigned int CMissionObject::GetLabelObjectID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return 0;
-    if (m_PlayerState->GetShipObject() == nullptr)
+    if (PlayerState->GetShipObject() == nullptr)
         return 0;
     unsigned int shipID = GetLabelShipID(label);
     if ((shipID & ID_VALUE_MASK) != 0)
@@ -1126,9 +1126,9 @@ unsigned int CMissionObject::GetLootID(FixedString<0x30> const* label)
 // FUN_06f159f0.
 unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return 0;
-    if (m_PlayerState->GetShipObject() == nullptr)
+    if (PlayerState->GetShipObject() == nullptr)
         return 0;
     unsigned int solarID = 0;
     std::list<MissionSolar>::iterator it = MissionSolars.begin();
@@ -1144,7 +1144,7 @@ unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
         return solarID;
     // Else a universe object of that nickname.
     unsigned int nicknameID = pub::GetNicknameID(label->Data);
-    if (IsSpaceObjTypeSet(nicknameID, m_PlayerState->GetSystemRecord()))
+    if (IsSpaceObjTypeSet(nicknameID, PlayerState->GetSystemRecord()))
         return nicknameID;
     return 0;
 }
@@ -1152,8 +1152,8 @@ unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
 // FUN_06f156b0.
 CContentNpcShip* CMissionObject::FindNpcByID(unsigned int const* id)
 {
-    std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.lower_bound(*id);
-    if (it == m_NpcObjects.end() || *id < it->first)
+    std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.lower_bound(*id);
+    if (it == NpcObjects.end() || *id < it->first)
         return nullptr;
     return it->second;
 }
@@ -1225,10 +1225,10 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
 {
     FixedString<0x30> name;
     name.Clear();
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(*objID);
-    if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(*objID);
+    if (npcIt != NpcObjects.end() && npcIt->second != nullptr)
     {
-        name = npcIt->second->GetNickname().Data;
+        name = npcIt->second->Nickname.Data;
         return name;
     }
     std::list<MissionSolar>::iterator solarIt = MissionSolars.begin();
@@ -1241,9 +1241,9 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
         }
     }
     // No player state: empty, even for a loot.
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return name;
-    if (m_PlayerState->GetShipObject() != nullptr && *objID == m_PlayerState->GetShipObject()->GetSpaceObjID())
+    if (PlayerState->GetShipObject() != nullptr && *objID == PlayerState->GetShipObject()->SpaceObjID)
     {
         name = "Player";
         return name;
@@ -1264,43 +1264,43 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
 bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name)
 {
     bool result = true;
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return result;
-    if (pub::Player::MarkObj(m_PlayerState->GetPlayerID(), objID, mode) != 0)
+    if (pub::Player::MarkObj(PlayerState->GetPlayerID(), objID, mode) != 0)
         result = false;
     if (mode == 0)
     {
-        std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
-        for (; it != m_MarkObjNames.end(); ++it)
+        std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
+        for (; it != MarkObjNames.end(); ++it)
         {
             if (std::strcmp(it->Data, name.Data) == 0)
                 break;
         }
-        if (it != m_MarkObjNames.end())
-            m_MarkObjNames.erase(it);
+        if (it != MarkObjNames.end())
+            MarkObjNames.erase(it);
         return result;
     }
     if (mode != 1)
         return false;
 
-    std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
-    for (; it != m_MarkObjNames.end(); ++it)
+    std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
+    for (; it != MarkObjNames.end(); ++it)
     {
         if (std::strcmp(it->Data, name.Data) == 0)
             break;
     }
-    if (it == m_MarkObjNames.end())
-        m_MarkObjNames.push_back(name);
+    if (it == MarkObjNames.end())
+        MarkObjNames.push_back(name);
     return result;
 }
 
 // FUN_06f14980.
 MissionJumper* CMissionObject::FindJumperNpc(FixedString<0x30> const* nickname)
 {
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
-        if (std::strcmp(nickname->Data, it->Npc->GetNickname().Data) == 0)
+        if (std::strcmp(nickname->Data, it->Npc->Nickname.Data) == 0)
             return &*it;
     }
     return nullptr;
@@ -1309,12 +1309,12 @@ MissionJumper* CMissionObject::FindJumperNpc(FixedString<0x30> const* nickname)
 // FUN_06f14e30.
 void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
 {
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
-        if (it->Npc->GetSpaceObjID() == *objID)
+        if (it->Npc->SpaceObjID == *objID)
         {
-            m_Jumpers.erase(it);
+            Jumpers.erase(it);
             return;
         }
     }
@@ -1323,18 +1323,18 @@ void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
 // FUN_06f149f0.
 void CMissionObject::OnShipJump(unsigned int const* shipID)
 {
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
-    CContentPlayerShip* playerShip = m_PlayerState->GetShipObject();
+    CContentPlayerShip* playerShip = PlayerState->GetShipObject();
     if (playerShip == nullptr)
         return;
-    if (*shipID == playerShip->GetSpaceObjID())
+    if (*shipID == playerShip->SpaceObjID)
     {
         // The player's target gate (+0x174) gives the destination. Relocate = FUN_06f34800.
-        if (pub::SpaceObj::GetJumpTarget(playerShip->GetTargetID(), m_JumpSystemID, m_JumpGateID) != 0)
+        if (pub::SpaceObj::GetJumpTarget(playerShip->GetTargetID(), JumpSystemID, JumpGateID) != 0)
             return;
-        std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-        for (; it != m_Jumpers.end(); ++it)
+        std::list<MissionJumper>::iterator it = Jumpers.begin();
+        for (; it != Jumpers.end(); ++it)
         {
             if (it->State != JUMPER_IN_SYSTEM)
                 continue;
@@ -1344,13 +1344,13 @@ void CMissionObject::OnShipJump(unsigned int const* shipID)
         return;
     }
     // A live mission NPC: the first jumper with its nickname (strcmp) leaves its system.
-    std::map<unsigned int, CContentNpcShip*>::iterator found = m_NpcObjects.find(*shipID);
-    if (found == m_NpcObjects.end() || found->second == nullptr)
+    std::map<unsigned int, CContentNpcShip*>::iterator found = NpcObjects.find(*shipID);
+    if (found == NpcObjects.end() || found->second == nullptr)
         return;
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
-        if (std::strcmp(found->second->GetNickname().Data, it->Npc->GetNickname().Data) != 0)
+        if (std::strcmp(found->second->Nickname.Data, it->Npc->Nickname.Data) != 0)
             continue;
         it->State = JUMPER_JUMPED_ALONE;
         it->Npc->Relocate(nullptr, nullptr, nullptr);
@@ -1358,52 +1358,52 @@ void CMissionObject::OnShipJump(unsigned int const* shipID)
     }
 }
 
-// FUN_06f14b40. m_JumpDelay is an int loaded onto the x87 stack.
+// FUN_06f14b40. JumpDelay is an int loaded onto the x87 stack.
 void CMissionObject::UpdateJumpers(float deltaTime)
 {
-    if (m_JumpPending == 0)
+    if (JumpPending == 0)
         return;
-    if (m_JumpTimer == -1.0f)
+    if (JumpTimer == -1.0f)
         return;
-    if ((float)m_JumpDelay > m_JumpTimer)
+    if ((float)JumpDelay > JumpTimer)
     {
-        m_JumpTimer = m_JumpTimer + deltaTime;
+        JumpTimer = JumpTimer + deltaTime;
         return;
     }
     // AddJumpingInSpaceObj = FUN_06f738c0. The system record is not null-tested.
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
         if (it->State != JUMPER_WAITING_FOR_TIMER)
             continue;
-        CSystemInfo* jumpSystem = FindSystemInfo(&m_JumpSystemID);
-        jumpSystem->AddJumpingInSpaceObj(it->Npc, m_JumpGateID);
+        CSystemInfo* jumpSystem = FindSystemInfo(&JumpSystemID);
+        jumpSystem->AddJumpingInSpaceObj(it->Npc, JumpGateID);
         it->Npc->CancelDirectives();
         it->Npc->SetGuide(nullptr, false, false);
         // The original passes the record with arrivalObjID unwritten (06f14bb9..06f14bd3). Writing 0
         // changes nothing: Cnd_NPCSystemEnter reads it only for the player's own ship, never a jumper.
         pub::Controller::NpcSystemEnterMessage arrival;
-        arrival.ShipID = it->Npc->GetSpaceObjID();
+        arrival.ShipID = it->Npc->SpaceObjID;
         arrival.SystemID = jumpSystem->GetSystemID();
         arrival.ArrivalObjID = 0;
         OnNpcSystemEnter(&arrival);
         it->State = JUMPER_IN_SYSTEM;
     }
-    m_JumpPending = 0;
-    m_JumpTimer = -1.0f;
+    JumpPending = 0;
+    JumpTimer = -1.0f;
 }
 
 // FUN_06f14c10. Without a player state retail leaves the selection kind and the orientation
 // unset (stack garbage); the port starts them at 0 / identity.
 void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter)
 {
-    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
-    for (; it != m_Jumpers.end(); ++it)
+    std::list<MissionJumper>::iterator it = Jumpers.begin();
+    for (; it != Jumpers.end(); ++it)
     {
         if (it->State != JUMPER_JUMPED_ALONE)
         {
             if (it->State == JUMPER_WAITING_FOR_TIMER)
-                m_JumpPending = 1;
+                JumpPending = 1;
             continue;
         }
         // The anchor by the launching object's type (0x40 jump gate / hole: 700 (DAT_06fb8ac8)
@@ -1429,9 +1429,9 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
             kind = 0;
         }
-        else if (FindContentPlayerState(m_PlayerID) != nullptr)
+        else if (FindContentPlayerState(PlayerID) != nullptr)
         {
-            pub::SpaceObj::GetLocation(m_PlayerState->GetShipID(), position, orientation);
+            pub::SpaceObj::GetLocation(PlayerState->GetShipID(), position, orientation);
             kind = 3;
         }
         else
@@ -1449,7 +1449,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         float launchRadius = 0.0f;
         pub::SpaceObj::GetRadius(systemEnter->ArrivalObjID, launchRadius, position);
         float npcRadius = 0.0f;
-        unsigned int npcID = it->Npc->GetSpaceObjID();
+        unsigned int npcID = it->Npc->SpaceObjID;
         Vector npcCentre;
         pub::SpaceObj::GetRadius(npcID, npcRadius, npcCentre);
         float const startRadius = launchRadius * 1.25f;
@@ -1461,7 +1461,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         it->Npc->Relocate(FindSystemInfo(&systemEnter->SystemID), &position, &orientation);
         it->Npc->CancelDirectives();
         pub::Controller::NpcSystemEnterMessage arrival;
-        arrival.ShipID = it->Npc->GetSpaceObjID();
+        arrival.ShipID = it->Npc->SpaceObjID;
         arrival.SystemID = systemEnter->SystemID;
         arrival.ArrivalObjID = systemEnter->ArrivalObjID;
         OnNpcSystemEnter(&arrival);
@@ -1472,8 +1472,8 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
 // FUN_06f145d0.
 void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
 {
-    std::list<MissionShipGroup>::iterator groupIt = m_RespawnShips.begin();
-    for (; groupIt != m_RespawnShips.end(); ++groupIt)
+    std::list<MissionShipGroup>::iterator groupIt = RespawnShips.begin();
+    for (; groupIt != RespawnShips.end(); ++groupIt)
     {
         if (!keepHitPoints)
         {
@@ -1484,8 +1484,8 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
         SpawnMissionShipGroup(&*groupIt);
     }
     // Through the first matching [MsnRandEnc]: SpawnFormation (FUN_06efba30, dock target 0).
-    std::list<MissionRandEncRespawn>::iterator respawnIt = m_RandEncRespawns.begin();
-    for (; respawnIt != m_RandEncRespawns.end(); ++respawnIt)
+    std::list<MissionRandEncRespawn>::iterator respawnIt = RandEncRespawns.begin();
+    for (; respawnIt != RandEncRespawns.end(); ++respawnIt)
     {
         std::list<MissionRandEnc>::iterator encIt = RandEncs.begin();
         for (; encIt != RandEncs.end(); ++encIt)
@@ -1499,7 +1499,7 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
         }
     }
     // The first slot's NPC gets its guide, or else its directives at the NPC's priority.
-    for (groupIt = m_RespawnShips.begin(); groupIt != m_RespawnShips.end(); ++groupIt)
+    for (groupIt = RespawnShips.begin(); groupIt != RespawnShips.end(); ++groupIt)
     {
         if (groupIt->Ships.empty())
             continue;
@@ -1512,16 +1512,16 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
         else
             npc->SetDirectives(&first.Directives.Items, npc->GetPriority());
     }
-    m_RespawnShips.clear();
-    m_RandEncRespawns.clear();
+    RespawnShips.clear();
+    RandEncRespawns.clear();
 }
 
 // FUN_06f148f0 (Accept = populator vtbl +0xc, Spawn = params vtbl +0x10).
 void CMissionObject::NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms)
 {
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
-    if (m_PlayerState->GetShipObject() == nullptr)
+    if (PlayerState->GetShipObject() == nullptr)
         return;
     std::list<MissionRandEnc>::iterator it = RandEncs.begin();
     for (; it != RandEncs.end(); ++it)
@@ -1592,7 +1592,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     if (encIt == RandEncs.end())
         return;
 
-    npc->SetLongevity(24.0f);
+    npc->Longevity = 24.0f;
     std::list<MissionRandEncArm>::iterator armIt = encIt->Arms.begin();
     for (; armIt != encIt->Arms.end(); ++armIt)
     {
@@ -1602,7 +1602,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     if (armIt != encIt->Arms.end())
     {
         npc->AddLabelID(armIt->ID);
-        armIt->MemberIDs.push_back(npc->GetSpaceObjID());
+        armIt->MemberIDs.push_back(npc->SpaceObjID);
     }
     else
     {
@@ -1618,7 +1618,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
         arm.Name = nameA;
         arm.FormationRef = npc->GetFormationID();
         arm.ID = nameB.ID;
-        arm.MemberIDs.push_back(npc->GetSpaceObjID());
+        arm.MemberIDs.push_back(npc->SpaceObjID);
         npc->AddLabelID(nameB.ID);
         encIt->Arms.push_back(arm);
         encIt->FormationIndex = encIt->FormationIndex + 1;
@@ -1635,12 +1635,12 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
         for (; arm != encIt->Arms.end(); ++arm)
         {
             std::multimap<unsigned int, unsigned int>::iterator member =
-                m_LabelObjects.lower_bound(arm->ID);
-            for (; member != m_LabelObjects.upper_bound(arm->ID); ++member)
+                LabelObjects.lower_bound(arm->ID);
+            for (; member != LabelObjects.upper_bound(arm->ID); ++member)
             {
                 std::map<unsigned int, CContentNpcShip*>::iterator object =
-                    m_NpcObjects.find(member->second);
-                CContentNpcShip* ship = object == m_NpcObjects.end() ? nullptr : object->second;
+                    NpcObjects.find(member->second);
+                CContentNpcShip* ship = object == NpcObjects.end() ? nullptr : object->second;
                 members.push_back(ship);
             }
         }
@@ -1684,7 +1684,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     // Message 0x100c (Cnd_EncLaunched) to this controller; the ship count starts again.
     std::list<unsigned int> launched;
     launched.push_back(encIt->NicknameID.ID);
-    pub::Controller::_SendMessage(m_ControllerID, pub::Controller::Message::ENCOUNTER_LAUNCHED, &launched);
+    pub::Controller::_SendMessage(ControllerID, pub::Controller::Message::ENCOUNTER_LAUNCHED, &launched);
     encIt->NpcCount = 0;
 }
 
@@ -1716,8 +1716,8 @@ bool MissionLoot::HasLabel(unsigned int const* labelID) const
 // lists are tested in that order.
 bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labelID)
 {
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(objID);
-    CContentNpcShip* npc = npcIt == m_NpcObjects.end() ? nullptr : npcIt->second;
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(objID);
+    CContentNpcShip* npc = npcIt == NpcObjects.end() ? nullptr : npcIt->second;
 
     MissionSolar* solar = nullptr;
     std::list<MissionSolar>::iterator solarIt = MissionSolars.begin();
@@ -1753,11 +1753,11 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labe
 // FUN_06f15df0.
 bool CMissionObject::IsPlayerDocked(unsigned int inPlayerID)
 {
-    std::vector<unsigned int>::iterator it = m_DockedPlayerIDs.begin();
-    for (; it != m_DockedPlayerIDs.end(); ++it)
+    std::vector<unsigned int>::iterator it = DockedPlayerIDs.begin();
+    for (; it != DockedPlayerIDs.end(); ++it)
     {
         if (*it == inPlayerID)
             break;
     }
-    return it != m_DockedPlayerIDs.end();
+    return it != DockedPlayerIDs.end();
 }

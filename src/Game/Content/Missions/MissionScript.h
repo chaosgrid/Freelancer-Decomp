@@ -217,7 +217,6 @@ struct CMissionScript : CMissionObject
         m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
     }
     void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
-    std::map<unsigned int, CMissionNag*>& GetMutableNags() { return m_Nags; }
     void SetNagClamp(unsigned char value) { m_NagClamp = value; }
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
     MissionNNPath& GetNNPath() { return m_NNPath; }
@@ -240,8 +239,7 @@ struct CMissionScript : CMissionObject
     void AddFriendlyFireOffLabel(FixedString<0x30> const& label) { m_FriendlyFireOffLabels.push_back(label); }
     unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
     float GetElapsedTime() const { return m_ElapsedTime; }
-    std::list<MissionAmbientScene>& GetMutableAmbientScenes() { return m_AmbientScenes; }
-    void AddAmbientScene(MissionAmbientScene const& scene) { m_AmbientScenes.push_back(scene); }
+    void AddAmbientScene(MissionAmbientScene const& scene) { AmbientScenes.push_back(scene); }
 
 private:
     // Trigger engine members.
@@ -250,10 +248,12 @@ private:
     std::map<unsigned int, unsigned int> m_PendingActivations;  // +0x1d0 target -> source id
     std::map<unsigned int, unsigned int> m_InitiallyActive;     // +0x1e4 InitState ACTIVE ids
     std::list<MissionTimer> m_Timers;                          // +0x1f8 delayed actions
+public:
     // +0x204: map<id, nag object> (ctor FUN_06f1f4f0, unique keys; Act_NagGreet /
     // Act_NagDistTowards / Act_NagDistLeaving insert, Act_NagOff erases, FUN_06ecef10 gets the
     // messages, slot 22 / the dtor delete every value). MissionNag.h.
-    std::map<unsigned int, CMissionNag*> m_Nags;
+    std::map<unsigned int, CMissionNag*> Nags;
+private:
     unsigned char m_NagClamp = 0;                               // +0x218 (ctor 0)
     MissionNNPath m_NNPath;                                    // +0x21c (0x88 bytes)
     IStoryMissionEvents* m_StoryEvents;                         // +0x2a4 = CreateParms +8
@@ -313,8 +313,10 @@ private:
     // +0x30c: mission time in seconds (ctor 0; FUN_06eb8f50 case 0x20 adds the frame time).
     // Read by Cnd_NPCSystemEnter and Cnd_TetherBroke.
     float m_ElapsedTime = 0.0f;
+public:
     // +0x310 (head +0x314, size +0x318): ambient scenes.
-    std::list<MissionAmbientScene> m_AmbientScenes;
+    std::list<MissionAmbientScene> AmbientScenes;
+private:
     // +0x31c: costumes of the [Dialog] "line = ..., Player" speakers (FUN_06eb84c0, unique by
     // FUN_06eb8ef0), sent as CostumeHint on space enter (FUN_06eba720).
     std::vector<Costume> m_DialogCostumes;

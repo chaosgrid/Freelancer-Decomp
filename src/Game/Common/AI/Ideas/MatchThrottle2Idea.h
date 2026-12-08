@@ -59,7 +59,7 @@ public:
     void Commit() override;
 
     // FUN_062d65f0 (RET 8): watch Object, aim at Point, m_Distance = 0, and mirror
-    // the watched object's position into PathfindManager::m_CachedTargetPosition.
+    // the watched object's position into PathfindManager::CachedTargetPosition.
     void SetWatchAndPosition(IObjRW const* object, Vector const& point);
 
     // FUN_062d6670 (RET 8): watch Object, Position = 0, m_Distance = Distance, and

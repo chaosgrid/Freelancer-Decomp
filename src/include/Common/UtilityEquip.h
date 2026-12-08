@@ -265,16 +265,19 @@ public:
     }
     EquipDesc* GetCargoVecBegin() const { return m_CargoVecBegin; }
     EquipDesc* GetCargoVecEnd() const { return m_CargoVecEnd; }
-    EquipDesc* GetCargoVecCapacityEnd() const { return m_CargoVecCapacityEnd; }
 
 private:
     // +0x20: the ScanList::Filter vptr.
     ScanList m_Scans;                   // +0x24 .. +0x82B
-    unsigned char m_MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
+public:
+    unsigned char MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
+private:
     // VC6 std::vector<EquipDesc> for cargo scan results (3 pointers, matches EquipDescVector layout).
     EquipDesc* m_CargoVecBegin;         // +0x830
     EquipDesc* m_CargoVecEnd;           // +0x834
-    EquipDesc* m_CargoVecCapacityEnd;   // +0x838
+public:
+    EquipDesc* CargoVecCapacityEnd;   // +0x838
+private:
     unsigned m_CachedTypeMask;          // +0x83c
 };
 

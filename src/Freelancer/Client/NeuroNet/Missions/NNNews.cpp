@@ -169,16 +169,16 @@ void CNNNews::RevealSelected()
     // Inlined at 0x004a4ca6 and 0x004a4f54. Retail does not test Selected first (a click below
     // the last item reveals past the array).
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    KnowledgeMapRevealFmtStr(&item.GetHeadline()); // +0x28, FUN_00459950
-    KnowledgeMapRevealFmtStr(&item.GetText());     // +0x40
+    KnowledgeMapRevealFmtStr(&item.Headline); // +0x28, FUN_00459950
+    KnowledgeMapRevealFmtStr(&item.Text);     // +0x40
 }
 
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
     // LAB_004a4250 (RET 8). Extents, hit offset and the base position.
-    m_HalfExtents.x = 0.43f; // +0xb4
-    m_HalfExtents.y = 0.3f;
-    m_HalfExtents.z = 0.0f;
+    HalfExtents.x = 0.43f; // +0xb4
+    HalfExtents.y = 0.3f;
+    HalfExtents.z = 0.0f;
     m_HitOffset.x = 0.0f;    // +0xc0
     m_HitOffset.y = 0.033f;
     m_HitOffset.z = -1.0f;
@@ -303,9 +303,9 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         m_StoryText = CreateRichTextWin("NewsStoryText", 1.08f, 0.27f, &position, true);
     }
 
-    m_DrawLayer = 0x64;
+    DrawLayer = 0x64;
     SetOffset(0.0f, 0.0f, 0.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
 
     m_IconPathCount = 7;
     m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
@@ -366,9 +366,9 @@ void CNNNews::LoadNews()
             bool take = false;
             switch (pass)
             {
-            case 0: take = item.IsAutoselect(); break;      // byte +9
-            case 1: take = (item.GetIcon() == NEWS_ICON_CRITICAL); break;      // dword +0xc
-            case 2: take = item.IsBreaking(); break;        // byte +8
+            case 0: take = item.Autoselect; break;      // byte +9
+            case 1: take = (item.Icon == NEWS_ICON_CRITICAL); break;      // dword +0xc
+            case 2: take = item.Breaking; break;        // byte +8
             default: take = true; break;
             }
             if (!take)
@@ -404,11 +404,11 @@ void CNNNews::RefreshRows()
 
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(item.GetIcon(), &path, &ids);
+        NewsIconFor(item.Icon, &path, &ids);
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        item.GetHeadline().Sprintf(buffer, 0x400); // +0x28
+        item.Headline.Sprintf(buffer, 0x400); // +0x28
         m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
@@ -454,11 +454,11 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    item.GetHeadline().Sprintf(buffer, 0x1000); // +0x28
+    item.Headline.Sprintf(buffer, 0x1000); // +0x28
     m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
     // +0x40 as the story.
-    item.GetText().Sprintf(buffer, 0x1000);
+    item.Text.Sprintf(buffer, 0x1000);
     {
         RenderDisplayList text;
         {
@@ -487,7 +487,7 @@ void CNNNews::ShowSelected()
         // Not shown or hidden here.
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(item.GetIcon(), &path, &ids);
+        NewsIconFor(item.Icon, &path, &ids);
         m_StoryIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_StoryIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
     }
@@ -515,9 +515,9 @@ void CNNNews::BuildTicker()
         for (int index = 0; index < m_NewsCount; ++index)
         {
             NewsBroadcastProperties const& item = m_News[index];
-            if (!item.IsBreaking())
+            if (!item.Breaking)
                 continue;
-            item.GetHeadline().Sprintf(part, 0x100);
+            item.Headline.Sprintf(part, 0x100);
             wcscpy(space, L" --- ");
             int const length = (int)wcslen(space) + (int)wcslen(part) + total;
             if (length >= 0x400)
@@ -629,13 +629,13 @@ void CNNNews::Draw()
     size_t const boxesOffset = offsetof(CNNNews, m_HeadlineBoxes);
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->SetDrawLayer(0x64);
+        child->DrawLayer = 0x64;
         if (m_Hovered >= 0)
         {
             uintptr_t const control = PointerArg(child->AsWinControl()); // slot 2
             if (control == RowDword(framesOffset, hoveredRow) ||
                 control == RowDword(boxesOffset, hoveredRow))
-                child->SetDrawLayer(0x65);
+                child->DrawLayer = 0x65;
         }
         if (m_Clicked < 0)
             continue;
@@ -643,13 +643,13 @@ void CNNNews::Draw()
         uintptr_t const control = PointerArg(child->AsWinControl());
         if (control == RowDword(framesOffset, selectedRow) ||
             control == RowDword(boxesOffset, selectedRow))
-            child->SetDrawLayer(0x66);
+            child->DrawLayer = 0x66;
     }
 
     // Only the box column is joined.
     CWireStaticControl::JoinColumn(m_HeadlineBoxes, 5); // FUN_005a4b50
-    m_Background->SetDrawLayer(0x63);
-    m_StoryText->SetDrawLayer(0x67);
+    m_Background->DrawLayer = 0x63;
+    m_StoryText->DrawLayer = 0x67;
 
     CWinControl::Draw();     // FUN_005a0760
     NNMontageFlushButtons(); // FUN_00559c20
@@ -736,7 +736,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const target = reinterpret_cast<float const*>(a);
         SetOffset(target[0], target[1], target[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
         return 0;
     }
     case WIN_NOTIFY_CLICK:

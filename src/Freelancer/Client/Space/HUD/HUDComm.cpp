@@ -1526,12 +1526,12 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
 
     CWin3D::Reparent(this, nullptr); // FUN_0059dd00
     Win3DRegister(this);          // FUN_0059dbf0
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     CHUDItem::m_Name = "RadioReceiver"; // FUN_00417c50(+0x84, 0x20, ...)
     m_Light = nullptr;
     // FUN_0040fb60: the two stores, nothing else.
-    m_Camera.SetZNear(1.4f);
-    m_Camera.SetZFar(50.0f);
+    m_Camera.ZNear = 1.4f;
+    m_Camera.ZFar = 50.0f;
 
     while (reader.ReadValue())
     {

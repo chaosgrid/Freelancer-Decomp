@@ -252,7 +252,7 @@ bool CEShield::CanActivate() const
         return false;
     if (!(GetRelativeHealth() > m_OfflineThreshold))
         return false;
-    if (m_IntruderChecker != nullptr && m_IntruderChecker->GetIntruderCount() != 0)
+    if (m_IntruderChecker != nullptr && m_IntruderChecker->IntruderCount != 0)
         return false;
     return true;
 }
@@ -389,7 +389,7 @@ void CEShield::DestroyIntruderChecker()
     CEShieldIntruderChecker* checker = m_IntruderChecker;
     if (checker != nullptr)
     {
-        checker->SetIntruderCount(-1);
+        checker->IntruderCount = -1;
         PhySys::DestroyPhantom(checker->GetPhantom());
         checker->SetPhantom(nullptr);
     }
@@ -399,14 +399,14 @@ void CEShieldIntruderChecker::Added(CObject* obj)
 {
     // FUN_0629cd10
     (void)obj;
-    ++m_IntruderCount;
+    ++IntruderCount;
 }
 
 void CEShieldIntruderChecker::Deleted(CObject* obj)
 {
     // FUN_0629cd20
     (void)obj;
-    --m_IntruderCount;
+    --IntruderCount;
 }
 
 void CEShieldIntruderChecker::Attach(CEShield* shield)
@@ -414,7 +414,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     // FUN_0629cb70
     if (m_Phantom != nullptr)
     {
-        m_IntruderCount = -1;
+        IntruderCount = -1;
         PhySys::DestroyPhantom(m_Phantom);
         m_Phantom = nullptr;
     }
@@ -452,7 +452,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     {
         PhySys::CreatePhantom(parms, *part, m_Phantom);
         PhySys::AttachPhantom(body, m_Phantom);
-        m_IntruderCount = 0;
+        IntruderCount = 0;
         return;
     }
     g_Fdump(FDUMP_ERROR,

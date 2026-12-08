@@ -41,7 +41,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     // Direct (non-virtual) call to the base body FUN_06ceee20.
     CSrvGameObject::GetDamageList(out, statusCeiling);
 
-    // The inlined accessor yields null unless (m_ObjectClass & 0x103) == 0x103, and
+    // The inlined accessor yields null unless (ObjectClass & 0x103) == 0x103, and
     // retail calls Traverse on null+0xe4 anyway; no early exit here either. The
     // wrappers carrying this override always hold a CEqObj.
     CEqObj* const owner = Ceqobj();
@@ -1356,7 +1356,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
                 continue;
             CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(*it);
             if (launcher != nullptr)
-                launcher->SetLastDamageTime(Timing::Read());
+                launcher->LastDamageTime = Timing::Read();
             break;
         }
     }

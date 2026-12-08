@@ -91,9 +91,9 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     }
 
     // Single player: the last player out turns the system off.
-    if (!SinglePlayer() || system.GetLoaded() == 0)
+    if (!SinglePlayer() || system.Loaded == 0)
         return;
-    system.SetLoaded(0);
+    system.Loaded = 0;
     // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
     unsigned int systemNickname = system.GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
@@ -138,7 +138,7 @@ void Server_PhysicsUpdate(float dt) {
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
-        event.GateID = exited->GetDockedObjID();                       // +0x90, the dock object
+        event.GateID = exited->DockedObjID;                       // +0x90, the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();
@@ -349,7 +349,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
 //   kind 1; otherwise controller event 0x32 asks for a free terminal through the
 //   g_ReportedFreeTerminal mailbox (-1 read back as 0). No ring at all FDUMPs and places
 //   the ship 2.2 radii out from the base, facing away from the origin.
-// - Otherwise the m_StartingRing solar, kind from its type bit 0x20; or, with no ring, the
+// - Otherwise the StartingRing solar, kind from its type bit 0x20; or, with no ring, the
 //   slot's initial position and orientation.
 // No object or system pointer is tested where retail does not test it.
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
@@ -443,7 +443,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         return;                                  // the list's erase + head free (~list)
     }
 
-    IDString const& startingRing = g_Players[playerID].GetStartingRing();
+    IDString const& startingRing = g_Players[playerID].StartingRing;
     if (!startingRing.IsEmpty())
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);

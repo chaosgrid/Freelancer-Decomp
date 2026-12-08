@@ -166,14 +166,8 @@ public:
     void PlayCargoJettisonSound();
 
     int GetJumpState() const { return m_JumpState; }
-    TradeLaneRingRuntime* GetTradeLaneRing() const { return m_TradeLaneRing; }
-    void SetTradeLaneRing(TradeLaneRingRuntime* ring) { m_TradeLaneRing = ring; }
-    EffectCompanion const& GetTradeLaneShipCompanion() const { return m_TradeLaneShipCompanion; }
-    EffectCompanion& GetTradeLaneShipCompanion() { return m_TradeLaneShipCompanion; }
-    EffectCompanion const& GetTradeLaneTunnelCompanion() const { return m_TradeLaneTunnelCompanion; }
-    EffectCompanion& GetTradeLaneTunnelCompanion() { return m_TradeLaneTunnelCompanion; }
-    void StopTradeLaneShipCompanion() { m_TradeLaneShipCompanion.StopAndClear(); }
-    void StopTradeLaneTunnelCompanion() { m_TradeLaneTunnelCompanion.StopAndClear(); }
+    void StopTradeLaneShipCompanion() { TradeLaneShipCompanion.StopAndClear(); }
+    void StopTradeLaneTunnelCompanion() { TradeLaneTunnelCompanion.StopAndClear(); }
     // Clears the whole trade lane flag dword (both flag bytes and the two unused ones).
     void ResetTradeLaneFlags() { m_TradeLaneFlags = 0; }
     unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneShipFlags; }
@@ -212,13 +206,15 @@ private:
     // StarSys music, FUN_005437d0 itself (== 5).
     int m_JumpState;
     unsigned char m_JumpInReady;         // +0x15c FUN_00543630 sets 1
+public:
     // +0x160 .. +0x183 -- one 0x24-byte member whose destructor is FUN_00544710 (inlined in the
     // Ship dtor): a dword, then two 0x10 effect companions -- the tradelane ring FX binders
     // (+0x164 / +0x174). (The Ship dtor runs with ESI = this + 0xc, so its "+0x17c" is the
     // +0x188 object below.)
-    TradeLaneRingRuntime* m_TradeLaneRing; // +0x160 the ring node the ship is on (TradeLaneRingRuntime.cpp)
-    EffectCompanion m_TradeLaneShipCompanion;   // +0x164 companion (arch, sound, particle, light)
-    EffectCompanion m_TradeLaneTunnelCompanion; // +0x174 companion
+    TradeLaneRingRuntime* TradeLaneRing; // +0x160 the ring node the ship is on (TradeLaneRingRuntime.cpp)
+    EffectCompanion TradeLaneShipCompanion;   // +0x164 companion (arch, sound, particle, light)
+    EffectCompanion TradeLaneTunnelCompanion; // +0x174 companion
+private:
     union
     {
         unsigned m_TradeLaneFlags;              // +0x184 the ctor and the trade lane code clear the dword

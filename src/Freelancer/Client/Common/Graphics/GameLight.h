@@ -30,7 +30,7 @@ CEngineLight* EngineLightGameListNext(CEngineLight* light);
 //   +0xD4..+0xE8   GameLightAnimSlot (FUN_005388e0 this)
 //   +0xEC          engine instance (-1 = none)
 //   … through +0x128
-// fx\lightanim.ini -- [m_LightAnim] sections, loaded by LightAnimationLoad (FUN_00538b20) into the
+// fx\lightanim.ini -- [LightAnim] sections, loaded by LightAnimationLoad (FUN_00538b20) into the
 // global OwnerList<Light::AnimationArch> DAT_00675558 (static constructor LAB_00538a40, atexit
 // FUN_00539000). Names are retail's (RTTI .?AUAnimationArch@Light@@, .?AUAnimFrame@Light@@,
 // .?AV?$MetaList@X@@ for the key-buffer list).
@@ -72,7 +72,7 @@ inline void OwnerListDeleteData<Light::CAnimationArch>(Light::CAnimationArch* da
 }
 
 // FUN_00538b20 -- __cdecl, called from FUN_0054aa80 with GetFileSysPath("fx\lightanim.ini").
-// Appends one AnimationArch per [m_LightAnim] section.
+// Appends one AnimationArch per [LightAnim] section.
 void LightAnimationLoad(char const* path);
 // FUN_00538ab0 -- OwnerList<Light::AnimationArch>::free on the global list; retail calls it
 // from the space teardown FUN_0054aec0.

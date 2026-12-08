@@ -451,74 +451,74 @@ namespace AlchemyImpl
             unsigned short indexA;
             const double VA = frameBlock[2];
             const double UA = frameBlock[3];
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexA = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p1.x) - qx);
                 vertex->Diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p1.y) - qy);
                 vertex->z = static_cast<float>(static_cast<double>(p1.z) - qz);
                 vertex->u = static_cast<float>(UA);
                 vertex->v = static_cast<float>(VA);
-                context.SetLockedVerts(vertex + 1);
-                indexA = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexA = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexB;
             const double VB = frameBlock[2];
             const double UB = frameBlock[1];
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexB = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(qx) + p1.x);
                 vertex->Diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(qy) + p1.y);
                 vertex->z = static_cast<float>(static_cast<double>(qz) + p1.z);
                 vertex->u = static_cast<float>(UB);
                 vertex->v = static_cast<float>(VB);
-                context.SetLockedVerts(vertex + 1);
-                indexB = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexB = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexC;
             const double VC = frameBlock[4];
             const double UC = frameBlock[3];
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexC = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p0.x) - qx);
                 vertex->Diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p0.y) - qy);
                 vertex->z = static_cast<float>(static_cast<double>(p0.z) - qz);
                 vertex->u = static_cast<float>(UC);
                 vertex->v = static_cast<float>(VC);
-                context.SetLockedVerts(vertex + 1);
-                indexC = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexC = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexD;
             const double VD = frameBlock[4];
             const double UD = frameBlock[1];
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexD = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p0.x) + qx);
                 vertex->Diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p0.y) + qy);
                 vertex->z = static_cast<float>(static_cast<double>(p0.z) + qz);
                 vertex->u = static_cast<float>(UD);
                 vertex->v = static_cast<float>(VD);
-                context.SetLockedVerts(vertex + 1);
-                indexD = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexD = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
         }

@@ -422,10 +422,10 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     if (object == nullptr)
         return compound;
 
-    object->SetLightGroup(snap->LtGrp);
-    object->SetLayer(snap->SrtGrp);
-    object->SetRenderMode((int)(
-        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile)));
+    object->LightGroup = snap->LtGrp;
+    object->Layer = snap->SrtGrp;
+    object->RenderMode = (int)(
+        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile));
     return compound;
 }
 
@@ -451,9 +451,9 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
 
     CThornDeformable* const deformable = new CThornDeformable(m_Frame, this, snap);
     deformable->SetCharacter(character);
-    character->SetLightGroup(snap->LtGrp);
-    character->SetLayer(snap->SrtGrp);
-    character->SetRenderMode(ROOM_RENDER_MESH);
+    character->LightGroup = snap->LtGrp;
+    character->Layer = snap->SrtGrp;
+    character->RenderMode = ROOM_RENDER_MESH;
     deformable->SetActorName(snap->Name);
     if (actor == nullptr)
         return deformable;

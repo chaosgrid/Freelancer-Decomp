@@ -32,13 +32,13 @@
 
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
-    , m_NameText(nullptr)
+    , NameText(nullptr)
     , DamageBar(nullptr)
-    , m_Frame(nullptr)
+    , Frame(nullptr)
     , Toggle(nullptr)
     , ShipArchID(0)
     , m_Loadout()
-    , m_DPConnect(0)
+    , DPConnect(0)
 {
     // FUN_004c6140. Retail leaves +0x10 and +0x14 unwritten; the port zeroes them with the rest.
     InfoText = nullptr;
@@ -56,7 +56,7 @@ void InventoryShipModel::Clear()
 {
     // FUN_004c6250.
     m_Loadout.Clear();
-    m_DPConnect = 0;
+    DPConnect = 0;
     if (ShipView != nullptr)
     {
         ShipView->SelectGood(0, false);
@@ -78,7 +78,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     // FUN_004c6250's body, inlined in retail.
     Clear();
 
-    m_DPConnect = newDPConnect;
+    DPConnect = newDPConnect;
     if (ShipView != nullptr)
     {
         ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0); // FUN_00585a90
@@ -94,8 +94,8 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
             item.SetOwner((int)reinterpret_cast<intptr_t>(this));
     }
 
-    if (m_NameText != nullptr)
-        m_NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->IDsName, 0);
+    if (NameText != nullptr)
+        NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->IDsName, 0);
 
     // The x87 product of two floats is exact in double, as it is in extended precision.
     if (DamageBar == nullptr)

@@ -55,7 +55,7 @@ namespace
     {
         float current = 0.0f;
         float maximum = 0.0f;
-        unsigned int objID = npc->GetSpaceObjID();
+        unsigned int objID = npc->SpaceObjID;
         pub::SpaceObj::GetHealth(objID, current, maximum);
         return (int)current;
     }
@@ -64,7 +64,7 @@ namespace
     // "Mission_Random_Encounter".
     bool IsVibeParty(CContentNpcShip const* npc)
     {
-        if (npc->GetLongevity() == -1.0f)
+        if (npc->Longevity == -1.0f)
             return true;
         return npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER);
     }
@@ -203,25 +203,25 @@ bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip
 // FUN_06f130b0.
 void CMissionObject::SnapshotMissionObjects()
 {
-    m_RespawnShips.clear();
-    m_RandEncRespawns.clear();
-    m_RespawnSolars.clear();
+    RespawnShips.clear();
+    RandEncRespawns.clear();
+    RespawnSolars.clear();
 
     // Formation ref -> NPC, and the refs in first-seen order.
     std::multimap<unsigned int, CContentNpcShip*> formationNpcs;
     std::list<unsigned int> formationRefs;
     CSystemInfo* playerSystem = nullptr;
-    if (FindContentPlayerState(m_PlayerID) != nullptr)
-        playerSystem = m_PlayerState->GetSystemRecord();
+    if (FindContentPlayerState(PlayerID) != nullptr)
+        playerSystem = PlayerState->GetSystemRecord();
 
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.begin();
-    for (; npcIt != m_NpcObjects.end(); ++npcIt)
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.begin();
+    for (; npcIt != NpcObjects.end(); ++npcIt)
     {
         CContentNpcShip* npc = npcIt->second;
         if (!npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
         {
             // Only NPCs whose +0x1bc is exactly -1.0f.
-            if (!(npc->GetLongevity() == -1.0f))
+            if (!(npc->Longevity == -1.0f))
                 continue;
             unsigned int const formationRef = npc->GetFormationID();
             if (formationRef != 0xffffffff)
@@ -235,16 +235,16 @@ void CMissionObject::SnapshotMissionObjects()
             }
 
             // A single mission ship: a copy of its [MsnShip] record.
-            MissionShipGroup* group = FindMissionShipGroup(&npc->GetNickname());
+            MissionShipGroup* group = FindMissionShipGroup(&npc->Nickname);
             if (group == nullptr)
                 continue;
-            m_RespawnShips.push_back(*group);
-            MissionShipGroup& copy = m_RespawnShips.back();
+            RespawnShips.push_back(*group);
+            MissionShipGroup& copy = RespawnShips.back();
             CSystemInfo* npcSystem = npc->GetSystem();
             if (npc->GetFormation() != nullptr)
                 copy.Formation = npc->GetFormation()->Nickname;
             // Retail does not test the ship for null.
-            CMissionShip* ship = FindMissionShip(&npc->GetNickname());
+            CMissionShip* ship = FindMissionShip(&npc->Nickname);
             ship->Priority = npc->GetPriority();
             ship->HitPoints = ReadHitPoints(npc);
             if (npcSystem != nullptr)
@@ -255,11 +255,11 @@ void CMissionObject::SnapshotMissionObjects()
             else if (ship->Jumper != 0)
             {
                 // A jumper out of every system arrives through the gate.
-                copy.ArrivalObjID = m_JumpGateID;
+                copy.ArrivalObjID = JumpGateID;
             }
             // The copy keeps only this ship.
             copy.Ships.clear();
-            CMissionShip* again = FindMissionShip(&npc->GetNickname());
+            CMissionShip* again = FindMissionShip(&npc->Nickname);
             if (again != nullptr)
             {
                 again->HitPoints = ReadHitPoints(npc);
@@ -292,8 +292,8 @@ void CMissionObject::SnapshotMissionObjects()
 
         // Every record of the ship's formation group counts it.
         bool found = false;
-        std::list<MissionRandEncRespawn>::iterator recordIt = m_RandEncRespawns.begin();
-        for (; recordIt != m_RandEncRespawns.end(); ++recordIt)
+        std::list<MissionRandEncRespawn>::iterator recordIt = RandEncRespawns.begin();
+        for (; recordIt != RandEncRespawns.end(); ++recordIt)
         {
             if (recordIt->FormationRef != npc->GetFormationID())
                 continue;
@@ -306,7 +306,7 @@ void CMissionObject::SnapshotMissionObjects()
                 RandEncShipChoice const choice{classes, 1.0f};
                 recordIt->Choices.push_back(choice);
             }
-            recordIt->Names.push_back(npc->GetNickname());
+            recordIt->Names.push_back(npc->Nickname);
             if (npc->GetFormationSlot() != 0 && npc->GetFormationID() != NO_FORMATION_ID)
                 continue;
             // The leader gives the place, priority, hit points and guide (raw, no AddRef) or
@@ -339,7 +339,7 @@ void CMissionObject::SnapshotMissionObjects()
             RandEncShipChoice const choice{classes, 1.0f};
             record.Choices.push_back(choice);
         }
-        record.Names.push_back(npc->GetNickname());
+        record.Names.push_back(npc->Nickname);
         if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
         {
             ReadPlacement(npc, &record.Placement);
@@ -354,15 +354,15 @@ void CMissionObject::SnapshotMissionObjects()
                 TakeDirectives(&record.Directives, npc);
             }
         }
-        m_RandEncRespawns.push_back(record);
+        RandEncRespawns.push_back(record);
     }
 
     // One +0x128 record per formation group, in first-seen order.
     std::list<unsigned int>::iterator refIt = formationRefs.begin();
     for (; refIt != formationRefs.end(); ++refIt)
     {
-        m_RespawnShips.push_back(MissionShipGroup());
-        MissionShipGroup& dest = m_RespawnShips.back();
+        RespawnShips.push_back(MissionShipGroup());
+        MissionShipGroup& dest = RespawnShips.back();
         std::vector<CMissionShip> ships;
         MissionShipGroup* group = nullptr;
         bool abandon = false;
@@ -376,7 +376,7 @@ void CMissionObject::SnapshotMissionObjects()
             // A random-encounter ship ends the walk.
             if (npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
                 break;
-            CMissionShip* ship = FindMissionShip(&npc->GetNickname());
+            CMissionShip* ship = FindMissionShip(&npc->Nickname);
             if (ship == nullptr)
                 continue;
             ship->Priority = npc->GetPriority();
@@ -388,7 +388,7 @@ void CMissionObject::SnapshotMissionObjects()
             }
             // The leader's [MsnShip] record is copied over the new one; none: the record stays
             // empty.
-            group = FindMissionShipGroup(&npc->GetNickname());
+            group = FindMissionShipGroup(&npc->Nickname);
             if (group == nullptr)
             {
                 abandon = true;
@@ -405,7 +405,7 @@ void CMissionObject::SnapshotMissionObjects()
             }
             else if (ship->Jumper != 0)
             {
-                dest.ArrivalObjID = m_JumpGateID;
+                dest.ArrivalObjID = JumpGateID;
             }
             // The vector's first ship (not necessarily the leader) takes the guide or the
             // directives.
@@ -442,7 +442,7 @@ void CMissionObject::SnapshotMissionObjects()
             continue;
         if (solarIt->Spawned != 1)
             continue;
-        m_RespawnSolars.push_back(solarIt->Nickname);
+        RespawnSolars.push_back(solarIt->Nickname);
     }
 
     SnapshotVibeInfos();
@@ -452,39 +452,39 @@ void CMissionObject::SnapshotMissionObjects()
 // name); the port zeroes them.
 void CMissionObject::SnapshotVibeInfos()
 {
-    m_VibeInfos.clear();
-    if (FindContentPlayerState(m_PlayerID) == nullptr)
+    VibeInfos.clear();
+    if (FindContentPlayerState(PlayerID) == nullptr)
         return;
-    CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
+    CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
         return;
 
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.begin();
-    for (; npcIt != m_NpcObjects.end(); ++npcIt)
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.begin();
+    for (; npcIt != NpcObjects.end(); ++npcIt)
     {
         CContentNpcShip* npc = npcIt->second;
         if (!IsVibeParty(npc))
             continue;
 
         // Towards the player.
-        if (FindContentPlayerState(m_PlayerID) != nullptr)
+        if (FindContentPlayerState(PlayerID) != nullptr)
         {
             int npcRep = 0;
             int playerRep = 0;
             float attitude = 0.0f;
             pub::SpaceObj::GetRep(npcIt->first, npcRep);
-            pub::Player::GetRep(m_PlayerID, playerRep);
+            pub::Player::GetRep(PlayerID, playerRep);
             pub::Reputation::GetAttitude(npcRep, playerRep, attitude);
             MissionVibeInfo row = {};
-            row.ObjectA = npc->GetNickname();
+            row.ObjectA = npc->Nickname;
             row.ObjectB = PLAYER_LABEL;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Towards every NPC of the same filter (itself included).
-        std::map<unsigned int, CContentNpcShip*>::iterator otherIt = m_NpcObjects.begin();
-        for (; otherIt != m_NpcObjects.end(); ++otherIt)
+        std::map<unsigned int, CContentNpcShip*>::iterator otherIt = NpcObjects.begin();
+        for (; otherIt != NpcObjects.end(); ++otherIt)
         {
             CContentNpcShip* other = otherIt->second;
             if (!IsVibeParty(other))
@@ -493,10 +493,10 @@ void CMissionObject::SnapshotVibeInfos()
             if (!GetSpaceObjAttitude(npcIt->first, otherIt->first, &attitude))
                 continue;
             MissionVibeInfo row = {};
-            row.ObjectA = npc->GetNickname();
-            row.ObjectB = other->GetNickname();
+            row.ObjectA = npc->Nickname;
+            row.ObjectB = other->Nickname;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Towards every spawned solar of the player's system.
@@ -511,10 +511,10 @@ void CMissionObject::SnapshotVibeInfos()
             if (!GetSpaceObjAttitude(npcIt->first, solarIt->SpaceObjID, &attitude))
                 continue;
             MissionVibeInfo row = {};
-            row.ObjectA = npc->GetNickname();
+            row.ObjectA = npc->Nickname;
             row.ObjectB = solarIt->Nickname;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Both ways with every +0x174 reputation.
@@ -527,17 +527,17 @@ void CMissionObject::SnapshotVibeInfos()
             MissionVibeInfo towards = {};
             towards.RepA = *repIt;
             towards.RepB = -1;
-            towards.ObjectB = npc->GetNickname().Data;
+            towards.ObjectB = npc->Nickname.Data;
             pub::Reputation::GetAttitude(*repIt, npcRep, towards.Attitude);
-            m_VibeInfos.push_back(towards);
+            VibeInfos.push_back(towards);
 
             // {npc, "", -1, rep}: the NPC towards the reputation.
             MissionVibeInfo from = {};
             from.RepA = -1;
             from.RepB = *repIt;
-            from.ObjectA = npc->GetNickname().Data;
+            from.ObjectA = npc->Nickname.Data;
             pub::Reputation::GetAttitude(npcRep, *repIt, from.Attitude);
-            m_VibeInfos.push_back(from);
+            VibeInfos.push_back(from);
         }
     }
 
@@ -551,24 +551,24 @@ void CMissionObject::SnapshotVibeInfos()
             continue;
 
         // Towards the player.
-        if (FindContentPlayerState(m_PlayerID) != nullptr)
+        if (FindContentPlayerState(PlayerID) != nullptr)
         {
             int solarRep = 0;
             int playerRep = 0;
             float attitude = 0.0f;
             pub::SpaceObj::GetRep(solarIt->SpaceObjID, solarRep);
-            pub::Player::GetRep(m_PlayerID, playerRep);
+            pub::Player::GetRep(PlayerID, playerRep);
             pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
             MissionVibeInfo row = {};
             row.ObjectA = solarIt->Nickname;
             row.ObjectB = PLAYER_LABEL;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Towards every NPC of the filter.
-        std::map<unsigned int, CContentNpcShip*>::iterator npcIt2 = m_NpcObjects.begin();
-        for (; npcIt2 != m_NpcObjects.end(); ++npcIt2)
+        std::map<unsigned int, CContentNpcShip*>::iterator npcIt2 = NpcObjects.begin();
+        for (; npcIt2 != NpcObjects.end(); ++npcIt2)
         {
             CContentNpcShip* npc = npcIt2->second;
             if (!IsVibeParty(npc))
@@ -578,9 +578,9 @@ void CMissionObject::SnapshotVibeInfos()
                 continue;
             MissionVibeInfo row = {};
             row.ObjectA = solarIt->Nickname;
-            row.ObjectB = npc->GetNickname();
+            row.ObjectB = npc->Nickname;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Towards every spawned solar of the player's system (itself included).
@@ -598,7 +598,7 @@ void CMissionObject::SnapshotVibeInfos()
             row.ObjectA = solarIt->Nickname;
             row.ObjectB = otherIt->Nickname;
             row.Attitude = attitude;
-            m_VibeInfos.push_back(row);
+            VibeInfos.push_back(row);
         }
 
         // Both ways with every +0x174 reputation.
@@ -613,7 +613,7 @@ void CMissionObject::SnapshotVibeInfos()
             towards.RepB = -1;
             towards.ObjectB = solarIt->Nickname.Data;
             pub::Reputation::GetAttitude(*repIt, solarRep, towards.Attitude);
-            m_VibeInfos.push_back(towards);
+            VibeInfos.push_back(towards);
 
             // {solar, "", -1, rep}.
             MissionVibeInfo from = {};
@@ -621,13 +621,13 @@ void CMissionObject::SnapshotVibeInfos()
             from.RepB = *repIt;
             from.ObjectA = solarIt->Nickname.Data;
             pub::Reputation::GetAttitude(solarRep, *repIt, from.Attitude);
-            m_VibeInfos.push_back(from);
+            VibeInfos.push_back(from);
         }
     }
 
     // Every +0x174 reputation towards the player.
     int playerRep = -1;
-    pub::Player::GetRep(m_PlayerID, playerRep);
+    pub::Player::GetRep(PlayerID, playerRep);
     std::vector<int>::iterator repIt = SolarReps.begin();
     for (; repIt != SolarReps.end(); ++repIt)
     {
@@ -636,7 +636,7 @@ void CMissionObject::SnapshotVibeInfos()
         row.RepB = -1;
         row.ObjectB = PLAYER_LABEL.Data;
         pub::Reputation::GetAttitude(*repIt, playerRep, row.Attitude);
-        m_VibeInfos.push_back(row);
+        VibeInfos.push_back(row);
     }
 }
 
@@ -644,8 +644,8 @@ void CMissionObject::SnapshotVibeInfos()
 // inlined twice), an unnamed one is the row's own.
 void CMissionObject::ApplyVibeInfos()
 {
-    std::vector<MissionVibeInfo>::iterator it = m_VibeInfos.begin();
-    for (; it != m_VibeInfos.end(); ++it)
+    std::vector<MissionVibeInfo>::iterator it = VibeInfos.begin();
+    for (; it != VibeInfos.end(); ++it)
     {
         int repA = -1;
         int repB = -1;
@@ -664,8 +664,8 @@ void CMissionObject::ApplyVibeInfos()
 // FUN_06f0ff90.
 void CMissionObject::SaveMission(FILE* file)
 {
-    std::list<MissionShipGroup>::iterator groupIt = m_RespawnShips.begin();
-    for (; groupIt != m_RespawnShips.end(); ++groupIt)
+    std::list<MissionShipGroup>::iterator groupIt = RespawnShips.begin();
+    for (; groupIt != RespawnShips.end(); ++groupIt)
     {
         // The ship names, written after the record.
         std::list<FixedString<0x30>> names;
@@ -711,8 +711,8 @@ void CMissionObject::SaveMission(FILE* file)
             std::fprintf(file, "ship = %s\n", nameIt->Data);
     }
 
-    std::list<MissionRandEncRespawn>::iterator recordIt = m_RandEncRespawns.begin();
-    for (; recordIt != m_RandEncRespawns.end(); ++recordIt)
+    std::list<MissionRandEncRespawn>::iterator recordIt = RandEncRespawns.begin();
+    for (; recordIt != RandEncRespawns.end(); ++recordIt)
     {
         SaveGuideOrDirectives(file, recordIt->Guide, &recordIt->Directives);
         std::fprintf(file, "\n[MsnRandEncSave]\n");
@@ -741,16 +741,16 @@ void CMissionObject::SaveMission(FILE* file)
         std::fprintf(file, "END\n");
     }
 
-    if (!m_RespawnSolars.empty())
+    if (!RespawnSolars.empty())
         std::fprintf(file, "\n[MsnSolarSave]\n");
-    std::list<FixedString<0x30>>::iterator solarIt = m_RespawnSolars.begin();
-    for (; solarIt != m_RespawnSolars.end(); ++solarIt)
+    std::list<FixedString<0x30>>::iterator solarIt = RespawnSolars.begin();
+    for (; solarIt != RespawnSolars.end(); ++solarIt)
         std::fprintf(file, "solar_name = %s\n", solarIt->Data);
 
-    if (!m_MarkObjNames.empty())
+    if (!MarkObjNames.empty())
         std::fprintf(file, "\n[MarkObj]\n");
-    std::list<FixedString<0x30>>::iterator markIt = m_MarkObjNames.begin();
-    for (; markIt != m_MarkObjNames.end(); ++markIt)
+    std::list<FixedString<0x30>>::iterator markIt = MarkObjNames.begin();
+    for (; markIt != MarkObjNames.end(); ++markIt)
         std::fprintf(file, "name = %s\n", markIt->Data);
 
     if (!Invulnerables.empty())
@@ -767,11 +767,11 @@ void CMissionObject::SaveMission(FILE* file)
         std::fprintf(file, "decloaked= %s\n", decloakIt->Data);
 
     // An empty name is written "empty".
-    if (!m_VibeInfos.empty())
+    if (!VibeInfos.empty())
     {
         std::fprintf(file, "\n[MsnVibeInfo]\n");
-        std::vector<MissionVibeInfo>::iterator vibeIt = m_VibeInfos.begin();
-        for (; vibeIt != m_VibeInfos.end(); ++vibeIt)
+        std::vector<MissionVibeInfo>::iterator vibeIt = VibeInfos.begin();
+        for (; vibeIt != VibeInfos.end(); ++vibeIt)
         {
             char const* nameB = vibeIt->ObjectB.Length != 0 ? vibeIt->ObjectB.Data : "empty";
             char const* nameA = vibeIt->ObjectA.Length != 0 ? vibeIt->ObjectA.Data : "empty";
@@ -961,7 +961,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                 }
             }
             record.Directives = objectiveList;
-            m_RandEncRespawns.push_back(record);
+            RandEncRespawns.push_back(record);
             objectiveList.Clear();
         }
         else if (reader->IsHeader("MsnWingSave"))
@@ -995,7 +995,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
             }
             group.Ships = pendingShips;
             pendingShips.clear();
-            m_RespawnShips.push_back(group);
+            RespawnShips.push_back(group);
         }
         else if (reader->IsHeader("MsnSolarSave"))
         {
@@ -1005,7 +1005,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                     continue;
                 FixedString<0x30> name;
                 name = reader->GetValueString(0);
-                m_RespawnSolars.push_back(name);
+                RespawnSolars.push_back(name);
             }
         }
         else if (reader->IsHeader("MarkObj"))
@@ -1016,7 +1016,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                     continue;
                 FixedString<0x30> name;
                 name = reader->GetValueString(0);
-                m_MarkObjNames.push_back(name);
+                MarkObjNames.push_back(name);
             }
         }
         else if (reader->IsHeader("Invulnerables"))
@@ -1120,8 +1120,8 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
                 record.Populator->Parse(reader, record.Params);
             }
             // No null test, as in retail.
-            record.Params->ControllerID = m_ControllerID;
-            record.Params->Player = m_PlayerState;
+            record.Params->ControllerID = ControllerID;
+            record.Params->Player = PlayerState;
             RandEncs.push_back(record);
         }
     }
@@ -1150,6 +1150,6 @@ void CMissionObject::LoadVibeInfos(INIReader* reader)
         row.RepA = reader->GetValueInt(2);
         row.RepB = reader->GetValueInt(3);
         row.Attitude = reader->GetValueFloat(4);
-        m_VibeInfos.push_back(row);
+        VibeInfos.push_back(row);
     }
 }

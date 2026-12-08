@@ -67,7 +67,7 @@ private:
     void RepositionAfterCaption(ToolTipHoverInfo const* info);
 
     // +0xf4..+0x158: an embedded hover record, built by FUN_004be420 and torn down by
-    // FUN_004bd690. FUN_004bd880 copies only Ids, idsAlt, WorldPos, m_HalfExtents and live into
+    // FUN_004bd690. FUN_004bd880 copies only Ids, idsAlt, WorldPos, HalfExtents and live into
     // it; its caption (+0xfc), Font::String (+0x104) and auxField (+0x138) are never written
     // after construction.
     ToolTipHoverInfo m_Hover;

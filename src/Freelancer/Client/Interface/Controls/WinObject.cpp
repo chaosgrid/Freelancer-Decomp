@@ -37,7 +37,7 @@ CWinObject::~CWinObject()
 void CWinObject::SetPosition(Vector const* newPosition)
 {
     // FUN_004c91a0: tail-jumps into FUN_00420fd0 (SetInstancePosition only, no UpdateInstance).
-    m_Placement.translation = *newPosition;
+    Placement.translation = *newPosition;
     m_MeshHolder.SetPosition(newPosition);
 }
 
@@ -66,7 +66,7 @@ void CWinObject::Update()
             child->UpdateInactive();
         child = next;
     }
-    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &m_Placement);
+    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &Placement);
 }
 
 bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
@@ -97,7 +97,7 @@ void CWinObject::Draw()
     if ((m_DrawFlags & 1) != 0)
     {
         unsigned char const lighting = (unsigned char)((~m_DrawFlags >> 1) & 1);
-        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1,
+        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1,
                                                m_TintRGBA, lighting, 1.0f, 0);
     }
 }

@@ -32,7 +32,7 @@
 #include <cstdlib>
 #include <new>
 
-// m_ObjectClass bitmask checks from retail code:
+// ObjectClass bitmask checks from retail code:
 //   & 3 == 3         → CSimple-derived (CSimple, CEqObj, CShip, etc.)
 //   & 0x103 == 0x103 → CEqObj-derived (CEqObj, CShip)
 //   & 0x503 == 0x503 → CShip
@@ -559,12 +559,12 @@ int IObjInspectImpl::IsCruiseActive(bool& outCruise, bool& outCharging) const
 int IObjInspectImpl::GetTarget(IObjRW*& outTarget) const
 {
     // FUN_062bfc00. No null test on Object; the class is compared exactly, not masked.
-    if (m_Object->GetObjectClass() == CObject::CLASS_GUIDED) {
+    if (m_Object->ObjectClass == CObject::CLASS_GUIDED) {
         CGuided const* g = static_cast<CGuided const*>(m_Object);
         outTarget = g->GetTarget();
         return 0;
     }
-    if (m_Object->GetObjectClass() != CObject::CLASS_SHIP)
+    if (m_Object->ObjectClass != CObject::CLASS_SHIP)
         return -3;
     CShip const* sh = static_cast<CShip const*>(m_Object);
     outTarget = sh->GetTarget();
@@ -983,13 +983,13 @@ int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& ou
 int IObjInspectImpl::GetSubtarget(unsigned short& outSub) const
 {
     // FUN_062c0200. As get_target: no null test, exact class compare.
-    if (m_Object->GetObjectClass() == CObject::CLASS_GUIDED)
+    if (m_Object->ObjectClass == CObject::CLASS_GUIDED)
     {
         CGuided const* g = static_cast<CGuided const*>(m_Object);
         outSub = g->GetSubTarget();
         return 0;
     }
-    if (m_Object->GetObjectClass() == CObject::CLASS_SHIP)
+    if (m_Object->ObjectClass == CObject::CLASS_SHIP)
     {
         CShip const* s = static_cast<CShip const*>(m_Object);
         outSub = s->GetSubTarget();
@@ -1239,12 +1239,12 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
     // The view drops the pointers before ~EquipDescVector (which frees Begin) runs.
     EquipDescVector scannerCargoView;
     scannerCargoView.SetBegin(sc->GetCargoVecBegin());
-    scannerCargoView.SetEnd(sc->GetCargoVecEnd());
-    scannerCargoView.SetCap(sc->GetCargoVecCapacityEnd());
+    scannerCargoView.End = sc->GetCargoVecEnd();
+    scannerCargoView.Cap = sc->CargoVecCapacityEnd;
     outCargo = scannerCargoView;
     scannerCargoView.SetBegin(nullptr);
-    scannerCargoView.SetEnd(nullptr);
-    scannerCargoView.SetCap(nullptr);
+    scannerCargoView.End = nullptr;
+    scannerCargoView.Cap = nullptr;
     return 0;
 }
 
@@ -1254,7 +1254,7 @@ int IObjInspectImpl::GetFormationOffset(Vector& outOffset) const
     CShip* sh = InspectShip(m_Object);
     if (sh == nullptr)
         return -3;
-    outOffset = sh->GetFormationOffset();
+    outOffset = sh->FormationOffset;
     return 0;
 }
 
@@ -1310,7 +1310,7 @@ int IObjInspectImpl::GetBehaviorID() const
     if (mgr != nullptr) {
         return mgr->GetCurrentBehaviorIndex();
     }
-    return eq->GetBehaviorIndex();
+    return eq->BehaviorIndex;
 }
 
 int IObjInspectImpl::GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const
@@ -1399,7 +1399,7 @@ int IObjInspectImpl::GetLaneStart(IObjInspect const* self, IObjInspect const*& o
 {
     // FUN_062c1080. ObjectDb (+0xac) is read through the CSimple narrowing with no null test.
     CSimple const* simple = nullptr;
-    if (m_Object != nullptr && ((unsigned)m_Object->GetObjectClass() & 3) == 3)
+    if (m_Object != nullptr && ((unsigned)m_Object->ObjectClass & 3) == 3)
         simple = static_cast<CSimple const*>(m_Object);
     return ResolveLaneStart(this, self, outLane, outStart, outEnd, simple->GetObjectDatabase());
 }

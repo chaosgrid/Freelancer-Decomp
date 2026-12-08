@@ -106,8 +106,8 @@ void CRandEncParams::Spawn(bool forced)
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &leader.Pointer);
     CObjListGotoShip* const objListGotoShip = static_cast<CObjListGotoShip*>(leader.Pointer);
     objListGotoShip->SetTarget(&GotoTargetID, 200.0f, -1.0f);
-    objListGotoShip->GetMutableOp().GotoCruise = 0;
-    objListGotoShip->GetMutableOp().FlyThrough = 1;
+    objListGotoShip->Op.GotoCruise = 0;
+    objListGotoShip->Op.FlyThrough = 1;
     leaderDirectives.Items.push_back(leader.Pointer);
     leader->AddRef();
 
@@ -850,7 +850,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
         // Only the encounter player's ship.
         CContentPlayerShip* const ship = lane->Player->GetShipObject();
-        if (ship == nullptr || entered->ShipID != ship->GetSpaceObjID())
+        if (ship == nullptr || entered->ShipID != ship->SpaceObjID)
             return trigger;
 
         if (lane->TargetTradelane == 0)
@@ -1018,7 +1018,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         // the truncated 64-bit value) against 100000000, signed.
         if (m_AttackArmed)
         {
-            unsigned int shipID = lane->Player->GetShipObject()->GetSpaceObjID();
+            unsigned int shipID = lane->Player->GetShipObject()->SpaceObjID;
             double const distanceSq = GetObjectDistanceSq(&lane->TargetTradelane, &shipID);
             int const truncated = (int)(
                 (unsigned int)(long long)distanceSq);
@@ -1032,7 +1032,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
         if (lane->TargetShipName.Length == 0)
         {
-            lane->GotoTargetID = lane->Player->GetShipObject()->GetSpaceObjID();
+            lane->GotoTargetID = lane->Player->GetShipObject()->SpaceObjID;
         }
         else
         {
@@ -1041,7 +1041,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             if (targetID != 0)
                 lane->GotoTargetID = targetID;
             else
-                lane->GotoTargetID = lane->Player->GetShipObject()->GetSpaceObjID();
+                lane->GotoTargetID = lane->Player->GetShipObject()->SpaceObjID;
         }
         return trigger;
     }
@@ -1200,13 +1200,13 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         unsigned int targetID;
         if (space->TargetShipName.Length == 0)
         {
-            targetID = player->GetShipObject()->GetSpaceObjID();
+            targetID = player->GetShipObject()->SpaceObjID;
         }
         else
         {
             targetID = system->FindObjectIDByName(&space->TargetShipName, space->ControllerID);
             if (targetID == 0)
-                targetID = player->GetShipObject()->GetSpaceObjID();
+                targetID = player->GetShipObject()->SpaceObjID;
         }
         space->GotoTargetID = targetID;
         space->TargetObjectID = targetID;
@@ -1333,7 +1333,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     // Those hostile to the target -- the player's reputation
     // (FUN_06f33f80) when the target is the player's ship, else pub::SpaceObj::GetRep (its
     // result is not tested; the port's GetRep writes 0 before any failure).
-    if (player->GetShipObject()->GetSpaceObjID() == space->GotoTargetID)
+    if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
     {
         int const vibe = player->GetReputation();
         CollectHostilePairs(&populated, vibe, &allowed);

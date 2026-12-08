@@ -114,7 +114,7 @@ namespace
              player != players->end(); ++player)
         {
             CContentPlayerShip* ship = (*player)->GetShipObject();
-            if (ship == nullptr || ship->GetSpaceObjID() == request->PlayerShip->GetSpaceObjID())
+            if (ship == nullptr || ship->SpaceObjID == request->PlayerShip->SpaceObjID)
                 continue;
             Vector position;
             ship->GetPosition(&position);                                           // FUN_06eb70f0

@@ -36,39 +36,39 @@ ScriptBehavior::ScriptBehavior()
 // free the shared strings twice -- retail's own hazard; no retail consumer calls this overload
 // (Server.dll and freelancer.exe import only the default ctor, ordinal 417).
 ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
-    : m_NameFmtStr(other.m_NameFmtStr)
-    , m_DescFmtStr(other.m_DescFmtStr)
+    : NameFmtStr(other.NameFmtStr)
+    , DescFmtStr(other.DescFmtStr)
 {
-    m_BehaviorID = other.m_BehaviorID;
-    m_LocationID = other.m_LocationID;
-    m_ApplySpatial = other.m_ApplySpatial;
-    m_Autoplay = other.m_Autoplay;
-    m_GenericScript = other.m_GenericScript;
-    m_RelocateLocationID = other.m_RelocateLocationID;
-    m_StartRoomLocationID = other.m_StartRoomLocationID;
-    m_BindSingleCharacter = other.m_BindSingleCharacter;
+    BehaviorID = other.BehaviorID;
+    LocationID = other.LocationID;
+    ApplySpatial = other.ApplySpatial;
+    Autoplay = other.Autoplay;
+    GenericScript = other.GenericScript;
+    RelocateLocationID = other.RelocateLocationID;
+    StartRoomLocationID = other.StartRoomLocationID;
+    BindSingleCharacter = other.BindSingleCharacter;
     for (int i = 0; i < 32; ++i)
     {
-        m_IDArray[i] = other.m_IDArray[i];
+        IDArray[i] = other.IDArray[i];
     }
     for (int i = 0; i < 32; ++i)
     {
         m_StringArray[i] = other.m_StringArray[i];
     }
-    m_IDArrayCount = other.m_IDArrayCount;
+    IDArrayCount = other.IDArrayCount;
     for (int i = 0; i < 32; ++i)
     {
         m_StringArray2[i] = other.m_StringArray2[i];
     }
     for (int i = 0; i < 32; ++i)
     {
-        m_StringArray2Dword[i] = other.m_StringArray2Dword[i];
+        StringArray2Dword[i] = other.StringArray2Dword[i];
     }
-    m_StringArray2Count = other.m_StringArray2Count;
-    m_DialogType = other.m_DialogType;
-    m_OfferID = other.m_OfferID;
-    m_OfferKind = other.m_OfferKind;
-    m_RTCID = other.m_RTCID;
+    StringArray2Count = other.StringArray2Count;
+    DialogType = other.DialogType;
+    OfferID = other.OfferID;
+    OfferKind = other.OfferKind;
+    RTCID = other.RTCID;
 }
 
 // .text:0632ddb0. destroy() inlined, then the compiler-generated ~FmtStr member destructors.
@@ -82,35 +82,35 @@ ScriptBehavior::~ScriptBehavior()
 ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
 {
     Destroy();
-    m_BehaviorID = other.m_BehaviorID;
-    m_LocationID = other.m_LocationID;
-    m_ApplySpatial = other.m_ApplySpatial;
-    m_Autoplay = other.m_Autoplay;
-    m_GenericScript = other.m_GenericScript;
-    m_RelocateLocationID = other.m_RelocateLocationID;
-    m_StartRoomLocationID = other.m_StartRoomLocationID;
-    m_BindSingleCharacter = other.m_BindSingleCharacter;
+    BehaviorID = other.BehaviorID;
+    LocationID = other.LocationID;
+    ApplySpatial = other.ApplySpatial;
+    Autoplay = other.Autoplay;
+    GenericScript = other.GenericScript;
+    RelocateLocationID = other.RelocateLocationID;
+    StartRoomLocationID = other.StartRoomLocationID;
+    BindSingleCharacter = other.BindSingleCharacter;
 
-    m_IDArrayCount = other.m_IDArrayCount;
-    for (int i = 0; i < m_IDArrayCount; ++i)
+    IDArrayCount = other.IDArrayCount;
+    for (int i = 0; i < IDArrayCount; ++i)
     {
-        m_IDArray[i] = other.m_IDArray[i];
+        IDArray[i] = other.IDArray[i];
         MallocStrcpy(&m_StringArray[i], other.m_StringArray[i]);
     }
 
-    m_StringArray2Count = other.m_StringArray2Count;
-    for (int i = 0; i < m_StringArray2Count; ++i)
+    StringArray2Count = other.StringArray2Count;
+    for (int i = 0; i < StringArray2Count; ++i)
     {
         MallocStrcpy(&m_StringArray2[i], other.m_StringArray2[i]);
-        m_StringArray2Dword[i] = other.m_StringArray2Dword[i];
+        StringArray2Dword[i] = other.StringArray2Dword[i];
     }
 
-    m_DialogType = other.m_DialogType;
-    m_OfferID = other.m_OfferID;
-    m_OfferKind = other.m_OfferKind;
-    m_NameFmtStr = other.m_NameFmtStr;
-    m_DescFmtStr = other.m_DescFmtStr;
-    m_RTCID = other.m_RTCID;
+    DialogType = other.DialogType;
+    OfferID = other.OfferID;
+    OfferKind = other.OfferKind;
+    NameFmtStr = other.NameFmtStr;
+    DescFmtStr = other.DescFmtStr;
+    RTCID = other.RTCID;
     return *this;
 }
 
@@ -120,41 +120,41 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
 // members are destroyed and then their 0x18 bytes zeroed.
 void ScriptBehavior::Clear()
 {
-    m_ApplySpatial = 1;
-    m_GenericScript = 1;
-    m_BindSingleCharacter = 1;
-    m_BehaviorID = -1;
-    m_LocationID = 0;
-    m_Autoplay = 0;
-    m_RelocateLocationID = 0;
-    m_StartRoomLocationID = 0;
+    ApplySpatial = 1;
+    GenericScript = 1;
+    BindSingleCharacter = 1;
+    BehaviorID = -1;
+    LocationID = 0;
+    Autoplay = 0;
+    RelocateLocationID = 0;
+    StartRoomLocationID = 0;
     for (int i = 0; i < 32; ++i)
     {
-        m_IDArray[i] = 0;
+        IDArray[i] = 0;
         m_StringArray[i] = nullptr;
     }
-    m_IDArrayCount = 0;
+    IDArrayCount = 0;
     for (int i = 0; i < 32; ++i)
     {
         m_StringArray2[i] = nullptr;
-        m_StringArray2Dword[i] = 0;
+        StringArray2Dword[i] = 0;
     }
-    m_StringArray2Count = 0;
-    m_DialogType = 0;
-    m_OfferID = 0;
-    m_OfferKind = 0;
-    m_NameFmtStr.Destroy();
-    memset(&m_NameFmtStr, 0, sizeof(m_NameFmtStr));
-    m_DescFmtStr.Destroy();
-    memset(&m_DescFmtStr, 0, sizeof(m_DescFmtStr));
-    m_RTCID = 0;
+    StringArray2Count = 0;
+    DialogType = 0;
+    OfferID = 0;
+    OfferKind = 0;
+    NameFmtStr.Destroy();
+    memset(&NameFmtStr, 0, sizeof(NameFmtStr));
+    DescFmtStr.Destroy();
+    memset(&DescFmtStr, 0, sizeof(DescFmtStr));
+    RTCID = 0;
 }
 
 // .text:0632df20. Releases the owned strings and the FmtStr contents; counts and the other
 // fields are left as they are.
 void ScriptBehavior::Destroy()
 {
-    for (int i = 0; i < m_IDArrayCount; ++i)
+    for (int i = 0; i < IDArrayCount; ++i)
     {
         MallocStrfree(&m_StringArray[i]);
     }
@@ -162,15 +162,15 @@ void ScriptBehavior::Destroy()
     {
         MallocStrfree(&m_StringArray2[i]);
     }
-    m_NameFmtStr.Destroy();
-    m_DescFmtStr.Destroy();
+    NameFmtStr.Destroy();
+    DescFmtStr.Destroy();
 }
 
 unsigned long ScriptBehavior::GetKey() const
 {
     // .text:06261d90 (export 2848, ICF-folded with a dozen trivial getters): the dword at
     // +0x00, BehaviorId.
-    return (unsigned long)m_BehaviorID;
+    return (unsigned long)BehaviorID;
 }
 
 // .text:0632e530. Starts with destroy() inlined (StringArray freed for i < the old
@@ -179,66 +179,66 @@ unsigned long ScriptBehavior::GetKey() const
 void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 {
     Destroy();
-    m_BehaviorID = -1;
-    m_LocationID = (unsigned)desc.LocationID;
-    m_ApplySpatial = desc.ApplySpatial;
-    m_Autoplay = desc.Autoplay;
-    m_GenericScript = desc.GenericScript;
-    m_RelocateLocationID = desc.RelocateLocationID;
-    m_StartRoomLocationID = desc.StartRoomLocationID;
-    m_BindSingleCharacter = desc.BindSingleCharacter;
+    BehaviorID = -1;
+    LocationID = (unsigned)desc.LocationID;
+    ApplySpatial = desc.ApplySpatial;
+    Autoplay = desc.Autoplay;
+    GenericScript = desc.GenericScript;
+    RelocateLocationID = desc.RelocateLocationID;
+    StartRoomLocationID = desc.StartRoomLocationID;
+    BindSingleCharacter = desc.BindSingleCharacter;
 
-    m_IDArrayCount = desc.IDArrayCount;
-    for (int i = 0; i < m_IDArrayCount; ++i)
+    IDArrayCount = desc.IDArrayCount;
+    for (int i = 0; i < IDArrayCount; ++i)
     {
-        m_IDArray[i] = desc.IDArray[i];
+        IDArray[i] = desc.IDArray[i];
         MallocStrcpy(&m_StringArray[i], desc.StringArray[i]);
     }
 
-    m_StringArray2Count = desc.StringArray2Count;
-    for (int i = 0; i < m_StringArray2Count; ++i)
+    StringArray2Count = desc.StringArray2Count;
+    for (int i = 0; i < StringArray2Count; ++i)
     {
         MallocStrcpy(&m_StringArray2[i], desc.StringArray2[i]);
-        m_StringArray2Dword[i] = desc.StringArray2Dword[i];
+        StringArray2Dword[i] = desc.StringArray2Dword[i];
     }
 
-    m_DialogType = desc.DialogType;
-    m_OfferID = desc.OfferID;
-    m_OfferKind = desc.OfferKind;
-    m_NameFmtStr = desc.NameFmtStr;
-    m_DescFmtStr = desc.DescFmtStr;
-    m_RTCID = desc.RtcID;
+    DialogType = desc.DialogType;
+    OfferID = desc.OfferID;
+    OfferKind = desc.OfferKind;
+    NameFmtStr = desc.NameFmtStr;
+    DescFmtStr = desc.DescFmtStr;
+    RTCID = desc.RtcID;
 }
 
 // .text:0632df90. Field order on the wire as retail; put_bool normalises to 0/1 itself.
 void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&m_BehaviorID, 4);
-    buf->PutVoid(&m_LocationID, 4);
-    buf->PutBool(m_ApplySpatial != 0);
-    buf->PutBool(m_Autoplay != 0);
-    buf->PutBool(m_GenericScript != 0);
-    buf->PutVoid(&m_RelocateLocationID, 4);
-    buf->PutVoid(&m_StartRoomLocationID, 4);
-    buf->PutBool(m_BindSingleCharacter != 0);
-    buf->PutVoid(&m_IDArrayCount, 4);
-    for (int i = 0; i < m_IDArrayCount; ++i)
+    buf->PutVoid(&BehaviorID, 4);
+    buf->PutVoid(&LocationID, 4);
+    buf->PutBool(ApplySpatial != 0);
+    buf->PutBool(Autoplay != 0);
+    buf->PutBool(GenericScript != 0);
+    buf->PutVoid(&RelocateLocationID, 4);
+    buf->PutVoid(&StartRoomLocationID, 4);
+    buf->PutBool(BindSingleCharacter != 0);
+    buf->PutVoid(&IDArrayCount, 4);
+    for (int i = 0; i < IDArrayCount; ++i)
     {
-        buf->PutVoid(&m_IDArray[i], 4);
+        buf->PutVoid(&IDArray[i], 4);
         buf->PutString(m_StringArray[i]);
     }
-    buf->PutVoid(&m_StringArray2Count, 4);
-    for (int i = 0; i < m_StringArray2Count; ++i)
+    buf->PutVoid(&StringArray2Count, 4);
+    for (int i = 0; i < StringArray2Count; ++i)
     {
         buf->PutString(m_StringArray2[i]);
-        buf->PutVoid(&m_StringArray2Dword[i], 4);
+        buf->PutVoid(&StringArray2Dword[i], 4);
     }
-    buf->PutVoid(&m_DialogType, 4);
-    buf->PutVoid(&m_OfferID, 4);
-    buf->PutVoid(&m_OfferKind, 4);
-    buf->PutFmtStr(m_NameFmtStr);
-    buf->PutFmtStr(m_DescFmtStr);
-    buf->PutVoid(&m_RTCID, 4);
+    buf->PutVoid(&DialogType, 4);
+    buf->PutVoid(&OfferID, 4);
+    buf->PutVoid(&OfferKind, 4);
+    buf->PutFmtStr(NameFmtStr);
+    buf->PutFmtStr(DescFmtStr);
+    buf->PutVoid(&RTCID, 4);
 }
 
 // .text:0632e160. No clear(): every field is overwritten in place (string slots
@@ -253,50 +253,50 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     unsigned int scratch = (unsigned int)reinterpret_cast<uintptr_t>(buf);
 
     buf->GetVoid(&scratch, 4);
-    m_BehaviorID = (int)scratch;
+    BehaviorID = (int)scratch;
     buf->GetVoid(&scratch, 4);
-    m_LocationID = scratch;
-    m_ApplySpatial = buf->GetBool();
-    m_Autoplay = buf->GetBool();
-    m_GenericScript = buf->GetBool();
+    LocationID = scratch;
+    ApplySpatial = buf->GetBool();
+    Autoplay = buf->GetBool();
+    GenericScript = buf->GetBool();
     buf->GetVoid(&scratch, 4);
-    m_RelocateLocationID = scratch;
+    RelocateLocationID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_StartRoomLocationID = scratch;
-    m_BindSingleCharacter = buf->GetBool();
+    StartRoomLocationID = scratch;
+    BindSingleCharacter = buf->GetBool();
     buf->GetVoid(&scratch, 4);
-    m_IDArrayCount = (int)scratch;
+    IDArrayCount = (int)scratch;
     // Retail reads IdArrayCount entries into the 32-entry arrays and re-reads the bound from the
     // object each pass (0632e23f), so the 33rd string pointer lands on the count. The port reads
     // at most 32.
-    if (m_IDArrayCount > 32)
-        m_IDArrayCount = 32;
-    for (int i = 0; i < m_IDArrayCount; ++i)
+    if (IDArrayCount > 32)
+        IDArrayCount = 32;
+    for (int i = 0; i < IDArrayCount; ++i)
     {
         buf->GetVoid(&scratch, 4);
-        m_IDArray[i] = scratch;
+        IDArray[i] = scratch;
         m_StringArray[i] = buf->GetString();
     }
     buf->GetVoid(&scratch, 4);
-    m_StringArray2Count = (int)scratch;
+    StringArray2Count = (int)scratch;
     // The same for the second pair (0632e28f): StringArray2Dword[32] is the count itself.
-    if (m_StringArray2Count > 32)
-        m_StringArray2Count = 32;
-    for (int i = 0; i < m_StringArray2Count; ++i)
+    if (StringArray2Count > 32)
+        StringArray2Count = 32;
+    for (int i = 0; i < StringArray2Count; ++i)
     {
         m_StringArray2[i] = buf->GetString();
         buf->GetVoid(&scratch, 4);
-        m_StringArray2Dword[i] = scratch;
+        StringArray2Dword[i] = scratch;
     }
     buf->GetVoid(&scratch, 4);
-    m_DialogType = scratch;
+    DialogType = scratch;
     buf->GetVoid(&scratch, 4);
-    m_OfferID = scratch;
+    OfferID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_OfferKind = scratch;
-    m_NameFmtStr = buf->GetFmtStr();
-    m_DescFmtStr = buf->GetFmtStr();
+    OfferKind = scratch;
+    NameFmtStr = buf->GetFmtStr();
+    DescFmtStr = buf->GetFmtStr();
     unsigned int trailingScratch = 0;
     buf->GetVoid(&trailingScratch, 4);
-    m_RTCID = trailingScratch;
+    RTCID = trailingScratch;
 }

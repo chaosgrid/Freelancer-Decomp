@@ -166,7 +166,7 @@ void BaseData::ReadBaseBlock(INIReader* reader)
 
 // 0x06264ea0 -- [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
 // the block lacks a nickname or a file the never-initialised RoomData stays in the list, its
-// BaseId / RoomId / m_Loaded whatever the heap held (RoomData's ctor does not write them), as in
+// BaseId / RoomId / Loaded whatever the heap held (RoomData's ctor does not write them), as in
 // retail.
 void BaseData::ReadRoomBlock(INIReader* reader)
 {
@@ -334,7 +334,7 @@ void BaseDataList::Load()
         for (std::list<RoomData*>::iterator roomIt = data->Rooms.begin();
              roomIt != data->Rooms.end(); ++roomIt)
         {
-            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->GetRoomID(), *roomIt));
+            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->RoomID, *roomIt));
         }
     }
 }

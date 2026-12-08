@@ -117,9 +117,9 @@ EquipFXList::~EquipFXList()
 CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
     // EH state 0 -> 1 (unwind FUN_004a2d30).
-    , m_EquipFX((unsigned char)(int)kind)
+    , EquipFX((unsigned char)(int)kind)
     // EH state 1 -> 2 (unwind FUN_005359c0).
-    , m_Fuses((unsigned char)(int)kind)
+    , Fuses((unsigned char)(int)kind)
 {
     // FUN_00532bc0. Retail's flag store sits before the two list builds; nobody reads the
     // byte while they run.
@@ -280,8 +280,8 @@ void CClientEquippedObj::Update(float dt)
     // The equip-FX list (EquipFXListNode, ClientEquipFX.h), the head re-read at every loop
     // test. A wrapper whose Update answers false is deleted and its node freed; the walk goes
     // on from the old Next.
-    EquipFXListNode* node = m_EquipFX.Head->Next;
-    while (node != m_EquipFX.Head)
+    EquipFXListNode* node = EquipFX.Head->Next;
+    while (node != EquipFX.Head)
     {
         if (node->Wrapper->Update(dt))
         {
@@ -293,11 +293,11 @@ void CClientEquippedObj::Update(float dt)
         node->Prev->Next = next;
         next->Prev = node->Prev;
         ::operator delete(node);
-        m_EquipFX.Count = m_EquipFX.Count - 1;
+        EquipFX.Count = EquipFX.Count - 1;
         node = next;
     }
 
-    FuseBurnNode* const fuseListHead = m_Fuses.Head;
+    FuseBurnNode* const fuseListHead = Fuses.Head;
     for (FuseBurnNode* node = fuseListHead->Next; node != fuseListHead; node = node->Next)
         node->Live.Burn(dt);
 }
@@ -572,7 +572,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
 bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
 {
     // FUN_005343d0
-    FuseBurnNode* const sentinel = m_Fuses.Head;
+    FuseBurnNode* const sentinel = Fuses.Head;
     bool found = false;
     for (FuseBurnNode* node = sentinel->Next; node != sentinel && !found; node = node->Next)
     {
@@ -588,7 +588,7 @@ bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subO
 bool CClientEquippedObj::IsDeathFuseBurning()
 {
     // FUN_00534420
-    FuseBurnNode* const sentinel = m_Fuses.Head;
+    FuseBurnNode* const sentinel = Fuses.Head;
     for (FuseBurnNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
         if (node->Live.IsDeathFuse() && !node->Live.IsSpent())
@@ -752,7 +752,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 {
     // FUN_00534870 (on the IObjAffect sub-object). Every launcher that fired is remembered (at most ten, retail's
     // stack array at +0x84); afterwards the ones sharing a one-shot sound play it once together.
-    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(m_EquipFX.Head);
+    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
     // Retail's inlined CEqObj cast of the host object (class & 0x103); a null result would
     // fault at +0xe4 in CEquipManager::FindByID, and an equipped object's object always is one.
     CEqObj* const ship = static_cast<CEqObj*>(m_Object);

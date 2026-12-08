@@ -63,8 +63,8 @@ void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
     Transform local;
     AcquireMathEngine()->MulTransform(
         local,
-        m_LocalTransform,
-        m_Source->BoneToRoot); // +0x1C
+        LocalTransform,
+        Source->BoneToRoot); // +0x1C
     Transform localCopy = local;
     Transform world;
     AcquireMathEngine()->MulTransform(world,
@@ -214,10 +214,10 @@ void FLODHolder::DestroyBody()
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
     CBoneRuntime* slot = &m_BoneSlots[index];
-    unsigned char flags = slot->GetFlags();
+    unsigned char flags = slot->Flags;
     flags = (unsigned char)(((index == 0) ^ flags) & 1 ^ flags);
-    slot->SetFlags(flags);
-    slot->SetSource(&m_Skeleton->Bones[index]);
+    slot->Flags = flags;
+    slot->Source = &m_Skeleton->Bones[index];
     g_Engine->SetInstanceTransform(boneInst, slot);
     return slot;
 }
@@ -246,13 +246,13 @@ bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
 // The per-slot body of the FUN_065f1550 construct loop.
 CBoneRuntime::CBoneRuntime()
 {
-    m_Instance = INVALID_INSTANCE_INDEX;
-    m_Source = nullptr;
-    m_Flags = 0;
-    std::memset(m_FlagPadding, 0, sizeof(m_FlagPadding));
+    Instance = INVALID_INSTANCE_INDEX;
+    Source = nullptr;
+    Flags = 0;
+    std::memset(FlagPadding, 0, sizeof(FlagPadding));
     TransformSetIdentity(m_WorldMatrix); // the rotation through FUN_065f1660
     // Retail leaves the local transform as operator new left it; the port zeroes it.
-    m_LocalTransform = Transform();
+    LocalTransform = Transform();
 }
 
 // Helpers local to this file.
@@ -308,12 +308,12 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     int boneIndex = 0;
     while (boneIndex < m_Skeleton->BoneCount)
     {
-        if (m_BoneSlots[boneIndex].GetInstance() == INVALID_INSTANCE_INDEX)
+        if (m_BoneSlots[boneIndex].Instance == INVALID_INSTANCE_INDEX)
         {
             ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Parent;
             InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
-            slot->SetFlags((unsigned char)(slot->GetFlags() | 1u));
+            slot->Flags = (unsigned char)(slot->Flags | 1u);
         }
         boneIndex += 1;
     }
@@ -324,7 +324,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
 // slot returns nothing.
 void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 {
-    m_Instance = inst;
+    Instance = inst;
 }
 
 // --- CBoneRuntime : IEngineInstance, vtable PTR_LAB_066010a0 (14 slots) ---
@@ -345,47 +345,47 @@ void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 // LAB_065f16b0, slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
 void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
-    Vector* const dest = &m_LocalTransform.translation;
+    Vector* const dest = &LocalTransform.translation;
     *dest = pos;
-    if ((m_Flags & 1) != 0)
-        m_Flags = (unsigned char)(m_Flags | BONE_FLAG_POSE_CHANGED);
+    if ((Flags & 1) != 0)
+        Flags = (unsigned char)(Flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f16e0, slot 4.
 Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
 {
-    return m_LocalTransform.translation;
+    return LocalTransform.translation;
 }
 
 // LAB_065f16f0, slot 5. The copy is unconditional; the bit 0 test made before it only decides
 // the |= 2 after it.
 void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
-    const unsigned char flags = this->m_Flags;
-    m_LocalTransform.rotation = orient;
+    const unsigned char flags = this->Flags;
+    LocalTransform.rotation = orient;
     if ((flags & 1) != 0)
-        this->m_Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
+        this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f1720, slots 6 and 8.
 Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
 {
-    return m_LocalTransform.rotation;
+    return LocalTransform.rotation;
 }
 
 // LAB_065f1720, slot 8 (the same body as slot 6).
 Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
-    return m_LocalTransform;
+    return LocalTransform;
 }
 
 // LAB_065f1730, slot 7: as slot 5, with rotation + position.
 void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
-    const unsigned char flags = this->m_Flags;
-    m_LocalTransform = xform;
+    const unsigned char flags = this->Flags;
+    LocalTransform = xform;
     if ((flags & 1) != 0)
-        this->m_Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
+        this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f1760, slot 9. The instance is not read. Retail leaves OutCenter in EAX; the slot
@@ -420,11 +420,11 @@ unsigned long DACOM_API CBoneRuntime::GetInstanceFlags(long /*Inst*/) const
 // LAB_065f17b0, slot 13.
 bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
 {
-    unsigned char flags = this->m_Flags;
+    unsigned char flags = this->Flags;
     if ((flags & BONE_FLAG_POSE_CHANGED) != 0)
         return false;
     flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
-    this->m_Flags = flags;
+    this->Flags = flags;
     return ((~flags) & 1) != 0;
 }
 
@@ -908,23 +908,23 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
         return GR_GENERIC;
     unsigned char changed = 0;
     int index = 0;
-    while (index < deformInstance->GetPartCount())
+    while (index < deformInstance->PartCount)
     {
         changed = (unsigned char)(
-            changed | deformInstance->GetPartArray()[index].SelectLOD(lodIDs[index]));
+            changed | deformInstance->PartArray[index].SelectLOD(lodIDs[index]));
         index += 1;
     }
     if (changed != 0)
-        deformInstance->SetRateCookie(-1.0f);
-    const double remaining = (double)deformInstance->GetRateCookie() - (double)dt;
-    deformInstance->SetRateCookie((float)remaining);
+        deformInstance->RateCookie = -1.0f;
+    const double remaining = (double)deformInstance->RateCookie - (double)dt;
+    deformInstance->RateCookie = (float)remaining;
     if (!(remaining < 0.0) && remaining != 0.0)
         return GR_OK;
-    deformInstance->SetRateCookie(g_DeformRate);
+    deformInstance->RateCookie = g_DeformRate;
     int part = 0;
-    while (part < deformInstance->GetPartCount())
+    while (part < deformInstance->PartCount)
     {
-        deformInstance->GetPartArray()[part].MarkSkinDirty();
+        deformInstance->PartArray[part].MarkSkinDirty();
         part += 1;
     }
     return GR_OK;
@@ -954,13 +954,13 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
         *out = -1;
         return GR_GENERIC;
     }
-    if (deformInstance->GetPartArray() == nullptr)
+    if (deformInstance->PartArray == nullptr)
     {
         *out = -1;
         return GR_OK;
     }
     *out = (int)(
-        (ptrdiff_t)(deformInstance->GetPartArray()[0].GetLOD()->GetBoneSlots()[0].GetInstance()));
+        (ptrdiff_t)(deformInstance->PartArray[0].GetLOD()->GetBoneSlots()[0].Instance));
     return GR_OK;
 }
 
@@ -973,7 +973,7 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     deformInstance->SweepExpiredList();
     Vector vec = *pos;
     unsigned char hit = 0;
-    IkListNode* node = deformInstance->GetListHead();
+    IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
         if (node->Active == 0)
@@ -992,8 +992,8 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
                 sum = (double)duration + (double)mappedA.y;
             }
             else
-                sum = (double)deformInstance->GetRootHeightOffset() + 0.0;
-            const float y = (float)(sum + (double)deformInstance->GetBaseHeight());
+                sum = (double)deformInstance->RootHeightOffset + 0.0;
+            const float y = (float)(sum + (double)deformInstance->BaseHeight);
             vec.y = y;
             Vector overlayPos;
             overlayPos.x = pos->x;
@@ -1005,7 +1005,7 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
         node = node->Next;
     }
     if (hit == 0)
-        vec.y = deformInstance->GetRootHeightOffset() + deformInstance->GetBaseHeight();
+        vec.y = deformInstance->RootHeightOffset + deformInstance->BaseHeight;
     g_Engine->SetInstancePosition(FirstBoneInstance(deformInstance),
                                   &vec);
     return GR_OK;
@@ -1017,7 +1017,7 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     // LAB_065f2110 -> FUN_065f5050(Ori).
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    IkListNode* node = deformInstance->GetListHead();
+    IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
         if (node->Active == 0)
@@ -1036,7 +1036,7 @@ Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
     // LAB_065f2130. Out is not tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    *out = deformInstance->GetBaseHeight();
+    *out = deformInstance->BaseHeight;
     return GR_OK;
 }
 
@@ -1046,9 +1046,9 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     // LAB_065f2150 -> FUN_065f50b0(Height).
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    deformInstance->SetBaseHeight(height);
+    deformInstance->BaseHeight = height;
     deformInstance->SweepExpiredList();
-    IkListNode* node = deformInstance->GetListHead();
+    IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
         if (node->Active == 0)
@@ -1072,12 +1072,12 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
             }
             else
             {
-                base = deformInstance->GetRootHeightOffset();
+                base = deformInstance->RootHeightOffset;
                 add = 0.0f;
-                ref = deformInstance->GetPartArray()[0].GetLOD()->GetBoneSlots()[0].GetLocalTransform().translation.y;
+                ref = deformInstance->PartArray[0].GetLOD()->GetBoneSlots()[0].LocalTransform.translation.y;
             }
             const double delta = (((double)base + (double)add) +
-                                  (double)deformInstance->GetBaseHeight()) -
+                                  (double)deformInstance->BaseHeight) -
                                  (double)ref;
             if (std::fabs(delta) > 1.1920928955078125e-07)
             {
@@ -1100,7 +1100,7 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
         return GR_GENERIC;
     }
     deformInstance->SweepExpiredList();
-    *out = deformInstance->GetListCount();
+    *out = deformInstance->ListCount;
     return GR_OK;
 }
 
@@ -1110,7 +1110,7 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
     // LAB_065f21a0 -> FUN_065f51e0. Both null tests are retail.
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    IkListNode* node = deformInstance->GetListHead();
+    IkListNode* node = deformInstance->ListHead;
     int* cursor = out;
     while (node != nullptr)
     {
@@ -1137,9 +1137,9 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     // LAB_065f21f0 tests the instance, FUN_065f5ae0 Out (retail).
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    if (deformInstance->GetPartCount() <= 0)
+    if (deformInstance->PartCount <= 0)
         return GR_GENERIC;
-    out[0] = (unsigned int)deformInstance->GetPartCount();
+    out[0] = (unsigned int)deformInstance->PartCount;
     out[1] = 0xFFFFFFFF;
     out[2] = 0;
     out[3] = 0;
@@ -1149,9 +1149,9 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     out[7] = 0;
     out[8] = 0;
     int index = 0;
-    while (index < deformInstance->GetPartCount())
+    while (index < deformInstance->PartCount)
     {
-        DeformPart* part = &deformInstance->GetPartArray()[index];
+        DeformPart* part = &deformInstance->PartArray[index];
         const unsigned int lod = (unsigned int)part->GetLODIndex();
         if (lod < out[1])
             out[1] = lod;
@@ -1179,19 +1179,19 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2220 -> FUN_065f5bc0.
-    if (deformInstance == nullptr || deformInstance->GetPartCount() <= 0)
+    if (deformInstance == nullptr || deformInstance->PartCount <= 0)
         return GR_GENERIC;
 
     float bestRadius = 0.0f;
     Vector firstCenter = {0.0f, 0.0f, 0.0f};
-    deformInstance->GetPartArray()[0].BoundSphere(&bestRadius, &firstCenter);
+    deformInstance->PartArray[0].BoundSphere(&bestRadius, &firstCenter);
 
     int index = 0;
-    while (index < deformInstance->GetPartCount())
+    while (index < deformInstance->PartCount)
     {
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
-        deformInstance->GetPartArray()[index].BoundSphere(&radius, &center);
+        deformInstance->PartArray[index].BoundSphere(&radius, &center);
         const double dx = (double)center.x - (double)firstCenter.x;
         const double dy = (double)center.y - (double)firstCenter.y;
         const double dz = (double)center.z - (double)firstCenter.z;

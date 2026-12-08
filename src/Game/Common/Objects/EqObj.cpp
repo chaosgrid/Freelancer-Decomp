@@ -56,7 +56,7 @@ CEqObj::CEqObj(Class objectClass)
     m_SpaceCostume.PartIDs[2] = 0;
     m_SpaceCostume.PartIDs[3] = 0;
     m_SpaceCostume.AccessoryCount = 0;
-    m_VoiceID = 0;
+    VoiceID = 0;
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);
     m_WeaponsOffline = 0;
@@ -74,7 +74,7 @@ CEqObj::CEqObj(Class objectClass)
     m_BehaviorMgr = nullptr;
     m_Power = 0.0f;
     m_MaxPower = 0.0f;
-    m_BehaviorIndex = -1;
+    BehaviorIndex = -1;
 }
 
 // FUN_062872c0, no caller in any module (exported only because the class is). Retail copies
@@ -88,7 +88,7 @@ CEqObj::CEqObj(CEqObj const& other)
     , m_EquipManager(other.m_EquipManager)
     , m_VibeID(other.m_VibeID)
     , m_SpaceCostume(other.m_SpaceCostume)
-    , m_VoiceID(other.m_VoiceID)
+    , VoiceID(other.VoiceID)
     , m_CloakPercent(other.m_CloakPercent)
     , m_ArchGroups(other.m_ArchGroups)
     , m_WeaponsOffline(other.m_WeaponsOffline)
@@ -103,7 +103,7 @@ CEqObj::CEqObj(CEqObj const& other)
     , m_BehaviorMgr(other.m_BehaviorMgr)
     , m_Power(other.m_Power)
     , m_MaxPower(other.m_MaxPower)
-    , m_BehaviorIndex(other.m_BehaviorIndex)
+    , BehaviorIndex(other.BehaviorIndex)
 {
 }
 
@@ -132,7 +132,7 @@ void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
         ClearEquipAndCargo();
 
     EquipDesc* it = items.begin();
-    EquipDesc* end = items.end();
+    EquipDesc* end = items.End;
     for (; it != end; ++it)
         AddItem(*it);
 }
@@ -372,9 +372,9 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
 
     // Inlined VC6 reserve(size() + m_ExternalCount (+0xf0) + m_InternalCount (+0xfc)), to exactly
     // that many elements.
-    unsigned const oldSize = (outList.begin() != nullptr) ? (unsigned)(outList.end() - outList.begin()) : 0;
+    unsigned const oldSize = (outList.begin() != nullptr) ? (unsigned)(outList.End - outList.begin()) : 0;
     unsigned const wanted = m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount() + oldSize;
-    unsigned const capacity = (outList.begin() != nullptr) ? (unsigned)(outList.GetCap() - outList.begin()) : 0;
+    unsigned const capacity = (outList.begin() != nullptr) ? (unsigned)(outList.Cap - outList.begin()) : 0;
     if (capacity < wanted)
     {
         int allocCount = (int)wanted;
@@ -382,11 +382,11 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
             allocCount = 0;
         EquipDesc* const newBuf = (EquipDesc*)::operator new(allocCount * sizeof(EquipDesc));
         EquipDesc* dst = newBuf;
-        for (EquipDesc const* src = outList.begin(); src != outList.end(); ++src, ++dst)
+        for (EquipDesc const* src = outList.begin(); src != outList.End; ++src, ++dst)
             new (dst) EquipDesc(*src);
         ::operator delete(outList.begin());
-        outList.SetCap(newBuf + wanted);
-        outList.SetEnd(newBuf + ((outList.begin() != nullptr) ? (outList.end() - outList.begin()) : 0));
+        outList.Cap = newBuf + wanted;
+        outList.End = newBuf + ((outList.begin() != nullptr) ? (outList.End - outList.begin()) : 0);
         outList.SetBegin(newBuf);
     }
 
@@ -399,27 +399,27 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     {
         if (!eq->GetEquipDesc(desc))
             continue;
-        if ((unsigned)(outList.GetCap() - outList.end()) < 1)
+        if ((unsigned)(outList.Cap - outList.End) < 1)
         {
             // VC6 growth: size() + max(size(), 1).
-            unsigned const size = (outList.begin() != nullptr) ? (unsigned)(outList.end() - outList.begin()) : 0;
+            unsigned const size = (outList.begin() != nullptr) ? (unsigned)(outList.End - outList.begin()) : 0;
             unsigned const grown = size + (size > 1 ? size : 1);
             int allocCount = (int)grown;
             if (allocCount < 0)
                 allocCount = 0;
             EquipDesc* const newBuf = (EquipDesc*)::operator new(allocCount * sizeof(EquipDesc));
             EquipDesc* dst = newBuf;
-            for (EquipDesc const* src = outList.begin(); src != outList.end(); ++src, ++dst)
+            for (EquipDesc const* src = outList.begin(); src != outList.End; ++src, ++dst)
                 new (dst) EquipDesc(*src);
             new (dst) EquipDesc(desc);
             ::operator delete(outList.begin());
-            outList.SetCap(newBuf + grown);
-            outList.SetEnd(newBuf + (size + 1));
+            outList.Cap = newBuf + grown;
+            outList.End = newBuf + (size + 1);
             outList.SetBegin(newBuf);
         }
         else
         {
-            new (outList.end()) EquipDesc(desc);
+            new (outList.End) EquipDesc(desc);
             outList.AdvanceEnd();
         }
     }
@@ -486,7 +486,7 @@ void CEqObj::Init(CreateParms const& parms)
     for (int accessoryIndex = 0; accessoryIndex < accessoryCount && accessoryIndex < 8; ++accessoryIndex)
         m_SpaceCostume.AccessoryIDs[accessoryIndex] = parms.SpaceCostume.AccessoryIDs[accessoryIndex];
 
-    m_VoiceID = parms.VoiceID;                          // Parms +0x98 -> +0x13c
+    VoiceID = parms.VoiceID;                          // Parms +0x98 -> +0x13c
 
     LoadArchGroups(parms.ArchGroupDescs);           // Parms +0xac
 

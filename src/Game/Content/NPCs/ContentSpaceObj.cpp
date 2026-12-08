@@ -39,15 +39,15 @@ CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& oth
 
 // FUN_06eb7190. The attacker loop leaves each slot's padding unwritten.
 CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
-    : m_SpaceObjID(0)
+    : SpaceObjID(0)
     , m_ReputationHandle(params->ReputationHandle)
-    , m_Base(params->Base)
-    , m_System(params->System)
-    , m_Nickname(params->Nickname)
+    , Base(params->Base)
+    , System(params->System)
+    , Nickname(params->Nickname)
 {
     for (int index = 0; index < 8; ++index)
     {
-        SpaceObjAttacker& slot = m_Attackers[index];
+        SpaceObjAttacker& slot = Attackers[index];
         slot.VictimID = 0;
         slot.Hostility = 0.0f;
         slot.FirstTime = 0.0f;
@@ -66,15 +66,15 @@ void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, u
 {
     (void)unused1;
     (void)unused3;
-    for (std::vector<SpaceObjPendingComm>::iterator it = m_PendingComms.begin();
-         it != m_PendingComms.end(); ++it)
+    for (std::vector<SpaceObjPendingComm>::iterator it = PendingComms.begin();
+         it != PendingComms.end(); ++it)
     {
         if (it->Key != key)
             continue;
 
         // SendComm = FUN_06f72930.
-        m_System->SendComm(m_SpaceObjID, it->TargetID, it->TextID, 0, 0, nullptr, 0.5f);
-        m_PendingComms.erase(it);
+        System->SendComm(SpaceObjID, it->TargetID, it->TextID, 0, 0, nullptr, 0.5f);
+        PendingComms.erase(it);
         return;
     }
 }
@@ -98,7 +98,7 @@ int CContentSpaceObj::GetReputation() const
 // FUN_06eb7090.
 void CContentSpaceObj::SetSystem(CSystemInfo* inSystem)
 {
-    m_System = inSystem;
+    System = inSystem;
 }
 
 // FUN_06eb70a0. GetLocation's status is ignored here and in the two getters below.
@@ -106,7 +106,7 @@ void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
 {
     Vector position;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    pub::SpaceObj::GetLocation(SpaceObjID, position, orientation);
     out->Orientation = orientation;
     out->Position = position;
 }
@@ -116,7 +116,7 @@ void CContentSpaceObj::GetPosition(Vector* out) const
 {
     Vector position;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    pub::SpaceObj::GetLocation(SpaceObjID, position, orientation);
     *out = position;
 }
 
@@ -125,14 +125,14 @@ void CContentSpaceObj::GetOrientation(Matrix* out) const
 {
     Vector position;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    pub::SpaceObj::GetLocation(SpaceObjID, position, orientation);
     *out = orientation;
 }
 
 // FUN_06eb7170 (status dropped).
 void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 {
-    pub::SpaceObj::GetMotion(m_SpaceObjID, outLinear, outAngular);
+    pub::SpaceObj::GetMotion(SpaceObjID, outLinear, outAngular);
 }
 
 // FUN_06eb7280 (FLT_MAX = DAT_06fb4650). The last free slot wins over the oldest; x87:
@@ -144,7 +144,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     int emptyIndex = -1;
     for (int index = 0; index < 8; ++index)
     {
-        SpaceObjAttacker& slot = m_Attackers[index];
+        SpaceObjAttacker& slot = Attackers[index];
         if (slot.VictimID == victimID)
         {
             *out = &slot;
@@ -162,7 +162,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     int chosen = emptyIndex;
     if (chosen == -1)
         chosen = oldestIndex;
-    SpaceObjAttacker* slot = &m_Attackers[0] + chosen;
+    SpaceObjAttacker* slot = &Attackers[0] + chosen;
     *out = slot;
     slot->VictimID = 0;
     slot->Hostility = 0.0f;
@@ -177,5 +177,5 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
 // FUN_06f34670 (result dropped).
 void CContentSpaceObj::DestroySpaceObj()
 {
-    pub::SpaceObj::Destroy(m_SpaceObjID, DESTROY_VANISH);
+    pub::SpaceObj::Destroy(SpaceObjID, DESTROY_VANISH);
 }

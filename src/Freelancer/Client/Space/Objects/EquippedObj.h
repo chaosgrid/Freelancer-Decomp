@@ -143,19 +143,17 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override; // 00535330
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override; // 00535470
 
-    EquipFXList const& GetEquipFX() const { return m_EquipFX; }
-    EquipFXList& GetEquipFX() { return m_EquipFX; }
-    EquippedFuseList const& GetFuses() const { return m_Fuses; }
-    EquippedFuseList& GetFuses() { return m_Fuses; }
 
 private:
     // ---- data -------------------------------------------------------------------------
     // (+0xac is INotify's vptr.)
     unsigned char m_EquipFlags;          // +0xb0  the ctor clears bit 0 only
+public:
     // Equipment-effect wrappers (ClientEquipFX.cpp owns them).
-    EquipFXList m_EquipFX;              // +0xb4 (allocator byte), +0xb8 head, +0xbc count
+    EquipFXList EquipFX;              // +0xb4 (allocator byte), +0xb8 head, +0xbc count
     // Burning fuses (FuseBurnNode, ClientFuse.h).
-    EquippedFuseList m_Fuses;           // +0xc0 (allocator byte), +0xc4 head, +0xc8 count
+    EquippedFuseList Fuses;           // +0xc0 (allocator byte), +0xc4 head, +0xc8 count
+private:
     // +0xcc .. +0xdf: retail's VC6 std::map<unsigned short, EquipSubTarget> (nodes 0x1c, key
     // at +0x0c, value at +0x10) -- the target each gun hardpoint was last told to track,
     // written by slot 106 and applied by FUN_005357f0. The port keeps a std::map of its own in

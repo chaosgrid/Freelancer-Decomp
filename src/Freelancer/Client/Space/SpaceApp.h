@@ -93,7 +93,7 @@ struct CSpaceApp : public IEnvironment  // retail: SpaceApp
     static CGameCamera* CameraForSlot(int slot);
 
     // FUN_0054bd50 (cdecl, no arguments) -- `if (DAT_00679738) DAT_00679738->+0xbc = 1`: the active
-    // camera's m_Cut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
+    // camera's Cut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
     // FUN_00543630 (0x0054368f), the asteroid and nebula detail options (0x005267fb, 0x00509b83).
     static void RaiseActiveCameraCut();
 

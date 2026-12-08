@@ -1068,7 +1068,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     // FUN_004bb810 (RET 8).
     NavBarCloseService(true); // FUN_004424f0(1)
     SetMesh(g_StoryStarFrameMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     // Normally the close button; when NN_MainButton forces the log (FUN_0045dcd0, no null test
     // on DAT_0066d3f0) the game pauses instead.
@@ -1477,7 +1477,7 @@ void CNNStoryStar::LoadAutosave()
     {
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-        while (g_LoginMgr.GetCharacters().Traverse(node, true))
+        while (g_LoginMgr.Characters.Traverse(node, true))
             count = count + 1;
         for (int index = 0; index < count; ++index)
         {

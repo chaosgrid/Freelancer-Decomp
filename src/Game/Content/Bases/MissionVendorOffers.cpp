@@ -70,10 +70,10 @@ namespace
     {
         std::vector<VendorFaction>& items = factions->Items;
 
-        items.reserve(base->GetFactions().size());
+        items.reserve(base->Factions.size());
 
-        for (std::vector<BaseFaction>::const_iterator it = base->GetFactions().begin();
-             it != base->GetFactions().end(); ++it)
+        for (std::vector<BaseFaction>::const_iterator it = base->Factions.begin();
+             it != base->Factions.end(); ++it)
         {
             if (!it->MissionTypes.empty())
                 items.insert(items.end(), 1, VendorFaction(it->Group, it->Weight));
@@ -185,7 +185,7 @@ namespace
                         // Difficulty 0.0 = DAT_06fb8030.
                         RmMissionRequest request;
                         request.PlayerID = state->GetPlayerID();
-                        request.OfferBase = base->GetBaseID();
+                        request.OfferBase = base->BaseID;
                         request.OfferGroup = (int)picked->first;
                         request.Difficulty = 0.0f;
                         request.Difficulty = PickRmMissionDifficulty(
@@ -264,8 +264,8 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
 
     // The offer count divides signed.
     std::vector<BarMissionOfferData> offers;
-    int const range = base->GetVendorOffersMax() - base->GetVendorOffersMin() + 1;
-    int const count = RandomIndex(range) + base->GetVendorOffersMin();
+    int const range = base->VendorOffersMax - base->VendorOffersMin + 1;
+    int const count = RandomIndex(range) + base->VendorOffersMin;
     int const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     // The reason is reported whatever it is.

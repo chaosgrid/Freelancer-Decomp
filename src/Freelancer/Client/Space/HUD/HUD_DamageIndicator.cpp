@@ -130,7 +130,7 @@ namespace
     void DrawPart(HUDDamageIndicatorPart& part, unsigned char const* colour)
     {
         part.Holder.SetColor(colour);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.Holder.GetEngineInstance(), 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.Holder.EngineInstance, 1.0f, 0, nullptr,
                                nullptr);
     }
 
@@ -232,8 +232,8 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.rotation.e[2][2] = 1.0f;
     xform.translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included, as in retail.
-    DALib::g_Engine->SetInstanceMatrix(Holder.GetEngineInstance(), &xform);   // +0x9c
-    DALib::g_Engine->UpdateInstance(Holder.GetEngineInstance(), 0, nullptr);  // +0x6c
+    DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);   // +0x9c
+    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);  // +0x6c
 }
 
 HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
@@ -261,10 +261,10 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
     g_HUDDamageIndicator = this;
     CHUDItem::m_Name = "DamageIndicator";
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     CWin3D::Create(nullptr, nullptr);
     CWin3D::SetName("HUD_DamageIndicator");
-    m_ClassName = "HUD_DamageIndicator";
+    ClassName = "HUD_DamageIndicator";
 }
 
 CHUD_DamageIndicator::~CHUD_DamageIndicator()
@@ -277,7 +277,7 @@ bool CHUD_DamageIndicator::Create(CWin3D* newParent, void* data)
 {
     // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

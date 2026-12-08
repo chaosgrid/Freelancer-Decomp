@@ -555,7 +555,7 @@ void CMoveIdea::MoveToPoint(Vector const& pos)
 {
     m_TargetKind = MOVE_TARGET_POINT;
     m_Position = pos;
-    m_Context->GetPathfind()->SetCachedTargetPosition(m_Position);
+    m_Context->GetPathfind()->CachedTargetPosition = m_Position;
 }
 
 // SetMode(MOVE_MODE_CRUISE) written out: only trade-lane mode gets the zero nudge.

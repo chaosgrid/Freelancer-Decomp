@@ -54,14 +54,14 @@ public:
     bool IsCaptionVisible() const;
 
     CNNTextControl* GetCaption() const { return m_Caption; }
-    float GetDelay() const { return m_Delay; }
-    void SetDelay(float value) { m_Delay = value; }
     void SetWaitForLetterbox(unsigned char value) { m_WaitForLetterbox = value; }
 
 private:
     CNNTextControl* m_Caption;      // +0x32c
     float m_HoldTime;              // +0x330
-    float m_Delay;                 // +0x334
+public:
+    float Delay;                 // +0x334
+private:
     unsigned char m_WaitForLetterbox; // +0x338
 
     // The teardown retail inlines in Update and in FUN_0045b380 / FUN_0045b3c0: FUN_0043d2a0 on

@@ -32,7 +32,7 @@
 // layout.
 CSrvShip::CSrvShip()
 {
-    m_DockedObjID = 0;
+    DockedObjID = 0;
     m_DockExitTimer = 0.0f;
     m_DockInUse = 0;
     m_PendingRequest = nullptr;
@@ -192,7 +192,7 @@ bool CSrvShip::Update(float dt)
     if (!CSrvEqObj::Update(dt))                                     // FUN_06ce7e20
         return false;
 
-    if (m_DockedObjID == 0)
+    if (DockedObjID == 0)
     {
         // OwnerPlayer is read through the (& 3) narrowing with NO null test;
         // CObject::update itself goes through the raw Object.
@@ -222,7 +222,7 @@ bool CSrvShip::Update(float dt)
         if (!static_cast<CShip*>(dockedObj)->HasJumpedOut())
             return true;
         ShipQueueDockExited(this);                                 // FUN_06d00130
-        m_DockedObjID = 0;
+        DockedObjID = 0;
         return true;
     }
 
@@ -238,7 +238,7 @@ bool CSrvShip::Update(float dt)
     dockedObj->EnableCollisionsR(true);
     ShipQueueDockExited(this);
     m_DockExitTimer = 0.0f;
-    m_DockedObjID = 0;
+    DockedObjID = 0;
     return true;
 }
 
@@ -418,7 +418,7 @@ unsigned short CSrvShip::AllocateEquipID()
 void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
     CSrvGameObject::EnterSystem(sys, parms);
-    m_DockedObjID = 0;
+    DockedObjID = 0;
 }
 
 // .text:06d01a10. OwnerPlayer is read unguarded; the EqObj body (FUN_06ceb330)
@@ -892,7 +892,7 @@ int CSrvShip::StopTradelane()
 // client update as SetFormationLeader.
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {
-    static_cast<CShip*>(m_Object)->SetFormationOffset(offset);
+    static_cast<CShip*>(m_Object)->FormationOffset = offset;
     unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (owner == 0)
         return 0;

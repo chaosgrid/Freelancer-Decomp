@@ -135,7 +135,7 @@ struct COMMON_API EquipDescVector
 
     // 0x06263d90 -- VC6 vector assignment: reuses the buffer when Other fits in size()
     // or capacity() (element copy, End = Begin + n), otherwise frees it and copies into
-    // an exactly-sized new buffer. m_AllocPad (+0) is not copied.
+    // an exactly-sized new buffer. AllocPad (+0) is not copied.
     EquipDescVector& operator=(EquipDescVector const& other);
 
     // 0xa9e40 -- builds a vector holding a copy of every item in a List, in the
@@ -163,25 +163,22 @@ struct COMMON_API EquipDescVector
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
-    unsigned GetAllocPad() const { return m_AllocPad; }
-    void SetAllocPad(unsigned value) { m_AllocPad = value; }
     EquipDesc* begin() const { return m_Begin; }
-    EquipDesc* end() const { return m_End; }
-    EquipDesc* GetCap() const { return m_Cap; }
     void SetBegin(EquipDesc* value) { m_Begin = value; }
-    void SetEnd(EquipDesc* value) { m_End = value; }
-    void SetCap(EquipDesc* value) { m_Cap = value; }
     // Steps the end past an element just constructed in place at end().
-    void AdvanceEnd() { ++m_End; }
+    void AdvanceEnd() { ++End; }
 
 private:
     void EnsureCapacity(unsigned extraCount);
     void PushBack(EquipDesc const& item);
 
-    unsigned m_AllocPad; // +0x00
+public:
+    unsigned AllocPad; // +0x00
+private:
     EquipDesc* m_Begin;    // +0x04
-    EquipDesc* m_End;      // +0x08
-    EquipDesc* m_Cap;      // +0x0C
+public:
+    EquipDesc* End;      // +0x08
+    EquipDesc* Cap;      // +0x0C
 };
 
 // ---------------------------------------------------------------------------

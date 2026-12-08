@@ -80,7 +80,7 @@ CNNRolloverControl::~CNNRolloverControl()
 void CNNRolloverControl::InitRolloverDefaults()
 {
     // FUN_004b4f10.
-    m_DrawLayer = 10;                // +0x70
+    DrawLayer = 10;                // +0x70
     m_HoldSeconds = 0.0f;            // +0x164
     m_HiddenGrace = 0.0f;            // +0x17c
     m_CursorStillSeconds = 0.0f;     // +0x180
@@ -104,12 +104,12 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     // FUN_004b54d0 (RET 8).
     CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;       // +0xb4 = 0x3dcccccd
     m_Height = 0.1f;      // +0xb8
     ClearFlags(WIN3D_VISIBLE);
-    m_DrawSubLayer = 7;         // +0x78
+    DrawSubLayer = 7;         // +0x78
     m_FlagE0 = 0;               // +0xe0
     m_TextScale = 0.0011f;      // +0xb0 = 0x3a902de0
     m_DrawBackground = 1;      // +0xe1
@@ -383,7 +383,7 @@ void CNNRolloverControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);   // FUN_00421ed0(0xb71)
     Win3DDisable(WIN3D_CULL_FACE);    // FUN_00421ed0(0xb44)
 
-    m_Text.SetScale(0.29f, m_Placement.translation.z); // FUN_004145d0(0x3e947ae1, +0x68)
+    m_Text.SetScale(0.29f, Placement.translation.z); // FUN_004145d0(0x3e947ae1, +0x68)
     int extent[2];
     m_Text.GetExtent(extent); // FUN_00414570
     // Both extents are widened as unsigned.
@@ -398,7 +398,7 @@ void CNNRolloverControl::Draw()
 
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY); // FUN_00417730(+0x60)
+    TextWinProjectPoint(&Placement.translation, &screenX, &screenY); // FUN_00417730(+0x60)
 
     if (m_DrawBackground != 0)
     {
@@ -460,7 +460,7 @@ CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
     CNNRolloverControl* const tip = new CNNRolloverControl();
     tip->ClearFlags(WIN3D_VISIBLE);
     g_RolloverSingleton = tip;
-    tip->SetWinClassName(ClassName);
+    tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))
     {
         delete tip;

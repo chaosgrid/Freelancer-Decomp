@@ -171,9 +171,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
-    m_Offset.x = 0.0f;
-    m_Offset.y = 0.052f;     // 0x3d54fdf4
-    m_Offset.z = 0.0f;
+    Offset.x = 0.0f;
+    Offset.y = 0.052f;     // 0x3d54fdf4
+    Offset.z = 0.0f;
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
     m_Field2d2 = 1;
 
@@ -295,7 +295,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     RefreshRequestDisplay();
     m_ShownFrom = CHAT_ID_NONE;
     m_ShownShipID = 0;
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
     return true;
 }
 

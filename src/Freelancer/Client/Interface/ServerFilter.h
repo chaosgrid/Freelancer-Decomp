@@ -25,28 +25,19 @@ public:
     // version ranges compare unsigned.
     virtual bool Match(ServerInfo const& server) const;
 
-    void SetPingMin(unsigned pingMin) { m_PingMin = pingMin; }
-    void SetVersionMin(unsigned versionMin) { m_VersionMin = versionMin; }
-    void SetVersionMax(unsigned versionMax) { m_VersionMax = versionMax; }
 
-public:
     unsigned char FilterPing;      // +0x04
     unsigned char FilterKnown;     // +0x05
     unsigned char FilterVersion;   // +0x06
-private:
-    unsigned char m_FilterAllowNewPlayers;   // +0x07
-public:
+    unsigned char FilterAllowNewPlayers;   // +0x07
     unsigned char FilterPassword;  // +0x08
     unsigned char FilterLan;   // +0x09
-private:
-    unsigned m_PingMin;               // +0x0c -- 0
-public:
+    unsigned PingMin;               // +0x0c -- 0
     unsigned PingMax;               // +0x10 -- 1000
-private:
-    unsigned char m_KnownLogin;       // +0x14 -- 1
-    unsigned m_VersionMin;            // +0x18 -- DAT_0067ecb8
-    unsigned m_VersionMax;            // +0x1c -- DAT_0067ecb8
-    unsigned char m_AllowNewPlayers;          // +0x20 -- 1
-    unsigned char m_Password;         // +0x21 -- 0
-    unsigned char m_Lan;          // +0x22 -- 1
+    unsigned char KnownLogin;       // +0x14 -- 1
+    unsigned VersionMin;            // +0x18 -- DAT_0067ecb8
+    unsigned VersionMax;            // +0x1c -- DAT_0067ecb8
+    unsigned char AllowNewPlayers;          // +0x20 -- 1
+    unsigned char Password;         // +0x21 -- 0
+    unsigned char Lan;          // +0x22 -- 1
 };

@@ -231,18 +231,18 @@ namespace AlchemyImpl
     unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
                                                float u, float v)
     {
-        const long count = m_VertCount;
+        const long count = VertCount;
         if (count > (long)m_RequestedVerts)
             return (unsigned short)m_RequestedVerts;
-        AlchemyVertex* const vert = m_LockedVerts;
+        AlchemyVertex* const vert = LockedVerts;
         vert->x = x;
         vert->y = y;
         vert->z = z;
         vert->Diffuse = diffuse;
         vert->u = u;
         vert->v = v;
-        m_LockedVerts = vert + 1;
-        m_VertCount = (unsigned short)(count + 1);
+        LockedVerts = vert + 1;
+        VertCount = (unsigned short)(count + 1);
         return (unsigned short)count;
     }
 
@@ -400,11 +400,11 @@ namespace AlchemyImpl
         g_DrawVBHandle = g_InitializedAlchemy->GetVertexBufferHandle();
         m_Prim = primitive;
         m_IndexCount = 0;
-        m_VertCount = 0;
+        VertCount = 0;
         m_VBOffset = 0;
         m_IBOffset = 0;
         const Genresult vbLock = g_RpVertexBuffer->LockVB(
-            g_DrawVBHandle, &m_VBOffset, reinterpret_cast<void**>(&m_LockedVerts), verts);
+            g_DrawVBHandle, &m_VBOffset, reinterpret_cast<void**>(&LockedVerts), verts);
         const Genresult ibLock =
             g_RpIndexBuffer
                 ->LockIB(reinterpret_cast<void*>((unsigned int)(-1)),
@@ -427,7 +427,7 @@ namespace AlchemyImpl
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
-        if ((long)m_RequestedVerts < (long)m_VertCount)
+        if ((long)m_RequestedVerts < (long)VertCount)
         {
             FdumpDrawContextError(0xA9, g_MsgMoreVerts);
             m_IndexCount = 0;
@@ -459,7 +459,7 @@ namespace AlchemyImpl
         if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
                          m_VBOffset) < 0)
             return GR_OK;
-        CallDrawIndexed(g_RpDraw, m_Prim, 0, m_VertCount, m_IBOffset,
+        CallDrawIndexed(g_RpDraw, m_Prim, 0, VertCount, m_IBOffset,
                         m_IndexCount);
         return GR_OK;
     }
@@ -502,8 +502,8 @@ namespace AlchemyImpl
         if (oldTail == nullptr)
             list.Head = node;
         else
-            BatchLinksOf(oldTail)->SetBatchNext(node);
-        BatchLinksOf(node)->SetBatchNext(nullptr);
+            BatchLinksOf(oldTail)->BatchNext = node;
+        BatchLinksOf(node)->BatchNext = nullptr;
         BatchLinksOf(node)->SetBatchPrev(oldTail);
         list.Count += 1;
         return GR_OK;
@@ -536,14 +536,14 @@ namespace AlchemyImpl
                 member->GetQueuedIndexCount(&indices);
                 totalVerts += verts;
                 totalIndices += indices;
-                member = BatchLinksOf(member)->GetBatchNext();
+                member = BatchLinksOf(member)->BatchNext;
             }
             head->BeginBatchedDraw(totalVerts, totalIndices);
             member = head;
             while (member != nullptr)
             {
                 member->FillBatchedGeometry();
-                member = BatchLinksOf(member)->GetBatchNext();
+                member = BatchLinksOf(member)->BatchNext;
             }
             head->EndBatchedDraw();
         }

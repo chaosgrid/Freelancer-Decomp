@@ -23,7 +23,7 @@ class CNNTextControl;
 // test it for null.
 CHUD_Status* GetHUDStatus();
 
-// The bytes m_TurretView / m_RearView (retail +0x5b9 / +0x5ba) of DAT_00674aa0 (HUD_Steer::Render, the camera code at
+// The bytes TurretView / RearView (retail +0x5b9 / +0x5ba) of DAT_00674aa0 (HUD_Steer::Render, the camera code at
 // 0x00549e30..), read without a null test, as retail does.
 bool HUDStatusIsTurretView();
 bool HUDStatusIsRearView();
@@ -185,10 +185,6 @@ public:
     // ship's archetype allows on Hardpoint; cached per name in m_HPRowCache. 0 when nothing fits.
     int FindHardpointRow(char const* hardpoint);
 
-    unsigned char GetRearView() const { return m_RearView; }
-    void SetRearView(unsigned char value) { m_RearView = value; }
-    unsigned char GetTurretView() const { return m_TurretView; }
-    void SetTurretView(unsigned char value) { m_TurretView = value; }
 
 private:
     unsigned char m_PendingWeaponGroupInit;         // +0x4fc (retail +0x500) ctor 1
@@ -213,13 +209,15 @@ private:
     CWinControl* m_UseBatteryButton;  // +0x5ac (retail +0x5b0) "m_UseBatteryButton"
     CWinControl* m_BatteryCountText;  // +0x5b0 (retail +0x5b4) "m_BatteryCountText"
     unsigned char m_UsingTradeLane;         // +0x5b4 (retail +0x5b8) ctor 0
+public:
     // +0x5b5 (retail +0x5b9): the turret view is up. Flipped by the space state's command switch
     // (0x0054a655), not by OnEvent. Read by HUD_Steer::Render, ClientShipGameobj.cpp,
     // UpdateSpecialModeCaptions and OnEvent 0xb7..0xba.
-    unsigned char m_TurretView;
+    unsigned char TurretView;
     // +0x5b6 (retail +0x5ba): the rear view is up -- the key-down byte of the command record,
     // cleared by command 0x39 (the same switch).
-    unsigned char m_RearView;
+    unsigned char RearView;
+private:
     CWinControl* m_SpecialModeText;       // +0x5b8 (retail +0x5bc) "m_SpecialModeText"
     CWinControl* m_SpecialModeTextCancel; // +0x5bc (retail +0x5c0) "m_SpecialModeTextCancel"
     CUIScroll* m_WeaponListScroll;    // +0x5c0 (retail +0x5c4) "m_WeaponListScroll"
@@ -230,7 +228,6 @@ private:
     CWinControl* m_LootButton;        // +0x5d4 (retail +0x5d8) "m_LootButton"
     std::vector<HUDStatusHPRow> m_HPRowCache; // +0x5d8 (retail +0x5dc, a VC6 vector)
 
-private:
     CHUD_Status(CHUD_Status const&) = delete;
     CHUD_Status& operator=(CHUD_Status const&) = delete;
 };

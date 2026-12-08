@@ -34,7 +34,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
-#include "Common/Object.h"         // CObject::m_ObjectClass
+#include "Common/Object.h"         // CObject::ObjectClass
 #include "Common/GoodList.h"           // Arch2Good / Good2Arch, EquipDesc
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjAffect::slot_38
 #include "Server/Pub.h"
@@ -174,7 +174,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 
     m_Kind = g_NNMissionMessageKind;
     SetMesh(g_FrameMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
     if (m_Kind == KIND_POP_UP)
@@ -189,8 +189,8 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         MouseSetCursor("Arrow", false);        // FUN_0041dde0("Arrow", 0)
     }
 
-    m_DrawSubLayer = 6;
-    m_DrawLayer = 1;
+    DrawSubLayer = 6;
+    DrawLayer = 1;
 
     // Every kind but the pop-up has the close box.
     Vector const closePosition = {0.401f, 0.237f, 0.0f};
@@ -337,7 +337,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 
     // (0, 0.076, -1.288)
     SetOffset(0.0f, 0.076f, -1.288f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
 
     NNMainButtonOnModalOpen();
     NavBarCloseService(true);

@@ -229,11 +229,11 @@ void SystemManager::Update(float dt)
     GunGroups.UpdateCmDroppers(dt);
 
     // FUN_062de160 -- the cruise gate engage_cruise reads.
-    Thrust.SetCruiseUnobstructed(Thrust.GetOwner()->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0);
+    Thrust.CruiseUnobstructed = Thrust.Owner->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
 
     // In cruise with the gate closed: disengage. The watched object is dereferenced blind.
     bool cruise = false;
-    (void)Thrust.GetOwner()->OwnerObject()->IsCruiseActive(cruise);
+    (void)Thrust.Owner->OwnerObject()->IsCruiseActive(cruise);
     if (cruise && !Thrust.IsCruiseUnobstructed())
         Thrust.EngageCruise(false);
 

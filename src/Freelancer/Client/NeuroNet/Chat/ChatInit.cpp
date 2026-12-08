@@ -373,42 +373,42 @@ ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
 
 ChatMessageStore::ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs)
     : m_LastClockMs(0)
-    , m_MaxAgeMs(inMaxAgeMs)
-    , m_MaxCount(inMaxCount)
+    , MaxAgeMs(inMaxAgeMs)
+    , MaxCount(inMaxCount)
 {
     // FUN_004699d0.
     for (int index = 0; index < capacity; ++index)
-        m_Free.push_back(new ChatMessageEntry());
+        Free.push_back(new ChatMessageEntry());
 }
 
 ChatMessageStore::~ChatMessageStore()
 {
     // FUN_004688b0.
-    for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
+    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
     {
         ChatMessageEntry* const entry = *it;
         RdlClear(entry->Body);
         entry->TimestampMs = 0;
-        m_Free.push_back(entry);
+        Free.push_back(entry);
     }
-    m_Active.clear();
+    Active.clear();
     RebuildAll();
     RebuildRecent();
-    for (std::list<ChatMessageEntry*>::iterator it = m_Free.begin(); it != m_Free.end(); ++it)
+    for (std::list<ChatMessageEntry*>::iterator it = Free.begin(); it != Free.end(); ++it)
         delete *it;
-    m_Free.clear();
+    Free.clear();
 }
 
 void ChatMessageStore::RecycleOldest()
 {
     // FUN_0046a300.
-    if (m_Active.empty())
+    if (Active.empty())
         return;
-    ChatMessageEntry* const oldest = m_Active.front();
+    ChatMessageEntry* const oldest = Active.front();
     RdlClear(oldest->Body);
     oldest->TimestampMs = 0;
-    m_Free.push_back(oldest);
-    m_Active.pop_front();
+    Free.push_back(oldest);
+    Active.pop_front();
     RebuildAll();
     RebuildRecent();
 }
@@ -417,63 +417,63 @@ ChatMessageEntry* ChatMessageStore::Acquire()
 {
     // FUN_004683b0 (FUN_0046a300 inlined). The pool is preloaded with Capacity entries and an
     // entry only ever moves between the two lists, so the front always exists.
-    if (m_Free.empty() && !m_Active.empty())
+    if (Free.empty() && !Active.empty())
         RecycleOldest();
-    ChatMessageEntry* const entry = m_Free.front();
+    ChatMessageEntry* const entry = Free.front();
     RdlClear(entry->Body);
     entry->TimestampMs = ChatNowMsRounded();
-    m_Free.pop_front();
-    m_Active.push_back(entry);
+    Free.pop_front();
+    Active.push_back(entry);
     return entry;
 }
 
 void ChatMessageStore::RebuildRecent()
 {
-    // FUN_004684e0: walk newest -> oldest while the message is within m_MaxAgeMs and no more than
+    // FUN_004684e0: walk newest -> oldest while the message is within MaxAgeMs and no more than
     // MaxCount have been kept; m_LastClockMs ends on the oldest kept stamp (or now).
     int const nowMs = ChatNowMsRounded();
     m_LastClockMs = nowMs;
 
     int kept = 0;
-    std::list<ChatMessageEntry*>::reverse_iterator it = m_Active.rbegin();
-    for (; it != m_Active.rend(); ++it)
+    std::list<ChatMessageEntry*>::reverse_iterator it = Active.rbegin();
+    for (; it != Active.rend(); ++it)
     {
         ChatMessageEntry* const entry = *it;
         unsigned const age = (unsigned)(nowMs - entry->TimestampMs);
-        if ((unsigned)m_MaxAgeMs < age || m_MaxCount < kept)
+        if ((unsigned)MaxAgeMs < age || MaxCount < kept)
             break;
         m_LastClockMs = entry->TimestampMs;
         ++kept;
     }
 
     // Rebuilt only when something is kept or the snapshot was non-empty.
-    if (kept < 1 && m_Recent.Display.GetCount() == 0)
+    if (kept < 1 && Recent.Display.GetCount() == 0)
         return;
-    RdlClear(m_Recent.Display);
-    ++m_Recent.Generation;
-    for (std::list<ChatMessageEntry*>::iterator fwd = it.base(); fwd != m_Active.end(); ++fwd)
-        AppendMessageLine(m_Recent.Display, (*fwd)->Body);
+    RdlClear(Recent.Display);
+    ++Recent.Generation;
+    for (std::list<ChatMessageEntry*>::iterator fwd = it.base(); fwd != Active.end(); ++fwd)
+        AppendMessageLine(Recent.Display, (*fwd)->Body);
 }
 
 void ChatMessageStore::RebuildAll()
 {
     // FUN_004686e0.
-    RdlClear(m_All.Display);
-    for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
-        AppendMessageLine(m_All.Display, (*it)->Body);
-    ++m_All.Generation;
+    RdlClear(All.Display);
+    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
+        AppendMessageLine(All.Display, (*it)->Body);
+    ++All.Generation;
 }
 
 bool ChatMessageStore::Discard(ChatMessageEntry* entry)
 {
-    for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
+    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
     {
         if (*it != entry)
             continue;
         RdlClear(entry->Body);
         entry->TimestampMs = 0;
-        m_Free.push_back(entry);
-        m_Active.erase(it);
+        Free.push_back(entry);
+        Active.erase(it);
         return true;
     }
     return false;
@@ -481,14 +481,14 @@ bool ChatMessageStore::Discard(ChatMessageEntry* entry)
 
 void ChatMessageStore::DiscardAll()
 {
-    for (std::list<ChatMessageEntry*>::iterator it = m_Active.begin(); it != m_Active.end(); ++it)
+    for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
     {
         ChatMessageEntry* const entry = *it;
         RdlClear(entry->Body);
         entry->TimestampMs = 0;
-        m_Free.push_back(entry);
+        Free.push_back(entry);
     }
-    m_Active.clear();
+    Active.clear();
     RebuildAll();
     RebuildRecent();
 }
@@ -508,8 +508,8 @@ void ChatInit()
     g_ChatMessageStore = new ChatMessageStore(CHAT_MESSAGE_STORE_CAPACITY,
                                                CHAT_MESSAGE_STORE_MAX_COUNT,
                                                CHAT_MESSAGE_STORE_MAX_AGE_MS);
-    g_ChatAllMessages = &g_ChatMessageStore->GetMutableAll();
-    g_ChatRecentMessages = &g_ChatMessageStore->GetMutableRecent();
+    g_ChatAllMessages = &g_ChatMessageStore->All;
+    g_ChatRecentMessages = &g_ChatMessageStore->Recent;
     g_ChatInputTarget = CHAT_ID_CHANNEL1;
 
     BuildPrefix(g_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");

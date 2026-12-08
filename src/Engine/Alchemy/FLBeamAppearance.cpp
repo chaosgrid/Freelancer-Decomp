@@ -475,38 +475,38 @@ namespace AlchemyImpl
         __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.GetVertCount();
+            const long count = g_BeamDrawContext.VertCount;
             if (count > (long)g_BeamDrawContext.GetRequestedVerts())
                 return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
-            AlchemyVertex* const vertex = g_BeamDrawContext.GetLockedVerts();
+            AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
             BitCopy(vertex->x, pos[0]);
             BitCopy(vertex->y, pos[1]);
             BitCopy(vertex->z, pos[2]);
             vertex->Diffuse = diffuse;
             BitCopy(vertex->u, u);
             BitCopy(vertex->v, v);
-            g_BeamDrawContext.SetLockedVerts(vertex + 1);
-            g_BeamDrawContext.SetVertCount((unsigned short)(count + 1));
+            g_BeamDrawContext.LockedVerts = vertex + 1;
+            g_BeamDrawContext.VertCount = (unsigned short)(count + 1);
             return (unsigned short)count;
         }
         __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.GetVertCount();
+            const long count = g_BeamDrawContext.VertCount;
             if (count > (long)g_BeamDrawContext.GetRequestedVerts())
                 return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
             AlchemyVertex words;
             words.v = (float)LoadAppearanceScalar(v);
             words.u = (float)LoadAppearanceScalar(u);
             const double z = LoadAppearanceScalar(pos[2]);
-            AlchemyVertex* const vertex = g_BeamDrawContext.GetLockedVerts();
+            AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
             words.z = (float)z;
             words.y = (float)LoadAppearanceScalar(pos[1]);
             words.x = (float)LoadAppearanceScalar(pos[0]);
             words.Diffuse = diffuse;
             *vertex = words;
-            g_BeamDrawContext.SetLockedVerts(vertex + 1);
-            g_BeamDrawContext.SetVertCount((unsigned short)(count + 1));
+            g_BeamDrawContext.LockedVerts = vertex + 1;
+            g_BeamDrawContext.VertCount = (unsigned short)(count + 1);
             return (unsigned short)count;
         }
         #pragma float_control(pop)

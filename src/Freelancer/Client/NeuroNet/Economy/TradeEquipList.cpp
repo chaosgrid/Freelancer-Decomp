@@ -154,7 +154,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
 // ---------------------------------------------------------------------------------------------
 
 CTradeEquipListLine::CTradeEquipListLine(CTradeEquipList* newOwner)
-    : m_Owner(newOwner)
+    : Owner(newOwner)
     , m_Item(nullptr)
 {
     // Inlined at each allocation site. The widget pointers are set by Init; +0x28 is left as
@@ -176,7 +176,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     Vector zero;
     Vector at;
 
-    if (m_Owner != nullptr && m_Owner->HasInfoCard() != 0)
+    if (Owner != nullptr && Owner->HasInfoCard() != 0)
     {
         // The "?" button (offsets DAT_005d6128, DAT_005d612c), created hidden and above
         // everything else.
@@ -190,7 +190,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
             0, 0, 0, 1, 0, 0, 0);
         m_InfoCard->SetOwnerData(this);
         m_InfoCard->HalfExtentsFromMesh();
-        m_InfoCard->SetHitPriority(1000);
+        m_InfoCard->HitPriority = 1000;
         m_InfoCard->Hide();
     }
     else
@@ -254,15 +254,15 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     // The health bar straight from the factory (no Init, no null test); 0.176 is the string
     // "X94>" read as a float (0x005d6030), 0.0272 DAT_005d602c.
     FormatTradeWidgetName("CargoBar");
-    m_HealthBar = static_cast<CCargoBarControl*>(
+    HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
-    m_HealthBar->SetHalfExtents({0.0264f, 0.0032f, 0.0f});
-    m_HealthBar->SetHorizontal(1);
-    m_HealthBar->StoreOffset({base.x - 0.176f, base.y - 0.0272f, base.z});
-    m_HealthBar->SetCapacity(100.0f);
-    m_HealthBar->SetUsed(100.0f);
-    m_HealthBar->SetColor(0x00, 0xc8, 0x00, 0xff);
-    m_HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+    HealthBar->HalfExtents = {0.0264f, 0.0032f, 0.0f};
+    HealthBar->SetHorizontal(1);
+    HealthBar->Offset = {base.x - 0.176f, base.y - 0.0272f, base.z};
+    HealthBar->SetCapacity(100.0f);
+    HealthBar->SetUsed(100.0f);
+    HealthBar->SetColor(0x00, 0xc8, 0x00, 0xff);
+    HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
 }
 
 void CTradeEquipListLine::Hide()
@@ -271,7 +271,7 @@ void CTradeEquipListLine::Hide()
     m_IconFrame->Hide();
     m_IconMesh->Hide();
     m_InfoFrame->Hide();
-    m_HealthBar->Hide();
+    HealthBar->Hide();
     m_ItemName->Hide();
     m_ItemCount->Hide();
     if (m_InfoCard != nullptr)
@@ -286,7 +286,7 @@ void CTradeEquipListLine::Show()
     m_IconMesh->Show();
     m_IconMesh->Enable();
     m_InfoFrame->Show();
-    m_HealthBar->Show();
+    HealthBar->Show();
     m_ItemName->Show();
     m_ItemCount->Show();
     if (m_InfoCard != nullptr)
@@ -316,7 +316,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         m_ItemName->SetProperty(TEXT_PROP_SET_IDS, 0x476, 0);
         if (m_InfoCard != nullptr)
             m_InfoCard->Hide();
-        m_HealthBar->SetUsed(0.0f);
+        HealthBar->SetUsed(0.0f);
     }
     else
     {
@@ -331,7 +331,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
             m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.Value), PointerArg(material.Value));
         m_ItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
         // Truncated to an int percentage (100.0 is the double DAT_005ca320).
-        m_HealthBar->SetUsed((float)(
+        HealthBar->SetUsed((float)(
             (int)((double)newItem->Health * 100.0)));
     }
 
@@ -355,14 +355,14 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         layer = 1;
     else
         layer = 0;
-    m_IconFrame->SetDrawLayer(layer);
-    m_IconMesh->SetDrawLayer(layer);
-    m_InfoFrame->SetDrawLayer(layer);
-    m_HealthBar->SetDrawLayer(layer);
-    m_ItemCount->SetDrawLayer(layer);
+    m_IconFrame->DrawLayer = layer;
+    m_IconMesh->DrawLayer = layer;
+    m_InfoFrame->DrawLayer = layer;
+    HealthBar->DrawLayer = layer;
+    m_ItemCount->DrawLayer = layer;
     if (m_InfoCard != nullptr)
-        m_InfoCard->SetDrawLayer(layer);
-    m_InUse = 1;
+        m_InfoCard->DrawLayer = layer;
+    InUse = 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -375,50 +375,50 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
                                  char const* thumbBottomHP, int newVisibleRows,
                                  unsigned char newInfoCard, unsigned char newHighlight)
     : m_ScrollBar(nullptr)
-    , m_Parent(newParent)
-    , m_TopIndex(0)
-    , m_VisibleRows(newVisibleRows)
-    , m_SelectedItem(nullptr)
-    , m_InfoCard(newInfoCard)
-    , m_SelectMode(0)
-    , m_Highlight(newHighlight)
-    , m_CargoVolume(0.0)
+    , Parent(newParent)
+    , TopIndex(0)
+    , VisibleRows(newVisibleRows)
+    , SelectedItem(nullptr)
+    , InfoCard(newInfoCard)
+    , SelectMode(0)
+    , Highlight(newHighlight)
+    , CargoVolume(0.0)
 {
     // FUN_004bf120. +0x04 and +0x34 are not written.
-    m_CreditsTemplate.SetCount(0);
+    CreditsTemplate.SetCount(0);
 
     // The first row at the translation of the parent's RowsHp hardpoint (an identity transform
     // when it has none).
     Transform xform;
     TransformSetIdentity(xform);
-    m_Parent->GetHardpointTransform(rowsHP, &xform);
+    Parent->GetHardpointTransform(rowsHP, &xform);
     Vector rowAt;
     rowAt = xform.translation;
 
     CTradeEquipListLine* line = new CTradeEquipListLine(this);
-    line->Init(m_Parent, &rowAt);
+    line->Init(Parent, &rowAt);
     m_Lines.insert(m_Lines.end(), line); // FUN_00537260
 
     // The row pitch is the first info frame's full height.
     float rowHeight;
     if (line->GetInfoFrame() != nullptr)
-        rowHeight = line->GetInfoFrame()->GetHalfExtents().y + line->GetInfoFrame()->GetHalfExtents().y;
+        rowHeight = line->GetInfoFrame()->HalfExtents.y + line->GetInfoFrame()->HalfExtents.y;
     else
         rowHeight = 0.0f;
 
-    if (m_VisibleRows > 1)
+    if (VisibleRows > 1)
     {
-        for (int row = m_VisibleRows - 1; row != 0; --row)
+        for (int row = VisibleRows - 1; row != 0; --row)
         {
             rowAt.y = rowAt.y - rowHeight;
             line = new CTradeEquipListLine(this);
-            line->Init(m_Parent, &rowAt);
+            line->Init(Parent, &rowAt);
             m_Lines.insert(m_Lines.end(), line);
         }
     }
 
     // Four rows is the transfer list's bar, anything else the inventory's.
-    char const* const backMesh = (m_VisibleRows == 4) ? g_TransferScrollBarMesh : g_InventoryScrollBarMesh;
+    char const* const backMesh = (VisibleRows == 4) ? g_TransferScrollBarMesh : g_InventoryScrollBarMesh;
     Vector thumbMouse = {0.01f, 0.018f, 0.0f};
     Vector thumbOffset1 = {0.0f, 0.0f, 0.0f};
     Vector thumbOffset0 = {0.0f, 0.0f, 0.0f};
@@ -429,11 +429,11 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Vector backMouse = {0.01f, 0.14f, 0.0f};
     Vector backOffset = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("ScrollBar");
-    m_ScrollBar = m_Parent->CreateScrollControl(
+    m_ScrollBar = Parent->CreateScrollControl(
         g_TradeWidgetName, backMesh, &backOffset, scrollBackHP, &backMouse, true, g_DownArrowMesh,
         &nextOffset, scrollDownHP, &nextMouse, false, g_UpArrowMesh, &prevOffset, scrollUpHP,
         &prevMouse, false, g_ScrollHandleMesh, &thumbOffset0, &thumbOffset1, thumbTopHP,
-        thumbBottomHP, &thumbMouse, false, 0, 0, m_VisibleRows, false, false);
+        thumbBottomHP, &thumbMouse, false, 0, 0, VisibleRows, false, false);
     m_ScrollBar->SetOwnerData(this);
 
     Refresh(-1);
@@ -477,13 +477,13 @@ int CTradeEquipList::SetMoney(int count)
     }
     else if (count != 0)
     {
-        m_Items.Add(m_CreditsTemplate); // FUN_004b7390
+        m_Items.Add(CreditsTemplate); // FUN_004b7390
         credits = m_Items.TraverseEquipmentType(0, nullptr);
         if (credits != nullptr)
             credits->SetCount(count);
     }
 
-    m_CreditsTemplate.SetCount(count);
+    CreditsTemplate.SetCount(count);
     Refresh(-1);
     return count;
 }
@@ -496,8 +496,8 @@ void CTradeEquipList::Rebuild()
 
     if (GetPlayerCreditsRetail() != 0) // FUN_004c4ce0
     {
-        m_CreditsTemplate.SetCount((int)GetPlayerCreditsRetail());
-        m_Items.Add(m_CreditsTemplate); // list::insert(end, template)
+        CreditsTemplate.SetCount((int)GetPlayerCreditsRetail());
+        m_Items.Add(CreditsTemplate); // list::insert(end, template)
     }
 
     // Cargo only -- nothing mounted, nothing from a mission.
@@ -512,7 +512,7 @@ void CTradeEquipList::Rebuild()
 
     Refresh(-1);
 
-    int range = (int)m_Items.Count() - m_VisibleRows;
+    int range = (int)m_Items.Count() - VisibleRows;
     if (range < 0)
         range = 0;
     m_ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
@@ -526,7 +526,7 @@ void CTradeEquipList::Refresh(int index)
     if (index < 0)
     {
         std::list<EquipDesc>::iterator node =
-            ListNodeAt(m_Items, CircularListPosition(size, m_TopIndex));
+            ListNodeAt(m_Items, CircularListPosition(size, TopIndex));
         size_t row = 0;
         if (row == m_Lines.size())
             return;
@@ -534,13 +534,13 @@ void CTradeEquipList::Refresh(int index)
         {
             CTradeEquipListLine* const line = m_Lines[row];
             line->SetItem(&*node);
-            if (m_SelectMode != 0)
+            if (SelectMode != 0)
             {
                 // Only the frame, icon and bar; credits greyed out.
                 line->Hide();
                 line->GetIconFrame()->Show();
                 line->GetIconMesh()->Show();
-                line->GetHealthBar()->Show();
+                line->HealthBar->Show();
                 if (line->GetItem() != nullptr && line->GetItem()->ArchID == 0)
                 {
                     line->GetIconFrame()->Disable();
@@ -551,7 +551,7 @@ void CTradeEquipList::Refresh(int index)
             else
             {
                 // FUN_004bee70 inlined.
-                line->SetHighlight(m_Highlight);
+                line->SetHighlight(Highlight);
             }
             ++node;
             ++row;
@@ -566,7 +566,7 @@ void CTradeEquipList::Refresh(int index)
             line->GetIconMesh()->SetProperty(WIN_PROP_MESH, PointerArg(g_ItemViewMesh), 0);
             line->GetItemName()->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
             line->GetItemCount()->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-            line->SetInUse(0);
+            line->InUse = 0;
             line->Hide();
         }
         return;
@@ -574,20 +574,20 @@ void CTradeEquipList::Refresh(int index)
 
     // One item, when its row is on screen. Every retail caller passes -1, so this path never
     // runs; an Index at or past the end would reach the list's head node in retail.
-    int const row = index - m_TopIndex;
-    if (row >= m_VisibleRows || row < 0)
+    int const row = index - TopIndex;
+    if (row >= VisibleRows || row < 0)
         return;
     std::list<EquipDesc>::iterator const node =
         ListNodeAt(m_Items, CircularListPosition(size, index));
     // FUN_004c38b0 is the vector's "invalid vector<T> subscript" throw -- at() here.
     m_Lines.at((size_t)row)->SetItem(&*node);
-    if (m_SelectMode != 0)
+    if (SelectMode != 0)
     {
         CTradeEquipListLine* const line = m_Lines.at((size_t)row);
         line->Hide();
         line->GetIconFrame()->Show();
         line->GetIconMesh()->Show();
-        line->GetHealthBar()->Show();
+        line->HealthBar->Show();
         if (line->GetItem() != nullptr && line->GetItem()->ArchID == 0)
         {
             line->GetIconFrame()->Disable();
@@ -596,5 +596,5 @@ void CTradeEquipList::Refresh(int index)
         line->SetHighlight(1);
         return;
     }
-    m_Lines.at((size_t)row)->SetHighlight(m_Highlight);
+    m_Lines.at((size_t)row)->SetHighlight(Highlight);
 }

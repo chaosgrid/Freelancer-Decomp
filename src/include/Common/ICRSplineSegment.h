@@ -17,7 +17,7 @@
 //
 // Size 0x40: operator= (0x062830a0) is COMDAT-folded with
 // pub::AI::Personality::GunUseStruct::operator= (sizeof 0x40, a 16-dword copy), so the
-// type has 8 bytes past m_SampleCount that no method touches (Reserved38).
+// type has 8 bytes past SampleCount that no method touches (Reserved38).
 struct COMMON_API ICRSplineSegment
 {
     // User-declared so that no implicit move members are generated and exported:
@@ -30,17 +30,16 @@ struct COMMON_API ICRSplineSegment
     Vector P3;              // +0x24  neighbor control point after the segment
 private:
     float m_ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
-    unsigned m_SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
+public:
+    unsigned SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
 
     // +0x38 .. +0x3F: implied by the operator= fold (which copies them), never touched by
     // the six methods.
     unsigned char Reserved38[0x08];
 
-public:
-
-    // 0x063327e0. Retail only sets m_SampleCount; P0..P3/m_ArcLength/Reserved38 stay
+    // 0x063327e0. Retail only sets SampleCount; P0..P3/m_ArcLength/Reserved38 stay
     // uninitialized, so callers must fill in P0..P3 before evaluating the curve.
-    ICRSplineSegment() : m_SampleCount(20) {}
+    ICRSplineSegment() : SampleCount(20) {}
 
     // 0x063327f0. Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
     //   0.5 * ( 2*P1 + T*(P2-P0) + T^2*(2*P0-5*P1+4*P2-P3) + T^3*(-P0+3*P1-3*P2+P3) )
@@ -51,7 +50,7 @@ public:
     // calculate_spline_vector(T-eps)), eps == 0.001 (double at .rdata:0639c9f0).
     Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
-    // 0x06332c60. Sums m_SampleCount chord lengths (T = i/m_SampleCount, i in [1, m_SampleCount])
+    // 0x06332c60. Sums SampleCount chord lengths (T = i/SampleCount, i in [1, SampleCount])
     // into m_ArcLength. Retail quirk kept: the first chord starts from the raw control point
     // P0, not from calculate_spline_vector(0) == P1 (compare get_spline_length).
     void CalculateArclength();  // retail: calculate_arclength

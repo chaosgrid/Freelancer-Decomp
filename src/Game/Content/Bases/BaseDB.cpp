@@ -158,7 +158,7 @@ bool g_BaseMissionTypesInMultiplayer = true;     // DAT_06fce378
 
 // FUN_06ea8f80 (06ea8f80-06ea90de).
 CContentBase::CContentBase(unsigned int const* inBaseID)
-    : m_BaseID(*inBaseID)
+    : BaseID(*inBaseID)
 {
 }
 
@@ -168,9 +168,9 @@ void CContentBase::LoadFactions(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("local_faction"))
-            pub::Reputation::GetReputationGroup(m_LocalFaction, reader->GetValueString());
+            pub::Reputation::GetReputationGroup(LocalFaction, reader->GetValueString());
         else if (reader->IsValue("diff"))
-            m_Diff = reader->GetValueInt(0);
+            Diff = reader->GetValueInt(0);
         else
             ReadCommINIData(*reader);                // vtbl[+8]
     }
@@ -228,7 +228,7 @@ void CContentBase::LoadFactions(INIReader* reader)
             // +0x24 is never written.
             BaseFaction element(faction);
             element.Weight = weight;
-            m_Factions.push_back(element);
+            Factions.push_back(element);
         }
         else if (reader->IsHeader("mBase"))
         {
@@ -251,7 +251,7 @@ void CContentBase::Load(INIReader* reader)
     {
         // 06eaa87d-06eaa963: find this base's [MBase] in missions\mBases.ini; the next
         // read_header then starts on the section after its nickname line.
-        unsigned int id = m_BaseID;
+        unsigned int id = BaseID;
         current = &ownReader;
         if (OpenContentDataINI("missions\\mBases.ini", &ownReader))
         {
@@ -283,8 +283,8 @@ void CContentBase::Load(INIReader* reader)
             {
                 if (current->IsValue("num_offers"))
                 {
-                    m_VendorOffersMin = current->GetValueInt(0);
-                    m_VendorOffersMax = current->GetValueInt(1);
+                    VendorOffersMin = current->GetValueInt(0);
+                    VendorOffersMax = current->GetValueInt(1);
                 }
             }
         }
@@ -293,8 +293,8 @@ void CContentBase::Load(INIReader* reader)
             BaseNpc npc;
             IDString nickname;
             nickname.Clear();
-            LoadBaseNpc(&nickname, &npc, current, m_BaseID);
-            m_Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.ID, npc));
+            LoadBaseNpc(&nickname, &npc, current, BaseID);
+            Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.ID, npc));
         }
         else if (current->IsHeader("mRoom"))
         {
@@ -303,7 +303,7 @@ void CContentBase::Load(INIReader* reader)
             {
                 if (current->IsValue("nickname"))
                 {
-                    room.RoomID = pub::GF::FindLocation(m_BaseID, current->GetValueString());
+                    room.RoomID = pub::GF::FindLocation(BaseID, current->GetValueString());
                 }
                 else if (current->IsValue("character_density"))
                 {
@@ -313,8 +313,8 @@ void CContentBase::Load(INIReader* reader)
                 {
                     CBaseFixture* fixture = new CBaseFixture;
                     unsigned int npcID = CreateID(current->GetValueString(0));
-                    std::map<unsigned int, BaseNpc>::iterator npcIt = m_Npcs.find(npcID);
-                    if (npcIt != m_Npcs.end())
+                    std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
+                    if (npcIt != Npcs.end())
                     {
                         fixture->Npc = &npcIt->second;
                         if (pub::GF::GetCharacterPlacementByName(room.RoomID,
@@ -333,7 +333,7 @@ void CContentBase::Load(INIReader* reader)
                 }
             }
             if ((room.RoomID & ID_VALUE_MASK) != 0)
-                m_Rooms.push_back(room);
+                Rooms.push_back(room);
         }
         else if (current->IsHeader("mBase"))
         {
@@ -346,14 +346,14 @@ void CContentBase::Load(INIReader* reader)
     // miss lands at +0x4c of the map's head node -- a full 0xa8 node (FUN_06eb13d0, built by
     // FUN_06ea8f80 06ea906c) whose value storage is never constructed or read -- so the
     // write has no observable effect. std::map has no head-node value, so the port skips it.
-    for (std::vector<BaseFaction>::iterator factionIt = m_Factions.begin();
-         factionIt != m_Factions.end(); ++factionIt)
+    for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
+         factionIt != Factions.end(); ++factionIt)
     {
         for (std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
              npcID != factionIt->Npcs.end(); ++npcID)
         {
-            std::map<unsigned int, BaseNpc>::iterator npcIt = m_Npcs.find(*npcID);
-            if (npcIt != m_Npcs.end())
+            std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(*npcID);
+            if (npcIt != Npcs.end())
                 npcIt->second.Desc.Affiliation = factionIt->Group;
         }
     }
@@ -365,16 +365,16 @@ void CContentBase::Unload()
 {
     if (--m_LoadCount != 0)
         return;
-    m_RoomStates.clear();
-    m_Rooms.clear();
-    m_Npcs.clear();
+    RoomStates.clear();
+    Rooms.clear();
+    Npcs.clear();
 }
 
 // FUN_06eac110 (06eac110-06eac15b).
 BaseRoomState* CContentBase::FindRoomState(unsigned int const* roomID)
 {
-    std::map<unsigned int, BaseRoomState>::iterator it = m_RoomStates.find(*roomID);
-    if (it == m_RoomStates.end())
+    std::map<unsigned int, BaseRoomState>::iterator it = RoomStates.find(*roomID);
+    if (it == RoomStates.end())
         return nullptr;
     return &it->second;
 }
@@ -391,7 +391,7 @@ CContentBase* FindContentBaseInfo(unsigned int const* baseID)
 // FUN_06eab770 (06eab770-06eab78d, RET 4).
 BaseFaction* CContentBase::FindFaction(unsigned int group)
 {
-    for (std::vector<BaseFaction>::iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
+    for (std::vector<BaseFaction>::iterator it = Factions.begin(); it != Factions.end(); ++it)
     {
         if (it->Group == group)
             return &*it;
@@ -495,7 +495,7 @@ unsigned int CContentRefObject::Release()
 CSystemInfo* CContentBase::GetSystemInfo() const
 {
     unsigned int systemID;
-    if (pub::GetSystem(systemID, m_BaseID) != 0)
+    if (pub::GetSystem(systemID, BaseID) != 0)
         return nullptr;
     return FindSystemInfo(&systemID);
 }
@@ -507,28 +507,21 @@ namespace
     // +8 &ids name, +0xc &position, +0x10 &nickname id}.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
-    private:
-        unsigned int m_BaseID = 0;
-        int* m_OutIDsName = nullptr;
-        Vector* m_OutPosition = nullptr;
-        unsigned int* m_OutNickname = nullptr;
-
-    public:
-        void SetBaseID(unsigned int value) { m_BaseID = value; }
-        void SetOutIDsName(int* value) { m_OutIDsName = value; }
-        void SetOutPosition(Vector* value) { m_OutPosition = value; }
-        void SetOutNickname(unsigned int* value) { m_OutNickname = value; }
+        unsigned int BaseID = 0;
+        int* OutIDsName = nullptr;
+        Vector* OutPosition = nullptr;
+        unsigned int* OutNickname = nullptr;
 
         // LAB_06eac560: dock_with (+0x58) != base -> go on; else
         // nickname id (pub::GetNicknameId of the record's name), ids name (+0x30),
         // position (+0x20), stop.
         bool OnObject(pub::System::SysObj const* object) override
         {
-            if (object->DockWith != m_BaseID)
+            if (object->DockWith != BaseID)
                 return true;
-            *m_OutNickname = pub::GetNicknameID(object->Nickname);
-            *m_OutIDsName = object->IDsName;
-            *m_OutPosition = object->Pos;
+            *OutNickname = pub::GetNicknameID(object->Nickname);
+            *OutIDsName = object->IDsName;
+            *OutPosition = object->Pos;
             return false;
         }
     };
@@ -540,16 +533,16 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     unsigned int nickname = 0;
     int idsName = 0;
     CBaseDockObjectFinder finder;
-    finder.SetBaseID(m_BaseID);
-    finder.SetOutIDsName(&idsName);
-    finder.SetOutPosition(outPosition);
-    finder.SetOutNickname(&nickname);
+    finder.BaseID = BaseID;
+    finder.OutIDsName = &idsName;
+    finder.OutPosition = outPosition;
+    finder.OutNickname = &nickname;
 
     // A failed lookup gives a null m_SystemInfo whose +0x48 is read anyway (retail does not
     // test it).
     unsigned int systemID;
     CSystemInfo* system = nullptr;
-    if (pub::GetSystem(systemID, m_BaseID) == 0)
+    if (pub::GetSystem(systemID, BaseID) == 0)
         system = FindSystemInfo(&systemID);
     pub::System::EnumerateObjects(system->GetSystemID(), finder);
     return nickname;
@@ -558,7 +551,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
 // FUN_06eac2c0 (06eac2c0-06eac2e7).
 int CContentBase::GetRoomDensity(unsigned int roomID) const
 {
-    for (std::vector<BaseRoom>::const_iterator it = m_Rooms.begin(); it != m_Rooms.end(); ++it)
+    for (std::vector<BaseRoom>::const_iterator it = Rooms.begin(); it != Rooms.end(); ++it)
     {
         if (it->RoomID == roomID)
             return it->CharacterDensity;
@@ -571,14 +564,14 @@ int CContentBase::GetRoomDensity(unsigned int roomID) const
 void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 {
     int count = 0;
-    pub::Market::GetNumCommoditiesForSale(m_BaseID, &count);
+    pub::Market::GetNumCommoditiesForSale(BaseID, &count);
     if (count == 0)
     {
         out->clear();
         return;
     }
     std::vector<unsigned int> goods((size_t)count);
-    pub::Market::GetCommoditiesForSale(m_BaseID, goods.data(), &count);
+    pub::Market::GetCommoditiesForSale(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);
     for (int index = 0; index < count; ++index)
@@ -594,20 +587,20 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 {
     int count = 0;
-    pub::Market::GetNumCommoditiesInDemand(m_BaseID, &count);
+    pub::Market::GetNumCommoditiesInDemand(BaseID, &count);
     if (count == 0)
     {
         out->clear();
         return;
     }
     std::vector<unsigned int> goods((size_t)count);
-    pub::Market::GetCommoditiesInDemand(m_BaseID, goods.data(), &count);
+    pub::Market::GetCommoditiesInDemand(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);
     for (int index = 0; index < count; ++index)
     {
         int minInventory = 0;
-        pub::Market::GetMinInventory(m_BaseID, goods[index], minInventory);
+        pub::Market::GetMinInventory(BaseID, goods[index], minInventory);
         BaseCommodity const entry = {goods[index], (unsigned int)minInventory};
         out->insert(out->end(), 1, entry);
     }
@@ -616,7 +609,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 // FUN_06eaa3e0 (06eaa3e0-06eaa77f).
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
-    for (std::vector<BaseRoom>::iterator room = m_Rooms.begin(); room != m_Rooms.end(); ++room)
+    for (std::vector<BaseRoom>::iterator room = Rooms.begin(); room != Rooms.end(); ++room)
     {
         std::list<CBaseFixture*>& fixtures = room->Fixtures.Fixtures;
         for (std::list<CBaseFixture*>::iterator node = fixtures.begin(); node != fixtures.end();
@@ -630,8 +623,8 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 
             bool skip = false;
             std::map<unsigned int, BaseRoomState>::iterator stateIt =
-                m_RoomStates.find(room->RoomID);
-            if (stateIt != m_RoomStates.end())
+                RoomStates.find(room->RoomID);
+            if (stateIt != RoomStates.end())
             {
                 BaseRoomState& state = stateIt->second;
                 if (state.HasLock(playerID, fixture->Placement))
@@ -684,7 +677,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);   // FUN_06ea9340
             // Retail does not test this find (AddBarCharacter has just created the state).
-            m_RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
+            RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;
             npc->ChooseOffer(&offer, FindContentPlayerState(playerID));    // FUN_06ea8370
@@ -698,8 +691,8 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 // FUN_06eaa790 (06eaa790-06eaa814).
 void CContentBase::OnPlayerExit(unsigned int playerID)
 {
-    for (std::map<unsigned int, BaseRoomState>::iterator state = m_RoomStates.begin();
-         state != m_RoomStates.end(); ++state)
+    for (std::map<unsigned int, BaseRoomState>::iterator state = RoomStates.begin();
+         state != RoomStates.end(); ++state)
     {
         std::list<BarCharacterList::iterator>& refs = state->second.CharacterRefs;
         std::list<BarCharacterList::iterator>::iterator ref = refs.begin();

@@ -374,7 +374,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     m_SortColumn = 0;
 
     SetMesh(g_CommodityByBaseMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     CWinControl* const title = CreateTextControl(
@@ -495,7 +495,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
     RegisterEvent(USER_CANCEL);
     SetOffset(0.0f, 0.076f, -1.288f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
 
     // FUN_004b5060 with the window's current parent and no data, not Create's arguments.
     return CWin3D::Create(m_Parent, nullptr);
@@ -638,11 +638,11 @@ void CNNCommodityByBase::Update()
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
     Vector local;
-    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
-                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                 cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
-                                 cam->GetYScale() * cam->GetStoredZNear());
-    local.z = -cam->GetStoredZNear();
+                                 cam->YScale * cam->ZNear);
+    local.z = -cam->ZNear;
     Matrix orientation;
     orientation = cam->GetWorld();
     if (g_CommodityByBaseMath == nullptr)

@@ -93,8 +93,8 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     // No null test on the title.
     m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L"Freelancer Encountered an Error"), 0);
 
-    m_DrawLayer = 0x6e;
-    m_DrawSubLayer = 6;
+    DrawLayer = 0x6e;
+    DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);
     HUDPushInputFocus(this);
@@ -146,7 +146,7 @@ intptr_t CNNError::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
     }
     return 0;
 }

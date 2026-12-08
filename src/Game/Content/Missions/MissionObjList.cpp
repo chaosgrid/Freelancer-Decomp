@@ -75,13 +75,13 @@ namespace
              it != system->GetSpaceObjs().end(); ++it)
         {
             CContentNpcShip* other = AsNpcShip(*it);
-            if (other->GetSpaceObjID() == ship->GetSpaceObjID())
+            if (other->SpaceObjID == ship->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
                 continue;
             if (other->GetFormationID() != ship->GetFormationID())
                 continue;
-            pub::AI::SubmitState(other->GetSpaceObjID(), op);
+            pub::AI::SubmitState(other->SpaceObjID, op);
         }
     }
 
@@ -227,7 +227,7 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
 // FUN_06f25f60 (AdvanceDirective = FUN_06f57b00).
 bool CObjListAvoidance::Execute(CContentShipBase* ship)
 {
-    pub::AI::SubmitState(ship->GetSpaceObjID(), &m_Op);
+    pub::AI::SubmitState(ship->SpaceObjID, &m_Op);
     SubmitStateToFormation(ship, &m_Op);
     ship->AdvanceDirective();
     return true;
@@ -336,7 +336,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     if (m_TargetName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
-        m_Op.TargetID = (int32_t)id;
+        Op.TargetID = (int32_t)id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
@@ -346,36 +346,36 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     if (m_ObjectName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
-        m_Op.TetherObjectID = id;
+        Op.TetherObjectID = id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&m_Op, ship);
+    DefaultPriority(&Op, ship);
     MuteNpcShip(ship);
-    return ship->SubmitDirective(&m_Op);
+    return ship->SubmitDirective(&Op);
 }
 
 // FUN_06f26190.
 void CObjListGotoShip::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
-    ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
-    m_Op.GotoKind = GOTO_KIND_OBJECT;
+    ParseGotoKind(reader->GetValueString(0), &Op.GotoNoCruise, &Op.GotoCruise);
+    Op.GotoKind = GOTO_KIND_OBJECT;
     m_TargetName = reader->GetValueString(1);
-    m_Op.ArrivalRange = reader->GetValueFloat(2);
-    m_Op.FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
+    Op.ArrivalRange = reader->GetValueFloat(2);
+    Op.FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
     if (!reader->IsValueEmpty(4))
-        m_Op.MaxSpeed = (float)reader->GetValueInt(4);
+        Op.MaxSpeed = (float)reader->GetValueInt(4);
     if (reader->IsValueEmpty(5))
         return;
     m_ObjectName = reader->GetValueString(5);
-    m_Op.TetherNearRange = (float)reader->GetValueInt(6);
-    m_Op.TetherFarRange = (float)reader->GetValueInt(7);
+    Op.TetherNearRange = (float)reader->GetValueInt(6);
+    Op.TetherFarRange = (float)reader->GetValueInt(7);
     if (!reader->IsValueEmpty(8))
-        m_Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+        Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
     if (!reader->IsValueEmpty(9))
         m_FailTextID = reader->GetValueInt(9);
 }
@@ -389,11 +389,11 @@ int CObjListGotoShip::GetType()
 // FUN_06f26150.
 void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float param3)
 {
-    m_Op.GotoKind = GOTO_KIND_OBJECT;
-    m_Op.TargetID = (int32_t)(*targetID);
-    m_Op.FlyThrough = 0;
-    m_Op.ArrivalRange = range;
-    m_Op.MaxSpeed = param3;
+    Op.GotoKind = GOTO_KIND_OBJECT;
+    Op.TargetID = (int32_t)(*targetID);
+    Op.FlyThrough = 0;
+    Op.ArrivalRange = range;
+    Op.MaxSpeed = param3;
 }
 
 // Inlined in factory case 4.
@@ -842,8 +842,8 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
     if (ship->IsNpcShip())
     {
         CContentNpcShip* npcShip = static_cast<CContentNpcShip*>(ship);
-        npcShip->SetLongevity((float)m_LifeTime);
-        npcShip->SetLifeTime((float)m_LifeTime);
+        npcShip->Longevity = (float)m_LifeTime;
+        npcShip->LifeTime = (float)m_LifeTime;
     }
     CSystemInfo* system = ship->GetSystem();
     if (system != nullptr)
@@ -852,14 +852,14 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
              it != system->GetSpaceObjs().end(); ++it)
         {
             CContentNpcShip* other = AsNpcShip(*it);
-            if (ship->GetSpaceObjID() == other->GetSpaceObjID())
+            if (ship->SpaceObjID == other->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
                 continue;
             if (other->GetFormationID() != ship->GetFormationID())
                 continue;
-            other->SetLongevity((float)m_LifeTime);
-            other->SetLifeTime((float)m_LifeTime);
+            other->Longevity = (float)m_LifeTime;
+            other->LifeTime = (float)m_LifeTime;
         }
     }
     ship->AdvanceDirective();
@@ -933,7 +933,7 @@ namespace
             }
         }
         DefaultPriority(op, ship);
-        pub::AI::SubmitState(ship->GetSpaceObjID(), op);
+        pub::AI::SubmitState(ship->SpaceObjID, op);
         SubmitStateToFormation(ship, op);
         ship->AdvanceDirective();
         return true;
@@ -1054,7 +1054,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
             CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
             if (object == nullptr || ship == nullptr)
                 continue;
-            if (object->GetSpaceObjID() == ship->GetSpaceObjID())
+            if (object->SpaceObjID == ship->SpaceObjID)
                 continue;
             CContentNpcShip* member = AsNpcShip(object);
             member->CancelDirectives();
@@ -1123,14 +1123,14 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
         CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
         if (object == nullptr || ship == nullptr)
             continue;
-        if (object->GetSpaceObjID() == ship->GetSpaceObjID())
+        if (object->SpaceObjID == ship->SpaceObjID)
             continue;
         CContentNpcShip* member = AsNpcShip(object);
         if (member->GetFormationSlot() != 0 && member->GetFormationID() != NO_FORMATION_ID)
             RemoveFromFormation(member);
 
         pub::AI::CDirectiveFollowOp followOp;
-        followOp.TargetID = ship->GetSpaceObjID();
+        followOp.TargetID = ship->SpaceObjID;
         followOp.FollowDistance = 1000.0f;
         Vector leaderPosition = m_Formation->GetSlotPosition((unsigned int)leaderSlot);
         Vector memberPosition = m_Formation->GetSlotPosition(memberSlot);
@@ -1218,35 +1218,35 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     if (m_ObjectName.Length != 0)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
-        m_Op.TetherObjectID = (int32_t)id;
+        Op.TetherObjectID = (int32_t)id;
         if ((id & ID_VALUE_MASK) == 0)
         {
             ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    DefaultPriority(&Op, ship);
+    return ship->SubmitDirective(&Op);
 }
 
 // LAB_06f27710.
 void CObjListDock::Parse(INIReader* reader)
 {
-    m_Op.DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    Op.DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        m_Op.NextRingID = 0;
+        Op.NextRingID = 0;
         return;
     }
     if (_stricmp(reader->GetValueString(1), "NONE") == 0)
-        m_Op.NextRingID = 0;
+        Op.NextRingID = 0;
     else
-        m_Op.NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+        Op.NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
     if (reader->IsValueEmpty(2))
         return;
     m_ObjectName = reader->GetValueString(2);
-    m_Op.TetherNearRange = (float)reader->GetValueInt(3);
-    m_Op.TetherFarRange = (float)reader->GetValueInt(4);
+    Op.TetherNearRange = (float)reader->GetValueInt(3);
+    Op.TetherFarRange = (float)reader->GetValueInt(4);
 }
 
 // 06f250a0.
@@ -1258,28 +1258,28 @@ int CObjListDock::GetType()
 // FUN_06f276f0.
 void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
 {
-    m_Op.DockObjectID = *dockObjectID;
-    m_Op.NextRingID = (int32_t)(*nextRingID);
+    Op.DockObjectID = *dockObjectID;
+    Op.NextRingID = (int32_t)(*nextRingID);
 }
 
 // LAB_06f27830. Retail calls vtbl +4 and drops the result.
 bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    DefaultPriority(&Op, ship);
+    return ship->SubmitDirective(&Op);
 }
 
 // LAB_06f278a0.
 void CObjListInstantTradelane::Parse(INIReader* reader)
 {
-    m_Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
+    Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        m_Op.ExitRingID = 0;
+        Op.ExitRingID = 0;
         return;
     }
-    m_Op.ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+    Op.ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
 }
 
 // 06f250a0 (Dock's body, so InstantTradelane reports 0x13).
@@ -1292,10 +1292,10 @@ int CObjListInstantTradelane::GetType()
 void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float offset,
                                        unsigned int const* nextRingID)
 {
-    m_Op.TradeLaneID = *tradeLaneID;
-    m_Op.ExitRingID = (int32_t)(*nextRingID);
+    Op.TradeLaneID = *tradeLaneID;
+    Op.ExitRingID = (int32_t)(*nextRingID);
     // The op declares +0x14 as an integer; the offset's float bits are stored.
-    m_Op.LaneSpeed = BitCast<int32_t>(offset);
+    Op.LaneSpeed = BitCast<int32_t>(offset);
 }
 
 // LAB_06f27970. Retail calls vtbl +4 and drops the result. Without a launch object (or dock
@@ -1305,14 +1305,14 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     ship->IsNpcShip();
     if (m_Op.DockPortIndex == -1 || m_Op.LaunchObjectID == 0)
     {
-        unsigned int shipID = ship->GetSpaceObjID();
+        unsigned int shipID = ship->SpaceObjID;
         unsigned int terminalType = (unsigned int)m_Op.TerminalType;
         if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &terminalType))
             return false;
         m_Op.TerminalType = (int32_t)terminalType;
     }
     DefaultPriority(&m_Op, ship);
-    SetDockEquipment(ship->GetSpaceObjID(), false, false, nullptr);
+    SetDockEquipment(ship->SpaceObjID, false, false, nullptr);
     return ship->SubmitDirective(&m_Op);
 }
 

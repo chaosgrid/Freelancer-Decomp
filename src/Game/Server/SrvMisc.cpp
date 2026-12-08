@@ -41,24 +41,24 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            EquipDescVector* out) {
     // Reserve size + cargo node count.
     unsigned int need = (out->begin() == nullptr) ? 0
-        : (unsigned int)(out->end() - out->begin());
+        : (unsigned int)(out->End - out->begin());
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
         ++need;
     unsigned int const capacity = (out->begin() == nullptr) ? 0
-        : (unsigned int)(out->GetCap() - out->begin());
+        : (unsigned int)(out->Cap - out->begin());
     if (capacity < need) {                                          // unsigned compare
         int const allocCount = (int)need >= 0 ? (int)need : 0;
         EquipDesc* const newBuf = static_cast<EquipDesc*>(
             ::operator new((size_t)allocCount * sizeof(EquipDesc)));
         EquipDesc* dst = newBuf;
-        for (EquipDesc* src = out->begin(); src != out->end(); ++src, ++dst)
+        for (EquipDesc* src = out->begin(); src != out->End; ++src, ++dst)
             new (dst) EquipDesc(*src);
         // _Destroy is a no-op: EquipDesc's destructor is trivial.
         unsigned int const oldSize = (out->begin() == nullptr) ? 0
-            : (unsigned int)(out->end() - out->begin());
+            : (unsigned int)(out->End - out->begin());
         ::operator delete(out->begin());                              // FUN_06d5ffb0
-        out->SetCap(newBuf + need);
-        out->SetEnd(newBuf + oldSize);
+        out->Cap = newBuf + need;
+        out->End = newBuf + oldSize;
         out->SetBegin(newBuf);
     }
 
@@ -88,7 +88,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
             for (std::vector<CacheString>::const_iterator hp = hps->begin();
                  hp != hps->end(); ++hp) {
                 SpaceObj_AppendDefaultEquip(*out);
-                EquipDesc* last = out->end() - 1;
+                EquipDesc* last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(pod->Nickname.ID);
                 last->SetCount(1);
@@ -97,7 +97,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 last->SetEquipped(true);
 
                 SpaceObj_AppendDefaultEquip(*out);
-                last = out->end() - 1;
+                last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(archID);
                 last->SetStatus(1.0f);
@@ -106,7 +106,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 last->SetCount(perHP);
                 left -= perHP;
             }
-            (out->end() - 1)->SetCount(left + perHP);
+            (out->End - 1)->SetCount(left + perHP);
             if (++index > 1)                                        // first two nodes only
                 return;
         }
@@ -117,7 +117,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next) {
         CargoDesc const* const desc = node->Data;
         SpaceObj_AppendDefaultEquip(*out);
-        EquipDesc* const last = out->end() - 1;
+        EquipDesc* const last = out->End - 1;
         last->SetID(idMaker->CreateEquipID());
         last->SetArchID(Good2Arch(desc->GoodID));
         last->SetCount((int)desc->Count);

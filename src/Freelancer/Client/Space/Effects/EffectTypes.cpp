@@ -1,4 +1,4 @@
-// Loader and lookup for the [m_EffectType] and effect LOD ini sections.
+// Loader and lookup for the [EffectType] and effect LOD ini sections.
 //
 // EffectTypeIndexFromName / EffectTypeInfoByIndex serve the type table; EffectTypeLODBlend turns
 // a distance into a fade amount from the LOD screen-size table. The tables are declared in
@@ -28,7 +28,7 @@ namespace
         "lod_type_small_distant",
     };
 
-    // Names matched by [m_EffectType] lod_type= (table at .data:006131e8).
+    // Names matched by [EffectType] lod_type= (table at .data:006131e8).
     char const* const g_EffectLODTypeNames[EFFECT_LOD_TYPE_COUNT] = {
         "EFT_LOD_NONE",
         "EFT_LOD_TRAIL",
@@ -42,7 +42,7 @@ namespace
 } // namespace
 
 // PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0: an initialised .data table (0x2f rows
-// of 0x28 bytes), no run-time seeding; [m_EffectType] sections overlay it in place. The rows are
+// of 0x28 bytes), no run-time seeding; [EffectType] sections overlay it in place. The rows are
 // the retail .data values.
 EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_NONE", 0.f, 0.f, 0, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},

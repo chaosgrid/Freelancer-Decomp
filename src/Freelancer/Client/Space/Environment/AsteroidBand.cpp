@@ -93,7 +93,7 @@ void AsteroidBand::Init()
     m_Pieces = nullptr;
     m_RenderParts = 0;
     m_CullMode = ASTEROID_BAND_CULL_NONE;
-    m_FirstPiece = 0;
+    FirstPiece = 0;
     m_MaxAlpha = 1.0f;
 }
 
@@ -207,11 +207,11 @@ void AsteroidBand::FreeRingMesh()
     m_RenderParts = 0;
 }
 
-// FUN_0054d920 (thiscall on the band) — a piece's centre. Index - m_FirstPiece, a negative
+// FUN_0054d920 (thiscall on the band) — a piece's centre. Index - FirstPiece, a negative
 // result clamped to 0; nothing is tested for null.
 float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
 {
-    int rel = pieceIndex - m_FirstPiece;
+    int rel = pieceIndex - FirstPiece;
     if (rel < 0)
         rel = 0;
     Vector const* const center = &m_Pieces[rel].Center;
@@ -224,7 +224,7 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
 // FUN_0054d950 (thiscall on the band) — a piece's radius, same index clamp, no null test.
 float AsteroidBand::GetPieceRadius(int pieceIndex)
 {
-    int rel = pieceIndex - m_FirstPiece;
+    int rel = pieceIndex - FirstPiece;
     if (rel < 0)
         rel = 0;
     return m_Pieces[rel].Radius;
@@ -426,8 +426,8 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     if (m_Lit == 0)
         BakeLighting();
 
-    // Rel = piece - m_FirstPiece; >= RenderParts or < 0 -> 0.
-    int rel = pieceIndex - m_FirstPiece;
+    // Rel = piece - FirstPiece; >= RenderParts or < 0 -> 0.
+    int rel = pieceIndex - FirstPiece;
     int const renderParts = this->m_RenderParts;
     if (rel >= renderParts || rel < 0)
         rel = 0;

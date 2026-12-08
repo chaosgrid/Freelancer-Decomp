@@ -245,10 +245,10 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     // Collect the zones.
     std::vector<ZonePathLabel> pathLabels;
     CSystemZoneEnumerator enumerator;
-    enumerator.SetSystem(this);
-    enumerator.SetLoadEncounters(loadEncounters);
-    enumerator.SetZones(&m_Zones);
-    enumerator.SetPathLabels(&pathLabels);
+    enumerator.System = this;
+    enumerator.LoadEncounters = loadEncounters;
+    enumerator.Zones = &m_Zones;
+    enumerator.PathLabels = &pathLabels;
     pub::System::EnumerateZones(m_SystemID, enumerator);
 
     if (loadEncounters)
@@ -279,7 +279,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     {
         for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
         {
-            if (it->Population.HasPopulationKeys())
+            if (it->Population.PopulationKeysRead)
                 it->Population.Validate();
         }
     }
@@ -513,7 +513,7 @@ void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->GetSpaceObjID() != spaceObjID)
+        if ((*it)->SpaceObjID != spaceObjID)
             continue;
         if (deleteFlag)
             delete *it;
@@ -528,12 +528,12 @@ CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
-        if (ship != nullptr && ship->GetSpaceObjID() == spaceObjID)
+        if (ship != nullptr && ship->SpaceObjID == spaceObjID)
             return ship;
     }
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->GetSpaceObjID() == spaceObjID)
+        if ((*it)->SpaceObjID == spaceObjID)
             return *it;
     }
     return nullptr;
@@ -548,7 +548,7 @@ CContentSpaceObj* CSystemInfo::FindShipOrSolar(unsigned int spaceObjID)
     // No break: the last match wins.
     for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
     {
-        if (npc->GetSpaceObjID() == spaceObjID)
+        if (npc->SpaceObjID == spaceObjID)
             found = &*npc;
     }
     return found;
@@ -559,7 +559,7 @@ CContentSpaceObj* CSystemInfo::FindSpaceObj(unsigned int spaceObjID)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->GetSpaceObjID() == spaceObjID)
+        if ((*it)->SpaceObjID == spaceObjID)
             return *it;
     }
     return nullptr;
@@ -570,7 +570,7 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (strcmp(nickname, (*it)->GetNickname().Data) == 0)
+        if (strcmp(nickname, (*it)->Nickname.Data) == 0)
             return *it;
     }
     return nullptr;
@@ -763,7 +763,7 @@ void CSystemInfo::AddJumpingInSpaceObj(CContentSpaceObj* object, unsigned int ga
     // The AddSpaceObj body (FUN_06f74380) inlined.
     m_SpaceObjs.push_back(object);
     object->SetSystem(this);                                              // FUN_06eb7090
-    unsigned int const shipID = object->GetSpaceObjID();
+    unsigned int const shipID = object->SpaceObjID;
     pub::SpaceObj::JumpIn(shipID, gateID);
 }
 
@@ -882,7 +882,7 @@ namespace
             CContentPlayerShip* playerShip = (*it)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
-            unsigned int const playerShipID = playerShip->GetSpaceObjID();
+            unsigned int const playerShipID = playerShip->SpaceObjID;
             unsigned int targetID = 0;
             pub::SpaceObj::GetTarget(playerShipID, targetID);
             if (targetID == shipID)
@@ -906,12 +906,12 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         // A formation member only has its life refilled.
         if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
         {
-            if (ship->GetLifeTime() < ship->GetLongevity())
-                ship->SetLifeTime(ship->GetLongevity());
+            if (ship->LifeTime < ship->Longevity)
+                ship->LifeTime = ship->Longevity;
             continue;
         }
         // -1.0f (DAT_06fbbee0) is immortal.
-        if (ship->GetLongevity() == -1.0f)
+        if (ship->Longevity == -1.0f)
             continue;
 
         // The product stays on the x87 stack for the compare and is stored as a float for the
@@ -921,20 +921,20 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         if (product < 0.0)
         {
             // A player is near: refill as above.
-            if (ship->GetLifeTime() < ship->GetLongevity())
-                ship->SetLifeTime(ship->GetLongevity());
+            if (ship->LifeTime < ship->Longevity)
+                ship->LifeTime = ship->Longevity;
             continue;
         }
         // Less or unordered: skip.
-        if (!(ship->GetLifeTime() >= 0.0f))
+        if (!(ship->LifeTime >= 0.0f))
             continue;
-        ship->SetLifeTime((float)((double)ship->GetLifeTime() - step));
+        ship->LifeTime = (float)((double)ship->LifeTime - step);
         // Only a negative life expires.
-        if (!(ship->GetLifeTime() < 0.0f))
+        if (!(ship->LifeTime < 0.0f))
             continue;
-        ship->SetLifeTime(0.0f);
+        ship->LifeTime = 0.0f;
 
-        if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, ship->GetSpaceObjID()))
+        if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, ship->SpaceObjID))
             continue;
 
         if (ship->GetFormationID() == NO_FORMATION_ID)
@@ -951,7 +951,7 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         for (std::vector<CContentShipBase*>::iterator member = members.begin();
              member != members.end(); ++member)
         {
-            unsigned int const memberID = (*member)->GetSpaceObjID();
+            unsigned int const memberID = (*member)->SpaceObjID;
             if (FindContentPlayerStateByShip(&memberID) != nullptr)
             {
                 keep = true;
@@ -1034,12 +1034,12 @@ void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
     }
     out->m_CurrentPermutation = found.m_CurrentPermutation;
     out->m_Formations = found.m_Formations;                                     // FUN_06f79980
-    out->m_Factions.Items.clear();
-    out->m_Factions.Items.reserve(found.m_Factions.Items.size());
+    out->Factions.Items.clear();
+    out->Factions.Items.reserve(found.Factions.Items.size());
     for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-             found.m_Factions.Items.begin();
-         it != found.m_Factions.Items.end(); ++it)
-        out->m_Factions.Items.insert(out->m_Factions.Items.end(), *it);
+             found.Factions.Items.begin();
+         it != found.Factions.Items.end(); ++it)
+        out->Factions.Items.insert(out->Factions.Items.end(), *it);
 }
 
 // Helpers local to this file.
@@ -1380,13 +1380,13 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
         CContentPlayerShip* ship = state->GetShipObject();
         if (ship == nullptr)
             return 0;
-        return ship->GetSpaceObjID();
+        return ship->SpaceObjID;
     }
 
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (*name == (*it)->GetNickname().Data && *it != nullptr)
-            return (*it)->GetSpaceObjID();
+        if (*name == (*it)->Nickname.Data && *it != nullptr)
+            return (*it)->SpaceObjID;
     }
 
     unsigned int id = pub::GetNicknameID(name->Data);

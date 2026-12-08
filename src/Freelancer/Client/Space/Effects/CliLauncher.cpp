@@ -337,7 +337,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     // From the cockpit camera, on the player's own ship: a muzzle light instead of a particle.
     if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->GetOwner())
     {
-        if (companion->GetLightAnimLength() == 0)
+        if (companion->LightAnimLength == 0)
             return;
 
         Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->GetLightAnim());
@@ -352,7 +352,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         Vector pos3;
         pos3 = barrelWs;
         unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
-        CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->GetFlashRadius());
+        CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->FlashRadius);
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
@@ -373,7 +373,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
     }
 
-    if (companion->GetFlashParticle().IsEmpty())
+    if (companion->FlashParticle.IsEmpty())
         return;
 
     // The previous muzzle effect goes.
@@ -392,7 +392,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
 
     // The arch is not tested; the effect is null when the pool is empty.
-    EffectArch* const effectArch = FindEffectArch(&companion->GetFlashParticle().ID);
+    EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
     CParticleEffect* const effect = ParticleEffectCreate();
     m_MuzzleEffect = effect;
 
@@ -489,7 +489,7 @@ namespace
     bool LauncherCompanionAlive(EffectCompanion const* companion)
     {
         CEffectBase const* const effect = companion->Effect;
-        if (effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+        if (effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
         ISoundSource* const sound = companion->Sound;
         if (sound != nullptr && sound->IsActive() != 0)
@@ -669,7 +669,7 @@ void CCliGunFX::Notify(Event code, void* param)
         }
 
         // The turret voice stopped and re-posed on no attachment.
-        ISoundSource* const voice = m_TurretVoice;
+        ISoundSource* const voice = TurretVoice;
         if (voice != nullptr)
         {
             voice->Stop();
@@ -677,7 +677,7 @@ void CCliGunFX::Notify(Event code, void* param)
             voice->SetPose(-1, &identity);
         }
         // With a voice, the gun companion's +0x84 sound archetype is unloaded.
-        if (m_TurretVoice != nullptr)
+        if (TurretVoice != nullptr)
         {
             IDString const* const motionSound =
                 &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
@@ -692,13 +692,13 @@ void CCliGunFX::Notify(Event code, void* param)
 bool CCliGunFX::Update(float dt)
 {
     // FUN_0052dbf0.
-    if (m_Equip != nullptr && m_TurretVoice != nullptr)
+    if (m_Equip != nullptr && TurretVoice != nullptr)
     {
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
         if (gun->IsJointInMotion())
         {
             // The voice (tested again) starts the companion's +0x84 sound.
-            ISoundSource* const voice = m_TurretVoice;
+            ISoundSource* const voice = TurretVoice;
             if (voice != nullptr)
             {
                 IDString const* const motionSound =
@@ -709,7 +709,7 @@ bool CCliGunFX::Update(float dt)
         else if (!gun->IsJointInMotion())
         {
             // Retail asks IsJointInMotion again; at rest the voice is stopped and re-posed.
-            ISoundSource* const voice = m_TurretVoice;
+            ISoundSource* const voice = TurretVoice;
             if (voice != nullptr)
             {
                 voice->Stop();
@@ -756,7 +756,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     // dereferenced above.
     Archetype::CCliLauncherArchetype const* const launcherComp =
         static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->Companion);
-    IDString const* const dryFireSound = &launcherComp->GetDryFireSound();
+    IDString const* const dryFireSound = &launcherComp->DryFireSound;
     if (!dryFireSound->IsEmpty())
     {
         m_DryFireSoundArch = LookupClientSoundArch(dryFireSound);
@@ -831,7 +831,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // FUN_0052d880: FUN_0052c830, +0x40 = 0, the gun vtable PTR_LAB_005dd5d8.
     CCliGunFX* const wrapper = new CCliGunFX();
     wrapper->Fill(equip, host);
-    wrapper->SetTurretVoice(nullptr);
+    wrapper->TurretVoice = nullptr;
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
     // DALib::g_Sound live.
     IDString const* const turretSound =
@@ -842,12 +842,12 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // Look up and Acquire; the result is not read.
     PreloadClientSoundArch(turretSound);
     // A Source3D (operator new(0x64), vtable 005c9efc), not tested afterwards.
-    wrapper->SetTurretVoice(CreateClientSoundSource3D());
+    wrapper->TurretVoice = CreateClientSoundSource3D();
     // Looping, posed on the equipment's root with an identity frame.
-    wrapper->GetTurretVoice()->SetLooping(1);
+    wrapper->TurretVoice->SetLooping(1);
     long const rootIndex = wrapper->LaunchEquip()->GetRootIndex();
     Transform const identity = IdentityTransform();
-    wrapper->GetTurretVoice()->SetPose((int)rootIndex,
+    wrapper->TurretVoice->SetPose((int)rootIndex,
                                   &identity);
     return wrapper;
 }

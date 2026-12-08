@@ -986,7 +986,7 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
     CObject const* owner = target->Cobject();
     if (owner == nullptr)
         return;
-    // m_ObjectClass & 0x103 == 0x103 -> CEqObj-derived.
+    // ObjectClass & 0x103 == 0x103 -> CEqObj-derived.
     CObject* ownerObj = const_cast<CObject*>(owner);
     if (!IsObjectClass(ownerObj, CObject::CLASS_EQ_OBJ))
         return;
@@ -1675,7 +1675,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
     CObject const* const owned = watchedObj->Cobject();
     if (owned != nullptr && IsObjectClass(owned, CObject::CLASS_EQ_OBJ))
     {
-        static_cast<CEqObj*>(const_cast<CObject*>(owned))->SetBehaviorIndex(effectiveIndex);
+        static_cast<CEqObj*>(const_cast<CObject*>(owned))->BehaviorIndex = effectiveIndex;
     }
 
     return result;

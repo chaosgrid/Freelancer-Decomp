@@ -135,11 +135,11 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'x':
 		if (param[1] == '+' || param[1] == 0)
 		{
-			control.SetUnmaskFpuExceptions(true);
+			control.UnmaskFpuExceptions = true;
 		}
 		else if (param[1] == '-')
 		{
-			control.SetUnmaskFpuExceptions(false);
+			control.UnmaskFpuExceptions = false;
 		}
 		return;
 

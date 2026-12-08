@@ -111,9 +111,9 @@ namespace
     {
         Transform frame;
         frame.rotation = bar->GetOrientation();
-        frame.translation.x = bar->GetOffset().x + bar->GetPosition().x;
-        frame.translation.y = bar->GetOffset().y + bar->GetPosition().y;
-        frame.translation.z = bar->GetOffset().z + bar->GetPosition().z;
+        frame.translation.x = bar->Offset.x + bar->GetPosition().x;
+        frame.translation.y = bar->Offset.y + bar->GetPosition().y;
+        frame.translation.z = bar->Offset.z + bar->GetPosition().z;
         Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -128,7 +128,7 @@ CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
     // FUN_004a9100: operator_new(0x428), the ctor inlined.
     CNNPlayerInfo* const window =
         new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
-    window->SetWinClassName(ClassName);
+    window->ClassName = ClassName;
     if (!window->Create(parent, payload))
     {
         delete window;
@@ -182,7 +182,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 {
     // FUN_004a78c0 (RET 8).
     SetMesh(g_InfoWindowMesh, 0);
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); // FUN_005a1340
 
     {
         Vector const position = {0.405f, 0.239f, 0.0f}; // 0x3ecf5c29, 0x3e74bc6a
@@ -344,7 +344,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
     m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f); // slot 31
-    SetPosition(&m_Placement.translation);       // slot 5
+    SetPosition(&Placement.translation);       // slot 5
     m_StatsRequestTimer = 1.0f;
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }
@@ -478,8 +478,8 @@ void CNNPlayerInfo::Draw()
         {
             // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
-            float const halfX = bar->GetHalfExtents().x;
-            float const halfY = bar->GetHalfExtents().y;
+            float const halfX = bar->HalfExtents.x;
+            float const halfY = bar->HalfExtents.y;
             float const x = (float)(
                 (double)halfX +
                 (double)(halfX + halfX) * (double)faction.Attitude);
@@ -497,8 +497,8 @@ void CNNPlayerInfo::Draw()
         {
             // The quad from -X to the right end.
             bar = m_FriendlyBars[row];
-            float const halfX = bar->GetHalfExtents().x;
-            float const halfY = bar->GetHalfExtents().y;
+            float const halfX = bar->HalfExtents.x;
+            float const halfY = bar->HalfExtents.y;
             float const x = (float)(
                 (double)halfX -
                 (double)(halfX + halfX) * (double)faction.Attitude);
@@ -514,7 +514,7 @@ void CNNPlayerInfo::Draw()
         }
 
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().GetEngineInstance(), 1.0f, 0,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0,
                                nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 

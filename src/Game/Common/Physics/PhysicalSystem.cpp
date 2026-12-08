@@ -70,8 +70,8 @@ namespace
 CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
     : IVP_Listener_Collision(IVP_LISTENER_COLLISION_CALLBACK_PRE_COLLISION)
     , IVP_Collision_Filter_Coll_Group_Ident(0)
-    , m_SystemID(inSystemID)
-    , m_Environment(nullptr)
+    , SystemID(inSystemID)
+    , Environment(nullptr)
     , m_RefCount(0)
 {
 }
@@ -82,7 +82,7 @@ void CPhysicalSystem::event_object_deleted(IVP_Environment_Object_Notify_Event* 
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
     if (object == nullptr)
         return;
-    m_MovingObjects.erase(object);
+    MovingObjects.erase(object);
 }
 
 // LAB_0628c5b0: a null client is skipped, otherwise a unique insert.
@@ -91,7 +91,7 @@ void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* 
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
     if (object == nullptr)
         return;
-    m_MovingObjects.insert(object);
+    MovingObjects.insert(object);
 }
 
 // LAB_0628c660: the same erase without the null test, so a null client erases a null key
@@ -99,7 +99,7 @@ void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* 
 void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* event)
 {
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
-    m_MovingObjects.erase(object);
+    MovingObjects.erase(object);
 }
 
 // LAB_0628c410, on the IVP_Listener_Collision sub-object.
@@ -131,7 +131,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
             collision.RelativeVelocity.x = situation->speed[0];
             collision.RelativeVelocity.y = situation->speed[1];
             collision.RelativeVelocity.z = situation->speed[2];
-            m_Collisions.push_back(collision);
+            Collisions.push_back(collision);
         }
 
         // A class with the three low bits set (the projectile classes) is taken out of
@@ -163,7 +163,7 @@ int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* 
 // LAB_0628c7a0: only Environment is cleared; the base's self-delete is not called.
 void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
 {
-    m_Environment = nullptr;
+    Environment = nullptr;
 }
 
 // Helpers local to this file.
@@ -224,16 +224,16 @@ void CPhysicalSystem::AddRef()
     parms.CollisionFilter = this;                              // implicit upcast: this + 0x0c
     parms.PerformanceCounter = new PhySys::CPhyPerfCounter();
 
-    m_Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
+    Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", 0x11c2de34);
 
     // IVP's MAX_SPAWNED_MINDIST_COUNT is written between the division and the call, as in
     // retail.
     float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
     G_IVP_MindistSettings.max_spawned_mindist_count = PhySys::g_MaxSpawnedMindistCount;
-    m_Environment->set_delta_PSI_time(psiTime);
+    Environment->set_delta_PSI_time(psiTime);
 
-    IVP_Range_Manager* const rangeManager = m_Environment->range_manager;
+    IVP_Range_Manager* const rangeManager = Environment->range_manager;
     rangeManager->look_ahead_time_world = PhySys::g_RmgrLookAheadTimeWorld;                 // +0x20
     rangeManager->look_ahead_max_radius_world = PhySys::g_RmgrLookAheadMaxRadiusWorld;     // +0x24
     rangeManager->look_ahead_min_distance_world = PhySys::g_RmgrLookAheadMinDistanceWorld; // +0x28
@@ -248,30 +248,30 @@ void CPhysicalSystem::AddRef()
     // Zero gravity (the fourth float is not written).
     IVP_U_Point gravity;
     gravity.set(0.0f, 0.0f, 0.0f);
-    m_Environment->set_gravity(&gravity);
+    Environment->set_gravity(&gravity);
 
     // The IVP helpers take void*, so the base sub-objects are formed first (implicit upcasts:
     // IVP_Listener_Object at +0x00, IVP_Listener_Collision at +0x04).
     IVP_Listener_Object* const objectListener = this;
     IVP_Listener_Collision* const collisionListener = this;
-    m_Environment->add_listener_object(objectListener);
-    m_Environment->add_listener_collision(collisionListener);
+    Environment->add_listener_object(objectListener);
+    Environment->add_listener_collision(collisionListener);
 
-    m_Environment->anomaly_limits->MaxVelocity = PhySys::g_AnomLimitsMaxVelocity;
-    m_Environment->anomaly_limits->MaxAngularVelocityPerPsi = PhySys::g_AnomLimitsMaxAngularVelocityPerPsi;
+    Environment->anomaly_limits->MaxVelocity = PhySys::g_AnomLimitsMaxVelocity;
+    Environment->anomaly_limits->MaxAngularVelocityPerPsi = PhySys::g_AnomLimitsMaxAngularVelocityPerPsi;
 }
 
 void CPhysicalSystem::Release()
 {
     if (--m_RefCount == 0)
     {
-        IVP_Environment* const env = m_Environment;
+        IVP_Environment* const env = Environment;
         if (env != nullptr)
         {
             env->destroy();
             ::operator delete(env);
         }
-        m_Environment = nullptr;
+        Environment = nullptr;
     }
 }
 
@@ -281,14 +281,14 @@ void CPhysicalSystem::Update(float dt)
     // The result is never used.
     timeGetTime();
 
-    m_Collisions.clear();
+    Collisions.clear();
 
     if (SinglePlayer())
     {
         // Clamped only when strictly greater (NaN passes).
         if ((double)(dt) > 0.0999)
             dt = (float)(0.0999);
-        m_Environment->simulate_dtime(dt);
+        Environment->simulate_dtime(dt);
     }
     else
     {
@@ -299,21 +299,21 @@ void CPhysicalSystem::Update(float dt)
             // Whole 0.0999 steps, each followed by a sync of the moving objects.
             while (g_PhySysSimAccumulator > 0.0999)
             {
-                m_Environment->simulate_dtime((float)(0.0999));
+                Environment->simulate_dtime((float)(0.0999));
                 g_PhySysSimAccumulator -= 0.0999;
-                for (std::set<CObject*>::iterator it = m_MovingObjects.begin(); it != m_MovingObjects.end(); ++it)
+                for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
                     PhySys_SyncObjectFromBody(*it);
             }
             // The remainder, when above 1e-5f (DAT_0639c3f0).
             if (g_PhySysSimAccumulator > (double)(1.0e-5f))
             {
-                m_Environment->simulate_dtime((float)(g_PhySysSimAccumulator));
+                Environment->simulate_dtime((float)(g_PhySysSimAccumulator));
             }
             g_PhySysSimAccumulator = 0.0;
         }
     }
 
-    for (std::set<CObject*>::iterator it = m_MovingObjects.begin(); it != m_MovingObjects.end(); ++it)
+    for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
         PhySys_SyncObjectFromBody(*it);
 }
 
@@ -357,7 +357,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
     // Against everything in the simulation.
     IVP_Ray_Solver_Min_Hash solver(&vpRaySolverTemplate);
-    solver.check_ray_against_all_objects_in_sim(m_Environment);
+    solver.check_ray_against_all_objects_in_sim(Environment);
 
     if (solver.min_hash.counter <= 0)
         return;
@@ -428,7 +428,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         event.RelativeVelocity.z = (float)((double)(beamVelocity.z) - surfaceSpeed.z);
 
         // Only the first accepted hit is used.
-        m_Collisions.push_back(event);
+        Collisions.push_back(event);
         return;
     }
 }
@@ -463,10 +463,10 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
         vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
 
     // Object->SurfaceManager is the one BuildPartIVP_Real stores.
-    IVP_Polygon* const body = m_Environment->create_polygon(object->SurfaceManager, vpRealObjectConstructionTemplate,
+    IVP_Polygon* const body = Environment->create_polygon(object->SurfaceManager, vpRealObjectConstructionTemplate,
                                                           &rotation, &position);
 
-    object->SetBody(body, m_SystemID);
+    object->SetBody(body, SystemID);
     body->client_data = object;
 }
 
@@ -485,7 +485,7 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
 
     // The radius is passed by address (FUN_0634cdf0).
     float ballRadius = radius;
-    return m_Environment->create_ball(&ballRadius, vpRealObjectConstructionTemplate, &rotation, &ballPosition);
+    return Environment->create_ball(&ballRadius, vpRealObjectConstructionTemplate, &rotation, &ballPosition);
 }
 
 // ============================================================================
@@ -579,7 +579,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     vpRaySolverTemplate.ray_flags = 0;
 
     IVP_Ray_Solver_Min_Hash solver(&vpRaySolverTemplate);
-    solver.check_ray_against_all_objects_in_sim(m_Environment);
+    solver.check_ray_against_all_objects_in_sim(Environment);
 
     int count = 0;
     PhySys::RayHit* out = hits;
@@ -640,7 +640,7 @@ int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CO
     record.MaxLedgeTreeDepth = 4;
 
     IVP_Sphere_Object_Query query;
-    query.collect_objects(&record, m_Environment);
+    query.collect_objects(&record, Environment);
 
     int count = 0;
     for (int i = 0; i < (int)query.Found.n_elems; ++i)

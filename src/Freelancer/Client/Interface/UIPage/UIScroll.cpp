@@ -180,9 +180,9 @@ void CUIScroll::SetPosition(Vector const* newPosition)
 {
     // LAB_00595f90 (RET 4): NewPosition + (offset + scroll offset), then the inverse into
     // +0x3dc. x87: the X and Y sums stay double; Z's sum is rounded to float first.
-    double const sumX = (double)m_Offset.x + m_ScrollOffset.x;
-    double const sumY = (double)m_Offset.y + m_ScrollOffset.y;
-    float const sumZ = (float)((double)m_Offset.z + m_ScrollOffset.z);
+    double const sumX = (double)Offset.x + m_ScrollOffset.x;
+    double const sumY = (double)Offset.y + m_ScrollOffset.y;
+    float const sumZ = (float)((double)Offset.z + m_ScrollOffset.z);
     Vector local;
     local.x = (float)(sumX + newPosition->x);
     local.y = (float)((double)newPosition->y + sumY);
@@ -192,7 +192,7 @@ void CUIScroll::SetPosition(Vector const* newPosition)
     Transform inverse;
     float scratch = 0.0f;
     UIScrollMath()->GeneralInverse(inverse, scratch,
-                                   m_Placement);
+                                   Placement);
     m_InverseLayout = inverse;
 }
 
@@ -440,10 +440,10 @@ void CUIScroll::SetScrollOffset(Vector const* offset)
     float const oldY = m_ScrollOffset.y;
     float const oldZ = m_ScrollOffset.z;
     m_ScrollOffset = *offset;
-    float const deltaZ = (float)((double)m_Placement.translation.z - oldZ);
+    float const deltaZ = (float)((double)Placement.translation.z - oldZ);
     Vector moved;
-    moved.x = (float)((double)m_Placement.translation.x - oldX + m_ScrollOffset.x);
-    moved.y = (float)((double)m_Placement.translation.y - oldY + m_ScrollOffset.y);
+    moved.x = (float)((double)Placement.translation.x - oldX + m_ScrollOffset.x);
+    moved.y = (float)((double)Placement.translation.y - oldY + m_ScrollOffset.y);
     moved.z = (float)((double)deltaZ + m_ScrollOffset.z);
     CWinControl::SetPosition(&moved);
 }
@@ -452,7 +452,7 @@ Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
     // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
     // +0x3dc inverse.
-    double const scale = (double)m_Placement.translation.z / ray->z;
+    double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -466,7 +466,7 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 {
     // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not DAT_0067d9fc.
-    double const scale = (double)m_Placement.translation.z / ray->z;
+    double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -522,7 +522,7 @@ void CUIScroll::Update()
 
 void CUIScroll::BeginDraw()
 {
-    Win3DBindModelview(nullptr, &m_Placement);
+    Win3DBindModelview(nullptr, &Placement);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -963,9 +963,9 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         old = m_ScrollOffset;
         m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
         Vector base;
-        base.x = (float)((double)m_Placement.translation.x - old.x);
-        base.y = (float)((double)m_Placement.translation.y - old.y);
-        base.z = (float)((double)m_Placement.translation.z - old.z);
+        base.x = (float)((double)Placement.translation.x - old.x);
+        base.y = (float)((double)Placement.translation.y - old.y);
+        base.z = (float)((double)Placement.translation.z - old.z);
         Vector moved;
         moved.x = (float)((double)base.x + m_ScrollOffset.x);
         moved.y = (float)((double)base.y + m_ScrollOffset.y);
@@ -974,7 +974,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         Transform inverse;
         float scratch = 0.0f;
         UIScrollMath()->GeneralInverse(inverse, scratch,
-                                       m_Placement);
+                                       Placement);
         m_InverseLayout = inverse;
         return 1;
     }

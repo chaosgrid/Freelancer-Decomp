@@ -25,7 +25,7 @@
 // (filled from IClient slots 104..106 through SetTargetMoney / AddTargetItem /
 // RemoveTargetItem). Picking an item of +0x338 or +0x334 opens the quantity panel (mode 3).
 //
-// The list items +0x428 / CTradeEquipList::m_SelectedItem point into the lists'
+// The list items +0x428 / CTradeEquipList::SelectedItem point into the lists'
 // std::list<EquipDesc> nodes and stay valid across inserts, as in retail.
 
 #include "Interface/EventHandler.h"

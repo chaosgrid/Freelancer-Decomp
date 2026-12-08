@@ -63,12 +63,12 @@ public:
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
-    int GetResult() const { return m_Result; }
-    void SetResult(int value) { m_Result = value; }
 
 private:
     UIPageDesc m_Desc;              // +0x8c -- EnterState case 6 loads it (DAT_0067aa9c)
-    int m_Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
+public:
+    int Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
+private:
     double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
     unsigned char m_Leaving;        // +0xc0
     AccountSelectLeave m_LeaveDirection; // +0xc4
@@ -82,7 +82,6 @@ private:
     // +0x100 -- StyleNode 0x9ca4 + IDS 0x601eb (the ESRB online-play notice); no reader here
     RenderDisplayList m_EsrbNoticeText;
 
-private:
     // The leave sequence retail inlines at four sites in ProcessMessage and OnEvent: leaving from
     // m_SlideT 0, both buttons inert and their surfaces frozen, the edit field and the explanation
     // hidden, the slide sound, the three ToolTips off, then the direction.

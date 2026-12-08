@@ -75,7 +75,7 @@ void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
 void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 {
     ::CSrvShip* const dockingShip = static_cast< ::CSrvShip*>(shipObj);
-    if (dockingShip->GetDockedObjID() != 0)
+    if (dockingShip->DockedObjID != 0)
         return;
 
     // Every unowned ship's behavior manager hears of the dock (OwnerPlayer read unguarded,
@@ -122,7 +122,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         player->View.OnObjectLeftSystem(&shipID, &dockID);
     }
 
-    dockingShip->SetDockedObjID(dock->GetID());
+    dockingShip->DockedObjID = dock->GetID();
 
     if (shipObj->Csimple()->GetOwnerPlayer() != 0)
     {
@@ -803,7 +803,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     PlayerSlot* slot = (sessionID != 0) ? PlayerDB_GetPlayer(sessionID) : nullptr;
-    if (slot != nullptr && (slot->GetClientID() == 0 || slot->ShipObjectID != objID))
+    if (slot != nullptr && (slot->ClientID == 0 || slot->ShipObjectID != objID))
         slot = nullptr;
 
     if (combined)

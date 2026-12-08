@@ -365,9 +365,6 @@ public:
 
     void CloseAllOpenFiles();
 
-    // The DOS root factory's lock serializes the locked callbacks of every file system.
-    CRITICAL_SECTION& GetMutableLock() { return m_Lock; }
-
     HANDLE GetFileHandle() const { return m_FileHandle; }
     void SetFileHandle(HANDLE value) { m_FileHandle = value; }
     void SetMappingHandle(HANDLE value) { m_MappingHandle = value; }
@@ -397,8 +394,8 @@ private:
 protected:
     unsigned long m_PathPrefix;
 
-private:
-    CRITICAL_SECTION m_Lock;
+public:
+    CRITICAL_SECTION Lock;
 
 protected:
     HANDLE m_FileHandle;

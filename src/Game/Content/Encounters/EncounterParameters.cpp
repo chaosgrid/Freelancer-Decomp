@@ -486,13 +486,13 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
         return false;
     // reserve(min(Allowed, Factions)) -- Factions' size when it is not larger than
     // Allowed's, 0 when it is empty.
-    size_t reserve = m_Factions.Items.size();
-    if (!m_Factions.Items.empty() && allowed.size() < m_Factions.Items.size())
+    size_t reserve = Factions.Items.size();
+    if (!Factions.Items.empty() && allowed.size() < Factions.Items.size())
         reserve = allowed.size();
     formation->Factions.Items.reserve(reserve);
     // FUN_06ef75a0 over a by-value copy of Factions: every pair whose faction is allowed,
     // in order.
-    WeightedVector<unsigned int> const copy(m_Factions);
+    WeightedVector<unsigned int> const copy(Factions);
     for (std::vector<std::pair<unsigned int, float>>::const_iterator it = copy.Items.begin();
          it != copy.Items.end(); ++it)
     {
@@ -701,7 +701,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             continue;
         // The player's flags refuse hostile factions or the others
         // (both tests are skipped for a NaN standing).
-        unsigned int const shipID = playerShip->GetSpaceObjID();
+        unsigned int const shipID = playerShip->SpaceObjID;
         unsigned int const flags = FindContentPlayerStateByShip(&shipID)->GetFlags();   // FUN_06f49bc0
         if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= -0.6f)
             continue;
@@ -714,7 +714,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         {
             SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
             if ((unsigned int)playerShip->GetHostileContactCount() >=
-                (unsigned int)zone->Population.GetMaxBattleSize())  // unsigned compare
+                (unsigned int)zone->Population.MaxBattleSize)  // unsigned compare
                 continue;
         }
         else
@@ -727,7 +727,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             {
                 SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
                 // Only a stored (float) time below relief_time refuses; unordered passes.
-                if (elapsedStored < zone->Population.GetReliefTime())
+                if (elapsedStored < zone->Population.ReliefTime)
                     continue;
             }
             else if (playerShip->GetCalmSince() != -1.0)
@@ -796,7 +796,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType));   // FUN_06ee93f0
                         for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
-                            unsigned int const newShipID = (*it)->GetSpaceObjID();
+                            unsigned int const newShipID = (*it)->SpaceObjID;
                             handler->SuppressHail(&newShipID, &anyPhantom, 0x1e);   // FUN_06ee9b70
                         }
                     }
@@ -806,7 +806,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                     (*it)->SetEncounterParamsID(m_Nickname.ID);
                 for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                 {
-                    unsigned int const newShipID = (*it)->GetSpaceObjID();
+                    unsigned int const newShipID = (*it)->SpaceObjID;
                     formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);   // FUN_06f937c0
                 }
             }

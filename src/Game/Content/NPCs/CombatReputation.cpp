@@ -228,7 +228,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
             if (static_cast<CContentShipBase*>(*it)->GetFormationID() != group)
                 continue;
             int memberRep = -1;
-            pub::SpaceObj::GetRep((*it)->GetSpaceObjID(), memberRep);
+            pub::SpaceObj::GetRep((*it)->SpaceObjID, memberRep);
             pub::Reputation::SetAttitude(memberRep, attackerRep, -1.0f);
         }
         return;
@@ -260,7 +260,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
         return;
     // Retail passes uninitialised slots; both calls always write them.
     int shipRep;
-    pub::SpaceObj::GetRep(ship->GetSpaceObjID(), shipRep);
+    pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
     unsigned int affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
     // Event 0. x87: unordered does not return.
@@ -318,7 +318,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                      it != players->end(); ++it)
                 {
                     CContentPlayerShip* ship = (*it)->GetShipObject();
-                    if (ship != nullptr && ship->GetSpaceObjID() == entry.SpaceObjID)
+                    if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
                         entry.Player = 1;
                 }
                 if (entry.SpaceObjID == 0)

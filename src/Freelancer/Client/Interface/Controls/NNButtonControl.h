@@ -122,8 +122,6 @@ public:
     void SetButtonBits2(unsigned char value) { m_ButtonBits2 = value; }
     void SetGlow(unsigned char value) { m_Glow = value; }
     void SetUseColour(unsigned char value) { m_UseColour = value; }
-    ButtonMontageTile* GetMontageTile() const { return m_MontageTile; }
-    void SetMontageTile(ButtonMontageTile* value) { m_MontageTile = value; }
     // Copies the four RGBA bytes at rgba into the colour.
     void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
 
@@ -143,7 +141,9 @@ protected:
 private:
     unsigned char m_UseColour;      // +0x336
     unsigned char m_Glow;           // +0x337
-    ButtonMontageTile* m_MontageTile; // +0x338
+public:
+    ButtonMontageTile* MontageTile; // +0x338
+private:
     float m_SpinAngle;               // +0x33c
     float m_SpinSpeed;               // +0x340
 

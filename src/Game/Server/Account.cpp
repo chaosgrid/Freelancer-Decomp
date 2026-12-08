@@ -41,7 +41,7 @@ class IClient;
 CAccount::CAccount()
     : Name()
     , m_DirectoryPath()
-    , m_Characters()
+    , Characters()
     , Locked(false)
     , NotBanned(true)
     , Admin(false)
@@ -52,7 +52,7 @@ CAccount::CAccount()
 CAccount::CAccount(const CAccount& other)
     : Name(other.Name)
     , m_DirectoryPath(other.m_DirectoryPath)
-    , m_Characters(other.m_Characters)
+    , Characters(other.Characters)
     , Locked(other.Locked)
     , NotBanned(other.NotBanned)
     , Admin(other.Admin)
@@ -67,7 +67,7 @@ CAccount::~CAccount() {
 CAccount& CAccount::operator=(const CAccount& other) {
     Name = other.Name;
     m_DirectoryPath = other.m_DirectoryPath;
-    m_Characters = other.m_Characters;
+    Characters = other.Characters;
     Locked = other.Locked;
     NotBanned = other.NotBanned;
     Admin = other.Admin;
@@ -132,8 +132,8 @@ void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names) {
 // whose "<hash>.fl" matches CharId (ci_char_traits compare) has its save file unlinked
 // and is erased.
 void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
-    std::list<CaseInsensitiveWString>::iterator it = m_Characters.begin();
-    for (; it != m_Characters.end(); ++it) {
+    std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
+    for (; it != Characters.end(); ++it) {
         char hash[260];
         char fileName[260];
         // Retail's dir argument is FileName itself with its first byte zeroed, i.e. empty.
@@ -157,7 +157,7 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
         _makepath(filePath, nullptr, accountPath, hash, "fl");
         _strlwr(hash);
         _unlink(filePath);
-        m_Characters.erase(it);
+        Characters.erase(it);
         return;
     }
 }

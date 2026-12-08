@@ -71,7 +71,7 @@ CMeshHolder::~CMeshHolder()
 
 void CClientMeshHolder::AnalyzeBoundInstance()
 {
-    long const inst = m_EngineInstance;
+    long const inst = EngineInstance;
     CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, m_UserFloats);
 }
 
@@ -79,7 +79,7 @@ void CClientMeshHolder::Construct()
 {
     // FUN_00420d40 + FUN_00492250 on +0x14 + the Object3D vptr + +0x10 = -1: the inlined
     // Object3D constructor sequence. None of the retail sites tests the holder for null.
-    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
     m_AnimOrArchIndex = -1;
@@ -93,21 +93,21 @@ void CClientMeshHolder::Construct()
 void CMeshHolder::Construct()
 {
     // FUN_00420d40 field stores; the compiler owns the existing object's vptr.
-    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
 }
 
 bool CMeshHolder::HasInstance() const
 {
-    return m_EngineInstance != INVALID_INSTANCE_INDEX;
+    return EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
 void CMeshHolder::Release()
 {
-    if (m_EngineInstance != INVALID_INSTANCE_INDEX)
-        DALib::g_Engine->DestroyInstance(m_EngineInstance);
-    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    if (EngineInstance != INVALID_INSTANCE_INDEX)
+        DALib::g_Engine->DestroyInstance(EngineInstance);
+    EngineInstance = INVALID_INSTANCE_INDEX;
     Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
     Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
 }
@@ -153,15 +153,15 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
         {
             // Retail quirk: an instance already bound is destroyed and BOTH cache slots
             // released -- including the two entries resolved just above.
-            if (m_EngineInstance != INVALID_INSTANCE_INDEX)
+            if (EngineInstance != INVALID_INSTANCE_INDEX)
             {
-                DALib::g_Engine->DestroyInstance(m_EngineInstance);
-                m_EngineInstance = INVALID_INSTANCE_INDEX;
+                DALib::g_Engine->DestroyInstance(EngineInstance);
+                EngineInstance = INVALID_INSTANCE_INDEX;
                 Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
                 Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
             }
             const ArchetypeIndex handlePtr = handle;
-            m_EngineInstance = DALib::g_Engine->CreateInstance(handlePtr, nullptr);
+            EngineInstance = DALib::g_Engine->CreateInstance(handlePtr, nullptr);
             DALib::g_Engine->ReleaseHandle(handlePtr);
         }
     }
@@ -183,21 +183,21 @@ void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 bool CMeshHolder::BindInstance(ArchetypeIndex archHandle)
 {
     // FUN_00420d70. A bound instance takes both material entries with it.
-    if (m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (EngineInstance != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Engine->DestroyInstance(m_EngineInstance);
-        m_EngineInstance = INVALID_INSTANCE_INDEX;
+        DALib::g_Engine->DestroyInstance(EngineInstance);
+        EngineInstance = INVALID_INSTANCE_INDEX;
         Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
         Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
     }
-    m_EngineInstance = DALib::g_Engine->CreateInstance(archHandle, nullptr);
-    return m_EngineInstance != INVALID_INSTANCE_INDEX;
+    EngineInstance = DALib::g_Engine->CreateInstance(archHandle, nullptr);
+    return EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
 const Transform* CMeshHolder::GetTransform() const
 {
     // FUN_00421030.
-    return DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
+    return DALib::g_Engine->GetInstanceTransform(EngineInstance);
 }
 
 // Variables local to this file.
@@ -211,8 +211,8 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 {
     // FUN_00421090.
     float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(m_EngineInstance, 0, &radius, outCenter);
-    const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
+    DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &radius, outCenter);
+    const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
     if (g_MeshHolderMathEngine == nullptr)
         g_MeshHolderMathEngine = Acquire3DMathEngine();
     Vector world;
@@ -227,43 +227,43 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 void CMeshHolder::SetMatrix(const Transform* xform)
 {
     // FUN_00421050.
-    DALib::g_Engine->SetInstanceMatrix(m_EngineInstance, xform);
+    DALib::g_Engine->SetInstanceMatrix(EngineInstance, xform);
 }
 
 void CMeshHolder::Render(void* camera, unsigned long flags)
 {
     // FUN_00421120.
-    DALib::g_Renderer->RenderInstance(camera, m_EngineInstance, 1.0f, flags, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(camera, EngineInstance, 1.0f, flags, nullptr, nullptr);
 }
 
 void CMeshHolder::SetPosition(Vector const* position)
 {
     // FUN_00420fd0.
-    DALib::g_Engine->SetInstancePosition(m_EngineInstance, position);
+    DALib::g_Engine->SetInstancePosition(EngineInstance, position);
 }
 
 const Vector* CMeshHolder::GetPosition() const
 {
     // FUN_00420fb0.
-    return DALib::g_Engine->GetInstancePosition(m_EngineInstance);
+    return DALib::g_Engine->GetInstancePosition(EngineInstance);
 }
 
 const Matrix* CMeshHolder::GetOrientation() const
 {
     // FUN_00420ff0.
-    return DALib::g_Engine->GetInstanceOrientation(m_EngineInstance);
+    return DALib::g_Engine->GetInstanceOrientation(EngineInstance);
 }
 
 void CMeshHolder::SetOrientation(Matrix const* orientation)
 {
     // FUN_00421010.
-    DALib::g_Engine->SetInstanceOrientation(m_EngineInstance, orientation);
+    DALib::g_Engine->SetInstanceOrientation(EngineInstance, orientation);
 }
 
 void CMeshHolder::Update()
 {
     // FUN_00421070.
-    DALib::g_Engine->UpdateInstance(m_EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
 }
 
 void CClientMeshHolder::SetColor(unsigned char const* rgba)
@@ -426,7 +426,7 @@ bool CClientMeshHolder::QueryAABB(ClientMeshAABB* outAABB)
     if (!HasInstance())
         return false;
 
-    ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_EngineInstance);
+    ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(EngineInstance);
     // IRenderer2 slot 4 (+0x10).
     DALib::g_Renderer->GetBounds(arch, 1.0f, outAABB->Values);
     DALib::g_Engine->ReleaseHandle(arch);

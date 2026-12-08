@@ -445,8 +445,8 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         {
             CEngineLight::ClearRegisteredList();
             JumpShipEffect* const jumpFX = ship->GetJumpEffect();
-            if (jumpFX != nullptr && jumpFX->GetAmbient() != nullptr)
-                EngineLightSetAmbientRGBBytes(jumpFX->GetAmbient());
+            if (jumpFX != nullptr && jumpFX->Ambient != nullptr)
+                EngineLightSetAmbientRGBBytes(jumpFX->Ambient);
         }
         else
         {
@@ -564,7 +564,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     // The head transform comes from the part whose name contains "cam", if any: IEngine slot
     // 0x98 into retail +0x13c and slot 0x90 into retail +0x130.
     long cameraPart = -1;
-    CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.GetEngineInstance()),
+    CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.EngineInstance),
                             &FindCockpitCameraPart, &cameraPart);
     if (cameraPart != -1)
     {

@@ -17,7 +17,7 @@
 //   0x006798c4/c8/cc  std::list<Nebula*>                                 (static 00552da0)
 //   0x006798d0..f4    music: override block (d0..e4), battle/danger/space ids (ec/f0/f4)
 //   0x006798f8..fa    [Ambient] color bytes
-//   0x00679900        m_StarSphere background object (0x44 bytes)          (static 00552b60)
+//   0x00679900        StarSphere background object (0x44 bytes)          (static 00552b60)
 //   0x00679954        Universe::ISystem* of the current system
 //   0x00679958..70    music state machine
 //   0x00679978        double: player collisions suppressed until this time (FUN_005544d0)

@@ -15,7 +15,7 @@
 #include "EffectVertexBatch.h"   // g_EffectMathEngine (DAT_00674f50)
 #include "Common/Graphics/FLFXMesh.h"            // g_FLFXMeshFactory (DAT_00674cdc)
 #include "Space/Cameras/SpaceCamera.h"          // AsCamera (FUN_004f7b50)
-#include "Common/Graphics/VisEffectArch.h"       // EffectArch::m_EffectType
+#include "Common/Graphics/VisEffectArch.h"       // EffectArch::EffectType
 #include "Common/Graphics/ShapeDB.h"        // g_EffectShapeDB (DAT_00674f24)
 
 #include "DALib/DALib.h"
@@ -91,17 +91,17 @@ CEffectBase::CEffectBase(unsigned typeID)
 {
     // FUN_004f79f0 — every dword through +0x68.
     std::memset((unsigned char*)this + sizeof(void*), 0, sizeof(CEffectBase) - sizeof(void*));
-    m_Priority = 1.0f;
+    Priority = 1.0f;
     // Identity rotation.
-    m_LocalXform.rotation.e[0][0] = 1.0f;
-    m_LocalXform.rotation.e[1][1] = 1.0f;
-    m_LocalXform.rotation.e[2][2] = 1.0f;
+    LocalXform.rotation.e[0][0] = 1.0f;
+    LocalXform.rotation.e[1][1] = 1.0f;
+    LocalXform.rotation.e[2][2] = 1.0f;
     m_EngineIndex = -1;
     m_RefCount = 1;
-    m_EffectTypeID = typeID;
-    m_TypeLink.Prev = nullptr;
-    m_TypeLink.Next = nullptr;
-    m_TypeLink.Owner = nullptr;
+    EffectTypeID = typeID;
+    TypeLink.Prev = nullptr;
+    TypeLink.Next = nullptr;
+    TypeLink.Owner = nullptr;
 }
 
 void CEffectBase::AddRef()
@@ -129,21 +129,21 @@ unsigned char CEffectBase::Start(EffectArch* arch)
         return 1;
 
     // A signed test on the type id.
-    if ((int)m_EffectTypeID <= 0)
-        m_EffectTypeID = (unsigned)arch->GetEffectType();
+    if ((int)EffectTypeID <= 0)
+        EffectTypeID = (unsigned)arch->EffectType;
     // Retail's own null test.
     EffectTypeInfo const* const info =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     if (info != nullptr)
-        m_Priority = info->Priority;
+        Priority = info->Priority;
     return 1;
 }
 
 CEffectBase::~CEffectBase()
 {
     // FUN_004f8dd0: only a non-empty watcher is reset.
-    if (m_Watcher.Target() != nullptr)
-        m_Watcher.Set(nullptr);
+    if (Watcher.Target() != nullptr)
+        Watcher.Set(nullptr);
 }
 
 void CEffectBase::SetIntensity(float /*Intensity*/)
@@ -155,16 +155,16 @@ void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localX
 {
     // FUN_004f7d20. No null test on the transform. The owner's Watchable; null stays null.
     CWatchable const* const watchablePtr = owner;
-    if (watchablePtr != m_Watcher.Target())
-        m_Watcher.Set(watchablePtr);
+    if (watchablePtr != Watcher.Target())
+        Watcher.Set(watchablePtr);
     this->m_EngineIndex = engineIndex;
-    this->m_LocalXform = *localXform;
-    std::memset(&m_FrozenVelocity, 0, sizeof(m_FrozenVelocity));
+    this->LocalXform = *localXform;
+    std::memset(&FrozenVelocity, 0, sizeof(FrozenVelocity));
 }
 
 IObjRW* CEffectBase::WatchedObject() const
 {
-    return ::WatchedObject(m_Watcher);
+    return ::WatchedObject(Watcher);
 }
 
 // Helpers local to this file.
@@ -186,7 +186,7 @@ void CEffectBase::BakeInstance()
     const InstanceIndex instance = m_EngineIndex;
 
     // The instance's CObject velocity.
-    Vector* const velocity = &m_FrozenVelocity;
+    Vector* const velocity = &FrozenVelocity;
     CObject* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
     if (object != nullptr)
     {
@@ -203,18 +203,18 @@ void CEffectBase::BakeInstance()
     // The watcher and the index are tested again (the object may have been the one the
     // velocity call just touched); only then is the instance transform multiplied in.
     Transform product;
-    Transform const* source = &m_LocalXform;
+    Transform const* source = &LocalXform;
     if (WatchedObject() != nullptr && m_EngineIndex != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 m_EngineIndex);
-        EffectMathEngine()->MulTransform(product, *instanceXform, m_LocalXform);
+        EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
         source = &product;
     }
 
     // Two 0xc-dword copies through a stack temporary: source -> temp -> +0x10.
     Transform const temp = *source;
-    m_LocalXform = temp;
+    LocalXform = temp;
     m_EngineIndex = -1;
 }
 
@@ -224,13 +224,13 @@ void CEffectBase::SetOwner(CClientGameobj* owner)
     CWatchable const* const target =
         (owner != nullptr) ? static_cast<CWatchable const*>(static_cast<IObjRW*>(owner))
                            : nullptr;
-    m_Watcher.Set(target);
+    Watcher.Set(target);
 }
 
 void CEffectBase::ApplyFrozenVelocity(float dt)
 {
-    Vector* const pos = &m_LocalXform.translation;
-    Vector const* const vel = &m_FrozenVelocity;
+    Vector* const pos = &LocalXform.translation;
+    Vector const* const vel = &FrozenVelocity;
     float const stepZ = dt * vel->z;
     pos->x = (float)((double)dt * vel->x + pos->x);
     pos->y = (float)((double)dt * vel->y + pos->y);
@@ -250,7 +250,7 @@ void CEffectBase::FreezeToWorld()
         // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
         // empty, and recurses until the stack runs out. The port goes straight on to what
         // follows that call: the effect is marked dead.
-        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+        EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return;
     }
 
@@ -268,13 +268,13 @@ void CEffectBase::Kill()
         {
             // Retail (0x004f7c37) calls itself here with nothing changed and recurses until the
             // stack runs out. The port goes straight on to what follows that call.
-            m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+            EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
             return;
         }
         BakeInstance();
     }
 
-    m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
 }
 
 void CEffectBase::GetWorldTransform(Transform* out) const
@@ -285,11 +285,11 @@ void CEffectBase::GetWorldTransform(Transform* out) const
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 m_EngineIndex);
         Transform product;
-        EffectMathEngine()->MulTransform(product, *instanceXform, m_LocalXform);
+        EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
         *out = product;
         return;
     }
-    *out = m_LocalXform;
+    *out = LocalXform;
 }
 
 unsigned char CEffectBase::InCameraView(CSpaceCamera* cam)

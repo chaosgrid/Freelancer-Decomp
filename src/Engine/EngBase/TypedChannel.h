@@ -33,47 +33,42 @@ struct CTypedChannel
     virtual unsigned long UpdateDeltaRate(float dt);
     virtual unsigned long Step(Vector* out, float dt);
 
+    IChannelOwner* Owner;                           // +0x04
+    AnimBindOut BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
+    void* Bind;                                      // +0x18
 private:
-    IChannelOwner* m_Owner;                           // +0x04
-    AnimBindOut m_BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
-    void* m_Bind;                                      // +0x18
     float m_Time;                                      // +0x1C
+public:
     // Retail +0x20: header[1] as FUN_0661af30 stores it; bit 1 loop, bit 2 ping-pong.
-    unsigned long m_LoopFlags;                         // +0x20
+    unsigned long LoopFlags;                         // +0x20
+private:
     struct CChannelArchetypeObject* m_Archetype;       // +0x24
+public:
     // Signed playback rate: Time advances by Dt * Rate, < 0 plays backwards, ping-pong negates it.
-    float m_Rate;                                      // +0x28 (header[2])
-    float m_Scale;                                     // +0x2C (header[4])
+    float Rate;                                      // +0x28 (header[2])
+    float Scale;                                     // +0x2C (header[4])
     // Multiplies every sampled translation (with Scale for the position kinds). TODO: what the
     // callers' header[5] stands for.
-    float m_TranslationScale;                          // +0x30 (header[5])
-    unsigned long m_PlayFlags;                         // +0x34
+    float TranslationScale;                          // +0x30 (header[5])
+    unsigned long PlayFlags;                         // +0x34
     // Retail +0x38, a byte: bit 0 is set from FUN_0661ad90's result by IChannel::Play, tested by
     // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
-    unsigned char m_PlayState;                         // +0x38
+    unsigned char PlayState;                         // +0x38
 
-public:
-    const AnimBindOut& GetBindOut() const { return m_BindOut; }
     float GetTime() const { return m_Time; }
-    unsigned long GetLoopFlags() const { return m_LoopFlags; }
     struct CChannelArchetypeObject* GetArchetype() const { return m_Archetype; }
-    float GetRate() const { return m_Rate; }
-    float GetScale() const { return m_Scale; }
-    float GetTranslationScale() const { return m_TranslationScale; }
-    unsigned long GetPlayFlags() const { return m_PlayFlags; }
-    unsigned char GetPlayState() const { return m_PlayState; }
 
     // Scale holds any dword a caller stores, bit for bit.
-    unsigned long GetScaleBits() const { return BitCast<unsigned long>(m_Scale); }
-    void SetScaleBits(unsigned long bits) { BitCopy(m_Scale, bits); }
-    void SetPlayFlagBits(unsigned long flags) { m_PlayFlags |= flags; }
-    void ClearPlayFlagBits(unsigned long flags) { m_PlayFlags &= ~flags; }
+    unsigned long GetScaleBits() const { return BitCast<unsigned long>(Scale); }
+    void SetScaleBits(unsigned long bits) { BitCopy(Scale, bits); }
+    void SetPlayFlagBits(unsigned long flags) { PlayFlags |= flags; }
+    void ClearPlayFlagBits(unsigned long flags) { PlayFlags &= ~flags; }
     // Bit 0 of PlayState takes bit 0 of Bound; the other bits stay.
     void StorePlayingBit(unsigned long bound)
     {
-        m_PlayState = (unsigned char)(((m_PlayState ^ (unsigned char)bound) & 1) ^ m_PlayState);
+        PlayState = (unsigned char)(((PlayState ^ (unsigned char)bound) & 1) ^ PlayState);
     }
-    void StopPlaying() { m_PlayState &= ~PLAY_STATE_PLAYING; }
+    void StopPlaying() { PlayState &= ~PLAY_STATE_PLAYING; }
     void ReleaseArchetype()
     {
         if (m_Archetype != nullptr)
@@ -100,14 +95,14 @@ public:
     // &typed+0x08: the 16-byte bind descriptor.
     AnimBindOut* BindDesc()
     {
-        return &m_BindOut;
+        return &BindOut;
     }
 
     // The mixer-map key: Bind (+0x18) read as a signed int, the key CAnimationObject::MixerFindKey
     // (FUN_06614f70) looks up.
     long MixerKey() const
     {
-        return (long)(ptrdiff_t)(m_Bind);
+        return (long)(ptrdiff_t)(Bind);
     }
 
 private:

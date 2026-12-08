@@ -122,7 +122,7 @@ namespace
     }
 } // namespace
 
-CImaData::CImaData() : m_NameCRC(0), m_RefCount(1)
+CImaData::CImaData() : NameCRC(0), m_RefCount(1)
 {
     m_Keys.Count = 0;
     m_Keys.Flags = 0;
@@ -168,7 +168,7 @@ MaKeyBlock* DACOM_API CImaData::KeyBlock()
 
 void DACOM_API CImaData::CRCOut(unsigned long* out)
 {
-    *out = m_NameCRC;
+    *out = NameCRC;
 }
 
 CImaInstance::CImaInstance()
@@ -451,7 +451,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 
             const unsigned long crc = DACOM_CRC::GetCRC32(childName);
             CImaData* data = new CImaData();
-            data->SetNameCRC(crc);
+            data->NameCRC = crc;
             FileSystemDesc desc;
             desc.Init(childName, "FileSystem");
             desc.FindHandle = (unsigned long)find;
@@ -464,9 +464,9 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 ParseMaKeys(childFs, data->KeyBlock());
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
-                StoreData(data->GetNameCRC(), data);
+                StoreData(data->NameCRC, data);
                 MatAnimLoadEntry entry;
-                entry.CRC = data->GetNameCRC();
+                entry.CRC = data->NameCRC;
                 entry.Data = data;
                 data->AddRef(); // Temporary smart-pointer source (06ec7010).
                 group->Entries.push_back(entry);

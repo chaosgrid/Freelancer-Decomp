@@ -268,14 +268,14 @@ void PlayerData::ReportCheat(CheatReason reason) {
         FmtStr nameA;
         FmtStr nameB;
         const wchar_t* resolved = g_CheatBadName;
-        int result = ::Reputation::Vibe::GetName(m_RepVibe, nameA, nameB, resolved);
+        int result = ::Reputation::Vibe::GetName(RepVibe, nameA, nameB, resolved);
         // Retail only re-forces the fallback on -2; any other failure code
         // leaves whatever GetName wrote into the out-parameter in place.
         characterNameWide = (result == -2) ? g_CheatBadName : resolved;
     }
 
     const std::string characterName = NarrowCopy(characterNameWide);
-    const std::string accountName = NarrowCopy(this->m_AccountName);
+    const std::string accountName = NarrowCopy(this->AccountName);
 
     // Retail indexes the reason table with no range clamp.
     const char* reasonText = g_CheatReason[reason];
@@ -301,7 +301,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
         {
             FmtStr nameC;
             FmtStr nameD;
-            int const result = ::Reputation::Vibe::GetName(m_RepVibe, nameC, nameD, nodeName);
+            int const result = ::Reputation::Vibe::GetName(RepVibe, nameC, nameD, nodeName);
             if (result == -2)
                 nodeName = g_CheatBadName;
         }
@@ -395,7 +395,7 @@ void PlayerDB::Free() {
 // The three lookup helpers the rest of Server.dll calls. Retail has no equivalents -- its
 // call sites inline the `[.data:Players]` walk -- so they keep port-native names.
 // PlayerDB_GetPlayer is null for an out-of-range session AND for a slot that is not logged
-// in (PlayerDB::is_valid, 0x06ce1a00: m_ClientID != 0).
+// in (PlayerDB::is_valid, 0x06ce1a00: ClientID != 0).
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) {
         return nullptr;
@@ -473,7 +473,7 @@ bool PlayerDB::IsValid(const unsigned int& id) {
     // Retail (0x06ce1a00) has no test on the array pointer itself.
     if (id == 0 || id - 1 >= m_MaxPlayers) return false;
     // The client-id field doubles as the slot-occupied flag.
-    return m_PlayerArray[id - 1].GetClientID() != 0;
+    return m_PlayerArray[id - 1].ClientID != 0;
 }
 
 // PlayerDB::is_valid_ship_owner -- retail RVA 0x1A40, ordinal 496: the FIRST argument is
@@ -1088,11 +1088,11 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
 }
 
 CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
-    // Retail (0x06d52b40) returns slot[ClientId-1].m_Account with NO bounds check; the
+    // Retail (0x06d52b40) returns slot[ClientId-1].Account with NO bounds check; the
     // port's range test is an addition.
     if (clientID == 0) return nullptr;
     if (clientID > m_MaxPlayers || !m_PlayerArray) return nullptr;
-    return m_PlayerArray[clientID - 1].GetAccount();
+    return m_PlayerArray[clientID - 1].Account;
 }
 
 // FindAccountFromCharacterName -- RVA 0x72B60, export 126: the hashed character id
@@ -1234,7 +1234,7 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
     // recomputed from MaxPlayers.
     PlayerData* start = (current == nullptr) ? m_PlayerArray : current + 1;
     for (PlayerData* slot = start; slot < m_PlayerArrayEnd; ++slot) {
-        if (slot->GetClientID() != 0) return slot;
+        if (slot->ClientID != 0) return slot;
     }
     return nullptr;
 }
@@ -1459,9 +1459,9 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
 
     // The slot is indexed directly; no null test on the account.
     PlayerData* player = &m_PlayerArray[sessionID - 1];
-    CAccount* account = player->GetAccount();
+    CAccount* account = player->Account;
 
-    if (account->GetCharacters().size() >= 5) {
+    if (account->Characters.size() >= 5) {
         return true;
     }
 
@@ -1497,7 +1497,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    if (slot.TradeOffer != nullptr) {
+    if (slot.GetTradeOffer() != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 }
@@ -1525,7 +1525,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     }
 
     // (4)
-    if (slot.TradeOffer != nullptr) {
+    if (slot.GetTradeOffer() != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -1537,17 +1537,17 @@ void PlayerDB::Logout(unsigned int sessionID) {
     ++g_ServerStats.LogoutCount;
 
     // (7) Tell the player's group, if any (+0x404).
-    if (slot.Group != nullptr) {
-        slot.Group->HandleClientLogout(sessionID);
+    if (slot.GetGroup() != nullptr) {
+        slot.GetGroup()->HandleClientLogout(sessionID);
     }
 
     // (8) Every OTHER occupied session drops this player from its player list
     //     (FLPACKET_SERVER_PLAYERLIST), when this session actually picked a character.
-    if ((!IsMPServer() || slot.GetSelectedCharacter().IsValid())
+    if ((!IsMPServer() || slot.SelectedCharacter.IsValid())
         && m_MaxPlayers != 0) {
         for (unsigned int other = 1; other <= m_MaxPlayers; ++other) {
             if (other == sessionID) continue;
-            if (m_PlayerArray[other - 1].GetClientID() == 0) continue;
+            if (m_PlayerArray[other - 1].ClientID == 0) continue;
             g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
         }
     }
@@ -1561,7 +1561,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
               slot.GetAccountName(), account->GetDirectoryPath().c_str());
     }
 
-    // (10) The slot teardown; clearing m_ClientID is what frees the slot for reuse.
+    // (10) The slot teardown; clearing ClientID is what frees the slot for reuse.
     slot.Teardown();
 }
 
@@ -1573,8 +1573,8 @@ void PlayerDB::LogoutAll() {
         current = TraverseActive(current);
         if (current == nullptr) break;
 
-        // The session id is the slot's m_ClientID.
-        unsigned int sessionID = current->GetClientID();
+        // The session id is the slot's ClientID.
+        unsigned int sessionID = current->ClientID;
         if (sessionID != 0) {
             Logout(sessionID);
         }
@@ -1587,8 +1587,8 @@ void PlayerDB::LogoutAll() {
 const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return nullptr;
     const PlayerData& slot = m_PlayerArray[sessionID - 1];
-    if (slot.GetClientID() == 0) return nullptr;
-    if (IsMPServer() && !slot.GetSelectedCharacter().IsValid()) return nullptr;
+    if (slot.ClientID == 0) return nullptr;
+    if (IsMPServer() && !slot.SelectedCharacter.IsValid()) return nullptr;
     return slot.GetCharacterName();
 }
 
@@ -1597,7 +1597,7 @@ unsigned int PlayerDB::CountPlayersInSystem(int systemID) {
     if (!m_PlayerArray) return 0;
     for (unsigned int index = 0; index < m_MaxPlayers; ++index) {
         const PlayerData& slot = m_PlayerArray[index];
-        if (slot.GetClientID() != 0 && (int)slot.SystemID == systemID) {
+        if (slot.ClientID != 0 && (int)slot.SystemID == systemID) {
             count++;
         }
     }
@@ -1612,7 +1612,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
     extern IClient* g_ClientInterface;
 
     for (unsigned int index = 1; index <= m_MaxPlayers; ++index) {
-        if (m_PlayerArray[index - 1].GetClientID() != 0) {
+        if (m_PlayerArray[index - 1].ClientID != 0) {
             g_ClientInterface->SendServerMiscObjUpdateMotd(index, message);
         }
     }
@@ -1620,7 +1620,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
 
 unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;
+    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].GetGroup();
     if (groupPtr != nullptr) {
         CPlayerGroup* group = groupPtr;
         return group->GetID();

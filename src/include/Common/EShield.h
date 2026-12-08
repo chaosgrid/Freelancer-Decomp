@@ -70,17 +70,15 @@ public:
     // FUN_0629cb70 (thiscall, RET 4): (re)build the phantom on the shield's geometry.
     void Attach(CEShield* shield);
 
-public:
     void* GetPhantom() const { return m_Phantom; }
     void SetPhantom(void* value) { m_Phantom = value; }
-    int GetIntruderCount() const { return m_IntruderCount; }
-    void SetIntruderCount(int value) { m_IntruderCount = value; }
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has 4 bytes here (+0x04) that nothing writes or reads.
     void* m_Phantom;      // +0x08  PhySys phantom handle
-    int m_IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
+public:
+    int IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
 
 // Retail size 0x88.

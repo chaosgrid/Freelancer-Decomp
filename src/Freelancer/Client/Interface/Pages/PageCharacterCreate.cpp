@@ -199,8 +199,8 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
     AppendRef(m_Title, m_TitleText);
 
-    m_BaseCostume->SetPoseZ(-6.0f);
-    m_BaseCostume->SetPoseHeight(-0.9f);
+    m_BaseCostume->PoseZ = -6.0f;
+    m_BaseCostume->PoseHeight = -0.9f;
 
     // The preview camera's half horizontal fov is the scene camera's (DAT_0067dc90) scaled by the
     // ratio of the viewport widths, computed in double and stored as float.

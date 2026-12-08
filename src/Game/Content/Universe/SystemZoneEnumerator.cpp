@@ -86,7 +86,7 @@ float SystemZone::GetTradelaneAttack() const
 {
     if (Unpopulated)
         return 0.0f;
-    return Population.GetTradelaneAttack();
+    return Population.TradelaneAttack;
 }
 
 // FUN_06fa7e40. vignetteType (+0x14) is not copied, as retail.
@@ -110,16 +110,16 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     SystemZone zone;
     zone.ZoneID = *zoneID;
     zone.Nickname.Clear();
-    zone.System = m_System;
+    zone.System = System;
 
     ZonePathLabel pathLabel;
     pathLabel.Label.Clear();
 
-    if (zone.Parse(reader, &pathLabel, m_LoadEncounters))
+    if (zone.Parse(reader, &pathLabel, LoadEncounters))
     {
-        m_Zones->insert(m_Zones->end(), 1, zone);
-        if (m_PathLabels != nullptr && pathLabel.ZoneID != 0)
-            m_PathLabels->insert(m_PathLabels->end(), 1, pathLabel);
+        Zones->insert(Zones->end(), 1, zone);
+        if (PathLabels != nullptr && pathLabel.ZoneID != 0)
+            PathLabels->insert(PathLabels->end(), 1, pathLabel);
     }
 }
 
@@ -187,14 +187,14 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (reader->IsValue("density"))
         {
-            Population.SetDensity(reader->GetValueInt(0));
+            Population.Density = reader->GetValueInt(0);
         }
         else if (reader->IsValue("repop_time"))
         {
             // A value <= 0 becomes 1.0 (NaN stays).
-            Population.SetRepopTime(reader->GetValueFloat(0));
-            if (Population.GetRepopTime() <= 0.0f)
-                Population.SetRepopTime(1.0f);
+            Population.RepopTime = reader->GetValueFloat(0);
+            if (Population.RepopTime <= 0.0f)
+                Population.RepopTime = 1.0f;
         }
         else if (reader->IsValue("mission_type"))
         {
@@ -229,7 +229,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
     }
 
     if (loadEncounters)
-        Unpopulated = !Population.HasPopulationKeys() && pathLabel->ZoneID == 0;
+        Unpopulated = !Population.PopulationKeysRead && pathLabel->ZoneID == 0;
 
     if (Unpopulated && pathLabel->ZoneID == 0 && !Lawful && !Unlawful)
         return false;

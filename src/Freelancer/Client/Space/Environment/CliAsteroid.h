@@ -187,7 +187,9 @@ private:
     int m_CullMode;                     // +0x50 AsteroidBandCull, the cull_mode key
     float m_MaxAlpha;                   // +0x54 1.0; an exclusion band's near-field fraction
     int m_RenderParts;                  // +0x58 render_parts: the piece count
-    int m_FirstPiece;                   // +0x5C the field-wide index of piece 0
+public:
+    int FirstPiece;                   // +0x5C the field-wide index of piece 0
+private:
     AsteroidBandPiece* m_Pieces;       // +0x60
     float m_FadeDist[4];                // +0x64 fade; multiplied by height in FUN_0054c8b0
     unsigned char m_OffsetPercent;     // +0x74 offset_percent (1) or offset_dist (0)
@@ -199,8 +201,6 @@ public:
     void SetZone(Universe::IZone* value) { m_Zone = value; }
     void SetMaxAlpha(float value) { m_MaxAlpha = value; }
     int GetRenderParts() const { return m_RenderParts; }
-    int GetFirstPiece() const { return m_FirstPiece; }
-    void SetFirstPiece(int value) { m_FirstPiece = value; }
 
     // FUN_0054c580 -- the initial values (a subset of the fields; see the body). Called
     // where retail calls it, for the band embedded in FCliAsteroid and for the exclusion
@@ -241,7 +241,9 @@ private:
     unsigned char m_TestPlacement;                     // +0x00  test_asteroid_placement: no near draw
     CmnAsteroid::AsteroidField* m_CmnField;             // +0x04
     unsigned char m_CubeMapStorage[0x14];                // +0x08  CliAsteroidCubeMap in place
-    Universe::IZone* m_Zone;                             // +0x1C
+public:
+    Universe::IZone* Zone;                             // +0x1C
+private:
     int m_CubeSize;                                      // +0x20  cube_size
     int m_FillDist;                                      // +0x24  fill_dist
     float m_EmptyCubeFreq;                               // +0x28  empty_cube_frequency
@@ -287,8 +289,6 @@ private:
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
-    Universe::IZone* GetZone() const { return m_Zone; }
-    void SetZone(Universe::IZone* zone) { m_Zone = zone; }
     float GetDiffuseColor0() const { return m_DiffuseColor0; }
     float GetDiffuseColor1() const { return m_DiffuseColor1; }
     float GetDiffuseColor2() const { return m_DiffuseColor2; }
@@ -369,7 +369,7 @@ static_assert(sizeof(CliAsteroid) == 0x238, "FCliAsteroid must match retail oper
 struct CliAsteroid::LayoutCheck
 {
     static_assert(offsetof(CliAsteroid, m_CmnField) == 0x04, "CmnField +0x04");
-    static_assert(offsetof(CliAsteroid, m_Zone) == 0x1C, "Zone +0x1C");
+    static_assert(offsetof(CliAsteroid, Zone) == 0x1C, "Zone +0x1C");
     static_assert(offsetof(CliAsteroid, m_CubeSize) == 0x20, "CubeSize +0x20");
     static_assert(offsetof(CliAsteroid, m_FillDist) == 0x24, "FillDist +0x24");
     static_assert(offsetof(CliAsteroid, m_EmptyCubeFreq) == 0x28, "EmptyCubeFreq +0x28");
@@ -448,8 +448,10 @@ private:
     float m_ColorShift1;                           // +0xD8
     float m_ColorShift2;                           // +0xDC
     float m_DetailScale;                           // +0xE0
-    float m_InvDetailScale;                        // +0xE4
+public:
+    float InvDetailScale;                        // +0xE4
 
+private:
     struct LayoutCheck;
 
 public:
@@ -457,8 +459,6 @@ public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
     Vector const& GetCameraPos() const { return m_CameraPos; }
     void SetDetailScale(float detailScale) { m_DetailScale = detailScale; }
-    float GetInvDetailScale() const { return m_InvDetailScale; }
-    void SetInvDetailScale(float invDetailScale) { m_InvDetailScale = invDetailScale; }
 
     // Inlined in FUN_00524880 (FCliAsteroid::ApplyDetail), after ReleaseSlots: the slot array
     // freed, the detail scales stored, the slot count recomputed from m_CountINI and a new
@@ -525,7 +525,7 @@ struct CliDynamicAsteroid::LayoutCheck
     static_assert(offsetof(CliDynamicAsteroid, m_TintedDiffuse0) == 0xBC, "Dyn TintedDiffuse +0xBC");
     static_assert(offsetof(CliDynamicAsteroid, m_ColorShift0) == 0xD4, "Dyn ColorShift +0xD4");
     static_assert(offsetof(CliDynamicAsteroid, m_DetailScale) == 0xE0, "Dyn DetailScale +0xE0");
-    static_assert(offsetof(CliDynamicAsteroid, m_InvDetailScale) == 0xE4, "Dyn InvDetailScale +0xE4");
+    static_assert(offsetof(CliDynamicAsteroid, InvDetailScale) == 0xE4, "Dyn InvDetailScale +0xE4");
 };
 
 // FUN_0051ff50 — called from the [Asteroids] arm of the system INI load (FUN_00553740).

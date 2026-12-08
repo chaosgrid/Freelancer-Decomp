@@ -132,14 +132,12 @@ private:
     CMixerNode* m_Head;
     CMixerNode* m_Tail;
     unsigned long m_Count;
-    float m_BlendDuration;
-
 public:
+    float BlendDuration;
+
     CMixerNode* GetHead() const { return m_Head; }
     CMixerNode* GetTail() const { return m_Tail; }
     unsigned long GetCount() const { return m_Count; }
-    float GetBlendDuration() const { return m_BlendDuration; }
-    void SetBlendDuration(float value) { m_BlendDuration = value; }
 
     // The empty list.
     void Reset()
@@ -147,7 +145,7 @@ public:
         m_Head = nullptr;
         m_Tail = nullptr;
         m_Count = 0;
-        m_BlendDuration = 0.0f;
+        BlendDuration = 0.0f;
     }
 
     // Mixer list primitives (Mixer.cpp).
@@ -172,39 +170,33 @@ struct CMixerNode
     // Slot 3: sample displacement into Out and return its address.
     virtual Vector* SampleDisplacement(Vector* out, float dt) = 0;
 
-    unsigned long GetType() const { return m_Type; }
     CMixerNode* GetPrev() const { return m_Prev; }
     CMixerNode* GetNext() const { return m_Next; }
-    bool IsRemove() const { return m_Remove != 0; }
+    bool IsRemove() const { return Remove != 0; }
     void SetPrev(CMixerNode* value) { m_Prev = value; }
     void SetNext(CMixerNode* value) { m_Next = value; }
-    void SetRemove(unsigned char value) { m_Remove = value; }
 
     // The fresh node: unlinked, kept, of the given kind.
     void InitNode(unsigned long type)
     {
         m_Next = nullptr;
         m_Prev = nullptr;
-        m_Remove = 0;
-        m_Type = type;
+        Remove = 0;
+        Type = type;
     }
 
+    unsigned long Type;     // +0x04: 0 leaf, 1 blend, 2 overlay
 private:
-    unsigned long m_Type;     // +0x04: 0 leaf, 1 blend, 2 overlay
     CMixerNode* m_Prev;       // +0x08
     CMixerNode* m_Next;       // +0x0C
-    unsigned char m_Remove;  // +0x10: FUN_066152d0's third pass unlinks and frees these
+public:
+    unsigned char Remove;  // +0x10: FUN_066152d0's third pass unlinks and frees these
 };
 
 // operator_new(0x18), vtable PTR_LAB_06629228 (built by FUN_06616090).
 struct CMixerLeaf : CMixerNode
 {
-private:
-    CTypedChannel* m_Typed;   // +0x14
-
-public:
-    CTypedChannel* GetTyped() const { return m_Typed; }
-    void SetTyped(CTypedChannel* value) { m_Typed = value; }
+    CTypedChannel* Typed;   // +0x14
 
     unsigned long Tick(float dt) override;                    // LAB_0661d110
     void Evaluate(float* out, MixerStack* stack) override;   // LAB_0661d120
@@ -215,28 +207,20 @@ public:
 // operator_new(0x48), vtable PTR_LAB_06629210 (built by FUN_06616090 and FUN_066152d0).
 struct CMixerBlend : CMixerNode
 {
-private:
-    float m_Time;             // +0x14
-    float m_Duration;         // +0x18
-    float m_InvDuration;      // +0x1C
+    float Time;             // +0x14
+    float Duration;         // +0x18
+    float InvDuration;      // +0x1C
     // +0x20, a byte: bit 0 "drop the outgoing side when done" (FUN_066152d0),
     // bit 1 "carry the root's position through the blend".
-    unsigned char m_Flags;
-    Vector m_PoseStart;       // +0x24: IEngine+0x90 of the root when the blend was attached
+    unsigned char Flags;
+    Vector PoseStart;       // +0x24: IEngine+0x90 of the root when the blend was attached
+private:
     Vector m_PoseRate;        // +0x30: predecessor's slot 3 over the duration, times InvDuration
-    Vector m_PoseCtrl;        // +0x3C: new leaf's slot 3 times InvDuration, minus m_PoseRate
-
 public:
-    float GetDuration() const { return m_Duration; }
-    float GetInvDuration() const { return m_InvDuration; }
-    unsigned char GetFlags() const { return m_Flags; }
-    void SetTime(float value) { m_Time = value; }
-    void SetDuration(float value) { m_Duration = value; }
-    void SetInvDuration(float value) { m_InvDuration = value; }
-    void SetFlags(unsigned char value) { m_Flags = value; }
-    void SetFlagBits(unsigned char flags) { m_Flags |= flags; }
-    void ClearFlagBits(unsigned char flags) { m_Flags &= ~flags; }
-    void SetPoseStart(const Vector& value) { m_PoseStart = value; }
+    Vector PoseCtrl;        // +0x3C: new leaf's slot 3 times InvDuration, minus m_PoseRate
+
+    void SetFlagBits(unsigned char flags) { Flags |= flags; }
+    void ClearFlagBits(unsigned char flags) { Flags &= ~flags; }
 
     // Rate and Predicted are displacements over the blend; both become per-unit-time rates, the
     // predicted one relative to Rate. Defined in Mixer.cpp.
@@ -303,29 +287,21 @@ using MixerKeyMap = std::map<long, MixerDescMap>;
 // Playback value: track channels, root instance, longest channel and retained script.
 struct AnimPlayback
 {
-private:
-    AnimNameEntry* m_Name;                 // +0x00: set by FUN_06611f90
-    EngineInstance* m_Root;                // +0x04: -1 until FUN_066124e0 binds it
+    AnimNameEntry* Name;                 // +0x00: set by FUN_06611f90
+    EngineInstance* Root;                // +0x04: -1 until FUN_066124e0 binds it
     // +0x08: VC6 vector (allocator byte, First +0xC, Last +0x10, End +0x14) of the channels
     // FUN_06611f90 created, one per track, minus the ones FUN_066124e0 failed to bind.
-    std::vector<CTypedChannel*> m_Typed;
-    CTypedChannel* m_LongestTyped;          // +0x18: set by FUN_066124e0, 0 when none bound
-    CAnimScript* m_Script;                  // +0x1C: set by LAB_06614920
-
-public:
-    AnimNameEntry* GetName() const { return m_Name; }
-    EngineInstance* GetRoot() const { return m_Root; }
-    const std::vector<CTypedChannel*>& GetTyped() const { return m_Typed; }
-    CAnimScript* GetScript() const { return m_Script; }
-    void SetScript(CAnimScript* value) { m_Script = value; }
+    std::vector<CTypedChannel*> Typed;
+    CTypedChannel* LongestTyped;          // +0x18: set by FUN_066124e0, 0 when none bound
+    CAnimScript* Script;                  // +0x1C: set by LAB_06614920
 
     // The unbound record: no name, root -1, no longest channel, no script.
     void Init()
     {
-        m_Name = nullptr;
-        m_Root = reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
-        m_LongestTyped = nullptr;
-        m_Script = nullptr;
+        Name = nullptr;
+        Root = reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
+        LongestTyped = nullptr;
+        Script = nullptr;
     }
 
     // Playback overlay writers (Mixer.cpp). Inner is the playback root's entry in the

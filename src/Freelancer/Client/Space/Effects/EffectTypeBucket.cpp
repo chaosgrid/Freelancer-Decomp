@@ -32,15 +32,15 @@ void EffectTypeBucket::PushFront(EffectTypeLink* node)
 void CEffectBase::LinkToTypeList()
 {
     // FUN_004f7af0: no test of `this`, no range test on the type id.
-    if (m_TypeLink.Owner != nullptr)
+    if (TypeLink.Owner != nullptr)
         return;
-    if ((m_EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+    if ((EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
         return;
 
-    unsigned const typeID = m_EffectTypeID;
+    unsigned const typeID = EffectTypeID;
 
-    EffectTypeLink* const node = &m_TypeLink;
-    m_TypeLink.Owner = this;
+    EffectTypeLink* const node = &TypeLink;
+    TypeLink.Owner = this;
     g_EffectTypeBuckets[typeID].PushFront(node);
     m_RefCount += 1;
 }
@@ -50,12 +50,12 @@ void CEffectBase::UnlinkFromTypeListAndRelease()
     // Inlined in retail's bucket walk, FUN_004f7140 and FUN_004f73c0: only a linked effect is
     // touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
     // the bucket count drops, then the link's reference is released (signed; below 1 deletes).
-    if (m_TypeLink.Owner == nullptr)
+    if (TypeLink.Owner == nullptr)
         return;
 
-    EffectTypeBucket* const bucket = &g_EffectTypeBuckets[m_EffectTypeID];
-    EffectTypeLink* const node = &m_TypeLink;
-    m_TypeLink.Owner = nullptr;
+    EffectTypeBucket* const bucket = &g_EffectTypeBuckets[EffectTypeID];
+    EffectTypeLink* const node = &TypeLink;
+    TypeLink.Owner = nullptr;
 
     EffectTypeLink* const prev = node->Prev;
     EffectTypeLink* const next = node->Next;

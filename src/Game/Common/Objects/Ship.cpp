@@ -54,16 +54,16 @@ CShip::CShip()
 {
     // FUN_062b0670. The PhySys::CController base is +0x1a4; m_FormationLeader (retail +0x1b8),
     // m_FollowLeader (retail +0x1e0) and m_Target (retail +0x220) default-construct to zero.
-    m_GroupID = 0;
+    GroupID = 0;
     m_FormationSpeed = 0.0f;
     m_JumpedOut = 0;
     m_AtmosphereSolar = nullptr;
     // Deviation: the original leaves m_GroupNameID (retail +0x21c) unwritten.
     m_GroupNameID = 0;
     m_SubTargetIndex = SUBOBJ_ID_NONE;
-    m_FormationOffset.x = 0.0f;
-    m_FormationOffset.y = 0.0f;
-    m_FormationOffset.z = 0.0f;
+    FormationOffset.x = 0.0f;
+    FormationOffset.y = 0.0f;
+    FormationOffset.z = 0.0f;
     m_FollowOffset.x = 0.0f;
     m_FollowOffset.y = 0.0f;
     m_FollowOffset.z = 0.0f;
@@ -127,8 +127,8 @@ CShip::CShip(CShip const& other)
     , m_StrafeEngine(other.m_StrafeEngine)
     , m_Actions(other.m_Actions)
 {
-    m_GroupID = other.m_GroupID;
-    m_FormationOffset = other.m_FormationOffset;
+    GroupID = other.GroupID;
+    FormationOffset = other.FormationOffset;
     m_FormationSpeed = other.m_FormationSpeed;
     m_FollowOffset = other.m_FollowOffset;
     m_JumpedOut = other.m_JumpedOut;

@@ -115,17 +115,17 @@ namespace
 
 void EngineInstance::InitInstanceMatrix()
 {
-    InitIdentity3X4(&m_Matrix);
+    InitIdentity3X4(&LocalTransform);
 }
 
 // FUN_0661eb80.
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
     *this = EngineInstance();
-    m_Archetype = handle;
+    Archetype = handle;
     m_Extent = -1.0f;
-    m_WorldDirty = 1;
-    m_JointState[3] = 1.0f;
+    WorldDirty = 1;
+    JointState[3] = 1.0f;
     Relative.Type = 0xFFFFFFFF;
     InitInstanceMatrix();
     return this;
@@ -152,7 +152,7 @@ unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
 // FUN_0661ec90: copy 0x17 dwords from constraint+8 to inst+0x5C, then link as the last child.
 unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
 {
-    child->m_WorldDirty = 1;
+    child->WorldDirty = 1;
     std::memcpy(&child->Relative, payload, sizeof(child->Relative));
     EngineInstance* last = m_LastChild;
     m_LastChild = child;
@@ -353,7 +353,7 @@ unsigned char EngineInstance::ComposeWorld()
     Transform composed;
     g_ComposeMath->MulTransform(composed, // +0x1C
                                         parentWorld,
-                                        m_Matrix);
+                                        LocalTransform);
     Transform copy = composed;
     Callbacks->SetTransform((long)this, copy);
     if ((applied & 0xFF) != 0)
@@ -1457,7 +1457,7 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
         static_cast<CInstanceTransform*>(instance->Callbacks)->Free(); // flag 2: ours
     instance->Callbacks = nullptr;
     EraseRootInstance(instance);
-    ReleaseHandle((ArchetypeIndex)instance->GetArchetype());
+    ReleaseHandle((ArchetypeIndex)instance->Archetype);
     if (instance->ParentArchetype != nullptr)
         ReleaseHandle((ArchetypeIndex)instance->ParentArchetype);
     g_InstancePool.Free(instance);
@@ -1496,8 +1496,8 @@ ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inIns
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance == g_InvalidInstance || instance == nullptr)
         return (ArchetypeIndex)g_InvalidArchetype;
-    AddRefHandle((ArchetypeIndex)instance->GetArchetype());
-    return (ArchetypeIndex)instance->GetArchetype();
+    AddRefHandle((ArchetypeIndex)instance->Archetype);
+    return (ArchetypeIndex)instance->Archetype;
 }
 
 // Helpers local to this file.
@@ -2100,7 +2100,7 @@ namespace
 
 void EngineInstance::StoreJointState(unsigned long first, const float* values, unsigned long count)
 {
-    CopyJointFloats(m_JointState + first, values, count);
+    CopyJointFloats(JointState + first, values, count);
 }
 
 // LAB_066225b0 (IEngine+0xCC): get stored joint state. No solver.
@@ -2158,7 +2158,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
         return 1;
     }
 
-    instance->SetWorldDirty(1);
+    instance->WorldDirty = 1;
     const unsigned long type = instance->Relative.Type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
@@ -2583,16 +2583,16 @@ namespace
 // FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
 unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
 {
-    if (m_WorldDirty == 0 && force == 0)
+    if (WorldDirty == 0 && force == 0)
         return 0;
-    m_WorldDirty = 0;
+    WorldDirty = 0;
     const unsigned long type = Relative.Type;
     if (type == 0xFFFFFFFF)
         return 0;
 
-    Transform* dest = &m_Matrix;
+    Transform* dest = &LocalTransform;
     const EngineJointBlock* rel = &Relative;
-    const float* state = m_JointState;
+    const float* state = JointState;
     if (type == JOINT_TYPE_FIX)
         ApplyFixJoint(dest, rel);
     else if (type == JOINT_TYPE_PRIS)

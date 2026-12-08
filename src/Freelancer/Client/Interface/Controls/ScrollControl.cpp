@@ -51,8 +51,8 @@ namespace
     {
         if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstanceMatrix(holder->GetEngineInstance(), xform);
-        DALib::g_Engine->UpdateInstance(holder->GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, xform);
+        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, nullptr);
     }
 
     // The same with SetInstancePosition (the "<part>_offset" keys).
@@ -60,8 +60,8 @@ namespace
     {
         if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstancePosition(holder->GetEngineInstance(), position);
-        DALib::g_Engine->UpdateInstance(holder->GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(holder->EngineInstance, position);
+        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, nullptr);
     }
 
     // The "<part>_mesh" sequence.
@@ -233,8 +233,8 @@ CScrollControl::CScrollControl()
     // m_RepeatTime (+0x670) and m_PageTowardMin (+0x67b) are not written.
     m_PageSize = 1;
     m_Step = 1;
-    m_MinRange = 0;
-    m_MaxRange = 0;
+    MinRange = 0;
+    MaxRange = 0;
     m_Value = 0;
     m_SliderBehavior = 0;
     m_NoZEnable = 0;
@@ -267,8 +267,8 @@ CScrollControl::~CScrollControl()
 void CScrollControl::UpdateThumb()
 {
     // FUN_00580290.
-    int const minimum = m_MinRange;
-    int const maximum = m_MaxRange;
+    int const minimum = MinRange;
+    int const maximum = MaxRange;
     if (minimum >= maximum || minimum > m_Value || maximum < m_Value)
     {
         m_ThumbValid = 0;
@@ -303,8 +303,8 @@ void CScrollControl::UpdateLayout()
     // and end add in a different order, as retail.
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
-        Vector const position = {CWin3D::m_Placement.translation.x, CWin3D::m_Placement.translation.y, CWin3D::m_Placement.translation.z};
-        Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
+        Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
+        Vector const controlOffset = {Offset.x, Offset.y, Offset.z};
 
         m_Back.Xform = m_Back.HP;
         Vector moved = Add(Add(m_Back.Offset, position), controlOffset);
@@ -347,17 +347,17 @@ void CScrollControl::UpdateLayout()
 void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
     // FUN_00580750 (RET 8). At either end of the range the answer is fixed first.
-    if (m_Value == m_MinRange)
+    if (m_Value == MinRange)
         m_PageTowardMin = 0;
-    else if (m_Value == m_MaxRange)
+    else if (m_Value == MaxRange)
         m_PageTowardMin = 1;
 
     // The pixel converts as unsigned.
     Vector const mouse = {static_cast<float>(screenX), static_cast<float>(screenY), 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    int const toMax = abs(m_MaxRange - m_Value);
-    int const toMin = abs(m_MinRange - m_Value);
+    int const toMax = abs(MaxRange - m_Value);
+    int const toMin = abs(MinRange - m_Value);
     if (toMax < toMin)
     {
         // Nearer the top. Is the cursor, seen from the thumb's start, at least as far along the
@@ -471,8 +471,8 @@ void CScrollControl::PageStep()
         if (!(dot * mouseLength < trackLength))
             return;
         m_Value -= m_PageSize;
-        if (m_Value < m_MinRange)
-            m_Value = m_MinRange;
+        if (m_Value < MinRange)
+            m_Value = MinRange;
     }
     else
     {
@@ -503,8 +503,8 @@ void CScrollControl::PageStep()
         if (!(dot * mouseLength < trackLength))
             return;
         m_Value += m_PageSize;
-        if (m_Value > m_MaxRange)
-            m_Value = m_MaxRange;
+        if (m_Value > MaxRange)
+            m_Value = MaxRange;
     }
 
     UpdateThumb();
@@ -550,12 +550,12 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
                         (double)trackDir[1] * mouseDir[1]) +
                        (double)trackDir[2] * mouseDir[2];
 
-    int const minimum = m_MinRange;
-    int const range = m_MaxRange - minimum;
+    int const minimum = MinRange;
+    int const range = MaxRange - minimum;
     double const scaled = dot * mouseLength * invTrackFloat * range + 0.5;
     m_Value = (int)floor(scaled) + minimum;
-    if (m_Value > m_MaxRange)
-        m_Value = m_MaxRange;
+    if (m_Value > MaxRange)
+        m_Value = MaxRange;
     if (m_Value < minimum)
         m_Value = minimum;
 
@@ -582,7 +582,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     // INI_Reader in Data.
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     INIReader* const reader = static_cast<INIReader*>(data);
     if (reader != nullptr)
@@ -700,11 +700,11 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("min_range"))
             {
-                m_MinRange = (int)reader->GetValueFloat(0); // ftol
+                MinRange = (int)reader->GetValueFloat(0); // ftol
             }
             else if (reader->IsValue("max_range"))
             {
-                m_MaxRange = (int)reader->GetValueFloat(0);
+                MaxRange = (int)reader->GetValueFloat(0);
             }
             else if (reader->IsValue("page_size"))
             {
@@ -808,8 +808,8 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
 
     m_ThumbMouse ={newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
     m_ThumbNoMeshRender = newThumbNoMeshRender ? 1 : 0;
-    m_MinRange = newMinRange;
-    m_MaxRange = newMaxRange;
+    MinRange = newMinRange;
+    MaxRange = newMaxRange;
     m_PageSize = newPageSize;
     m_SliderBehavior = newSliderBehavior ? 1 : 0;
     m_NoZEnable = newNoZEnable ? 1 : 0;
@@ -839,7 +839,7 @@ void CScrollControl::SetPosition(Vector const* newPosition)
 void CScrollControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
-    m_Placement.rotation = *newOrientation;
+    Placement.rotation = *newOrientation;
     UpdateLayout();
 }
 
@@ -880,11 +880,11 @@ void CScrollControl::Update()
     {
         if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
             return;
-        if (m_Value < m_MaxRange)
+        if (m_Value < MaxRange)
         {
             m_Value += m_Step;
-            if (m_Value > m_MaxRange)
-                m_Value = m_MaxRange;
+            if (m_Value > MaxRange)
+                m_Value = MaxRange;
             UpdateThumb();
             NotifyValue(); // inlined in retail
         }
@@ -897,11 +897,11 @@ void CScrollControl::Update()
 
     if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
         return;
-    if (m_Value > m_MinRange)
+    if (m_Value > MinRange)
     {
         m_Value -= m_Step;
-        if (m_Value < m_MinRange)
-            m_Value = m_MinRange;
+        if (m_Value < MinRange)
+            m_Value = MinRange;
         UpdateThumb();
         NotifyValue();
     }
@@ -935,7 +935,7 @@ void CScrollControl::Draw()
             DrawPartMesh(&m_Back.Holder, &idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
         unsigned long tint = idle;
-        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.GetEngineInstance(), 1,
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, 1,
                                                reinterpret_cast<unsigned char const*>(&tint), 1,
                                                1.0f, 0);
     }
@@ -968,7 +968,7 @@ void CScrollControl::Draw()
     if (m_ThumbNoMeshRender == 0)
         DrawPartMesh(&m_ThumbHolder, &idle);
     unsigned long tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
-    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.GetEngineInstance(), 1,
+    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, 1,
                                            reinterpret_cast<unsigned char const*>(&tint), 1, 1.0f,
                                            0);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -1059,11 +1059,11 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     int const cursorX = CursorPixelX();
     int const cursorY = CursorPixelY();
     Vector local;
-    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
-                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                 cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
-                                 cam->GetYScale() * cam->GetStoredZNear());
-    local.z = -cam->GetStoredZNear();
+                                 cam->YScale * cam->ZNear);
+    local.z = -cam->ZNear;
     Matrix camOrientation;
     camOrientation = cam->GetWorld();
     Vector world;
@@ -1086,11 +1086,11 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         // One step up at once, then auto-repeat from Update.
         CWin3D::PushCapture(this);
-        if (m_Value < m_MaxRange)
+        if (m_Value < MaxRange)
         {
             m_Value += m_Step;
-            if (m_Value > m_MaxRange)
-                m_Value = m_MaxRange;
+            if (m_Value > MaxRange)
+                m_Value = MaxRange;
             UpdateThumb();
             NotifyValue();
         }
@@ -1101,11 +1101,11 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     else if (RayHits(m_Prev.MouseSize, m_Prev.Xform, &ray))
     {
         CWin3D::PushCapture(this);
-        if (m_Value > m_MinRange)
+        if (m_Value > MinRange)
         {
             m_Value -= m_Step;
-            if (m_Value < m_MinRange)
-                m_Value = m_MinRange;
+            if (m_Value < MinRange)
+                m_Value = MinRange;
             UpdateThumb();
             NotifyValue();
         }
@@ -1158,7 +1158,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // WinControl::Offset (+0xa8) from the vector at A, then the layout.
         float const* const newOffset = reinterpret_cast<float const*>(a);
-        m_Offset = {newOffset[0], newOffset[1], newOffset[2]};
+        Offset = {newOffset[0], newOffset[1], newOffset[2]};
         UpdateLayout();
         return 0;
     }
@@ -1167,17 +1167,17 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // The range, ordered, the value clamped into it, reported.
         int const first = (int)a;
         int const second = (int)b;
-        m_MinRange = first;
-        m_MaxRange = second;
+        MinRange = first;
+        MaxRange = second;
         if (first > second)
         {
-            m_MaxRange = first;
-            m_MinRange = second;
+            MaxRange = first;
+            MinRange = second;
         }
-        if (m_Value > m_MaxRange)
-            m_Value = m_MaxRange;
-        if (m_Value < m_MinRange)
-            m_Value = m_MinRange;
+        if (m_Value > MaxRange)
+            m_Value = MaxRange;
+        if (m_Value < MinRange)
+            m_Value = MinRange;
         UpdateThumb();
         NotifyValue();
         return 0;
@@ -1187,17 +1187,17 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // The value, not below the minimum; above the maximum only when the range is not empty.
         // Not reported.
         m_Value = (int)a;
-        if (m_Value < m_MinRange)
-            m_Value = m_MinRange;
-        if (m_Value > m_MaxRange && m_MaxRange > m_MinRange)
-            m_Value = m_MaxRange;
+        if (m_Value < MinRange)
+            m_Value = MinRange;
+        if (m_Value > MaxRange && MaxRange > MinRange)
+            m_Value = MaxRange;
         UpdateThumb();
         return 0;
     }
     case SCROLL_PROP_GET_MAX:
-        return m_MaxRange;
+        return MaxRange;
     case SCROLL_PROP_GET_MIN:
-        return m_MinRange;
+        return MinRange;
     case SCROLL_PROP_GET_VALUE:
         return m_Value;
     case SCROLL_PROP_SET_PAGE:

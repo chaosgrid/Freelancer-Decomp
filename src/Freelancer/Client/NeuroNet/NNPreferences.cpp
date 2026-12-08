@@ -292,9 +292,9 @@ void CNNPreferences::Update()
             Vector angles;
             angles = {(float)angle, 0.0f, 0.0f};
             Matrix rotation = RotateMatrix(angles);
-            DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().GetEngineInstance(),
+            DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance,
                                                   &rotation);
-            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().GetEngineInstance(), 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, nullptr);
         }
     }
     else
@@ -3351,9 +3351,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // On failure +0x32c (m_Closed) = 1.
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
-    m_DrawLayer = 0x64;
-    m_DrawSubLayer = 6;
+    SetPosition(&Placement.translation);
+    DrawLayer = 0x64;
+    DrawSubLayer = 6;
     m_Creating = 0;
     bool const ok = CWin3D::Create(newParent, data);
     if (!ok)

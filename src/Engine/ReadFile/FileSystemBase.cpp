@@ -122,13 +122,13 @@ CFileSystemBase::CFileSystemBase() : m_RefCount(1), m_NestedChild(nullptr), m_Pa
     m_LastError = 0;
     m_AccessFlags = 0;
     m_FileInstance = 0;
-    InitializeCriticalSection(&m_Lock);
+    InitializeCriticalSection(&Lock);
 }
 
 CFileSystemBase::~CFileSystemBase()
 {
     CloseMappedFile();
-    DeleteCriticalSection(&m_Lock);
+    DeleteCriticalSection(&Lock);
 }
 
 void CFileSystemBase::AttachNestedChild(IFileSystem* child)
@@ -638,9 +638,9 @@ int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long arg0, unsigned
     if (m_NestedChild != nullptr)
         return m_NestedChild->InvokeLockedCallback(arg0, callback, arg1);
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
-    EnterCriticalSection(&m_Lock);
+    EnterCriticalSection(&Lock);
     const int result = ((FLockedCallFn)(callback))(arg0, arg1);
-    LeaveCriticalSection(&m_Lock);
+    LeaveCriticalSection(&Lock);
     return result;
 }
 

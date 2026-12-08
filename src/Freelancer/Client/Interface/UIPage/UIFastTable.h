@@ -204,7 +204,7 @@ struct UIFastTableEdges
 struct UIFastTableTip
 {
     // SetTipMode's prototype (three copies): then ToolTipHoverInfo::Reset. Retail leaves +0x48..+0x5f
-    // (WorldPos, m_HalfExtents) as stack garbage and every copy inherits it; the port zeroes them.
+    // (WorldPos, HalfExtents) as stack garbage and every copy inherits it; the port zeroes them.
     UIFastTableTip();
 
     // FUN_00590b40 (construct-in-place): a deep copy of the caption, the Font::String copied

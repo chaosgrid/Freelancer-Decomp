@@ -785,11 +785,11 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
         copy->Rank = source->Rank;
         copy->ComCostume.CopyFrom(&source->ComCostume);   // FUN_0053c250
         copy->BaseCostume.CopyFrom(&source->BaseCostume); // FUN_0053c250
-        g_LoginMgr.GetCharacters().Append(copy);
+        g_LoginMgr.Characters.Append(copy);
     }
 
     // +0x1cc = the set's +0x14.
-    g_LoginMgr.SetSaveFailureCount(set.SaveFailureCount);
+    g_LoginMgr.SaveFailureCount = set.SaveFailureCount;
 }
 
 wchar_t* GetPlayerCharacterNameRetail()

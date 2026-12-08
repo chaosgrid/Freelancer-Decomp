@@ -45,13 +45,13 @@ bool IsTypedChannelType(unsigned long type)
 // FUN_0661af30: slot 1 (+0x04) of the base table and of types 1 / 2 / 4; type 6 calls it first.
 unsigned long CTypedChannel::BindHeader(const PlayHeader* header)
 {
-    m_LoopFlags = header->LoopFlags;
-    m_Rate = header->Rate;
-    m_Scale = header->Scale;
-    m_TranslationScale = header->TranslationScale;
+    LoopFlags = header->LoopFlags;
+    Rate = header->Rate;
+    Scale = header->Scale;
+    TranslationScale = header->TranslationScale;
     SetTime(header->StartTime);
-    m_PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG);
-    return m_PlayFlags;
+    PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG);
+    return PlayFlags;
 }
 
 // Helpers local to this file.
@@ -68,14 +68,14 @@ namespace
 unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
 {
     CTypedChannel::BindHeader(header);
-    if (GetBindOut().Kind != BIND_KIND_OBJECT)
+    if (BindOut.Kind != BIND_KIND_OBJECT)
     {
         MatrixSetIdentity(m_Orientation);
         m_Delta = {0.0f, 0.0f, 0.0f};
         return 0;
     }
     const Transform* block = header->PlayTransform;
-    EngineInstance* instance = GetBindOut().Instance;
+    EngineInstance* instance = BindOut.Instance;
     if (header->StartTime == 0.0f || (header->LoopFlags & 0x40) != 0)
     {
         if (block != nullptr)
@@ -99,7 +99,7 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
                                            (const float*)keyB,
                                            (double)alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(pose);
-    const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
+    const double factor = (double)(TranslationScale) * (double)(Scale);
     Vector pos;
     pos.x = (float)((double)(sample->Pos.x) * factor);
     pos.y = (float)((double)(sample->Pos.y) * factor);
@@ -168,19 +168,19 @@ namespace
 // FUN_0661adc0: slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
 unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
 {
-    m_BindOut.Kind = map[0];
-    m_BindOut.Sink = reinterpret_cast<void*>(map[1]);
-    m_BindOut.SinkContext = reinterpret_cast<void*>(map[2]);
-    m_BindOut.Instance = reinterpret_cast<EngineInstance*>(map[3]);
-    this->m_Bind = bind;
-    if (m_Owner != nullptr)
+    BindOut.Kind = map[0];
+    BindOut.Sink = reinterpret_cast<void*>(map[1]);
+    BindOut.SinkContext = reinterpret_cast<void*>(map[2]);
+    BindOut.Instance = reinterpret_cast<EngineInstance*>(map[3]);
+    this->Bind = bind;
+    if (Owner != nullptr)
         return 1;
     unsigned long flags = 0;
     m_Archetype->GetFlags(&flags);
     const unsigned long bytes = ChannelPayloadBytesFromFlags(flags);
-    if (m_BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
+    if (BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
-        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)m_BindOut.Instance);
+        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)BindOut.Instance);
         unsigned long mixKind = 0;
         if (relative != nullptr)
         {
@@ -200,7 +200,7 @@ unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
             return 1;
         return 0;
     }
-    if (m_BindOut.Kind == BIND_KIND_ROOT)
+    if (BindOut.Kind == BIND_KIND_ROOT)
         return flags == CHANNEL_FLAG_SCALAR_ONLY ? 1 : 0;
     return bytes == 0x1C ? 1 : 0;
 }
@@ -260,7 +260,7 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     else
         sum = (right - left) * alpha + left;
     out[0] = (float)sum;
-    out[0] = GetScale() * out[0];
+    out[0] = Scale * out[0];
 
     return (unsigned long)((size_t)out);
 }
@@ -280,7 +280,7 @@ unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, 
     if (scaleBits == 0x3F800000)
         return (unsigned long)((size_t)out);
     result = {1.0f, 0.0f, 0.0f, 0.0f};
-    MathQuatSlerp(math, &leftCopy, &result, reinterpret_cast<const Quaternion*>(out), GetScale());
+    MathQuatSlerp(math, &leftCopy, &result, reinterpret_cast<const Quaternion*>(out), Scale);
     out[0] = leftCopy.w;
     out[1] = leftCopy.x;
     out[2] = leftCopy.y;
@@ -303,7 +303,7 @@ unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, c
     out[0] = out0;
     out[1] = out1;
     out[2] = out2;
-    const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
+    const double factor = (double)(TranslationScale) * (double)(Scale);
     out[0] = (float)(factor * (double)(out[0]));
     out[1] = (float)(factor * (double)(out[1]));
     out[2] = (float)(factor * (double)(out[2]));
@@ -393,11 +393,11 @@ unsigned long DACOM_API CTypedChannel::TryBindIfTimeValid(const PlayHeader* head
     return ok;
 }
 
-// FUN_0661b070: pose the channel at its current time -- or, once it has stopped (m_PlayFlags
+// FUN_0661b070: pose the channel at its current time -- or, once it has stopped (PlayFlags
 // bit 1), at the end it ran into -- without advancing it.
 void CTypedChannel::ApplyFromArchetype()
 {
-    m_PlayFlags |= CHANNEL_PLAY_FLAG;
+    PlayFlags |= CHANNEL_PLAY_FLAG;
     if (m_Archetype == nullptr)
         return;
     unsigned long flags = 0;
@@ -405,10 +405,10 @@ void CTypedChannel::ApplyFromArchetype()
     if (flags == CHANNEL_FLAG_SCALAR_ONLY)
         return;
     float time = this->m_Time;
-    if ((m_PlayFlags & CHANNEL_BLEND_FLAG) != 0)
+    if ((PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
         // Greater, equal and unordered Rate all take Duration; only Rate < 0 gives 0.
-        if (m_Rate < 0.0f)
+        if (Rate < 0.0f)
             time = 0.0f;
         else
         {
@@ -437,7 +437,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
 
     // An unordered Rate counts as forward (>= 0).
     unsigned char wrap = 0;
-    if (!(m_Rate < 0.0f))
+    if (!(Rate < 0.0f))
     {
         if (!(t1 < duration || t1 != t1))
             wrap = 1;
@@ -471,7 +471,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
 
     // The span up to the end the channel is running towards.
     float span = 0.0f;
-    if (m_Rate < 0.0f)
+    if (Rate < 0.0f)
         span = -t0;
     else
         span = (float)((double)duration - t0);
@@ -494,8 +494,8 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
         }
     }
 
-    const unsigned long loop = m_LoopFlags;
-    const bool forward = !(m_Rate < 0.0f);
+    const unsigned long loop = LoopFlags;
+    const bool forward = !(Rate < 0.0f);
     if ((loop & LOOP_FLAG_LOOP) != 0)
     {
         found = 0;
@@ -511,7 +511,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
     if ((loop & LOOP_FLAG_PING_PONG) != 0)
     {
         const float turn = forward ? duration : 0.0f;
-        m_Rate = -m_Rate;
+        Rate = -Rate;
         found = 0;
         Collect(turn, (float)((double)turn - t1), COLLECT_INCLUDE_END,
                 buf + *count * 2, cap - *count, &found);
@@ -519,28 +519,28 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
         return 0;
     }
     m_Time = forward ? duration : 0.0f;
-    m_PlayFlags |= CHANNEL_BLEND_FLAG;
+    PlayFlags |= CHANNEL_BLEND_FLAG;
     return 1;
 }
 
 // FUN_0661b420: advance the channel by Dt * Rate and pose it. Answers 1
 // when a non-looping channel has run off its end this tick and nothing has posed it since
-// (m_PlayFlags bit 0 clear); an owner-driven channel answers whatever its owner does.
+// (PlayFlags bit 0 clear); an owner-driven channel answers whatever its owner does.
 unsigned long CTypedChannel::Tick(float dt)
 {
     unsigned long result = 0;
-    m_PlayFlags |= CHANNEL_HOLD_FLAG;
-    if ((m_PlayFlags & (CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG)) != 0)
+    PlayFlags |= CHANNEL_HOLD_FLAG;
+    if ((PlayFlags & (CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG)) != 0)
         return 0;
 
     const float oldTime = m_Time;
-    const float newTime = (float)((double)dt * m_Rate + m_Time);
+    const float newTime = (float)((double)dt * Rate + m_Time);
     m_Time = newTime;
 
-    if (this->m_Owner != nullptr)
+    if (this->Owner != nullptr)
     {
         float* sampled = GetSampled();
-        IChannelOwner* owner = this->m_Owner;
+        IChannelOwner* owner = this->Owner;
         return (unsigned long)(owner->Apply(
             sampled, (unsigned long)((size_t)this),
             BindDesc(), newTime));
@@ -555,7 +555,7 @@ unsigned long CTypedChannel::Tick(float dt)
         result = Collect(oldTime, m_Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END, &keys[0][0], 0x40, &keyCount);
         if (keyCount == 0)
             return result;
-        IChannelSink* sink = static_cast<IChannelSink*>(m_BindOut.Sink);
+        IChannelSink* sink = static_cast<IChannelSink*>(BindOut.Sink);
         if (sink == nullptr)
             return result;
         ChannelKeyBatch batch;
@@ -563,7 +563,7 @@ unsigned long CTypedChannel::Tick(float dt)
         // Retail copies (count & 0x1FFFFFFF) * 2 dwords.
         std::memcpy(batch.Keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
         sink->OnKeys((unsigned long)((size_t)this),
-                        m_BindOut.SinkContext,
+                        BindOut.SinkContext,
                         &batch);
         return result;
     }
@@ -571,7 +571,7 @@ unsigned long CTypedChannel::Tick(float dt)
     float duration = 0.0f;
     m_Archetype->GetDuration(&duration);
     // Rate >= 0 and unordered take Duration - Time.
-    const double remaining = m_Rate < 0.0f
+    const double remaining = Rate < 0.0f
                                  ? (double)(m_Time)
                                  : (double)duration - m_Time;
     // "Greater" and unordered go straight to sampling.
@@ -586,7 +586,7 @@ unsigned long CTypedChannel::Tick(float dt)
         }
         const float frac = (float)(std::fabs(remaining) -
                                               (double)wraps * duration);
-        const unsigned long loop = m_LoopFlags;
+        const unsigned long loop = LoopFlags;
         PlayHeader header;
         if ((loop & LOOP_FLAG_LOOP) != 0)
         {
@@ -594,9 +594,9 @@ unsigned long CTypedChannel::Tick(float dt)
             // writes, which is copied over the orientation.
             Transform frame;
             Matrix rebuilt;
-            if (m_BindOut.Kind == BIND_KIND_OBJECT)
+            if (BindOut.Kind == BIND_KIND_OBJECT)
             {
-                const unsigned char last = m_Rate < 0.0f ? 0 : 1;
+                const unsigned char last = Rate < 0.0f ? 0 : 1;
                 const unsigned char* frameData = nullptr;
                 m_Archetype->GetFrame(last, &frameData);
                 Apply(
@@ -609,30 +609,30 @@ unsigned long CTypedChannel::Tick(float dt)
                 CI3DMathEngine* math = Acquire3DMathEngine();
                 math->QuaternionToMatrix(rebuilt, pose->GetAppliedQuat());
                 frame.rotation = rebuilt;
-                IChannelSink* sink = static_cast<IChannelSink*>(m_BindOut.Sink);
+                IChannelSink* sink = static_cast<IChannelSink*>(BindOut.Sink);
                 if (sink != nullptr)
                 {
                     sink->OnLoop((unsigned long)((size_t)this),
                                      &frame,
-                                     m_BindOut.SinkContext);
+                                     BindOut.SinkContext);
                 }
             }
             // Rebind at the start the channel wraps back to.
             float startTime = 0.0f;
-            if (m_Rate < 0.0f)
+            if (Rate < 0.0f)
                 startTime = duration;
             header.StartTime = startTime;
             header.LoopFlags = loop;
-            header.Rate = m_Rate;
+            header.Rate = Rate;
             header.BlendDuration = 0.0f;
-            BitCopy(header.Scale, m_Scale); // may hold a SetUser dword
-            header.TranslationScale = m_TranslationScale;
-            header.PlayTransform = m_BindOut.Kind == BIND_KIND_OBJECT ? &frame : nullptr;
+            BitCopy(header.Scale, Scale); // may hold a SetUser dword
+            header.TranslationScale = TranslationScale;
+            header.PlayTransform = BindOut.Kind == BIND_KIND_OBJECT ? &frame : nullptr;
             BindHeader(&header);
             // Rate >= 0 or unordered takes Frac.
             if (duration != 0.0f)
             {
-                if (m_Rate < 0.0f)
+                if (Rate < 0.0f)
                     m_Time = (float)((double)duration - frac);
                 else
                     m_Time = frac;
@@ -641,7 +641,7 @@ unsigned long CTypedChannel::Tick(float dt)
         else if ((loop & LOOP_FLAG_PING_PONG) != 0)
         {
             // Ping-pong: an odd number of wraps keeps the direction, an even one reverses it.
-            float newRate = m_Rate;
+            float newRate = Rate;
             if ((wraps & 1) == 0)
                 newRate = -newRate;
             float startTime = frac;
@@ -651,16 +651,16 @@ unsigned long CTypedChannel::Tick(float dt)
             header.LoopFlags = loop;
             header.Rate = newRate;
             header.BlendDuration = 0.0f;
-            BitCopy(header.Scale, m_Scale); // may hold a SetUser dword
-            header.TranslationScale = m_TranslationScale;
+            BitCopy(header.Scale, Scale); // may hold a SetUser dword
+            header.TranslationScale = TranslationScale;
             header.PlayTransform = nullptr;
             BindHeader(&header);
         }
         else
         {
-            m_Time = m_Rate < 0.0f ? 0.0f : duration;
-            m_PlayFlags |= CHANNEL_BLEND_FLAG;
-            if ((m_PlayFlags & CHANNEL_PLAY_FLAG) == 0)
+            m_Time = Rate < 0.0f ? 0.0f : duration;
+            PlayFlags |= CHANNEL_BLEND_FLAG;
+            if ((PlayFlags & CHANNEL_PLAY_FLAG) == 0)
                 result = 1;
         }
     }
@@ -678,7 +678,7 @@ unsigned long CTypedChannel::Tick(float dt)
 // LAB_0661caf0, the type-6 table's slot 8 (+0x20, .rdata:06629110).
 unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
 {
-    if (GetBindOut().Kind != BIND_KIND_OBJECT)
+    if (BindOut.Kind != BIND_KIND_OBJECT)
         return 0;
     const float* keyA = nullptr;
     const float* keyB = nullptr;
@@ -692,10 +692,10 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const float p0 = v0 + keyA[0];
     const float p1 = (float)(d1 * (double)alpha + (double)(keyA[1]));
     const double p2 = (double)d2 * (double)alpha + (double)(keyA[2]);
-    const float p0Scaled = p0 * GetScale();
-    const float p1Scaled = p1 * GetScale();
-    const double p2Scaled = p2 * (double)(GetScale());
-    Vector pos = {p0Scaled * GetTranslationScale(), p1Scaled * GetTranslationScale(), (float)(p2Scaled * (double)(GetTranslationScale()))};
+    const float p0Scaled = p0 * Scale;
+    const float p1Scaled = p1 * Scale;
+    const double p2Scaled = p2 * (double)(Scale);
+    Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)(TranslationScale))};
     Vector xformed;
     Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     m_Delta.x = target->x - xformed.x;
@@ -733,7 +733,7 @@ unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, c
     CI3DMathEngine* math = Acquire3DMathEngine();
     const Quaternion identity = { 1.0f, 0.0f, 0.0f, 0.0f };
     Quaternion slerped;
-    MathQuatSlerp(math, &slerped, &identity, &outPose->Quat, GetScale());
+    MathQuatSlerp(math, &slerped, &identity, &outPose->Quat, Scale);
     outPose->Quat = slerped;
     return BitCast<unsigned long>(slerped.z);
 }
@@ -744,10 +744,10 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
     float local[7];
     Interpolate(local, left, right, alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(local);
-    const unsigned long kind = this->GetBindOut().Kind;
+    const unsigned long kind = this->BindOut.Kind;
     if (kind == BIND_KIND_OBJECT)
     {
-        const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
+        const double factor = (double)(TranslationScale) * (double)(Scale);
         Vector pos;
         pos.x = (float)((double)(sample->Pos.x) * factor);
         pos.y = (float)((double)(sample->Pos.y) * factor);
@@ -845,7 +845,7 @@ unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
     m_Delta.x += add->x;
     m_Delta.y += add->y;
     m_Delta.z += add->z;
-    if ((GetPlayFlags() & CHANNEL_PLAY_FLAG) != 0)
+    if ((PlayFlags & CHANNEL_PLAY_FLAG) != 0)
         ApplyFromArchetype();
     return (unsigned long)((size_t)add);
 }
@@ -862,9 +862,9 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    if ((GetPlayFlags() & CHANNEL_BLEND_FLAG) != 0)
+    if ((PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
-        const unsigned char last = (double)(GetRate()) < 0.0 ? 0 : 1;
+        const unsigned char last = (double)(Rate) < 0.0 ? 0 : 1;
         GetArchetype()->GetFrame(last, &keyA);
         alpha = 0.0f;
         keyB = keyA;
@@ -895,7 +895,7 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
     v.x = v.x + a[0];
     v.y = v.y + a[1];
     v.z = v.z + a[2];
-    const double factor = (double)(GetScale()) * (double)(GetTranslationScale());
+    const double factor = (double)(Scale) * (double)(TranslationScale);
     v.x = (float)((double)(v.x) * factor);
     v.y = (float)((double)(v.y) * factor);
     v.z = (float)((double)(v.z) * factor);
@@ -905,7 +905,7 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
 // LAB_0661c320, the type-6 table's slot 0x34.
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
-    const float shifted = (double)(GetRate()) < 0.0
+    const float shifted = (double)(Rate) < 0.0
                               ? (float)((double)(GetTime()) - (double)dt)
                               : (float)((double)(GetTime()) + (double)dt);
     const float* keyA = nullptr;
@@ -934,20 +934,20 @@ void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
 {
     const float* frame = nullptr;
     GetArchetype()->GetFrame(last, (const unsigned char**)(&frame));
-    Vector scaled = {GetScale() * frame[0], GetScale() * frame[1], GetScale() * frame[2]};
-    out->x = scaled.x * GetTranslationScale();
-    out->y = scaled.y * GetTranslationScale();
-    out->z = scaled.z * GetTranslationScale();
+    Vector scaled = {Scale * frame[0], Scale * frame[1], Scale * frame[2]};
+    out->x = scaled.x * TranslationScale;
+    out->y = scaled.y * TranslationScale;
+    out->z = scaled.z * TranslationScale;
 }
 
 // LAB_0661bd30, the type-6 table's slot 0x38.
 unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
-    const float ratedDt = dt * GetRate();
+    const float ratedDt = dt * Rate;
     float duration = 0.0f;
     GetArchetype()->GetDuration(&duration);
     Vector step = {0.0f, 0.0f, 0.0f};
-    const unsigned char reverse = (double)(GetRate()) < 0.0 ? 1 : 0;
+    const unsigned char reverse = (double)(Rate) < 0.0 ? 1 : 0;
     const double sampleTimeWide = reverse != 0
                                       ? (double)(GetTime()) - (double)ratedDt
                                       : (double)(GetTime()) + (double)ratedDt;
@@ -970,13 +970,13 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     lerp.x = keyA[0] + lerp.x;
     lerp.y = keyA[1] + lerp.y;
     lerp.z = keyA[2] + lerp.z;
-    const double factor = (double)(GetScale()) * (double)(GetTranslationScale());
+    const double factor = (double)(Scale) * (double)(TranslationScale);
     Vector now;
     now.x = (float)((double)(lerp.x) * factor);
     now.y = (float)((double)(lerp.y) * factor);
     now.z = (float)((double)(lerp.z) * factor);
 
-    if (crossed != 0 && (GetLoopFlags() & LOOP_FLAG_LOOP) != 0)
+    if (crossed != 0 && (LoopFlags & LOOP_FLAG_LOOP) != 0)
     {
         Vector endA;
         ScaledFrame(reverse != 0 ? 0 : 1, &endA);
@@ -1030,7 +1030,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 // LAB_0661cc40, the type-6 table's slot 9 (+0x24, .rdata:06629114).
 unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
 {
-    if (GetBindOut().Kind != BIND_KIND_OBJECT)
+    if (BindOut.Kind != BIND_KIND_OBJECT)
         return 0;
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
@@ -1042,7 +1042,7 @@ unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
                                            (double)alpha);
     Vector pos = {pose[0], pose[1], pose[2]};
     Quaternion quat = {pose[3], pose[4], pose[5], pose[6]};
-    EngineInstance* instance = GetBindOut().Instance;
+    EngineInstance* instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
     Matrix transposed;                                         // FUN_0661caa0
     transposed.e[0][0] = instanceOrient->e[0][0];
@@ -1111,11 +1111,11 @@ float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; } // LAB_066121a0
 void CTypedChannel::ResetPlayState()
 {
     m_Time = 0.0f;
-    m_LoopFlags = 0;
-    m_Rate = 1.0f;
-    m_Scale = 1.0f;
-    m_PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG | CHANNEL_HOLD_FLAG);
-    m_TranslationScale = 1.0f;
+    LoopFlags = 0;
+    Rate = 1.0f;
+    Scale = 1.0f;
+    PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG | CHANNEL_HOLD_FLAG);
+    TranslationScale = 1.0f;
 }
 
 // FUN_0661ad50: +4 Owner, +8 Kind 2, +0x14 -1, +0xC / +0x10 = 0, +0x24 Archetype = 0, the
@@ -1123,11 +1123,11 @@ void CTypedChannel::ResetPlayState()
 // allocation held.
 CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
 {
-    m_Owner = newOwner;
-    m_BindOut.Kind = BIND_KIND_ROOT;
-    m_BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
-    m_BindOut.Sink = nullptr;
-    m_BindOut.SinkContext = nullptr;
+    Owner = newOwner;
+    BindOut.Kind = BIND_KIND_ROOT;
+    BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+    BindOut.Sink = nullptr;
+    BindOut.SinkContext = nullptr;
     m_Archetype = nullptr;
     ResetPlayState();
 }
@@ -1135,11 +1135,11 @@ CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
 // FUN_0661acf0: as FUN_0661ad50 with Owner = 0 and +0x24 = Archetype, AddRef'd when non-null.
 CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
 {
-    m_Owner = nullptr;
-    m_BindOut.Kind = BIND_KIND_ROOT;
-    m_BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
-    m_BindOut.Sink = nullptr;
-    m_BindOut.SinkContext = nullptr;
+    Owner = nullptr;
+    BindOut.Kind = BIND_KIND_ROOT;
+    BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+    BindOut.Sink = nullptr;
+    BindOut.SinkContext = nullptr;
     m_Archetype = newArchetype;
     if (newArchetype != nullptr)
         newArchetype->AddRef();

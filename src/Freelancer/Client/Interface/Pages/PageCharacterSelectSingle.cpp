@@ -163,7 +163,7 @@ void CPageCharacterSelectSingle::Destroy()
         FixedString<32> classCopy;
         classCopy.Length = 0;
         classCopy.Data[0] = '\0';
-        classCopy = child->GetWinClassName();
+        classCopy = child->ClassName;
         child->Destroy();
         if (memcmp(classCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
             delete child;
@@ -235,15 +235,15 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     // Only a 1 fills the lists.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
-        m_CharSelDesc->SetItemCount(0);
-        m_CharSelTime->SetItemCount(0);
+        m_CharSelDesc->ItemCount = 0;
+        m_CharSelTime->ItemCount = 0;
         m_CharScroll->SetPage(20.0f);
         m_CharScroll->SetStep(1.0f);
         m_CharScroll->ShowAndActivate();
 
         // One row per record that is not the restart save.
         int added = 0;
-        unsigned const count = g_LoginMgr.GetCharacters().Count();
+        unsigned const count = g_LoginMgr.Characters.Count();
         m_Entries.clear();
         m_Entries.reserve(count);
         for (unsigned index = 0; index < count; ++index)
@@ -272,8 +272,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         m_CharScroll->SetValue(0.0f);
         UpdateScrollVisibility();
 
-        m_CharSelDesc->SetFirstVisible((int)m_CharScroll->GetValue());
-        m_CharSelTime->SetFirstVisible((int)m_CharScroll->GetValue());
+        m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
+        m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
     }
 
     m_CharacterShip->ClearContent();
@@ -281,10 +281,10 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     m_DeleteCharacter->ShowAndActivate();
     m_MainMenu->ShowAndActivate();
 
-    m_CharSelDesc->SetDrawFrame(0);
-    m_CharSelDesc->SetDrawRowRules(1);
-    m_CharSelTime->SetDrawFrame(0);
-    m_CharSelTime->SetDrawRowRules(1);
+    m_CharSelDesc->DrawFrame = 0;
+    m_CharSelDesc->DrawRowRules = 1;
+    m_CharSelTime->DrawFrame = 0;
+    m_CharSelTime->DrawRowRules = 1;
 
     ShowDetails(nullptr);
 
@@ -344,8 +344,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         AppendStyle(m_CharacterLocation, 0x5724);
         m_CharacterLocation->AppendContent(dash);
 
-        m_CharSelDesc->SetVisibleRows(0x14);
-        m_CharSelTime->SetVisibleRows(0x14);
+        m_CharSelDesc->VisibleRows = 0x14;
+        m_CharSelTime->VisibleRows = 0x14;
     }
     return true;
 }
@@ -353,7 +353,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
     // FUN_0056bd10.
-    if (m_CharSelDesc->GetItemCount() - 0x14 >= 1)
+    if (m_CharSelDesc->ItemCount - 0x14 >= 1)
         m_CharScroll->ShowAndActivate();
     else
         m_CharScroll->HideAndDeactivate();
@@ -465,8 +465,8 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     m_ButtonImages[0]->ShowAndActivate();
     m_ButtonImages[1]->ShowAndActivate();
     m_ButtonImages[2]->ShowAndActivate();
-    m_CharSelDesc->SetSelectable(0);
-    m_CharSelTime->SetSelectable(0);
+    m_CharSelDesc->Selectable = 0;
+    m_CharSelTime->Selectable = 0;
     m_LoadCharacter->SetInteractive(0);
     m_DeleteCharacter->SetInteractive(0);
     m_MainMenu->SetInteractive(0);
@@ -511,26 +511,26 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                 m_MainMenu->SetInteractive(1);
                 m_LoadCharacter->SetInteractive(1);
                 m_DeleteCharacter->SetInteractive(1);
-                if (m_CharSelDesc->GetSelectedIndex() == -1)
+                if (m_CharSelDesc->SelectedIndex == -1)
                     return true;
 
                 // The id is copied raw before the rows that point into the roster are dropped.
                 CharacterSet::CharacterInfo const* const victim =
-                    ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->GetSelectedIndex()));
+                    ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
                 CharacterID victimID;
                 memcpy(victimID.Buffer, victim->ID.Buffer, sizeof(victimID.Buffer));
                 m_Entries.clear();
-                m_CharSelDesc->SetItemCount(0);
-                m_CharSelTime->SetItemCount(0);
+                m_CharSelDesc->ItemCount = 0;
+                m_CharSelTime->ItemCount = 0;
                 m_CharScroll->SetRange(0.0f, 0.0f);
 
                 int const destroyed = g_LoginMgr.DestroyCharacter(victimID);
                 if (destroyed == SERVER_WAIT_ANSWERED)
                 {
-                    if (m_CharSelDesc->GetItemCount() > -1)
-                        m_CharSelDesc->SetSelectedIndex(-1);
-                    if (m_CharSelTime->GetItemCount() > -1)
-                        m_CharSelTime->SetSelectedIndex(-1);
+                    if (m_CharSelDesc->ItemCount > -1)
+                        m_CharSelDesc->SelectedIndex = -1;
+                    if (m_CharSelTime->ItemCount > -1)
+                        m_CharSelTime->SelectedIndex = -1;
                     float minimum = 0.0f;
                     float maximum = 0.0f;
                     m_CharScroll->GetRange(&minimum, &maximum);
@@ -571,10 +571,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             m_MainMenu->SetInteractive(0);
             m_LoadCharacter->SetInteractive(0);
             m_DeleteCharacter->SetInteractive(0);
-            if (m_CharSelDesc->GetSelectedIndex() == -1)
+            if (m_CharSelDesc->SelectedIndex == -1)
                 return true;
             CharacterSet::CharacterInfo const* const selected =
-                ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->GetSelectedIndex()));
+                ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
             NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
             return true;
         }
@@ -603,10 +603,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
         // A click on row B (from ListBox::MouseEvent) selects it in both lists when
         // -1 <= B < count; the details follow even for an out-of-range B.
         int const row = (int)b;
-        if (row >= -1 && row < m_CharSelDesc->GetItemCount())
-            m_CharSelDesc->SetSelectedIndex(row);
-        if (row >= -1 && row < m_CharSelTime->GetItemCount())
-            m_CharSelTime->SetSelectedIndex(row);
+        if (row >= -1 && row < m_CharSelDesc->ItemCount)
+            m_CharSelDesc->SelectedIndex = row;
+        if (row >= -1 && row < m_CharSelTime->ItemCount)
+            m_CharSelTime->SelectedIndex = row;
         ShowDetails(ItemDataToInfo(m_CharSelDesc->GetItemData(row)));
         return false;
     }
@@ -630,7 +630,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
         // A double click loads the selection.
-        if (m_CharSelDesc->GetSelectedIndex() == -1)
+        if (m_CharSelDesc->SelectedIndex == -1)
             return true;
         if (m_Leaving != 0)
             return true;
@@ -641,8 +641,8 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
     if (msg == WIN_MSG_SCROLL)
     {
         // The bar moved.
-        m_CharSelDesc->SetFirstVisible((int)m_CharScroll->GetValue());
-        m_CharSelTime->SetFirstVisible((int)m_CharScroll->GetValue());
+        m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
+        m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
         return true;
     }
     return false;
@@ -651,14 +651,14 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
 void CPageCharacterSelectSingle::RefillLists()
 {
     // FUN_0056cb40. The same fill as Create's.
-    m_CharSelDesc->SetItemCount(0);
-    m_CharSelTime->SetItemCount(0);
+    m_CharSelDesc->ItemCount = 0;
+    m_CharSelTime->ItemCount = 0;
     m_CharScroll->SetPage(20.0f);
     m_CharScroll->SetStep(1.0f);
     m_CharScroll->ShowAndActivate();
 
     int added = 0;
-    unsigned const count = g_LoginMgr.GetCharacters().Count();
+    unsigned const count = g_LoginMgr.Characters.Count();
     m_Entries.clear();
     if (m_Entries.capacity() < count)
         m_Entries.reserve(count);
@@ -687,8 +687,8 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharScroll->SetStep(1.0f);
     m_CharScroll->SetValue(0.0f);
     UpdateScrollVisibility(); // inlined in retail
-    m_CharSelDesc->SetFirstVisible((int)m_CharScroll->GetValue());
-    m_CharSelTime->SetFirstVisible((int)m_CharScroll->GetValue());
+    m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
+    m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
 }
 
 void CPageCharacterSelectSingle::Update()
@@ -698,14 +698,14 @@ void CPageCharacterSelectSingle::Update()
 
     // The row under the cursor in either list (m_CharSelTime's wins) pulses in both.
     int hover = -1;
-    if (m_CharSelDesc->GetHoverIndex() != -1)
-        hover = m_CharSelDesc->GetHoverIndex();
-    if (m_CharSelTime->GetHoverIndex() != -1)
-        hover = m_CharSelTime->GetHoverIndex();
-    if (hover >= -1 && hover < m_CharSelDesc->GetItemCount())
-        m_CharSelDesc->SetHighlightIndex(hover);
-    if (hover >= -1 && hover < m_CharSelTime->GetItemCount())
-        m_CharSelTime->SetHighlightIndex(hover);
+    if (m_CharSelDesc->HoverIndex != -1)
+        hover = m_CharSelDesc->HoverIndex;
+    if (m_CharSelTime->HoverIndex != -1)
+        hover = m_CharSelTime->HoverIndex;
+    if (hover >= -1 && hover < m_CharSelDesc->ItemCount)
+        m_CharSelDesc->HighlightIndex = hover;
+    if (hover >= -1 && hover < m_CharSelTime->ItemCount)
+        m_CharSelTime->HighlightIndex = hover;
 
     // Not leaving and below 1.0 (DAT_005c89b8) slides in; leaving slides out at any value.
     bool const belowOne = m_SlideT < 1.0;
@@ -733,7 +733,7 @@ void CPageCharacterSelectSingle::Update()
             m_LoadCharacter->ShowAndActivate();
             m_DeleteCharacter->ShowAndActivate();
             m_MainMenu->ShowAndActivate();
-            if (m_CharSelDesc->GetItemCount() - 0x14 >= 1)
+            if (m_CharSelDesc->ItemCount - 0x14 >= 1)
                 m_CharScroll->ShowAndActivate();
             else
                 m_CharScroll->HideAndDeactivate();
@@ -803,7 +803,7 @@ void CPageCharacterSelectSingle::Update()
     CLoadingScreen::SetClear(1);
     LoadingScreenStart();
     CharacterSet::CharacterInfo const* const chosen =
-        ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->GetSelectedIndex()));
+        ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
     if (chosen == nullptr)
         return;
     m_CharacterChosen = 1;

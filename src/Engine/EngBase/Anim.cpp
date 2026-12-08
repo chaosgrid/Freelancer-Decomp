@@ -297,9 +297,9 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
 // FUN_06611f90. Record +0 is the name entry.
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
-    m_Name = entry;
-    this->m_Typed.resize(entry->Tracks.size(), nullptr);
-    std::vector<CTypedChannel*>::iterator slot = this->m_Typed.begin();
+    Name = entry;
+    this->Typed.resize(entry->Tracks.size(), nullptr);
+    std::vector<CTypedChannel*>::iterator slot = this->Typed.begin();
     std::vector<AnimTrack>::iterator cursor = entry->Tracks.begin();
     while (cursor != entry->Tracks.end())
     {
@@ -316,8 +316,8 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 // FUN_06612250.
 unsigned long AnimPlayback::FilterTyped(IChannel* filter)
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->m_Typed.begin();
-    while (cursor != this->m_Typed.end())
+    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
+    while (cursor != this->Typed.end())
     {
         CTypedChannel* typed = *cursor;
         const unsigned long type = typed->GetType();
@@ -334,8 +334,8 @@ unsigned long AnimPlayback::FilterTyped(IChannel* filter)
 // FUN_066122a0. Sole XREF LAB_066150a0.
 unsigned long AnimPlayback::HasTyped(void* object)
 {
-    std::vector<CTypedChannel*>::iterator cursor = m_Typed.begin();
-    while (cursor != m_Typed.end())
+    std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
+    while (cursor != Typed.end())
     {
         if (*cursor == object)
             return 1;
@@ -347,8 +347,8 @@ unsigned long AnimPlayback::HasTyped(void* object)
 // FUN_066122d0.
 unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->m_Typed.begin();
-    while (cursor != this->m_Typed.end())
+    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
+    while (cursor != this->Typed.end())
     {
         CTypedChannel* typed = *cursor;
         const unsigned long type = typed->GetType();
@@ -441,16 +441,16 @@ namespace
 // FUN_066124e0. Record +4 is Root.
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
 {
-    this->m_Root = root;
-    m_LongestTyped = nullptr;
+    this->Root = root;
+    LongestTyped = nullptr;
     float bestDuration = -1.0f;
-    if (this->m_Typed.empty())
+    if (this->Typed.empty())
         return;
-    std::vector<CTypedChannel*>::iterator cursor = this->m_Typed.begin();
+    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     // The track cursor walks the name value's vector (+0x14 first) alongside, advancing once
     // per iteration whether or not the channel was kept.
-    AnimTrack* track = m_Name->Tracks.data();
-    while (cursor != this->m_Typed.end())
+    AnimTrack* track = Name->Tracks.data();
+    while (cursor != this->Typed.end())
     {
         AnimBindOut bind;
         bind.Kind = BIND_KIND_ROOT;
@@ -472,7 +472,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
             track->Channel->GetDuration(&duration);
             if (bestDuration < duration)
             {
-                m_LongestTyped = *cursor;
+                LongestTyped = *cursor;
                 bestDuration = duration;
             }
             ++cursor;
@@ -488,7 +488,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     char message[0x2000];
                     _snprintf(message, sizeof(message),
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
-                              m_Name->Name, parent, child);
+                              Name->Name, parent, child);
                     message[sizeof(message) - 1] = '\0';
                     FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2F5, message);
                 }
@@ -497,7 +497,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     const char* parent = TextOrEmpty(track->ParentName);
                     char message[0x2000];
                     _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
-                              m_Name->Name, parent);
+                              Name->Name, parent);
                     message[sizeof(message) - 1] = '\0';
                     FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2FA, message);
                 }
@@ -508,7 +508,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                 typed->ReleaseArchetype();
                 ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
             }
-            cursor = this->m_Typed.erase(cursor);
+            cursor = this->Typed.erase(cursor);
         }
         ++track;
     }
@@ -522,9 +522,9 @@ namespace
                                   unsigned long result)
     {
         unsigned long index = 0;
-        while (index < playback->GetTyped().size())
+        while (index < playback->Typed.size())
         {
-            if ((playback->GetTyped()[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
+            if ((playback->Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
                 result = 0xFFFFFFFF;                                 // no break
             index += 1;
         }
@@ -537,9 +537,9 @@ namespace
         unsigned long result = 0;
         float first = -1.0f;
         unsigned long index = 0;
-        while (index < playback->GetTyped().size())
+        while (index < playback->Typed.size())
         {
-            CTypedChannel* typed = playback->GetTyped()[index];
+            CTypedChannel* typed = playback->Typed[index];
             if (first < 0.0f)
                 typed->GetArchetype()->GetDuration(&first);
             else
@@ -574,7 +574,7 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     BitCopy(header.TranslationScale, translationScaleBits);
     header.PlayTransform = transform;
     unsigned long result = 0;
-    if ((flags & 1) != 0 && m_Typed.size() != 0)
+    if ((flags & 1) != 0 && Typed.size() != 0)
         result = PlaybackDurationsDiffer(this);
     return PlaybackBindAll(this, &header, result);
 }
@@ -582,15 +582,15 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
 // FUN_066127e0: rebind every channel from the longest one's own state.
 unsigned long AnimPlayback::EvalStoredTyped()
 {
-    CTypedChannel* longest = m_LongestTyped;
+    CTypedChannel* longest = LongestTyped;
     const float start = -2.0f;
     PlayHeader header;
     header.StartTime = start;
-    header.LoopFlags = longest->GetLoopFlags() & 0xFE;
-    header.Rate = longest->GetRate();
+    header.LoopFlags = longest->LoopFlags & 0xFE;
+    header.Rate = longest->Rate;
     header.BlendDuration = 0.0f;
     BitCopy(header.Scale, longest->GetScaleBits()); // may hold a SetUser dword
-    header.TranslationScale = longest->GetTranslationScale();
+    header.TranslationScale = longest->TranslationScale;
     header.PlayTransform = nullptr;
     return PlaybackBindAll(this, &header, 0);
 }
@@ -599,9 +599,9 @@ unsigned long AnimPlayback::EvalStoredTyped()
 void AnimPlayback::StopTyped()
 {
     unsigned long index = 0;
-    while (index < this->m_Typed.size())
+    while (index < this->Typed.size())
     {
-        CTypedChannel* typed = this->m_Typed[index];
+        CTypedChannel* typed = this->Typed[index];
         typed->StopPlaying();
         typed->ApplyFromArchetype();
         index += 1;
@@ -612,9 +612,9 @@ void AnimPlayback::StopTyped()
 void AnimPlayback::ApplyTyped()
 {
     unsigned long index = 0;
-    while (index < m_Typed.size())
+    while (index < Typed.size())
     {
-        m_Typed[index]->ApplyFromArchetype();
+        Typed[index]->ApplyFromArchetype();
         index += 1;
     }
 }
@@ -624,9 +624,9 @@ void AnimPlayback::ApplyTyped()
 CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
 {
     unsigned long index = 0;
-    while (index < this->m_Typed.size())
+    while (index < this->Typed.size())
     {
-        CTypedChannel* typed = this->m_Typed[index];
+        CTypedChannel* typed = this->Typed[index];
         const AnimBindOut* desc = typed->BindDesc();
         if (desc->Kind == header->Kind)
         {
@@ -650,9 +650,9 @@ CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
 void AnimPlayback::SetTypedTime(float time)
 {
     unsigned long index = 0;
-    while (index < this->m_Typed.size())
+    while (index < this->Typed.size())
     {
-        CTypedChannel* typed = this->m_Typed[index];
+        CTypedChannel* typed = this->Typed[index];
         typed->SetTime(time);
         index += 1;
     }
@@ -661,7 +661,7 @@ void AnimPlayback::SetTypedTime(float time)
 // FUN_066129f0: the longest channel's current time (+0x1C), despite the caller's name.
 float AnimPlayback::StoredDuration()
 {
-    return m_LongestTyped->GetTime();
+    return LongestTyped->GetTime();
 }
 
 unsigned long RegisterAnimHandle(unsigned long key)
@@ -702,8 +702,8 @@ void UnregisterAnimHandle(unsigned long key)
 // FUN_06612a00.
 void AnimPlayback::FreeTyped()
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->m_Typed.begin();
-    while (cursor != this->m_Typed.end())
+    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
+    while (cursor != this->Typed.end())
     {
         CTypedChannel* typed = *cursor;
         if (typed != nullptr)
@@ -713,8 +713,8 @@ void AnimPlayback::FreeTyped()
         }
         ++cursor;
     }
-    this->m_Typed.clear();
-    m_LongestTyped = nullptr;
+    this->Typed.clear();
+    LongestTyped = nullptr;
 }
 
 unsigned long DACOM_API CAnimScript::AddRef()

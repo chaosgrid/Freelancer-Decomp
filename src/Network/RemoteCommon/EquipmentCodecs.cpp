@@ -82,7 +82,7 @@ void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
 // runs to the terminator.
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool all) {
-    const EquipDesc* end = source->end();
+    const EquipDesc* end = source->End;
     for (const EquipDesc* desc = source->begin(); desc != end; ++desc) {
         if (!all && desc->Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
@@ -130,24 +130,24 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     if (list == nullptr) return;
     const unsigned int wanted = (unsigned int)list->size();
     const unsigned int capacity = (dest->begin() == nullptr)
-        ? 0 : (unsigned int)(dest->GetCap() - dest->begin());
+        ? 0 : (unsigned int)(dest->Cap - dest->begin());
     if (capacity < wanted) {
         EquipDesc* block = static_cast<EquipDesc*>(::operator new(sizeof(EquipDesc) * wanted));
         EquipDesc* out = block;
-        for (EquipDesc* in = dest->begin(); in != dest->end(); ++in, ++out) {
+        for (EquipDesc* in = dest->begin(); in != dest->End; ++in, ++out) {
             new (out) EquipDesc(*in);
         }
-        const unsigned int oldSize = (unsigned int)(dest->end() - dest->begin());
+        const unsigned int oldSize = (unsigned int)(dest->End - dest->begin());
         ::operator delete(dest->begin());
-        dest->SetCap(block + wanted);
-        dest->SetEnd(block + oldSize);
+        dest->Cap = block + wanted;
+        dest->End = block + oldSize;
         dest->SetBegin(block);
     }
     for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
         it != list->end(); ++it) {
         const RPCEquipWireRecord* record = *it;
         if (record == nullptr) continue;
-        EquipDesc* slot = new (dest->end()) EquipDesc();
+        EquipDesc* slot = new (dest->End) EquipDesc();
         dest->AdvanceEnd();
         slot->SetArchID(record->ArchID);
         slot->SetCount(record->Count);

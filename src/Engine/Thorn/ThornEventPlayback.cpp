@@ -996,7 +996,7 @@ namespace
 void CThornEntity::PackLightProps(ThornLightProps* out) const
 {
     std::memset(out, 0, sizeof(*out));
-    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
+    if (Snap.Type == THORN_ENTITY_SCENE || Snap.Type == THORN_ENTITY_SUB_SCENE)
     {
         out->Color[0] = m_SceneAmbient[0];
         out->Color[1] = m_SceneAmbient[1];
@@ -1029,7 +1029,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
 {
     if (out == nullptr)
         return;
-    if (m_Snap.Type == THORN_ENTITY_LIGHT)
+    if (Snap.Type == THORN_ENTITY_LIGHT)
     {
         // Retail GETs in place into the entity's persistent +0x160 blob and
         // copies all 0x24 dwords out; with no control bound the blob is
@@ -1056,7 +1056,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         m_LightEntityDescriptor = *out;
         return;
     }
-    if (m_Snap.Type == THORN_ENTITY_SCENE)
+    if (Snap.Type == THORN_ENTITY_SCENE)
     {
         // Retail GETs the ambient (ILightControl slot 9) in place at scene
         // +0x11c and stages only those three dwords; the rest of its 0x24-
@@ -1110,8 +1110,8 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
 
 void CThornEntity::GetLivePose(Vector* pos, Matrix* orient)
 {
-    Copy3(pos, &m_Snap.Pos);
-    Copy9(orient, &m_Snap.Orient);
+    Copy3(pos, &Snap.Pos);
+    Copy9(orient, &Snap.Orient);
     if (m_GeoControl != nullptr)
     {
         m_GeoControl->GetPosition(pos);
@@ -1739,8 +1739,8 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
         {
             // One widened load feeds both stores; reloading would add a
             // denormal exception between them.
-            const double height = (double)primary->GetSnap().FloorHeight;
-            primary->SetFloorHeight((float)height);
+            const double height = (double)primary->Snap.FloorHeight;
+            primary->FloorHeight = (float)height;
             m_FloorCapture = (float)height;
         }
     }
@@ -2490,7 +2490,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
         if (captureControl != nullptr)
             captureControl->GetFloorHeight(&m_FloorCapture);
         else
-            m_FloorCapture = primary->GetFloorHeight();
+            m_FloorCapture = primary->FloorHeight;
         // The secondary ID is read after the primary GET callback.
         if (m_SecondaryIndex != -1)
         {
@@ -2529,7 +2529,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
             float height;
             InterpolateFloorHeight(&m_FloorCapture, &m_FloorTarget, &scale, &height);
             ThornSetFloorHeight(outputControl, &height);
-            primary->SetFloorHeight(height);
+            primary->FloorHeight = height;
         }
     }
     return RetailStillRunningPredicate(timeMs, m_EndTimeMs);

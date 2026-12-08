@@ -123,7 +123,7 @@ class COMMON_API TradeResponseInfo
 public:
     // .text:0627bfe0: Field00 and bFlag08 zeroed, Field04 not written, both lists
     // default-constructed.
-    TradeResponseInfo() : m_Field00(0), m_Flag08(false) {}
+    TradeResponseInfo() : Field00(0), Flag08(false) {}
     // .text:0627bf70: memberwise -- the three scalars, then GoodDescList's copy
     // constructor for each list.
     TradeResponseInfo(TradeResponseInfo const& other) = default;
@@ -136,11 +136,11 @@ public:
     TradeResponseInfo& operator=(TradeResponseInfo const& other)
     {
         Destroy();
-        m_Field00 = other.m_Field00;
-        m_Field04 = other.m_Field04;
-        m_Flag08 = other.m_Flag08;
-        m_OfferedGoods = other.m_OfferedGoods;
-        m_RequestedGoods = other.m_RequestedGoods;
+        Field00 = other.Field00;
+        Field04 = other.Field04;
+        Flag08 = other.Flag08;
+        OfferedGoods = other.OfferedGoods;
+        RequestedGoods = other.RequestedGoods;
         return *this;
     }
 
@@ -148,36 +148,28 @@ public:
     // Field00/bFlag08 and does NOT touch the goods lists or Field04.
     void Clear()  // retail: clear
     {
-        m_Field00 = 0;
-        m_Flag08 = false;
+        Field00 = 0;
+        Flag08 = false;
     }
 
     // .text:0627c1f0 -- OwnerList<GoodDesc>::free() on both lists (inlined), then
     // clear() (Field00 = 0, bFlag08 = 0). Field04 is left alone.
     void Destroy()  // retail: destroy
     {
-        m_OfferedGoods.Free();
-        m_RequestedGoods.Free();
+        OfferedGoods.Free();
+        RequestedGoods.Free();
         Clear();
     }
 
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-public:
-    int GetField00() const { return m_Field00; }
-    int GetField04() const { return m_Field04; }
-    bool GetFlag08() const { return m_Flag08; }
-    const CGoodDescList& GetOfferedGoods() const { return m_OfferedGoods; }
-    const CGoodDescList& GetRequestedGoods() const { return m_RequestedGoods; }
-
-private:
-    int m_Field00;                   // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
+    int Field00;                   // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
                                     // 0x3f), never read
-    int m_Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
-    bool m_Flag08;                   // +0x08  default false
-    CGoodDescList m_OfferedGoods;      // +0x0C
-    CGoodDescList m_RequestedGoods;    // +0x20
+    int Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
+    bool Flag08;                   // +0x08  default false
+    CGoodDescList OfferedGoods;      // +0x0C
+    CGoodDescList RequestedGoods;    // +0x20
 };
 
 // ---------------------------------------------------------------------------

@@ -259,7 +259,7 @@ namespace
         if (shipID != 0)
             BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
         // No null test on Base or State in retail.
-        unsigned int const baseID = base->GetBaseID();
+        unsigned int const baseID = base->BaseID;
         for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
              item != g_NewsItems.end(); ++item)
         {
@@ -419,7 +419,7 @@ namespace
             BaseRoomState* room = nullptr;
             if (!base->FindBarCharacter(&character, &room, select->CharacterID)) // FUN_06ea95e0
                 break;
-            state->RecordVnpcTalk(base->GetBaseID(), character->Nickname.ID);       // FUN_06f48ca0
+            state->RecordVnpcTalk(base->BaseID, character->Nickname.ID);       // FUN_06f48ca0
             character->CountTalk();                                            // FUN_06ea7ee0
             if (character->Offer.Kind != BAR_OFFER_RUMOR)
             {

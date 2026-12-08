@@ -326,7 +326,9 @@ struct CRmParamText
 {
 protected:
     FmtStr m_Text;                   // +0x04 built by slot 2
-    int m_StrID;                      // +0x1c
+public:
+    int StrID;                      // +0x1c
+protected:
     std::vector<int> m_Params;        // +0x20 (alloc byte) / +0x24..+0x2c g_RmTextParamNames values
 
 public:
@@ -338,8 +340,6 @@ public:
     virtual FmtStr* Build(IRmTextParamSource* source);
     virtual bool IsEmpty() const;                             // LAB_06f85430
 
-    int GetStrID() const { return m_StrID; }
-    void SetStrID(int value) { m_StrID = value; }
     std::vector<int> const& GetParams() const { return m_Params; }
 };
 
@@ -404,13 +404,13 @@ public:
     virtual bool GetSystemID(unsigned int* out);
 
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
-    int GetKey() const { return m_Key; }
-    void SetKey(int value) { m_Key = value; }
 
 private:
     // +0x30: the mission objective's Type (pub::Player::MissionObjective, 0x3a by default).
     int m_ObjectiveType = 0x3a;
-    int m_Key = 0;                    // +0x34 the CRmObjectiveMap key (FUN_06f8ade0 writes it)
+public:
+    int Key = 0;                    // +0x34 the CRmObjectiveMap key (FUN_06f8ade0 writes it)
+private:
     Vector m_Position = {};           // +0x38 TODO: reader (only the copies touch it)
     // +0x44: 0 from the ctors (06f85642, 06f85925, 06f90acd), copied by the Clones
     // (06f85511, 06f85860, 06f85b63); no other byte access at +0x44 in TU61.

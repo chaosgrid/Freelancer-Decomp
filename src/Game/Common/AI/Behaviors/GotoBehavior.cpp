@@ -50,7 +50,7 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
     // Deviation: retail's FUN_062c29b0 zeroes only the watcher's first four dwords and leaves
-    // m_CruiseSpeedRatio, m_ZoneFlags and m_PrevZoneFlags uninitialised (as DockBehavior's ctor
+    // CruiseSpeedRatio, m_ZoneFlags and PrevZoneFlags uninitialised (as DockBehavior's ctor
     // does at +0x460/+0x464/+0x468); AllZero zeroes them too because Update reads m_ZoneFlags
     // (062fe1c4) on a path reachable before FUN_062c2af0 writes it.
     , m_ProxWatcher(ProximityWatcher::AllZero())
@@ -414,7 +414,7 @@ int CGotoBehavior::Update()
         {
             // Done with the spline: keep going while the watcher still has an object outside
             // zone 2 and m_FlyThrough is clear.
-            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.GetZoneFlags() & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;
@@ -566,7 +566,7 @@ int CGotoBehavior::Update()
             }
 
             // Same keep-going test as the spline arm.
-            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.GetZoneFlags() & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;

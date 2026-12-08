@@ -121,7 +121,7 @@ enum VoiceRole : unsigned int
     VOICE_ROLE_COMBAT_LEV_3 = 0xc004,       // "combat_lev_3" (also sets lev_1 and lev_2)
 };
 
-// CGcsLine::m_PermutationIDs values: resources.dll 19000 reads "Comm STRIDS begin here.  These
+// CGcsLine::PermutationIDs values: resources.dll 19000 reads "Comm STRIDS begin here.  These
 // allow localization to change the ordering of buckets at a later date"; 19001 is "0", 19002
 // "0, 1", ... 19011 "0, 1, ..., 10" -- the in-order list of a line of 1..11 texts.
 enum GcsPermutationIDs : unsigned int
@@ -165,34 +165,27 @@ public:
     // GetNicknameId(Name.Data).
     void AddText(FixedString<0x40> name);
 
-    // pub::SpaceObj::GetVoiceID of the speaker into m_VoiceID.
-    void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(m_Speaker, m_VoiceID); }
-    void ClearTextIDs() { m_TextIDs.clear(); }
-    void AddTextID(unsigned int textID) { m_TextIDs.push_back(textID); }
+    // pub::SpaceObj::GetVoiceID of the speaker into VoiceID.
+    void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
+    void ClearTextIDs() { TextIDs.clear(); }
+    void AddTextID(unsigned int textID) { TextIDs.push_back(textID); }
 
-    unsigned int GetSpeaker() const { return m_Speaker; }
-    void SetSpeaker(unsigned int value) { m_Speaker = value; }
-    unsigned int GetVoiceID() const { return m_VoiceID; }
-    void SetVoiceID(unsigned int value) { m_VoiceID = value; }
-    void SetCostumeID(int value) { m_CostumeID = value; }
-    void SetPermutationIDs(unsigned int value) { m_PermutationIDs = value; }
-    void SetCaptionIDs(unsigned int value) { m_CaptionIDs = value; }
+
+    unsigned int Speaker;               // +0x04
+    unsigned int Listener;              // +0x08
+    unsigned int VoiceID;               // +0x0c 0 = the speaker's (GetVoiceID)
+    int CostumeID;                      // +0x10 0 = no costume (GetCostumeByID)
+    std::vector<unsigned int> TextIDs;  // +0x18 (allocator byte +0x14)
+    CSystemInfo* System;                // +0x24 null makes the line unplayable
+    // +0x28: the IDS of the order the client plays the texts in (GcsPermutationIDs; the
+    // client's HUDComm.cpp reads it as an order string). Passed as SendSpaceComm's PermutationIDs.
+    // CanPlay needs it non-zero.
+    unsigned int PermutationIDs;
+    // +0x2c: the IDS of the comm's caption (the client's CaptionIDs; 0 here, the random
+    // mission sets 0x32d7 "Mission Commission"). Passed as SendSpaceComm's CaptionIDs.
+    unsigned int CaptionIDs;
 
 protected:
-    unsigned int m_Speaker;               // +0x04
-    unsigned int m_Listener;              // +0x08
-    unsigned int m_VoiceID;               // +0x0c 0 = the speaker's (GetVoiceID)
-    int m_CostumeID;                      // +0x10 0 = no costume (GetCostumeByID)
-    std::vector<unsigned int> m_TextIDs;  // +0x18 (allocator byte +0x14)
-    CSystemInfo* m_System;                // +0x24 null makes the line unplayable
-    // +0x28: the IDS of the order the client plays the texts in (GcsPermutationIDs; the
-    // client's HUDComm.cpp reads it as an order string). Passed as SendSpaceComm's m_PermutationIDs.
-    // CanPlay needs it non-zero.
-    unsigned int m_PermutationIDs;
-    // +0x2c: the IDS of the comm's caption (the client's m_CaptionIDs; 0 here, the random
-    // mission sets 0x32d7 "Mission Commission"). Passed as SendSpaceComm's m_CaptionIDs.
-    unsigned int m_CaptionIDs;
-
     // The voice test of the combat line ctors: role 0x4000 for a ship (type & 0x7f0000),
     // 0x800 for anything else; without them System = null and false.
     bool HasCombatVoiceRoles();
@@ -211,8 +204,8 @@ protected:
     // +0x28 = IDS_COMM_ORDER_<Count> (0x4a38 + Count), then room for Count texts.
     void BeginText(unsigned int count)
     {
-        m_PermutationIDs = IDS_COMM_ORDER_1 - 1 + count;
-        m_TextIDs.reserve(count);
+        PermutationIDs = IDS_COMM_ORDER_1 - 1 + count;
+        TextIDs.reserve(count);
     }
     // The one-name ctor body shared by the twelve lines whose listings differ only in the
     // vtable, the role mask and the name (06ee11c0, 06edc180, ...): HasVoiceRoles(Roles);

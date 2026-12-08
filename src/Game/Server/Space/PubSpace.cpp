@@ -357,7 +357,7 @@ SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& 
 }
 
 // SpaceObj::GetRep -- retail 0x18ba0 (FUN_06d00670 lookup). CEqObj only
-// ((m_ObjectClass & 0x103) == 0x103), vibe at +0x104. out_rep is written only on success;
+// ((ObjectClass & 0x103) == 0x103), vibe at +0x104. out_rep is written only on success;
 // Content callers preset it (often -1) and rely on that.
 SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep) {
     if ((objID & 0x3fffffff) == 0) return -4;
@@ -412,7 +412,7 @@ SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsi
 }
 
 // SpaceObj::GetSolarParent -- retail 0x18d00 (FUN_06d00670 lookup). Solars only
-// ((m_ObjectClass & 0x303) == 0x303 on IObjInspect::cobject, +0x150); the id test is
+// ((ObjectClass & 0x303) == 0x303 on IObjInspect::cobject, +0x150); the id test is
 // unmasked. The parent nickname id is the object id, so a second live lookup doubles as
 // the existence check.
 SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int& outParentID) {
@@ -439,7 +439,7 @@ SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType) {
     if ((objID & 0x3fffffff) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
-    // csimple() is retail's (m_ObjectClass & 3) == 3 guard; m_TypeBits is CSimple+0xe0.
+    // csimple() is retail's (ObjectClass & 3) == 3 guard; m_TypeBits is CSimple+0xe0.
     CSimple* cs = obj->Csimple();
     if (cs == nullptr) return 0;
     outType = cs->GetType();
@@ -539,7 +539,7 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
 }
 
 // SpaceObj::GetTarget -- retail .text:06cf9120 (FUN_06d00670 lookup). Ships only
-// ((m_ObjectClass & 0x503) == 0x503); CShip::get_target, then the target's get_id (+0x20).
+// ((ObjectClass & 0x503) == 0x503); CShip::get_target, then the target's get_id (+0x20).
 // Deviation: retail calls CShip::get_target on the zeroed narrowing for a non-ship (null
 // deref at [0x220]); the port returns -1 instead.
 SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID) {
@@ -572,7 +572,7 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& ou
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -4;
-    outVoiceID = static_cast<CEqObj*>(raw)->GetVoiceID();    // CEqObj+0x13c
+    outVoiceID = static_cast<CEqObj*>(raw)->VoiceID;    // CEqObj+0x13c
     return 0;
 }
 
@@ -611,7 +611,7 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
             if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) {
                 CEqObj* const eq = static_cast<CEqObj*>(cobj);
                 if (voice == 0)
-                    voice = eq->GetVoiceID();
+                    voice = eq->VoiceID;
                 if (costume == nullptr)
                     cost = &eq->GetSpaceCostume();
                 captionIDsCopy = 0;
@@ -741,7 +741,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
     return 0;
 }
 
-// SpaceObj::GetScannerRange -- ships only ((m_ObjectClass & 0x503) == 0x503). No scanner
+// SpaceObj::GetScannerRange -- ships only ((ObjectClass & 0x503) == 0x503). No scanner
 // returns -2 like a failed lookup; a destroyed scanner returns -3; outs untouched on both.
 SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int& cargoScanRange) {
     if ((objID & 0x3fffffff) == 0) return -4;
@@ -762,7 +762,7 @@ SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int&
 }
 
 // SpaceObj::GetAtmosphereRange -- retail 0x19800. Planets and suns only
-// ((m_ObjectClass & 0x303) == 0x303).
+// ((ObjectClass & 0x303) == 0x303).
 SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outRange) {
     if ((objID & 0x3fffffff) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
@@ -823,7 +823,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     return 0;
 }
 
-// SpaceObj::GetGoodID -- retail 0x199a0. Loot only ((m_ObjectClass & 0x803) == 0x803); the
+// SpaceObj::GetGoodID -- retail 0x199a0. Loot only ((ObjectClass & 0x803) == 0x803); the
 // good comes from CLoot::ContentsArch (CObject+0xec), not null-tested. A zero id returns -2.
 SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& outGoodID) {
     if ((objIDRef & 0x3fffffff) == 0) return -2;
@@ -845,7 +845,7 @@ SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& 
     return (arch != 0) ? 0 : -2;
 }
 
-// SpaceObj::GetJumpTarget -- retail 0x19a40. Solars only ((m_ObjectClass & 0x303) == 0x303)
+// SpaceObj::GetJumpTarget -- retail 0x19a40. Solars only ((ObjectClass & 0x303) == 0x303)
 // whose m_TypeBits (+0xe0) lie within 0xc40 (jump gate/hole).
 SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outTarget1, unsigned int& outTarget2) {
     if ((objIDRef & 0x3fffffff) == 0) return -4;
@@ -1363,7 +1363,7 @@ SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outC
 }
 
 // SpaceObj::GetTradelaneNextAndPrev -- retail 0x1ac00 (FUN_06d00670 lookup). Solars only
-// ((m_ObjectClass & 0x303) == 0x303).
+// ((ObjectClass & 0x303) == 0x303).
 SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
                                                 unsigned int& outNext, unsigned int& outPrev) {
 

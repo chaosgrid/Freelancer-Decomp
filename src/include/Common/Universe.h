@@ -341,8 +341,6 @@ namespace Universe
         // Non-virtual reads of the stored fields (the slots above with the same meaning are
         // virtual; these names follow the members).
         unsigned GetNicknameID() const { return m_NicknameID; }
-        unsigned GetSystemID() const { return m_SystemID; }
-        void SetSystemID(unsigned value) { m_SystemID = value; }
         Matrix const& GetOrientationMatrix() const { return m_Orientation; }
         Vector const& GetPosition() const { return m_Pos; }
         unsigned GetShapeType() const { return m_Shape; }
@@ -353,7 +351,9 @@ namespace Universe
 
     protected:
         unsigned m_NicknameID;               // +0x04 ID_String "nickname"
-        unsigned m_SystemID;                 // +0x08
+    public:
+        unsigned SystemID;                 // +0x08
+    protected:
         Matrix m_Orientation;                // +0x0c EulerMatrix("rotate"); identity by default
         Vector m_Pos;                        // +0x30 "pos" (with Orientation: a Transform)
         unsigned m_Shape;                    // +0x3c ZoneShape

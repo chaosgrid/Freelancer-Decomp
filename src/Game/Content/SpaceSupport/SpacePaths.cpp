@@ -176,25 +176,16 @@ namespace
     // The planner local of FUN_06f5ea40 (built inline; torn down by FUN_06f5ff50).
     struct NNPathPlanner
     {
-    private:
         // +0x00: candidate routes, each a chain of lane legs (node 0x14, FUN_06f2cb90).
-        std::list<std::list<NNPathLeg>> m_Routes;
+        std::list<std::list<NNPathLeg>> Routes;
         // +0x0c: the system's lanes as kind 0 legs, dropped once a route ends on them.
-        std::list<NNPathLeg> m_Lanes;
-        float m_DirectCost = 0.0f;         // +0x18 |From - To| / 300 (not read afterwards)
-        Vector m_Start;                    // +0x1c From
-        Vector m_End;                      // +0x28 To
+        std::list<NNPathLeg> Lanes;
+        float DirectCost = 0.0f;         // +0x18 |From - To| / 300 (not read afterwards)
+        Vector Start;                    // +0x1c From
+        Vector End;                      // +0x28 To
 
-    public:
-        Vector const& GetStart() const { return m_Start; }
-        void SetStart(Vector const& value) { m_Start = value; }
-        Vector const& GetEnd() const { return m_End; }
-        void SetEnd(Vector const& value) { m_End = value; }
-        void SetDirectCost(float value) { m_DirectCost = value; }
-        std::list<std::list<NNPathLeg>> const& GetRoutes() const { return m_Routes; }
-        void AddRoute(std::list<NNPathLeg> const& route) { m_Routes.push_back(route); }
-        void AddLane(NNPathLeg const& leg) { m_Lanes.push_back(leg); }
-        std::list<NNPathLeg>& GetMutableLanes() { return m_Lanes; }
+        void AddRoute(std::list<NNPathLeg> const& route) { Routes.push_back(route); }
+        void AddLane(NNPathLeg const& leg) { Lanes.push_back(leg); }
 
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const* target, TradeLaneRing* out);
@@ -259,18 +250,18 @@ namespace
     void NNPathPlanner::PickBestRoute(CSystemInfo* system, TradeLaneRing* current)
     {
         float best = -1.0f;
-        for (std::list<std::list<NNPathLeg>>::iterator route = m_Routes.begin();
-             route != m_Routes.end(); ++route)
+        for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
+             route != Routes.end(); ++route)
         {
             float sum = 0.0f;
             for (std::list<NNPathLeg>::iterator leg = route->begin(); leg != route->end(); ++leg)
             {
-                Vector const aStart = SubtractVectors(leg->PointA, m_Start); // FUN_06eeaee0
-                Vector const aEnd = Subtract(leg->PointA, m_End);            // FUN_06eb7810
-                Vector const bStart = Subtract(leg->PointB, m_Start);        // FUN_06eb7810
-                double const bx = (double)leg->PointB.x - m_End.x;
-                double const by = (double)leg->PointB.y - m_End.y;
-                double const bz = (double)leg->PointB.z - m_End.z;
+                Vector const aStart = SubtractVectors(leg->PointA, Start); // FUN_06eeaee0
+                Vector const aEnd = Subtract(leg->PointA, End);            // FUN_06eb7810
+                Vector const bStart = Subtract(leg->PointB, Start);        // FUN_06eb7810
+                double const bx = (double)leg->PointB.x - End.x;
+                double const by = (double)leg->PointB.y - End.y;
+                double const bz = (double)leg->PointB.z - End.z;
                 double const bEnd = (bz * bz + by * by) + bx * bx;
                 double const p = bEnd + LengthSquaredZyx(bStart);
                 double const q = LengthSquaredZyx(aEnd);
@@ -288,11 +279,11 @@ namespace
     // FUN_06f5f570: erase the first lane leg whose ObjectB is *Ring's id.
     void NNPathPlanner::RemoveLaneEndingAt(TradeLaneRing const* ring)
     {
-        for (std::list<NNPathLeg>::iterator lane = m_Lanes.begin(); lane != m_Lanes.end(); ++lane)
+        for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
         {
             if (lane->ObjectB == ring->ObjectID)
             {
-                m_Lanes.erase(lane);
+                Lanes.erase(lane);
                 return;
             }
         }
@@ -305,18 +296,18 @@ namespace
     void NNPathPlanner::ExtendRoutes(TradeLaneRing const* current)
     {
         std::list<NNPathLeg> base;                                        // FUN_06f93280
-        for (std::list<std::list<NNPathLeg>>::iterator route = m_Routes.begin();
-             route != m_Routes.end(); ++route)
+        for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
+             route != Routes.end(); ++route)
         {
             if (route->back().ObjectB == current->ObjectID)
             {
                 base = *route;                                             // FUN_06f0ddb0
-                m_Routes.erase(route);                                       // FUN_06f68f70
+                Routes.erase(route);                                       // FUN_06f68f70
                 break;
             }
         }
 
-        for (std::list<NNPathLeg>::iterator lane = m_Lanes.begin(); lane != m_Lanes.end(); ++lane)
+        for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
         {
             // Skipped when greater (or unordered).
             Vector const toA = SubtractVectors(lane->PointA, current->Position);
@@ -327,7 +318,7 @@ namespace
             {
                 std::list<NNPathLeg> route(base);                         // FUN_06f0dd10
                 route.push_back(*lane);                                    // FUN_06f69780
-                m_Routes.push_back(route);                                   // FUN_06f697d0
+                Routes.push_back(route);                                   // FUN_06f697d0
                 continue;
             }
             Vector const toB = SubtractVectors(lane->PointB, current->Position);
@@ -345,7 +336,7 @@ namespace
             reversed.ObjectA = lane->ObjectB;
             reversed.ObjectB = lane->ObjectA;
             route.push_back(reversed);
-            m_Routes.push_back(route);
+            Routes.push_back(route);
         }
     }
 
@@ -354,15 +345,15 @@ namespace
     void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out,
                                            bool erase)
     {
-        for (std::list<std::list<NNPathLeg>>::iterator route = m_Routes.begin();
-             route != m_Routes.end(); ++route)
+        for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
+             route != Routes.end(); ++route)
         {
             if (route->back().ObjectB != ring->ObjectID)
                 continue;
             if (out != &*route)
                 *out = *route;
             if (erase)
-                m_Routes.erase(route);
+                Routes.erase(route);
             return;
         }
     }
@@ -382,8 +373,8 @@ namespace
                 if (!rings.empty())
                 {
                     TradeLaneRing entry;
-                    FindEntryRing(&entry, &m_Start, &rings, &m_End);
-                    Vector const toEntry = SubtractVectors(m_Start, entry.Position);
+                    FindEntryRing(&entry, &Start, &rings, &End);
+                    Vector const toEntry = SubtractVectors(Start, entry.Position);
                     double const lengthSquared = LengthSquaredZyx(toEntry);
                     total = static_cast<float>(FastLengthOver(lengthSquared, 300.0f) + total);
                 }
@@ -664,10 +655,10 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     FindNearestLaneEnd(&endRing, system, to);
 
     NNPathPlanner planner;
-    planner.SetStart(*from);
-    planner.SetEnd(*to);
-    planner.SetDirectCost((float)(
-        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f));
+    planner.Start = *from;
+    planner.End = *to;
+    planner.DirectCost = (float)(
+        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f);
 
     // Every lane as a kind 0 leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -680,14 +671,14 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         planner.AddLane(leg);                                      // FUN_06f68e70
     }
 
-    if (planner.GetRoutes().empty())
+    if (planner.Routes.empty())
     {
         // The ring nearest to the start and the end of its lane to leave by.
         TradeLaneRing startRing;
-        FindNearestRing(&startRing, system, &planner.GetStart());              // FUN_06f62120
+        FindNearestRing(&startRing, system, &planner.Start);              // FUN_06f62120
         TradeLaneRing exitRing;
         exitRing.InitEmpty();                                              // FUN_06f67050
-        if (!planner.FindExitRing(system, &startRing, &planner.GetEnd(), &exitRing))
+        if (!planner.FindExitRing(system, &startRing, &planner.End, &exitRing))
         {
             // No lane: straight to the destination; no path unless Range^2 < distance^2.
             legs->clear();
@@ -706,8 +697,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         // end); the port starts it at 0.
         Vector entryPoint;
         entryPoint = {0.0f, 0.0f, 0.0f};
-        for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
-             lane != planner.GetMutableLanes().end(); ++lane)
+        for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
+             lane != planner.Lanes.end(); ++lane)
         {
             if (exitRing.ObjectID == lane->ObjectA)
             {
@@ -719,7 +710,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
                 planner.AddRoute(route);                           // FUN_06f68f20
-                planner.GetMutableLanes().erase(lane);
+                planner.Lanes.erase(lane);
                 break;
             }
             if (exitRing.ObjectID != lane->ObjectB)
@@ -729,21 +720,21 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             std::list<NNPathLeg> route;
             route.push_back(*lane);
             planner.AddRoute(route);
-            planner.GetMutableLanes().erase(lane);
+            planner.Lanes.erase(lane);
             break;
         }
 
         // Every lane with an end within 11000 of EntryPoint starts a route too, oriented away
         // from it.
-        std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
-        while (lane != planner.GetMutableLanes().end())
+        std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
+        while (lane != planner.Lanes.end())
         {
             if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) < 1.21e8)
             {
                 std::list<NNPathLeg> route;
                 route.push_back(*lane);
                 planner.AddRoute(route);
-                lane = planner.GetMutableLanes().erase(lane);
+                lane = planner.Lanes.erase(lane);
                 continue;
             }
             if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) < 1.21e8)
@@ -755,7 +746,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
                 planner.AddRoute(route);
-                lane = planner.GetMutableLanes().erase(lane);
+                lane = planner.Lanes.erase(lane);
                 continue;
             }
             ++lane;
@@ -768,12 +759,12 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     TradeLaneRing current;
     current.InitEmpty();
     planner.PickBestRoute(system, &current);
-    for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
-         lane != planner.GetMutableLanes().end(); ++lane)
+    for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
+         lane != planner.Lanes.end(); ++lane)
     {
         if (lane->ObjectB == current.ObjectID)
         {
-            planner.GetMutableLanes().erase(lane);
+            planner.Lanes.erase(lane);
             break;
         }
     }
@@ -782,7 +773,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     // ring is within 11000 of that end (<= counts).
     Vector toEnd = SubtractVectors(current.Position, endRing.Position);
     bool close = LengthSquaredZyx(toEnd) <= 1.21e8;
-    while (current.ObjectID != endRing.ObjectID && !planner.GetRoutes().empty() && !close)
+    while (current.ObjectID != endRing.ObjectID && !planner.Routes.empty() && !close)
     {
         planner.ExtendRoutes(&current);
         planner.PickBestRoute(system, &current);
@@ -878,7 +869,7 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
         return false;
     if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
         return true;
-    return ship->GetSpaceObjID() == other->GetSpaceObjID();
+    return ship->SpaceObjID == other->SpaceObjID;
 }
 
 // Helpers local to this file.
@@ -950,7 +941,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
             else if (mutual)
             {
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->GetSpaceObjID(), memberRep);
+                pub::SpaceObj::GetRep((*member)->SpaceObjID, memberRep);
                 pub::Reputation::SetAttitude(otherRep, memberRep, attitude);
             }
         }
@@ -985,7 +976,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                 {
                     // Towards a player's ship, one way only.
                     int targetRep;
-                    pub::SpaceObj::GetRep((*target)->GetSpaceObjID(), targetRep);
+                    pub::SpaceObj::GetRep((*target)->SpaceObjID, targetRep);
                     int memberRep = (*member)->GetReputationHandle()->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                 }
@@ -1000,7 +991,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                 if (!(*target)->IsNpcShip())
                     continue;
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->GetSpaceObjID(), memberRep);
+                pub::SpaceObj::GetRep((*member)->SpaceObjID, memberRep);
                 int targetRep = (*target)->GetReputationHandle()->GetReputation();
                 pub::Reputation::SetAttitude(targetRep, memberRep, attitude);
             }

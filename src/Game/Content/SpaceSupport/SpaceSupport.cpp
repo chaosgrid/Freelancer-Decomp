@@ -227,7 +227,7 @@ namespace
             CContentShipBase* member = *it;
             if (member->GetFormationSlot() == 0 || member->GetFormationID() == NO_FORMATION_ID)
                 continue;
-            unsigned int memberID = member->GetSpaceObjID();
+            unsigned int memberID = member->SpaceObjID;
             if (FindContentPlayerStateByShip(&memberID) == nullptr)
                 npcWingmen.push_back(member);
             else
@@ -242,7 +242,7 @@ namespace
                  it != playerWingmen.end(); ++it)
             {
                 CContentShipBase* wingman =
-                    static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip((*it)->GetSpaceObjID()));
+                    static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip((*it)->SpaceObjID));
                 if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
                     continue;
                 CancelDockingBehindLeader(wingman, wingman->GetFormationID());  // FUN_06f6ee40
@@ -908,7 +908,7 @@ namespace
             // The docking entry of the ship is finished unless its system is the one the
             // player goes to.
             std::list<DockQueueEntry>::iterator it =
-                FindDockingShip(player->GetShipObject()->GetSpaceObjID());
+                FindDockingShip(player->GetShipObject()->SpaceObjID);
             if (it != g_DockingShips.end() && it->SystemID != systemExit->ToSystemID)
                 FinishDocking(&it);
         }
@@ -1002,7 +1002,7 @@ namespace
                 ship->GetTopDamagers(&topPlayer, &topAny);                    // FUN_06f57500
                 if (topPlayer != 0 && topPlayer == topAny)
                 {
-                    PrepareLoot(system, ship->GetSpaceObjID(), &event->DroppedEquip, true);
+                    PrepareLoot(system, ship->SpaceObjID, &event->DroppedEquip, true);
                 }
                 else
                 {

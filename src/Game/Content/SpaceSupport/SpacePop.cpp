@@ -129,14 +129,14 @@ namespace
         unsigned int maxDensity = 0;
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
-            repopSum = (*it)->Population.GetRepopTime() + repopSum;
+            repopSum = (*it)->Population.RepopTime + repopSum;
             unsigned int const density = (*it)->Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
-            repopSum = (*it)->Population.GetRepopTime() + repopSum;
+            repopSum = (*it)->Population.RepopTime + repopSum;
             // 0.6f = DAT_06fbbb38.
             unsigned int const density = (unsigned int)(__int64)(
                 (double)(*it)->Population.GetDensity() * (double)0.6f);
@@ -157,14 +157,14 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->Population.GetRepopTime() * (double)average);
+                (double)(*it)->Population.RepopTime * (double)average);
             weights.push_back(weight);                                      // FUN_06eb5770
             weightSum = weight + weightSum;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->Population.GetRepopTime() * (double)average);
+                (double)(*it)->Population.RepopTime * (double)average);
             weights.insert(weights.end(), 1, weight);                       // FUN_06f937c0
             weightSum = weight + weightSum;
         }
@@ -583,7 +583,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     // Without the attack clamp only for a player in a random mission's area.
     if (g_SpacePopAttackClamp == 0)
     {
-        unsigned int const shipID = playerShip->GetSpaceObjID();
+        unsigned int const shipID = playerShip->SpaceObjID;
         CContentPlayerState* state = FindContentPlayerStateByShip(&shipID);   // not null-tested
         if ((state->GetFlags() & PLAYER_FLAG_MISSION_AREA) == 0)
             return;
@@ -708,7 +708,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         if (seen)
             continue;
         SystemZone* zone = system->FindZone(nearIDs[index]);
-        if (zone != nullptr && !zone->Unpopulated && zone->Population.IsPopulationAdditive())
+        if (zone != nullptr && !zone->Unpopulated && zone->Population.PopulationAdditive)
             outNear->insert(outNear->end(), 1, zone);                       // FUN_06f937c0
     }
 
@@ -747,7 +747,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         // Skipped when farther than 4000 (or NaN).
         if (!(pub::Zone::GetDistance(aheadIDs[index], *position) <= 4000.0f))
             continue;
-        if (zone->Unpopulated || !zone->Population.IsPopulationAdditive())
+        if (zone->Unpopulated || !zone->Population.PopulationAdditive)
             continue;
         outAhead->push_back(zone);
     }

@@ -33,7 +33,7 @@ struct InventoryShipModel
     // FUN_004c6250 -- empty the loadout, +0x28 = 0, and clear the view's selection.
     void Clear();
     // FUN_004c62b0 (RET 8) -- show the ship ShipArchId with Source's loadout: reset the view,
-    // store m_DPConnect, load the hull and Source into the view, rebuild the loadout sorted, stamp
+    // store DPConnect, load the hull and Source into the view, rebuild the loadout sorted, stamp
     // each good's owner, refresh the name label and the damage bar.
     void LoadShip(EquipDescList const* source, unsigned char newDPConnect);
     // FUN_004c63e0 (RET 8) -- the ship's hold size and the space the loadout occupies.
@@ -59,27 +59,21 @@ struct InventoryShipModel
     // FUN_004c6e70 -- hand the loadout to the view again.
     void RefreshView();
 
-    void SetNameText(CWinControl* nameText) { m_NameText = nameText; }
-    void SetFrame(CWinControl* frame) { m_Frame = frame; }
     EquipDescList const& GetLoadout() const { return m_Loadout; }
     // The inventory window changes and selects loadout items in place.
     EquipDescList& GetLoadout() { return m_Loadout; }
 
-public:
     CShipViewControl* ShipView;  // +0x00
-private:
-    CWinControl* m_NameText;       // +0x04
-public:
+    CWinControl* NameText;       // +0x04
     CWinControl* DamageBar;      // +0x08
-private:
-    CWinControl* m_Frame;          // +0x0c
-public:
+    CWinControl* Frame;          // +0x0c
     CWinControl* Toggle;         // +0x10
     CWinControl* InfoText;       // +0x14
     unsigned ShipArchID;        // +0x18
 private:
     EquipDescList m_Loadout;      // +0x1c
-    unsigned char m_DPConnect;   // +0x28 -- LoadShip's flag for the view's LoadShip
+public:
+    unsigned char DPConnect;   // +0x28 -- LoadShip's flag for the view's LoadShip
 
 private:
     InventoryShipModel(InventoryShipModel const&) = delete;

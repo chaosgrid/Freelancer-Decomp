@@ -127,7 +127,7 @@ CStarSystem::CStarSystem()
       m_VectorBegin(nullptr),
       m_VectorEnd(nullptr),
       m_VectorCapacity(nullptr),
-      m_Loaded(0)
+      Loaded(0)
 {
 }
 
@@ -158,7 +158,7 @@ void CStarSystem::Init(unsigned int systemID)
 void CStarSystem::Load()
 {
     // Tests for 1, not non-zero (AddPlayer's guard is the one that tests for zero).
-    if (m_Loaded == 1)
+    if (Loaded == 1)
         return;
 
     // ISystem slot 0 (NicknameId in this port's flat record); no null test on m_SystemInfo.
@@ -213,7 +213,7 @@ void CStarSystem::Load()
         ::operator delete(entries);
     }
 
-    m_Loaded = 1;
+    Loaded = 1;
 
     // "This system is now loaded"; retail re-reads the same id off m_SystemInfo.
     unsigned int eventData = systemID;
@@ -223,11 +223,11 @@ void CStarSystem::Load()
 // FUN_06d07130. See StarSystem.h.
 void CStarSystem::Shutdown()
 {
-    if (m_Loaded == 0)
+    if (Loaded == 0)
         return;
 
     // Cleared before the event goes out.
-    m_Loaded = 0;
+    Loaded = 0;
 
     // No null test on m_SystemInfo.
     unsigned int systemID = m_SystemInfo->NicknameID;
@@ -291,7 +291,7 @@ namespace
 void CStarSystem::AddPlayer(unsigned int sessionID)
 {
     // Tests for zero here, while load()'s own guard compares against 1.
-    if (m_Loaded == 0)
+    if (Loaded == 0)
         Load();
 
     // The id is tested against 0x3fffffff, not zero: an id with only the top two bits set
@@ -345,7 +345,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
     g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
 
     // Unchecked raw slot; read back only by the AttitudeTowards call below.
-    int const playerRep = g_Players[sessionID].GetRepVibe();
+    int const playerRep = g_Players[sessionID].RepVibe;
 
     // The walk is skipped when CountType finds nothing.
     SystemListNode* const solarHead = m_Solars.m_Head;
@@ -591,10 +591,10 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     }
 
     // Single player: the system turns itself off.
-    if (!SinglePlayer() || m_Loaded == 0)
+    if (!SinglePlayer() || Loaded == 0)
         return;
 
-    m_Loaded = 0;
+    Loaded = 0;
     unsigned int systemNickname = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     Unload();                                                   // FUN_06d072c0
@@ -726,7 +726,7 @@ void CStarSystem::SendChangedAffiliations()
         unsigned int const client = it->first;
         PlayerData& slot = g_Players[client];
         unsigned int const ship = slot.ShipObjectID;
-        int const vibe = slot.GetRepVibe();
+        int const vibe = slot.RepVibe;
         unsigned int affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
 
@@ -1269,7 +1269,7 @@ CStarSystem::~CStarSystem()
 void SysDB_Shutdown() {
     for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
          it != SysDB::g_SysMap.end(); ++it) {
-        if (it->second.GetLoaded() != 0)
+        if (it->second.Loaded != 0)
             it->second.Shutdown();
     }
     SysDB::g_SysMap.clear();
@@ -1356,7 +1356,7 @@ CStarSystem::CStarSystem(CStarSystem const& other)
       m_MedAsteroids(other.m_MedAsteroids),
       m_DockingSolars(other.m_DockingSolars),
       m_Deferred(other.m_Deferred),
-      m_Loaded(other.m_Loaded)
+      Loaded(other.Loaded)
 {
 
     // FUN_06d109c0: push_back of a copy of every player view.

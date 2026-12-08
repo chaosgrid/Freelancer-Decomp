@@ -171,7 +171,7 @@ namespace
     Genresult DACOM_API CFLFXMesh::Update(void* arg)
     {
         // LAB_004f6940 (RET 8).
-        DALib::g_Engine->UpdateInstance(m_EngineInstance, 0, arg);
+        DALib::g_Engine->UpdateInstance(EngineInstance, 0, arg);
         return GR_OK;
     }
 
@@ -195,10 +195,10 @@ namespace
     {
         // FUN_004f6a70 (RET 4). The auxiliary material entry is left alone.
         Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
-        if (m_EngineInstance != INVALID_INSTANCE_INDEX)
+        if (EngineInstance != INVALID_INSTANCE_INDEX)
         {
-            DALib::g_Engine->DestroyInstance(m_EngineInstance);
-            m_EngineInstance = INVALID_INSTANCE_INDEX;
+            DALib::g_Engine->DestroyInstance(EngineInstance);
+            EngineInstance = INVALID_INSTANCE_INDEX;
         }
         return GR_OK;
     }

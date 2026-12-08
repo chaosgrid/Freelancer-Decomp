@@ -119,14 +119,15 @@ public:
     // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = Param3.
     void SetTarget(unsigned int const* targetID, float range, float param3);
 
-    pub::AI::CDirectiveGotoOp& GetMutableOp() { return m_Op; }
-    void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
+    void SetOpPriority(uint32_t priority) { Op.Priority = priority; }
     int GetFailTextID() const { return m_FailTextID; }
 
 private:
     struct LayoutCheck;
 
-    pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
+public:
+    pub::AI::CDirectiveGotoOp Op;                     // +0x10c
+private:
     // The text the mission fails with when the player does not follow this ship
     // (GUIDE_NOT_FOLLOWED, CContentNpcShip::OnCommLineDone); 1 is the default text 0x5462.
     // The same member in GotoSpline, GotoVec, Follow, Guide and GuideShip.
@@ -380,12 +381,10 @@ public:
     // FUN_06f276f0 (callers TU37, TU53).
     void SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID);
 
-    pub::AI::CDirectiveDockOp const& GetOp() const { return m_Op; }
-    pub::AI::CDirectiveDockOp& GetMutableOp() { return m_Op; }
-    void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
+    void SetOpPriority(uint32_t priority) { Op.Priority = priority; }
 
+    pub::AI::CDirectiveDockOp Op;                     // +0x10c
 private:
-    pub::AI::CDirectiveDockOp m_Op;                     // +0x10c
     FixedString<0x30> m_ObjectName;                        // +0x138 -> Op.TetherObjectID
 };
 
@@ -400,10 +399,8 @@ public:
     void SetLane(unsigned int const* tradeLaneID, float offset,
                  unsigned int const* nextRingID);
 
-    pub::AI::CDirectiveInstantTradelaneOp& GetMutableOp() { return m_Op; }
 
-private:
-    pub::AI::CDirectiveInstantTradelaneOp m_Op;         // +0x10c
+    pub::AI::CDirectiveInstantTradelaneOp Op;         // +0x10c
 };
 
 // Factory case 0x15, "Launch" (0x124, vtable 06fb8ef4).

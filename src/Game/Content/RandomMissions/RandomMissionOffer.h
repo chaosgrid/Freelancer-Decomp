@@ -181,20 +181,16 @@ public:
     // FUN_06f84820: new 0x90 copy.
     CGcsCloneableLine* Clone() override;
 
-    int GetSpeakerKind() const { return m_SpeakerKind; }
-    void SetSpeakerKind(int value) { m_SpeakerKind = value; }
-    int GetTargetKind() const { return m_TargetKind; }
-    void SetTargetKind(int value) { m_TargetKind = value; }
     FixedString<0x40> const& GetText() const { return m_Text; }
     void SetText(char const* value) { m_Text = value; }
-    void SetPrepared(unsigned char value) { m_Prepared = value; }
 
+    int SpeakerKind;                           // +0x40 RmCommLine::Speaker
+    int TargetKind;                             // +0x44 RmCommSequence::Target
 private:
-    int m_SpeakerKind;                           // +0x40 RmCommLine::Speaker
-    int m_TargetKind;                             // +0x44 RmCommSequence::Target
     FixedString<0x40> m_Text;                         // +0x48 RmCommLine::Text
+public:
     // +0x8c: set to 1 by CRmOfferComponent::PrepareConversation; checked by CanPlay.
-    unsigned char m_Prepared;
+    unsigned char Prepared;
 };
 
 // TU61 -- conversation base with a copy (vtable 06fbc690: CGcsConversation's five slots with
@@ -263,25 +259,20 @@ public:
     virtual void SendConversations(int trigger, CRmRuntimeMachine* machine,
                                    CContentPlayerState* player);
     // Slot 6, LAB_06f85020: MarkReady; per line the texts and players cleared, the listeners
-    // and the speaker resolved (slot 7), the voice line name, m_PermutationIDs = 0x4a39 and
-    // m_Prepared = 1.
+    // and the speaker resolved (slot 7), the voice line name, PermutationIDs = 0x4a39 and
+    // Prepared = 1.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
                                      CContentPlayerState* player);
     // Slot 7, LAB_06f852b0: Machine's ResolveLine (its slot 11).
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                              CContentPlayerState* player);
 
-    bool IsActive() const { return m_Active; }
-    void SetActive(bool value) { m_Active = value; }
-    std::list<CRmConversation>& GetMutableConversations() { return m_Conversations; }
-    CRmObjectiveMap& GetMutableObjectives() { return m_Objectives; }
 
-private:
-    bool m_Active = false;                     // +0x0c set by the filter that fills it
+    bool Active = false;                     // +0x0c set by the filter that fills it
     // +0x10: the comm sequence conversations (FUN_06f9e770 appends to the vignette offer's
     // General component).
-    std::list<CRmConversation> m_Conversations;
-    CRmObjectiveMap m_Objectives;                 // +0x1c
+    std::list<CRmConversation> Conversations;
+    CRmObjectiveMap Objectives;                 // +0x1c
 };
 
 // One loot object of a vignette (retail 0x108 bytes: an MissionLoot and three dwords; the

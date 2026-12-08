@@ -479,9 +479,9 @@ void CThornDeformable::Stop()
     }
     if (m_Character != nullptr)
     {
-        m_Character->SetLightGroup(0);
-        m_Character->SetLayer(0);
-        m_Character->SetRenderMode(0);
+        m_Character->LightGroup = 0;
+        m_Character->Layer = 0;
+        m_Character->RenderMode = 0;
     }
     m_Character->ResetScriptState(GetOwner()->GetOwnScript());
 }
@@ -507,17 +507,17 @@ InstanceIndex CThornDeformable::GetEngineInstance()
 // LAB_00452ec0 -- no gate, unlike the Compound's.
 void CThornDeformable::SetScene(void* scene)
 {
-    m_Character->SetAmbientSource(scene);
+    m_Character->AmbientSource = scene;
 }
 
 // LAB_00452ed0 -- no null check.
 void CThornDeformable::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                                 unsigned char runningLights)
 {
-    m_Character->SetVisible(visible);
-    m_Character->SetLit(lit);
-    m_Character->SetFog(fog);
-    m_Character->SetRunningLights(runningLights);
+    m_Character->Visible = visible;
+    m_Character->Lit = lit;
+    m_Character->Fog = fog;
+    m_Character->RunningLights = runningLights;
 }
 
 // FUN_00452e40.

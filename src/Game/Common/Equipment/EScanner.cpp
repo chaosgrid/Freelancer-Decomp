@@ -221,10 +221,10 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
                      bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
-    this->m_MissionFlag = missionFlag;
+    this->MissionFlag = missionFlag;
     m_CargoVecBegin = nullptr;
     m_CargoVecEnd = nullptr;
-    m_CargoVecCapacityEnd = nullptr;
+    CargoVecCapacityEnd = nullptr;
     m_CachedTypeMask = 0;
     CEquip::Activate(true);
 }
@@ -234,7 +234,7 @@ CEScanner::CEScanner(CEScanner const& other)
     : CInternalEquip(other)
     , ScanList::CFilter(other)
     , m_Scans(other.m_Scans)
-    , m_MissionFlag(other.m_MissionFlag)
+    , MissionFlag(other.MissionFlag)
 {
     // The VC6 vector<EquipDesc> copy: exact-fit, allocated even for an empty source.
     int srcSize = (other.m_CargoVecBegin == nullptr) ? 0 : (int)(other.m_CargoVecEnd - other.m_CargoVecBegin);
@@ -245,7 +245,7 @@ CEScanner::CEScanner(CEScanner const& other)
     for (EquipDesc const* src = other.m_CargoVecBegin; src != other.m_CargoVecEnd; ++src, ++dest)
         *dest = *src;
     m_CargoVecEnd = dest;
-    m_CargoVecCapacityEnd = dest;
+    CargoVecCapacityEnd = dest;
 
     m_CachedTypeMask = other.m_CachedTypeMask;
 }
@@ -258,7 +258,7 @@ CEScanner::~CEScanner()
     delete[] m_CargoVecBegin;
     m_CargoVecBegin = nullptr;
     m_CargoVecEnd = nullptr;
-    m_CargoVecCapacityEnd = nullptr;
+    CargoVecCapacityEnd = nullptr;
 }
 
 // FUN_0629f630
@@ -420,7 +420,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         }
 
         // The inlined VC6 vector insert at End; growth is size + max(size, 1).
-        if (m_CargoVecEnd == m_CargoVecCapacityEnd)
+        if (m_CargoVecEnd == CargoVecCapacityEnd)
         {
             unsigned const curSize = m_CargoVecBegin == nullptr ? 0 :
                 (unsigned)(m_CargoVecEnd - m_CargoVecBegin);
@@ -432,7 +432,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
             delete[] m_CargoVecBegin;
             m_CargoVecBegin = newBuf;
             m_CargoVecEnd = newBuf + curSize + 1;
-            m_CargoVecCapacityEnd = newBuf + newCapacity;
+            CargoVecCapacityEnd = newBuf + newCapacity;
         }
         else
         {

@@ -112,17 +112,17 @@ void __cdecl ResetFormationState(CContentShipBase* ship)
         if (leader == nullptr)
             return;
         params.StateGraphID = pub::StateGraph::GetStateGraph(
-            pub::AI::GetStateGraphID(ship->GetSpaceObjID()), pub::StateGraph::ESCORT);
-        pub::AI::SubmitState(ship->GetSpaceObjID(), &params);
-        pub::AI::UpdateFormationState(ship->GetSpaceObjID(), leader->GetSpaceObjID(), offset);
+            pub::AI::GetStateGraphID(ship->SpaceObjID), pub::StateGraph::ESCORT);
+        pub::AI::SubmitState(ship->SpaceObjID, &params);
+        pub::AI::UpdateFormationState(ship->SpaceObjID, leader->SpaceObjID, offset);
         return;
     }
 
     params.StateGraphID = pub::StateGraph::GetStateGraph(
-        pub::AI::GetStateGraphID(ship->GetSpaceObjID()), pub::StateGraph::LEADER);
-    pub::AI::SubmitState(ship->GetSpaceObjID(), &params);
-    unsigned int leaderID = formationID == NO_FORMATION_ID ? 0 : ship->GetSpaceObjID();
-    pub::AI::UpdateFormationState(ship->GetSpaceObjID(), leaderID, offset);
+        pub::AI::GetStateGraphID(ship->SpaceObjID), pub::StateGraph::LEADER);
+    pub::AI::SubmitState(ship->SpaceObjID, &params);
+    unsigned int leaderID = formationID == NO_FORMATION_ID ? 0 : ship->SpaceObjID;
+    pub::AI::UpdateFormationState(ship->SpaceObjID, leaderID, offset);
 }
 
 // FUN_06f67090. A leader's members are looked up again in their own system; a dissolved member
@@ -137,7 +137,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
         for (int index = 0; index < (int)members.size(); ++index)
         {
             CContentShipBase* member = members[index];
-            unsigned int memberID = member->GetSpaceObjID();
+            unsigned int memberID = member->SpaceObjID;
             CContentShipBase* live =
                 static_cast<CContentShipBase*>(member->GetSystem()->FindShip(memberID));
             if (live != nullptr && live->GetFormationID() != NO_FORMATION_ID)
@@ -164,8 +164,8 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
     for (int index = 0; index < (int)members.size(); ++index)
     {
         CContentShipBase* member = members[index];
-        unsigned int memberID = member->GetSpaceObjID();
-        if (memberID == ship->GetSpaceObjID())
+        unsigned int memberID = member->SpaceObjID;
+        if (memberID == ship->SpaceObjID)
             continue;
         CContentPlayerState* player = FindContentPlayerStateByShip(&memberID);
         if (player != nullptr && player->GetShipObject() != nullptr)
@@ -192,7 +192,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     for (std::list<CContentShipBase*>::iterator it = ships->begin(); it != ships->end(); ++it)
     {
         CContentShipBase* ship = *it;
-        unsigned int shipID = ship->GetSpaceObjID();
+        unsigned int shipID = ship->SpaceObjID;
         if (FindContentPlayerStateByShip(&shipID) != nullptr)
             continue;
         if (formation->IsPlayerSlot(slot))
@@ -207,7 +207,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     for (std::list<CContentShipBase*>::iterator it = ships->begin(); it != ships->end(); ++it)
     {
         CContentShipBase* ship = *it;
-        unsigned int shipID = ship->GetSpaceObjID();
+        unsigned int shipID = ship->SpaceObjID;
         if (FindContentPlayerStateByShip(&shipID) == nullptr)
             continue;
         if (!formation->IsPlayerSlot(slot))
@@ -308,7 +308,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
 
         CContentPlayerState* const player = FindContentPlayerStateByShip(shipID);
         unsigned int dockTargetID = 0;
-        unsigned int firstID = first->GetSpaceObjID();
+        unsigned int firstID = first->SpaceObjID;
         int dockIndex = 0;
         GetShipDockingTarget(&firstID, &dockTargetID, &dockIndex, nullptr);
         if ((dockTargetID & ID_VALUE_MASK) != 0)
@@ -371,7 +371,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
         CollectFormationMembers(&joining, shipFormation);
         for (std::vector<CContentShipBase*>::iterator it = joining.begin(); it != joining.end(); ++it)
         {
-            unsigned int const memberID = (*it)->GetSpaceObjID();
+            unsigned int const memberID = (*it)->SpaceObjID;
             CContentShipBase* member =
                 static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip(memberID));
             if (member == nullptr || member->GetFormationID() == NO_FORMATION_ID)

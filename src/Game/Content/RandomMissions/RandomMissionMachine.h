@@ -242,12 +242,10 @@ public:
     // == State and Mask (0 = any) & Flags.
     CRmRecordList Query(int kind, int inState, unsigned int mask);
 
-    CRmRecordList& GetMutableRecords() { return m_Records; }
-    // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
+    // Appends Record to Records' list.
+    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
 
-private:
-    CRmRecordList m_Records;                          // +0x20 (vtable store 06fbc7cc)
+    CRmRecordList Records;                          // +0x20 (vtable store 06fbc7cc)
 };
 
 // TU61 -- the ship machine (vtable 06fbc854: [0] FUN_06f87970 / dtor FUN_06f87990, [2]
@@ -266,12 +264,10 @@ public:
     // FUN_06f880c0: the records of Group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
-    CRmRecordList& GetMutableRecords() { return m_Records; }
-    // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
+    // Appends Record to Records' list.
+    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
 
-private:
-    CRmRecordList m_Records;                          // +0x20
+    CRmRecordList Records;                          // +0x20
 };
 
 // TU61 -- the loot machine (vtable 06fbc82c: [0] FUN_06f86ed0 / dtor FUN_06f86ef0, [2]
@@ -290,12 +286,10 @@ public:
     CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
                         unsigned int inHolderID);
 
-    CRmRecordList& GetMutableRecords() { return m_Records; }
-    // Appends Record to m_Records' list.
-    void AddRecord(CRmSpawnRecord* record) { m_Records.Records.push_back(record); }
+    // Appends Record to Records' list.
+    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
 
-private:
-    CRmRecordList m_Records;                          // +0x20
+    CRmRecordList Records;                          // +0x20
 };
 
 // =======================================================================================

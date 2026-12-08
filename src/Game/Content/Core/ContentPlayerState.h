@@ -187,7 +187,9 @@ private:
     std::vector<unsigned int> m_DockExceptions;                 // +0x24
     unsigned char m_CanTradelane;                              // +0x34
     std::vector<TlrException> m_TradelaneExceptions;           // +0x38
-    ContentPlayerStats m_Stats;                                // +0x48
+public:
+    ContentPlayerStats Stats;                                // +0x48
+private:
     unsigned int m_EncounterFlags;                              // +0xd0 ContentPlayerFlags
     // +0xd4: seconds until PLAYER_FLAG_MISSION_AREA clears (UpdateTime), -1 = idle.
     float m_MissionAreaTimeout;
@@ -215,7 +217,6 @@ public:
     CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
     unsigned int GetLocationID() const { return m_LocationID; }
     void SetShipDestroyed(unsigned char value) { m_ShipDestroyed = value; }
-    ContentPlayerStats& GetMutableStats() { return m_Stats; }
     unsigned int GetMissionNumber() const { return m_MissionNumber; }
 
     // Vtable 06fbb02c slot 1, LAB_06f479a0: --count only (the map DAT_06fd0bbc owns

@@ -144,8 +144,8 @@ int CBaseFollowerBehavior::OnUpdate()
             if (ownerShip != nullptr && leaderShip != nullptr &&
                 ownerShip->IsPlayer() && leaderShip->IsPlayer())
             {
-                unsigned int const ownerGroup = ownerShip->GetGroupID();
-                unsigned int const leaderGroup = leaderShip->GetGroupID();
+                unsigned int const ownerGroup = ownerShip->GroupID;
+                unsigned int const leaderGroup = leaderShip->GroupID;
                 if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
                 {
                     m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;

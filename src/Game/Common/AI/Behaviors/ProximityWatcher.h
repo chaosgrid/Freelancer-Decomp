@@ -18,19 +18,19 @@ class Vector;
 // The 0x1c-byte proximity watcher that FUN_062c29b0 builds and FUN_062c29f0 / FUN_062c2af0 /
 // FUN_062c2c70 / FUN_062c2d90 operate on (ECX = GotoBehavior+0x370, DockBehavior+0x450). A
 // BaseWatcher (ctor zeroes it, dtor clears it) followed by two distances, a speed ratio and
-// two flag dwords. The near/far thresholds are multiplied by m_CruiseSpeedRatio exactly while
+// two flag dwords. The near/far thresholds are multiplied by CruiseSpeedRatio exactly while
 // the watched object reports IObjInspect::is_cruise_active.
 struct ProximityWatcher
 {
 private:
     BaseWatcher m_Watcher;    // +0x00 (Watchable* + chain link)
-    float m_NearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
-    float m_FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
-    float m_CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
-    unsigned m_ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
-    unsigned m_PrevZoneFlags;  // +0x18 previous-tick snapshot of ZoneFlags
-
 public:
+    float NearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
+    float FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
+    float CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
+    unsigned ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
+    unsigned PrevZoneFlags;  // +0x18 previous-tick snapshot of ZoneFlags
+
     // Default construction builds only the watcher (DockBehavior sets the distances itself).
     // AllZero is CGotoBehavior's: the watcher and the two distances, as FUN_062c29b0 does, and
     // the three tail fields, which the port zeroes too (see CGotoBehavior's constructor).
@@ -39,8 +39,8 @@ public:
     };
     ProximityWatcher() = default;
     explicit ProximityWatcher(AllZero)
-        : m_Watcher(), m_NearDistance(0.0f), m_FarDistance(0.0f), m_CruiseSpeedRatio(0.0f),
-          m_ZoneFlags(0), m_PrevZoneFlags(0)
+        : m_Watcher(), NearDistance(0.0f), FarDistance(0.0f), CruiseSpeedRatio(0.0f),
+          ZoneFlags(0), PrevZoneFlags(0)
     {
     }
 
@@ -73,30 +73,21 @@ public:
 
     BaseWatcher const& GetWatcher() const { return m_Watcher; }
     BaseWatcher& GetWatcher() { return m_Watcher; }
-    float GetNearDistance() const { return m_NearDistance; }
-    void SetNearDistance(float value) { m_NearDistance = value; }
-    float GetFarDistance() const { return m_FarDistance; }
-    void SetFarDistance(float value) { m_FarDistance = value; }
-    float GetCruiseSpeedRatio() const { return m_CruiseSpeedRatio; }
-    void SetCruiseSpeedRatio(float value) { m_CruiseSpeedRatio = value; }
-    unsigned GetZoneFlags() const { return m_ZoneFlags; }
-    void SetZoneFlags(unsigned value) { m_ZoneFlags = value; }
-    void SetPrevZoneFlags(unsigned value) { m_PrevZoneFlags = value; }
 
 private:
     struct LayoutCheck;
 };
 struct ProximityWatcher::LayoutCheck
 {
-    static_assert(offsetof(ProximityWatcher, m_NearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
-    static_assert(offsetof(ProximityWatcher, m_FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
-    static_assert(offsetof(ProximityWatcher, m_CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
-    static_assert(offsetof(ProximityWatcher, m_ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
-    static_assert(offsetof(ProximityWatcher, m_PrevZoneFlags) == 0x18, "FProximityWatcher::SavedFlags18 offset");
+    static_assert(offsetof(ProximityWatcher, NearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
+    static_assert(offsetof(ProximityWatcher, FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
+    static_assert(offsetof(ProximityWatcher, CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
+    static_assert(offsetof(ProximityWatcher, ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
+    static_assert(offsetof(ProximityWatcher, PrevZoneFlags) == 0x18, "FProximityWatcher::SavedFlags18 offset");
 };
 static_assert(sizeof(ProximityWatcher) == 0x1c, "FProximityWatcher size");
 
-// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::m_ZoneFlags; +0x18 holds
+// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::ZoneFlags; +0x18 holds
 // last tick's copy), set by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0).
 enum ProxWatcherZone
 {

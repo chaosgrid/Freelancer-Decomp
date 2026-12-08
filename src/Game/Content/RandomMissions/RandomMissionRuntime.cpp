@@ -137,7 +137,7 @@ RmNamedValue const g_RmCommTargetNames[12] = {
 
 // Inlined at every owner (e.g. FUN_06f9efb0, FUN_06f99560).
 CRmParamText::CRmParamText()
-    : m_StrID(0)
+    : StrID(0)
 {
 }
 
@@ -151,7 +151,7 @@ CRmParamText::~CRmParamText()
 // (FSTRING_PARAM_NONE).
 void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
-    m_StrID = reader->GetValueInt(index);
+    StrID = reader->GetValueInt(index);
     unsigned int valueIndex = index + 1;
     int param = 0;
     while (!reader->IsValueEmpty(valueIndex))
@@ -177,7 +177,7 @@ FmtStr* CRmParamText::Build(IRmTextParamSource* source)
     if (m_Text.GetMadLibID() != 0)
         return &m_Text;
 
-    m_Text.BeginMadLib((unsigned int)m_StrID);
+    m_Text.BeginMadLib((unsigned int)StrID);
     for (std::vector<int>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
         source->GetTextParam(*param, &m_Text);
     m_Text.EndMadLib();
@@ -187,7 +187,7 @@ FmtStr* CRmParamText::Build(IRmTextParamSource* source)
 // LAB_06f85430.
 bool CRmParamText::IsEmpty() const
 {
-    return m_StrID == 0;
+    return StrID == 0;
 }
 
 // =======================================================================================
@@ -258,9 +258,9 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
 // FUN_06f84790.
 CRmLine::CRmLine()
     : CGcsPlayerListLine(nullptr)
-    , m_SpeakerKind(0)
-    , m_TargetKind(0)
-    , m_Prepared(0)
+    , SpeakerKind(0)
+    , TargetKind(0)
+    , Prepared(0)
 {
     m_Text.Clear();
 }
@@ -268,7 +268,7 @@ CRmLine::CRmLine()
 // FUN_06f849c0; the base CanPlay (FUN_06ed6710) is called directly.
 bool CRmLine::CanPlay()
 {
-    if (CGcsPlayerListLine::CanPlay() && m_Prepared != 0)
+    if (CGcsPlayerListLine::CanPlay() && Prepared != 0)
         return true;
     return false;
 }
@@ -599,9 +599,9 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
     case RM_TEXT_PARAM_TARGET_ZONE:
     {
         Vector position;
-        if (TargetShips.IsActive())
+        if (TargetShips.Active)
             position = TargetShips.Position;
-        else if (Ships.IsActive())
+        else if (Ships.Active)
             position = Ships.Position;
         else
             position = Solars.Position;

@@ -401,7 +401,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 
     RefHandle<CObjListDirective> typed(first);
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(typed.Pointer)->GetOp().DockObjectID;       // +0x118
+    outParam = static_cast<CObjListDock*>(typed.Pointer)->Op.DockObjectID;       // +0x118
     return true;
 }
 
@@ -558,7 +558,7 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
     CollectFormationMembers(&members, m_Ship->GetFormationID());               // FUN_06f66220
     for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
     {
-        if ((*it)->GetSpaceObjID() == m_Ship->GetSpaceObjID())
+        if ((*it)->SpaceObjID == m_Ship->SpaceObjID)
             continue;
         if (!(*it)->IsInTradeLane())                                      // FUN_06f57710
             continue;
@@ -644,7 +644,7 @@ void CTradeGuide::Start()
             return;
         case TRADE_GUIDE_DOCKING:
         {
-            unsigned int const shipID = m_Ship->GetSpaceObjID();
+            unsigned int const shipID = m_Ship->SpaceObjID;
             unsigned int dockTarget;
             int dockIndex;
             if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))   // FUN_06f6eca0

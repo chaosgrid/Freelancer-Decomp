@@ -26,7 +26,7 @@
 #include "Render/RenderPipeline.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
-#include "Space/Cameras/SpaceCamera.h"            // CSpaceCamera::m_Cut
+#include "Space/Cameras/SpaceCamera.h"            // CSpaceCamera::Cut
 #include "StarSys.h"
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"

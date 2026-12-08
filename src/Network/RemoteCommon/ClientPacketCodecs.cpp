@@ -12,7 +12,7 @@
 
 CSaveGamePacket::CSaveGamePacket()
     : CDAPacket(FLPACKET_CLIENT_SAVEGAME), Description(nullptr), DescriptionCount(0) {
-    // Native writes only m_CharacterID.Buffer[0] (RC 06b48810); canonical CHARACTER_ID also
+    // Native writes only PickedCharacter.Buffer[0] (RC 06b48810); canonical CHARACTER_ID also
     // initializes its unused tail. Retail leaves m_Description and its count as the heap block
     // held them, and a count of 0 on the wire never writes them before the destructor frees
     // m_Description (RC 06b55660); the port starts both at zero.

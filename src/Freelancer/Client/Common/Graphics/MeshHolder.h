@@ -31,11 +31,9 @@ struct CMeshHolder
     CMeshHolder() = default;
     virtual ~CMeshHolder(); // FUN_00420d10; scalar deleting wrapper LAB_00420d20
 
-    InstanceIndex GetEngineInstance() const { return m_EngineInstance; }
-    void SetEngineInstance(InstanceIndex value) { m_EngineInstance = value; }
 
+    InstanceIndex EngineInstance = INVALID_INSTANCE_INDEX;   // +0x04
 protected:
-    InstanceIndex m_EngineInstance = INVALID_INSTANCE_INDEX;   // +0x04
     Archetype::CliMaterialEntry* m_MaterialEntry = nullptr;    // +0x08
     Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr; // +0x0c
 

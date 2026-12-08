@@ -309,7 +309,7 @@ void CContentPlayerState::Load(INIReader* reader)
                 }
                 else
                 {
-                    m_Stats.LoadValue(reader);
+                    Stats.LoadValue(reader);
                 }
             }
         }

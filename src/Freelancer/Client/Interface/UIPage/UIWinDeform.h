@@ -50,21 +50,20 @@ public:
     EngineCharacterBody& GetBody() { return m_Body; }
     CSpaceCamera const& GetCamera() const { return m_Camera; }
     CSpaceCamera& GetCamera() { return m_Camera; }
-    void SetPoseZ(float value) { m_PoseZ = value; }
-    void SetPoseHeight(float value) { m_PoseHeight = value; }
 
-private:
     std::string Field_0x7c;       // +0x07c -- constructed and destroyed only
+private:
     EngineCharacterBody m_Body;    // +0x08c
     CSpaceCamera m_Camera;          // +0x324
-    float m_Width;                  // +0x3e4
-    float m_Height;                 // +0x3e8
-    float m_PoseZ;                  // +0x3ec
-    float m_PoseHeight;             // +0x3f0
+public:
+    float Width;                  // +0x3e4
+    float Height;                 // +0x3e8
+    float PoseZ;                  // +0x3ec
+    float PoseHeight;             // +0x3f0
 
 private:
     // The body's pose that SetCostume and SetPosition both spell inline: a rotation of pi about
-    // Y, the height (only with a deformable), position {0, 0, m_PoseZ}, then the rotation.
+    // Y, the height (only with a deformable), position {0, 0, PoseZ}, then the rotation.
     void PoseBody();
 
     CUIWinDeform(CUIWinDeform const&) = delete;

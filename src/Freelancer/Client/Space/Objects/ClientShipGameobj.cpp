@@ -111,15 +111,15 @@ CClientShipGameobj::CClientShipGameobj()
     m_FireFailedCooldown = 0;
     m_HullBreachWarned = 0;
     m_JumpInReady = 0;
-    m_TradeLaneRing = 0;
-    m_TradeLaneShipCompanion.EffectArchetype = nullptr;
-    m_TradeLaneShipCompanion.Sound = nullptr;
-    m_TradeLaneShipCompanion.Effect = nullptr;
-    m_TradeLaneShipCompanion.Light = nullptr;
-    m_TradeLaneTunnelCompanion.EffectArchetype = nullptr;
-    m_TradeLaneTunnelCompanion.Sound = nullptr;
-    m_TradeLaneTunnelCompanion.Effect = nullptr;
-    m_TradeLaneTunnelCompanion.Light = nullptr;
+    TradeLaneRing = 0;
+    TradeLaneShipCompanion.EffectArchetype = nullptr;
+    TradeLaneShipCompanion.Sound = nullptr;
+    TradeLaneShipCompanion.Effect = nullptr;
+    TradeLaneShipCompanion.Light = nullptr;
+    TradeLaneTunnelCompanion.EffectArchetype = nullptr;
+    TradeLaneTunnelCompanion.Sound = nullptr;
+    TradeLaneTunnelCompanion.Effect = nullptr;
+    TradeLaneTunnelCompanion.Light = nullptr;
     m_TradeLaneFlags = 0;
     // Retail clears bits 0..1 and then stores 0; its store is a dword that also covers the
     // three padding bytes behind the flags.
@@ -183,8 +183,8 @@ CClientShipGameobj::~CClientShipGameobj()
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(static_cast<INotify*>(this));
     }
     // The +0x160 member's destructor (FUN_00544710, inlined): +0x174 first, then +0x164.
-    m_TradeLaneTunnelCompanion.Clear();
-    m_TradeLaneShipCompanion.Clear();
+    TradeLaneTunnelCompanion.Clear();
+    TradeLaneShipCompanion.Clear();
     // (FUN_00420d10 on +0x108 only restores the holder's vptr.)
     m_AtmosphereBurnCompanion.Clear();
 }
@@ -232,7 +232,7 @@ namespace
         ISoundSource* const sound = companion->Sound;
         if (sound != nullptr)
         {
-            sound->SetLooping((unsigned char)(arch->GetFlags() & 1));
+            sound->SetLooping((unsigned char)(arch->Flags & 1));
             if (arch->GetSndEffect() == nullptr || sound->Start(arch->GetSndEffect(), 0) == 0)
             {
                 sound->Release();
@@ -247,27 +247,27 @@ namespace
         {
             light->SetType(LIGHT_POINT, true);
             light->SetColorBytesAlt(arch->GetLgtColor());
-            light->SetRadius(arch->GetLgtRadius());
+            light->SetRadius(arch->LgtRadius);
             if (!light->Enable())
             {
                 IDString name;
-                name.ID = arch->GetNicknameID();
+                name.ID = arch->NicknameID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt open light",
                       g_CreateEffectSourceFile, 0xce, name.GetString());
                 light->Release();
                 companion->Light = nullptr;
             }
-            else if (arch->GetLgtEffectLen() != 0)
+            else if (arch->LgtEffectLen != 0)
             {
                 light->AttachAnim(GameLightFindAnimByName(arch->GetLgtEffect()),
-                                  arch->GetLgtRangeScale(), arch->GetLgtTimeScale(), 0.0f);
+                                  arch->LgtRangeScale, arch->LgtTimeScale, 0.0f);
             }
         }
 
         // Alive: a particle without the deactivated bit, an active sound, or a light with no
         // animation keys.
         CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->Effect);
-        if (liveParticle != nullptr && (liveParticle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+        if (liveParticle != nullptr && (liveParticle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
         ISoundSource* const liveSound = companion->Sound;
         if (liveSound != nullptr && liveSound->IsActive() != 0)
@@ -343,7 +343,7 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
         companion->Effect = ParticleEffectCreate();
     if (arch->GetSndEffect() != nullptr)
         companion->Sound = CreateClientSoundSource3D();
-    if (arch->GetLgtRadius() > 0.0f)
+    if (arch->LgtRadius > 0.0f)
         companion->Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
 
     if (companion->Effect != nullptr)
@@ -488,7 +488,7 @@ void CClientShipGameobj::PostCreateInit()
 
     // The ship companion's pilot_mesh (+0x64). No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->Companion)->GetPilotMesh());
+    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->Companion)->PilotMesh);
 
     if (ship->GetOwnerPlayer() == GetPlayerConnectionID())
     {
@@ -519,7 +519,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     long const instance = m_PilotMeshArch->CreateInstance(nullptr);
     if (instance == -1)
         return;
-    m_PilotMeshHolder.SetEngineInstance(instance);
+    m_PilotMeshHolder.EngineInstance = instance;
 
     // The result is not tested. Port deviation: retail reads its stack HardpointInfo whether
     // or not the lookup filled it; the port starts it zeroed so a miss reads zeros instead of
@@ -738,8 +738,8 @@ void CClientShipGameobj::Update(float dt)
         // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
         // and NaN skip), the screen fades out to white (FUN_004122a0).
         if (g_JumpTunnelFadeOutPending != 0 && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
-            static_cast<double>(jumpFX->GetJumpOutTunnelTime()) -
-                    static_cast<double>(jumpFX->GetClock()) <=
+            static_cast<double>(jumpFX->JumpOutTunnelTime) -
+                    static_cast<double>(jumpFX->Clock) <=
                 static_cast<double>(g_JumpTunnelFadeOutTime))
         {
             g_JumpTunnelFadeOutPending = 0;
@@ -751,12 +751,12 @@ void CClientShipGameobj::Update(float dt)
         switch (m_JumpState)
         {
         case JUMP_STATE_JUMP_OUT:
-            if (jumpFX->GetJumpOutTime() < jumpFX->GetClock())
+            if (jumpFX->JumpOutTime < jumpFX->Clock)
                 SetJumpState(JUMP_STATE_JUMP_OUT_TUNNEL);
             break;
         case JUMP_STATE_JUMP_OUT_TUNNEL:
             // The screen fades back in from white (FUN_004121d0, starting opaque).
-            if (jumpFX->GetJumpOutTunnelTime() < jumpFX->GetClock())
+            if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
             {
                 g_JumpTunnelFadeOutPending = 1;
                 SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
@@ -766,15 +766,15 @@ void CClientShipGameobj::Update(float dt)
             break;
         case JUMP_STATE_JUMP_IN_TUNNEL:
             // Only once the jump in was ordered.
-            if (jumpFX->GetJumpInTunnelTime() < jumpFX->GetClock() && m_JumpInReady != 0)
+            if (jumpFX->JumpInTunnelTime < jumpFX->Clock && m_JumpInReady != 0)
                 SetJumpState(JUMP_STATE_JUMP_IN);
             break;
         case JUMP_STATE_JUMP_IN:
-            if (jumpFX->GetJumpInTime() < jumpFX->GetClock())
+            if (jumpFX->JumpInTime < jumpFX->Clock)
                 SetJumpState(JUMP_STATE_ARRIVED);
             break;
         case JUMP_STATE_ARRIVED:
-            if (jumpFX->GetClock() > 1.0f)
+            if (jumpFX->Clock > 1.0f)
                 SetJumpState(JUMP_STATE_NONE);
             break;
         default:
@@ -855,12 +855,12 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
         if (effect == nullptr)
             return;
         // The jump_ambient bytes into D3DRS_AMBIENT.
-        if (effect->GetAmbient() != nullptr)
-            EngineLightSetAmbientRGBBytes(effect->GetAmbient());
-        if (effect->GetTunnel() == nullptr)
+        if (effect->Ambient != nullptr)
+            EngineLightSetAmbientRGBBytes(effect->Ambient);
+        if (effect->Tunnel == nullptr)
             return;
         Vector pos = GetPosition();
-        CGameLight* const light = effect->GetTunnel()->GetLight();
+        CGameLight* const light = effect->Tunnel->GetLight();
         if (light == nullptr)
             return;
         light->SetPosition(&pos);
@@ -938,7 +938,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             // Retail leaves this local unwritten when the QI fails; zeroed here.
             void* value = nullptr;
             GetAppearanceInstanceValue((int)GetIndex(), &value);
-            SetAppearanceInstanceValue(m_PilotMeshHolder.GetEngineInstance(), value);
+            SetAppearanceInstanceValue(m_PilotMeshHolder.EngineInstance, value);
         }
 
         UpdateDrawLighting(camera);
@@ -950,7 +950,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         Transform copy;
         CopyTransform12(&copy, &pilotXform);
         m_PilotMeshHolder.SetMatrix(&copy);
-        DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.GetEngineInstance(), 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
+        DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.EngineInstance, 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
     }
 
     SetAppearanceDirectionalLightEnabled(0);
@@ -1443,7 +1443,7 @@ int CClientShipGameobj::SetFormationLeader(IObjRW* leader)
 int CClientShipGameobj::SetFormationOffset(Vector const& offset)
 {
     // LAB_005470f0
-    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetFormationOffset(offset);
+    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->FormationOffset = offset;
     return 0;
 }
 
@@ -1962,7 +1962,7 @@ void CClientShipGameobj::SetJumpState(int state)
         // jump system (FUN_00548ed0).
         if (m_JumpEffect != nullptr)
         {
-            unsigned const destSystem = m_JumpEffect->GetDestSystem();
+            unsigned const destSystem = m_JumpEffect->DestSystem;
             SetPendingJumpSystem(&destSystem, false);
         }
         break;
@@ -1976,16 +1976,16 @@ void CClientShipGameobj::SetJumpState(int state)
         {
             if (GetID() == GetPlayerCharacterID())
             {
-                float const speed = effect->GetJumpInTime();
+                float const speed = effect->JumpInTime;
                 ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)
-                    ->JumpIn(static_cast<IObjRW*>(this), effect->GetJumpInPosition(),
-                              effect->GetJumpInOrientation(), speed);
+                    ->JumpIn(static_cast<IObjRW*>(this), effect->JumpInPosition,
+                              effect->JumpInOrientation, speed);
                 m_JumpEffect->StartJumpIn();
             }
             else
             {
                 ObjectCast<CObject>(m_Object, CObject::CLASS_SHIP)
-                    ->BeamObject(effect->GetJumpInPosition(), effect->GetJumpInOrientation(), false);
+                    ->BeamObject(effect->JumpInPosition, effect->JumpInOrientation, false);
             }
         }
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetTarget(nullptr);
@@ -2008,7 +2008,7 @@ void CClientShipGameobj::SetJumpState(int state)
     }
 
     if (m_JumpEffect != nullptr)
-        m_JumpEffect->SetClock(0.0f);
+        m_JumpEffect->Clock = 0.0f;
     m_JumpState = state;
 }
 
@@ -2030,7 +2030,7 @@ void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
     SetJumpState(JUMP_STATE_JUMP_OUT);
 
     // CAction_JumpOut (FUN_00542f10); the effect is not null-tested.
-    m_Actions.Add(new CAction_JumpOut(this, m_JumpEffect->GetJumpOutTime(),
+    m_Actions.Add(new CAction_JumpOut(this, m_JumpEffect->JumpOutTime,
                                    gateType));
 }
 
@@ -2048,8 +2048,8 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
         JumpShipEffect* const effect = m_JumpEffect;
         if (effect == nullptr)
             return;
-        effect->SetJumpInPosition(*pos);
-        effect->SetJumpInOrientation(*orient);
+        effect->JumpInPosition = *pos;
+        effect->JumpInOrientation = *orient;
         CSpaceApp::RaiseActiveCameraCut();
         return;
     }
@@ -2062,8 +2062,8 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
     }
     m_JumpEffect = new (std::nothrow) JumpShipEffect(this);
     JumpShipEffect* const effect = m_JumpEffect;
-    effect->SetJumpInPosition(*pos);
-    effect->SetJumpInOrientation(*orient);
+    effect->JumpInPosition = *pos;
+    effect->JumpInOrientation = *orient;
     SetJumpState(JUMP_STATE_JUMP_IN);
 }
 
@@ -2143,8 +2143,8 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 void CloseRearAndTurretViewsForDocking()
 {
     // FUN_00549e30. DAT_00674aa0 is read twice with no null test; each byte is compared with 1.
-    if (GetHUDStatus()->GetRearView() == 1)
+    if (GetHUDStatus()->RearView == 1)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-    if (GetHUDStatus()->GetTurretView() == 1)
+    if (GetHUDStatus()->TurretView == 1)
         HUDPostCommand(USER_AUTO_TURRET, 0);
 }

@@ -199,8 +199,8 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonBox[index]->SetProperty(WIN_PROP_TOOL_TIP, toolTipIDs, 0);
     }
 
-    m_DrawLayer = 0x64;
-    m_DrawSubLayer = 6;
+    DrawLayer = 0x64;
+    DrawSubLayer = 6;
     // FUN_004a7670's body, inlined in retail.
     m_CursorDrawFlag = NNModalPauseGame();
     HUDPushInputFocus(this); // FUN_00577b40
@@ -260,7 +260,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
         return 0;
     }
     if (msg != WIN_MSG_CONFIRM_ANSWER || a != 1)

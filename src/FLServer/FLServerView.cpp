@@ -188,7 +188,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	if (level != 0)
 	{
 		int category = (int)code.Value >> 4;
-		if (std::find(control.GetLogCategories().begin(), control.GetLogCategories().end(), category) == control.GetLogCategories().end())
+		if (std::find(control.LogCategories.begin(), control.LogCategories.end(), category) == control.LogCategories.end())
 		{
 			ReleaseMutex(g_LogMutex);
 			return 0;

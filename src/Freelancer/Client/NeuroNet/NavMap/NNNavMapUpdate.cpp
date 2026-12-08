@@ -751,14 +751,14 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     CSpaceCamera const* const cam = Win3DGetCamera(); // DAT_0067dbf8
     Vector local;
     local.x = (float)(((double)screenX -
-                                  (double)cam->GetScreenCenterX()) /
-                                 (double)cam->GetXScale() *
-                                 (double)cam->GetStoredZNear());
+                                  (double)cam->ScreenCenterX) /
+                                 (double)cam->XScale *
+                                 (double)cam->ZNear);
     local.y = (float)(((double)screenY -
                                   (double)cam->GetScreenCenterY()) /
-                                 (double)cam->GetYScale() *
-                                 (double)cam->GetStoredZNear());
-    local.z = -cam->GetStoredZNear();
+                                 (double)cam->YScale *
+                                 (double)cam->ZNear);
+    local.z = -cam->ZNear;
     Matrix orientation;
     orientation = cam->GetWorld();
     Vector turned;
@@ -767,14 +767,14 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     // Scaled onto this control's depth (Offset z + Position z), moved by
     // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is the scaled ray's
     // own and then 0.
-    double const k = ((double)m_Offset.z + (double)m_Placement.translation.z) /
+    double const k = ((double)Offset.z + (double)Placement.translation.z) /
                      (double)turned.z;
     float const x = (float)((double)turned.x * k);
     float const y = (float)((double)turned.y * k);
     double const z = k * (double)turned.z;
-    double const originX = (double)m_Placement.translation.x + (double)m_Offset.x;
-    float const originY = (float)((double)m_Offset.y +
-                                             (double)m_Placement.translation.y);
+    double const originX = (double)Placement.translation.x + (double)Offset.x;
+    float const originY = (float)((double)Offset.y +
+                                             (double)Placement.translation.y);
     outPoint->x = (float)((double)x +
                                      (double)NAV_MAP_RAY_OFFSET_X);
     outPoint->y = (float)((double)y -
@@ -1230,7 +1230,7 @@ void CNNNavMap::PlaceItems()
                                (double)NAV_MAP_DEG_TO_RAD;
         float const radiansF = (float)radians;
         Transform xform;
-        xform = *engine->GetInstanceTransform(item->Mesh.GetEngineInstance());
+        xform = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
         double const cosValue = cos(radians);
         double const sinValue = sin((double)radiansF);
         xform.rotation.e[0][2] = 0.0f;
@@ -1245,9 +1245,9 @@ void CNNNavMap::PlaceItems()
         if (g_NavMapMath == nullptr)
             g_NavMapMath = Acquire3DMathEngine(); // FUN_005b73e0
         g_NavMapMath->Scale(xform.rotation, xform.rotation, meshScale);
-        engine->SetInstanceMatrix(item->Mesh.GetEngineInstance(), &xform);
-        engine->SetInstancePosition(item->Mesh.GetEngineInstance(), &place);
-        engine->UpdateInstance(item->Mesh.GetEngineInstance(), 0, nullptr);
+        engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
+        engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
+        engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
 
         // An object with an id takes the visit map's flags; bit 0 shows it
         // (or m_DebugShowAll every one).
@@ -1685,8 +1685,8 @@ void CNNNavMap::UpdateScreenRect()
                                    (double)m_ScreenRectMin.x);
     viewport[3] = (int)((double)m_ScreenRectSize.y +
                                    (double)m_ScreenRectMin.y);
-    m_Camera.SetZNear(sceneCamera->GetStoredZNear()); // FUN_0040fb60: the two stores
-    m_Camera.SetZFar(sceneCamera->GetStoredZFar());
+    m_Camera.ZNear = sceneCamera->ZNear; // FUN_0040fb60: the two stores
+    m_Camera.ZFar = sceneCamera->ZFar;
     m_Camera.SetHalfFovX(sceneCamera->GetStoredHalfFovXDeg()); // FUN_0040f8c0
     m_Camera.SetViewportEx(viewport, 1);           // FUN_0040fb80
 }

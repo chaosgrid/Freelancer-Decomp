@@ -69,7 +69,7 @@ namespace AlchemyImpl
         // +0x40: first match wins; no match -> -8.
         const BillboardRampSlot* AnimatedRamps;
         unsigned long AnimatedRampCount;
-        // +0x50: this hash -> m_LocalTransform (+0x8c) AddRef'd, any other -> FUN_0623fb50;
+        // +0x50: this hash -> LocalTransform (+0x8c) AddRef'd, any other -> FUN_0623fb50;
         // 0 = the class's +0x50 is FUN_0623fb50 itself.
         unsigned long LocalTransformHash;
         // +0x54: the class table walked after the base one (FUN_06244320).

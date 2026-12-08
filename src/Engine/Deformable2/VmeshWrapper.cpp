@@ -145,6 +145,6 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND);
     g_Pipeline->SetRenderState(D3DRS_VERTEXBLEND,
                               g_VmeshPaletteSkinning != 0 ? D3DVBF_3WEIGHTS : D3DVBF_DISABLE);
-    m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].GetInstance(), 0, nullptr, nullptr);
+    m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].Instance, 0, nullptr, nullptr);
     return 1;
 }

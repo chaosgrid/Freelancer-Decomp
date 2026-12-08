@@ -137,7 +137,7 @@ class CBroadcastRecord  // retail: BroadcastRecord
 public:
     CBroadcastRecord()
         : m_Filter(0)
-        , m_Dirty(false)
+        , Dirty(false)
     {
     }
 
@@ -154,15 +154,14 @@ public:
 
     unsigned int GetFilter() const { return m_Filter; }
     void SetFilter(unsigned int value) { m_Filter = value; }
-    bool IsDirty() const { return m_Dirty; }
-    void SetDirty(bool value) { m_Dirty = value; }
 
 protected:
     ~CBroadcastRecord() {}
 
 private:
     unsigned int m_Filter; // +0x04
-    bool m_Dirty;         // +0x08
+public:
+    bool Dirty;         // +0x08
 };
 
 // operator new(0x70), vtable .rdata:06d68374. Slots: FUN_06d118c0 (IClient
@@ -189,7 +188,7 @@ class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetBehaviorID() == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.BehaviorID == key; }
 
     ScriptBehavior const& GetProps() const { return m_Props; }
     ScriptBehavior& GetProps() { return m_Props; }
@@ -260,7 +259,7 @@ class RecordList
 {
 public:
     RecordList()
-        : m_Sessions(nullptr)
+        : Sessions(nullptr)
     {
     }
 
@@ -281,7 +280,7 @@ public:
             node->Data = nullptr;
         }
         m_Records.Free();
-        m_Sessions = nullptr;
+        Sessions = nullptr;
     }
 
     // FUN_06d162d0 / 16500 / 16800 / 16a30 / 16c60: the first record whose
@@ -300,7 +299,7 @@ public:
         }
         T* record = node->Data;
         MetaNode<unsigned int>* session = nullptr;
-        while (m_Sessions->Traverse(session, true))
+        while (Sessions->Traverse(session, true))
         {
             unsigned int const sessionID = *session->Data;
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
@@ -314,7 +313,7 @@ public:
     void Broadcast(T* record) const
     {
         MetaNode<unsigned int>* session = nullptr;
-        while (m_Sessions->Traverse(session, true))
+        while (Sessions->Traverse(session, true))
         {
             unsigned int const sessionID = *session->Data;
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
@@ -328,21 +327,19 @@ public:
     void Add(T* record, unsigned int recordFilter)
     {
         record->SetFilter(recordFilter);
-        record->SetDirty(true);
+        record->Dirty = true;
         m_Records.Append(record);
         Broadcast(record);
-        record->SetDirty(false);
+        record->Dirty = false;
     }
 
     // Unlinks the node from the record list and pools or deletes it (the record is not deleted).
     void RemoveNode(MetaNode<T>*& node) { m_Records.Remove(node); }
 
-    SessionList* GetSessions() const { return m_Sessions; }
-    void SetSessions(SessionList* value) { m_Sessions = value; }
     CMetaList<T> const& GetRecords() const { return m_Records; }
 
+    SessionList* Sessions; // +0x00
 private:
-    SessionList* m_Sessions; // +0x00
     CMetaList<T> m_Records;    // +0x04
 
 
@@ -428,33 +425,31 @@ public:
         m_Data = data;
     }
     // Unlinks the node from the character list (the record is not deleted).
-    void RemoveCharacterNode(MetaNode<CCharacterRecord>*& node) { m_Characters.RemoveNode(node); }
+    void RemoveCharacterNode(MetaNode<CCharacterRecord>*& node) { Characters.RemoveNode(node); }
     // RecordList::Remove on the character, behaviour and ambient-script lists.
-    void RemoveCharacter(unsigned int const& key) { m_Characters.Remove(key); }
-    void RemoveBehavior(unsigned int const& key) { m_Behaviors.Remove(key); }
-    void RemoveAmbientScript(unsigned int const& key) { m_AmbientScripts.Remove(key); }
+    void RemoveCharacter(unsigned int const& key) { Characters.Remove(key); }
+    void RemoveBehavior(unsigned int const& key) { Behaviors.Remove(key); }
+    void RemoveAmbientScript(unsigned int const& key) { AmbientScripts.Remove(key); }
     // The ambient-script list sent to the session for this room.
-    void SendAmbientScripts(unsigned int sessionID) { m_AmbientScripts.SendAll(sessionID, m_RoomID); }
-    void AddSession(unsigned int sessionID) { m_Sessions.Add(sessionID); }
-    void RemoveSession(unsigned int sessionID) { m_Sessions.Remove(sessionID); }
+    void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, m_RoomID); }
+    void AddSession(unsigned int sessionID) { Sessions.Add(sessionID); }
+    void RemoveSession(unsigned int sessionID) { Sessions.Remove(sessionID); }
 
     unsigned int GetBaseID() const { return m_BaseID; }
     unsigned int GetRoomID() const { return m_RoomID; }
     RoomData* GetData() const { return m_Data; }
-    RecordList<CCharacterRecord> const& GetCharacters() const { return m_Characters; }
-    RecordList<CBehaviorRecord> const& GetBehaviors() const { return m_Behaviors; }
-    AmbientScriptList const& GetAmbientScripts() const { return m_AmbientScripts; }
-    SessionList const& GetSessions() const { return m_Sessions; }
 
 private:
     unsigned int m_BaseID;                      // +0x00  RoomData+0x00
     unsigned int m_RoomID;                       // +0x04  RoomData+0x04
     RoomData* m_Data;                            // +0x08
-    RecordList<CCharacterRecord> m_Characters;   // +0x0c (list +0x10)
-    RecordList<CBehaviorRecord> m_Behaviors;     // +0x24 (list +0x28)
-    AmbientScriptList m_AmbientScripts;         // +0x3c (list +0x40)
-    SessionList m_Sessions;                     // +0x54
+public:
+    RecordList<CCharacterRecord> Characters;   // +0x0c (list +0x10)
+    RecordList<CBehaviorRecord> Behaviors;     // +0x24 (list +0x28)
+    AmbientScriptList AmbientScripts;         // +0x3c (list +0x40)
+    SessionList Sessions;                     // +0x54
 
+private:
     RoomEntry(RoomEntry const&) = delete;
     RoomEntry& operator=(RoomEntry const&) = delete;
 };
@@ -486,29 +481,25 @@ public:
     // FUN_06d13350.
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
 
-    void AddSession(unsigned int sessionID) { m_Sessions.Add(sessionID); }
-    void RemoveSession(unsigned int sessionID) { m_Sessions.Remove(sessionID); }
+    void AddSession(unsigned int sessionID) { Sessions.Add(sessionID); }
+    void RemoveSession(unsigned int sessionID) { Sessions.Remove(sessionID); }
     // RecordList::Remove on the mission-vendor and news lists.
-    void RemoveMissionVendor(unsigned int const& key) { m_MissionVendors.Remove(key); }
-    void RemoveNewsBroadcast(unsigned int const& key) { m_NewsBroadcasts.Remove(key); }
+    void RemoveMissionVendor(unsigned int const& key) { MissionVendors.Remove(key); }
+    void RemoveNewsBroadcast(unsigned int const& key) { NewsBroadcasts.Remove(key); }
 
-    unsigned int GetBaseID() const { return m_BaseID; }
-    BaseData*GetData() const { return m_Data; }
     RoomEntry* GetRooms() const { return m_Rooms; }
-    int GetNumRooms() const { return m_NumRooms; }
-    RecordList<CMissionComputerRecord> const& GetMissionVendors() const { return m_MissionVendors; }
-    RecordList<CNewsBroadcastRecord> const& GetNewsBroadcasts() const { return m_NewsBroadcasts; }
-    SessionList const& GetSessions() const { return m_Sessions; }
+
+    unsigned int BaseID;                              // +0x00
+    BaseData* Data;                                    // +0x04
+private:
+    RoomEntry* m_Rooms;                                 // +0x08  new[] with a count prefix
+public:
+    int NumRooms;                                      // +0x0c
+    RecordList<CMissionComputerRecord> MissionVendors; // +0x10 (list +0x14)
+    RecordList<CNewsBroadcastRecord> NewsBroadcasts;   // +0x28 (list +0x2c)
+    SessionList Sessions;                             // +0x40
 
 private:
-    unsigned int m_BaseID;                              // +0x00
-    BaseData* m_Data;                                    // +0x04
-    RoomEntry* m_Rooms;                                 // +0x08  new[] with a count prefix
-    int m_NumRooms;                                      // +0x0c
-    RecordList<CMissionComputerRecord> m_MissionVendors; // +0x10 (list +0x14)
-    RecordList<CNewsBroadcastRecord> m_NewsBroadcasts;   // +0x28 (list +0x2c)
-    SessionList m_Sessions;                             // +0x40
-
     BaseEntry(BaseEntry const&) = delete;
     BaseEntry& operator=(BaseEntry const&) = delete;
 };

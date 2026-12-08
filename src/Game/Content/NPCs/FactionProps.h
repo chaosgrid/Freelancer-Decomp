@@ -64,34 +64,23 @@ struct CFactionProps : public CCommReferrable
     // FUN_06f503d0: the named faction's props are not null-checked (as retail).
     static void __cdecl LoadFactionGoods(INIReader* reader);
 
-    std::vector<unsigned int> const& GetNpcShips() const { return m_NpcShips; }
-    int GetJumpPreference() const { return m_JumpPreference; }
-    std::vector<FactionScanCargo> const& GetScanForCargo() const { return m_ScanForCargo; }
-    float GetScanChance() const { return m_ScanChance; }
-    bool GetScanAnnounce() const { return m_ScanAnnounce; }
-    std::vector<unsigned int> const& GetMarketGoods() const { return m_MarketGoods; }
-    int GetLegality() const { return m_Legality; }
-    bool HasSingularNickname() const { return m_SingularNickname; }
-    int GetMcCostume() const { return m_McCostume; }
 
-private:
-    std::vector<unsigned int> m_NpcShips;             // +0x48 npc_ship, CreateID
-    int m_JumpPreference;                             // +0x58 FactionJumpPreference, 0
-    std::vector<FactionScanCargo> m_ScanForCargo;    // +0x5c scan_for_cargo, each pair once
-    float m_ScanChance;                               // +0x6c scan_chance, 1.0f
-    bool m_ScanAnnounce;                             // +0x70 scan_announce, true
-    std::vector<unsigned int> m_MarketGoods;          // +0x74 commodities_per_faction MarketGood
-    std::vector<unsigned int> m_AssassinateTargets;   // +0x84 assassinate_target, CreateID
-    int m_Legality;                                   // +0x94 FactionLegality, 0
-    bool m_SingularNickname;                         // +0x98 nickname_plurality: singular
+    std::vector<unsigned int> NpcShips;             // +0x48 npc_ship, CreateID
+    int JumpPreference;                             // +0x58 FactionJumpPreference, 0
+    std::vector<FactionScanCargo> ScanForCargo;    // +0x5c scan_for_cargo, each pair once
+    float ScanChance;                               // +0x6c scan_chance, 1.0f
+    bool ScanAnnounce;                             // +0x70 scan_announce, true
+    std::vector<unsigned int> MarketGoods;          // +0x74 commodities_per_faction MarketGood
+    std::vector<unsigned int> AssassinateTargets;   // +0x84 assassinate_target, CreateID
+    int Legality;                                   // +0x94 FactionLegality, 0
+    bool SingularNickname;                         // +0x98 nickname_plurality: singular
                                                     //       true, plural false; true
-    std::map<unsigned int, unsigned int> m_Formations; // +0x9c formation: CreateID(v0) ->
+    std::map<unsigned int, unsigned int> Formations; // +0x9c formation: CreateID(v0) ->
                                                      //       CreateID(v1), first one kept
-    std::vector<Costume> m_SpaceCostumes;             // +0xb0 space_costume
-    std::vector<unsigned int> m_Voices;               // +0xc0 voice, pub::GetVoiceID
-    int m_McCostume;                                  // +0xd0 mc_costume, pub::GetCostumeID; 0
+    std::vector<Costume> SpaceCostumes;             // +0xb0 space_costume
+    std::vector<unsigned int> Voices;               // +0xc0 voice, pub::GetVoiceID
+    int McCostume;                                  // +0xd0 mc_costume, pub::GetCostumeID; 0
 
-public:
     // FUN_06f4f3d0.
     bool GetFormation(unsigned int const* key, unsigned int* out) const;
 

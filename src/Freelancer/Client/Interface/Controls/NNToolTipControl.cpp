@@ -88,7 +88,7 @@ CNNToolTipControl::~CNNToolTipControl()
 void CNNToolTipControl::InitToolTipDefaults()
 {
     // FUN_004bd770. The flags &= 0xfd after it belongs to the factory FUN_004be420.
-    m_DrawLayer = 10;
+    DrawLayer = 10;
     m_DelayRemain = 0.0f;
     m_DelayAccum = 0.0f;
     m_Built = 0;
@@ -100,9 +100,9 @@ void CNNToolTipControl::InitToolTipDefaults()
 
     // The Font::String was just constructed, so retail's child notify loop walks nothing.
     IFont* const tipFont = FindMenuFontImp("ToolTip");
-    if (m_Text.GetFontIface() != tipFont)
+    if (m_Text.FontIface != tipFont)
     {
-        m_Text.SetFontIface(tipFont);
+        m_Text.FontIface = tipFont;
         m_Text.InvalidateLayout();
     }
     m_Text.EnableMultiLine();
@@ -119,12 +119,12 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
     // FUN_004bd830 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;
     m_Height = 0.1f;
     ClearFlags(WIN3D_VISIBLE);
-    m_DrawSubLayer = 7;
+    DrawSubLayer = 7;
     return true;
 }
 
@@ -150,10 +150,10 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // The bottom-right corner, inlined with the other operation order, then FUN_00423b90.
     Vector bottomRightLocal;
     bottomRightLocal.x = (float)(
-        ((double)cam->GetStoredViewport()[2] - cam->GetScreenCenterX()) / cam->GetXScale() * cam->GetStoredZNear());
+        ((double)cam->GetStoredViewport()[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
     bottomRightLocal.y = (float)(
-        ((double)cam->GetStoredViewport()[3] - cam->GetScreenCenterY()) / cam->GetYScale() * cam->GetStoredZNear());
-    bottomRightLocal.z = -cam->GetStoredZNear();
+        ((double)cam->GetStoredViewport()[3] - cam->GetScreenCenterY()) / cam->YScale * cam->ZNear);
+    bottomRightLocal.z = -cam->ZNear;
     orientation = cam->GetWorld();
     Vector bottomRight;
     Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
@@ -189,13 +189,13 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     }
 
     // The caption's font scale at the CURRENT depth, then its extent.
-    m_Text.SetScale(0.35f, m_Placement.translation.z);
+    m_Text.SetScale(0.35f, Placement.translation.z);
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
 
     // (width + 4), widened as unsigned, over (near/near)*xscale.
     double const extentW = (unsigned)extent[0] + 4;
-    double const width = extentW / (((double)cam->GetStoredZNear() / cam->GetStoredZNear()) * cam->GetXScale());
+    double const width = extentW / (((double)cam->ZNear / cam->ZNear) * cam->XScale);
     // The clamps are ordered compares: unordered values pass.
     if (posX + width > boundRight)
         posX = (float)(boundRight - width);
@@ -236,7 +236,7 @@ void CNNToolTipControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
-    m_Text.SetScale(0.35f, m_Placement.translation.z);
+    m_Text.SetScale(0.35f, Placement.translation.z);
     m_Bounds[3] = -m_Height;
     m_Bounds[2] = m_Width;
     m_Bounds[0] = 0.0f;
@@ -246,7 +246,7 @@ void CNNToolTipControl::Draw()
     m_Width = (float)(unsigned)extent[0];
     m_Height = (float)(unsigned)extent[1];
 
-    ProjectedPoint const screen = ProjectUIPoint(&m_Placement.translation);
+    ProjectedPoint const screen = ProjectUIPoint(&Placement.translation);
     if (m_DrawBackground != 0)
     {
         float const padW = m_Width + 3.0f;
@@ -436,10 +436,10 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         return;
     }
 
-    unsigned char flagsByte = m_Flags;
+    unsigned char flagsByte = Flags;
     if ((flagsByte & 0x02) == 0)
     {
-        m_Flags = (unsigned char)(flagsByte & 0xfe);
+        Flags = (unsigned char)(flagsByte & 0xfe);
         if (m_DelayRemain > 0.0f)
         {
             m_DelayRemain = (float)(m_DelayRemain - deltaSeconds);
@@ -560,7 +560,7 @@ CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
     CNNToolTipControl* const tip = new CNNToolTipControl();
     tip->ClearFlags(WIN3D_VISIBLE);
     g_ToolTipSingleton = tip;
-    tip->SetWinClassName(ClassName);
+    tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))
     {
         delete tip;

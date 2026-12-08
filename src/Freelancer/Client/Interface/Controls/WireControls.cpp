@@ -95,9 +95,9 @@ namespace
         info.WorldPos[0] = self->GetWireCenter().x;   // +0x48 <- +0x350
         info.WorldPos[1] = self->GetWireCenter().y;
         info.WorldPos[2] = self->GetWireCenter().z;
-        info.HalfExtents[0] = self->GetHalfExtents().x; // +0x54 <- +0xb4
-        info.HalfExtents[1] = self->GetHalfExtents().y;
-        info.HalfExtents[2] = self->GetHalfExtents().z;
+        info.HalfExtents[0] = self->HalfExtents.x; // +0x54 <- +0xb4
+        info.HalfExtents[1] = self->HalfExtents.y;
+        info.HalfExtents[2] = self->HalfExtents.z;
         info.Live = 1;                   // +0x60
         NNToolTipFeedHover(&info);
     }
@@ -172,13 +172,13 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
 
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
-        m_WireCenter.x = m_Offset.x + m_Placement.translation.x;
-        m_WireCenter.y = m_Offset.y + m_Placement.translation.y;
-        m_WireCenter.z = m_Offset.z + m_Placement.translation.z;
+        m_WireCenter.x = Offset.x + Placement.translation.x;
+        m_WireCenter.y = Offset.y + Placement.translation.y;
+        m_WireCenter.z = Offset.z + Placement.translation.z;
     }
     else
     {
-        m_WireCenter = m_Placement.translation;
+        m_WireCenter = Placement.translation;
     }
 }
 
@@ -191,7 +191,7 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
     GetAttachOrientation(&attach);
     Matrix result;
     WireMathEngine()->MulMatrix(result, *newOrientation, attach);
-    m_Placement.rotation = result;
+    Placement.rotation = result;
     m_WireOrientation = result;
 }
 
@@ -200,7 +200,7 @@ bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
     // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
     CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->GetPosition());
     return true;
@@ -290,10 +290,10 @@ void CWireStaticControl::Draw()
     if (m_UseColour != 0)
         memcpy(rgba, m_Colour, sizeof(rgba));
 
-    float const center[3] = {m_Placement.translation.x + m_Offset.x, m_Placement.translation.y + m_Offset.y,
-                             m_Placement.translation.z + m_Offset.z};
+    float const center[3] = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
+                             Placement.translation.z + Offset.z};
     m_WireCenter = {center[0], center[1], center[2]};
-    Vector cornerA = {-m_HalfExtents.x, -m_HalfExtents.y, -m_HalfExtents.z};
+    Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
     unsigned long const argb = ((unsigned long)rgba[3] << 24) |
                                ((unsigned long)rgba[0] << 16) |
@@ -335,9 +335,9 @@ void CWireStaticControl::Draw()
         WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
     }
     // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
-    cornerA.x = -m_HalfExtents.x;
-    cornerA.y = -m_HalfExtents.y;
-    cornerA.z = -m_HalfExtents.z;
+    cornerA.x = -HalfExtents.x;
+    cornerA.y = -HalfExtents.y;
+    cornerA.z = -HalfExtents.z;
     if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
     {
         Vector const to = {cornerA.x + center[0], cornerA.y + center[1],
@@ -404,11 +404,11 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
 {
     // FUN_005a3360.
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
-    m_Offset = *newOffset;
-    m_WireCenter.x = m_Offset.x + m_Placement.translation.x;
-    m_WireCenter.y = m_Offset.y + m_Placement.translation.y;
-    m_WireCenter.z = m_Offset.z + m_Placement.translation.z;
-    m_HalfExtents = *newHalfExtents;
+    Offset = *newOffset;
+    m_WireCenter.x = Offset.x + Placement.translation.x;
+    m_WireCenter.y = Offset.y + Placement.translation.y;
+    m_WireCenter.z = Offset.z + Placement.translation.z;
+    HalfExtents = *newHalfExtents;
     m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << 3) & WIRE_ALWAYS_WHITE));
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
@@ -454,11 +454,11 @@ void CWireButtonControl::Update()
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
     Vector local;
-    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
-                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                 cam->XScale * cam->ZNear);
     local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
-                                 cam->GetYScale() * cam->GetStoredZNear());
-    local.z = -cam->GetStoredZNear();
+                                 cam->YScale * cam->ZNear);
+    local.z = -cam->ZNear;
     Matrix camOrientation;
     camOrientation = cam->GetWorld(); // DAT_0067dbfc
     Vector world;
@@ -693,12 +693,12 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
 
     // The caption box sits on the wire box's top-left corner.
     Vector attachOffset;
-    attachOffset.x = m_Offset.x - m_HalfExtents.x;
-    attachOffset.y = m_Offset.y + m_HalfExtents.y;
-    attachOffset.z = m_Offset.z;
+    attachOffset.x = Offset.x - HalfExtents.x;
+    attachOffset.y = Offset.y + HalfExtents.y;
+    attachOffset.z = Offset.z;
     m_TextWin->SetAttachOffset(&attachOffset);                               // FUN_00579c40
-    m_TextWin->SetNormSize(m_HalfExtents.x + m_HalfExtents.x,
-                         m_HalfExtents.y + m_HalfExtents.y);                // FUN_00579cc0
+    m_TextWin->SetNormSize(HalfExtents.x + HalfExtents.x,
+                         HalfExtents.y + HalfExtents.y);                // FUN_00579cc0
     m_TextWin->SetAutoScrollbar(false);                                     // FUN_005799f0
     m_TextWin->SetNeverHit(true);                                           // FUN_00579880
     m_TextWin->SetAlignMode(RICH_ALIGN_MIDDLE);                                             // FUN_00579a60

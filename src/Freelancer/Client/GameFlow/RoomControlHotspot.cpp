@@ -67,9 +67,9 @@ void CRoomRuntime::BuildButtons()
 
     RoomData* const room = this->m_Room;
     size_t index = 0;
-    for (index = 0; index < room->GetHotspots().size(); ++index)
+    for (index = 0; index < room->Hotspots.size(); ++index)
     {
-        RoomButtonInfo const* const info = room->GetHotspots()[index];
+        RoomButtonInfo const* const info = room->Hotspots[index];
         int const behavior = info->Behavior;
         // The next slot is cleared before the type test.
         m_Controllers[m_ControllerCount] = nullptr;

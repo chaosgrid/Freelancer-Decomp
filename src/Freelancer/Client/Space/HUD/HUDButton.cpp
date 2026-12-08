@@ -32,7 +32,7 @@ namespace
     // then UpdateInstance(+0x04, 0, 0).
     void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
-        DALib::g_Engine->SetInstanceMatrix(holder->GetEngineInstance(), transform);
+        DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, transform);
         holder->Update();
     }
 } // namespace
@@ -61,8 +61,8 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 
     float radius = 0.0f;
     Vector center;
-    DALib::g_Engine->GetInstanceExtent(holder->GetEngineInstance(), 0, &radius, &center);
-    const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->GetEngineInstance());
+    DALib::g_Engine->GetInstanceExtent(holder->EngineInstance, 0, &radius, &center);
+    const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->EngineInstance);
     Vector world;
     world.x = center.x + pos->x;
     world.y = center.y + pos->y;
@@ -109,28 +109,28 @@ bool CWinButton::HitTest(Vector const* ray)
 void CWinButton::SetPosition(Vector const* newPosition)
 {
     // LAB_004c9320.
-    m_Placement.translation = *newPosition;
+    Placement.translation = *newPosition;
     m_RestPose.translation = *newPosition;
-    m_Placement.rotation = m_RestPose.rotation;
-    m_Placement.translation = m_RestPose.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
+    Placement.rotation = m_RestPose.rotation;
+    Placement.translation = m_RestPose.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
 void CWinButton::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_004c92e0: the orientation, then the live orientation and position into the rest pose.
-    m_Placement.rotation = *newOrientation;
-    m_RestPose.rotation = m_Placement.rotation;
-    m_RestPose.translation = m_Placement.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
+    Placement.rotation = *newOrientation;
+    m_RestPose.rotation = Placement.rotation;
+    m_RestPose.translation = Placement.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
 void CWinButton::SetTransform(Transform const& newTransform)
 {
     // FUN_004c92b0.
-    m_Placement.rotation = newTransform.rotation;
-    m_Placement.translation = newTransform.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
+    Placement.rotation = newTransform.rotation;
+    Placement.translation = newTransform.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
 void CWinButton::Update()
@@ -186,9 +186,9 @@ void CWinButton::Update()
     g_Win3DObjectMath->MulMatrix(live.rotation, m_RestPose.rotation,
                                  spin);
     live.translation = m_RestPose.translation;
-    m_Placement.rotation = live.rotation;
-    m_Placement.translation = live.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
+    Placement.rotation = live.rotation;
+    Placement.translation = live.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
     CWin3D* child = m_ChildHead;
@@ -217,7 +217,7 @@ void CWinButton::Draw()
         // With bit 0 of +0xa4 the tinted pass (FUN_00434630).
         if ((m_DrawFlags & 1) != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1,
+            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1,
                                                    m_TintRGBA, 1, 1.0f, 0);
         }
     }
@@ -251,7 +251,7 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     m_Action.Length = 0;
     m_Action.Data[0] = '\0';
     CHUDItem::m_Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
-    m_Placement.translation = {0.0f, 0.0f, -5.0f};
+    Placement.translation = {0.0f, 0.0f, -5.0f};
     m_CommandID = 0;
 
     while (reader.ReadValue())
@@ -284,7 +284,7 @@ CHUD_Button::CHUD_Button(INIReader& reader)
             float const y = reader.GetValueFloat(1);
             float const x = reader.GetValueFloat(0);
             float const z = reader.GetValueFloat(2);
-            m_Placement.translation = {x, y, z};
+            Placement.translation = {x, y, z};
             m_RestPose.translation = {x, y, z};
             SetTransform(m_RestPose);
         }
@@ -309,7 +309,7 @@ void CHUD_Button::Update()
     bool const visible = IsCockpitResourceStringLoading() &&
                           GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
                           GetGameOption(GAME_OPT_HUD) != 0;
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
+    Flags = (unsigned char)((Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
     if (m_Hover != 0)
         CHUDItem::ShowToolTip(); // FUN_004c81d0 on +0xf4
     CWinButton::Update();        // tail call FUN_0059f360

@@ -57,7 +57,6 @@ struct COMMON_API ShipGunStats
 // Retail size 0x2dc (port 0x2cc).
 struct COMMON_API CShip : public CEqObj, public PhySys::CController
 {
-public:
     // CShip::CreateParms extends CEqObj (init 0x52690).
     struct CreateParms : CEqObj::CreateParms
     {
@@ -337,16 +336,12 @@ public:
     void SetAngularDragFactor(float factor) { m_AngularDragFactor = factor; }  // retail: set_angular_drag_factor
     void SetGunStatsDirty() { m_GunStatsDirty = 1; }  // retail: set_gun_stats_dirty
 
-    unsigned GetGroupID() const { return m_GroupID; }
-    void SetGroupID(unsigned groupID) { m_GroupID = groupID; }
     // The stored id; GetGroupName falls back to the vibe's affiliation when it is 0.
     unsigned GetGroupNameID() const { return m_GroupNameID; }
 
     ObjRWWatcher const& GetFormationLeader() const { return m_FormationLeader; }
     // Inline, defined in IObjInspectImpl.h after IObjRW (the conversion needs the complete type).
     void SetFormationLeader(IObjRW* leader);
-    Vector const& GetFormationOffset() const { return m_FormationOffset; }
-    void SetFormationOffset(Vector const& offset) { m_FormationOffset = offset; }
     // Slot lists: a removed follower leaves a cleared watcher behind; readers skip null owners.
     std::vector<ObjRWWatcher> const& GetFormationFollowerSlots() const { return m_FormationFollowers; }
     std::vector<ObjRWWatcher> const& GetFollowFollowerSlots() const { return m_FollowFollowers; }
@@ -355,7 +350,6 @@ public:
     void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }
     CSolar* GetAtmosphereSolar() const { return m_AtmosphereSolar; }
 
-private:
     // The offsets below are the port's. Its PhySys::CController base (+0x1a4) and the three
     // controllers embedded below are each 4 bytes smaller than retail's (CController leaves out
     // retail's unused +0x0c), so the members sit 4 lower than retail's up to m_Steering, 8 lower
@@ -368,7 +362,8 @@ private:
     // (MISCOBJUPDATE 0x0009, 0x0053e2b0). Readers compare two player ships' values: Common
     // 0x062cb7a2, freelancer.exe 0x0045a4e0 / 0x004d0250 / 0x004d0470 / 0x004d3fd0 (equal and
     // non-zero -> same group).
-    unsigned m_GroupID;
+    unsigned GroupID;
+private:
     // +0x1b4 .. +0x1bb: a BaseWatcher on the leader's Watchable (IObjRW+8) -- Watched at +0x1b4,
     // Next at +0x1b8. ctor 0x062b06b3/b9 zeroes both, the copy ctor builds it from the other
     // ship's leader (0x06287d57..86 set_pointer), the dtor releases it (0x062b0be0..fe),
@@ -376,7 +371,9 @@ private:
     // BaseWatcher::set (Server 0x06d029e5, freelancer.exe 0x00547182 -- the inline compare +
     // set_pointer).
     ObjRWWatcher m_FormationLeader;    // +0x1b4
-    Vector m_FormationOffset;          // +0x1bc  get_formation_offset (IObjInspectImpl @ 0x602B0)
+public:
+    Vector FormationOffset;          // +0x1bc  get_formation_offset (IObjInspectImpl @ 0x602B0)
+private:
     // +0x1c8: the slowest formation follower's speed at throttle 1 (1.0e8f, 0x4cbebc20, when
     // there is none), written only by recalculate_formation_speed and the add / remove follower paths.
     // The ctor stores 0 (.text:062b06c9).

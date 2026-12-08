@@ -51,8 +51,8 @@ namespace Archetype
     // +0x04/+0x14 are VC6 vector cookies (FUN_00406dc0 surface_hit_effects pushes into +0x04).
     struct CliDistanceRecord
     {
+        float DistanceThreshold; // +0x00
     private:
-        float m_DistanceThreshold; // +0x00
         unsigned char m_EffectIDCookie; // +0x04
         unsigned char m_EffectIDPad[3];
         unsigned* m_EffectIDBegin; // +0x08  CreateID keys → FUN_0040f080
@@ -71,8 +71,6 @@ namespace Archetype
         CliVc6Vector<void*>* GetLiveVector() { return reinterpret_cast<CliVc6Vector<void*>*>(&m_LiveCookie); }
 
     public:
-        float GetDistanceThreshold() const { return m_DistanceThreshold; }
-        void SetDistanceThreshold(float value) { m_DistanceThreshold = value; }
 
         // Copy-constructs a record in raw storage at dst.
         static void CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src);
@@ -189,38 +187,26 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetBayDoorsOpenSnd() const { return m_BayDoorsOpenSnd; }
-        IDString const& GetBayDoorsCloseSnd() const { return m_BayDoorsCloseSnd; }
-        CacheString const& GetCockpitINI() const { return m_CockpitINI; }
-        IDString const& GetPilotMesh() const { return m_PilotMesh; }
-        float GetCameraOffsetX() const { return m_CameraOffsetX; }
-        float GetCameraOffsetY() const { return m_CameraOffsetY; }
-        float GetCamAngularAccel() const { return m_CamAngularAccel; }
-        float GetCamAngularSlerp() const { return m_CamAngularSlerp; }
-        float GetCamHorizontalTurnAngle() const { return m_CamHorizontalTurnAngle; }
-        float GetCamVerticalTurnUpAngle() const { return m_CamVerticalTurnUpAngle; }
-        float GetCamVerticalTurnDownAngle() const { return m_CamVerticalTurnDownAngle; }
-        float GetCamTurnLookAhead() const { return m_CamTurnLookAhead; }
 
     protected:
         void DestroyMostDerived() override;
 
-    private:
+    public:
         // Retail has a dword at +0x54 that its ctor leaves uninitialised and only the member-wise
         // copy in Inherit (00407b67) touches; the port leaves it out, so the members below sit 4
         // lower than in retail.
-        IDString m_BayDoorsOpenSnd;   // +0x54 (retail +0x58) bay_doors_open_snd
-        IDString m_BayDoorsCloseSnd;  // +0x58 (retail +0x5C) bay_doors_close_snd
-        CacheString m_CockpitINI;      // +0x5C (retail +0x60) shiparch cockpit = …
-        IDString m_PilotMesh;         // +0x60 (retail +0x64) pilot_mesh
-        float m_CameraOffsetX;         // +0x64 (retail +0x68)
-        float m_CameraOffsetY;         // +0x68 (retail +0x6C)
-        float m_CamAngularAccel;       // +0x6C (retail +0x70)
-        float m_CamAngularSlerp;       // +0x70 (retail +0x74)
-        float m_CamHorizontalTurnAngle;   // +0x74 (retail +0x78) camera_horizontal_turn_angle (radians)
-        float m_CamVerticalTurnUpAngle;   // +0x78 (retail +0x7C) camera_vertical_turn_up_angle
-        float m_CamVerticalTurnDownAngle; // +0x7C (retail +0x80) camera_vertical_turn_down_angle
-        float m_CamTurnLookAhead;      // +0x80 (retail +0x84)
+        IDString BayDoorsOpenSnd;   // +0x54 (retail +0x58) bay_doors_open_snd
+        IDString BayDoorsCloseSnd;  // +0x58 (retail +0x5C) bay_doors_close_snd
+        CacheString CockpitINI;      // +0x5C (retail +0x60) shiparch cockpit = …
+        IDString PilotMesh;         // +0x60 (retail +0x64) pilot_mesh
+        float CameraOffsetX;         // +0x64 (retail +0x68)
+        float CameraOffsetY;         // +0x68 (retail +0x6C)
+        float CamAngularAccel;       // +0x6C (retail +0x70)
+        float CamAngularSlerp;       // +0x70 (retail +0x74)
+        float CamHorizontalTurnAngle;   // +0x74 (retail +0x78) camera_horizontal_turn_angle (radians)
+        float CamVerticalTurnUpAngle;   // +0x78 (retail +0x7C) camera_vertical_turn_up_angle
+        float CamVerticalTurnDownAngle; // +0x7C (retail +0x80) camera_vertical_turn_down_angle
+        float CamTurnLookAhead;      // +0x80 (retail +0x84)
     };
 
     // Retail case 2: operator_new(0x88), FUN_004068d0, PTR_FUN_005c7908.
@@ -399,28 +385,18 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        ColorRGB const& GetColor() const { return m_Color; }
-        ColorRGB const& GetGlowColor() const { return m_GlowColor; }
-        ColorRGB const& GetMinColor() const { return m_MinColor; }
-        float GetBulbSize() const { return m_BulbSize; }
-        float GetGlowSize() const { return m_GlowSize; }
-        float GetAvgDelay() const { return m_AvgDelay; }
-        float GetBlinkDuration() const { return m_BlinkDuration; }
-        float GetIntensity() const { return m_Intensity; }
-        float const* GetFlareConeCos() const { return m_FlareConeCos; }
-        float GetLightsourceCone() const { return m_LightsourceCone; }
+        float const* GetFlareConeCos() const { return FlareConeCos; }
 
-    private:
-        ColorRGB m_Color;         // +0x54 "color" / 255
-        ColorRGB m_GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
-        ColorRGB m_MinColor;       // +0x6c "min_color" / 255
-        float m_BulbSize;          // +0x78 "bulb_size", ctor 1
-        float m_GlowSize;          // +0x7c "glow_size", ctor 1
-        float m_AvgDelay;          // +0x80 "avg_delay", ctor 0
-        float m_BlinkDuration;     // +0x84 "blink_duration", ctor 0.3
-        float m_Intensity;         // +0x88 "intensity", ctor 0
-        float m_FlareConeCos[2];   // +0x8c cos(value 1), +0x90 cos(value 0); ctor -1, -1
-        float m_LightsourceCone;   // +0x94 "lightsource_cone", ctor 180
+        ColorRGB Color;         // +0x54 "color" / 255
+        ColorRGB GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
+        ColorRGB MinColor;       // +0x6c "min_color" / 255
+        float BulbSize;          // +0x78 "bulb_size", ctor 1
+        float GlowSize;          // +0x7c "glow_size", ctor 1
+        float AvgDelay;          // +0x80 "avg_delay", ctor 0
+        float BlinkDuration;     // +0x84 "blink_duration", ctor 0.3
+        float Intensity;         // +0x88 "intensity", ctor 0
+        float FlareConeCos[2];   // +0x8c cos(value 1), +0x90 cos(value 0); ctor -1, -1
+        float LightsourceCone;   // +0x94 "lightsource_cone", ctor 180
     };
 
     // Retail Archetype::CliMunition : CliProj (vtable 005c8420), sizeof 0x84, factory type
@@ -531,23 +507,17 @@ namespace Archetype
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
 
-        IDString const& GetFlashParticle() const { return m_FlashParticle; }
-        float GetFlashRadius() const { return m_FlashRadius; }
-        unsigned GetLightAnimLength() const { return m_LightAnimLength; }
-        char const* GetLightAnim() const { return m_LightAnim; }
-        IDString const& GetDryFireSound() const { return m_DryFireSound; }
+        char const* GetLightAnim() const { return LightAnim; }
+
+        IDString FlashParticle;     // +0x54 "flash_particle_name"
+        float FlashRadius;           // +0x58 "flash_radius", ctor 4.0
+
+        unsigned LightAnimLength;    // +0x5c
+
+        char LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
+        IDString DryFireSound;      // +0x80 "dry_fire_sound"
 
     protected:
-        IDString m_FlashParticle;     // +0x54 "flash_particle_name"
-        float m_FlashRadius;           // +0x58 "flash_radius", ctor 4.0
-
-    private:
-        unsigned m_LightAnimLength;    // +0x5c
-
-    protected:
-        char m_LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
-        IDString m_DryFireSound;      // +0x80 "dry_fire_sound"
-
         // The fixed-string assign retail inlines at 0040a524, 0040a6b7 and 0040a7e7: a null
         // source empties it; otherwise strlen clamped to 0x1f, copied, NUL-terminated, and the
         // length stored at +0x5c.
@@ -637,51 +607,31 @@ namespace Archetype
         void AddEffectRef();          // FUN_0040c690
         int ReleaseEffectRef();       // FUN_0040c7d0
 
-        IDString const& GetPlayerEnter() const { return m_PlayerEnter; }
-        IDString const& GetPlayerTravel() const { return m_PlayerTravel; }
-        IDString const& GetPlayerSplash() const { return m_PlayerSplash; }
-        IDString const& GetPlayerExit() const { return m_PlayerExit; }
-        IDString const& GetPlayerDisrupt() const { return m_PlayerDisrupt; }
-        IDString const& GetShipEnter() const { return m_ShipEnter; }
-        IDString const& GetShipTravel() const { return m_ShipTravel; }
-        IDString const& GetShipSplash() const { return m_ShipSplash; }
-        IDString const& GetShipExit() const { return m_ShipExit; }
-        IDString const& GetShipDisrupt() const { return m_ShipDisrupt; }
-        IDString const& GetRingActive() const { return m_RingActive; }
-        IDString const& GetRingShield() const { return m_RingShield; }
-        IDString const& GetRingTube() const { return m_RingTube; }
-        float GetSecsBeforeEnter() const { return m_SecsBeforeEnter; }
-        float GetSecsBeforeExit() const { return m_SecsBeforeExit; }
-        float GetSecsBeforeSplash() const { return m_SecsBeforeSplash; }
-        float GetActivationStart() const { return m_ActivationStart; }
-        float GetActivationEnd() const { return m_ActivationEnd; }
-        float GetSpinAccel() const { return m_SpinAccel; }
-        float GetSpinMax() const { return m_SpinMax; }
 
+        IDString PlayerEnter;        // +0x54 "tl_player_enter"
+        IDString PlayerTravel;       // +0x58 "tl_player_travel"
+        IDString PlayerSplash;       // +0x5c "tl_player_splash"
+        IDString PlayerExit;         // +0x60 "tl_player_exit"
+        IDString PlayerDisrupt;      // +0x64 "tl_player_disrupt"
+        IDString ShipEnter;          // +0x68 "tl_ship_enter"
+        IDString ShipTravel;         // +0x6c "tl_ship_travel"
+        IDString ShipSplash;         // +0x70 "tl_ship_splash"
+        IDString ShipExit;           // +0x74 "tl_ship_exit"
+        IDString ShipDisrupt;        // +0x78 "tl_ship_disrupt"
+        IDString RingActive;         // +0x7c "tl_ring_active"
+        IDString RingShield;         // +0x80 "tl_ring_shield"
+        IDString RingTube;           // +0x84 "tl_ring_tube"
+        IDString RingActiveStart;    // +0x88 "tl_ring_active_start"
+        IDString RingActiveLoop;     // +0x8c "tl_ring_active_loop"
+        IDString RingActiveEnd;      // +0x90 "tl_ring_active_end"
+        float SecsBeforeEnter;        // +0x94 ctor 1
+        float SecsBeforeExit;         // +0x98 ctor 1
+        float SecsBeforeSplash;       // +0x9c ctor 1
+        float ActivationStart;        // +0xa0 ctor 600
+        float ActivationEnd;          // +0xa4 ctor 300
+        float SpinAccel;              // +0xa8 ctor 25
+        float SpinMax;                // +0xac ctor 50
     private:
-        IDString m_PlayerEnter;        // +0x54 "tl_player_enter"
-        IDString m_PlayerTravel;       // +0x58 "tl_player_travel"
-        IDString m_PlayerSplash;       // +0x5c "tl_player_splash"
-        IDString m_PlayerExit;         // +0x60 "tl_player_exit"
-        IDString m_PlayerDisrupt;      // +0x64 "tl_player_disrupt"
-        IDString m_ShipEnter;          // +0x68 "tl_ship_enter"
-        IDString m_ShipTravel;         // +0x6c "tl_ship_travel"
-        IDString m_ShipSplash;         // +0x70 "tl_ship_splash"
-        IDString m_ShipExit;           // +0x74 "tl_ship_exit"
-        IDString m_ShipDisrupt;        // +0x78 "tl_ship_disrupt"
-        IDString m_RingActive;         // +0x7c "tl_ring_active"
-        IDString m_RingShield;         // +0x80 "tl_ring_shield"
-        IDString m_RingTube;           // +0x84 "tl_ring_tube"
-        IDString m_RingActiveStart;    // +0x88 "tl_ring_active_start"
-        IDString m_RingActiveLoop;     // +0x8c "tl_ring_active_loop"
-        IDString m_RingActiveEnd;      // +0x90 "tl_ring_active_end"
-        float m_SecsBeforeEnter;        // +0x94 ctor 1
-        float m_SecsBeforeExit;         // +0x98 ctor 1
-        float m_SecsBeforeSplash;       // +0x9c ctor 1
-        float m_ActivationStart;        // +0xa0 ctor 600
-        float m_ActivationEnd;          // +0xa4 ctor 300
-        float m_SpinAccel;              // +0xa8 ctor 25
-        float m_SpinMax;                // +0xac ctor 50
         int m_EffectRefCount;           // +0xb0 ctor 0
         EffectArch* m_Effects[5];      // +0xb4 player effect, else the ship one (0040c690)
     };

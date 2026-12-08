@@ -574,28 +574,28 @@ namespace
         EquipDesc const* const srcBegin = src.data();
         EquipDesc const* const srcEnd = srcBegin + src.size();
         unsigned const srcCount = (unsigned)src.size();
-        unsigned const dstSize = (dst.begin() != nullptr) ? (unsigned)(dst.end() - dst.begin()) : 0;
+        unsigned const dstSize = (dst.begin() != nullptr) ? (unsigned)(dst.End - dst.begin()) : 0;
 
         if (srcCount <= dstSize)
         {
             EquipDesc* out = dst.begin();
             for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
                 *out = *in;
-            dst.SetEnd(dst.begin() + srcCount);
+            dst.End = dst.begin() + srcCount;
             return;
         }
 
-        unsigned const dstCapacity = (dst.begin() != nullptr) ? (unsigned)(dst.GetCap() - dst.begin()) : 0;
+        unsigned const dstCapacity = (dst.begin() != nullptr) ? (unsigned)(dst.Cap - dst.begin()) : 0;
         if (srcCount <= dstCapacity)
         {
             EquipDesc const* const srcMid = srcBegin + dstSize;
             EquipDesc* out = dst.begin();
             for (EquipDesc const* in = srcBegin; in != srcMid; ++in, ++out)
                 *out = *in;
-            out = dst.end();
+            out = dst.End;
             for (EquipDesc const* in = srcMid; in != srcEnd; ++in, ++out)
                 new (out) EquipDesc(*in);
-            dst.SetEnd(dst.begin() + srcCount);
+            dst.End = dst.begin() + srcCount;
             return;
         }
 
@@ -605,8 +605,8 @@ namespace
         EquipDesc* out = newBuf;
         for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
             new (out) EquipDesc(*in);
-        dst.SetEnd(out);
-        dst.SetCap(out);
+        dst.End = out;
+        dst.Cap = out;
     }
 } // namespace
 

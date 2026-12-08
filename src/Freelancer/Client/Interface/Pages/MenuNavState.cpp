@@ -200,7 +200,7 @@ bool MenuNavState::StartSinglePlayer()
 {
     // FUN_005739c0 (thiscall on the IntroFocus).
     SetMultiPlayer(false);
-    m_FromMultiplayer = 0;
+    FromMultiplayer = 0;
     ChatDestroyMsgWin();
     g_LoginMgr.SetLoginName(L"SinglePlayer");
     g_LoginMgr.SetLoginPassword(L"");
@@ -231,7 +231,7 @@ void MenuNavState::EnterState(int state)
         break;
 
     case MENU_STATE_LOAD_GAME:
-        m_CurrentState = MENU_STATE_LOGIN;
+        CurrentState = MENU_STATE_LOGIN;
         break;
 
     case MENU_STATE_MULTIPLAYER:
@@ -240,14 +240,14 @@ void MenuNavState::EnterState(int state)
         ResetMissionOfferAnswerRetail();
         g_LoginMgr.Reset();
         SetMultiPlayer(true);
-        m_FromMultiplayer = 1;
+        FromMultiplayer = 1;
         ChatCreateMsgWin();
-        m_CurrentState = MENU_STATE_SERVER_SELECT;
+        CurrentState = MENU_STATE_SERVER_SELECT;
         {
             // No account or a failed check -> state 6, the account page.
             CPlayerAccount account;
             if (!account.LoadAccount() || !account.VerifyAccount())
-                m_CurrentState = MENU_STATE_ACCOUNT_SELECT;
+                CurrentState = MENU_STATE_ACCOUNT_SELECT;
         }
         LoadingScreenStart();
         break;
@@ -272,7 +272,7 @@ void MenuNavState::EnterState(int state)
         ReleaseActivePage();
         if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(g_PageServerSelect)))
         {
-            m_CurrentState = MENU_STATE_MAIN_MENU;
+            CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
         serverPage.Create(nullptr, nullptr);
@@ -294,7 +294,7 @@ void MenuNavState::EnterState(int state)
         ReleaseActivePage();
         if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(g_PageAccountSelect)))
         {
-            m_CurrentState = MENU_STATE_MAIN_MENU;
+            CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
         accountPage.Create(nullptr, nullptr);
@@ -309,7 +309,7 @@ void MenuNavState::EnterState(int state)
 
     case MENU_STATE_BACK_TO_CHARACTER_SELECT:
     case MENU_STATE_UNKNOWN_15:
-        m_CurrentState = MENU_STATE_CHARACTER_SELECT;
+        CurrentState = MENU_STATE_CHARACTER_SELECT;
         break;
 
     case MENU_STATE_CHARACTER_SELECT:
@@ -322,7 +322,7 @@ void MenuNavState::EnterState(int state)
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(g_PageCharacterSelect)))
         {
-            m_CurrentState = MENU_STATE_MAIN_MENU;
+            CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
         characterPage.Create(nullptr, nullptr);
@@ -346,7 +346,7 @@ void MenuNavState::EnterState(int state)
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (!createPage.Load(GetFullFilename(g_PageCharacterCreate)))
         {
-            m_CurrentState = MENU_STATE_CHARACTER_SELECT;
+            CurrentState = MENU_STATE_CHARACTER_SELECT;
             break;
         }
         m_ActivePage = &createPage;
@@ -362,13 +362,13 @@ void MenuNavState::EnterState(int state)
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                       "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp", 0x1d95,
                       "New game character file not found\n");
-                m_CurrentState = MENU_STATE_MAIN_MENU;
+                CurrentState = MENU_STATE_MAIN_MENU;
             }
             else
             {
-                m_CharacterID = restart->ID;
-                m_HasCharacterPick = 1;
-                m_CurrentState = MENU_STATE_ENTER_GAME;
+                PickedCharacter = restart->ID;
+                PickedCharacterValid = 1;
+                CurrentState = MENU_STATE_ENTER_GAME;
             }
         }
         break;
@@ -399,7 +399,7 @@ void MenuNavState::EnterMainMenu()
     // EnterState case 1: the main menu.
     g_LoginMgr.DestroyGun();
 
-    if (m_FromMultiplayer != 0)
+    if (FromMultiplayer != 0)
     {
         // Back from multiplayer: restart the single-player session (retail inlines
         // MenuNavState::StartSinglePlayer here).
@@ -407,7 +407,7 @@ void MenuNavState::EnterMainMenu()
         ResetMissionOfferAnswerRetail();
         g_LoginMgr.Reset();
         if (!StartSinglePlayer())
-            m_CurrentState = MENU_STATE_QUIT;
+            CurrentState = MENU_STATE_QUIT;
     }
 
     SetClientMouseCursorDrawFlag(1);
@@ -418,7 +418,7 @@ void MenuNavState::EnterMainMenu()
     }
 
     CTypeSelect& column = GetTypeSelect();
-    column.SetNextState(MENU_STATE_NONE);
+    column.NextState = MENU_STATE_NONE;
     column.SetAnimating(0);
     column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
@@ -490,7 +490,7 @@ void MenuNavState::EnterLogin()
     // the account's signature.
     if (SinglePlayer())
     {
-        m_CurrentState = MENU_STATE_SINGLE_CHARACTER_SELECT;
+        CurrentState = MENU_STATE_SINGLE_CHARACTER_SELECT;
         return;
     }
     LoadingScreenStart();
@@ -499,7 +499,7 @@ void MenuNavState::EnterLogin()
     account.LoadAccount();
     if (!account.VerifyAccount())
     {
-        m_CurrentState = MENU_STATE_SERVER_SELECT;
+        CurrentState = MENU_STATE_SERVER_SELECT;
         return;
     }
     // CLoginMgr +0x1a8 -- LoginToServer sends it.
@@ -512,11 +512,11 @@ void MenuNavState::EnterLogin()
     if (LoginToServer())
     {
         g_LoginMgr.Reset();
-        m_CurrentState = MENU_STATE_CHARACTER_SELECT;
+        CurrentState = MENU_STATE_CHARACTER_SELECT;
     }
     else
     {
-        m_CurrentState = MENU_STATE_MULTIPLAYER;
+        CurrentState = MENU_STATE_MULTIPLAYER;
     }
 }
 
@@ -530,9 +530,9 @@ void MenuNavState::EnterGame()
     if (GetIntroConfigState()->DrawScripts && g_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
-    if (m_HasCharacterPick != 0)
+    if (PickedCharacterValid != 0)
     {
-        selected = g_LoginMgr.SelectCharacterByID(m_CharacterID);
+        selected = g_LoginMgr.SelectCharacterByID(PickedCharacter);
     }
     else
     {
@@ -549,11 +549,11 @@ void MenuNavState::EnterGame()
     if (selected)
     {
         g_LoginMgr.DestroyGun();
-        m_CurrentState = MENU_STATE_IN_GAME;
+        CurrentState = MENU_STATE_IN_GAME;
     }
     else
     {
-        m_CurrentState = MENU_STATE_SERVER_SELECT;
+        CurrentState = MENU_STATE_SERVER_SELECT;
     }
 }
 
@@ -573,7 +573,7 @@ void MenuNavState::EnterSingleCharacterSelect()
     else
     {
         singlePage.SetSlideT(-2.0);
-        m_CurrentState = MENU_STATE_MAIN_MENU;
+        CurrentState = MENU_STATE_MAIN_MENU;
     }
 }
 
@@ -588,7 +588,7 @@ void MenuNavState::ReturnFromGame()
     }
     if (g_IntroModeLatch == INTRO_MODE_CHARACTER_SELECT)
     {
-        m_CurrentState = MENU_STATE_CHARACTER_SELECT;
+        CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
     // Retail faults inside FindCharacterByName when the character is no longer in the
@@ -597,12 +597,12 @@ void MenuNavState::ReturnFromGame()
         g_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
     if (character == nullptr)
     {
-        m_CurrentState = MENU_STATE_CHARACTER_SELECT;
+        CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
     if (g_LoginMgr.SelectCharacter(character))
     {
-        m_CurrentState = MENU_STATE_IN_GAME;
+        CurrentState = MENU_STATE_IN_GAME;
     }
 }
 
@@ -613,11 +613,11 @@ int MenuNavState::Update(float deltaSeconds)
     bool didEnter = false;
 
     // Leave the old state, enter the new one, until it settles.
-    while (m_CurrentState != m_PrevState)
+    while (CurrentState != PrevState)
     {
         didEnter = true;
         RefreshLoadingProgress();
-        int const leaving = m_PrevState;
+        int const leaving = PrevState;
         // Retail sprintf()s "ExitState %d\n" into a local nobody reads; not ported.
 
         if (leaving == MENU_STATE_SERVER_SELECT)
@@ -628,7 +628,7 @@ int MenuNavState::Update(float deltaSeconds)
         {
             if (g_OptionsChild_67c20c == nullptr || !g_OptionsChild_67c20c->HasFlag(WIN3D_ACTIVE))
             {
-                m_CurrentState = MENU_STATE_MAIN_MENU;
+                CurrentState = MENU_STATE_MAIN_MENU;
                 if (g_OptionsChild_67c20c != nullptr)
                     delete g_OptionsChild_67c20c;
                 g_OptionsChild_67c20c = nullptr;
@@ -636,26 +636,26 @@ int MenuNavState::Update(float deltaSeconds)
         }
 
         RefreshLoadingProgress();
-        m_PrevState = m_CurrentState;
-        EnterState(m_CurrentState);
+        PrevState = CurrentState;
+        EnterState(CurrentState);
         RefreshLoadingProgress();
     }
 
-    // Per-state poll: retail's byte table 0x00574380 over m_CurrentState - 1; index 10 polls
+    // Per-state poll: retail's byte table 0x00574380 over CurrentState - 1; index 10 polls
     // nothing.
     static unsigned char const POLL_INDEX[20] = {0, 10, 10, 10, 1, 2, 10, 10, 3, 4,
                                                  10, 10, 5, 6, 10, 10, 7, 8, 10, 9};
-    unsigned const pollSlot = (unsigned)(m_CurrentState - 1);
+    unsigned const pollSlot = (unsigned)(CurrentState - 1);
     unsigned char const poll = pollSlot < 20 ? POLL_INDEX[pollSlot] : 10;
     switch (poll)
     {
     case 0:
     {
         // State 1: not cleared here -- EnterState case 1 clears it.
-        int const next = GetTypeSelect().GetNextState();
+        int const next = GetTypeSelect().NextState;
         if (next != MENU_STATE_NONE)
         {
-            m_CurrentState = next;
+            CurrentState = next;
             if (next == MENU_STATE_ENTER_GAME)
                 RefreshLoadingProgress();
         }
@@ -665,10 +665,10 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 5: cleared once taken.
         CPageServerSelect& serverPage = GetPageServerSelect();
-        if (serverPage.GetResult() != MENU_STATE_NONE)
+        if (serverPage.Result != MENU_STATE_NONE)
         {
-            m_CurrentState = serverPage.GetResult();
-            serverPage.SetResult(MENU_STATE_NONE);
+            CurrentState = serverPage.Result;
+            serverPage.Result = MENU_STATE_NONE;
         }
         break;
     }
@@ -676,10 +676,10 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 6: cleared once taken.
         CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (accountPage.GetResult() != MENU_STATE_NONE)
+        if (accountPage.Result != MENU_STATE_NONE)
         {
-            m_CurrentState = accountPage.GetResult();
-            accountPage.SetResult(MENU_STATE_NONE);
+            CurrentState = accountPage.Result;
+            accountPage.Result = MENU_STATE_NONE;
         }
         break;
     }
@@ -698,9 +698,9 @@ int MenuNavState::Update(float deltaSeconds)
         // The Result field is not cleared.
         if (characterPage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = characterPage.GetResult();
-            m_CharacterID = characterPage.GetSelectedCharacter();
-            m_HasCharacterPick = 1;
+            CurrentState = characterPage.GetResult();
+            PickedCharacter = characterPage.GetSelectedCharacter();
+            PickedCharacterValid = 1;
         }
         break;
     }
@@ -708,11 +708,11 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 10.
         CPageOptions& options = GetPageOptions();
-        CWinControl* const preferences = options.GetPreferences();
+        CWinControl* const preferences = options.Preferences;
         if (preferences == nullptr)
         {
-            m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.SetResult(MENU_STATE_NONE);
+            CurrentState = MENU_STATE_MAIN_MENU;
+            options.Result = MENU_STATE_NONE;
             break;
         }
         // CNNPreferences::bClosed (+0x32c), set by its close paths and by a failed Create.
@@ -720,15 +720,15 @@ int MenuNavState::Update(float deltaSeconds)
         if (closed)
         {
             CWin3D::DeleteTree(preferences);
-            options.SetPreferences(nullptr);
-            m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.SetResult(MENU_STATE_NONE);
+            options.Preferences = nullptr;
+            CurrentState = MENU_STATE_MAIN_MENU;
+            options.Result = MENU_STATE_NONE;
             break;
         }
-        if (options.GetResult() != MENU_STATE_NONE)
+        if (options.Result != MENU_STATE_NONE)
         {
-            m_CurrentState = options.GetResult();
-            options.SetResult(MENU_STATE_NONE);
+            CurrentState = options.Result;
+            options.Result = MENU_STATE_NONE;
         }
         break;
     }
@@ -741,7 +741,7 @@ int MenuNavState::Update(float deltaSeconds)
         // State 14. The field is not cleared.
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (createPage.HasResult())
-            m_CurrentState = createPage.GetResult();
+            CurrentState = createPage.GetResult();
         break;
     }
     case 7:
@@ -760,9 +760,9 @@ int MenuNavState::Update(float deltaSeconds)
         // The Result field is not cleared.
         if (singlePage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = singlePage.GetResult();
-            m_CharacterID = singlePage.GetSelectedCharacter();
-            m_HasCharacterPick = 1;
+            CurrentState = singlePage.GetResult();
+            PickedCharacter = singlePage.GetSelectedCharacter();
+            PickedCharacterValid = 1;
         }
         break;
     }
@@ -793,10 +793,10 @@ int MenuNavState::Update(float deltaSeconds)
         dt = 0.2;
     // Whole milliseconds go to the script manager; the remainder is computed from the sum
     // rounded to float, while floor() takes the unrounded sum.
-    double const sum = (double)m_ScriptTimeRemainder + dt;
+    double const sum = (double)ScriptTimeRemainder + dt;
     float const sumAsFloat = (float)sum;
     double const milliseconds = floor(sum * 1000.0);
-    m_ScriptTimeRemainder =
+    ScriptTimeRemainder =
         (float)((double)sumAsFloat - milliseconds * 0.001);
     g_GFScriptManager.Update((int)milliseconds);
 
@@ -808,7 +808,7 @@ int MenuNavState::Update(float deltaSeconds)
     for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
     {
         CRoomObject* const object = *it;
-        if (object->IsNoUpdate() == 0)
+        if (object->NoUpdate == 0)
             object->Update(dt);
     }
 
@@ -827,7 +827,7 @@ int MenuNavState::Update(float deltaSeconds)
         // Port-only: the logo sits in the top left of its 4:3 picture and goes with the main
         // menu column to the left edge (WidescreenHUDShiftScope.cpp).
         ImageSetWidescreenAlign(-1);
-        m_LogoImage.Draw();
+        LogoImage.Draw();
         ImageSetWidescreenAlign(0);
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
         Win3DDrawAll();
@@ -840,13 +840,13 @@ int MenuNavState::Update(float deltaSeconds)
 
     // Once: the loading screen gets its progress bar, drops the startup Image and stops
     // clearing.
-    if (m_LoadingScreenSettled != 0)
+    if (LoadingScreenSettled != 0)
         return transitionCode;
 
     LoadingScreenCreateProgressBar();
     CLoadingScreen::ReleaseImage();
     CLoadingScreen::SetClear(0);
-    m_LoadingScreenSettled = 1;
+    LoadingScreenSettled = 1;
 
     return transitionCode;
 }
@@ -961,28 +961,28 @@ namespace
             ShutdownServerConnection();      // FUN_005a8260
             ResetMissionOfferAnswerRetail(); // FUN_004c55b0
             g_LoginMgr.Reset();              // FUN_005a9300
-            m_Nav.SetHasCharacterPick(0);
-            m_Nav.SetPrevState(MENU_STATE_NONE);
+            m_Nav.PickedCharacterValid = 0;
+            m_Nav.PrevState = MENU_STATE_NONE;
 
             // Latch DAT_0067c1fc = request DAT_0067c200, request = 0.
             MenuNavConsumeIntroModeRequest();
             IntroMode const latch = MenuNavGetIntroModeLatch();
             if (latch == INTRO_MODE_CHARACTER_SELECT || latch == INTRO_MODE_RELOAD_CHARACTER)
             {
-                m_Nav.SetCurrentState(MENU_STATE_RETURN_FROM_GAME); // back from the game: EnterState case 19
+                m_Nav.CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game: EnterState case 19
             }
             else if (latch == INTRO_MODE_SERVER_SELECT)
             {
-                m_Nav.SetCurrentState(MENU_STATE_SERVER_SELECT); // PageServerSelect
+                m_Nav.CurrentState = MENU_STATE_SERVER_SELECT; // PageServerSelect
             }
             else
             {
-                // 0 / 1 start at the column; any other latch keeps m_CurrentState. Both start
+                // 0 / 1 start at the column; any other latch keeps CurrentState. Both start
                 // the single-player session (FUN_005739c0); failure -> state 13 (quit).
                 if (latch == INTRO_MODE_NONE || latch == INTRO_MODE_UNKNOWN_1)
-                    m_Nav.SetCurrentState(MENU_STATE_MAIN_MENU);
+                    m_Nav.CurrentState = MENU_STATE_MAIN_MENU;
                 if (!m_Nav.StartSinglePlayer())
-                    m_Nav.SetCurrentState(MENU_STATE_QUIT);
+                    m_Nav.CurrentState = MENU_STATE_QUIT;
             }
 
             // Image slot 1 on DAT_0067bf4c; the result is not read.
@@ -1008,8 +1008,8 @@ namespace
 
             MouseSetCursor("Arrow", true);   // FUN_0041dde0
             SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
-            m_Nav.SetLoadingScreenSettled(0);
-            m_Nav.SetScriptTimeRemainder(0.0f);
+            m_Nav.LoadingScreenSettled = 0;
+            m_Nav.ScriptTimeRemainder = 0.0f;
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);           // FUN_00428030
             SetFadeImmediate(1.0f);          // FUN_00412070
             // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
@@ -1017,7 +1017,7 @@ namespace
                           static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
             // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
-            m_Nav.SetScriptTimeRemainder(0.0f);
+            m_Nav.ScriptTimeRemainder = 0.0f;
             ResetClientLocationController(); // FUN_00439200 on DAT_00668708
             EnterClientLocationBase(baseID); // FUN_0043b290
             NavBarDestroy();                 // FUN_00442130

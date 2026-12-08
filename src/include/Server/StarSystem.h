@@ -647,7 +647,7 @@ struct SystemDockNode {
 // destructor body inlined in ~pair .text:06d10030):
 //   +0x00 vptr   +0x04 m_SystemInfo   +0x08 player list   +0x14 dock queue
 //   +0x20 Spatial   +0x24 a std::vector of 0xC-byte elements
-//   +0x34 .. +0xFB ten ObjectLists   +0xFC m_Loaded
+//   +0x34 .. +0xFB ten ObjectLists   +0xFC Loaded
 class CStarSystem : public IObjDB {  // retail: StarSystem
 public:
     // .text:06d06ce0. Only caller: SysDB's build loop (.text:06d0fb8e), which
@@ -682,8 +682,6 @@ public:
     CSrvGameObject* FindObject(unsigned int id, unsigned int typeMask);
 
     Universe::ISystem* GetSystemInfo() const { return m_SystemInfo; }
-    unsigned char GetLoaded() const { return m_Loaded; }
-    void SetLoaded(unsigned char value) { m_Loaded = value; }
 
 private:
     // +0x04: the Universe system this entry stands for. FUN_06d06ea0, the initializer
@@ -757,11 +755,11 @@ private:
     CObjectList m_Deferred;               // +0xE8  objects whose update() answered false; the step
                                        //        deletes them (.text:06d0c152 .. 06d0c1ac)
 
+public:
     // +0xFC: loaded flag (AddPlayer tests it for zero at .text:06d07e49,
     // load() for one at .text:06d06ef2).
-    unsigned char m_Loaded;
+    unsigned char Loaded;
 
-public:
     // count_players — retail RVA 0x2BCB0, ordinal 476
     // Iterates the player list at this+0x0C, counting entries where node[0x10] != ExcludeId.
     // The ONLY StarSystem member Server.dll exports (?count_players@StarSystem@@QBEII@Z),
@@ -793,7 +791,7 @@ public:
     //   .text:06d0881c .. 06d08843  DestSystemId != 0 -> controller event 0x3a
     //                               {m_SystemInfo->vtable[0](), DestSystemId,
     //                               SessionId}
-    //   .text:06d08846 .. 06d0887d  single player and m_Loaded (+0xfc): clear it,
+    //   .text:06d08846 .. 06d0887d  single player and Loaded (+0xfc): clear it,
     //                               event 0x3d {system id}, unload() (FUN_06d072c0)
     void PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID);
 
@@ -968,7 +966,7 @@ public:
     // statement, and the only thing that ever puts objects into a system.
     //
     // It is a thiscall with no stack
-    // arguments. Its m_Loaded guard compares against 1, while AddPlayer's compares
+    // arguments. Its Loaded guard compares against 1, while AddPlayer's compares
     // against zero.
     //
     // Body, in order:
@@ -998,7 +996,7 @@ public:
     //                   and hand it to the partition's vtable +0x14 as
     //                   (array, count), then free the array. The radius is a
     //                   float, not a dword.
-    //   .text:06d070eb  m_Loaded = 1
+    //   .text:06d070eb  Loaded = 1
     //   .text:06d070ff  FUN_06d43650(0x3c, &sysId)   -- "system loaded" event.
     // The populate half is LoadSolars (FUN_06d07170) and LoadObject (FUN_06d09d60)
     // below.
@@ -1082,7 +1080,7 @@ public:
     //                               +0x38} (the radius read first)
     //   .text:06d0a617 .. 06d0a61d  CObject::enable_collisions_r(true)
     //   .text:06d0a623 .. 06d0a66f  every player node: Req +0xa8 = IsMarkedBy
-    //                               (node +0x40), Req +0xb0 = Players[id].m_RepVibe,
+    //                               (node +0x40), Req +0xb0 = Players[id].RepVibe,
     //                               Observer::CreateSolarForPlayer
     //                               (FUN_06cf66f0)(&node->View, &Req, wrapper)
     //   .text:06d0a671 .. 06d0a74a  the parms destroyed (anim list cleared and
@@ -1136,7 +1134,7 @@ public:
     // `this` really is the object's own m_OwnerSystem.
     //
     //  (a) resolve the object's CSimple::OwnerPlayer (+0xb4) under the usual
-    //      (m_ObjectClass & 3) == 3 guard (.text:06d0b16a..06d0b182); when it is
+    //      (ObjectClass & 3) == 3 guard (.text:06d0b16a..06d0b182); when it is
     //      zero, skip straight to (b).
     //  (b) PlayerDB::is_valid(&Players, &sessionId) and, only when the slot's
     //      ship object id (+0x3E4) is this object's own get_id()
@@ -1337,7 +1335,7 @@ public:
     // (.text:06ce7b4a / 06ce7b5b) and pub::SpaceObj::InstantDock
     // (.text:06cfa986), each pushing (Dock, ShipObj) so ShipObj is the first
     // argument. ShipObj must be a Ship: the body writes its +0x90 / +0x94.
-    //   .text:06d0c978 .. 06d0c985  ShipObj +0x90 (m_DockedObjID) != 0 ->
+    //   .text:06d0c978 .. 06d0c985  ShipObj +0x90 (DockedObjID) != 0 ->
     //                               return (already on its way out)
     //   .text:06d0c993 .. 06d0ca43  every unowned ship in the ship block with a
     //                               behavior interface gets a type-3 behavior

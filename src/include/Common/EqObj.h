@@ -25,7 +25,6 @@ enum ObjActivateResult
 // Retail size 0x1a4.
 struct COMMON_API CEqObj : public CSimple
 {
-public:
     // CEqObj::CreateParms extends CSimple::CreateParms (init 0x492e0).
     struct CreateParms : CSimple::CreateParms
     {
@@ -310,16 +309,12 @@ public:
     // For lookups and walks whose results are changed, and for the manager's own updates.
     EquipManager& GetEquipManager() { return m_EquipManager; }
     Costume const& GetSpaceCostume() const { return m_SpaceCostume; }
-    unsigned GetVoiceID() const { return m_VoiceID; }
-    void SetVoiceID(unsigned value) { m_VoiceID = value; }
     void SetCloakPercent(float value) { m_CloakPercent = value; }
     ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
     // For lookups and walks whose results are changed, and for the manager's own updates.
     ArchGroupManager& GetArchGroups() { return m_ArchGroups; }
     unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }
-    int GetBehaviorIndex() const { return m_BehaviorIndex; }
-    void SetBehaviorIndex(int value) { m_BehaviorIndex = value; }
 
 private:
     EquipManager m_EquipManager;     // +0xe4
@@ -329,7 +324,9 @@ private:
     // `LEA ESI,[EqObj+0x108]` as the default Costume const* and copies 0xd dwords; CEqObj::init
     // stores the count unclamped.
     Costume m_SpaceCostume;
-    unsigned m_VoiceID;             // +0x13c  SendComm's default voice (06cf930c)
+public:
+    unsigned VoiceID;             // +0x13c  SendComm's default voice (06cf930c)
+private:
     // +0x140: the cloak fraction 0..1 (get_cloak_percentage 06287230 returns it; CECloakingDevice
     // update 06294738 stores cloak_percent() here; >= 1.0 = fully cloaked).
     float m_CloakPercent;
@@ -375,5 +372,6 @@ private:
     IBehaviorManager* m_BehaviorMgr; // +0x194
     float m_Power;                  // +0x198  set to m_MaxPower at init
     float m_MaxPower;               // +0x19c  CEPower arch+0x70 sum
-    int m_BehaviorIndex;            // +0x1a0  -1; the behaviour index set by the behaviour manager (062d35a9), read when no manager is attached
+public:
+    int BehaviorIndex;            // +0x1a0  -1; the behaviour index set by the behaviour manager (062d35a9), read when no manager is attached
 };

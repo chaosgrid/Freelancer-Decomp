@@ -788,7 +788,7 @@ namespace
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CSolar*>(obj);
             if ((static_cast<unsigned char>(solar->GetType()) & 7) != 0 &&
-                static_cast<CClientSolarGameobj*>(go)->GetStarSphere() == 0)
+                static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
                 Vector center;
                 const double radius = go->GetPhysicalRadiusAndCenter(center);
@@ -1105,7 +1105,7 @@ namespace
 
             // No null test on the node's effect or on anything read through it.
             CEffectBase* const e = static_cast<CEffectBase*>(effect);
-            if ((e->GetEffectFlags() & 2) != 0)
+            if ((e->EffectFlags & 2) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
                 e->UnlinkFromTypeListAndRelease();
@@ -1122,7 +1122,7 @@ namespace
 
             // FUN_004fd560 (EXIST_OFFSCREEN), read without a null test.
             EffectTypeInfo const* const info =
-                EffectTypeInfoByIndex(e->GetEffectTypeID());
+                EffectTypeInfoByIndex(e->EffectTypeID);
             if (info->VisibilityOffscreen == 0 && updateOk == 0)
             {
                 // The inlined FUN_004f7af0 link.
@@ -1144,7 +1144,7 @@ namespace
 
             // A dead effect goes straight to the unlink; a live one asks slot +0x10 (IsAlive)
             // and is unlinked only when that returns 0.
-            if ((e->GetEffectFlags() & 2) == 0)
+            if ((e->EffectFlags & 2) == 0)
             {
                 if (typedEffect->IsAlive() != 0)
                     continue;
@@ -1438,7 +1438,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             Ctx* const c = static_cast<Ctx*>(raw);
             CSpaceCamera* const localCam = c->Cam;
             // No test of the zone.
-            Universe::IZone* const zone = field->GetZone();
+            Universe::IZone* const zone = field->Zone;
 
             int const pieces = field->PieceCount(); // FUN_00524730
             if (pieces == 1)
@@ -1716,7 +1716,7 @@ namespace
     // +0x24, when there is one, draws for Cam (FUN_004ffab0).
     void JumpShipEffectDrawTunnel(void* jumpFX, CSpaceCamera* cam)
     {
-        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->GetTunnel();
+        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->Tunnel;
         if (tunnel != nullptr)
             tunnel->Draw(cam);
     }
@@ -1726,7 +1726,7 @@ namespace
     // GetZone slot.
     unsigned char const* JumpShipEffectColor(void* jumpFX)
     {
-        return static_cast<JumpShipEffect*>(jumpFX)->GetColor();
+        return static_cast<JumpShipEffect*>(jumpFX)->Color;
     }
 } // namespace
 

@@ -407,7 +407,7 @@ bool EngineCharacterBody::Build(Costume const& key)
         link.Mesh = CStrOrEmpty(found->Mesh);                              // FUN_004cec20
         link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);  // FUN_004cebc0
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);  // FUN_004cebc0
-        holder->SetEngineInstance(link.Connect(GetRootBone()));
+        holder->EngineInstance = link.Connect(GetRootBone());
 
         // With a material library, the first one into the holder (FUN_00420f30).
         if (found->Materials.empty())
@@ -554,7 +554,7 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         link.Mesh = CStrOrEmpty(found->Mesh);
         link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
-        holder->SetEngineInstance(link.Connect(body->GetRootBone()));
+        holder->EngineInstance = link.Connect(body->GetRootBone());
 
         // With a material library, the first one (the local is never cleared again) into the
         // holder's first material slot.

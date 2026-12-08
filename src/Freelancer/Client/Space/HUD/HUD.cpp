@@ -154,7 +154,7 @@ CHUDItem::CHUDItem()
     m_Name.Length = 0;
     m_Name.Data[0] = '\0';
     m_Target.Set(nullptr);
-    m_Next = nullptr;
+    Next = nullptr;
     m_Target.Set(nullptr);
     m_ToolTipIDs = 0;
 }
@@ -337,14 +337,14 @@ void HUDElementListInit()
 void HUDElementListSetTarget(IObjRW* newTarget)
 {
     // FUN_004c7330.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->SetTarget(newTarget);
 }
 
 void HUDElementListSetViewport(int const* viewRect4)
 {
     // FUN_004c78a0.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->SetViewport(viewRect4);
 }
 
@@ -352,7 +352,7 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 {
     // FUN_004c8090.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->Render(camera, deltaSeconds);
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
@@ -360,7 +360,7 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 bool HUDElementListAnySlot7(SpaceCommand* command)
 {
     // FUN_004c7820.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot7(command))
             return true;
@@ -371,7 +371,7 @@ bool HUDElementListAnySlot7(SpaceCommand* command)
 bool HUDElementListAnySlot8(SpaceCommand* command)
 {
     // FUN_004c7860.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot8(command))
             return true;
@@ -387,12 +387,12 @@ void HUDElementListShutdown()
         DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.Texture);
         g_HUDStaticTexture.Texture = nullptr;
     }
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->Shutdown();
     CHUDItem* item = g_HUDItemHead;
     while (item != nullptr)
     {
-        CHUDItem* const nextItem = item->GetNext();
+        CHUDItem* const nextItem = item->Next;
         delete item;
         item = nextItem;
     }
@@ -486,7 +486,7 @@ void LoadHUDElementsFromINI()
             {
                 if (g_HUDItemTail != nullptr)
                 {
-                    g_HUDItemTail->SetNext(item);
+                    g_HUDItemTail->Next = item;
                     g_HUDItemTail = item;
                 }
                 else
@@ -569,7 +569,7 @@ CHUD_Steer::~CHUD_Steer()
 {
     // FUN_004c8c20; the holder's own destructor then runs the same release again and finds
     // nothing.
-    if (m_MeshHolder.GetEngineInstance() != INVALID_INSTANCE_INDEX)
+    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         m_MeshHolder.ReleaseWithAnim();
 }
 
@@ -695,9 +695,9 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
                                                    0.10000000149011612);
             g_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
-            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1.0f, 0, nullptr,
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1.0f, 0, nullptr,
                                    nullptr);
 
             // The unrounded sum is compared against the length.

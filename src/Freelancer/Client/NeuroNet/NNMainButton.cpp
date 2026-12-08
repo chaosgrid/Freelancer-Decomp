@@ -759,7 +759,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
 
     // The rotation becomes identity scaled by Scale, the translation is kept. No null or -1
     // test on the instance.
-    const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().GetEngineInstance();
+    const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().EngineInstance;
     Transform xform;
     MatrixSetIdentity(xform.rotation);
     const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
@@ -816,14 +816,14 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
     for (int index = 0; index < 2; ++index)
     {
         CWinControl* const control = controls[index];
-        if (control->GetMeshHolder().GetEngineInstance() != INVALID_INSTANCE_INDEX)
+        if (control->GetMeshHolder().EngineInstance != INVALID_INSTANCE_INDEX)
         {
-            saved = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
+            saved = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().EngineInstance);
         }
         control->SetMeshPath(path);
         control->GetMeshHolder().ReleaseWithAnim();
         control->GetMeshHolder().LoadFromPath(path, 0, false);
-        const InstanceIndex instance = control->GetMeshHolder().GetEngineInstance();
+        const InstanceIndex instance = control->GetMeshHolder().EngineInstance;
         if (instance != INVALID_INSTANCE_INDEX)
         {
             DALib::g_Engine->SetInstanceMatrix(instance, &saved);

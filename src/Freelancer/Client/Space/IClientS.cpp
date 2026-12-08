@@ -4,7 +4,7 @@
 //
 // The gameobj a slot works on is found with ClientObjDB_FindObject (FUN_005416c0); its IObjAffect
 // is the sub-object at +4, i.e. a plain call through CClientGameobj. "Narrowed to M" is retail's
-// inline `(Object->m_ObjectClass & M) == M ? Object : 0`; the port tests the narrow, the object
+// inline `(Object->ObjectClass & M) == M ? Object : 0`; the port tests the narrow, the object
 // kind, the archetype or the block size where a server value retail uses untested would fault,
 // and says so at each slot. See IClientImpl.h for the split with IClientImpl.cpp.
 //
@@ -128,7 +128,7 @@ namespace
                 }
             }
         }
-        for (EquipDesc const* it = info->Equipment.begin(); it != info->Equipment.end(); ++it)
+        for (EquipDesc const* it = info->Equipment.begin(); it != info->Equipment.End; ++it)
         {
             out.AddEquipmentItem(*it, false);
         }
@@ -570,7 +570,7 @@ namespace
 
         ship->Init(parms);
 
-        ship->SetGroupID(info->GroupID);
+        ship->GroupID = info->GroupID;
         PhySys::RCBegin(ship, info->Position, info->Velocity, info->Orientation,
                         info->AngularVelocity);
         return true;
@@ -983,7 +983,7 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const Common
         return;
     }
     ship->SetThrottle(info.Throttle);
-    ship->SetBehaviorIndex((int)info.State);
+    ship->BehaviorIndex = (int)info.State;
 }
 
 // FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
@@ -1874,7 +1874,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, 
     {
         return;
     }
-    ship->SetGroupID(groupID);
+    ship->GroupID = groupID;
 }
 
 // LAB_0053e370 -- MISCOBJUPDATE 0x0002, the multiplayer mission-offer answer: DAT_0067334c =

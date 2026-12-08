@@ -36,30 +36,24 @@ struct CDeathCamera : CGameCamera
     // the death sequence; the port zeroes nothing extra.
     void Construct();
 
-    void SetShakeOrientation(const Matrix& value) { m_ShakeOrientation = value; }
-    void SetDriftPosition(const Vector& value) { m_DriftPosition = value; }
-    void SetDriftSpeed(float value) { m_DriftSpeed = value; }
     // The shake timer starts over at the full shake duration.
-    void RestartShake() { m_ShakeTimer = m_ShakeDuration; }
-    void SetDriftDamping(float value) { m_DriftDamping = value; }
-    void SetMaxDriftSpeed(float value) { m_MaxDriftSpeed = value; }
+    void RestartShake() { ShakeTimer = ShakeDuration; }
 
-private:
     // +0x0f4 (retail +0x0f8)  the watched object's world position at the moment of attach. Written by the attach
     // slot and never read again in the exe.
-    Vector m_BasePosition;
+    Vector BasePosition;
 
     // +0x100 (retail +0x104)  the direction the camera drifts in: the watched object's velocity, clamped to
-    // m_MaxDriftSpeed. With no object at all this becomes (-1, 0, 0).
-    Vector m_DriftDirection;
+    // MaxDriftSpeed. With no object at all this becomes (-1, 0, 0).
+    Vector DriftDirection;
 
-    Matrix m_ShakeOrientation;         // +0x10c (retail +0x110)  the matrix the shake rotates and the update copies
-    Vector m_DriftPosition;          // +0x130 (retail +0x134)  the drift accumulator, copied into the world pos
-    float m_DriftSpeed;                // +0x13c (retail +0x140)  controller writes 1.0f
-    float m_ShakeTimer;                // +0x140 (retail +0x144)  counts down; zero means finished
-    float m_ShakeDuration;             // +0x144 (retail +0x148)  controller writes 1.5f
-    float m_DriftDamping;              // +0x148 (retail +0x14c)  controller writes 0.85f
-    float m_MaxDriftSpeed;             // +0x14c (retail +0x150)  controller writes 100.0f
+    Matrix ShakeOrientation;         // +0x10c (retail +0x110)  the matrix the shake rotates and the update copies
+    Vector DriftPosition;          // +0x130 (retail +0x134)  the drift accumulator, copied into the world pos
+    float DriftSpeed;                // +0x13c (retail +0x140)  controller writes 1.0f
+    float ShakeTimer;                // +0x140 (retail +0x144)  counts down; zero means finished
+    float ShakeDuration;             // +0x144 (retail +0x148)  controller writes 1.5f
+    float DriftDamping;              // +0x148 (retail +0x14c)  controller writes 0.85f
+    float MaxDriftSpeed;             // +0x14c (retail +0x150)  controller writes 100.0f
 };
 
 

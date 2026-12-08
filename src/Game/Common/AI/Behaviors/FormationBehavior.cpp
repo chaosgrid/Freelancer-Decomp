@@ -88,7 +88,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 
     // The owner's ship and its group id, or (0, 0).
     CShip const* const ownShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
-    unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->GetGroupID() : 0;
+    unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->GroupID : 0;
 
     if (target == nullptr)
         return EVAL_SKIP;
@@ -104,8 +104,8 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
         CShip const* const b = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
         if (a != nullptr && b != nullptr && a->IsPlayer() && b->IsPlayer())
         {
-            unsigned int const groupA = a->GetGroupID();
-            unsigned int const groupB = b->GetGroupID();
+            unsigned int const groupA = a->GroupID;
+            unsigned int const groupB = b->GroupID;
             if (groupA == 0 || groupB == 0 || groupA != groupB)
                 return EVAL_SKIP;
         }
@@ -153,7 +153,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     {
         if (ownGroup == 0)
             return EVAL_SKIP;
-        if (targetShip->GetGroupID() != ownGroup)
+        if (targetShip->GroupID != ownGroup)
             return EVAL_SKIP;
     }
 

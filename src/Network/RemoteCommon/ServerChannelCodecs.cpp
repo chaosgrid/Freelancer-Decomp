@@ -504,24 +504,24 @@ namespace
     // without room, a block of size + max(size, 1) elements, the old elements and the
     // new one copy-constructed into it, the old block freed; otherwise one copy at end.
     void RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
-        if ((unsigned int)(vector->GetCap() - vector->end()) < 1) {
+        if ((unsigned int)(vector->Cap - vector->End) < 1) {
             const unsigned int size = (vector->begin() == nullptr)
-                ? 0 : (unsigned int)(vector->end() - vector->begin());
+                ? 0 : (unsigned int)(vector->End - vector->begin());
             const unsigned int capacity = size + ((1 < size) ? size : 1);
             EquipDesc* block = static_cast<EquipDesc*>(
                 ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
             EquipDesc* out = block;
-            for (EquipDesc* in = vector->begin(); in != vector->end(); ++in, ++out) {
+            for (EquipDesc* in = vector->begin(); in != vector->End; ++in, ++out) {
                 new (out) EquipDesc(*in);
             }
             new (out) EquipDesc(value);
             ::operator delete(vector->begin());
-            vector->SetCap(block + capacity);
-            vector->SetEnd(block + size + 1);
+            vector->Cap = block + capacity;
+            vector->End = block + size + 1;
             vector->SetBegin(block);
             return;
         }
-        new (vector->end()) EquipDesc(value);
+        new (vector->End) EquipDesc(value);
         vector->AdvanceEnd();
     }
 } // namespace
@@ -570,7 +570,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
             const RPCEquipWireRecord* record = *it;
             const EquipDesc blank;
             RPCServerEquipDescVectorInsertEnd(&info->Equipment, blank);
-            EquipDesc* slot = info->Equipment.end() - 1;
+            EquipDesc* slot = info->Equipment.End - 1;
             slot->SetArchID(record->ArchID);
             slot->SetCount(record->Count);
             slot->SetID(record->ID);

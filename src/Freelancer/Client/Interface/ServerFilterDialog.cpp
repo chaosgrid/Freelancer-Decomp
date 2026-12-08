@@ -85,7 +85,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 {
     // FUN_00562a60. The names go through a 0x2000-byte _vsnprintf buffer.
     char name[0x2000];
-    Vector const* const dialogOffset = &dialog->GetOffset(); // +0xa8
+    Vector const* const dialogOffset = &dialog->Offset; // +0xa8
 
     // The row's tool tip twice, then property 0x35 = 1.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
@@ -171,7 +171,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 void CServerFilterDialog::ReadControls()
 {
     // FUN_00562fd0. Toggle state 0 is "on" (property 0x2f reads it; SETZ). Retail: the five rows
-    // write +0x04 / +0x05 / +0x06 / +0x08 / +0x09; m_FilterAllowNewPlayers (+0x07) is never
+    // write +0x04 / +0x05 / +0x06 / +0x08 / +0x09; FilterAllowNewPlayers (+0x07) is never
     // edited by the dialog (nor shown by WriteControls).
     if (m_Target == nullptr)
         return;
@@ -191,7 +191,7 @@ void CServerFilterDialog::ReadControls()
     wchar_t text[0x10];
     m_Rows[0].Data->GetText(text, 0x10);
     m_Target->PingMax = (unsigned)MsvcrtWtoi(text);
-    m_Target->SetPingMin(0);
+    m_Target->PingMin = 0;
 }
 
 void CServerFilterDialog::WriteControls()
@@ -222,11 +222,11 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
-    m_Offset.z = -1.0f;
+    Offset.z = -1.0f;
     SetMesh(g_BackPlaneMesh, nullptr);
 
     // "Filter_BG" 0.01 behind the plane; not kept.
-    Vector const backgroundOffset = {m_Offset.x, m_Offset.y, m_Offset.z + 0.00999999978f};
+    Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.00999999978f};
     Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zeroVector338 = {0.0f, 0.0f, 0.0f};
     CreateStaticControl("Filter_BG", g_BackgroundMesh, &backgroundOffset, nullptr, &zeroHalfExtents,
@@ -236,7 +236,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     m_Backup = *m_Target;
 
     m_Title = static_cast<CRichTextWin*>(WinFactoryCreate("FilterTitle", "RichTextWin", this, nullptr));
-    Vector const titleOffset = {m_Offset.x + -0.150000006f, m_Offset.y + 0.189999998f, m_Offset.z};
+    Vector const titleOffset = {Offset.x + -0.150000006f, Offset.y + 0.189999998f, Offset.z};
     m_Title->SetAttachOffset(&titleOffset);
     m_Title->SetNormSize(0.300000012f, 0.0399999991f);
     {

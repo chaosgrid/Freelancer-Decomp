@@ -72,7 +72,7 @@ public:
     // rpclocal FUN_06d852c0 with `PUSH EBP` = 0 at .text:06d844ad).
     COwnerList<CharacterInfo> Characters;
 
-    // +0x14. Server fills it from PlayerData::m_SaveFailureCount (+0x344) and
+    // +0x14. Server fills it from PlayerData::SaveFailureCount (+0x344) and
     // then zeroes the counter (.text:06d49f21 .. .text:06d49f39); rpclocal
     // carries it as the payload's first dword (06d89e9d / 06d84a93);
     // freelancer.exe copies it to its connect context +0x1cc (.text:005aac82).
@@ -92,7 +92,7 @@ public:
 // reads it at character select.
 struct CharacterSet::CharacterInfo
 {
-    CharacterID ID;                 // +0x000 the m_SavedCharacters key (.text:06d49bdc)
+    CharacterID ID;                 // +0x000 the SavedCharacters key (.text:06d49bdc)
     // +0x200 / +0x201: stricmp(FileName, "Restart.fl") == 0 and
     // stricmp(FileName, "AutoSave.fl") == 0 (.text:06d49bee / .text:06d49c05,
     // `NEG / SBB / INC`). Also the first two keys of the list's sort order.

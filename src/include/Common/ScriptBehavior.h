@@ -123,60 +123,43 @@ public:
     void Marshal(MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
-private:
-    int m_BehaviorID;               // +0x00  default -1
-    unsigned m_LocationID;          // +0x04
-    unsigned char m_ApplySpatial;  // +0x08  default 1
-    unsigned char m_Autoplay;      // +0x09
-    unsigned char m_GenericScript; // +0x0A  default 1
-    unsigned m_RelocateLocationID;  // +0x0C
-    unsigned m_StartRoomLocationID; // +0x10
-    unsigned char m_BindSingleCharacter; // +0x14  default 1
+    int BehaviorID;               // +0x00  default -1
+    unsigned LocationID;          // +0x04
+    unsigned char ApplySpatial;  // +0x08  default 1
+    unsigned char Autoplay;      // +0x09
+    unsigned char GenericScript; // +0x0A  default 1
+    unsigned RelocateLocationID;  // +0x0C
+    unsigned StartRoomLocationID; // +0x10
+    unsigned char BindSingleCharacter; // +0x14  default 1
     // Two parallel arrays of 0x20 entries each:
     //   ids at +0x18..+0x94 (32 * 4 = 0x80)
     //   strings at +0x98..+0x114 (32 * 4 = 0x80)
-    unsigned m_IDArray[32];         // +0x18
+    unsigned IDArray[32];         // +0x18
+private:
     char* m_StringArray[32];        // +0x98
-    int m_IDArrayCount;             // +0x118
+public:
+    int IDArrayCount;             // +0x118
+private:
     // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
     // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); StringArray2 starts at +0x11C.
     // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
     char* m_StringArray2[32];         // +0x11C
-    unsigned m_StringArray2Dword[32]; // +0x19C  per-entry value paired with StringArray2[i] -- retail
-                                     // marshal/unmarshal round-trips this; it must not be dropped.
-    int m_StringArray2Count;        // +0x21C
-    unsigned m_DialogType;          // +0x220
-    unsigned m_OfferID;             // +0x224
-    unsigned m_OfferKind;           // +0x228
-    FmtStr m_NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
-    FmtStr m_DescFmtStr;            // +0x244
-    unsigned m_RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
-
 public:
-    int GetBehaviorID() const { return m_BehaviorID; }
-    void SetBehaviorID(int value) { m_BehaviorID = value; }
-    unsigned GetLocationID() const { return m_LocationID; }
-    unsigned char GetApplySpatial() const { return m_ApplySpatial; }
-    void SetApplySpatial(unsigned char value) { m_ApplySpatial = value; }
-    unsigned char GetAutoplay() const { return m_Autoplay; }
-    unsigned char GetGenericScript() const { return m_GenericScript; }
-    unsigned GetRelocateLocationID() const { return m_RelocateLocationID; }
-    unsigned GetStartRoomLocationID() const { return m_StartRoomLocationID; }
-    unsigned char GetBindSingleCharacter() const { return m_BindSingleCharacter; }
-    const unsigned* GetIDArray() const { return m_IDArray; }
+    unsigned StringArray2Dword[32]; // +0x19C  per-entry value paired with StringArray2[i] -- retail
+                                     // marshal/unmarshal round-trips this; it must not be dropped.
+    int StringArray2Count;        // +0x21C
+    unsigned DialogType;          // +0x220
+    unsigned OfferID;             // +0x224
+    unsigned OfferKind;           // +0x228
+    FmtStr NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
+    FmtStr DescFmtStr;            // +0x244
+    unsigned RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
+
+    const unsigned* GetIDArray() const { return IDArray; }
     char* const* GetStringArray() const { return m_StringArray; }
-    int GetIDArrayCount() const { return m_IDArrayCount; }
     char* const* GetStringArray2() const { return m_StringArray2; }
-    const unsigned* GetStringArray2Dword() const { return m_StringArray2Dword; }
-    int GetStringArray2Count() const { return m_StringArray2Count; }
-    unsigned GetDialogType() const { return m_DialogType; }
-    unsigned GetOfferID() const { return m_OfferID; }
-    unsigned GetOfferKind() const { return m_OfferKind; }
-    const FmtStr& GetNameFmtStr() const { return m_NameFmtStr; }
-    const FmtStr& GetDescFmtStr() const { return m_DescFmtStr; }
-    unsigned GetRTCID() const { return m_RTCID; }
-    void SetRTCID(unsigned value) { m_RTCID = value; }
+    const unsigned* GetStringArray2Dword() const { return StringArray2Dword; }
 
                                     // own trailing dword right after DescFmtStr).
 };

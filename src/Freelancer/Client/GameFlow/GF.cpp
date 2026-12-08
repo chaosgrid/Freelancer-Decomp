@@ -275,7 +275,7 @@ namespace
         for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
         {
             CRoomObject* const object = *it;
-            if (object->IsNoUpdate() == 0)
+            if (object->NoUpdate == 0)
                 object->Update(deltaSeconds);
         }
 

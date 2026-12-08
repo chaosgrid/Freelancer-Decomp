@@ -75,13 +75,13 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     if (m_HasPersonality)
         m_Personality = desc->PilotPersonality;
 
-    m_SpaceObjID = pub::GetNicknameID(GetNickname().Data);
+    SpaceObjID = pub::GetNicknameID(Nickname.Data);
     SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().Data);
 
-    if ((m_SpaceObjID & ID_VALUE_MASK) != 0 && desc->ReputationGroup != 0xffffffff)
+    if ((SpaceObjID & ID_VALUE_MASK) != 0 && desc->ReputationGroup != 0xffffffff)
     {
         unsigned int group = desc->ReputationGroup;
-        m_ReputationHandle = new CSolarNpcReputation(GetNickname().Data, group);
+        m_ReputationHandle = new CSolarNpcReputation(Nickname.Data, group);
     }
     else
     {
@@ -128,5 +128,5 @@ void CSolarNpc::SubmitPersonalityState(bool submit)
     params.SetPersonality = m_HasPersonality ? 1 : 0;
     if (m_HasPersonality)
         params.Value = m_Personality;
-    pub::AI::SubmitState(m_SpaceObjID, &params);
+    pub::AI::SubmitState(SpaceObjID, &params);
 }

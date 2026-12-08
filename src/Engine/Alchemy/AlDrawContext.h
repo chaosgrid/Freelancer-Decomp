@@ -17,7 +17,7 @@ namespace AlchemyImpl
 {
     // DAT_062578b4: four {head, tail, count} records, stride 0xc. The list is intrusive:
     // FUN_06201c70 / LAB_06202480 link the appearance itself through its outer +4 (prev)
-    // and +8 (next) -- CGenericFXObjectBase::m_BatchPrev / m_BatchNext here -- with no
+    // and +8 (next) -- CGenericFXObjectBase::m_BatchPrev / BatchNext here -- with no
     // AddRef. The records are zeroed at load (LAB_06201030) and by BeginDraw when the
     // batcher is on, never by the flush.
     struct BatchList
@@ -56,30 +56,29 @@ namespace AlchemyImpl
         // FUN_06208b00 (thiscall, RET 0xc).
         void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
 
-    public:
-        unsigned short GetVertCount() const { return m_VertCount; }
-        void SetVertCount(unsigned short value) { m_VertCount = value; }
         // One more vertex written.
-        void StepVertCount() { ++m_VertCount; }
+        void StepVertCount() { ++VertCount; }
         // Zeroes Field_0xA and the primitive counter, as each per-frame update does.
         void ResetPrimCounters()
         {
             Field_0xA = 0;
             m_PrimCount = 0;
         }
-        AlchemyVertex* GetLockedVerts() const { return m_LockedVerts; }
-        void SetLockedVerts(AlchemyVertex* value) { m_LockedVerts = value; }
         unsigned long GetRequestedVerts() const { return m_RequestedVerts; }
 
     private:
         unsigned long m_Prim;          // +0x00
-        unsigned short m_VertCount;    // +0x04
+    public:
+        unsigned short VertCount;    // +0x04
+    private:
         unsigned short m_IndexCount;   // +0x06
         unsigned char m_InBegin;      // +0x08
         unsigned short Field_0xA;    // +0x0a zeroed with m_PrimCount by each per-frame update and the __xc init
                                      // FUN_06240f40; never read
         unsigned short m_PrimCount;    // +0x0c
-        AlchemyVertex* m_LockedVerts;    // +0x10
+    public:
+        AlchemyVertex* LockedVerts;    // +0x10
+    private:
         unsigned short* m_LockedIndices;  // +0x14
         unsigned long m_RequestedVerts;   // +0x18
         unsigned long m_RequestedIndices; // +0x1c

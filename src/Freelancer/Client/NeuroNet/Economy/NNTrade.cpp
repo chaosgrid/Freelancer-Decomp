@@ -6,7 +6,7 @@
 
 #include "NNTrade.h"
 
-#include "Interface/Controls/CargoBarControl.h"      // CTradeEquipListLine::m_HealthBar
+#include "Interface/Controls/CargoBarControl.h"      // CTradeEquipListLine::HealthBar
 #include "NeuroNet/Chat/ChatInit.h"              // ChatPlaceMsgWinForTrade (FUN_0046b450)
 #include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
                                     // FindPlayerNonMissionEquipRetail (FUN_004c45d0),
@@ -132,7 +132,7 @@ namespace
     // FUN_004c2d50 inline (e.g. 0x004c22a4).
     void RefreshTradeListRange(CTradeEquipList* list)
     {
-        int range = (int)list->GetItems().Count() - list->GetVisibleRows();
+        int range = (int)list->GetItems().Count() - list->VisibleRows;
         if (range < 0)
             range = 0;
         list->GetScrollBar()->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
@@ -178,22 +178,22 @@ namespace
         pipe->SetRenderState(D3DRS_ZFUNC, 8);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform transform;
-        transform = *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().GetEngineInstance()); // IEngine +0xa0
+        transform = *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance); // IEngine +0xa0
         Win3DBindModelview(nullptr, &transform); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
         Win3DSetBlendFunc(2, 4);                // FUN_004220c0
         Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
         Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
-        float const halfX = bar->GetHalfExtents().x;
-        float const halfY = bar->GetHalfExtents().y;
+        float const halfX = bar->HalfExtents.x;
+        float const halfY = bar->HalfExtents.y;
         Win3DVertex3f(halfX, halfY, 0.0f);      // FUN_00421cc0
         Win3DVertex3f(halfX, -halfY, 0.0f);
         Win3DVertex3f(x, -halfY, 0.0f);
         Win3DVertex3f(x, halfY, 0.0f);
         Win3DEnd();                             // FUN_00421690
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().GetEngineInstance(), 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
         Win3DDisable(WIN3D_BLEND);               // FUN_00421ed0(0xbe2)
     }
@@ -201,9 +201,9 @@ namespace
     // Kept at full precision and rounded to a float at the vertex.
     float CargoFillX(CWinControl const* bar, double ratio)
     {
-        double x = (double)bar->GetHalfExtents().x * ratio;
+        double x = (double)bar->HalfExtents.x * ratio;
         x = x + x;
-        x = x - (double)bar->GetHalfExtents().x;
+        x = x - (double)bar->HalfExtents.x;
         return (float)x;
     }
 
@@ -328,7 +328,7 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
     // LAB_004bfe00 (RET 8).
     if (m_MeshHolder.HasInstance()) // FUN_00420d60
     {
-        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
         key.Name = name;
@@ -341,8 +341,8 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
             local.rotation = hardpoint.Orient;
             local.translation = hardpoint.Position;
             *outXform = local;
-            outXform->translation.x = m_Offset.x + outXform->translation.x;
-            outXform->translation.y = m_Offset.y + outXform->translation.y;
+            outXform->translation.x = Offset.x + outXform->translation.x;
+            outXform->translation.y = Offset.y + outXform->translation.y;
             outXform->translation.z = 0.0f;
             return true;
         }
@@ -382,10 +382,10 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerShip = ship;
     m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied(); // FUN_004c4640
 
-    m_Offset = {g_NNTradeOffsetX, g_NNTradeOffsetY, 0.0f};
+    Offset = {g_NNTradeOffsetX, g_NNTradeOffsetY, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     SetMesh(g_BackgroundMesh, 0); // slot 38
-    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     FormatTradeWidgetName("TitleFrame");
     m_TitleFrame = CreateStaticControl(g_TradeWidgetName, g_TitleBoxMesh, &zero, "hp_title_frame", &zero,
@@ -434,7 +434,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
     m_PlayerCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
-                                        m_PlayerCargoFull->GetHalfExtents().x + m_PlayerCargoFull->GetHalfExtents().x,
+                                        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x,
                                         0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
@@ -456,7 +456,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     // Its caption (retail's hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
     m_TargetCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
-                                        m_TargetCargoFull->GetHalfExtents().x + m_TargetCargoFull->GetHalfExtents().x,
+                                        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x,
                                         0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
@@ -491,7 +491,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("QuantText");
     m_QuantityText = CreateTextControl(
         g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
-        m_QuantityFrame->GetHalfExtents().x + m_QuantityFrame->GetHalfExtents().x, m_QuantityFrame->GetHalfExtents().y,
+        m_QuantityFrame->HalfExtents.x + m_QuantityFrame->HalfExtents.x, m_QuantityFrame->HalfExtents.y,
         1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
     SetQuantity(0);
 
@@ -524,8 +524,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("AcceptTradeText");
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
-        m_AcceptTradeFrame->GetHalfExtents().x + m_AcceptTradeFrame->GetHalfExtents().x,
-        m_AcceptTradeFrame->GetHalfExtents().y + m_AcceptTradeFrame->GetHalfExtents().y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
+        m_AcceptTradeFrame->HalfExtents.x + m_AcceptTradeFrame->HalfExtents.x,
+        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (+0x518 bit 7
     // cleared), the item's name and a RichTextWin for the info text.
@@ -631,7 +631,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     // Closed, then browsing; drawn above the other windows.
     SetMode(TRADE_PANEL_LISTS_ONLY);
     SetMode(TRADE_PANEL_OFFERS);
-    m_DrawLayer = 1;
+    DrawLayer = 1;
 
     // The status and target panels are collapsed while trading; what they were is kept for the
     // close (0xef02).
@@ -734,7 +734,7 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
             if (m_QuantityTyped == 0)
                 m_Quantity = 0;
             int const typed = code + m_Quantity * 10 - '0';
-            if (typed >= m_QuantityBar->GetMinRange() && typed <= m_QuantityBar->GetMaxRange())
+            if (typed >= m_QuantityBar->MinRange && typed <= m_QuantityBar->MaxRange)
                 m_Quantity = typed;
         }
     }
@@ -757,10 +757,10 @@ void CNNTrade::SetQuantity(int newQuantity)
     // FUN_004c1a10 (RET 4).
     if (m_QuantityBar != nullptr)
     {
-        if (newQuantity > m_QuantityBar->GetMaxRange())
-            newQuantity = m_QuantityBar->GetMaxRange();
-        else if (newQuantity < m_QuantityBar->GetMinRange())
-            newQuantity = m_QuantityBar->GetMinRange();
+        if (newQuantity > m_QuantityBar->MaxRange)
+            newQuantity = m_QuantityBar->MaxRange;
+        else if (newQuantity < m_QuantityBar->MinRange)
+            newQuantity = m_QuantityBar->MinRange;
     }
 
     // "%d" into the first 32 characters of the buffer, then copied backwards into the second
@@ -872,7 +872,7 @@ void CNNTrade::SetMode(int newMode)
     // The other hold's free space is 1000 when the other ship's hold size is unknown.
     EquipDesc unit = *m_SelectedItem;
     unit.SetCount(1);
-    bool const fromPlayer = m_SelectedLine->GetOwner() == m_PlayerList;
+    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
     double const unitVolume = unit.GetCargoSpaceOccupied();
     double free;
     if (m_TargetHoldSize != 0.0)
@@ -935,8 +935,8 @@ void CNNTrade::SetMode(int newMode)
         most = m_SelectedItem->Count;
 
     // A single unit of the player's has no bar.
-    m_QuantityBar->SetMinRange(held);
-    m_QuantityBar->SetMaxRange((m_SelectedItem->Count < most) ? m_SelectedItem->Count : most);
+    m_QuantityBar->MinRange = held;
+    m_QuantityBar->MaxRange = (m_SelectedItem->Count < most) ? m_SelectedItem->Count : most;
     if (fromPlayer && m_SelectedItem->Count == 1)
         m_QuantityBar->Hide();
 
@@ -955,13 +955,13 @@ void CNNTrade::SetMode(int newMode)
     // Start at the most; the title says which way it goes.
     m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)most, 0);
     SetQuantity(most);
-    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, (m_SelectedLine->GetOwner() == m_PlayerList) ? 0x757 : 0x758, 0);
+    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, (m_SelectedLine->Owner == m_PlayerList) ? 0x757 : 0x758, 0);
 
     // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
         return;
     NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0);
-    CTradeEquipList* const owner = m_SelectedLine->GetOwner();
+    CTradeEquipList* const owner = m_SelectedLine->Owner;
     SetTradeMark(m_SelectedItem, 0);
     m_SelectedLine = nullptr;
     m_SelectedItem = nullptr;
@@ -994,7 +994,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         EquipDesc copy = *item;
         SetTradeMark(&copy, 0);
         m_TargetList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-        m_TargetList->SetCargoVolume(m_TargetList->GetItems().GetCargoSpaceOccupied());
+        m_TargetList->CargoVolume = m_TargetList->GetItems().GetCargoSpaceOccupied();
         RefreshTradeListRange(m_TargetList);
 
         // The other hold as it will be after the trade.
@@ -1002,14 +1002,14 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         if (object != nullptr)
         {
             CShip* const ship = HUDShipOfObjRw(object); // FUN_00543320, not null-tested after
-            double const targetOffer = m_TargetList->GetCargoVolume();
-            double const playerOffer = m_CenterList->GetCargoVolume();
+            double const targetOffer = m_TargetList->CargoVolume;
+            double const playerOffer = m_CenterList->CargoVolume;
             m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
                               playerOffer;
         }
 
-        double const playerOffer = m_CenterList->GetCargoVolume();
-        double const targetOffer = m_TargetList->GetCargoVolume();
+        double const playerOffer = m_CenterList->CargoVolume;
+        double const targetOffer = m_TargetList->CargoVolume;
         m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
                           targetOffer; // FUN_004c4640
     }
@@ -1027,7 +1027,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         EquipDescList& items = m_TargetList->GetItems();
         EquipDesc* const before = items.FindEquipmentItem(item->ID);
         items.RemoveEquipmentItem(item->ID, item->Count);
-        m_TargetList->SetCargoVolume(items.GetCargoSpaceOccupied());
+        m_TargetList->CargoVolume = items.GetCargoSpaceOccupied();
         EquipDesc* const after = items.FindEquipmentItem(item->ID);
         RefreshTradeListRange(m_TargetList);
         EquipDesc* const kept = (after != nullptr) ? before : nullptr;
@@ -1037,13 +1037,13 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         if (object != nullptr)
         {
             CShip* const ship = HUDShipOfObjRw(object);
-            double const targetOffer = m_TargetList->GetCargoVolume();
-            double const playerOffer = m_CenterList->GetCargoVolume();
+            double const targetOffer = m_TargetList->CargoVolume;
+            double const playerOffer = m_CenterList->CargoVolume;
             m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
                               playerOffer;
         }
-        double const playerOffer = m_CenterList->GetCargoVolume();
-        double const targetOffer = m_TargetList->GetCargoVolume();
+        double const playerOffer = m_CenterList->CargoVolume;
+        double const targetOffer = m_TargetList->CargoVolume;
         m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
                           targetOffer;
 
@@ -1057,15 +1057,15 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         // selected entry, After is not), and clears the mark only on an entry that is still in
         // the list. In the stock game the card is never open: the rows' "?" buttons are created
         // hidden and never shown (0x004be8f5, 0x004bee53), so the selection stays null.
-        EquipDesc* const selected = m_TargetList->GetSelectedItem();
+        EquipDesc* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
             ShowInfoCard(m_TargetList, 0);
-            if (m_TargetList->GetSelectedItem() != nullptr)
+            if (m_TargetList->SelectedItem != nullptr)
             {
                 if (after == before)
-                    SetTradeMark(m_TargetList->GetSelectedItem(), 0);
-                m_TargetList->SetSelectedItem(nullptr);
+                    SetTradeMark(m_TargetList->SelectedItem, 0);
+                m_TargetList->SelectedItem = nullptr;
             }
             m_TargetList->Refresh(-1);
         }
@@ -1148,11 +1148,11 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
     int idsName = (int)show;
     int idsInfo = 0;
     if (show != 0)
-        GetTradeItemVisuals(list->GetSelectedItem(), &mesh, &material, &idsName, &idsInfo, true);
+        GetTradeItemVisuals(list->SelectedItem, &mesh, &material, &idsName, &idsInfo, true);
 
     if (list == m_PlayerList)
     {
-        list->SetSelectMode(show);
+        list->SelectMode = show;
         list->Refresh(-1);
         uintptr_t const hide = (show == 0) ? 1 : 0;
         m_PlayerCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -1187,7 +1187,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
     {
         // The same for the other player's card, except that the ship view is loaded without
         // testing the mesh (0x004c2aad).
-        list->SetSelectMode(show);
+        list->SelectMode = show;
         list->Refresh(-1);
         uintptr_t const hide = (show == 0) ? 1 : 0;
         m_TargetCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -1217,7 +1217,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
     }
 
     // The quantity panel's item follows the card of its list.
-    if (m_SelectedLine != nullptr && m_SelectedLine->GetOwner() == list)
+    if (m_SelectedLine != nullptr && m_SelectedLine->Owner == list)
         SetTradeMark(m_SelectedItem, show);
 }
 
@@ -1262,13 +1262,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if ((line->GetIconFrame()->GetButtonBits() & BUTTON_SELECTED) != 0)
             layer = 2;
-        line->GetIconFrame()->SetDrawLayer(layer);
-        line->GetIconMesh()->SetDrawLayer(layer);
-        line->GetInfoFrame()->SetDrawLayer(layer);
-        line->GetHealthBar()->SetDrawLayer(layer);
-        line->GetItemCount()->SetDrawLayer(layer);
+        line->GetIconFrame()->DrawLayer = layer;
+        line->GetIconMesh()->DrawLayer = layer;
+        line->GetInfoFrame()->DrawLayer = layer;
+        line->HealthBar->DrawLayer = layer;
+        line->GetItemCount()->DrawLayer = layer;
         if (line->GetInfoCard() != nullptr)
-            line->GetInfoCard()->SetDrawLayer(layer);
+            line->GetInfoCard()->DrawLayer = layer;
         return 0;
     }
 
@@ -1282,9 +1282,9 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         }
         CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->GetOwnerData());
-        if (list != nullptr && list->GetTopIndex() != (int)b)
+        if (list != nullptr && list->TopIndex != (int)b)
         {
-            list->SetTopIndex((int)b);
+            list->TopIndex = (int)b;
             list->Refresh(-1);
         }
         return 0;
@@ -1328,10 +1328,10 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         CTradeEquipList* const list = (control == m_PlayerCardClose) ? m_PlayerList : m_TargetList;
         ShowInfoCard(list, 0);
-        if (list->GetSelectedItem() != nullptr)
+        if (list->SelectedItem != nullptr)
         {
-            SetTradeMark(list->GetSelectedItem(), 0);
-            list->SetSelectedItem(nullptr);
+            SetTradeMark(list->SelectedItem, 0);
+            list->SelectedItem = nullptr;
         }
         list->Refresh(-1);
         return 0;
@@ -1348,30 +1348,30 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (item->ArchID == 0)
         {
             // Credits.
-            if (m_SelectedLine->GetOwner() == m_CenterList)
+            if (m_SelectedLine->Owner == m_CenterList)
             {
                 int const value = m_QuantityBar->GetValue();
                 if (value < item->Count)
                 {
                     int const back = item->Count - value;
-                    if (m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().Count - back) == 0)
+                    if (m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count - back) == 0)
                         unmark = nullptr;
-                    m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().Count + back);
+                    m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count + back);
                     g_Server->SetTradeMoney(
-                        session, (unsigned long)m_CenterList->GetCreditsTemplate().Count);
+                        session, (unsigned long)m_CenterList->CreditsTemplate.Count);
                 }
             }
             else if (m_QuantityBar->GetValue() != 0)
             {
                 g_Server->SetTradeMoney(session, (unsigned long)(
-                                                     m_CenterList->GetCreditsTemplate().Count +
+                                                     m_CenterList->CreditsTemplate.Count +
                                                      m_QuantityBar->GetValue()));
-                m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().Count + m_QuantityBar->GetValue());
-                if (m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().Count - m_QuantityBar->GetValue()) == 0)
+                m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count + m_QuantityBar->GetValue());
+                if (m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count - m_QuantityBar->GetValue()) == 0)
                     unmark = nullptr;
             }
         }
-        else if (m_SelectedLine->GetOwner() == m_CenterList)
+        else if (m_SelectedLine->Owner == m_CenterList)
         {
             // Back from the offer to the player.
             int const value = m_QuantityBar->GetValue();
@@ -1390,7 +1390,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                     EquipDescList& offer = m_CenterList->GetItems();
                     offer.RemoveEquipmentItem(moved.ID, moved.Count);
-                    m_CenterList->SetCargoVolume(offer.GetCargoSpaceOccupied());
+                    m_CenterList->CargoVolume = offer.GetCargoSpaceOccupied();
                     EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
                     RefreshTradeListRange(m_CenterList);
                     // The mark is cleared on the first entry with the id that is left after the
@@ -1401,20 +1401,20 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     EquipDesc copy(moved);
                     SetTradeMark(&copy, 0);
                     m_PlayerList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                    m_PlayerList->SetCargoVolume(m_PlayerList->GetItems().GetCargoSpaceOccupied());
+                    m_PlayerList->CargoVolume = m_PlayerList->GetItems().GetCargoSpaceOccupied();
                     RefreshTradeListRange(m_PlayerList);
 
                     CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
                     if (object != nullptr)
                     {
                         CShip* const ship = HUDShipOfObjRw(object);
-                        double const targetOffer = m_TargetList->GetCargoVolume();
-                        double const playerOffer = m_CenterList->GetCargoVolume();
+                        double const targetOffer = m_TargetList->CargoVolume;
+                        double const playerOffer = m_CenterList->CargoVolume;
                         m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
                                           targetOffer + playerOffer;
                     }
-                    double const playerOffer = m_CenterList->GetCargoVolume();
-                    double const targetOffer = m_TargetList->GetCargoVolume();
+                    double const playerOffer = m_CenterList->CargoVolume;
+                    double const targetOffer = m_TargetList->CargoVolume;
                     m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
                                       playerOffer + targetOffer;
                 }
@@ -1436,12 +1436,12 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 EquipDesc copy(moved);
                 SetTradeMark(&copy, 0);
                 m_CenterList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                m_CenterList->SetCargoVolume(m_CenterList->GetItems().GetCargoSpaceOccupied());
+                m_CenterList->CargoVolume = m_CenterList->GetItems().GetCargoSpaceOccupied();
                 RefreshTradeListRange(m_CenterList);
 
                 EquipDescList& cargo = m_PlayerList->GetItems();
                 cargo.RemoveEquipmentItem(moved.ID, moved.Count);
-                m_PlayerList->SetCargoVolume(cargo.GetCargoSpaceOccupied());
+                m_PlayerList->CargoVolume = cargo.GetCargoSpaceOccupied();
                 EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
                 RefreshTradeListRange(m_PlayerList);
                 // As above: the entry left after the remove, where the original keeps the one
@@ -1452,20 +1452,20 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 if (object != nullptr)
                 {
                     CShip* const ship = HUDShipOfObjRw(object);
-                    double const targetOffer = m_TargetList->GetCargoVolume();
-                    double const playerOffer = m_CenterList->GetCargoVolume();
+                    double const targetOffer = m_TargetList->CargoVolume;
+                    double const playerOffer = m_CenterList->CargoVolume;
                     m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
                                       targetOffer + playerOffer;
                 }
-                double const playerOffer = m_CenterList->GetCargoVolume();
-                double const targetOffer = m_TargetList->GetCargoVolume();
+                double const playerOffer = m_CenterList->CargoVolume;
+                double const targetOffer = m_TargetList->CargoVolume;
                 m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
                                   playerOffer + targetOffer;
             }
         }
 
         // The panel closes.
-        CTradeEquipList* const owner = m_SelectedLine->GetOwner();
+        CTradeEquipList* const owner = m_SelectedLine->Owner;
         if (unmark != nullptr)
             SetTradeMark(unmark, 0);
         m_SelectedLine = nullptr;
@@ -1477,7 +1477,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (control == m_QuantityReject)
     {
-        CTradeEquipList* const owner = m_SelectedLine->GetOwner();
+        CTradeEquipList* const owner = m_SelectedLine->Owner;
         SetTradeMark(m_SelectedItem, 0);
         m_SelectedLine = nullptr;
         m_SelectedItem = nullptr;
@@ -1499,12 +1499,12 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
     if (line == nullptr || line->IsInUse() == 0)
         return 0;
-    CTradeEquipList* const list = line->GetOwner();
+    CTradeEquipList* const list = line->Owner;
     if (control != line->GetInfoCard())
     {
         if (list == nullptr)
             return 0;
-        if (list->GetSelectMode() == 0)
+        if (list->SelectMode == 0)
         {
             if (list == m_TargetList)
                 return 0;
@@ -1526,15 +1526,15 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     // The "?" button, or any button of a list in select mode: the row's item goes onto the
     // list's info card. Retail: List is not tested on the "?" path (0x004c3519 jumps straight
     // to 0x004c3540).
-    if (list->GetSelectedItem() != nullptr)
+    if (list->SelectedItem != nullptr)
     {
-        SetTradeMark(list->GetSelectedItem(), 0);
-        list->SetSelectedItem(nullptr);
+        SetTradeMark(list->SelectedItem, 0);
+        list->SelectedItem = nullptr;
     }
     EquipDesc* const item = line->GetItem();
     if (item != nullptr)
     {
-        list->SetSelectedItem(item);
+        list->SelectedItem = item;
         SetTradeMark(item, 1);
     }
     ShowInfoCard(list, IDS_BLANK);

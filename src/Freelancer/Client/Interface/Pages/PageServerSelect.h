@@ -84,12 +84,12 @@ public:
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
-    int GetResult() const { return m_Result; }
-    void SetResult(int value) { m_Result = value; }
 
 private:
     UIPageDesc m_Desc;                       // +0x8c -- EnterState case 5 loads it (DAT_0067abac)
-    int m_Result;                              // +0xb4 -- DAT_0067abd4: the next IntroFocus state
+public:
+    int Result;                              // +0xb4 -- DAT_0067abd4: the next IntroFocus state
+private:
     CUITextMsgButton* m_Connect;                // +0xb8 -- "Connect"
     CUITextMsgButton* m_MainMenu;               // +0xbc -- "m_MainMenu"
     CUITextMsgButton* m_SetFilter;              // +0xc0 -- "m_SetFilter"
@@ -150,7 +150,6 @@ private:
     IGunConnection::ConnectStatus m_ListStatus; // +0x2cc -- CLoginMgr::GetGunStatus, disconnected at Create
     UIFastTableEdges m_Edges;                 // +0x2d0 -- HKCU\...\m_ServerTable "Columns" / "Rows"
 
-private:
     // FUN_0056daa0 -- the table's edges into HKCU\Software\Microsoft\Microsoft Games\
     // Freelancer\1.0\m_ServerTable (FUN_0058c370); true when saved.
     bool SaveEdges();

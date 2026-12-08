@@ -78,12 +78,10 @@ public:
 
     std::string const& GetDirectoryPath() const { return m_DirectoryPath; }
     void SetDirectoryPath(char const* value) { m_DirectoryPath = value; }
-    std::list<CaseInsensitiveWString> const& GetCharacters() const { return m_Characters; }
     // Appends a character name to the account's list.
-    void AddCharacter(CaseInsensitiveWString const& name) { m_Characters.push_back(name); }
-    void AddCharacter(CaseInsensitiveWString&& name) { m_Characters.push_back(std::move(name)); }
+    void AddCharacter(CaseInsensitiveWString const& name) { Characters.push_back(name); }
+    void AddCharacter(CaseInsensitiveWString&& name) { Characters.push_back(std::move(name)); }
 
-public:
     // Member order is retail's 0x38-byte layout, from the default ctor (.text:06d567d0):
     //   +0x00  vftable
     //   +0x04  basic_string<G, ci_wchar_traits>  the account name (same type as the
@@ -100,14 +98,14 @@ private:
     // +0x14: the account's own directory on disk. Written by the internal-login helper
     // FUN_06d48e80 and read back by PlayerDB::logout for its FDUMP line.
     std::string m_DirectoryPath;
+public:
     // The character list retail keeps at CAccount+0x24 (std::list, head at
     // +0x28, size member at +0x2c). It holds the character NAMES, wide and
     // case-insensitive, not the ".fl" file names -- the element type of
     // AppendCharacterNames' list -- and CAccount::DeleteCharacterFromID
     // (0x06d56bd0) hashes EVERY entry back into a "<hash>.fl" through
     // FUN_06d46370 before comparing it with the id it was given.
-    std::list<CaseInsensitiveWString> m_Characters;
-public:
+    std::list<CaseInsensitiveWString> Characters;
     // +0x30: set by PlayerDB::LockAccountAccess (.text:06d52a78), cleared by
     // UnlockAccountAccess (.text:06d52ad1); FUN_06d48e80 refuses a login with 7
     // while it is set (.text:06d48f4e).

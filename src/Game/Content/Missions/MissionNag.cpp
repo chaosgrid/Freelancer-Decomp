@@ -1,4 +1,4 @@
-// The nag objects of a mission (the values of CMissionScript::m_Nags, with the dispatcher
+// The nag objects of a mission (the values of CMissionScript::Nags, with the dispatcher
 // DispatchNagMessage) and the actions Act_NagGreet / Act_NagDistLeaving / Act_NagDistTowards /
 // Act_NagOff declared in MissionNag.h.
 //
@@ -75,27 +75,27 @@ namespace
 // FUN_06ecf050 (thiscall on the +0x204 map).
 void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
 {
-    std::map<unsigned int, CMissionNag*>::iterator it = m_Nags.find(id);
-    if (it != m_Nags.end())
+    std::map<unsigned int, CMissionNag*>::iterator it = Nags.find(id);
+    if (it != Nags.end())
     {
         if (it->second != nullptr)
             delete it->second;
-        m_Nags.erase(it);
+        Nags.erase(it);
     }
-    if (!m_Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
+    if (!Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
         delete nag;
 }
 
 // Inlined in the nag ctors. Retail leaves +0x10 unset; every creator writes it.
 CMissionNag::CMissionNag()
-    : m_SpeakerID(0)
-    , m_PlayerID(0)
-    , m_SystemID(0)
-    , m_SpeakerCostume(nullptr)
-    , m_VoiceID(0)
-    , m_LineID(0)
-    , m_SpeakerNameID(0)
-    , m_Done(0)
+    : SpeakerID(0)
+    , PlayerID(0)
+    , SystemID(0)
+    , SpeakerCostume(nullptr)
+    , VoiceID(0)
+    , LineID(0)
+    , SpeakerNameID(0)
+    , Done(0)
 {
 }
 
@@ -108,60 +108,60 @@ CMissionNag::~CMissionNag()
 // null-tested.
 void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
 {
-    m_PlayerID = mission->GetPlayerID();
-    m_SystemID = mission->GetPlayerState()->GetSystemRecord()->GetSystemID();
-    m_SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
-    m_VoiceID = npc != nullptr ? npc->Voice : 0;
-    m_SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;
+    PlayerID = mission->PlayerID;
+    SystemID = mission->PlayerState->GetSystemRecord()->GetSystemID();
+    SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
+    VoiceID = npc != nullptr ? npc->Voice : 0;
+    SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;
 }
 
 // FUN_06ecf190.
 void CMissionNag::Say(char const* name)
 {
-    CContentPlayerState* const player = FindContentPlayerState(m_PlayerID);
+    CContentPlayerState* const player = FindContentPlayerState(PlayerID);
     if (player == nullptr)
         return;
     // A docking ship is not nagged.
     unsigned int const shipID = player->GetShipID();
     if ((shipID & ID_VALUE_MASK) != 0 && pub::AI::GetBehaviorID(shipID) == BEHAVIOR_DOCK)
         return;
-    if ((m_SpeakerID & ID_VALUE_MASK) == 0)
+    if ((SpeakerID & ID_VALUE_MASK) == 0)
     {
         // No speaker: the NN line "<Name>_01-".
         char text[0x40];
         sprintf(text, "%s_0%d-", name, 1);
-        m_LineID = pub::GetNicknameID(text);
-        pub::Player::SendNNMessage(m_PlayerID, m_LineID);
+        LineID = pub::GetNicknameID(text);
+        pub::Player::SendNNMessage(PlayerID, LineID);
         return;
     }
     // A voice line of the speaker (DAT_06fb6064 = "-").
     FixedString<0x40> line;
     line.Clear();
-    if (PickVoiceLine(name, "-", m_VoiceID, &line) != 0)
+    if (PickVoiceLine(name, "-", VoiceID, &line) != 0)
         return;
-    m_LineID = pub::GetNicknameID(line.Data);
-    CContentPlayerState* const state = FindContentPlayerState(m_PlayerID);
-    CSystemInfo* const system = FindSystemInfo(&m_SystemID);
+    LineID = pub::GetNicknameID(line.Data);
+    CContentPlayerState* const state = FindContentPlayerState(PlayerID);
+    CSystemInfo* const system = FindSystemInfo(&SystemID);
     if (system == nullptr || state == nullptr)
         return;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
         return;
     // A speaker in the player's system talks itself.
     unsigned int speakerSystem = 0;
-    pub::SpaceObj::GetSystem(m_SpeakerID, speakerSystem);
+    pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
     if ((speakerSystem & ID_VALUE_MASK) != 0 && speakerSystem == state->GetSystemID())
     {
-        system->SendComm(m_SpeakerID, state->GetShipID(), m_LineID, 0, 0, nullptr, 0.5f);
+        system->SendComm(SpeakerID, state->GetShipID(), LineID, 0, 0, nullptr, 0.5f);
         return;
     }
     // Otherwise an anonymous comm with the [NPC] voice, name and costume.
-    system->SendComm(0, state->GetShipID(), m_LineID, m_VoiceID, m_SpeakerNameID, m_SpeakerCostume, 0.5f);
+    system->SendComm(0, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
 }
 
 // Inlined in LAB_06ecc080.
 CMissionNagGreet::CMissionNagGreet()
 {
-    m_MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
+    MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
 }
 
 // FUN_06ecf310: the player's ship, at its launch, greeted by a speaker of the player's system.
@@ -169,16 +169,16 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
 {
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
-    CSystemInfo* const system = FindSystemInfo(&m_SystemID);
-    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
-    if ((m_SpeakerID & ID_VALUE_MASK) == 0 || system == nullptr || state == nullptr)
+    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CContentPlayerState* const state = FindContentPlayerState(PlayerID);
+    if ((SpeakerID & ID_VALUE_MASK) == 0 || system == nullptr || state == nullptr)
         return true;
     if (state->GetShipID() != launch->ShipID)
         return true;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
         return true;
     // The speaker taken as a ship; IsInCombat is its slot 2.
-    CContentShipBase* const speaker = static_cast<CContentShipBase*>(system->FindSpaceObj(m_SpeakerID));
+    CContentShipBase* const speaker = static_cast<CContentShipBase*>(system->FindSpaceObj(SpeakerID));
     if (speaker == nullptr)
         return true;
     if (speaker->IsInCombat())
@@ -192,36 +192,36 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
 
 // FUN_06ecf3a0. Retail leaves +0x5c unset (the timer start writes it before any reader).
 CMissionNagDist::CMissionNagDist()
-    : m_Mission(nullptr)
-    , m_TargetID(0)
-    , m_Distance(2000.0f)
-    , m_FailMadLibID(1)
-    , m_Position{0.0f, 0.0f, 0.0f}
-    , m_LastPosition{0.0f, 0.0f, 0.0f}
-    , m_Threshold(0.0f)
-    , m_PositionMode(0)
-    , m_NagInCombat(0)
-    , m_NagOutOfCombat(1)
-    , m_LeavingArea(0)
-    , m_TimerID(0)
-    , m_Armed(0)
-    , m_NagsLeft(4)
+    : Mission(nullptr)
+    , TargetID(0)
+    , Distance(2000.0f)
+    , FailMadLibID(1)
+    , Position{0.0f, 0.0f, 0.0f}
+    , LastPosition{0.0f, 0.0f, 0.0f}
+    , Threshold(0.0f)
+    , PositionMode(0)
+    , NagInCombat(0)
+    , NagOutOfCombat(1)
+    , LeavingArea(0)
+    , TimerID(0)
+    , Armed(0)
+    , NagsLeft(4)
 {
-    m_MessageIDs.push_back(pub::Controller::Message::HEARTBEAT);
-    m_MessageIDs.push_back(pub::Controller::Message::COMM_COMPLETE);
-    m_MessageIDs.push_back(pub::Controller::Message::TIMER_EXPIRED);
-    m_MessageIDs.push_back(pub::Controller::Message::TRADELANE_ENTER);
-    m_MessageIDs.push_back(pub::Controller::Message::DOCK_COMPLETE);
-    m_MessageIDs.push_back(pub::Controller::Message::Msg0x27);
+    MessageIDs.push_back(pub::Controller::Message::HEARTBEAT);
+    MessageIDs.push_back(pub::Controller::Message::COMM_COMPLETE);
+    MessageIDs.push_back(pub::Controller::Message::TIMER_EXPIRED);
+    MessageIDs.push_back(pub::Controller::Message::TRADELANE_ENTER);
+    MessageIDs.push_back(pub::Controller::Message::DOCK_COMPLETE);
+    MessageIDs.push_back(pub::Controller::Message::Msg0x27);
 }
 
 // LAB_06ecf5b0 (SetDesiredMissionState = mission vtbl +0x74).
 bool CMissionNagDist::CountDown()
 {
-    --m_NagsLeft;
-    if (m_NagsLeft != 0)
+    --NagsLeft;
+    if (NagsLeft != 0)
         return true;
-    m_Mission->SetDesiredMissionState(MISSION_STATE_FAIL, m_FailMadLibID);
+    Mission->SetDesiredMissionState(MISSION_STATE_FAIL, FailMadLibID);
     return false;
 }
 
@@ -229,44 +229,44 @@ bool CMissionNagDist::CountDown()
 // Without a speaker every line spends a nag (slot 3).
 void CMissionNagDist::Say(char const* name)
 {
-    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
+    CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     CContentNpcShip* const npc =
-        (m_SpeakerID & ID_VALUE_MASK) != 0 ? m_Mission->FindNpcByID(&m_SpeakerID) : nullptr;
+        (SpeakerID & ID_VALUE_MASK) != 0 ? Mission->FindNpcByID(&SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
                             npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
     if (!sameGroup)
     {
-        if (m_PositionMode != 0)
-            CMissionNag::Say(m_LeavingArea != 0 ? "nag_leaving_mission_area" : "nag_pos");
+        if (PositionMode != 0)
+            CMissionNag::Say(LeavingArea != 0 ? "nag_leaving_mission_area" : "nag_pos");
         else
             CMissionNag::Say(name);
     }
-    if ((m_SpeakerID & ID_VALUE_MASK) == 0)
+    if ((SpeakerID & ID_VALUE_MASK) == 0)
         CountDown();
 }
 
 // Inlined in LAB_06ecf5d0; the timer id comes from DAT_06fce76c.
 void CMissionNagDist::StartTimer()
 {
-    m_Threshold = 900.0f;
+    Threshold = 900.0f;
     unsigned int const id = g_ContentNextUniqueID;
     g_ContentNextUniqueID = id + 1;
-    m_TimerID = id;
+    TimerID = id;
     pub::Controller::TimerExpired timer;
     timer.Param1 = id;
     timer.Param2 = 0;
-    pub::SetTimer(m_Mission->GetControllerID(), timer, 20.0f);
+    pub::SetTimer(Mission->ControllerID, timer, 20.0f);
 }
 
 // LAB_06ecf5d0. True on every path but message 0xb, which returns CountDown's result.
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
-    CSystemInfo* const system = FindSystemInfo(&m_SystemID);
+    CSystemInfo* const system = FindSystemInfo(&SystemID);
     if (system == nullptr)
         return true;
-    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
+    CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     if (state == nullptr)
         return true;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
@@ -275,26 +275,26 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     if (messageID == Message::HEARTBEAT)
     {
         // A target object refreshes the position.
-        if ((m_TargetID & ID_VALUE_MASK) != 0)
+        if ((TargetID & ID_VALUE_MASK) != 0)
         {
             Matrix orientation;
-            pub::SpaceObj::GetLocation(m_TargetID, m_Position, orientation);
+            pub::SpaceObj::GetLocation(TargetID, Position, orientation);
         }
-        if (m_Armed != 0)
+        if (Armed != 0)
             return true;
         // Armed once the player is farther than Distance (only when D*D is below; unordered
         // returns).
         Vector here;
         state->GetPosition(&here);
-        double const DX = (double)m_Position.x - (double)here.x;
-        double const DY = (double)m_Position.y - (double)here.y;
-        double const DZ = (double)m_Position.z - (double)here.z;
+        double const DX = (double)Position.x - (double)here.x;
+        double const DY = (double)Position.y - (double)here.y;
+        double const DZ = (double)Position.z - (double)here.z;
         double const distSq = DZ * DZ + DY * DY + DX * DX;
-        double const range = (double)m_Distance;
+        double const range = (double)Distance;
         if (!(range * range < distSq))
             return true;
-        state->GetPosition(&m_LastPosition);
-        m_Armed = 1;
+        state->GetPosition(&LastPosition);
+        Armed = 1;
         StartTimer();
         return true;
     }
@@ -304,9 +304,9 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // nag.
         pub::Controller::CommCompleteMessage const* done =
             static_cast<pub::Controller::CommCompleteMessage const*>(messageParms);
-        if (m_SpeakerID != done->SpeakerID && (done->SpeakerID & ID_VALUE_MASK) != 0)
+        if (SpeakerID != done->SpeakerID && (done->SpeakerID & ID_VALUE_MASK) != 0)
             return true;
-        if (GetLineID() != done->LastTextID)
+        if (LineID != done->LastTextID)
             return true;
         if (done->Result != 0)
             return true;
@@ -316,51 +316,51 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     {
         // The nag timer. Nag when the player came less than Threshold closer since the last
         // check and is still farther than Distance (unordered disarms); otherwise disarm.
-        if (m_Armed == 0)
+        if (Armed == 0)
             return true;
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->Param1 != m_TimerID)
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->Param1 != TimerID)
             return true;
-        float const lastX = (float)((double)m_LastPosition.x - m_Position.x);
-        float const lastY = (float)((double)m_LastPosition.y - m_Position.y);
-        float const lastZ = (float)((double)m_LastPosition.z - m_Position.z);
+        float const lastX = (float)((double)LastPosition.x - Position.x);
+        float const lastY = (float)((double)LastPosition.y - Position.y);
+        float const lastZ = (float)((double)LastPosition.z - Position.z);
         Vector here;
         state->GetPosition(&here);
-        double const EX = (double)here.x - (double)m_Position.x;
-        double const EY = (double)here.y - (double)m_Position.y;
-        double const EZ = (double)here.z - (double)m_Position.z;
+        double const EX = (double)here.x - (double)Position.x;
+        double const EY = (double)here.y - (double)Position.y;
+        double const EZ = (double)here.z - (double)Position.z;
         double const hereDist = sqrt(EZ * EZ + EY * EY + EX * EX);
         double const lastDist = sqrt((double)lastZ * lastZ +
                                      (double)lastY * lastY +
                                      (double)lastX * lastX);
-        if (!(lastDist - hereDist < (double)m_Threshold) ||
-            !(hereDist > (double)m_Distance))
+        if (!(lastDist - hereDist < (double)Threshold) ||
+            !(hereDist > (double)Distance))
         {
-            m_TimerID = 0;
-            m_Armed = 0;
-            m_NagsLeft = 4;
+            TimerID = 0;
+            Armed = 0;
+            NagsLeft = 4;
             return true;
         }
-        state->GetPosition(&m_LastPosition);
+        state->GetPosition(&LastPosition);
         unsigned int type = 0;
-        if ((m_TargetID & ID_VALUE_MASK) == 0)
+        if ((TargetID & ID_VALUE_MASK) == 0)
         {
             Say("nag_pos");
         }
-        else if (pub::SpaceObj::GetType(m_TargetID, type) == 0)
+        else if (pub::SpaceObj::GetType(TargetID, type) == 0)
         {
             if ((type & OBJ_SHIP_MASK) != 0)
             {
                 // A ship target, by its combat flag (slot 2).
                 CContentShipBase* const target =
-                    static_cast<CContentShipBase*>(system->FindSpaceObj(m_TargetID));
+                    static_cast<CContentShipBase*>(system->FindSpaceObj(TargetID));
                 if (target != nullptr)
                 {
-                    if (target->IsInCombat() && m_NagInCombat != 0)
+                    if (target->IsInCombat() && NagInCombat != 0)
                         Say("nag_dst_ship");
-                    else if (!target->IsInCombat() && m_NagOutOfCombat != 0)
+                    else if (!target->IsInCombat() && NagOutOfCombat != 0)
                         Say("nag_pos");
                     else
-                        m_Armed = 0;
+                        Armed = 0;
                 }
             }
             else if ((type & OBJ_STATION) != 0 || (type & OBJ_DOCKING_RING) != 0)
@@ -380,9 +380,9 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
                 Say("nag_dst_tl");
             }
         }
-        if (m_Armed == 0)
+        if (Armed == 0)
             return true;
-        state->GetPosition(&m_LastPosition);
+        state->GetPosition(&LastPosition);
         StartTimer();
         return true;
     }
@@ -392,15 +392,15 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         pub::Controller::DockCompleteMessage const* const docked =
             static_cast<pub::Controller::DockCompleteMessage const*>(messageParms);
         unsigned int type = 0;
-        if (pub::SpaceObj::GetType(m_TargetID, type) != 0)
+        if (pub::SpaceObj::GetType(TargetID, type) != 0)
             return true;
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             return true;
-        if (m_TargetID != docked->DockID)
+        if (TargetID != docked->DockID)
             return true;
         if (state->GetShipID() != docked->ShipID)
             return true;
-        m_Done = 1;
+        Done = 1;
         return true;
     }
     if (messageID == Message::TRADELANE_ENTER)
@@ -408,11 +408,11 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // The player's ship entered the trade lane at the target.
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (m_TargetID != lane->EntranceRingID)
+        if (TargetID != lane->EntranceRingID)
             return true;
         if (state->GetShipID() != lane->ShipID)
             return true;
-        m_Done = 1;
+        Done = 1;
         return true;
     }
     if (messageID != Message::Msg0x27)
@@ -428,17 +428,17 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     if ((docker & ID_VALUE_MASK) == 0)
         return true;
     unsigned int type = 0;
-    if (pub::SpaceObj::GetType(m_TargetID, type) != 0)
+    if (pub::SpaceObj::GetType(TargetID, type) != 0)
         return true;
     unsigned int dockTarget = 0;
-    pub::SpaceObj::GetDockingTarget(m_TargetID, dockTarget);
+    pub::SpaceObj::GetDockingTarget(TargetID, dockTarget);
     if ((type & OBJ_STATION) != 0 && (dock->BaseID & ID_VALUE_MASK) != 0 && dockTarget == dock->BaseID)
     {
-        m_Done = 1;
+        Done = 1;
         return true;
     }
-    if ((type & OBJ_DOCKING_RING) != 0 && m_TargetID == dock->TargetID)
-        m_Done = 1;
+    if ((type & OBJ_DOCKING_RING) != 0 && TargetID == dock->TargetID)
+        Done = 1;
     return true;
 }
 
@@ -446,7 +446,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
 void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
 {
-    std::map<unsigned int, CMissionNag*>& nags = this->m_Nags;
+    std::map<unsigned int, CMissionNag*>& nags = this->Nags;
     // System enter moves the player's nags to the new system.
     if (messageID == pub::Controller::Message::SYSTEM_ENTER)
     {
@@ -455,8 +455,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
         for (; it != nags.end(); ++it)
         {
-            if (it->second->GetPlayerID() == systemEnter->PlayerID)
-                it->second->SetSystemID(systemEnter->SystemID);
+            if (it->second->PlayerID == systemEnter->PlayerID)
+                it->second->SystemID = systemEnter->SystemID;
         }
     }
     // Retail reads it as the map's +0x14 (mission +0x218).
@@ -467,8 +467,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
     {
         CMissionNag* const nag = it->second;
         bool listens = false;
-        std::vector<pub::Controller::Message>::const_iterator idIt = nag->GetMessageIDs().begin();
-        for (; idIt != nag->GetMessageIDs().end(); ++idIt)
+        std::vector<pub::Controller::Message>::const_iterator idIt = nag->MessageIDs.begin();
+        for (; idIt != nag->MessageIDs.end(); ++idIt)
         {
             if (*idIt == messageID)
             {
@@ -485,7 +485,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         // A done nag is unlinked (FUN_06f20e00). Retail does not delete the object (06ecefcd),
         // so it leaks; the port deletes it as every other nag removal does (CActNagOff,
         // ReplaceNag, EndMission).
-        if (it->second->GetDone() != 0)
+        if (it->second->Done != 0)
         {
             delete it->second;
             it = nags.erase(it);
@@ -517,7 +517,7 @@ void CActNagGreet::Parse(INIReader& reader)
 // LAB_06ecc080.
 bool CActNagGreet::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     CMissionNagGreet* const nag = new CMissionNagGreet();
     // DAT_06fb57a0 = "none".
@@ -525,10 +525,10 @@ bool CActNagGreet::Execute()
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     // The speaker id is resolved even for "none".
-    nag->SetSpeakerID(m_Mission->GetLabelObjectID(&m_Speaker));
+    nag->SpeakerID = m_Mission->GetLabelObjectID(&m_Speaker);
     nag->FillSpeaker(m_Mission, npc);
     // Unlike the distance nags, an existing id keeps its nag and the new one is deleted.
-    if (!m_Mission->GetMutableNags().insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
+    if (!m_Mission->Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
         delete nag;
     return true;
 }
@@ -586,15 +586,15 @@ void CActNagDistLeaving::Parse(INIReader& reader)
 // LAB_06ecb800.
 bool CActNagDistLeaving::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     CMissionNagDist* const nag = new CMissionNagDist();
-    nag->SetSpeakerID(_stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0);
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
-    nag->SetMission(m_Mission);
+    nag->Mission = m_Mission;
     // A label target, else ("" or "position") no speaker and the leaving-area line.
     unsigned int targetObjectID = 0;
     if (m_Target.Length != 0 && _stricmp(m_Target.Data, "position") != 0)
@@ -603,17 +603,17 @@ bool CActNagDistLeaving::Execute()
     }
     else
     {
-        nag->SetSpeakerID(0);
-        nag->SetLeavingArea(1);
+        nag->SpeakerID = 0;
+        nag->LeavingArea = 1;
     }
-    nag->SetTargetID(targetObjectID);
-    nag->SetDistance(m_Distance);
-    nag->SetFailMadLibID(m_FailMadLibID);
-    nag->SetNagInCombat(m_NagInCombat);
-    nag->SetNagOutOfCombat(m_NagOutOfCombat);
-    nag->SetPositionMode(m_HasPosition);
+    nag->TargetID = targetObjectID;
+    nag->Distance = m_Distance;
+    nag->FailMadLibID = m_FailMadLibID;
+    nag->NagInCombat = m_NagInCombat;
+    nag->NagOutOfCombat = m_NagOutOfCombat;
+    nag->PositionMode = m_HasPosition;
     if (m_HasPosition != 0)
-        nag->SetPosition(m_Position);
+        nag->Position = m_Position;
     m_Mission->ReplaceNag(m_NagID, nag);
     return true;
 }
@@ -675,31 +675,31 @@ void CActNagDistTowards::Parse(INIReader& reader)
 // LAB_06ecbda0.
 bool CActNagDistTowards::Execute()
 {
-    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
+    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     CMissionNagDist* const nag = new CMissionNagDist();
-    nag->SetSpeakerID(_stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0);
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
-    nag->SetMission(m_Mission);
-    nag->SetNagInCombat(m_NagInCombat);
-    nag->SetNagOutOfCombat(m_NagOutOfCombat);
-    nag->SetPositionMode(1);
+    nag->Mission = m_Mission;
+    nag->NagInCombat = m_NagInCombat;
+    nag->NagOutOfCombat = m_NagOutOfCombat;
+    nag->PositionMode = 1;
     if (m_Target.Length != 0)
     {
-        nag->SetTargetID(m_Mission->GetLabelObjectID(&m_Target));
+        nag->TargetID = m_Mission->GetLabelObjectID(&m_Target);
         Matrix orientation;
         nag->FetchTargetPosition(orientation);
     }
     else
     {
-        nag->SetPosition(m_Position);
-        nag->SetTargetID(0);
+        nag->Position = m_Position;
+        nag->TargetID = 0;
     }
-    nag->SetDistance(m_Distance);
-    nag->SetFailMadLibID(m_FailMadLibID);
+    nag->Distance = m_Distance;
+    nag->FailMadLibID = m_FailMadLibID;
     m_Mission->ReplaceNag(m_NagID, nag);
     return true;
 }
@@ -724,11 +724,11 @@ void CActNagOff::Parse(INIReader& reader)
 // LAB_06ecc370.
 bool CActNagOff::Execute()
 {
-    std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->GetMutableNags().find(m_NagID);
-    if (it == m_Mission->GetMutableNags().end())
+    std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->Nags.find(m_NagID);
+    if (it == m_Mission->Nags.end())
         return true;
     if (it->second != nullptr)
         delete it->second;
-    m_Mission->GetMutableNags().erase(it);
+    m_Mission->Nags.erase(it);
     return true;
 }

@@ -71,7 +71,7 @@ struct MissionVendorOfferDescription
     void Init();
 };
 
-// NewsBroadcastDescription::Icon / NewsBroadcastProperties::m_Icon, named as the news.ini "icon"
+// NewsBroadcastDescription::Icon / NewsBroadcastProperties::Icon, named as the news.ini "icon"
 // keywords; the client indexes its news icon tables with it.
 enum NewsIcon : unsigned
 {
@@ -147,32 +147,20 @@ public:
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
     char const* GetIconTexture() const;  // retail: get_icon_texture
 
-public:
-    void SetKey(int value) { m_Key = value; }
-    unsigned GetBaseID() const { return m_BaseID; }
-    unsigned GetOfferID() const { return m_OfferID; }
-    unsigned GetOfferKind() const { return m_OfferKind; }
-    unsigned GetMissionClass() const { return m_MissionClass; }
-    const FmtStr& GetTitle() const { return m_Title; }
-    const FmtStr& GetDescription() const { return m_Description; }
-    const FmtStr& GetBriefing() const { return m_Briefing; }
-    unsigned GetIconTextureID() const { return m_IconTextureID; }
-
-private:
     // Server.dll's BaseDB stamps the handle into Key (FUN_06d13070 .text:06d131c3)
     // and keys the offer by BaseId.
-    int m_Key;                    // +0x00  default -1
-    unsigned m_BaseID;            // +0x04
-    unsigned m_OfferID;           // +0x08
-    unsigned m_OfferKind;         // +0x0C
-    unsigned m_MissionClass;      // +0x10  1=destroy,2=destroyinstall,3=assassinate,...
-    FmtStr m_Title;               // +0x14  sizeof 0x18 (6 DWORDs)
-    FmtStr m_Description;         // +0x2C
-    FmtStr m_Briefing;            // +0x44
+    int Key;                    // +0x00  default -1
+    unsigned BaseID;            // +0x04
+    unsigned OfferID;           // +0x08
+    unsigned OfferKind;         // +0x0C
+    unsigned MissionClass;      // +0x10  1=destroy,2=destroyinstall,3=assassinate,...
+    FmtStr Title;               // +0x14  sizeof 0x18 (6 DWORDs)
+    FmtStr Description;         // +0x2C
+    FmtStr Briefing;            // +0x44
     // +0x5C. The name is a guess nothing confirms: freelancer.exe's NN_MissionVendor reads it
     // as the reward in credits (0x0048ca94..0x0048cab7: nonzero -> FmtStr mad-lib 0x732 +
     // append_int(value), zero -> mad-lib 0x741). The icon comes from +0x10 instead.
-    unsigned m_IconTextureID;
+    unsigned IconTextureID;
 };
 
 // 0x14 header + three FmtStr at 0x18 each = 0x5C, plus the icon id.
@@ -199,21 +187,12 @@ public:
     // with AmbientScriptProperties::get_key and other "return the first dword" getters).
     unsigned long GetKey() const;  // retail: get_key
 
-public:
-    void SetKey(int value) { m_Key = value; }
-    void SetTargetID(unsigned value) { m_TargetID = value; }
-    bool IsAccepted() const { return m_Accepted; }
-    void SetAccepted(bool value) { m_Accepted = value; }
-    const FmtStr& GetReason() const { return m_Reason; }
-    void SetReason(const FmtStr& value) { m_Reason = value; }
-
-private:
     // Server.dll's FUN_06d13270 fills a local one field by field (.text:06d1329f)
     // before marshalling it.
-    int m_Key;              // +0x00  default -1
-    unsigned m_TargetID;     // +0x04
-    bool m_Accepted;        // +0x08
-    FmtStr m_Reason;         // +0x0C  sizeof 0x18
+    int Key;              // +0x00  default -1
+    unsigned TargetID;     // +0x04
+    bool Accepted;        // +0x08
+    FmtStr Reason;         // +0x0C  sizeof 0x18
 };
 
 // Retail size 0x60.
@@ -234,28 +213,20 @@ public:
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
     char const* GetLogoTexture() const;  // retail: get_logo_texture
 
-public:
-    void SetKey(int value) { m_Key = value; }
-    unsigned GetBaseID() const { return m_BaseID; }
-    bool IsBreaking() const { return m_Breaking; }
-    bool IsAutoselect() const { return m_Autoselect; }
-    unsigned GetIcon() const { return m_Icon; }
-    const FmtStr& GetHeadline() const { return m_Headline; }
-    const FmtStr& GetText() const { return m_Text; }
-
-private:
     // Server.dll's BaseDB stamps Key (FUN_06d13350 .text:06d134a3) and keys the
     // broadcast by BaseId.
-    int m_Key;                    // +0x00  default -1
-    unsigned m_BaseID;            // +0x04
-    bool m_Breaking;             // +0x08  from NewsBroadcastDescription::bBreaking
-    bool m_Autoselect;           // +0x09  from NewsBroadcastDescription::bAutoselect (+2 bytes padding follows)
-    unsigned m_Icon;              // +0x0C  from NewsBroadcastDescription::Icon
-    FmtStr m_CategoryName;        // +0x10
-    FmtStr m_Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
-    FmtStr m_Text;                // +0x40  the story text
+    int Key;                    // +0x00  default -1
+    unsigned BaseID;            // +0x04
+    bool Breaking;             // +0x08  from NewsBroadcastDescription::bBreaking
+    bool Autoselect;           // +0x09  from NewsBroadcastDescription::bAutoselect (+2 bytes padding follows)
+    unsigned Icon;              // +0x0C  from NewsBroadcastDescription::Icon
+    FmtStr CategoryName;        // +0x10
+    FmtStr Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
+    FmtStr Text;                // +0x40  the story text
+private:
     char* m_LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
-    unsigned m_AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::AudioName
+public:
+    unsigned AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::AudioName
 };
 
 class COMMON_API CharacterProperties
@@ -272,10 +243,14 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
-public:
-    void SetKey(unsigned value) { m_Key = value; }
+    wchar_t* GetNameWide() const { return m_NameWide; }
+    char* GetNameAnsi() const { return m_NameAnsi; }
+    void SetNameAnsi(char* value) { m_NameAnsi = value; }
+    char* GetScript() const { return m_Script; }
+    // For the functions that fill these members in place (MallocStrcpy).
+    wchar_t*& GetMutableNameWide() { return m_NameWide; }
+    char*& GetMutableScript() { return m_Script; }
 
-private:
     // Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
     // FUN_06d14ac0).
     //   +0x00 the pool handle FUN_06d120b0 / FUN_06d11ee0 store (get_key()),
@@ -283,8 +258,7 @@ private:
     //         by BaseDB::ExitLocation, FUN_06d143e0),
     //   +0x08 the room (FUN_06d14870 .text:06d1487b keys the LOCATION map by it),
     //   +0x5c the script-behaviour handle (FUN_06d14ac0 .text:06d14b5f).
-    unsigned m_Key;               // +0x00
-public:
+    unsigned Key;               // +0x00
     unsigned SessionID;         // +0x04
     unsigned RoomID;            // +0x08
     // +0x0C / +0x10 / +0x58: init fills them from CharacterDescription's VoiceId / FactionId / Script, and freelancer.exe's
@@ -293,17 +267,23 @@ public:
     // FUN_00445720 0x004459ee), and +0x58 as the idle script it plays (0x00444812).
     unsigned NameIDs;           // +0x0C
     unsigned FactionID;         // +0x10
-    wchar_t* NameWide;          // +0x14  wide string
+private:
+    wchar_t* m_NameWide;          // +0x14  wide string
+public:
     // +0x1c / +0x20 / +0x60: Server's BaseDB stores CharType 1 for a player (.text:06d1201a) and 0 for a placed character
     // (.text:06d121fb), with the placement's posture (.text:06d12202); freelancer.exe's
     // RoomControl matches both against the placement's char type and posture, and
     // CharacterObject treats CharType 1 as the shared-deform player. VoiceId is
     // CreateID(voice) on the server (.text:06d12005) and Content's voice on a bar character.
-    char* NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
+private:
+    char* m_NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
+public:
     unsigned CharType;          // +0x1C
     unsigned Posture;           // +0x20
     Costume Cost;               // +0x24  4+8+1 dwords = 0x34 bytes
-    char* Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
+private:
+    char* m_Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
+public:
     unsigned BehaviorID;        // +0x5C
     unsigned VoiceID;           // +0x60
 };
@@ -348,21 +328,16 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
-public:
-    void SetKey(int value) { m_Key = value; }
-    unsigned GetRoomID() const { return m_RoomID; }
-    unsigned GetScriptID() const { return m_ScriptID; }
-    bool HasFlag() const { return m_Flag; }
     char* GetName() const { return m_Name; }
 
-private:
     // Key defaults to -1; init() resets it to 0 (retail quirk). The registration helper
     // (Server.dll FUN_06d12520, RoomEntry::CreateAmbientScript) then stores the allocated
     // handle directly (.text:06d1267d); there is no setter.
-    int m_Key;                // +0x00  default -1; 0 right after init(); handle id once registered
-    unsigned m_RoomID;        // +0x04  from AmbientScriptDescription::RoomId
-    unsigned m_ScriptID;      // +0x08  from AmbientScriptDescription::ScriptId
-    bool m_Flag;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
+    int Key;                // +0x00  default -1; 0 right after init(); handle id once registered
+    unsigned RoomID;        // +0x04  from AmbientScriptDescription::RoomId
+    unsigned ScriptID;      // +0x08  from AmbientScriptDescription::ScriptId
+    bool Flag;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
+private:
     char* m_Name;             // +0x10  heap-owned (malloc_strcpy/malloc_strfree)
 };
 

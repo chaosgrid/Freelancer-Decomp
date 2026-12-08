@@ -137,7 +137,7 @@ CTriMeshArch::CTriMeshArch()
     m_Cursor = m_Groups.size();
     for (int index = 0; index < 10; ++index)
         m_Locked[index] = nullptr;
-    std::memset(&m_Vertices, 0, sizeof(m_Vertices));
+    std::memset(&Vertices, 0, sizeof(Vertices));
     m_Name[0] = '\0';
     ResetMesh();
 }
@@ -186,7 +186,7 @@ int CTriMeshArch::Reset()
         }
     }
     m_Groups.clear();
-    TriMeshDescFree(&m_Vertices);
+    TriMeshDescFree(&Vertices);
     delete[] (const unsigned char*)m_UVAnim.Lookup;
     delete[] (const unsigned char*)m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
@@ -283,11 +283,11 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
         if (previous != nullptr)
             previous->AddRef();
         bool bound = false;
-        if (group->m_MaterialCRC != 0)
+        if (group->MaterialCRC != 0)
         {
             NameKey query;
             query.Name = "???";
-            query.CRC = group->m_MaterialCRC;
+            query.CRC = group->MaterialCRC;
             if (group->m_Material != nullptr)
             {
                 group->m_Material->Release();
@@ -305,22 +305,22 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
             }
             failed = 1;
         }
-        group->m_Bucket = 4;
+        group->Bucket = 4;
         if (group->m_Material != nullptr)
         {
             unsigned long renderFlags = 0;
             group->m_Material->GetRenderFlags(&renderFlags);
             const unsigned char low = (unsigned char)renderFlags;
             if ((low & 0x1) != 0)
-                group->m_Bucket = 2;
+                group->Bucket = 2;
             else if ((low & 0x8) == 0)
-                group->m_Bucket = 3;
+                group->Bucket = 3;
             else if ((low & 0x12) != 0)
-                group->m_Bucket = 1;
+                group->Bucket = 1;
             else
-                group->m_Bucket = 0;
+                group->Bucket = 0;
         }
-        buckets[group->m_Bucket].push_back(group);
+        buckets[group->Bucket].push_back(group);
         if (previous != nullptr)
             previous->Release();
     }
@@ -336,13 +336,13 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 // LAB_06c23df0: the shared descriptor's srcCount (+0x88).
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
-    *out = (int)(m_Owner->m_Vertices.SrcCount);
+    *out = (int)(m_Owner->Vertices.SrcCount);
     return 0;
 }
 
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount)
 {
-    return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->m_Vertices, startVertex, vertexCount));
+    return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
 }
 
 // LAB_06c23e80: the first group's index count (the vector is not checked).
@@ -446,7 +446,7 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
     if (!CursorAtEnd())
         return -1;
     TriMeshGroup* group = TriMeshGroupNew();
-    group->m_Type = (unsigned long)((uintptr_t)a);
+    group->Type = (unsigned long)((uintptr_t)a);
     m_Groups.insert(m_Groups.end(), 1, group);
     m_Cursor = m_Groups.size();
     return 0;
@@ -478,7 +478,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* out)
 {
     if (CursorAtEnd())
         return -1;
-    *out = m_Groups[m_Cursor]->m_Type;
+    *out = m_Groups[m_Cursor]->Type;
     return 0;
 }
 
@@ -488,7 +488,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
     if (CursorAtEnd())
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
-    if (group->m_MaterialCRC == 0)
+    if (group->MaterialCRC == 0)
     {
         *out = nullptr;
         return 0;
@@ -514,8 +514,8 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
         group->m_Material->Release();
         group->m_Material = nullptr;
     }
-    if (group->m_MaterialCRC != 0)
-        group->m_MaterialCRC = 0;
+    if (group->MaterialCRC != 0)
+        group->MaterialCRC = 0;
     IMaterial* newMaterial = material;
     if (newMaterial == nullptr)
         return 0;
@@ -531,7 +531,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
     }
     char materialName[0x40];
     if (newMaterial->GetName(materialName, 0x40) == 0)
-        group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
+        group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
     return 0;
 }
 
@@ -540,7 +540,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
 {
     if (CursorAtEnd())
         return -1;
-    *out = m_Groups[m_Cursor]->m_MaterialContext;
+    *out = m_Groups[m_Cursor]->MaterialContext;
     return 0;
 }
 
@@ -549,7 +549,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* a)
 {
     if (CursorAtEnd())
         return -1;
-    m_Groups[m_Cursor]->m_MaterialContext = a;
+    m_Groups[m_Cursor]->MaterialContext = a;
     return 0;
 }
 
@@ -1104,8 +1104,8 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
     m_Flags &= ~TRI_MESH_ARCH_LOADED;
     if (file->OpenNode("Mesh") == 0)
         return -1;
-    std::memset(&m_Vertices, 0, sizeof(m_Vertices));
-    m_Vertices.Flags |= RP_VERTEX_SRC_INDEXED;
+    std::memset(&Vertices, 0, sizeof(Vertices));
+    Vertices.Flags |= RP_VERTEX_SRC_INDEXED;
 
     if (file->OpenNode("Geometry") != 0)
     {
@@ -1119,71 +1119,71 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
         {
             poolBase = buffer;
             if (read)
-                m_Vertices.Position.Count = count;
+                Vertices.Position.Count = count;
         }
-        m_Vertices.Position.Base = poolBase;
-        m_Vertices.SrcFvf = D3DFVF_XYZ;
-        m_Vertices.Position.Stride = 0xC;
-        m_Vertices.Position.ByteSize = 0xC;
-        TriMeshReadCornerIndices(file, "Point_indices", &m_Vertices, &m_Vertices.Position);
+        Vertices.Position.Base = poolBase;
+        Vertices.SrcFvf = D3DFVF_XYZ;
+        Vertices.Position.Stride = 0xC;
+        Vertices.Position.ByteSize = 0xC;
+        TriMeshReadCornerIndices(file, "Point_indices", &Vertices, &Vertices.Position);
 
         if (TriMeshReadPool(file, "Vertex_normals", 0xC, &buffer, &count, &read) && read)
         {
-            m_Vertices.Normal.Count = count;
+            Vertices.Normal.Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.Normal.Count != 0)
+        if (Vertices.Normal.Count != 0)
         {
-            m_Vertices.SrcFvf |= D3DFVF_NORMAL;
-            m_Vertices.Normal.Base = poolBase;
-            m_Vertices.Normal.Stride = 0xC;
-            m_Vertices.Normal.ByteSize = 0xC;
-            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &m_Vertices, &m_Vertices.Normal);
+            Vertices.SrcFvf |= D3DFVF_NORMAL;
+            Vertices.Normal.Base = poolBase;
+            Vertices.Normal.Stride = 0xC;
+            Vertices.Normal.ByteSize = 0xC;
+            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &Vertices, &Vertices.Normal);
         }
 
         if (TriMeshReadPool(file, "UV0", 0x8, &buffer, &count, &read) && read)
         {
-            m_Vertices.Tex[0].Count = count;
+            Vertices.Tex[0].Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.Tex[0].Count != 0)
+        if (Vertices.Tex[0].Count != 0)
         {
-            m_Vertices.SrcFvf = (m_Vertices.SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
-            m_Vertices.Tex[0].Base = poolBase;
-            m_Vertices.Tex[0].Stride = 0x8;
-            m_Vertices.Tex[0].ByteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV0_indices", &m_Vertices, &m_Vertices.Tex[0]);
+            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            Vertices.Tex[0].Base = poolBase;
+            Vertices.Tex[0].Stride = 0x8;
+            Vertices.Tex[0].ByteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV0_indices", &Vertices, &Vertices.Tex[0]);
         }
 
         // UV1 is allocated through the vector-new helper (FUN_06c22410, trivial 8-byte element).
         if (TriMeshReadPool(file, "UV1", 0x8, &buffer, &count, &read) && read)
         {
-            m_Vertices.Tex[1].Count = count;
+            Vertices.Tex[1].Count = count;
             poolBase = buffer;
         }
-        if (m_Vertices.Tex[1].Count != 0)
+        if (Vertices.Tex[1].Count != 0)
         {
-            m_Vertices.SrcFvf = (m_Vertices.SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
-            m_Vertices.Tex[1].Base = poolBase;
-            m_Vertices.Tex[1].Stride = 0x8;
-            m_Vertices.Tex[1].ByteSize = 0x8;
-            TriMeshReadCornerIndices(file, "UV1_indices", &m_Vertices, &m_Vertices.Tex[1]);
+            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            Vertices.Tex[1].Base = poolBase;
+            Vertices.Tex[1].Stride = 0x8;
+            Vertices.Tex[1].ByteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV1_indices", &Vertices, &Vertices.Tex[1]);
         }
 
         // Color0 hands its buffer over in a slot of its own, not the pool slot.
         unsigned char* colorBase = nullptr;
         if (TriMeshReadPool(file, "Color0", 0x4, &buffer, &count, &read) && read)
         {
-            m_Vertices.Diffuse.Count = count;
+            Vertices.Diffuse.Count = count;
             colorBase = buffer;
         }
-        if (m_Vertices.Diffuse.Count != 0)
+        if (Vertices.Diffuse.Count != 0)
         {
-            m_Vertices.SrcFvf |= D3DFVF_DIFFUSE;
-            m_Vertices.Diffuse.Base = colorBase;
-            m_Vertices.Diffuse.Stride = 0x4;
-            m_Vertices.Diffuse.ByteSize = 0x4;
-            TriMeshReadCornerIndices(file, "Color0_indices", &m_Vertices, &m_Vertices.Diffuse);
+            Vertices.SrcFvf |= D3DFVF_DIFFUSE;
+            Vertices.Diffuse.Base = colorBase;
+            Vertices.Diffuse.Stride = 0x4;
+            Vertices.Diffuse.ByteSize = 0x4;
+            TriMeshReadCornerIndices(file, "Color0_indices", &Vertices, &Vertices.Diffuse);
         }
 
         TriMeshReadArray(file, "UV0_anim_lookup", 2, &m_UVAnim.LookupCount,
@@ -1221,19 +1221,19 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                 else
                 {
                     _strlwr(materialName);
-                    group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
+                    group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
                 }
                 TriMeshReadArray(file, "Tristrip_indices", 1, &group->m_IndexCount,
                                  &group->m_Indices);
                 if (group->m_Indices != nullptr)
                 {
-                    group->m_Type = D3DPT_TRIANGLESTRIP;
+                    group->Type = D3DPT_TRIANGLESTRIP;
                     if (tristrips == 0)
                         group->ConvertStripToList();
                 }
                 else
                 {
-                    group->m_Type = D3DPT_TRIANGLELIST;
+                    group->Type = D3DPT_TRIANGLELIST;
                     TriMeshReadArray(file, "Face_indices", 1, &group->m_IndexCount,
                                      &group->m_Indices);
                 }
@@ -1242,7 +1242,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                 unsigned long angleCount = 0;
                 TriMeshReadArray(file, "Edge_angles", 2, &angleCount, &group->m_EdgeAngles);
                 group->Rebase();
-                group->m_Vertices = &m_Vertices;
+                group->m_Vertices = &Vertices;
                 group->m_SharedVertices = group->m_Vertices;
                 m_Groups.insert(m_Groups.end(), group);
                 m_Cursor = m_Groups.size();
@@ -1298,17 +1298,17 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
 {
     CTriMeshArch* copy = new CTriMeshArch();
     *out = copy;
-    TriMeshDescCopy(&m_Vertices, &copy->m_Vertices);
+    TriMeshDescCopy(&Vertices, &copy->Vertices);
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         TriMeshGroup* group = TriMeshGroupCopy(m_Groups[index]);
         if (group->m_Vertices == group->m_SharedVertices)
         {
-            group->m_Vertices = &copy->m_Vertices;
+            group->m_Vertices = &copy->Vertices;
             group->m_SharedVertices = group->m_Vertices;
         }
         else
-            group->m_SharedVertices = &copy->m_Vertices;
+            group->m_SharedVertices = &copy->Vertices;
         copy->m_Groups.insert(copy->m_Groups.end(), 1, group);
     }
     copy->m_Flags = m_Flags;
@@ -1439,7 +1439,7 @@ int CTriMeshArch::TriangleCount()
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         const TriMeshGroup* group = m_Groups[index];
-        if (group->m_Type == D3DPT_TRIANGLESTRIP)
+        if (group->Type == D3DPT_TRIANGLESTRIP)
             total += group->m_IndexCount - 2;
         else
             total += group->m_IndexCount / 3;
@@ -1483,10 +1483,10 @@ int CTriMeshArch::GetBox(float* out)
     {
         for (int index = 0; index < 6; ++index)
             m_Box[index] = 0.0f;
-        const unsigned long count = m_Vertices.Position.Count;
+        const unsigned long count = Vertices.Position.Count;
         if (count != 0)
         {
-            const float* point = (const float*)m_Vertices.Position.Base;
+            const float* point = (const float*)Vertices.Position.Base;
             m_Box[1] = point[0];
             m_Box[0] = point[0];
             m_Box[3] = point[1];
@@ -1533,10 +1533,10 @@ int CTriMeshArch::GetCenter(Vector* out)
     m_Center.z = 0.0f;
     m_Center.y = 0.0f;
     m_Center.x = 0.0f;
-    const unsigned long count = m_Vertices.Position.Count;
+    const unsigned long count = Vertices.Position.Count;
     if (count != 0)
     {
-        const float* point = (const float*)m_Vertices.Position.Base;
+        const float* point = (const float*)Vertices.Position.Base;
         for (unsigned long index = 0; index < count; ++index, point += 3)
         {
             m_Center.x = m_Center.x + point[0];
@@ -1569,10 +1569,10 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
     m_SphereCenter.y = 0.0f;
     m_SphereCenter.x = 0.0f;
     m_SphereRadius = 0.0f;
-    const unsigned long count = m_Vertices.Position.Count;
+    const unsigned long count = Vertices.Position.Count;
     if (count != 0)
     {
-        const float* points = (const float*)m_Vertices.Position.Base;
+        const float* points = (const float*)Vertices.Position.Base;
         unsigned long minX = 0;
         unsigned long maxX = 0;
         unsigned long minY = 0;

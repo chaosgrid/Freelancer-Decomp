@@ -136,12 +136,9 @@ public:
 // Part record @ +0xE8 (FUN_06622860). 3x4 identity @ +0x2C.
 struct EngineInstance
 {
-public:
     unsigned long Flags;
     IEngineInstance* Callbacks;      // +0x04: owned CInstanceTransform (flag 2) or a caller's
-private:
-    ArchetypeHandle* m_Archetype;
-public:
+    ArchetypeHandle* Archetype;
     ArchetypeHandle* ParentArchetype;
 private:
     EngineInstance* m_Parent;
@@ -152,14 +149,12 @@ private:
     unsigned long m_ChildCount;
 public:
     void* UserData;
-private:
-    Transform m_Matrix;
-public:
+    Transform LocalTransform;
     // FUN_06625560 applies it to Matrix.
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
+    float JointState[7];
+    unsigned char WorldDirty;
 private:
-    float m_JointState[7];
-    unsigned char m_WorldDirty;
     float m_Extent;
     Vector m_ExtentVec;
 public:
@@ -172,17 +167,15 @@ private:
     void InitInstanceMatrix();
 
 public:
-    ArchetypeHandle* GetArchetype() const { return m_Archetype; }
     EngineInstance* GetParent() const { return m_Parent; }
     EngineInstance* GetNextSibling() const { return m_NextSibling; }
     EngineInstance* GetFirstChild() const { return m_FirstChild; }
     unsigned long GetChildCount() const { return m_ChildCount; }
-    const float* GetJointState() const { return m_JointState; }
-    void SetWorldDirty(unsigned char value) { m_WorldDirty = value; }
+    const float* GetJointState() const { return JointState; }
 
     // Count joint-state floats from Values, starting at float First. Defined in EngineObject.cpp.
     void StoreJointState(unsigned long first, const float* values, unsigned long count);
-    void SetFirstJointState(float value) { m_JointState[0] = value; }
+    void SetFirstJointState(float value) { JointState[0] = value; }
 
     // FUN_0661ed40. Defined in EngineObject.cpp.
     void TransformExtra(float* outExtent, Vector* outVec);

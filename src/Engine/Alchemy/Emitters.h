@@ -29,7 +29,7 @@
 // FUN_0623bb80 -- node slot +0x48 -- and shared with clones by FUN_06245b30): the emitter
 // part built by FUN_062455b0 (+0x4c..+0x68) and the shape part by the per-type set ctor
 // (cone FUN_0621b490, cube FUN_0621cdd0, sphere inline in FUN_0623bb80; +0x6c..). Every
-// value but m_InitialParticles is a ramp with a default key, evaluated by the update. The
+// value but InitialParticles is a ramp with a default key, evaluated by the update. The
 // sets below hold them; the reader fills the ramps in place through the getters.
 namespace AlchemyImpl
 {
@@ -63,7 +63,6 @@ namespace AlchemyImpl
         INestedSingleRamp* GetPressureRamp() const { return m_PressureRamp; }
         INestedSingleRamp* GetEmitCountRamp() const { return m_EmitCountRamp; }
         INestedSingleRamp* GetVelocityApproachRamp() const { return m_VelocityApproachRamp; }
-        unsigned long GetInitialParticles() const { return m_InitialParticles; }
         INestedSingleRamp* GetLODCurveRamp() const { return m_LODCurveRamp; }
 
     private:
@@ -73,7 +72,9 @@ namespace AlchemyImpl
         INestedSingleRamp* m_PressureRamp;         // +0x58 Emitter_Pressure 0x0AB180C5, 10
         INestedSingleRamp* m_EmitCountRamp;        // +0x5c Emitter_EmitCount 0xE7221F95, 0
         INestedSingleRamp* m_VelocityApproachRamp; // +0x60 Emitter_VelocityApproach 0x0681233E, 0
-        unsigned long m_InitialParticles;          // +0x64 Emitter_InitialParticles 0x0F9A9D52, 0
+    public:
+        unsigned long InitialParticles;          // +0x64 Emitter_InitialParticles 0x0F9A9D52, 0
+    private:
         INestedSingleRamp* m_LODCurveRamp;         // +0x68 Emitter_LODCurve 0xFE077E05 (0x200), 1
     };
 

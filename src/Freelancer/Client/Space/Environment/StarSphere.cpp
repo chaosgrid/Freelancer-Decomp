@@ -3,7 +3,7 @@
 //
 // The classes are declared in StarSphere.h.
 //
-// Retail: freelancer.exe, SunEffect / m_StarSphere (PTR_FUN_005db658).
+// Retail: freelancer.exe, SunEffect / StarSphere (PTR_FUN_005db658).
 
 #include "StarSphere.h"
 
@@ -104,7 +104,7 @@ namespace
     }
 } // namespace
 
-// The star_glow / star_center record's inline constructor, as the m_StarSphere ctor and Load's
+// The star_glow / star_center record's inline constructor, as the StarSphere ctor and Load's
 // star_center arm both write it (the empty name through FUN_00420750 / FUN_00417c50). The name
 // bytes after the terminator and +0x4d..+0x4f are not written.
 void StarGlowDesc::InitDefaults(unsigned char ownerTag)
@@ -349,7 +349,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Vector end{};
             end = {hitCtx->To[0], hitCtx->To[1], hitCtx->To[2]};
             Vector hit{};
-            if (field->GetZone()->Intersect(start, end, hit))
+            if (field->Zone->Intersect(start, end, hit))
                 hitCtx->Hit = true;
         },
         &ctx);
@@ -1613,8 +1613,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         ICamera* const camera = AsCamera(spaceCam);
         float const savedNear = camera->GetZNear();
         float const savedFar = camera->GetZFar();
-        spaceCam->SetZNear(savedNear);
-        spaceCam->SetZFar(250000.0f);
+        spaceCam->ZNear = savedNear;
+        spaceCam->ZFar = 250000.0f;
         Win3DApplyCamera(camera);
 
         // The owner's position.
@@ -1675,8 +1675,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // Near / far back, the camera applied, then the states back.
-        spaceCam->SetZNear(savedNear);
-        spaceCam->SetZFar(savedFar);
+        spaceCam->ZNear = savedNear;
+        spaceCam->ZFar = savedFar;
         Win3DApplyCamera(camera);
         Win3DSetDepthWrite(1);        // FUN_00422190(1)
         Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)

@@ -29,20 +29,20 @@ CUIListBoxBase::CUIListBoxBase()
 {
     // FUN_005a2100. The item data at +0x8c and +0x898..+0x8b4 are not written.
     for (unsigned index = 0; index < ROW_CAPACITY; ++index)
-        m_Items[index] = nullptr;
-    m_Timer890 = 0.0f;
-    m_Timer894 = 0.0f;
-    m_SelectedIndex = -1;
-    m_HoverIndex = -1;
-    m_HighlightIndex = -1;
-    m_ItemCount = 0;
-    m_VisibleRows = 0x10;
-    m_FirstVisible = 0;
-    m_DrawFrame = 1;
-    m_DrawRowRules = 0;
-    m_Selectable = 1;
-    m_Font = FindMenuFontImp("ListText");
-    m_TextScale = 0.002f;                 // DAT_005e5f88
+        Items[index] = nullptr;
+    Timer890 = 0.0f;
+    Timer894 = 0.0f;
+    SelectedIndex = -1;
+    HoverIndex = -1;
+    HighlightIndex = -1;
+    ItemCount = 0;
+    VisibleRows = 0x10;
+    FirstVisible = 0;
+    DrawFrame = 1;
+    DrawRowRules = 0;
+    Selectable = 1;
+    Font = FindMenuFontImp("ListText");
+    TextScale = 0.002f;                 // DAT_005e5f88
 }
 
 CUIListBoxBase::~CUIListBoxBase()
@@ -50,7 +50,7 @@ CUIListBoxBase::~CUIListBoxBase()
     // FUN_005a1fe0: the rows released from the last to the first.
     for (unsigned index = ROW_CAPACITY; index != 0; --index)
     {
-        CFontStringChild*& row = m_Items[index - 1];
+        CFontStringChild*& row = Items[index - 1];
         if (row != nullptr)
         {
             row->Release();
@@ -63,17 +63,17 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
 {
     // FUN_005a26a0: the ray's point at this object's depth inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const t = (double)m_Placement.translation.z / ray->z;
+    double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - m_Placement.translation.x;
+    double const deltaX = t * ray->x - Placement.translation.x;
     if (!(deltaX >= 0.0))
         return false;
-    if (!(deltaX <= m_Width))
+    if (!(deltaX <= Width))
         return false;
-    double const deltaY = (double)m_Placement.translation.y - pointY;
+    double const deltaY = (double)Placement.translation.y - pointY;
     if (!(deltaY >= 0.0))
         return false;
-    if (!(deltaY <= m_Height))
+    if (!(deltaY <= Height))
         return false;
     return true;
 }
@@ -81,18 +81,18 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
 bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
 {
     // LAB_005a2070 (RET 8).
-    m_SelectedIndex = -1;
-    m_HoverIndex = -1;
-    m_HighlightIndex = -1;
-    m_ItemCount = 0;
-    m_FirstVisible = 0;
-    m_DrawRowRules = 0;
-    m_VisibleRows = 0x10;
-    m_DrawFrame = 1;
-    m_Selectable = 1;
+    SelectedIndex = -1;
+    HoverIndex = -1;
+    HighlightIndex = -1;
+    ItemCount = 0;
+    FirstVisible = 0;
+    DrawRowRules = 0;
+    VisibleRows = 0x10;
+    DrawFrame = 1;
+    Selectable = 1;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     return true;
 }
 
@@ -102,17 +102,17 @@ void CUIListBoxBase::Update()
     CWin3D::Update();
 
     double const delta = GetClientFrameTimeCapped();
-    m_Timer890 = (float)(delta + m_Timer890);
-    m_Timer894 = (float)(delta + m_Timer894);
+    Timer890 = (float)(delta + Timer890);
+    Timer894 = (float)(delta + Timer894);
 
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY);
+    TextWinProjectPoint(&Placement.translation, &screenX, &screenY);
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
-    TextWinProjectExtent(m_Width, m_Height, m_Placement.translation.z, &screenWidth, &screenHeight);
+    TextWinProjectExtent(Width, Height, Placement.translation.z, &screenWidth, &screenHeight);
 
-    m_HoverIndex = -1;
+    HoverIndex = -1;
 
     int cursorX = 0;
     int cursorY = 0;
@@ -129,15 +129,15 @@ void CUIListBoxBase::Update()
     if (!(pointY <= (double)screenHeight + screenY))
         return;
 
-    int const lineHeight = m_Font->GetLineHeight();
+    int const lineHeight = Font->GetLineHeight();
     int const row = (int)((pointY - screenY) / lineHeight);
     if (row < 0)
         return;
     // Retail tests the visible row against the item count (005A233C `cmp eax,[edi+8A4h]`), so
     // a scrolled list hovers rows past its last item; the port tests the item index.
-    if (m_FirstVisible + row >= m_ItemCount)
+    if (FirstVisible + row >= ItemCount)
         return;
-    m_HoverIndex = m_FirstVisible + row;
+    HoverIndex = FirstVisible + row;
 }
 
 void CUIListBoxBase::Draw()
@@ -148,29 +148,29 @@ void CUIListBoxBase::Draw()
 
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY);
+    TextWinProjectPoint(&Placement.translation, &screenX, &screenY);
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
-    TextWinProjectExtent(m_Width, m_Height, m_Placement.translation.z, &screenWidth, &screenHeight);
+    TextWinProjectExtent(Width, Height, Placement.translation.z, &screenWidth, &screenHeight);
     int const boxWidth = (int)floor((double)screenWidth);
 
     // The row origin lives on the stack as {x, y, x, y}; Paint reads the first two, and y
     // advances by the line height per row.
     float origin[4] = {screenX, screenY, screenX, screenY};
 
-    int index = m_FirstVisible;
-    int end = m_FirstVisible + m_VisibleRows;
-    if (end > m_ItemCount)
-        end = m_ItemCount;
+    int index = FirstVisible;
+    int end = FirstVisible + VisibleRows;
+    if (end > ItemCount)
+        end = ItemCount;
     for (; index < end; ++index)
     {
         // Selected, pulsing highlight, else the HUD chrome colour.
         unsigned long color = 0;
-        if (m_SelectedIndex == index)
+        if (SelectedIndex == index)
         {
             color = g_NNPaletteAmber;
         }
-        else if (m_HighlightIndex == index)
+        else if (HighlightIndex == index)
         {
             unsigned long pulsed = 0;
             NNUIPulseBlendARGB(&pulsed);
@@ -182,14 +182,14 @@ void CUIListBoxBase::Draw()
         }
         FontAtlasSetDrawColor((unsigned)color);
 
-        CFontStringChild* const row = m_Items[index];
+        CFontStringChild* const row = Items[index];
         if (row != nullptr)
         {
             wchar_t const* const text = row->GetTextBuffer();
             if (text != nullptr)
             {
                 int textExtent[2] = {0, 0};
-                m_Font->MeasureString(textExtent, text, -1);
+                Font->MeasureString(textExtent, text, -1);
                 int overflow = 0;
                 if (textExtent[0] > boxWidth)
                     overflow = textExtent[0] - boxWidth;
@@ -200,7 +200,7 @@ void CUIListBoxBase::Draw()
         }
 
         // The line height converts as unsigned here.
-        unsigned const lineHeight = (unsigned)m_Font->GetLineHeight();
+        unsigned const lineHeight = (unsigned)Font->GetLineHeight();
         origin[1] = (float)((double)lineHeight + origin[1]);
     }
     origin[0] = origin[2];
@@ -212,13 +212,13 @@ void CUIListBoxBase::Draw()
 
     float frameWidth = 0.0f;
     float frameHeight = 0.0f;
-    TextWinProjectExtent(m_Width, m_Height, m_Placement.translation.z, &frameWidth, &frameHeight);
+    TextWinProjectExtent(Width, Height, Placement.translation.z, &frameWidth, &frameHeight);
     float const left = origin[0];
     float const top = origin[1];
     float const right = (float)((double)frameWidth + left);
     float bottom = (float)((double)frameHeight + top);
 
-    if (m_DrawFrame != 0)
+    if (DrawFrame != 0)
     {
         // Top and left edges in the dark shade, right and bottom in the light one; alpha is
         // forced to 0xff (glColor3ubv).
@@ -236,13 +236,13 @@ void CUIListBoxBase::Draw()
         Win3DEnd();
     }
 
-    if (m_DrawRowRules != 0)
+    if (DrawRowRules != 0)
     {
-        // m_VisibleRows + 1 rules, one line height apart from the top.
-        int const lineHeight = m_Font->GetLineHeight();
+        // VisibleRows + 1 rules, one line height apart from the top.
+        int const lineHeight = Font->GetLineHeight();
         Win3DColor3Ub(g_ListBoxLightRGBA[0], g_ListBoxLightRGBA[1], g_ListBoxLightRGBA[2]);
         Win3DBegin(WIN3D_LINES);
-        if (m_VisibleRows >= 0)
+        if (VisibleRows >= 0)
         {
             int offset = 0;
             int rule = 0;
@@ -253,7 +253,7 @@ void CUIListBoxBase::Draw()
                 Win3DVertex3f(right, bottom, 0.0f);
                 ++rule;
                 offset += lineHeight;
-            } while (rule <= m_VisibleRows);
+            } while (rule <= VisibleRows);
         }
         Win3DEnd();
     }
@@ -265,41 +265,41 @@ void CUIListBoxBase::Draw()
 void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 {
     // LAB_0059c8b0 (RET 4).
-    m_Timer894 = 10.0f;
-    m_Timer890 = 10.0f;
+    Timer894 = 10.0f;
+    Timer890 = 10.0f;
 }
 
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005a2710 (RET 4): a button event (-1) that is not kind 1 selects the hovered row and
     // tells the parent -- 0xf001 for kind 2, 0xf002 for kind 3 -- with the row's text and index.
-    if (m_Selectable == 0)
+    if (Selectable == 0)
         return false;
     if (event->Action == WIN3D_MOUSE_RELEASE)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
 
-    m_SelectedIndex = m_HoverIndex;
-    if (m_HoverIndex >= m_ItemCount)
-        m_SelectedIndex = -1;
+    SelectedIndex = HoverIndex;
+    if (HoverIndex >= ItemCount)
+        SelectedIndex = -1;
     if (m_Parent == nullptr)
         return false;
 
     wchar_t const* text = nullptr;
-    int const selected = m_SelectedIndex;
-    if (selected >= 0 && selected < m_ItemCount && selected < 0x100 && m_Items[selected] != nullptr)
-        text = m_Items[selected]->GetTextBuffer();
+    int const selected = SelectedIndex;
+    if (selected >= 0 && selected < ItemCount && selected < 0x100 && Items[selected] != nullptr)
+        text = Items[selected]->GetTextBuffer();
 
     unsigned const textArg = (unsigned)reinterpret_cast<uintptr_t>(text);
     if (event->Action == WIN3D_MOUSE_PRESS)
     {
-        m_Parent->ProcessMessage(WIN_MSG_PRESS, textArg, (unsigned)m_SelectedIndex);
+        m_Parent->ProcessMessage(WIN_MSG_PRESS, textArg, (unsigned)SelectedIndex);
         return true;
     }
     if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
-        m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, textArg, (unsigned)m_SelectedIndex);
+        m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, textArg, (unsigned)SelectedIndex);
         return true;
     }
     return false;
@@ -307,19 +307,19 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 
 void CUIListBoxBase::SetRowText(int index, wchar_t const* text)
 {
-    if (m_Items[index] == nullptr)
-        m_Items[index] = new CFontStringChild();
-    CFontStringChild* const row = m_Items[index];
+    if (Items[index] == nullptr)
+        Items[index] = new CFontStringChild();
+    CFontStringChild* const row = Items[index];
     if (row == nullptr)
         return;
-    row->BindFont(m_Font);
+    row->BindFont(Font);
     row->SetText(text);
 }
 
 bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
 {
     // FUN_005a1eb0 (RET 8).
-    if (index >= m_ItemCount)
+    if (index >= ItemCount)
         return false;
     if (index >= 0x100)
         return false;
@@ -332,7 +332,7 @@ int CUIListBoxBase::GetItemData(int index)
     // FUN_005a1f20 (RET 4).
     if (index == -1)
         return 0;
-    if (index >= m_ItemCount)
+    if (index >= ItemCount)
         return 0;
     if (index >= 0x100)
         return 0;
@@ -342,13 +342,13 @@ int CUIListBoxBase::GetItemData(int index)
 int CUIListBoxBase::AddItem(wchar_t const* text, int data)
 {
     // FUN_005a1f50 (RET 8).
-    int const index = m_ItemCount;
+    int const index = ItemCount;
     if (index >= 0x100)
         return -1;
-    m_ItemCount = index + 1;
-    if (index < m_ItemCount && index < 0x100)
+    ItemCount = index + 1;
+    if (index < ItemCount && index < 0x100)
         SetRowText(index, text);
-    if (index < m_ItemCount && index < 0x100)
+    if (index < ItemCount && index < 0x100)
         m_ItemData[index] = data;
     return index;
 }

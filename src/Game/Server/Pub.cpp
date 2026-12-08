@@ -74,7 +74,7 @@ SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {
 SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        return zone->GetSystemID();
+        return zone->SystemID;
     }
     return 0;
 }
@@ -465,7 +465,7 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
     if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     outInv = (it != base->Market.end()) ? it->second.MinInventory : 0;
     return 0;
@@ -478,7 +478,7 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
     if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end()) {
         outPrice = it->second.Price;
@@ -514,7 +514,7 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end()) {
         outDemand = (it->second.Type == TRANSACTION_BUY_AND_SELL ||
@@ -546,7 +546,7 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     if ((baseID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
          it != base->Market.end(); ++it) {
@@ -564,7 +564,7 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
     if ((baseID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     int const maxCount = *inOutCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
@@ -585,7 +585,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     if ((baseID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
          it != base->Market.end(); ++it) {
@@ -602,7 +602,7 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
     if ((baseID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
-    BaseData* base = entry->GetData();
+    BaseData* base = entry->Data;
     int const maxCount = *inOutCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();

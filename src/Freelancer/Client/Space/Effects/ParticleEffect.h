@@ -34,7 +34,7 @@ enum ParticleEffectFlag
 // Retail size 0x84.
 struct CParticleEffect : CEffectBase
 {
-    // FUN_004f8060; TypeId is the initial m_EffectTypeID (0 from the factory).
+    // FUN_004f8060; TypeId is the initial EffectTypeID (0 from the factory).
     explicit CParticleEffect(unsigned typeID);
     unsigned char Start(EffectArch* effectArch) override;
     void Kill() override;
@@ -154,7 +154,7 @@ private:
 // slot's CParticleEffect* type; nothing reads a ParticleEffect-only field through it.
 CEffectBase* CameraParticlesCreate();
 
-// FUN_00503330 — companion alive? (particle m_EffectFlags bit1 clear / sound / light).
+// FUN_00503330 — companion alive? (particle EffectFlags bit1 clear / sound / light).
 unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
 
 // FUN_00503070 — createeffect one-shot (particle, sound and light). A non-null ListOwner gets

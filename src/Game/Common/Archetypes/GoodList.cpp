@@ -175,21 +175,21 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // 0x1c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutInt(m_Field00);
-    buf->PutInt(m_Field04);
-    buf->PutBool(m_Flag08);
-    buf->PutGoodDescList(m_OfferedGoods);
-    buf->PutGoodDescList(m_RequestedGoods);
+    buf->PutInt(Field00);
+    buf->PutInt(Field04);
+    buf->PutBool(Flag08);
+    buf->PutGoodDescList(OfferedGoods);
+    buf->PutGoodDescList(RequestedGoods);
 }
 
 // 0x1c310
 void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 {
-    m_Field00 = buf->GetInt();
-    m_Field04 = buf->GetInt();
-    m_Flag08 = buf->GetBool();
-    m_OfferedGoods = buf->GetGoodDescList();
-    m_RequestedGoods = buf->GetGoodDescList();
+    Field00 = buf->GetInt();
+    Field04 = buf->GetInt();
+    Flag08 = buf->GetBool();
+    OfferedGoods = buf->GetGoodDescList();
+    RequestedGoods = buf->GetGoodDescList();
 }
 // ---------------------------------------------------------------------------
 // GoodInfo / GoodList

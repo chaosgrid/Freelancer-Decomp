@@ -1,5 +1,5 @@
 // The nag objects of a mission (CMissionNag and its greet / distance kinds, the values of
-// CMissionScript::m_Nags) and the actions that create and remove them (Act_NagGreet,
+// CMissionScript::Nags) and the actions that create and remove them (Act_NagGreet,
 // Act_NagDistLeaving, Act_NagDistTowards, Act_NagOff). The bodies are in MissionNag.cpp.
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
@@ -27,7 +27,7 @@ public:
     CMissionNag();
     virtual ~CMissionNag();
 
-    // +0x04 (RET 8): one message of m_MessageIDs.
+    // +0x04 (RET 8): one message of MessageIDs.
     virtual bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) = 0;
     // +0x08 FUN_06ecf190 (RET 4): send the nag line Name to the player.
     virtual void Say(char const* name);
@@ -36,31 +36,20 @@ public:
     // null-tested.
     void FillSpeaker(CMissionScript* mission, MsnNpc* npc);
 
-    void SetSpeakerID(unsigned int value) { m_SpeakerID = value; }
-    unsigned int GetPlayerID() const { return m_PlayerID; }
-    void SetSystemID(unsigned int value) { m_SystemID = value; }
-    unsigned int GetLineID() const { return m_LineID; }
-    unsigned char GetDone() const { return m_Done; }
-    std::vector<pub::Controller::Message> const& GetMessageIDs() const { return m_MessageIDs; }
 
-protected:
-    unsigned int m_SpeakerID;           // +0x04 SpaceObj id of the speaker label (0 = none)
+    unsigned int SpeakerID;           // +0x04 SpaceObj id of the speaker label (0 = none)
 
-private:
-    unsigned int m_PlayerID;            // +0x08
+    unsigned int PlayerID;            // +0x08
 
-protected:
-    unsigned int m_SystemID;            // +0x0c the player's system (message 0x3b updates it)
+    unsigned int SystemID;            // +0x0c the player's system (message 0x3b updates it)
 
-private:
-    Costume const* m_SpeakerCostume;    // +0x10 &[NPC] space_costume of the speaker, or null
-    unsigned int m_VoiceID;             // +0x14 [NPC] voice, or 0
-    unsigned int m_LineID;              // +0x18 GetNicknameId of the last line
-    unsigned int m_SpeakerNameID;       // +0x1c [NPC] individual_name, or 1
+    Costume const* SpeakerCostume;    // +0x10 &[NPC] space_costume of the speaker, or null
+    unsigned int VoiceID;             // +0x14 [NPC] voice, or 0
+    unsigned int LineID;              // +0x18 GetNicknameId of the last line
+    unsigned int SpeakerNameID;       // +0x1c [NPC] individual_name, or 1
 
-protected:
-    unsigned char m_Done;              // +0x20 set -> FUN_06ecef10 unlinks the object
-    std::vector<pub::Controller::Message> m_MessageIDs; // +0x24 messages HandleMessage gets
+    unsigned char Done;              // +0x20 set -> FUN_06ecef10 unlinks the object
+    std::vector<pub::Controller::Message> MessageIDs; // +0x24 messages HandleMessage gets
 };
 
 // Greet nag: new(0x34), ctor inline in LAB_06ecc080, vtable 06fb5ea8; messages {0x28}.
@@ -79,40 +68,32 @@ public:
     CMissionNagDist();
     bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override; // LAB_06ecf5d0
     void Say(char const* name) override;                                  // FUN_06ecf510
-    // +0x0c LAB_06ecf5b0: one nag spent; the last one fails the mission with m_FailMadLibID.
+    // +0x0c LAB_06ecf5b0: one nag spent; the last one fails the mission with FailMadLibID.
     virtual bool CountDown();
 
-    // pub::SpaceObj::GetLocation of the target into m_Position.
-    void FetchTargetPosition(Matrix& orientation) { pub::SpaceObj::GetLocation(m_TargetID, m_Position, orientation); }
+    // pub::SpaceObj::GetLocation of the target into Position.
+    void FetchTargetPosition(Matrix& orientation) { pub::SpaceObj::GetLocation(TargetID, Position, orientation); }
 
-    void SetMission(CMissionScript* value) { m_Mission = value; }
-    void SetTargetID(unsigned int value) { m_TargetID = value; }
-    void SetDistance(float value) { m_Distance = value; }
-    void SetFailMadLibID(unsigned int value) { m_FailMadLibID = value; }
-    void SetPosition(Vector const& value) { m_Position = value; }
-    void SetPositionMode(unsigned char value) { m_PositionMode = value; }
-    void SetNagInCombat(unsigned char value) { m_NagInCombat = value; }
-    void SetNagOutOfCombat(unsigned char value) { m_NagOutOfCombat = value; }
-    void SetLeavingArea(unsigned char value) { m_LeavingArea = value; }
 
 private:
     // Arms the nag timer: threshold 900, a new unique timer id, pub::SetTimer for 20 seconds.
     void StartTimer();
 
-    CMissionScript* m_Mission;          // +0x34
-    unsigned int m_TargetID;            // +0x38 SpaceObj id of the target label (0 = position)
-    float m_Distance;                   // +0x3c (ctor 2000.0)
-    unsigned int m_FailMadLibID;        // +0x40 (ctor 1)
-    Vector m_Position;                  // +0x44 the target's position
-    Vector m_LastPosition;              // +0x50 the player's position at the last check
-    float m_Threshold;                  // +0x5c (900.0 per timer start)
-    unsigned char m_PositionMode;      // +0x60 Say speaks the position lines (ctor 0)
-    unsigned char m_NagInCombat;       // +0x61 (ctor 0)
-    unsigned char m_NagOutOfCombat;    // +0x62 (ctor 1)
-    unsigned char m_LeavingArea;       // +0x63 (ctor 0) "nag_leaving_mission_area"
-    unsigned int m_TimerID;             // +0x64 pub::SetTimer id (DAT_06fce76c)
-    unsigned char m_Armed;             // +0x68 (ctor 0)
-    int m_NagsLeft;                     // +0x6c (ctor 4)
+public:
+    CMissionScript* Mission;          // +0x34
+    unsigned int TargetID;            // +0x38 SpaceObj id of the target label (0 = position)
+    float Distance;                   // +0x3c (ctor 2000.0)
+    unsigned int FailMadLibID;        // +0x40 (ctor 1)
+    Vector Position;                  // +0x44 the target's position
+    Vector LastPosition;              // +0x50 the player's position at the last check
+    float Threshold;                  // +0x5c (900.0 per timer start)
+    unsigned char PositionMode;      // +0x60 Say speaks the position lines (ctor 0)
+    unsigned char NagInCombat;       // +0x61 (ctor 0)
+    unsigned char NagOutOfCombat;    // +0x62 (ctor 1)
+    unsigned char LeavingArea;       // +0x63 (ctor 0) "nag_leaving_mission_area"
+    unsigned int TimerID;             // +0x64 pub::SetTimer id (DAT_06fce76c)
+    unsigned char Armed;             // +0x68 (ctor 0)
+    int NagsLeft;                     // +0x6c (ctor 4)
 };
 
 // Act_NagGreet: new(0x44), ctor FUN_06ecbf90, vtable 06fb5e9c.

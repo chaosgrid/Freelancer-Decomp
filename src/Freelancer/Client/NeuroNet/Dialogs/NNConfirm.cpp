@@ -98,8 +98,8 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                                0.27f, 0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, 0,
                                0);
 
-    m_DrawLayer = 0x6e;
-    m_DrawSubLayer = 7;
+    DrawLayer = 0x6e;
+    DrawSubLayer = 7;
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);
     RegisterEvent(USER_CANCEL);
@@ -157,7 +157,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&m_Placement.translation);
+        SetPosition(&Placement.translation);
         return 0;
     }
     if (msg == WIN_MSG_ESCAPE)

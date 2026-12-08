@@ -113,9 +113,9 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_Selected = -1;
     m_DragStart = 1;
     SetMesh(g_ShipTraderMesh, 0); // slot 38
-    m_HalfExtents.x = 0.66f;      // +0xb4
-    m_HalfExtents.y = 0.64f;
-    m_HalfExtents.z = 0.0f;
+    HalfExtents.x = 0.66f;      // +0xb4
+    HalfExtents.y = 0.64f;
+    HalfExtents.z = 0.0f;
     m_HitOffset.x = 0.64f;        // +0xc0
     m_HitOffset.y = -0.27f;
     m_HitOffset.z = 0.0f;
@@ -447,9 +447,9 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescListRetail(), nullptr, nullptr); // FUN_004c6f70
     m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeIDRetail(), true);              // FUN_004c6e90
 
-    m_DrawLayer = 100;
+    DrawLayer = 100;
     SetOffset(-0.64f, 0.33f, -1.288f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
 
     m_BaseFeeling = CNNDealer::GetBaseFactionFeeling(); // FUN_00483df0
     if (SinglePlayer())
@@ -567,18 +567,18 @@ void CNNShipTrader::Draw()
     // row's (the second test wins), 0 otherwise.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->SetDrawLayer(0);
+        child->DrawLayer = 0;
         if (m_Hovered >= 0)
         {
             CWinControl* const control = child->AsWinControl(); // slot 2
             if (control == m_NameFrames[m_Hovered] || control == m_NameIconFrames[m_Hovered])
-                child->SetDrawLayer(1);
+                child->DrawLayer = 1;
         }
         if (m_Selected >= 0)
         {
             CWinControl* const control = child->AsWinControl();
             if (control == m_NameFrames[m_Selected] || control == m_NameIconFrames[m_Selected])
-                child->SetDrawLayer(2);
+                child->DrawLayer = 2;
         }
     }
 

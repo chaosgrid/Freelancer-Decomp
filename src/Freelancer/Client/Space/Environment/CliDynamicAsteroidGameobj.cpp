@@ -182,7 +182,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
 
     // min and max - min are rounded to float first.
     float const minimum = (float)loot->DynamicLootCountMin;
-    float const invDetail = owner->GetInvDetailScale();
+    float const invDetail = owner->InvDetailScale;
     float const range = (float)((double)loot->DynamicLootCountMax - minimum);
     double const scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
@@ -300,8 +300,8 @@ void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
 CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cmnField)
 {
     // In retail store order. m_SlotCount (+0x14), m_CameraPos (+0x28), m_MeshDesc (+0x38),
-    // PrimitiveType (+0xac), the two totals (+0xb4 / +0xb8) and m_InvDetailScale (+0xe4) are not
-    // written; FCliAsteroid::LoadFieldINI sets m_InvDetailScale right after.
+    // PrimitiveType (+0xac), the two totals (+0xb4 / +0xb8) and InvDetailScale (+0xe4) are not
+    // written; FCliAsteroid::LoadFieldINI sets InvDetailScale right after.
     this->m_CmnField = cmnField;
     m_TintedDiffuse0 = 1.0f;
     m_TintedDiffuse1 = 1.0f;
@@ -689,7 +689,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         ISoundSource* const sound = go->m_Companion.Sound;
         CGameLight* const light = go->m_Companion.Light;
         bool live = false;
-        if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+        if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             live = true;
         else if (sound != nullptr && sound->IsActive() != 0)
             live = true;

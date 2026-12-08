@@ -39,14 +39,14 @@ bool CTextWin::HitTest(Vector const* ray)
 {
     // FUN_004b51d0: the ray's point at this object's depth must sit inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const t = (double)m_Placement.translation.z / ray->z;
+    double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - m_Placement.translation.x;
+    double const deltaX = t * ray->x - Placement.translation.x;
     if (deltaX < 0.0)
         return false;
     if (!(deltaX <= m_Width))
         return false;
-    double const deltaY = (double)m_Placement.translation.y - pointY;
+    double const deltaY = (double)Placement.translation.y - pointY;
     if (deltaY < 0.0)
         return false;
     if (!(deltaY <= m_Height))
@@ -59,7 +59,7 @@ bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
     // FUN_004b5180 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults();
     m_Width = 0.1f;
     m_Height = 0.1f;
@@ -101,10 +101,10 @@ void CTextWin::Draw()
 
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
-    TextWinProjectExtent(m_Width, m_Height, m_Placement.translation.z, &screenWidth, &screenHeight);
+    TextWinProjectExtent(m_Width, m_Height, Placement.translation.z, &screenWidth, &screenHeight);
     float screenX = 0.0f;
     float screenY = 0.0f;
-    TextWinProjectPoint(&m_Placement.translation, &screenX, &screenY);
+    TextWinProjectPoint(&Placement.translation, &screenX, &screenY);
 
     FontStringDrawOrigin origin;
     origin.x = screenX;
@@ -155,11 +155,11 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
     double depth = fabs(static_cast<double>(z));
     if (depth < 0.001)
         depth = 1.0;
-    double const nearOverDepth = static_cast<double>(cam->GetStoredZNear()) / depth;
-    double const invNear = 1.0 / static_cast<double>(cam->GetStoredZNear());
-    *outWidth = static_cast<float>(static_cast<double>(cam->GetXScale()) * invNear * nearOverDepth *
+    double const nearOverDepth = static_cast<double>(cam->ZNear) / depth;
+    double const invNear = 1.0 / static_cast<double>(cam->ZNear);
+    *outWidth = static_cast<float>(static_cast<double>(cam->XScale) * invNear * nearOverDepth *
                                    width);
-    *outHeight = static_cast<float>(-(invNear * cam->GetYScale() * nearOverDepth * height));
+    *outHeight = static_cast<float>(-(invNear * cam->YScale * nearOverDepth * height));
 }
 
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY)

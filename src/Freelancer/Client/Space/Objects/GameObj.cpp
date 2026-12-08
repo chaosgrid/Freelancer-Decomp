@@ -764,7 +764,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         }
         else
         {
-            // The slot: the first empty or dying (m_EffectFlags bit 1) one, else the one whose +0x78
+            // The slot: the first empty or dying (EffectFlags bit 1) one, else the one whose +0x78
             // is lowest strictly below 100.0f, else slot 0.
             int chosen = 0;
             float best = HIT_EFFECT_REPLACE_CEILING;
@@ -772,7 +772,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             for (index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
                 CParticleEffect* const slot = m_HitEffects[index];
-                if (slot == nullptr || (slot->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) != 0)
+                if (slot == nullptr || (slot->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
                 {
                     chosen = index;
                     break;
@@ -822,7 +822,7 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
         return;
     if (effectArch == nullptr)
         return;
-    if (!EffectTypeWithinPerf(effectArch->GetEffectType()))
+    if (!EffectTypeWithinPerf(effectArch->EffectType))
         return;
 
     // Into object space. The object-space velocity is computed and never read again (retail

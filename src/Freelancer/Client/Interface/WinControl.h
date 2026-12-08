@@ -434,16 +434,11 @@ public:
 
     CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
-    // The offset member itself; the virtual SetOffset also re-places the instance.
-    Vector const& GetOffset() const { return m_Offset; }
-    void StoreOffset(Vector const& value) { m_Offset = value; }
     // The offset back at the rest offset the HUD panels park in m_HomeOffset.
-    void RestoreHomeOffset() { m_Offset = m_HomeOffset; }
-    void SetOffsetY(float value) { m_Offset.y = value; }
-    Vector const& GetHalfExtents() const { return m_HalfExtents; }
-    void SetHalfExtents(Vector const& value) { m_HalfExtents = value; }
+    void RestoreHomeOffset() { Offset = m_HomeOffset; }
+    void SetOffsetY(float value) { Offset.y = value; }
     // The half extents taken from the mesh's box (WinControlHalfExtentsFromMesh).
-    void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); }
+    void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); }
     Vector const& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
     void SetToolTipIDs(int value) { m_ToolTipIDs = value; }
@@ -461,8 +456,10 @@ public:
 
 protected:
     CClientMeshHolder m_MeshHolder;   // +0x080
-    Vector m_Offset;                  // +0x0a8
-    Vector m_HalfExtents;             // +0x0b4
+public:
+    Vector Offset;                  // +0x0a8
+    Vector HalfExtents;             // +0x0b4
+protected:
     Vector m_HitOffset;               // +0x0c0
     int m_ToolTipIDs;                 // +0x0cc
     char m_MeshPath[0x100];           // +0x0d0
@@ -510,8 +507,8 @@ static_assert(sizeof(CWinControl) == 0x32c, "retail CWinControl is 0x32c bytes")
 struct CWinControl::LayoutCheck
 {
     static_assert(offsetof(CWinControl, m_MeshHolder) == 0x80, "CWinControl +0x80 mesh holder");
-    static_assert(offsetof(CWinControl, m_Offset) == 0xa8, "CWinControl +0xa8 offset");
-    static_assert(offsetof(CWinControl, m_HalfExtents) == 0xb4, "CWinControl +0xb4 half extents");
+    static_assert(offsetof(CWinControl, Offset) == 0xa8, "CWinControl +0xa8 offset");
+    static_assert(offsetof(CWinControl, HalfExtents) == 0xb4, "CWinControl +0xb4 half extents");
     static_assert(offsetof(CWinControl, m_HitOffset) == 0xc0, "CWinControl +0xc0 hit offset");
     static_assert(offsetof(CWinControl, m_ToolTipIDs) == 0xcc, "CWinControl +0xcc tooltip");
     static_assert(offsetof(CWinControl, m_MeshPath) == 0xd0, "CWinControl +0xd0 mesh path");

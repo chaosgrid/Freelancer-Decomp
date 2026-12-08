@@ -101,10 +101,10 @@ void CDeathCamera::Construct()
     CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
-    m_DriftSpeed = DEATH_DRIFT_SPEED;
-    m_ShakeDuration = DEATH_SHAKE_DURATION;
-    m_DriftDamping = DEATH_DRIFT_DAMPING;
-    m_MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
+    DriftSpeed = DEATH_DRIFT_SPEED;
+    ShakeDuration = DEATH_SHAKE_DURATION;
+    DriftDamping = DEATH_DRIFT_DAMPING;
+    MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
 
     // Retail then sets the vptr to PTR_LAB_005e061c.
 }
@@ -123,8 +123,8 @@ void CDeathCamera::Attach(IObjRW* object)
     IObjRW* const watchee = WatchedObject(this->m_Watched);
     if (watchee == nullptr)
     {
-        m_BasePosition = {0.0f, 0.0f, 0.0f};
-        m_DriftDirection = {DEATH_FALLBACK_DIRECTION_X, 0.0f, 0.0f};
+        BasePosition = {0.0f, 0.0f, 0.0f};
+        DriftDirection = {DEATH_FALLBACK_DIRECTION_X, 0.0f, 0.0f};
         return;
     }
 
@@ -135,45 +135,45 @@ void CDeathCamera::Attach(IObjRW* object)
         static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
     if (eqObj != nullptr)
     {
-        const unsigned typeWord = (unsigned)eqObj->GetObjectClass();
+        const unsigned typeWord = (unsigned)eqObj->ObjectClass;
         CSolar const* const atmosphereSolar = eqObj->GetAtmosphereSolar();
         if ((typeWord & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK && atmosphereSolar != nullptr)
         {
-            m_MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
-            m_DriftDamping = DEATH_DRIFT_DAMPING;
+            MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
+            DriftDamping = DEATH_DRIFT_DAMPING;
         }
     }
 
     IObjInspect* const inspect = watchee;
     const Vector& world = inspect->GetPosition();
-    m_BasePosition = world;
+    BasePosition = world;
 
     const Vector velocity = inspect->GetVelocity();
-    m_DriftDirection = velocity;
+    DriftDirection = velocity;
 
     // The drift is CLAMPED, not normalised: a slow wreck drifts slowly, a fast one is capped.
     // The length stays double; only strictly above the cap is clamped (equal/unordered are not).
-    const double x = m_DriftDirection.x;
-    const double y = m_DriftDirection.y;
-    const double z = m_DriftDirection.z;
+    const double x = DriftDirection.x;
+    const double y = DriftDirection.y;
+    const double z = DriftDirection.z;
     const double length = sqrt((x * x + y * y) + z * z);
-    if (!(length > (double)m_MaxDriftSpeed))
+    if (!(length > (double)MaxDriftSpeed))
         return;
 
     // inv*y and inv*z are rounded through float temporaries; inv*x is not.
     const double inv = 1.0 / length;
-    const double cap = m_MaxDriftSpeed;
+    const double cap = MaxDriftSpeed;
     const float invY = (float)(inv * y);
     const float invZ = (float)(inv * z);
-    m_DriftDirection.x = (float)(inv * x * cap);
-    m_DriftDirection.y = (float)((double)invY * cap);
-    m_DriftDirection.z = (float)((double)invZ * cap);
+    DriftDirection.x = (float)(inv * x * cap);
+    DriftDirection.y = (float)((double)invY * cap);
+    DriftDirection.z = (float)((double)invZ * cap);
 }
 
 bool CDeathCamera::IsFinished()
 {
     // No null test on `this`. Exact equality with 0.0 only (NaN is false).
-    return m_ShakeTimer == 0.0f;
+    return ShakeTimer == 0.0f;
 }
 
 void CDeathCamera::Update(float deltaSeconds)
@@ -185,17 +185,17 @@ void CDeathCamera::Update(float deltaSeconds)
 
     // The timer runs down and is clamped at zero, which keeps the equality test above
     // reachable. The UNROUNDED difference is what is compared with zero.
-    if (m_ShakeTimer > 0.0f)
+    if (ShakeTimer > 0.0f)
     {
-        const double left = (double)m_ShakeTimer - (double)deltaSeconds;
-        m_ShakeTimer = (float)left;
+        const double left = (double)ShakeTimer - (double)deltaSeconds;
+        ShakeTimer = (float)left;
         if (left < 0.0)
-            m_ShakeTimer = 0.0f;
+            ShakeTimer = 0.0f;
     }
 
     // Elapsed death time, kept double. The shake only happens while it is strictly below 2s.
     const double elapsed =
-        (double)m_ShakeDuration - (double)m_ShakeTimer;
+        (double)ShakeDuration - (double)ShakeTimer;
     if (elapsed < (double)SHAKE_WINDOW_SECONDS)
     {
         // Amplitude falls off with the SQUARE of the time left in the window; rounded to float
@@ -206,37 +206,37 @@ void CDeathCamera::Update(float deltaSeconds)
 
         // Two rand() draws in this order: the second happens after the first rotation is applied.
         const double angleY = RandomShakeAngle(amplitude);
-        RotateRowsAboutY(m_ShakeOrientation, (float)cos(angleY), sin(angleY));
+        RotateRowsAboutY(ShakeOrientation, (float)cos(angleY), sin(angleY));
 
         const double angleZ = RandomShakeAngle(amplitude);
-        RotateRowsAboutZ(m_ShakeOrientation, (float)cos(angleZ), sin(angleZ));
+        RotateRowsAboutZ(ShakeOrientation, (float)cos(angleZ), sin(angleZ));
     }
 
     CSpaceCamera* const base = this;
 
-    base->SetWorld(m_ShakeOrientation);
+    base->SetWorld(ShakeOrientation);
 
     // The drift decays; the UNROUNDED result is compared with zero.
-    const double speed = (double)m_DriftSpeed -
-                         (double)deltaSeconds * (double)m_DriftDamping;
-    m_DriftSpeed = (float)speed;
+    const double speed = (double)DriftSpeed -
+                         (double)deltaSeconds * (double)DriftDamping;
+    DriftSpeed = (float)speed;
     base->MarkViewDirty();
     if (speed < 0.0)
-        m_DriftSpeed = 0.0f;
+        DriftSpeed = 0.0f;
 
     // One step along the drift direction with the speed AFTER the decay (reloaded from memory).
     // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
     // accumulator -- not the base position -- becomes the world position.
-    const double step = (double)deltaSeconds * (double)m_DriftSpeed;
-    const float stepY = (float)(step * (double)m_DriftDirection.y);
-    const float stepZ = (float)(step * (double)m_DriftDirection.z);
-    m_DriftPosition.x = (float)(step * (double)m_DriftDirection.x +
-                                               (double)m_DriftPosition.x);
-    m_DriftPosition.y = (float)((double)stepY +
-                                               (double)m_DriftPosition.y);
-    m_DriftPosition.z = (float)((double)stepZ +
-                                               (double)m_DriftPosition.z);
+    const double step = (double)deltaSeconds * (double)DriftSpeed;
+    const float stepY = (float)(step * (double)DriftDirection.y);
+    const float stepZ = (float)(step * (double)DriftDirection.z);
+    DriftPosition.x = (float)(step * (double)DriftDirection.x +
+                                               (double)DriftPosition.x);
+    DriftPosition.y = (float)((double)stepY +
+                                               (double)DriftPosition.y);
+    DriftPosition.z = (float)((double)stepZ +
+                                               (double)DriftPosition.z);
 
-    base->SetWorldPos(m_DriftPosition);
+    base->SetWorldPos(DriftPosition);
     base->MarkViewDirty();
 }

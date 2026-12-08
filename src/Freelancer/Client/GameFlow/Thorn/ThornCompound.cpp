@@ -376,10 +376,10 @@ void CThornCompound::Stop()
     if (m_Object == nullptr)
         return;
 
-    m_Object->SetLightGroup(3);
-    m_Object->SetLayer(0);
-    m_Object->SetRenderMode(0);
-    m_Object->SetRunningLights(0);
+    m_Object->LightGroup = 3;
+    m_Object->Layer = 0;
+    m_Object->RenderMode = 0;
+    m_Object->RunningLights = 0;
 }
 
 // LAB_00451360 -- +0x70. (ShipObject's slot 6, 0x005cbe08, is the same folded body.)
@@ -392,7 +392,7 @@ InstanceIndex CThornCompound::GetEngineInstance()
 void CThornCompound::SetScene(void* scene)
 {
     if (m_Object != nullptr && m_UseScene != 0)
-        m_Object->SetAmbientSource(scene);
+        m_Object->AmbientSource = scene;
 }
 
 // LAB_00451ef0 -- only with a room object.
@@ -401,10 +401,10 @@ void CThornCompound::SetFlags(unsigned char visible, unsigned char lit, unsigned
 {
     if (m_Object == nullptr)
         return;
-    m_Object->SetVisible(visible);
-    m_Object->SetLit(lit);
-    m_Object->SetFog(fog);
-    m_Object->SetRunningLights(runningLights);
+    m_Object->Visible = visible;
+    m_Object->Lit = lit;
+    m_Object->Fog = fog;
+    m_Object->RunningLights = runningLights;
 }
 
 // FUN_00451330.

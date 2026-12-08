@@ -88,7 +88,7 @@ unsigned char CParticleTunnel::TickDraw(float dt, CSpaceCamera* cam)
     Transform local;
     local.rotation = world.rotation;
     local.translation = *camPos;
-    m_LocalXform = local;
+    LocalXform = local;
 // FUN_004f8a20 — vtable[+0x18]: run-time countdown / ale-finished test (dead on either), then
 // FUN_004f8360 and, with an IFxEffect, SetLOD(+0x80), transform, update and tick by Dt.
     return CParticleEffect::TickDraw(dt, cam);
@@ -222,17 +222,17 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     }
 
     // Signed: a positive id is kept, zero or negative takes the arch's.
-    if ((int)m_EffectTypeID <= 0)
-        m_EffectTypeID = (unsigned)effectArch->GetEffectType();
+    if ((int)EffectTypeID <= 0)
+        EffectTypeID = (unsigned)effectArch->EffectType;
 
     // FUN_004fd560 is called twice; the first result only seeds the priority.
     EffectTypeInfo const* const firstInfo =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     if (firstInfo != nullptr)
-        m_Priority = firstInfo->Priority;
+        Priority = firstInfo->Priority;
 
     EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     if (typeInfo == nullptr)
     {
         // The name comes from the m_VisEffect already at +0x04, not from the arch.
@@ -247,15 +247,15 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     // arch has one.
     float const perf = GetPerfGenericEffectPerf();
     if (!(typeInfo->Priority < perf) || !(typeInfo->GenericPriority >= perf) ||
-        effectArch->GetVisGeneric() == nullptr)
+        effectArch->VisGeneric == nullptr)
     {
         m_Vis = effectArch->GetVisEffect();                 // +0x08
-        m_Priority = typeInfo->Priority;
+        Priority = typeInfo->Priority;
     }
     else
     {
-        m_Vis = effectArch->GetVisGeneric();                // +0x10
-        m_Priority = typeInfo->GenericPriority;
+        m_Vis = effectArch->VisGeneric;                // +0x10
+        Priority = typeInfo->GenericPriority;
     }
 
     if (m_Vis == nullptr)
@@ -386,7 +386,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     }
 
     // Below the perf level (or unordered) returns the visibility bit untouched.
-    if (!(m_Priority >= GetPerfGenericEffectPerf()))
+    if (!(Priority >= GetPerfGenericEffectPerf()))
         return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
     Vector worldPos;
@@ -406,7 +406,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     // No null test on the type info here. The pbubble threshold, unrounded, must be strictly
     // greater than the near distance.
     EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     double const nearDistance = (double)negZ - radius;
     double const threshold =
         ((double)typeInfo->PbubbleFar - typeInfo->PbubbleNear) *
@@ -418,7 +418,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     // ALCHEMY_LOD: a false LOD blend zeroes +0x80 and leaves the visibility bit as it is.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
     {
-        if (!EffectTypeLODBlend((int)m_EffectTypeID, camIface, negZ,
+        if (!EffectTypeLODBlend((int)EffectTypeID, camIface, negZ,
                                 &m_LOD))
         {
             m_LOD = 0.0f;
@@ -427,13 +427,13 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     }
 
     // The two side planes against the radius; inside only when the distance is below or equal.
-    double const distX = std::fabs((double)viewPos.x) * cam->GetPlaneX().x +
-                         (double)viewPos.z * cam->GetPlaneX().z;
+    double const distX = std::fabs((double)viewPos.x) * cam->PlaneX.x +
+                         (double)viewPos.z * cam->PlaneX.z;
     unsigned char inside = 0;
     if (distX <= radius)
     {
-        double const distY = std::fabs((double)viewPos.y) * cam->GetPlaneY().y +
-                             (double)viewPos.z * cam->GetPlaneY().z;
+        double const distY = std::fabs((double)viewPos.y) * cam->PlaneY.y +
+                             (double)viewPos.z * cam->PlaneY.z;
         if (distY <= radius)
             inside = 1;
     }
@@ -479,7 +479,7 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     }
 
     EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)m_EffectTypeID);
+        EffectTypeInfoByIndex((int)EffectTypeID);
     if (typeInfo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x4c8,
@@ -782,7 +782,7 @@ unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion)
     // FUN_00503330 — this = &{arch, sound, particle, light}. No test of `this`; every caller
     // passes an embedded companion's address.
     CEffectBase* particle = companion->Effect;
-    if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
+    if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
         return 1;
     ISoundSource* sound = companion->Sound;
     if (sound != nullptr && sound->IsActive() != 0)
@@ -824,7 +824,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
     if (effectArch->GetSndEffect() != nullptr)
         sound = CreateSound();
-    if (effectArch->GetLgtRadius() > 0.0f)
+    if (effectArch->LgtRadius > 0.0f)
         light = CreateLight();
 
     // ListOwner is a CliProjectile or a Gameobj.
@@ -845,7 +845,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->GetFlags() & 1));
+        sound->SetLooping((unsigned char)(effectArch->Flags & 1));
         if (effectArch->GetSndEffect() == nullptr ||
             sound->Start(effectArch->GetSndEffect(), 0) == 0)
         {
@@ -856,21 +856,21 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     if (light != nullptr)
     {
         light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->GetLgtColorR(), effectArch->GetLgtColorG(),
-                                      effectArch->GetLgtColorB()};
+        unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
+                                      effectArch->LgtColorB};
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(effectArch->GetLgtRadius());
+        light->SetRadius(effectArch->LgtRadius);
         if (!light->Enable())
         {
             light->Release();
             light = nullptr;
         }
-        else if (effectArch->GetLgtEffectLen() != 0)
+        else if (effectArch->LgtEffectLen != 0)
         {
             Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
             if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->GetLgtRangeScale(),
-                                  effectArch->GetLgtTimeScale(), 0.0f);
+                light->AttachAnim(anim, effectArch->LgtRangeScale,
+                                  effectArch->LgtTimeScale, 0.0f);
         }
     }
 
@@ -947,11 +947,11 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     }
     if (effectArch->GetSndEffect() != nullptr)
         sound = CreateSound();
-    if (effectArch->GetLgtRadius() > 0.0f)
+    if (effectArch->LgtRadius > 0.0f)
         light = CreateLight();
 
     if (particle != nullptr)
-        particle->SetLocalXform(*localXform);
+        particle->LocalXform = *localXform;
 
     // A plain (non-3D) Source from DAT_00674c5c's factory ignores the position.
     if (sound != nullptr)
@@ -976,7 +976,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     // Velocity is the particle's frozen velocity.
     if (particle != nullptr)
     {
-        particle->SetFrozenVelocity({velocity->x, velocity->y, velocity->z});
+        particle->FrozenVelocity = {velocity->x, velocity->y, velocity->z};
     }
 
     // The factory's class decides (CameraParticles for DAT_00674c5c).
@@ -990,7 +990,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->GetFlags() & 1));
+        sound->SetLooping((unsigned char)(effectArch->Flags & 1));
         if (effectArch->GetSndEffect() == nullptr ||
             sound->Start(effectArch->GetSndEffect(), 0) == 0)
         {
@@ -1001,21 +1001,21 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     if (light != nullptr)
     {
         light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->GetLgtColorR(), effectArch->GetLgtColorG(),
-                                      effectArch->GetLgtColorB()};
+        unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
+                                      effectArch->LgtColorB};
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(effectArch->GetLgtRadius());
+        light->SetRadius(effectArch->LgtRadius);
         if (!light->Enable())
         {
             light->Release();
             light = nullptr;
         }
-        else if (effectArch->GetLgtEffectLen() != 0)
+        else if (effectArch->LgtEffectLen != 0)
         {
             Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
             if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->GetLgtRangeScale(),
-                                  effectArch->GetLgtTimeScale(), 0.0f);
+                light->AttachAnim(anim, effectArch->LgtRangeScale,
+                                  effectArch->LgtTimeScale, 0.0f);
         }
     }
 

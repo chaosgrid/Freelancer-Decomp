@@ -534,10 +534,10 @@ void ClientObjDB_Reap()
 
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 {
-    // FUN_005419a0. m_ObjectClass picks the bucket (retail: a byte table for classes 1..0xa7,
+    // FUN_005419a0. ObjectClass picks the bucket (retail: a byte table for classes 1..0xa7,
     // compares above it). Any other class is no Gameobj.
     int kind = 0;
-    switch ((int)obj->GetObjectClass())
+    switch ((int)obj->ObjectClass)
     {
     case CObject::CLASS_SHIP: kind = (int)ClientGameobjKind::SHIP; break;
     case CObject::CLASS_SOLAR: kind = (int)ClientGameobjKind::SOLAR; break;
@@ -781,7 +781,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.Position = ship->GetPosition();
         info.Timestamp = block->ElapsedTime;
         info.ThrottleBits = 0;
-        info.State = (unsigned char)ship->GetBehaviorIndex();
+        info.State = (unsigned char)ship->BehaviorIndex;
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;
         info.Pad_0x2d[2] = 0;

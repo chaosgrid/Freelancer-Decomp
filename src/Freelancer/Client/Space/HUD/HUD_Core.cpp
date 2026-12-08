@@ -169,7 +169,7 @@ CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     CHUDItem::m_Name = "Core";
     CHUD_Core::Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
-    m_ClassName = "HUD_Core";
+    ClassName = "HUD_Core";
     m_LastVelocity = -999;
     m_LastThrust = -1;
 }
@@ -216,13 +216,13 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f, 1.0f,
                                    0, FONT_ALIGN_CENTER, 0, 1);
 
-    m_HalfExtents = {0.1f, 0.02f, 0.0f};
+    HalfExtents = {0.1f, 0.02f, 0.0f};
     m_HitOffset = {0.005f, 0.0f, 0.0f};
 
     RegisterEvent(USER_MINIMIZE_HUD);
 
     SetOffset(0.005f, -0.365f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 

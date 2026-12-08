@@ -265,7 +265,7 @@ public:
         if (inMesh->GetUVAnim().LookupCount > 0)
         {
             m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&inMesh->GetVertices().Tex[0], m_UVTrack, inMesh->GetVertices().SrcCount);
+            TriMeshStreamCopy(&inMesh->Vertices.Tex[0], m_UVTrack, inMesh->Vertices.SrcCount);
         }
         return 0;
     }
@@ -294,7 +294,7 @@ public:
         PipelineApplySubmit(camera, m_InstID, extraXform, &cameraView, &world);
 
         CTriMeshArch* arch = m_MeshLive;
-        RpVertexSrcDesc* desc = &arch->GetMutableVertices();
+        RpVertexSrcDesc* desc = &arch->Vertices;
         unsigned long drawFlags = flags | 0xC;
         if (m_UVTrack != nullptr)
         {
@@ -329,21 +329,21 @@ public:
             context.SourceVertices = group->GetVertices();
             context.Indices = group->GetIndices();
             IMaterial* material = group->GetMaterial();
-            context.MaterialContext = group->GetMaterialContext();
+            context.MaterialContext = group->MaterialContext;
             context.ReplacedMaterial = nullptr;
             if (extra != nullptr)
             {
                 context.ReplacedMaterial = material;
-                context.MaterialContext = group->GetMaterialContext();
+                context.MaterialContext = group->MaterialContext;
                 material = extra;
             }
             if (group->GetIndexCount() == 0 || material == nullptr)
                 continue;
             material->Bind(&context);
-            material->Submit(&context, group->GetType(), group->GetMinIndex(), group->GetMaxIndex() - group->GetMinIndex() + 1, 0,
+            material->Submit(&context, group->Type, group->GetMinIndex(), group->GetMaxIndex() - group->GetMinIndex() + 1, 0,
                              group->GetIndexCount(), drawFlags);
             material->Teardown(&context);
-            if ((long)group->GetBucket() >= 2)
+            if ((long)group->Bucket >= 2)
                 context.VertexListing = nullptr;
         }
 

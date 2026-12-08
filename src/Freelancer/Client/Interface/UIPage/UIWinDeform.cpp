@@ -31,10 +31,10 @@ char const g_UIWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp
 } // namespace
 
 CUIWinDeform::CUIWinDeform()
-    : m_Width(0.0f)
-    , m_Height(0.0f)
-    , m_PoseZ(-5.0f)
-    , m_PoseHeight(-1.0f)
+    : Width(0.0f)
+    , Height(0.0f)
+    , PoseZ(-5.0f)
+    , PoseHeight(-1.0f)
 {
     // FUN_0059aca0.
     m_Camera.Construct();
@@ -43,7 +43,7 @@ CUIWinDeform::CUIWinDeform()
     // horizontal fov.
     CSpaceCamera* const scene = Win3DGetCamera();
     m_Camera.SetViewport(scene->GetStoredViewport());
-    m_Camera.SetNearFar(scene->GetStoredZNear(), scene->GetStoredZFar());
+    m_Camera.SetNearFar(scene->ZNear, scene->ZFar);
     m_Camera.SetHalfFovX(scene->GetStoredHalfFovXDeg());
 }
 
@@ -57,7 +57,7 @@ CUIWinDeform::~CUIWinDeform()
 void CUIWinDeform::SetPosition(Vector const* newPosition)
 {
     // LAB_0059bb40 (RET 4).
-    m_Placement.translation = *newPosition;
+    Placement.translation = *newPosition;
 
     if (m_Body.GetDeformable() == nullptr)
         return;
@@ -72,8 +72,8 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
 
     // The widget's centre offset, turned by the incoming rotation.
     Vector halfExtent;
-    halfExtent.x = m_Width * 0.5f;
-    halfExtent.y = m_Height * -0.5f;
+    halfExtent.x = Width * 0.5f;
+    halfExtent.y = Height * -0.5f;
     halfExtent.z = 0.0f;
 
     Vector rotated;
@@ -90,16 +90,16 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     SetPosition(&local.translation);
 
     // The top-left and bottom-right corners through the new orientation + position (+0x3c).
-    Transform const& xform = m_Placement;
+    Transform const& xform = Placement;
     Vector corner;
-    corner.x = m_Width * -0.5f;
-    corner.y = m_Height * 0.5f;
+    corner.x = Width * -0.5f;
+    corner.y = Height * 0.5f;
     corner.z = 0.0f;
     Vector topLeft;
     UIWidgetMathEngine()->TransformXform(topLeft, xform, corner);
 
-    corner.x = m_Width * 0.5f;
-    corner.y = m_Height * -0.5f;
+    corner.x = Width * 0.5f;
+    corner.y = Height * -0.5f;
     corner.z = 0.0f;
     Vector bottomRight;
     UIWidgetMathEngine()->TransformXform(bottomRight, xform, corner);
@@ -132,8 +132,8 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     if (payload != nullptr)
     {
         UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
-        m_Width = bounds->Right;
-        m_Height = bounds->Bottom;
+        Width = bounds->Right;
+        Height = bounds->Bottom;
     }
     return true;
 }
@@ -173,8 +173,8 @@ void CUIWinDeform::Draw()
     // LAB_0059bda0. While DAT_0067dbc4 is set, the layout frame centred on the placement,
     // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&m_Placement, m_Width * -0.5f, m_Height * 0.5f, m_Width * 0.5f,
-                              m_Height * -0.5f);
+        UIPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
+                              Height * -0.5f);
 
     if (m_Body.GetDeformable() != nullptr)
     {
@@ -242,9 +242,9 @@ void CUIWinDeform::PoseBody()
     HUDMatrixRotateRows01(&rotation, 0.0f);
 
     if (m_Body.GetDeformable() != nullptr)
-        DALib::g_Deform->SetHeight(m_Body.GetDeformable(), m_PoseHeight);
+        DALib::g_Deform->SetHeight(m_Body.GetDeformable(), PoseHeight);
 
-    Vector pose = {0.0f, 0.0f, m_PoseZ};
+    Vector pose = {0.0f, 0.0f, PoseZ};
     DALib::g_Deform->SetPosePos(m_Body.GetDeformable(), &pose);
 
     DALib::g_Deform->SetPoseOri(m_Body.GetDeformable(), &rotation);

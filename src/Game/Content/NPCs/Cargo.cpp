@@ -102,7 +102,7 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
         for (std::vector<unsigned int>::const_iterator arch = npcArchs->begin();
              arch != npcArchs->end(); ++arch)
         {
-            if (!Contains(props->GetNpcShips(), *arch))
+            if (!Contains(props->NpcShips, *arch))
             {
                 all = false;
                 break;
@@ -123,8 +123,8 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
     for (std::vector<unsigned int>::iterator group = groups->begin(); group != groups->end(); ++group)
     {
         CFactionProps* const props = GetFactionProps(&*group);             // FUN_06f50650
-        for (std::vector<unsigned int>::const_iterator id = props->GetNpcShips().begin();
-             id != props->GetNpcShips().end(); ++id)
+        for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
+             id != props->NpcShips.end(); ++id)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
             bool const shared = !IntersectIDs(*classIDs, arch->NpcClasses).empty();
@@ -145,8 +145,8 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
     for (std::vector<unsigned int>::iterator group = groups->begin(); group != groups->end(); ++group)
     {
         CFactionProps* const props = GetFactionProps(&*group);
-        for (std::vector<unsigned int>::const_iterator id = props->GetNpcShips().begin();
-             id != props->GetNpcShips().end(); ++id)
+        for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
+             id != props->NpcShips.end(); ++id)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
             if (NpcArchFitsShipLine(ship, arch))                           // FUN_06f35640
@@ -201,8 +201,8 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
     CFactionProps* const props = GetFactionProps(&group);
     if (props == nullptr)
         return result;
-    for (std::vector<unsigned int>::const_iterator id = props->GetNpcShips().begin();
-         id != props->GetNpcShips().end(); ++id)
+    for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
+         id != props->NpcShips.end(); ++id)
     {
         for (std::vector<unsigned int>::const_iterator classObject = classIDs->begin();
              classObject != classIDs->end(); ++classObject)
@@ -224,8 +224,8 @@ void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* sh
 {
     out->clear();
     CFactionProps* const props = GetFactionProps(&group);
-    for (std::vector<unsigned int>::const_iterator id = props->GetNpcShips().begin();
-         id != props->GetNpcShips().end(); ++id)
+    for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
+         id != props->NpcShips.end(); ++id)
     {
         NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
         if (NpcArchFitsShipLine(ship, arch))
@@ -244,8 +244,8 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
         // Retail looks the props up a second time for the loop.
         candidates.clear();
         CFactionProps* const props = GetFactionProps(&group);
-        for (std::vector<unsigned int>::const_iterator id = props->GetNpcShips().begin();
-             id != props->GetNpcShips().end(); ++id)
+        for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
+             id != props->NpcShips.end(); ++id)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
@@ -472,7 +472,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             std::vector<BaseCommodity> fromSale;
             fromBase->GetCommoditiesForSale(&fromSale);
             std::vector<CargoPick> fromSalePicks;
-            FilterCargoPicks(&props->GetMarketGoods(), &fromSale, &fromSalePicks);
+            FilterCargoPicks(&props->MarketGoods, &fromSale, &fromSalePicks);
             // The goods ToBase asks for (empty without ToBase).
             std::vector<BaseCommodity> toDemand;
             if (toBase != nullptr)
@@ -491,7 +491,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                 std::vector<BaseCommodity> fromDemand;
                 fromBase->GetCommoditiesInDemand(&fromDemand);
                 std::vector<CargoPick> fromDemandPicks;
-                FilterCargoPicks(&props->GetMarketGoods(), &fromDemand, &fromDemandPicks);
+                FilterCargoPicks(&props->MarketGoods, &fromDemand, &fromDemandPicks);
                 std::vector<CargoPick> resale;
                 MatchCargoPicks(toDemand, fromDemandPicks, &resale);
                 if (!resale.empty())
@@ -508,7 +508,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                     if (toBase != nullptr)
                     {
                         toBase->GetCommoditiesForSale(&toSale);
-                        FilterCargoPicks(&props->GetMarketGoods(), &toSale, &toSalePicks);
+                        FilterCargoPicks(&props->MarketGoods, &toSale, &toSalePicks);
                         if (!toSalePicks.empty())
                         {
                             picked = true;
@@ -539,7 +539,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             std::vector<BaseCommodity> toSale;
             toBase->GetCommoditiesForSale(&toSale);
             std::vector<CargoPick> toSalePicks;
-            FilterCargoPicks(&props->GetMarketGoods(), &toSale, &toSalePicks);
+            FilterCargoPicks(&props->MarketGoods, &toSale, &toSalePicks);
             if (!toSalePicks.empty())
             {
                 picked = true;
@@ -550,7 +550,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                 std::vector<BaseCommodity> toDemand;
                 toBase->GetCommoditiesInDemand(&toDemand);
                 std::vector<CargoPick> toDemandPicks;
-                FilterCargoPicks(&props->GetMarketGoods(), &toDemand, &toDemandPicks);
+                FilterCargoPicks(&props->MarketGoods, &toDemand, &toDemandPicks);
                 if (!toDemandPicks.empty())
                 {
                     picked = true;
@@ -562,10 +562,10 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
         if (!picked)
         {
             // A random good of the faction; none -> nothing is written.
-            if (props->GetMarketGoods().empty())
+            if (props->MarketGoods.empty())
                 continue;
-            int const count = (int)props->GetMarketGoods().size(); // FUN_06fa3db0
-            good = props->GetMarketGoods()[RandomIndex(count)];
+            int const count = (int)props->MarketGoods.size(); // FUN_06fa3db0
+            good = props->MarketGoods[RandomIndex(count)];
         }
 
         desc->TradeGood = good;                                            // +0x4c

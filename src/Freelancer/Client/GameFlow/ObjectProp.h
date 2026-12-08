@@ -53,15 +53,15 @@ public:
     unsigned long GetMainScript() const { return m_Scripts.Script; }
     char const* GetName() const { return m_Name.c_str(); }
     void SetDetached(unsigned char value) { m_Detached = value; }
-    unsigned char IsRoomMain() const { return m_RoomMain; }
-    void SetRoomMain(unsigned char value) { m_RoomMain = value; }
 
 private:
     InstanceIndex m_Instance;                        // +0x30 -1 until a mesh loaded
     int m_Type;                                      // +0x34 PropData::Type
     std::string m_Name;                              // +0x38 PropData::Name
     unsigned char m_Detached;                       // +0x48 0; gates the draws and the release
-    unsigned char m_RoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
+public:
+    unsigned char RoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
+private:
     AnimScriptSet m_Scripts;                        // +0x4c FUN_00555a40 / FUN_00555a70
     CHardpointSummary* m_Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
     std::list<InstanceIndex> m_Attached;             // +0x68 loadout equipment instances

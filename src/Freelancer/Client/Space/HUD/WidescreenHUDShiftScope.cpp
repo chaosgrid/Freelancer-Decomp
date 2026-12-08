@@ -96,7 +96,7 @@ namespace
     {
         cam->SetView(g_BaseView);
         cam->SetViewPos(g_BaseViewPos);
-        cam->SetScreenCenterX(g_BaseScreenCenterX);
+        cam->ScreenCenterX = g_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
         cam->MarkViewDirty();
@@ -118,12 +118,12 @@ namespace
         cam->GetViewTransform();
         g_BaseView = cam->GetView();
         g_BaseViewPos = cam->GetViewPos();
-        g_BaseScreenCenterX = cam->GetScreenCenterX();
+        g_BaseScreenCenterX = cam->ScreenCenterX;
 
-        double const s = (double)shiftPx / (double)cam->GetXScale();
+        double const s = (double)shiftPx / (double)cam->XScale;
         cam->ShearView(s);
         // Project and Unproject go through the world transform and the screen centre.
-        cam->SetScreenCenterX((float)((double)cam->GetScreenCenterX() + shiftPx));
+        cam->ScreenCenterX = (float)((double)cam->ScreenCenterX + shiftPx);
     }
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
@@ -170,7 +170,7 @@ bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
     if (g_HUDShift == 0.0f)
         return false;
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double const s = (double)g_HUDShift / (double)cam->GetXScale();
+    double const s = (double)g_HUDShift / (double)cam->XScale;
     *out = *in;
     for (int column = 0; column < 3; ++column)
     {

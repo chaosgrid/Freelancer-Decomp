@@ -308,7 +308,7 @@ void CObserver::Update(double dt)
         // (0x503), CounterMeasure (0x17), Mine (0xf), Guided (0xa7).
         CObject* const raw = (obj != nullptr) ? obj->Cobj() : nullptr;
         unsigned int const cls =
-            (raw != nullptr) ? (unsigned int)raw->GetObjectClass() : 0;
+            (raw != nullptr) ? (unsigned int)raw->ObjectClass : 0;
         bool const isLoot = (raw != nullptr) && (cls & CObject::CLASS_LOOT) == CObject::CLASS_LOOT;
         bool const isShip = (raw != nullptr) && (cls & CObject::CLASS_SHIP) == CObject::CLASS_SHIP;
         bool const isCounter = (raw != nullptr) && (cls & CObject::CLASS_COUNTER_MEASURE) == CObject::CLASS_COUNTER_MEASURE;
@@ -361,9 +361,9 @@ void CObserver::Update(double dt)
             CShipCreateInfo info;
             CShipCreateInfoFill(&info, ship);
 
-            // Record +0xd4 = PlayerData::m_RepVibe (Players + id*0x418 - 0x100), indexed
+            // Record +0xd4 = PlayerData::RepVibe (Players + id*0x418 - 0x100), indexed
             // raw without PlayerDB::is_valid.
-            info.VibeOtherGroupID = g_Players[playerID].GetRepVibe();
+            info.VibeOtherGroupID = g_Players[playerID].RepVibe;
             // Record +0xa8 (FUN_06cef450).
             info.MarkedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
@@ -673,7 +673,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
         return;
 
     // Raw slot, no is_valid; the same value goes into CREATESOLAR's payload.
-    info->VibeOtherGroupID = g_Players[m_PlayerID].GetRepVibe();
+    info->VibeOtherGroupID = g_Players[m_PlayerID].RepVibe;
 
     // The player id goes by VALUE.
     g_ClientInterface->SendServerCreateShip(m_PlayerID, *info);
@@ -1085,7 +1085,7 @@ void CObserver::SendGroupChange(unsigned int objID)
         return;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return;
-    unsigned int const groupID = static_cast<CShip const*>(cobj)->GetGroupID();
+    unsigned int const groupID = static_cast<CShip const*>(cobj)->GroupID;
     g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, groupID);
 }
 
@@ -1179,8 +1179,8 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // Group mates see each other further. Both slots are indexed raw (no is_valid). A group
     // mate outside 10000 falls through to the stranger test, which it then fails as well.
-    void const* const myGroup = g_Players[m_PlayerID].Group;
-    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
+    void const* const myGroup = g_Players[m_PlayerID].GetGroup();
+    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].GetGroup()) {
         if (distSq <= VIEW_RADIUS_SQ_GROUP_MATE)
             return true;
     }

@@ -138,9 +138,6 @@ public:
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 
-    std::list<NavBarButton>& GetMutableButtons() { return m_Buttons; }
-    NavBarButton* GetCurrent() const { return m_Current; }
-    void SetCurrent(NavBarButton* value) { m_Current = value; }
     unsigned char GetRepairRedirect() const { return m_RepairRedirect; }
     void SetReturnToDesk(unsigned char value) { m_ReturnToDesk = value; }
     CWinControl* GetScaledBackground() const { return m_ScaledBackground; }
@@ -148,12 +145,16 @@ public:
 
 private:
     std::string m_VirtualRoom;                // +0x36c
-    std::list<NavBarButton> m_Buttons;       // +0x37c
+public:
+    std::list<NavBarButton> Buttons;       // +0x37c
+private:
     std::map<std::string, char*> m_INIValues; // +0x388 values: operator new(0x80)
     char const* m_DefaultMesh;                // +0x39c set by Create, not by the ctor
     std::list<std::string> m_RoomControlNames;   // +0x3a0
     std::list<std::string> m_ButtonControlNames; // +0x3ac
-    NavBarButton* m_Current;                 // +0x3b8
+public:
+    NavBarButton* Current;                 // +0x3b8
+private:
     unsigned char m_FadingOut;               // +0x3bc
     float m_FadeTimer;                        // +0x3c0
     unsigned char m_FadingIn;                // +0x3c4
@@ -172,7 +173,6 @@ private:
     NavBarButton* m_QueuedClose;             // +0x3f0
     NavBarButton* m_QueuedOpen;              // +0x3f4
 
-private:
     CNavBar(CNavBar const&) = delete;
     CNavBar& operator=(CNavBar const&) = delete;
 };

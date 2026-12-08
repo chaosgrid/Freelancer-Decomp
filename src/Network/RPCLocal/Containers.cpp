@@ -273,7 +273,7 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all) {
     const EquipDesc* item = source->begin();
-    const EquipDesc* end = source->end();
+    const EquipDesc* end = source->End;
 
     for (; item != end; ++item) {
         if (!all && item->Equipped) {
@@ -311,13 +311,13 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
 void RPCEquipDescVectorRelease(EquipDescVector* vector) {
     // Retail 06d84dca: _Destroy(first, last) then operator delete(first). EquipDesc owns no
     // heap (its hardpoint is an interned StringAlloc string).
-    for (EquipDesc* it = vector->begin(); it != vector->end(); ++it) {
+    for (EquipDesc* it = vector->begin(); it != vector->End; ++it) {
         it->~EquipDesc();
     }
     ::operator delete(vector->begin());
     vector->SetBegin(nullptr);
-    vector->SetEnd(nullptr);
-    vector->SetCap(nullptr);
+    vector->End = nullptr;
+    vector->Cap = nullptr;
 }
 
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
@@ -336,8 +336,8 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         EquipDesc* block = static_cast<EquipDesc*>(
             ::operator new(sizeof(EquipDesc) * wanted, std::nothrow));
         dest->SetBegin(block);
-        dest->SetEnd(block);
-        dest->SetCap(block + wanted);
+        dest->End = block;
+        dest->Cap = block + wanted;
     }
 
     const RPCEquipWireNode* dummy = header->Head;
@@ -348,7 +348,7 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         }
         // Retail inserts a default EquipDesc at end and runs the setters on it in this order;
         // the reserved block never reallocates, so constructing in place is the same object.
-        EquipDesc* slot = new (dest->end()) EquipDesc();
+        EquipDesc* slot = new (dest->End) EquipDesc();
         dest->AdvanceEnd();
         slot->SetArchID(record->ArchID);
         slot->SetCount(record->Count);
@@ -665,7 +665,7 @@ namespace
     // and is_internal() gate as RPCEquipHandleFromList.
     void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
                                            const EquipDescVector& source) {
-        for (const EquipDesc* item = source.begin(); item != source.end(); ++item) {
+        for (const EquipDesc* item = source.begin(); item != source.End; ++item) {
             // The null test skips only the zeroing; the stores go through the result either way.
             RPCEquipWireRecord* record =
                 static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
@@ -692,8 +692,8 @@ namespace
     // (06d84fc8); VC6 grows that by doubling. The block comes from ::operator new because
     // ~EquipDescVector (Common 0x06269110) releases it with ::operator delete.
     void RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
-        if (vector.end() == vector.GetCap()) {
-            const unsigned int count = (unsigned int)(vector.end() - vector.begin());
+        if (vector.End == vector.Cap) {
+            const unsigned int count = (unsigned int)(vector.End - vector.begin());
             const unsigned int newCap = (count == 0) ? 1u : count * 2;
             // VC6 allocator<EquipDesc>::allocate: a bare operator new, no test.
             EquipDesc* block = static_cast<EquipDesc*>(
@@ -703,10 +703,10 @@ namespace
             }
             ::operator delete(vector.begin());
             vector.SetBegin(block);
-            vector.SetEnd(block + count);
-            vector.SetCap(block + newCap);
+            vector.End = block + count;
+            vector.Cap = block + newCap;
         }
-        new (vector.end()) EquipDesc(item);
+        new (vector.End) EquipDesc(item);
         vector.AdvanceEnd();
     }
 
@@ -724,7 +724,7 @@ namespace
             const RPCEquipWireRecord* record = node->Value;
             EquipDesc blank;
             RPCEquipDescVectorPushBack(dest, blank);
-            EquipDesc& slot = *(dest.end() - 1);
+            EquipDesc& slot = *(dest.End - 1);
             slot.SetArchID(record->ArchID);
             slot.SetCount(record->Count);
             slot.SetID(record->ID);

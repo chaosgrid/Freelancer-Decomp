@@ -178,7 +178,7 @@ namespace
     // pointer: a null ship faults on [0 + 0x1b4], as it does here.
     unsigned ShipGroupID(CObject const* ship)
     {
-        return static_cast<CShip const*>(ship)->GetGroupID();
+        return static_cast<CShip const*>(ship)->GroupID;
     }
 
     // The player ship through the inline chain: a non-ship gives null, which the caller then
@@ -293,11 +293,11 @@ namespace
         int cursorY = 0;
         GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
         Vector local;
-        local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
-                                     cam->GetXScale() * cam->GetStoredZNear());
+        local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
+                                     cam->XScale * cam->ZNear);
         local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
-                                     cam->GetYScale() * cam->GetStoredZNear());
-        local.z = -cam->GetStoredZNear();
+                                     cam->YScale * cam->ZNear);
+        local.z = -cam->ZNear;
         Matrix orientation;
         orientation = cam->GetWorld();
         Vector world;
@@ -330,7 +330,7 @@ namespace
         FontString* const label = gameobj->GetFontString48();
         label->SetFont(font);
         label->SetScale(LABEL_SCALE, -1.0f);
-        IFont* const measure = label->GetFontIface();
+        IFont* const measure = label->FontIface;
         int size[2] = {0, 0};
         measure->MeasureString(size, name, -1);
         // Port-only Hor+: the list is interface, sized by height; its limit follows the width
@@ -525,7 +525,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
     CHUDItem::m_Name = "ContactList";
     CHUD_ContactList::Create(nullptr, nullptr);
     CWin3D::SetName("HUD_ContactList");
-    m_ClassName = "HUD_ContactList";
+    ClassName = "HUD_ContactList";
 
     m_ScrollPos = 0;
     m_RebuildTimer = REBUILD_SECONDS;
@@ -640,7 +640,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8, 0);
 
     SetOffset(-0.323f, -0.241f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     SetHiddenWithChildren(true);
 
     // Previous / next contact.
@@ -1912,7 +1912,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
-        m_Icons[row]->SetMontageTile(tile);
+        m_Icons[row]->MontageTile = tile;
     }
 
     // Waypoints violet, the rest by reputation; a white NPC ship with no faction marks
@@ -2005,7 +2005,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         }
         nameText->RestoreHomeOffset();
         nameText->SetOffsetY(
-            (float)((double)nameText->GetOffset().y - GROUP_NAME_DROP));
+            (float)((double)nameText->Offset.y - GROUP_NAME_DROP));
     }
     else
     {
@@ -2015,7 +2015,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         }
         nameText->RestoreHomeOffset();
     }
-    nameText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&nameText->GetOffset()), 0);
+    nameText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&nameText->Offset), 0);
     if (m_RowLabels[row] == nullptr)
     {
         m_NameTexts[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(name), 0);
@@ -2034,7 +2034,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
-        m_Icons[row]->SetMontageTile(tile);
+        m_Icons[row]->MontageTile = tile;
     }
 
     // The colour (no faction test in this pass).

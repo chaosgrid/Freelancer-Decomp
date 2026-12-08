@@ -296,13 +296,13 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
 } // namespace
 
 // The account directory name: FUN_06d46370's "%02x-%08x" hash in MP, the
-// narrowed wide account name in SP (wcstombs(out, m_AccountName, 0x104)).
+// narrowed wide account name in SP (wcstombs(out, AccountName, 0x104)).
 void PlayerData::BuildAccountDirName(char* out) const {
     if (IsMPServer()) {
-        Server_AccountDirName(out, m_AccountName);
+        Server_AccountDirName(out, AccountName);
     } else {
         out[0] = '\0';
-        wcstombs(out, m_AccountName, 0x104);
+        wcstombs(out, AccountName, 0x104);
     }
 }
 
@@ -588,7 +588,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
 bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
     CharacterID key;
     SafeStrcpy(key.Buffer, 0x200, fileName);
-    PlayerData::SavedCharacter& record = m_SavedCharacters[key];  // FUN_06d57090
+    PlayerData::SavedCharacter& record = SavedCharacters[key];  // FUN_06d57090
 
     char path[0x104];
     _makepath(path, nullptr, dir, fileName, nullptr);
@@ -600,9 +600,9 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
           g_PlayerDBSource, 0x4a8, path);
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        m_SavedCharacters.find(key);                               // FUN_06d5a180
-    if (it != m_SavedCharacters.end())
-        m_SavedCharacters.erase(it);                               // FUN_06d57760
+        SavedCharacters.find(key);                               // FUN_06d5a180
+    if (it != SavedCharacters.end())
+        SavedCharacters.erase(it);                               // FUN_06d57760
     return false;
 }
 
@@ -622,15 +622,15 @@ void PlayerData::ReloadSavedCharacter(char const* fileName) {
 
     CharacterID key;
     SafeStrcpy(key.Buffer, 0x200, keyName);
-    PlayerData::SavedCharacter& record = m_SavedCharacters[key];
+    PlayerData::SavedCharacter& record = SavedCharacters[key];
     if (LoadSaveRecord(path, record)) {
         SafeStrcpy(record.FileName, 0x200, keyName);
         return;
     }
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        m_SavedCharacters.find(key);
-    if (it != m_SavedCharacters.end())
-        m_SavedCharacters.erase(it);
+        SavedCharacters.find(key);
+    if (it != SavedCharacters.end())
+        SavedCharacters.erase(it);
 }
 
 // ===========================================================================
@@ -675,7 +675,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
         ReloadSavedCharacter(fileName.c_str());
         return true;
     }
-    ++m_SaveFailureCount;
+    ++SaveFailureCount;
     return false;
 }
 
@@ -706,7 +706,7 @@ bool PlayerData::MissionSave(unsigned int descripStrID) {
 // ===========================================================================
 bool PlayerData::AutoSave() {
     if (IsMPServer()) {
-        if (IsMPServer() && !m_SelectedCharacter.IsValid())
+        if (IsMPServer() && !SelectedCharacter.IsValid())
             return false;
         if (SystemID == 0)                                        // +0x3e0
             return false;
@@ -716,7 +716,7 @@ bool PlayerData::AutoSave() {
         // No end() test: CharacterSelect stores +0x64 only after its own find
         // succeeded, so a record always exists.
         std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-            m_SavedCharacters.find(m_SelectedCharacter);
+            SavedCharacters.find(SelectedCharacter);
 
         // "<date> <time>".
         char time[0x10];
@@ -736,12 +736,12 @@ bool PlayerData::AutoSave() {
         if (base->AutosaveForbidden)
             allowed = false;
     }
-    if (m_SkipNextAutosave == 0 && allowed) {
+    if (AutosaveSkipPending == 0 && allowed) {
         char name[0x200];
         SafeStrcpy(name, 0x200, "AutoSave");
         return SaveGame(name, nullptr, IDS_AUTO_SAVE);
     }
-    m_SkipNextAutosave = 0;
+    AutosaveSkipPending = 0;
     return false;
 }
 
@@ -749,7 +749,7 @@ bool PlayerData::AutoSave() {
 // PlayerData::SkipNextAutosave -- retail FUN_06d4c5f0.
 // ===========================================================================
 void PlayerData::SkipNextAutosave() {
-    m_SkipNextAutosave = 1;
+    AutosaveSkipPending = 1;
 }
 
 namespace GlobalReputation = ::Reputation;
@@ -892,11 +892,11 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // in SP only -- in MP FileName carries its own extension.
     char accountDirName[260];                                               // Stack[0x1f4], no pre-init
     if (IsMPServer()) {
-        Server_AccountDirName(accountDirName, m_AccountName);
+        Server_AccountDirName(accountDirName, AccountName);
     } else {
         // No return-value test and no explicit terminator. Retail UB kept: a 260+
         // character name, or one that does not convert, leaves the buffer unterminated.
-        wcstombs(accountDirName, m_AccountName, 0x104);
+        wcstombs(accountDirName, AccountName, 0x104);
     }
 
     char accountDir[260];
@@ -952,7 +952,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         fprintf(out, "%s = %s\n", "tstamp", tstampBuf);
     }
 
-    // The reputation block: one Reputation::Vibe::Get on PlayerData::m_RepVibe (+0x318) and
+    // The reputation block: one Reputation::Vibe::Get on PlayerData::RepVibe (+0x318) and
     // four keys off its out-parameters. `name` is the vibe's display name (not the
     // character name); `rank` is overridden in SP from RankLevel (+0x284); `house` is the
     // per-group line; `rep_group` is written once, only for a valid affiliation.
@@ -970,7 +970,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     {
         wchar_t const* displayName = nullptr;
 
-        GlobalReputation::Vibe::Get(m_RepVibe, affiliation, rank, relationCount,
+        GlobalReputation::Vibe::Get(RepVibe, affiliation, rank, relationCount,
                                     relations, name1, name2, displayName);
 
         // `name`, unconditionally. Retail UB kept as a path: Vibe::Get writes its
@@ -1016,9 +1016,9 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // The inline buffer at +0x2C4.
-    fprintf(out, "%s = %s\n", "voice", m_Voice);
+    fprintf(out, "%s = %s\n", "voice", Voice);
 
-    Server_WriteCostume(writer, "com_", m_ComCostume);
+    Server_WriteCostume(writer, "com_", ComCostume);
     Server_WriteCostume(writer, "", BaseCostume);
 
     fprintf(out, "\n");
@@ -1031,7 +1031,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     }
 
     // The base / position branch (.text:06d4d46a). With no live ship and no object bits in
-    // CurrentBase (+0x3ec), CurrentBase is refilled from m_LastBaseID (+0x3f0) first.
+    // CurrentBase (+0x3ec), CurrentBase is refilled from LastBaseID (+0x3f0) first.
     //
     // SavedPos/SavedOrient are written only by the `pos`/`rotate` arm, but the MP record
     // refresh at the end reads them whether or not it ran. Retail zeroes the position
@@ -1042,7 +1042,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     Matrix savedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     {
         if (ShipObjectID == 0 && (CurrentBase & 0x3fffffff) == 0)
-            CurrentBase = m_LastBaseID;
+            CurrentBase = LastBaseID;
 
         Universe::IBase* base = Universe::GetBase(CurrentBase);
         if (base != nullptr) {
@@ -1056,10 +1056,10 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                 // insert(pair(key, default)).first == operator[] (find or
                 // default-insert, never overwrite).
                 PlayerData::SavedCharacter& baseRecord =
-                    m_SavedCharacters[m_SelectedCharacter];
+                    SavedCharacters[SelectedCharacter];
                 baseRecord.BaseHullStatus = m_RelativeHealth;
                 baseRecord.BaseCollisionGroups = m_CollisionGroups;
-                baseRecord.BaseEquipment = m_Equipment;
+                baseRecord.BaseEquipment = Equipment;
             }
         } else {
             // No base: `pos` and `rotate`, skipped (with the newline) when
@@ -1180,8 +1180,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // The equipment list: `cargo` and `equip`.
-    for (std::list<EquipDesc>::const_iterator ci = m_Equipment.begin();
-         ci != m_Equipment.end(); ++ci) {
+    for (std::list<EquipDesc>::const_iterator ci = Equipment.begin();
+         ci != Equipment.end(); ++ci) {
         EquipDesc const& item = *ci;
 
         if (!::SinglePlayer() && item.Mission)
@@ -1214,13 +1214,13 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // `last_base` and the base_* keys, MP only and only when a second base resolves from
-    // m_LastBaseID (+0x3F0) -- not the base written above. The base_* keys read the
+    // LastBaseID (+0x3F0) -- not the base written above. The base_* keys read the
     // selected character's record (+0x50), looked up before `last_base` is written.
     if (!SinglePlayer()) {
-        Universe::IBase* lastBase = Universe::GetBase(m_LastBaseID);
+        Universe::IBase* lastBase = Universe::GetBase(LastBaseID);
         if (lastBase != nullptr) {
             PlayerData::SavedCharacter const& baseRecord =
-                m_SavedCharacters[m_SelectedCharacter];
+                SavedCharacters[SelectedCharacter];
 
             fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname);
             fprintf(out, "\n");
@@ -1296,9 +1296,9 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // `log`: one line per m_MissionLog FmtStr (list at +0x390).
-    for (std::list<FmtStr>::const_iterator li = m_MissionLog.begin();
-         li != m_MissionLog.end(); ++li) {
+    // `log`: one line per MissionLog FmtStr (list at +0x390).
+    for (std::list<FmtStr>::const_iterator li = MissionLog.begin();
+         li != MissionLog.end(); ++li) {
         // FUN_06d4ccd0's 0x1000-byte stack scratch.
         char logText[0x1000];
         Server_FormatMissionLogEntry(logText, *li);
@@ -1308,14 +1308,14 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // +0x39C.
-    fprintf(out, "%s = %u\n", "interface", m_InterfaceState);
+    fprintf(out, "%s = %u\n", "interface", InterfaceState);
 
     fprintf(out, "\n");
 
-    // Controller event 4 (FUN_06d43650) with m_ClientID (+0x348) and the open save file (the
+    // Controller event 4 (FUN_06d43650) with ClientID (+0x348) and the open save file (the
     // writer's +0x04).
     pub::Controller::PlayerSaveMessage saveEvent;
-    saveEvent.PlayerID = m_ClientID;
+    saveEvent.PlayerID = ClientID;
     saveEvent.File = out;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
 
@@ -1378,10 +1378,10 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // The relation array is then freed on both the SP and the MP path.
     if (!SinglePlayer()) {
         PlayerData::SavedCharacter& record =
-            m_SavedCharacters[m_SelectedCharacter];
+            SavedCharacters[SelectedCharacter];
         record.HullStatus = m_RelativeHealth;
-        record.Equipment = m_Equipment;
-        record.EquipIDGenerator = m_EquipIDMaker;
+        record.Equipment = Equipment;
+        record.EquipIDGenerator = EquipIDGenerator;
         record.CollisionGroups = m_CollisionGroups;
         record.Money = m_Cash;
         record.NumKills = NumKills;
@@ -1391,7 +1391,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         record.Visits = m_VisitMap;
         record.WeaponGroups = m_WeaponGroupName;
         record.BaseID = CurrentBase;
-        record.LastBaseID = m_LastBaseID;
+        record.LastBaseID = LastBaseID;
         record.Position.x = savedPos.x;
         record.Position.y = savedPos.y;
         record.Position.z = savedPos.z;
@@ -1400,22 +1400,22 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         record.ShipArchetype = m_ShipArchetype;
         record.LocationID = CurrentLocation;
         record.SystemID = SystemID;
-        record.MissionLog = m_MissionLog;
-        record.StartingRing = m_StartingRing.ID;
+        record.MissionLog = MissionLog;
+        record.StartingRing = StartingRing.ID;
 
-        Server_CopyCostumeCounted(record.ComCostume, m_ComCostume);
+        Server_CopyCostumeCounted(record.ComCostume, ComCostume);
         {
             // TString<32>::operator=(char const*) inlined; its null arm cannot fire
             // (the source is an inline buffer).
-            size_t voiceLen = strlen(m_Voice);
+            size_t voiceLen = strlen(Voice);
             if (voiceLen >= 0x20)
                 voiceLen = 0x1f;
-            memcpy(record.Voice.Data, m_Voice, voiceLen);
+            memcpy(record.Voice.Data, Voice, voiceLen);
             record.Voice.Data[voiceLen] = '\0';
             record.Voice.Length = (unsigned)voiceLen;
         }
         Server_CopyCostumeCounted(record.BaseCostume, BaseCostume);
-        record.InterfaceValue = m_InterfaceState;
+        record.InterfaceValue = InterfaceState;
 
         record.Relations.clear();
         for (unsigned int i = 0; i < (unsigned int)relationCount; ++i)
@@ -1433,10 +1433,10 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID) {
     CurrentBase = record.BaseID;                                  // +0x3ec
-    m_LastBaseID = record.LastBaseID;                              // +0x3f0
+    LastBaseID = record.LastBaseID;                              // +0x3f0
     CurrentLocation = record.LocationID;                          // +0x3f8
     if ((record.BaseID & 0x3fffffff) != 0) {
-        m_LastBaseID = record.BaseID;
+        LastBaseID = record.BaseID;
         // IBase vt+0x10 is the port's IBase::SystemId.
         SystemID = Universe::GetBase(record.BaseID)->SystemID;
     } else {
@@ -1444,28 +1444,28 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     }
 
     // The rep vibe is rebuilt.
-    if (m_RepVibe != -1) {
-        ::Reputation::Vibe::Free(m_RepVibe);
-        m_RepVibe = -1;
+    if (RepVibe != -1) {
+        ::Reputation::Vibe::Free(RepVibe);
+        RepVibe = -1;
     }
-    Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&m_RepVibe)); // FUN_06d45b60
-    ::Reputation::Vibe::Alloc(m_RepVibe);
-    ::Reputation::Vibe::SetClientID(m_RepVibe, sessionID);
+    Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&RepVibe)); // FUN_06d45b60
+    ::Reputation::Vibe::Alloc(RepVibe);
+    ::Reputation::Vibe::SetClientID(RepVibe, sessionID);
     FmtStr const emptyName;
-    ::Reputation::Vibe::Set(m_RepVibe, record.RepGroup, record.Rank,
+    ::Reputation::Vibe::Set(RepVibe, record.RepGroup, record.Rank,
                             (unsigned char)record.Relations.size(),
                             record.Relations.empty() ? nullptr : &record.Relations[0],
                             emptyName, emptyName, record.Name.c_str());
 
     // The com_ costume: four parts, the count, then only `count` accessory ids.
     for (int part = 0; part < 4; ++part)
-        m_ComCostume.PartIDs[part] = record.ComCostume.PartIDs[part];
-    m_ComCostume.AccessoryCount = record.ComCostume.AccessoryCount;
-    for (int i = 0; i < (int)m_ComCostume.AccessoryCount; ++i)
-        m_ComCostume.AccessoryIDs[i] = record.ComCostume.AccessoryIDs[i];
+        ComCostume.PartIDs[part] = record.ComCostume.PartIDs[part];
+    ComCostume.AccessoryCount = record.ComCostume.AccessoryCount;
+    for (int i = 0; i < (int)ComCostume.AccessoryCount; ++i)
+        ComCostume.AccessoryIDs[i] = record.ComCostume.AccessoryIDs[i];
 
     // slot+0x2c4 from record+0x30c.
-    m_VoiceLength = CopyBoundedString(m_Voice, 0x20, record.Voice.Data);
+    VoiceLength = CopyBoundedString(Voice, 0x20, record.Voice.Data);
 
     // The base costume, same shape.
     for (int part = 0; part < 4; ++part)
@@ -1479,28 +1479,28 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     m_ShipArchetype = record.ShipArchetype;                         // +0x264
     m_RelativeHealth = record.HullStatus;                           // +0x268
-    m_Equipment = record.Equipment;
+    Equipment = record.Equipment;
     m_CollisionGroups = record.CollisionGroups;                     // +0x26c
 
     m_Cash = record.Money;                                           // +0x31c
-    m_EquipIDMaker = record.EquipIDGenerator;                          // +0x3c8
+    EquipIDGenerator = record.EquipIDGenerator;                          // +0x3c8
     NumKills = record.NumKills;                                   // +0x334
     NumMissionSuccesses = record.NumMissionSuccesses;            // +0x338
     NumMissionFailures = record.NumMissionFailures;              // +0x33c
-    m_SaveFailureCount = 0;                                        // +0x344
+    SaveFailureCount = 0;                                        // +0x344
     CurrentLocation = 0;                                          // +0x3f8, after the copy above
-    m_CharacterID = 0;
+    CharID = 0;
     ShipObjectID = 0;                                            // +0x3e4
     CreatedShipID = 0;                                           // +0x3e8
     ExitedBaseID = 0;                                            // +0x410
-    m_SkipNextAutosave = 0;                                        // +0x340
-    m_StartingRing.ID = record.StartingRing;                           // +0x414
+    AutosaveSkipPending = 0;                                        // +0x340
+    StartingRing.ID = record.StartingRing;                           // +0x414
     RankLevel = record.Rank;                                      // +0x284
 
     m_WeaponGroupName = record.WeaponGroups;                       // +0x380
     m_VisitMap = record.Visits;                                     // +0x3a0
-    m_MissionLog = record.MissionLog;                               // +0x390
-    m_InterfaceState = record.InterfaceValue;                            // +0x39c
+    MissionLog = record.MissionLog;                               // +0x390
+    InterfaceState = record.InterfaceValue;                            // +0x39c
 }
 
 // ===========================================================================
@@ -1543,7 +1543,7 @@ int FmtStr::MissionLogEntrySize() const {
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
     int* const ops = reinterpret_cast<int*>(data);
     if (ops[0] == 0) {
-        m_MissionLog.clear();
+        MissionLog.clear();
     } else if (ops[0] == 1) {
         dataLen -= 8;
         int count = ops[1];
@@ -1551,7 +1551,7 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
         for (; count > 0; --count) {
             FmtStr entry;
             ExtractMissionLogData(&entry, cursor, dataLen);
-            m_MissionLog.push_front(entry);
+            MissionLog.push_front(entry);
         }
     }
 }
@@ -1564,17 +1564,17 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
 // ===========================================================================
 void PlayerData::SendMissionLog(unsigned int sessionID) {
     int size = 8;
-    for (std::list<FmtStr>::const_iterator it = m_MissionLog.begin();
-         it != m_MissionLog.end(); ++it)
+    for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
+         it != MissionLog.end(); ++it)
         size += it->MissionLogEntrySize();
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
-    unsigned int const header[2] = { 1u, (unsigned int)m_MissionLog.size() };
+    unsigned int const header[2] = { 1u, (unsigned int)MissionLog.size() };
     memcpy(block, header, sizeof(header));
     unsigned char* cursor = block + 8;
     int offset = 8;
-    for (std::list<FmtStr>::const_iterator it = m_MissionLog.begin();
-         it != m_MissionLog.end(); ++it)
+    for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
+         it != MissionLog.end(); ++it)
         AppendMissionLogData(&*it, cursor, offset, size);
     g_ClientInterface->SendCommonSetMissionLog(sessionID, block, (unsigned int)offset);
 }
@@ -1634,7 +1634,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
     // A 4-byte block holding +0x39c, IClient +0x188 (slot 98); the packet takes it over.
     unsigned int* const interfaceBlock = static_cast<unsigned int*>(::operator new(4));
-    *interfaceBlock = m_InterfaceState;
+    *interfaceBlock = InterfaceState;
     g_ClientInterface->SendCommonSetInterfaceState(sessionID,
                                                     reinterpret_cast<unsigned char*>(interfaceBlock), 4);
 
@@ -1678,7 +1678,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
     // Retail's `this == NULL` arm (empty directory) is unreachable: the only caller
     // passes &m_PlayerArray[SessionId - 1].
     char accountDir[0x104];
-    BuildAccountDirForName(accountDir, m_AccountName);
+    BuildAccountDirForName(accountDir, AccountName);
 
     // The file name is the FUN_06d46370 hash of the new character's name, in SP too.
     char hashName[0x104];
@@ -1851,7 +1851,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
             ReloadSavedCharacter(fileName.c_str());
             if (!SinglePlayer()) {
                 g_Fdump(FDUMP_NOTICE, "LOG: Create character on account %S (\"%s\")\n",
-                      m_AccountName, path);
+                      AccountName, path);
             }
         }
         // The writer's destructor finds its FILE* already null.

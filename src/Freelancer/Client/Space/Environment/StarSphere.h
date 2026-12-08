@@ -6,7 +6,7 @@
 // star_center). Distinct from TexturePanels (PTR_LAB_005db1b4) and from the skybox "star_sphere"
 // perf option.
 //
-// Retail: freelancer.exe, SunEffect / m_StarSphere (PTR_FUN_005db658, 7 slots); source path
+// Retail: freelancer.exe, SunEffect / StarSphere (PTR_FUN_005db658, 7 slots); source path
 // embedded: Client\space\StarSphere.h.
 
 #pragma once
@@ -64,7 +64,7 @@ struct SunCoronaSlot
     void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
 };
 
-// SunEffect body at m_StarSphere+0x14 (operator_new 0x30c, FUN_0050d300); the [lens_glow] keys
+// SunEffect body at StarSphere+0x14 (operator_new 0x30c, FUN_0050d300); the [lens_glow] keys
 // of FUN_0050d420.
 struct SunEffectBody
 {
@@ -171,10 +171,10 @@ private:
     float m_MaxRadius;             // +0x3c max_radius (its ceiling)
 
 public:
-    // FUN_0050f3a0 — parse [lens_flare] into child at m_StarSphere+0x18. Returns 0 on ok.
+    // FUN_0050f3a0 — parse [lens_flare] into child at StarSphere+0x18. Returns 0 on ok.
     int LensFlareLoadFromINI(char const* iniPath, char const* nickname);
 
-    // FUN_0050fba0 — parse [spines] into child at m_StarSphere+0x1c. Returns 0 on ok.
+    // FUN_0050fba0 — parse [spines] into child at StarSphere+0x1c. Returns 0 on ok.
     int SpinesLoadFromINI(char const* iniPath, char const* nickname);
 
     // FUN_0050f340. Defined in StarSphere.cpp.
@@ -192,7 +192,7 @@ public:
     StarSpine* GetSpineBegin() const { return m_SpineBegin; }
     StarSpine* GetSpineEnd() const { return m_SpineEnd; }
 
-    // The lens-flare / spines 0x40 shell, inlined twice in the m_StarSphere ctor. The allocator
+    // The lens-flare / spines 0x40 shell, inlined twice in the StarSphere ctor. The allocator
     // byte +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The
     // rest of the inline name (+0x15..+0x33) is not written.
     static StarFXChild40* Create(float minRadius, float maxRadius);

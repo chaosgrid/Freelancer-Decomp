@@ -169,20 +169,17 @@ struct CCliGunFX : CCliLauncherFX
     // host and the projectiles of an unguided munition.
     void FireDirect(Vector const* target) override;
 
-    ISoundSource* GetTurretVoice() const { return m_TurretVoice; }
-    void SetTurretVoice(ISoundSource* value) { m_TurretVoice = value; }
 
-private:
     // +0x40 the looping turret-motion voice (FUN_0052d880). No destructor of the gun releases
     // it: the gun's scalar deleting destructor FUN_0052d590 runs only FUN_0052caa0.
-    ISoundSource* m_TurretVoice;
+    ISoundSource* TurretVoice;
 };
 
 // FUN_0052d570 — MineDropper (base + Mine vtable stamp).
 CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 // FUN_0052d6e0 — CmDropper.
 CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host);
-// FUN_0052d880 — Gun arm (m_TurretVoice Source3D via CreateClientSoundSource3D).
+// FUN_0052d880 — Gun arm (TurretVoice Source3D via CreateClientSoundSource3D).
 CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 
 class CClientEquippedObj; // Objects/EquippedObj.h

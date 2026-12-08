@@ -366,7 +366,7 @@ private:
     // Absolute offsets: Watcher +0x450, nearDistance +0x458, farDistance +0x45c,
     // cruiseSpeedRatio +0x460 (OnApplyDirective (FUN_062c3370) writes it: the op's +0x28 when
     // > 0, else own get_speed(1, 4) over the docking target's get_speed(1, 1), clamped up to
-    // 1.0f (FCOMP float at 062c3547)), ZoneFlags +0x464, m_PrevZoneFlags +0x468.
+    // 1.0f (FCOMP float at 062c3547)), ZoneFlags +0x464, PrevZoneFlags +0x468.
     typedef ProximityWatcher DockProximityWatcher;
     DockProximityWatcher m_ProxWatcher; // +0x450, ends +0x46c
 

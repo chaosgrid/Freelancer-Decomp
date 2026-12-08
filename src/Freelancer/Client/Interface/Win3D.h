@@ -116,7 +116,7 @@ enum Win3DMessage : unsigned
     WIN_MSG_HIDE = 0xef02,             // WinControl: hidden; the NeuroNet panels close on it
 };
 
-// Flag bits of CWin3D::m_Flags (+0x6c).
+// Flag bits of CWin3D::Flags (+0x6c).
 enum Win3DFlags : unsigned char
 {
     WIN3D_ACTIVE = 0x01,
@@ -211,53 +211,41 @@ private:
     struct LayoutCheck;
     CWin3D(CWin3D const&) = delete;
     CWin3D& operator=(CWin3D const&) = delete;
-    void SetCaptureNext(CWin3D* value) { m_CaptureNext = value; }
 
 public:
     // WinFactoryCreate's inline name copy: <= 31 chars + length, or empty.
     void SetName(char const* newName);
     char const* GetName() const { return m_Name; }
-    char const* GetWinClassName() const { return m_ClassName; }
-    void SetWinClassName(char const* value) { m_ClassName = value; }
-    CWin3D* GetCaptureNext() const { return m_CaptureNext; }
-    Matrix const& GetOrientation() const { return m_Placement.rotation; }
-    Vector const& GetPosition() const { return m_Placement.translation; }
-    unsigned char GetFlags() const { return m_Flags; }
-    bool HasFlag(Win3DFlags flag) const { return (m_Flags & flag) != 0; }
+    Matrix const& GetOrientation() const { return Placement.rotation; }
+    Vector const& GetPosition() const { return Placement.translation; }
+    bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
     // Sets / clears the given Win3DFlags bits (any combination).
-    void SetFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags | flags); }
-    void ClearFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags & ~flags); }
+    void SetFlags(unsigned char flags) { Flags = (unsigned char)(Flags | flags); }
+    void ClearFlags(unsigned char flags) { Flags = (unsigned char)(Flags & ~flags); }
     // The active and visible bits set or cleared together in one write of the flags byte, the
     // way the original writes it inline. CWinControl::Show / Hide go through
     // SetProperty(WIN_PROP_HIDE) instead.
-    void ShowAndActivate() { m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
-    void HideAndDeactivate() { m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
+    void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
+    void HideAndDeactivate() { Flags = (unsigned char)(Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
     // Sets flag when on, clears it otherwise.
-    void AssignFlag(Win3DFlags flag, bool on) { m_Flags = (unsigned char)((m_Flags & ~flag) | (on ? flag : 0)); }
-    unsigned GetDrawLayer() const { return m_DrawLayer; }
-    void SetDrawLayer(unsigned value) { m_DrawLayer = value; }
-    void SetHitPriority(int value) { m_HitPriority = value; }
-    int GetDrawSubLayer() const { return m_DrawSubLayer; }
+    void AssignFlag(Win3DFlags flag, bool on) { Flags = (unsigned char)((Flags & ~flag) | (on ? flag : 0)); }
 
-protected:
-    char const* m_ClassName;      // +0x10
+    char const* ClassName;      // +0x10
 
+    unsigned NameLength;        // +0x14
 private:
-    unsigned m_NameLength;        // +0x14
     char m_Name[32];              // +0x18
-    CWin3D* m_CaptureNext;        // +0x38
+public:
+    CWin3D* CaptureNext;        // +0x38
 
-protected:
     // The orientation (identity at construction) and the position.
-    Transform m_Placement;        // +0x3c
-    unsigned char m_Flags;        // +0x6c (Win3DFlags)
-    unsigned m_DrawLayer;         // +0x70
+    Transform Placement;        // +0x3c
+    unsigned char Flags;        // +0x6c (Win3DFlags)
+    unsigned DrawLayer;         // +0x70
 
-private:
-    int m_HitPriority;            // +0x74
+    int HitPriority;            // +0x74
 
-protected:
-    int m_DrawSubLayer;           // +0x78
+    int DrawSubLayer;           // +0x78
 };
 
 static_assert(sizeof(CWin3D) == 0x7c, "retail CWin3D is 0x7c bytes");
@@ -267,14 +255,14 @@ struct CWin3D::LayoutCheck
     static_assert(offsetof(CWin3D, m_Parent) == 0x04, "CWin3D +0x04 parent");
     static_assert(offsetof(CWin3D, m_NextSibling) == 0x08, "CWin3D +0x08 next sibling");
     static_assert(offsetof(CWin3D, m_ChildHead) == 0x0c, "CWin3D +0x0c first child");
-    static_assert(offsetof(CWin3D, m_ClassName) == 0x10, "CWin3D +0x10 class name");
+    static_assert(offsetof(CWin3D, ClassName) == 0x10, "CWin3D +0x10 class name");
     static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
-    static_assert(offsetof(CWin3D, m_CaptureNext) == 0x38, "CWin3D +0x38 capture link");
-    static_assert(offsetof(CWin3D, m_Placement) == 0x3c, "CWin3D +0x3c orientation, +0x60 position");
-    static_assert(offsetof(CWin3D, m_Flags) == 0x6c, "CWin3D +0x6c flags");
-    static_assert(offsetof(CWin3D, m_DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
-    static_assert(offsetof(CWin3D, m_HitPriority) == 0x74, "CWin3D +0x74 hit priority");
-    static_assert(offsetof(CWin3D, m_DrawSubLayer) == 0x78, "CWin3D +0x78 sub-layer");
+    static_assert(offsetof(CWin3D, CaptureNext) == 0x38, "CWin3D +0x38 capture link");
+    static_assert(offsetof(CWin3D, Placement) == 0x3c, "CWin3D +0x3c orientation, +0x60 position");
+    static_assert(offsetof(CWin3D, Flags) == 0x6c, "CWin3D +0x6c flags");
+    static_assert(offsetof(CWin3D, DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
+    static_assert(offsetof(CWin3D, HitPriority) == 0x74, "CWin3D +0x74 hit priority");
+    static_assert(offsetof(CWin3D, DrawSubLayer) == 0x78, "CWin3D +0x78 sub-layer");
 };
 
 // ---------------------------------------------------------------------------------------

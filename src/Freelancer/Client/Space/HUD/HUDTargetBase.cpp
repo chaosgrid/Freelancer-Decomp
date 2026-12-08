@@ -577,7 +577,7 @@ namespace
     // CShip::GroupId (+0x1b4), the multiplayer group id, read from a CObject with no class test.
     unsigned HUDShipGroupID(CObject const* ship)
     {
-        return static_cast<CShip const*>(ship)->GetGroupID();
+        return static_cast<CShip const*>(ship)->GroupID;
     }
 } // namespace
 
@@ -1850,11 +1850,11 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     // direction the WinControl face's HitTest (slot 4) takes.
     CSpaceCamera const* const uiCamera = Win3DGetCamera();
     Vector nearObject;
-    nearObject.x = (float)(((double)screenX - uiCamera->GetScreenCenterX()) *
-                                ((double)uiCamera->GetStoredZNear() / uiCamera->GetXScale()));
+    nearObject.x = (float)(((double)screenX - uiCamera->ScreenCenterX) *
+                                ((double)uiCamera->ZNear / uiCamera->XScale));
     nearObject.y = (float)(((double)screenY - uiCamera->GetScreenCenterY()) *
-                                ((double)uiCamera->GetStoredZNear() / uiCamera->GetYScale()));
-    nearObject.z = -uiCamera->GetStoredZNear();
+                                ((double)uiCamera->ZNear / uiCamera->YScale));
+    nearObject.z = -uiCamera->ZNear;
     Matrix orientation;
     orientation = uiCamera->GetWorld();
     Vector direction;

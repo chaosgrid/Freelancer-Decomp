@@ -73,8 +73,6 @@ public:
 
     typedef BOOL(WINAPI* IsNetworkAliveFn)(LPDWORD flags);
 
-    int GetNextState() const { return m_NextState; }
-    void SetNextState(int value) { m_NextState = value; }
     CTextMsgButton const* GetButtons() const { return m_Buttons; }
     CTextMsgButton* GetButtons() { return m_Buttons; }
     void SetStatic(int index, CWin3D* value) { m_Statics[index] = value; }
@@ -83,8 +81,8 @@ public:
     void SetPendingCommand(int value) { m_PendingCommand = value; }
     void SetAnimating(unsigned char value) { m_Animating = value; }
 
+    int NextState;                    // +0x080 -- DAT_0067b800, polled by IntroFocus state 1
 private:
-    int m_NextState;                    // +0x080 -- DAT_0067b800, polled by IntroFocus state 1
     CTextMsgButton m_Buttons[5];         // +0x084 -- DAT_0067b804 + i * 0xf0
     CWin3D* m_Statics[5];                // +0x534 -- DAT_0067bcb4: the "bImg" StaticControls
     CWin3D* m_Version;                   // +0x548 -- DAT_0067bcc8: the "Version" TextControl
@@ -97,7 +95,6 @@ private:
     unsigned char m_Animating;         // +0x56c -- DAT_0067bcec
     int m_Phase;                        // +0x570 -- frames spent hidden after the slide-out
 
-private:
     // The "is the network there" probe retail inlines in Create and Update.
     unsigned char ProbeMultiplayerAvailable();
     // Button Index and its mesh at their slide position for the current m_AnimTime.

@@ -44,7 +44,7 @@ struct GroupPositionEntry {
     Vector Position;         // +0x00 zero when the ship lookup fails; unwritten when in a base
     unsigned int BaseID;     // +0x0c zero when the member has a ship
     unsigned int SystemID;   // +0x10
-    unsigned int RepVibe;    // +0x14 PlayerData::m_RepVibe
+    unsigned int RepVibe;    // +0x14 PlayerData::RepVibe
 };
 static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
 
@@ -59,7 +59,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // Not in a base, in a ship.
     if ((p->CurrentBase & 0x3fffffff) != 0) return;
     if ((p->ShipObjectID & 0x3fffffff) == 0) return;
-    // Retail (06cef6b2..06cef6c8) reads the found object's m_DockedObjID as a Ship's after an
+    // Retail (06cef6b2..06cef6c8) reads the found object's DockedObjID as a Ship's after an
     // owner test that the session's mines, missiles and countermeasures pass as well; the
     // port takes only the session's own ship.
     if (shipID != p->ShipObjectID) return;
@@ -76,11 +76,11 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
     if (shipSimple->GetOwnerPlayer() != sessionID) return;
 
-    // The gate is the ship's m_DockedObjID (+0x90, read with no class test; CompleteDock
+    // The gate is the ship's DockedObjID (+0x90, read with no class test; CompleteDock
     // stores the jump object's id right after controller event 0x11), found under type
     // mask 0xc40; its CObject must be a CSolar (0x303).
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
-    CSrvGameObject* const gate = sys->FindObject(dockedShip->GetDockedObjID(), OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
+    CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr) return;
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
@@ -105,7 +105,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 
     pub::Controller::ShipLeftSystemMessage msg25;
     msg25.ShipID = shipID;
-    msg25.GateID = dockedShip->GetDockedObjID();
+    msg25.GateID = dockedShip->DockedObjID;
     msg25.SystemID = sys->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &msg25);
 
@@ -283,7 +283,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     if (!SinglePlayer()) {
         g_ClientInterface->SendServerMiscObjUpdateObjectGroup(sessionID, shipID, req.GroupID);
         unsigned int affiliation = NO_AFFILIATION;
-        int affiliationVibe = p->GetRepVibe();
+        int affiliationVibe = p->RepVibe;
         ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
         g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
     }
@@ -295,20 +295,20 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     req.AngularVelocity = {0.0f, 0.0f, 0.0f};
 
     // The com_ costume; the accessory loop count is signed, no clamp.
-    req.VibeGroupID = p->GetRepVibe();
-    req.CostumeHead = p->GetComCostume().PartIDs[0];
-    req.CostumeBody = p->GetComCostume().PartIDs[1];
-    req.CostumeLeftHand = p->GetComCostume().PartIDs[2];
-    req.CostumeRightHand = p->GetComCostume().PartIDs[3];
-    req.CostumeAccessoryCount = (int)p->GetComCostume().AccessoryCount;
+    req.VibeGroupID = p->RepVibe;
+    req.CostumeHead = p->ComCostume.PartIDs[0];
+    req.CostumeBody = p->ComCostume.PartIDs[1];
+    req.CostumeLeftHand = p->ComCostume.PartIDs[2];
+    req.CostumeRightHand = p->ComCostume.PartIDs[3];
+    req.CostumeAccessoryCount = (int)p->ComCostume.AccessoryCount;
     for (int index = 0; index < req.CostumeAccessoryCount; ++index)
-        req.CostumeAccessory[index] = p->GetComCostume().AccessoryIDs[index];
+        req.CostumeAccessory[index] = p->ComCostume.AccessoryIDs[index];
 
     req.VoiceID = CreateID(p->GetVoice());
     req.HitPts = (int)((double)p->GetRelativeHealth() *
                                   (double)shipArch->HitPts);
 
-    req.Equipment = EquipDescVector(p->GetEquipment());
+    req.Equipment = EquipDescVector(p->Equipment);
     req.CollisionGroups = p->GetCollisionGroups();
 
     // Retail's Rank is not initialised before the call; the port starts it at 0.
@@ -740,7 +740,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    CPlayerGroup* group = p->Group;
+    CPlayerGroup* group = p->GetGroup();
     if (!group) {
         // A bare 4-byte block holding 0, handed over as above.
         unsigned int* empty = static_cast<unsigned int*>(::operator new(4));
@@ -765,7 +765,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
         // Retail indexes Players[member] directly, no logged-in test.
         PlayerSlot* member = &g_Players[memberID];
         entry->SystemID = member->SystemID;
-        entry->RepVibe = (unsigned int)member->GetRepVibe();
+        entry->RepVibe = (unsigned int)member->RepVibe;
         if (member->ShipObjectID != 0) {
             entry->BaseID = 0;
             // No null test on the system lookup.
@@ -883,7 +883,7 @@ void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data,
     if (!g_Players.IsValid(sessionID)) return;
     // Retail reads the dword without looking at data_len; the port refuses a shorter block.
     if (dataLen < 4) return;
-    g_Players[sessionID].SetInterfaceState(*(unsigned int*)data);
+    g_Players[sessionID].InterfaceState = *(unsigned int*)data;
 }
 
 // RequestRankLevel -- retail .text:06cf1260: IClient slot 99
@@ -1082,10 +1082,10 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     }
 
     PlayerSlot* const p = &g_Players[sessionID];            // raw
-    if (p->TradeOffer != nullptr)
+    if (p->GetTradeOffer() != nullptr)
         TerminateTrade(sessionID, 4);                     // falls through
 
-    if (target->TradeOffer != nullptr) {
+    if (target->GetTradeOffer() != nullptr) {
         g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, 6);
         return;
     }
@@ -1100,8 +1100,8 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     targetOffer->SetTargetPlayerID(sessionID);
     targetOffer->SetTargetOffer(sourceOffer);
 
-    g_Players[sessionID].TradeOffer = sourceOffer;
-    g_Players[targetID].TradeOffer = targetOffer;
+    g_Players[sessionID].SetTradeOffer(sourceOffer);
+    g_Players[targetID].SetTradeOffer(targetOffer);
 
     StopTradeRequest(targetID);
 
@@ -1115,13 +1115,13 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    CPlayerTradeOffer* const offer = p->TradeOffer;
+    CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer != nullptr) {
         unsigned int const partnerID = offer->GetTargetPlayerID();
-        p->TradeOffer = nullptr;
+        p->SetTradeOffer(nullptr);
         CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
         if (partnerID != 0 && partnerOffer != nullptr) {
-            g_Players[partnerID].TradeOffer = nullptr;
+            g_Players[partnerID].SetTradeOffer(nullptr);
             delete partnerOffer;
             g_ClientInterface->SendCommonPlayerTradeTerminateTrade(partnerID, reason);
         }
@@ -1143,7 +1143,7 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->TradeOffer;
+    CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) return;
 
     offer->SetAccepted(accepted);
@@ -1153,7 +1153,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     PlayerSlot& partner = g_Players[partnerID];                                 // raw
     g_ClientInterface->SendCommonPlayerTradeAcceptTrade(partnerID, own.ShipObjectID, accepted);
 
-    CPlayerTradeOffer* const partnerOffer = partner.TradeOffer;
+    CPlayerTradeOffer* const partnerOffer = partner.GetTradeOffer();
     if (!partnerOffer->GetAccepted()) return;
     if (!offer->GetAccepted()) return;
 
@@ -1193,7 +1193,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();
     std::list<EquipDesc>::const_iterator it;
 
-    EquipDescList ownCargo(own.GetEquipment());
+    EquipDescList ownCargo(own.Equipment);
     for (it = ownItems.begin(); it != ownItems.end(); ++it) {
         EquipDesc const* const hit = ownCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
         if (hit == nullptr) {
@@ -1203,7 +1203,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
         ownCargo.RemoveEquipmentItem(hit->ID, it->Count);
     }
 
-    EquipDescList partnerCargo(partner.GetEquipment());
+    EquipDescList partnerCargo(partner.Equipment);
     for (it = partnerItems.begin(); it != partnerItems.end(); ++it) {
         EquipDesc const* const hit = partnerCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
         if (hit == nullptr) {
@@ -1227,7 +1227,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     }
     float const ownHold = (float)(int)ownShipArch->HoldSize;
     int const ownFree = (int)((double)ownHold -
-                                         (double)own.GetEquipment().GetCargoSpaceOccupied())
+                                         (double)own.Equipment.GetCargoSpaceOccupied())
                         - partnerOfferVolume + ownOfferVolume;
     Archetype::CShipArchetype* const partnerShipArch = Archetype::GetShip(partner.GetShipArchetype());
     if (partnerShipArch == nullptr) {
@@ -1236,7 +1236,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     }
     float const partnerHold = (float)(int)partnerShipArch->HoldSize;
     int const partnerFree = (int)((double)partnerHold -
-                                             (double)partner.GetEquipment().GetCargoSpaceOccupied())
+                                             (double)partner.Equipment.GetCargoSpaceOccupied())
                             - ownOfferVolume + partnerOfferVolume;
     if (ownFree < 0 || partnerFree < 0) {
         TerminateTrade(sessionID, 5);
@@ -1265,8 +1265,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
                           /*bNotify*/true);
     }
 
-    ownShip->SyncCargo(own.GetEquipment());
-    partnerShip->SyncCargo(partner.GetEquipment());
+    ownShip->SyncCargo(own.Equipment);
+    partnerShip->SyncCargo(partner.Equipment);
 
     CSrvGameObject* scratchObj = nullptr;
     CStarSystem* shipSystem = nullptr;
@@ -1283,7 +1283,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->TradeOffer;
+    CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1304,7 +1304,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->TradeOffer;
+    CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1324,7 +1324,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->TradeOffer;
+    CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1350,7 +1350,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
     if (!p) return;
     PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) return;
-    if (g_Players[sessionID].TradeOffer != nullptr) return;
+    if (g_Players[sessionID].GetTradeOffer() != nullptr) return;
     if (g_Players[targetID].GetTradeRequestPartner() == sessionID) {
         InitiateTrade(sessionID, targetID);
         return;

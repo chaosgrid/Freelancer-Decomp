@@ -294,7 +294,7 @@ namespace
                              value);
     }
 
-    // FUN_06f019c0 (06f019c0-06f01a1c, cdecl): the bribe text -- mad-lib m_TextIDs with the
+    // FUN_06f019c0 (06f019c0-06f01a1c, cdecl): the bribe text -- mad-lib TextIDs with the
     // bribe's group, its price, then up to three hostile groups until the first -1. Retail
     // reads the dword after the third id (+0x1c) before the count test; nothing depends on it.
     void FormatBribeOfferText(FmtStr* text, CBarBribeOffer const* bribe)
@@ -419,7 +419,7 @@ namespace
         // FUN_06f48770; not found -> NONE.
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         unsigned int missionState = VNPC_MISSION_NONE;
-        if (!state->FindVnpcMissionState(state->GetBaseRecord()->GetBaseID(), &character->Nickname.ID,
+        if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, &character->Nickname.ID,
                                          &missionState))
             missionState = VNPC_MISSION_NONE;
         if (missionState == VNPC_MISSION_NONE)
@@ -597,7 +597,7 @@ namespace
                                               postureValue);
         int const posture = (int)postureValue;
         unsigned int const vnpcTalkCount =
-            state->GetVnpcTalkCount(state->GetBaseRecord()->GetBaseID(), character->Nickname.ID);
+            state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
         // Status ignored; the attitude slot is unset in retail when it fails. 0.0 is
         // DAT_06fb444c; an unordered attitude counts as friendly.
         int const reputation = state->GetReputation();
@@ -652,7 +652,7 @@ namespace
                 CContentBase const* base =
                     FindContentPlayerState(character->PlayerID)->GetBaseRecord();
                 AppendGenericScript(&behavior,
-                                    (base->GetLocalFaction() == character->Affiliation) ? GSEG_D07AG : GSEG_D07BG,
+                                    (base->LocalFaction == character->Affiliation) ? GSEG_D07AG : GSEG_D07BG,
                                     character, posture, SCRIPT_ENTRY_PLAIN);
             }
         }

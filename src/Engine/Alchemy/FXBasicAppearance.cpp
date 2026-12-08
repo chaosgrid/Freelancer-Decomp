@@ -445,11 +445,11 @@ namespace AlchemyImpl
                 if (corner == 0)
                     v = LoadAppearanceScalar(frameBlock[vIndex]);
                 const double u = LoadAppearanceScalar(frameBlock[uIndex]);
-                const long count = g_BasicDrawContext.GetVertCount();
+                const long count = g_BasicDrawContext.VertCount;
                 indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
                 if (count > (long)g_BasicDrawContext.GetRequestedVerts())
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.GetLockedVerts();
+                AlchemyVertex* const vertex = g_BasicDrawContext.LockedVerts;
                 double x;
                 if (streak)
                     x = corner == 0 ? (static_cast<double>(bx) - ux) - px :
@@ -482,7 +482,7 @@ namespace AlchemyImpl
                 if (corner == 0)
                     vertex->v = static_cast<float>(v);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.SetLockedVerts(vertex + 1);
+                g_BasicDrawContext.LockedVerts = vertex + 1;
                 g_BasicDrawContext.StepVertCount();
             }
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
@@ -570,11 +570,11 @@ namespace AlchemyImpl
                 double thirdY = 0.0;
                 if (corner == 2)
                     thirdY = (double)trig[0] * alpha + c.y;
-                const long count = g_BasicDrawContext.GetVertCount();
+                const long count = g_BasicDrawContext.VertCount;
                 indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
                 if (count > (long)g_BasicDrawContext.GetRequestedVerts())
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.GetLockedVerts();
+                AlchemyVertex* const vertex = g_BasicDrawContext.LockedVerts;
                 const double x = corner == 0 ? ((double)c.x + xa) - yb :
                     corner == 1 ? ((double)c.x - xa) - yb :
                                   (double)trig[1] * alpha + c.x;
@@ -591,7 +591,7 @@ namespace AlchemyImpl
                         ((double)c.y + ya) - xb);
                 vertex->z = (float)LoadAppearanceScalar(c.z);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.SetLockedVerts(vertex + 1);
+                g_BasicDrawContext.LockedVerts = vertex + 1;
                 g_BasicDrawContext.StepVertCount();
             }
             StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);

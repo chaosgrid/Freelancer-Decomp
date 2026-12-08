@@ -110,8 +110,8 @@ void CAccountsDlg::RefreshAccountList()
 		CAccount* account = it->second;
 		m_AccountList.AddItem(account->Name.c_str(), (DWORD_PTR)account);
 		DWORD_PTR row = 1;
-		std::list<CaseInsensitiveWString>::const_iterator character = account->GetCharacters().begin();
-		while (character != account->GetCharacters().end())
+		std::list<CaseInsensitiveWString>::const_iterator character = account->Characters.begin();
+		while (character != account->Characters.end())
 		{
 			wchar_t line[0x400] = L"    ";
 			wcscat_s(line, character->c_str());

@@ -251,7 +251,7 @@ namespace UIPage
         // FUN_00591cd0 (RET 8).
         CWin3D::Reparent(this, newParent);
         Win3DRegister(this);
-        m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
         if (m_PageData == nullptr)
             return false;

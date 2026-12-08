@@ -79,29 +79,29 @@ public:
     // FUN_004bef00 (RET 4) -- show Item in this row (a null archetype is the credits entry).
     void SetItem(EquipDesc* newItem);
 
-    CTradeEquipList* GetOwner() const { return m_Owner; }
     CNNButtonControl* GetIconFrame() const { return m_IconFrame; }
     CNNButtonControl* GetInfoFrame() const { return m_InfoFrame; }
     CNNButtonControl* GetInfoCard() const { return m_InfoCard; }
     CWinControl* GetIconMesh() const { return m_IconMesh; }
     CWinControl* GetItemName() const { return m_ItemName; }
     CWinControl* GetItemCount() const { return m_ItemCount; }
-    CCargoBarControl* GetHealthBar() const { return m_HealthBar; }
     EquipDesc* GetItem() const { return m_Item; }
-    bool IsInUse() const { return m_InUse != 0; }
-    void SetInUse(unsigned char inUse) { m_InUse = inUse; }
+    bool IsInUse() const { return InUse != 0; }
 
+    CTradeEquipList* Owner;       // +0x04
 private:
-    CTradeEquipList* m_Owner;       // +0x04
     CNNButtonControl* m_IconFrame;   // +0x08 "m_IconFrame" -- TRADE_item_view
     CNNButtonControl* m_InfoFrame;   // +0x0c "m_InfoFrame" -- TRADE_plyr_item_info
-    CNNButtonControl* m_InfoCard;    // +0x10 "m_InfoCard" -- TRADE_question; null unless the owner has one
+    CNNButtonControl* m_InfoCard;    // +0x10 "InfoCard" -- TRADE_question; null unless the owner has one
     CWinControl* m_IconMesh;         // +0x14 "IconMesh" -- StaticControl
     CWinControl* m_ItemName;         // +0x18 "m_ItemName" -- TextControl
     CWinControl* m_ItemCount;        // +0x1c "m_ItemCount" -- TextControl
-    CCargoBarControl* m_HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
+public:
+    CCargoBarControl* HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
+private:
     EquipDesc* m_Item;              // +0x24
-    unsigned char m_InUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
+public:
+    unsigned char InUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
 
 private:
     CTradeEquipListLine(CTradeEquipListLine const&) = delete;
@@ -122,7 +122,7 @@ public:
     virtual ~CTradeEquipList();
 
     // FUN_004bf620 (RET 4) -- the credits entry (the item with archetype 0) takes Count; with
-    // Count 0 it is removed, with no entry one is added from m_CreditsTemplate. Returns Count.
+    // Count 0 it is removed, with no entry one is added from CreditsTemplate. Returns Count.
     int SetMoney(int count);
     // FUN_004bf720 -- the list becomes the player's credits (when non-zero) and every item of
     // the player's EquipDescList that is neither mounted nor a mission item; the scroll range
@@ -137,35 +137,28 @@ public:
     EquipDescList const& GetItems() const { return m_Items; }
     // NN_Trade adds, removes and moves offer items in the list in place.
     EquipDescList& GetItems() { return m_Items; }
-    int GetTopIndex() const { return m_TopIndex; }
-    void SetTopIndex(int topIndex) { m_TopIndex = topIndex; }
-    int GetVisibleRows() const { return m_VisibleRows; }
-    EquipDesc const& GetCreditsTemplate() const { return m_CreditsTemplate; }
-    EquipDesc* GetSelectedItem() const { return m_SelectedItem; }
-    void SetSelectedItem(EquipDesc* selectedItem) { m_SelectedItem = selectedItem; }
-    bool HasInfoCard() const { return m_InfoCard != 0; }
-    unsigned char GetSelectMode() const { return m_SelectMode; }
-    void SetSelectMode(unsigned char selectMode) { m_SelectMode = selectMode; }
-    double GetCargoVolume() const { return m_CargoVolume; }
-    void SetCargoVolume(double cargoVolume) { m_CargoVolume = cargoVolume; }
+    bool HasInfoCard() const { return InfoCard != 0; }
 
-private:
-    unsigned m_Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
+    unsigned Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
+private:
     CWinControl* m_ScrollBar;        // +0x08 "m_ScrollBar" -- ScrollControl, its +0x2f0 = this
-    CWinControl* m_Parent;           // +0x0c
+public:
+    CWinControl* Parent;           // +0x0c
+private:
     std::vector<CTradeEquipListLine*> m_Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
     EquipDescList m_Items;          // +0x20 std::list<EquipDesc> (see note above)
-    int m_TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
-    int m_VisibleRows;              // +0x30
-    unsigned m_Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
+public:
+    int TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
+    int VisibleRows;              // +0x30
+    unsigned Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
-    EquipDesc m_CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
-    EquipDesc* m_SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
-    unsigned char m_InfoCard;      // +0x5c -- rows get an m_InfoCard button
-    unsigned char m_SelectMode;    // +0x5d -- NN_Trade sets it; Refresh shows only frame/icon/bar
-    unsigned char m_Highlight;     // +0x5e -- SetHighlight value for every row outside select mode
-    double m_CargoVolume;           // +0x60 -- NN_Trade (get_cargo_space_occupied)
+    EquipDesc CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
+    EquipDesc* SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
+    unsigned char InfoCard;      // +0x5c -- rows get an InfoCard button
+    unsigned char SelectMode;    // +0x5d -- NN_Trade sets it; Refresh shows only frame/icon/bar
+    unsigned char Highlight;     // +0x5e -- SetHighlight value for every row outside select mode
+    double CargoVolume;           // +0x60 -- NN_Trade (get_cargo_space_occupied)
 
 private:
     CTradeEquipList(CTradeEquipList const&) = delete;

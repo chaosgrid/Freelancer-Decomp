@@ -44,14 +44,14 @@ namespace
     // DAT_00675514 -- Debris.cpp's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_DebrisMathEngine = nullptr;
 
-    // The object narrowed by (m_ObjectClass & Mask) == Mask, null otherwise (inlined by
+    // The object narrowed by (ObjectClass & Mask) == Mask, null otherwise (inlined by
     // FUN_005306e0).
     CObject* NarrowDebrisObject(CClientGameobj* gameobj, unsigned mask)
     {
         if (gameobj == nullptr)
             return nullptr;
         CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->GetObjectClass() & mask) != mask)
+        if (obj == nullptr || ((unsigned)obj->ObjectClass & mask) != mask)
             return nullptr;
         return obj;
     }

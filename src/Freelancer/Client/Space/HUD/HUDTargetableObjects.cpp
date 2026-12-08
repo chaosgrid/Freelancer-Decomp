@@ -159,11 +159,11 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     // Create's body inlined; Win3D::Create(0, 0) is a direct (non-virtual) call.
     g_HUDTargetableObjects = this;
     CHUDItem::m_Name = "Targetable_Objects";
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     if (CWin3D::Create(nullptr, nullptr))
         RegisterEvent(USER_BUTTON0);
     CWin3D::SetName("Targetable_Objects");
-    m_ClassName = "Targetable_Objects";
+    ClassName = "Targetable_Objects";
 
     m_WaypointRecord.IsWaypoint = 1;
     m_BestPathRecord.IsBestPath = 1;
@@ -394,7 +394,7 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
 bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
 {
     // FUN_004f17c0 (this = the WinControl face).
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     if (!CWin3D::Create(newParent, data))   // FUN_004b5060
         return false;
     RegisterEvent(USER_BUTTON0);        // FUN_005760d0
@@ -875,7 +875,7 @@ CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask)
     CObject* const object = CObjectOfObjRW(player);
     if (object == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(object->GetObjectClass()) & mask) != mask)
+    if ((static_cast<unsigned>(object->ObjectClass) & mask) != mask)
         return nullptr;
     return object;
 }
@@ -1543,12 +1543,12 @@ namespace
     {
         CSpaceCamera const* const ui = Win3DGetCamera();
         float const x = (float)(
-            (screenX - (double)ui->GetScreenCenterX()) *
-            ((double)ui->GetStoredZNear() / (double)ui->GetXScale()));
+            (screenX - (double)ui->ScreenCenterX) *
+            ((double)ui->ZNear / (double)ui->XScale));
         float const y = (float)(
             (screenY - (double)ui->GetScreenCenterY()) *
-            ((double)ui->GetStoredZNear() / (double)ui->GetYScale()));
-        float const z = -ui->GetStoredZNear();
+            ((double)ui->ZNear / (double)ui->YScale));
+        float const z = -ui->ZNear;
         double const scale = -1.0 / (double)z;
         Vector out;
         out.x = (float)((double)x * scale);
@@ -1942,8 +1942,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
                   (double)deltaX * (double)deltaX);
     double const pickRadius = (double)(-1.0f) / (double)(-1.3f) *
-                              (double)0.02733f / (double)ui->GetStoredZNear() *
-                              (double)ui->GetStoredZNear() * (double)ui->GetXScale();
+                              (double)0.02733f / (double)ui->ZNear *
+                              (double)ui->ZNear * (double)ui->XScale;
     if (!(pickRadius >= cursorDistance))
         return;
     g_HUDHoverRecord = record;
@@ -2185,7 +2185,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     bool healthBar = false;
     if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
     {
-        unsigned const classValue = static_cast<unsigned>(barObject->GetObjectClass());
+        unsigned const classValue = static_cast<unsigned>(barObject->ObjectClass);
         bool indestructible = false;
         if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
             !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
@@ -2310,7 +2310,7 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
         g_HUDObjectsMath = Acquire3DMathEngine();
     Transform combined;
     g_HUDObjectsMath->MulTransform(
-        combined, reticle, Win3DGetCamera()->GetWorldXform());
+        combined, reticle, Win3DGetCamera()->WorldXform);
     Transform const modelView = combined;
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);          // FUN_00421670

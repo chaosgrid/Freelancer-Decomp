@@ -40,7 +40,7 @@ namespace
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = MatchPathfindOf(context);
-        pathfind->SetCachedTargetPosition(WatchedObject(watcher)->GetPosition());
+        pathfind->CachedTargetPosition = WatchedObject(watcher)->GetPosition();
     }
 } // namespace
 
@@ -143,7 +143,7 @@ void CMatchThrottle2Idea::Commit()
         sys->Thrust.EngageCruise(false);
     }
     sys->Thrust.SetThrustersActive(false);
-    MatchPathfindOf(m_Context)->SetCachedTargetPosition(Vector{ 0.0f, 0.0f, 0.0f });
+    MatchPathfindOf(m_Context)->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
 // FUN_062d65f0 (RET 8).

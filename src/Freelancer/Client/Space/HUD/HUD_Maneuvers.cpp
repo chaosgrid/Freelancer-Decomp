@@ -135,14 +135,14 @@ namespace
         if (control->GetMeshHolder().HasInstance())
         {
             const Transform* const source =
-                DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
+                DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().EngineInstance);
             *outXform = *source;
         }
         else
         {
-            outXform->translation.x = control->GetPosition().x + control->GetOffset().x;
-            outXform->translation.y = control->GetPosition().y + control->GetOffset().y;
-            outXform->translation.z = control->GetPosition().z + control->GetOffset().z;
+            outXform->translation.x = control->GetPosition().x + control->Offset.x;
+            outXform->translation.y = control->GetPosition().y + control->Offset.y;
+            outXform->translation.z = control->GetPosition().z + control->Offset.z;
         }
         outXform->translation.x = outXform->translation.x + control->GetHitOffset().x;
         outXform->translation.y = outXform->translation.y + control->GetHitOffset().y;
@@ -219,7 +219,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     CHUDItem::m_Name = "Maneuvers";
     CHUD_Maneuvers::Create(nullptr, nullptr);   // direct (non-virtual) call
     CWin3D::SetName("HUD_Maneuvers");
-    m_ClassName = "HUD_Maneuvers";
+    ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;
     m_FormationTarget.Set(nullptr);
     m_Field398[0] = 0.039f;                      // 0x3d1fbe77
@@ -299,7 +299,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         RegisterEvent(commands[i]);
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&m_Placement.translation);
+    SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
@@ -697,12 +697,12 @@ void CHUD_Maneuvers::UpdateButtons()
             if (gray && maneuver->GrayMesh.Length != 0)
             {
                 button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->GrayMesh.Data), 0);
-                static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->GrayMontageTile);
+                static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
             }
             else
             {
                 button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->Mesh.Data), 0);
-                static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->MontageTile);
+                static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->MontageTile;
             }
         }
         else
@@ -710,7 +710,7 @@ void CHUD_Maneuvers::UpdateButtons()
             // Shown too, gray, and tinted with B = 1.
             button->Show();
             button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->GrayMesh.Data), 0);
-            static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->GrayMontageTile);
+            static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
             button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 1);
             ++shown;
         }
@@ -1063,10 +1063,10 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
 
     // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.
     m_FrameHalfExtents.y = m_FrameHalfExtents.y * 2.5f;     // DAT_005d74c8
-    m_HalfExtents.x = 0.174f;                               // 0x3e322d0e
+    HalfExtents.x = 0.174f;                               // 0x3e322d0e
     m_FrameHalfExtents.x = m_FrameHalfExtents.x * 1.1f;     // DAT_005d8468
-    m_HalfExtents.y = 0.036f;                               // 0x3d1374bc
-    m_HalfExtents.z = 0.0f;
+    HalfExtents.y = 0.036f;                               // 0x3d1374bc
+    HalfExtents.z = 0.0f;
     m_HitOffset.x = 0.002f;                                 // 0x3b03126f
     m_HitOffset.y = 0.351f;                                 // 0x3eb3b646
     m_HitOffset.z = 0.0f;

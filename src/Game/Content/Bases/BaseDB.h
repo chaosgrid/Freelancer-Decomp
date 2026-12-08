@@ -215,27 +215,21 @@ struct CContentBase : public CCommReferrable
     // FUN_06ea8f80 (thiscall, RET 4).
     explicit CContentBase(unsigned int const* inBaseID);
 
-    unsigned int GetBaseID() const { return m_BaseID; }
-    unsigned int GetLocalFaction() const { return m_LocalFaction; }
-    std::vector<BaseFaction> const& GetFactions() const { return m_Factions; }
-    int GetVendorOffersMin() const { return m_VendorOffersMin; }
-    int GetVendorOffersMax() const { return m_VendorOffersMax; }
-    std::map<unsigned int, BaseNpc> const& GetNpcs() const { return m_Npcs; }
 
+    unsigned int BaseID;                                // +0x48
+    int Diff = 10;                                      // +0x4c [mBase] "diff"
 private:
-    unsigned int m_BaseID;                                // +0x48
-    int m_Diff = 10;                                      // +0x4c [mBase] "diff"
     int m_LoadCount = 0;                                  // +0x50 FUN_06eaa820 runs once
-    unsigned int m_LocalFaction = 0xffffffff;             // +0x54 [mBase] "local_faction"
-    std::vector<BaseFaction> m_Factions;                 // +0x58 [BaseFaction]
-    int m_VendorOffersMin = 0;                            // +0x68 [MVendor] num_offers[0]
-    int m_VendorOffersMax = 0;                            // +0x6c [MVendor] num_offers[1]
-    std::map<unsigned int, BaseRoomState> m_RoomStates;  // +0x70 key = room id
-    std::map<unsigned int, BaseNpc> m_Npcs;              // +0x84 [GF_NPC], key = nickname id
-    std::list<BarScene> m_BarScenes;                     // +0x98 CreateBarScene appends
-    std::vector<BaseRoom> m_Rooms;                       // +0xa4 [mRoom]
-
 public:
+    unsigned int LocalFaction = 0xffffffff;             // +0x54 [mBase] "local_faction"
+    std::vector<BaseFaction> Factions;                 // +0x58 [BaseFaction]
+    int VendorOffersMin = 0;                            // +0x68 [MVendor] num_offers[0]
+    int VendorOffersMax = 0;                            // +0x6c [MVendor] num_offers[1]
+    std::map<unsigned int, BaseRoomState> RoomStates;  // +0x70 key = room id
+    std::map<unsigned int, BaseNpc> Npcs;              // +0x84 [GF_NPC], key = nickname id
+    std::list<BarScene> BarScenes;                     // +0x98 CreateBarScene appends
+    std::vector<BaseRoom> Rooms;                       // +0xa4 [mRoom]
+
     // FUN_06eaa820 (thiscall, RET 4): the rest of this base's mbases.ini section
     // ([MVendor], [GF_NPC], [mRoom] up to the next [mBase]), once per base.
     void Load(INIReader* reader);
@@ -245,7 +239,7 @@ public:
     // FUN_06eab350 (thiscall, RET 4): the [mBase] values and the [BaseFaction] sections
     // that follow it.
     void LoadFactions(INIReader* reader);
-    // FUN_06eac110 (thiscall, RET 4): m_RoomStates.find(*RoomId) -> &value, or null.
+    // FUN_06eac110 (thiscall, RET 4): RoomStates.find(*RoomId) -> &value, or null.
     BaseRoomState* FindRoomState(unsigned int const* roomID);
 
     // FUN_06ea9340 (thiscall, RET 8): create the character, put it at the front of its
@@ -261,7 +255,7 @@ public:
     // script's room gets a lock per reserved spot and one character per role (an existing
     // one of the same Role and PlayerId is reused), the first of which gets a behavior built
     // from the script (pub::GF::CharacterBehaviorCreate, the third argument its +0x220) while
-    // the others without an offer lose theirs; the scene is appended to m_BarScenes. Returns
+    // the others without an offer lose theirs; the scene is appended to BarScenes. Returns
     // the scene id.
     int CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                        unsigned int controllerID);

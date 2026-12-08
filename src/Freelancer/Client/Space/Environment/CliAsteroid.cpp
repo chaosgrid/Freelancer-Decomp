@@ -267,7 +267,7 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
     operator delete(m_SlotPtrs);
     m_DetailScale = detailScale;
     m_SlotPtrs = nullptr;
-    m_InvDetailScale = invDetailScale;
+    InvDetailScale = invDetailScale;
     m_SlotCount =
         (int)((double)m_CountINI * detailScale + 0.5f);
     m_SlotPtrs = static_cast<CCliDynamicAsteroidGameobj**>(operator new(
@@ -379,7 +379,7 @@ CliAsteroid::CliAsteroid()
     // Retail also clears the (empty) band and dynamic vectors here.
     m_ExclusionPieceCount = 0;
 
-    m_Zone = nullptr;
+    Zone = nullptr;
     m_HasBand = 0;
     m_HasExclusionBands = 0;
     m_HasBillboards = 0;
@@ -477,7 +477,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_TestPlacement = 0;
 
     // A field with no zone is reported and loading goes on.
-    if (m_Zone == nullptr)
+    if (Zone == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Asteroid field (%s) must be hooked up to a zone",
               "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x187, fieldINIRel);
@@ -586,11 +586,11 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 CliDynamicAsteroid* const dyn = (static_cast<CliDynamicAsteroid*>(operator new(sizeof(CliDynamicAsteroid))))->Construct(m_CmnField);
                 PushDynamicAsteroid(dyn);
 
-                // m_InvDetailScale divides by the unrounded value; no zero guard.
+                // InvDetailScale divides by the unrounded value; no zero guard.
                 double const detail = AsteroidDetailScalar();
                 double const detailScale = (1.0 - detail) * 0.5 + detail;
                 dyn->SetDetailScale((float)detailScale);
-                dyn->SetInvDetailScale((float)(1.0 / detailScale));
+                dyn->InvDetailScale = (float)(1.0 / detailScale);
 
                 dyn->ParseINI(reader);
 
@@ -623,8 +623,8 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         }
                     } while (reader.ReadValue());
                 }
-                if (zoneSet == 0 && m_Zone != nullptr)
-                    dyn->SetZone(m_Zone);
+                if (zoneSet == 0 && Zone != nullptr)
+                    dyn->SetZone(Zone);
 
                 dyn->ApplyParentTints(this);
             }
@@ -677,7 +677,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     int pieceCursor = 0;
     if (m_HasBand != 0)
     {
-        this->m_Band.SetZone(m_Zone);
+        this->m_Band.SetZone(Zone);
         this->m_Band.BuildExclusionRings();
         pieceCursor = this->m_Band.GetRenderParts();
     }
@@ -700,7 +700,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         (float)m_AmbientIncrease2);
             band->SetAmbientIncrease(&inc);
             band->BuildExclusionRings();
-            band->SetFirstPiece(pieceCursor);
+            band->FirstPiece = pieceCursor;
             int const pieceCount = band->GetRenderParts();
             pieceCursor += pieceCount;
             m_ExclusionPieceCount += (unsigned)pieceCount;
@@ -710,7 +710,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     // FillScaled is rounded to float before the add.
     if (m_HasBillboards != 0)
     {
-        m_Billboard.m_ZoneRef = m_Zone;
+        m_Billboard.m_ZoneRef = Zone;
         m_Billboard.EnsureRocks();
         float const fillScaled = (float)(
             (double)m_FillDist * (double)m_FillDetailScale);
@@ -763,7 +763,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
               zoneNickname);
     }
 
-    obj->SetZone(zone);
+    obj->Zone = zone;
     if (obj->GetCmnField() != nullptr)
         obj->GetCmnField()->SetZone(zone);
 
@@ -908,10 +908,10 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 {
     // Once (m_NebulaLookupPending, set by the constructor), with a zone: the nebula at the zone's position
     // into +0xd4. The flag is cleared either way.
-    if (m_NebulaLookupPending != 0 && m_Zone != nullptr)
+    if (m_NebulaLookupPending != 0 && Zone != nullptr)
     {
         m_FogNebula = (unsigned)reinterpret_cast<uintptr_t>(
-            StarSysFindNebula(&m_Zone->GetPos(), nullptr, nullptr));
+            StarSysFindNebula(&Zone->GetPos(), nullptr, nullptr));
     }
     m_NebulaLookupPending = 0;
 
@@ -925,7 +925,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     // The exclusion timer (+0xd8): above 0.5 (DAT_00613848) or on a camera cut (the camera's
     // +0xbc byte), the exclusion manager is re-sorted around the camera.
     m_ExclusionSortTimer += dt;
-    if (m_ExclusionSortTimer > 0.5f || cam->GetCut() != 0)
+    if (m_ExclusionSortTimer > 0.5f || cam->Cut != 0)
     {
         m_ExclusionSortTimer = 0.0f;
         if (m_ExclusionMgr != nullptr)
@@ -1014,12 +1014,12 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPiecePos(pieceIndex, outXYZ);
 
-    // Otherwise the first exclusion band with m_FirstPiece <= piece < m_FirstPiece + RenderParts;
+    // Otherwise the first exclusion band with FirstPiece <= piece < FirstPiece + RenderParts;
     // entries are read unchecked.
     for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
-        int const base = band->GetFirstPiece();
+        int const base = band->FirstPiece;
         if (pieceIndex >= base && pieceIndex < base + band->GetRenderParts())
             return band->GetPiecePos(pieceIndex, outXYZ);
     }
@@ -1043,7 +1043,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
     {
         AsteroidBand* const band = *it;
-        int const base = band->GetFirstPiece();
+        int const base = band->FirstPiece;
         if (pieceIndex >= base && pieceIndex < base + band->GetRenderParts())
             return band->GetPieceRadius(pieceIndex);
     }
@@ -1084,8 +1084,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     ICamera* const camera = AsCamera(cam);
     float const savedNear = camera->GetZNear();
     float const savedFar = camera->GetZFar();
-    cam->SetZNear(savedNear);
-    cam->SetZFar(250000.0f);
+    cam->ZNear = savedNear;
+    cam->ZFar = 250000.0f;
 
     // DAT_00613850: .data 1, read here only, no writer.
     static unsigned long bandDrawEnable = 1;
@@ -1106,7 +1106,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         // The own band when piece < count (+0x154) + base (+0x158); otherwise the first
         // exclusion band that holds it, read unchecked. No band -- nothing drawn.
         int const primaryCount = m_Band.GetRenderParts();
-        int const primaryBase = m_Band.GetFirstPiece();
+        int const primaryBase = m_Band.FirstPiece;
         if (pieceIndex < primaryCount + primaryBase)
         {
             m_Band.DrawPiece(pieceIndex);
@@ -1116,7 +1116,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
             for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
             {
                 AsteroidBand* const exBand = *it;
-                int const exBase = exBand->GetFirstPiece();
+                int const exBase = exBand->FirstPiece;
                 if (pieceIndex >= exBase && pieceIndex < exBase + exBand->GetRenderParts())
                 {
                     exBand->DrawPiece(pieceIndex);
@@ -1132,8 +1132,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedRs18);
     }
 
-    cam->SetZNear(savedNear);
-    cam->SetZFar(savedFar);
+    cam->ZNear = savedNear;
+    cam->ZFar = savedFar;
     Win3DApplyCamera(camera);
 }
 
@@ -1838,7 +1838,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                     }
                 }
 
-                if (!(m_Zone->GetImmersion(cubePos) > 0.001f)) // DAT_005d1494
+                if (!(Zone->GetImmersion(cubePos) > 0.001f)) // DAT_005d1494
                     continue;
 
                 // An exclusion distance not below 0 replaces the frequency when not
@@ -1913,7 +1913,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     if (playerCubeSeen == 0 && playerCubeID != 0)
     {
         Vector const playerPos = cmn->ClosestCubePos(camPos);
-        if (m_Zone->GetImmersion(playerPos) > 0.001f)
+        if (Zone->GetImmersion(playerPos) > 0.001f)
         {
             float freq = m_EmptyCubeFreq;
             unsigned char notExcluded = 1;

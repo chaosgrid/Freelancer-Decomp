@@ -323,8 +323,6 @@ public:
     unsigned int GetPlayerID() const { return m_PlayerID; }
     MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
     MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
-    CContentPlayerState* GetPlayerState() const { return m_PlayerState; }
-    void SetPlayerState(CContentPlayerState* value) { m_PlayerState = value; }
     bool IsTradelanePathChecked() const { return m_TradelanePathChecked != 0; }
     void MarkTradelanePathChecked() { m_TradelanePathChecked = 1; }
     void ClearTradelanePathChecked() { m_TradelanePathChecked = 0; }
@@ -333,7 +331,9 @@ private:
     unsigned int m_PlayerID;                               // +0x04
     MissionOwnedObjectiveList m_Objectives;                // +0x08 (Owner +0x18 = this)
     CMissionObject* m_Mission;                              // +0x1c
-    CContentPlayerState* m_PlayerState;                     // +0x20
+public:
+    CContentPlayerState* PlayerState;                     // +0x20
+private:
     unsigned char m_TradelanePathChecked;                  // +0x24 checked once per tradelane ride (ctor 0)
     unsigned char m_ForceResendObjectives;                 // +0x25 bypasses m_SentObjectives dedup (slots 1/2)
     MissionOwnedObjectiveList m_SentObjectives;            // +0x28 (clones kept by FUN_06f1d110; Owner +0x38 = 0)
@@ -501,12 +501,12 @@ public:
     // the label multimap.
     void OnNpcShipCreated(void const* messageParms);
     // FUN_06f149f0 (SHIP_LEFT_SYSTEM, the ship that left): the player's ship -> its jump
-    // target into m_JumpSystemID / m_JumpGateID and every state-0 jumper leaves its system (state
+    // target into JumpSystemID / JumpGateID and every state-0 jumper leaves its system (state
     // 2); a mission NPC -> its jumper entry (by nickname) leaves its system (state 1).
     void OnShipJump(unsigned int const* shipID);
     // FUN_06f14b40 (message 0x20 with the frame time): while a jump is pending and the
-    // timer has not passed m_JumpDelay, add DeltaTime; else bring every state-2 jumper in through
-    // m_JumpGateID in m_JumpSystemID (slot 28 with {npc id, system id}) and reset the wait.
+    // timer has not passed JumpDelay, add DeltaTime; else bring every state-2 jumper in through
+    // JumpGateID in JumpSystemID (slot 28 with {npc id, system id}) and reset the wait.
     void UpdateJumpers(float deltaTime);
     // FUN_06f145d0 (message 0x36): spawn the +0x128 records again (hit points reset
     // unless bKeepHitPoints) and the +0x8c formations (the matching [MsnRandEnc]'s
@@ -549,7 +549,7 @@ public:
     // player arrives at): every state-1 jumper is placed next to that object (a jump gate / hole:
     // 700 above it; a dock (0x800): at it; else at the player's ship, GetEmptyPos selection 3),
     // relocated into the system, loses its directives, slot 28 gets {npc id, system id, object
-    // id}, state 0; a state-2 jumper sets m_JumpPending.
+    // id}, state 0; a state-2 jumper sets JumpPending.
     void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter);
     // FUN_06f153a0 (message 0x39): per [MsnRandEnc], the first arm holding *ObjId loses
     // it (an arm left empty is erased); a record without arms resets its arm counter.
@@ -583,7 +583,7 @@ public:
     // FUN_06f1b670: renumber the visible objectives of the player (all but the first get Type
     // 10), the hidden ones index -1, then resend.
     void RenumberObjectives(unsigned int inPlayerID);
-    // FUN_06f15df0: inPlayerID is in m_DockedPlayerIDs (+0xdc).
+    // FUN_06f15df0: inPlayerID is in DockedPlayerIDs (+0xdc).
     bool IsPlayerDocked(unsigned int inPlayerID);
     // FUN_06f15e20 (callers Act_SpawnShip / SpawnShipRel / SpawnFormation, TU38 respawn): one NPC
     // ship parameter block per ship slot
@@ -611,121 +611,102 @@ public:
     // its mission objects (TU58 FUN_06f746f0). Called from TU21.
     void DestroyMissionObjects();
 
-    unsigned int GetControllerID() const { return m_ControllerID; }
-    CContentPlayerState* GetPlayerState() const { return m_PlayerState; }
-    unsigned int GetPlayerID() const { return m_PlayerID; }
-    void SetTriggerSavePending(unsigned char value) { m_TriggerSavePending = value; }
-    void AddJumper(MissionJumper const& jumper) { m_Jumpers.push_back(jumper); }
+    void AddJumper(MissionJumper const& jumper) { Jumpers.push_back(jumper); }
     FmtStr const& GetMissionTitle() const { return m_MissionTitle; }
     FmtStr& GetMutableMissionTitle() { return m_MissionTitle; }
     FmtStr const& GetMissionOffer() const { return m_MissionOffer; }
     FmtStr& GetMutableMissionOffer() { return m_MissionOffer; }
-    unsigned char GetMissionType() const { return m_MissionType; }
-    void SetObjectiveResendTimer(float value) { m_ObjectiveResendTimer = value; }
-    std::map<unsigned int, CContentNpcShip*> const& GetNpcObjects() const { return m_NpcObjects; }
-    std::multimap<unsigned int, unsigned int> const& GetLabelObjects() const { return m_LabelObjects; }
-    std::map<unsigned int, MissionDirectiveList> const& GetObjLists() const { return m_ObjLists; }
-    std::map<unsigned int, MissionMetaBehaviorList> const& GetMetaBehaviors() const { return m_MetaBehaviors; }
 
 private:
     // FUN_06f172f0's [Mission] section: mission_title, mission_offer, reward, npc_ship_file.
     void LoadMissionHeaderValues(INIReader* reader);
 
-protected:
-    unsigned int m_ControllerID;                       // +0x04
-    CContentPlayerState* m_PlayerState;                 // +0x08 (FUN_06f49b00 cache)
-    unsigned int m_PlayerID;                            // +0x0c
-    unsigned int m_Reward;                              // +0x10 cash split over the group by slot 23 (ctor 0)
-    float m_HeartbeatInterval;                      // +0x14
+public:
+    unsigned int ControllerID;                       // +0x04
+    CContentPlayerState* PlayerState;                 // +0x08 (FUN_06f49b00 cache)
+    unsigned int PlayerID;                            // +0x0c
+    unsigned int Reward;                              // +0x10 cash split over the group by slot 23 (ctor 0)
+    float HeartbeatInterval;                      // +0x14
     // +0x18: "trigger save pending". Act_Save sets it (with +0x2e4 = the trigger id), TU21
     // message 4 clears it after the save. While set the TU21 save (06ebabb0) writes
     // [TriggerSave] instead of the scripts and TU38 message 4 skips the object save.
-    unsigned char m_TriggerSavePending;                // +0x18
-    unsigned char m_PendingDestroy;                    // +0x19
+    unsigned char TriggerSavePending;                // +0x18
+    unsigned char PendingDestroy;                    // +0x19
 
-private:
-    std::list<MissionJumper> m_Jumpers;                // +0x1c (FUN_06f1e440 insert, msg 0x1010)
+    std::list<MissionJumper> Jumpers;                // +0x1c (FUN_06f1e440 insert, msg 0x1010)
     // +0x28 / +0x2c: pub::SpaceObj::GetJumpTarget of the gate the player's ship jumped through
     // (FUN_06f149f0): the destination system and the exit gate. Retail's ctor leaves them unset;
     // the port starts them at 0.
-    unsigned int m_JumpSystemID = 0;                    // +0x28
-    unsigned int m_JumpGateID = 0;                      // +0x2c
+    unsigned int JumpSystemID = 0;                    // +0x28
+    unsigned int JumpGateID = 0;                      // +0x2c
     // +0x30: a state-2 jumper waits (set by FUN_06f14c10, message 0x3b); +0x34 the seconds since
     // message 0x26 started the wait, -1.0f when idle (FUN_06f14b40 brings the jumpers in once it
-    // passes m_JumpDelay).
-    unsigned char m_JumpPending;                       // +0x30 (ctor 0)
-    float m_JumpTimer;                                  // +0x34 (ctor -1.0f)
+    // passes JumpDelay).
+    unsigned char JumpPending;                       // +0x30 (ctor 0)
+    float JumpTimer;                                  // +0x34 (ctor -1.0f)
     // +0x38: cleared by the ctor (FUN_06f0e3e0); no other this+0x38 access in TU38, TU21,
     // TU27 or TU47.
     IDString Field_0x38;
-    std::map<unsigned int, CMissionPlayer*> m_Players;  // +0x3c
+    std::map<unsigned int, CMissionPlayer*> Players;  // +0x3c
 
 protected:
     // +0x50 / +0x68: FmtStr, ctor inlined.
     FmtStr m_MissionTitle;                              // +0x50 [Mission] "mission_title"
     FmtStr m_MissionOffer;                              // +0x68 [Mission] "mission_offer"
+public:
     // +0x80 (ctor 7): the mission type byte - the Type argument of
     // pub::Player::SetMissionObjectives, the random mission's offer type (DestroyMission ctor,
     // RandomMissionDB completion counters).
-    unsigned char m_MissionType;
+    unsigned char MissionType;
 
-private:
-    unsigned char m_Destroyed;                        // +0x81 (FUN_06f0f100)
-    float m_ObjectiveResendTimer;                       // +0x84 slot 19 accumulates dt (FADD)
+    unsigned char Destroyed;                        // +0x81 (FUN_06f0f100)
+    float ObjectiveResendTimer;                       // +0x84 slot 19 accumulates dt (FADD)
     // +0x88: 0 from the ctor (06f0e4db); no other access in TU38, TU21, TU27, TU47 or
     // TU15/16.
     unsigned int Field_0x88;
     // +0x8c list (ctor FUN_06f1e5b0): random-encounter formations to create again, consumed by
     // FUN_06f145d0 (message 0x36).
-    std::list<MissionRandEncRespawn> m_RandEncRespawns;
+    std::list<MissionRandEncRespawn> RandEncRespawns;
 
-public:
     std::list<MissionRandEnc> RandEncs;             // +0x98 [MsnRandEnc] (not loaded, see the type)
 
-private:
     // +0xa4 live NPC objects by SpaceObj id (FUN_06f14780 insert).
-    std::map<unsigned int, CContentNpcShip*> m_NpcObjects;
-public:
+    std::map<unsigned int, CContentNpcShip*> NpcObjects;
     std::list<MissionShipGroup> MissionShips;        // +0xb8 [MsnShip] / [MsnFormation]
     std::list<MissionSolar> MissionSolars;           // +0xc4 [MsnSolar]
     std::list<MissionLoot> MissionLoots;             // +0xd0 [MsnLoot]
-private:
     // +0xdc: the players whose ship is docking or docked, for whom the ship's destruction is no
     // mission failure. FUN_06f0f150 appends the player of the ship of every dock event (message
     // 0x27, a landing or a mooring) and erases it again on space enter (0x36, its playerID) and
     // on logout and group leave (8/9, the player id); OnObjectDestroyed then fails no mission
     // for its ship, and CMissionScript::OnObjectDestroyed does not end the mission.
-    std::vector<unsigned int> m_DockedPlayerIDs;
+    std::vector<unsigned int> DockedPlayerIDs;
     // +0xec multimap (ctor FUN_06f1f4f0): mission label id -> SpaceObj id of each object
     // carrying it. Filled by message 0x1010 (the NPC's +0x17c ids, from the ship slot's labels),
     // the loot spawn FUN_06f16fa0 and the solar spawn FUN_06f169a0; read by FUN_06f14e80 (the
     // random-encounter arm ids) and the Cnd_/Act_ label queries.
-    std::multimap<unsigned int, unsigned int> m_LabelObjects;
+    std::multimap<unsigned int, unsigned int> LabelObjects;
     // +0x100 map (ctor FUN_06f2d2f0): [m_ObjList] nickname id -> its directives (insert
     // FUN_06f1e9f0).
-    std::map<unsigned int, MissionDirectiveList> m_ObjLists;
+    std::map<unsigned int, MissionDirectiveList> ObjLists;
     // +0x114 map (ctor FUN_06f2e290): [MetaBehavior] nickname id -> its objects (LoadMetaBehavior
     // FUN_06f065e0); the mission ship spawn FUN_06f15e20 hands the first object of
     // "init_metabehavior" to the NPC.
-    std::map<unsigned int, MissionMetaBehaviorList> m_MetaBehaviors;
+    std::map<unsigned int, MissionMetaBehaviorList> MetaBehaviors;
     // +0x128 list (ctor FUN_06f1e800, value dtor FUN_06f227e0): [MsnShip] records to spawn again,
     // consumed by FUN_06f145d0 (message 0x36; SpawnMissionShipGroup on each).
-    std::list<MissionShipGroup> m_RespawnShips;
+    std::list<MissionShipGroup> RespawnShips;
     // +0x134 list (ctor FUN_06ed0440): [MsnSolar] names to spawn again; message 6 spawns each
     // (FUN_06f171e0 with no placement) and empties the list.
-    std::list<FixedString<0x30>> m_RespawnSolars;
+    std::list<FixedString<0x30>> RespawnSolars;
 
-protected:
-    std::list<FixedString<0x30>> m_MarkObjNames;           // +0x140 [MarkObj]
-public:
+    std::list<FixedString<0x30>> MarkObjNames;           // +0x140 [MarkObj]
     std::list<MissionInvulnerable> Invulnerables;    // +0x14c [Invulnerables]
     std::list<FixedString<0x30>> DecloakedNames;          // +0x158 [Decloaked]
 
-private:
     // +0x164 vector: the attitudes taken by the snapshot FUN_06f11ff0 / read by FUN_06f12e10,
     // set again by FUN_06f12c10 (message 0x36), saved as [MsnVibeInfo].
-    std::vector<MissionVibeInfo> m_VibeInfos;
-public:
+    std::vector<MissionVibeInfo> VibeInfos;
     // +0x174 vector<int>: solar reputations - TU21 FUN_06ec9b30 appends
     // pub::SpaceObj::GetSolarRep(obj) once each.
     std::vector<int> SolarReps;
@@ -734,10 +715,9 @@ public:
     // id, inserted by FUN_06eb84c0; FUN_06f155f0 reads the costume.
     std::map<unsigned int, MsnNpc> MissionNpcs;
 
-private:
     // +0x198 (ctor FUN_06f1d4f0): the [Mission] npc_ship_file table (FUN_06f32510).
-    NpcShipArchMap m_NpcShipArchs;
-    // +0x1ac (ctor 3): seconds the state-2 jumpers wait (an int compared with m_JumpTimer,
+    NpcShipArchMap NpcShipArchs;
+    // +0x1ac (ctor 3): seconds the state-2 jumpers wait (an int compared with JumpTimer,
     // FUN_06f14b40).
-    int m_JumpDelay;
+    int JumpDelay;
 };

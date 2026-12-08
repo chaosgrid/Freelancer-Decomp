@@ -63,22 +63,13 @@ public:
     // Slot 6, FUN_06f1a980: Other->GetType() == GetType() and FmtStr +0x20 equal.
     virtual bool IsSame(CMissionObjective* other);
 
-    // Stores the objective type ("state") of m_Objective.
-    void SetObjectiveType(unsigned int value) { m_Objective.Type = value; }
+    // Stores the objective type ("state") of Objective.
+    void SetObjectiveType(unsigned int value) { Objective.Type = value; }
     // Sets bits in the objective type.
-    void AddObjectiveTypeFlags(unsigned int flags) { m_Objective.Type |= flags; }
+    void AddObjectiveTypeFlags(unsigned int flags) { Objective.Type |= flags; }
 
-    unsigned char GetHidden() const { return m_Hidden; }
-    void SetHidden(unsigned char value) { m_Hidden = value; }
-    IDString const& GetNickname() const { return m_Nickname; }
-    void SetNickname(IDString const& value) { m_Nickname = value; }
-    int GetIDs() const { return m_IDs; }
-    void SetIDs(int value) { m_IDs = value; }
-    int GetIndex() const { return m_Index; }
-    void SetIndex(int value) { m_Index = value; }
     CMissionObject* GetMission() const { return m_Mission; }
     void SetMission(CMissionObject* value) { m_Mission = value; }
-    pub::Player::MissionObjective const& GetObjective() const { return m_Objective; }
 
 protected:
     // The type 5 and 6 slot 1 to 3 bodies, shared by both classes on their own fields.
@@ -93,20 +84,19 @@ protected:
     void BuildType56(int const& repInstance, unsigned int const& systemID,
                      FmtStr::NavMarker const& marker);
 
-private:
-    unsigned char m_Hidden;                                // +0x04 ("hidden"/"state = HIDDEN"; skipped by FUN_06f1d110)
-    IDString m_Nickname;                                   // +0x08 ("nickname", CreateID or number)
+public:
+    unsigned char Hidden;                                // +0x04 ("hidden"/"state = HIDDEN"; skipped by FUN_06f1d110)
+    IDString Nickname;                                   // +0x08 ("nickname", CreateID or number)
 
-protected:
-    int m_IDs;                                              // +0x0c mad-lib string id (1 -> Type = (Type & 0x80) | 9)
+    int IDs;                                              // +0x0c mad-lib string id (1 -> Type = (Type & 0x80) | 9)
 
+    int Index;                                            // +0x10 index sent to the client, -1 = none
 private:
-    int m_Index;                                            // +0x10 index sent to the client, -1 = none
     CMissionObject* m_Mission;                              // +0x14
-    CContentPlayerState* m_PlayerState;                     // +0x18 (mission +8 at construction)
+public:
+    CContentPlayerState* PlayerState;                     // +0x18 (mission +8 at construction)
 
-protected:
-    pub::Player::MissionObjective m_Objective;              // +0x1c Type ("state"), +0x20 FmtStr
+    pub::Player::MissionObjective Objective;              // +0x1c Type ("state"), +0x20 FmtStr
 };
 
 // Type 1, vtable 06fb8d20, 0x3c bytes: "base, <base nickname or id>, <ids>".
@@ -256,11 +246,8 @@ public:
     int GetType() override;                               // LAB_06f1a480: 8
     CMissionObjective* Clone() override;                  // FUN_06f1a490
 
-    unsigned int GetValue() const { return m_Value; }
-    void SetValue(unsigned int value) { m_Value = value; }
 
-private:
-    unsigned int m_Value;                                   // +0x38
+    unsigned int Value;                                   // +0x38
 };
 
 // FUN_06f19cd0 (cdecl): new objective of Type (1..8) into *Out, true when *Out is non-null.

@@ -196,20 +196,20 @@ namespace
 // FUN_06f4f060.
 CFactionProps::CFactionProps()
     : CCommReferrable()
-    , m_JumpPreference(FACTION_JUMP_ANY)
-    , m_ScanChance(1.0f)
-    , m_ScanAnnounce(true)
-    , m_Legality(FACTION_LEGALITY_UNSET)
-    , m_SingularNickname(true)
-    , m_McCostume(0)
+    , JumpPreference(FACTION_JUMP_ANY)
+    , ScanChance(1.0f)
+    , ScanAnnounce(true)
+    , Legality(FACTION_LEGALITY_UNSET)
+    , SingularNickname(true)
+    , McCostume(0)
 {
 }
 
 // FUN_06f4f3d0.
 bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) const
 {
-    std::map<unsigned int, unsigned int>::const_iterator it = m_Formations.find(*key);
-    if (it == m_Formations.end())
+    std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(*key);
+    if (it == Formations.end())
         return false;
     *out = it->second;
     return true;
@@ -219,14 +219,14 @@ bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) con
 bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 {
     std::vector<unsigned int> matches;
-    if (!m_SpaceCostumes.empty())
-        matches.reserve(m_SpaceCostumes.size());
+    if (!SpaceCostumes.empty())
+        matches.reserve(SpaceCostumes.size());
 
     // The out-gender slot is the argument's own stack slot in retail.
-    for (unsigned int index = 0; index < m_SpaceCostumes.size(); ++index)
+    for (unsigned int index = 0; index < SpaceCostumes.size(); ++index)
     {
         int skeletonGender = gender;
-        pub::GF::GetCostumeSkeletonGender(m_SpaceCostumes[index], skeletonGender);
+        pub::GF::GetCostumeSkeletonGender(SpaceCostumes[index], skeletonGender);
         if (gender == skeletonGender)
             matches.insert(matches.end(), 1, index);
     }
@@ -236,7 +236,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 
     int const matchCount = (int)matches.size();
     int const pick = RandomIndex(matchCount);
-    Costume const& source = m_SpaceCostumes[matches[pick]];
+    Costume const& source = SpaceCostumes[matches[pick]];
     out->PartIDs[0] = source.PartIDs[0];
     out->PartIDs[1] = source.PartIDs[1];
     out->PartIDs[2] = source.PartIDs[2];
@@ -250,7 +250,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 // FUN_06f4f620.
 bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 {
-    std::vector<unsigned int> candidates(m_Voices.begin(), m_Voices.end());
+    std::vector<unsigned int> candidates(Voices.begin(), Voices.end());
 
     while (!candidates.empty())
     {
@@ -275,18 +275,18 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 bool CFactionProps::PickGender(int* out) const
 {
     unsigned int maleCount = 0;
-    for (std::vector<unsigned int>::const_iterator it = m_Voices.begin(); it != m_Voices.end(); ++it)
+    for (std::vector<unsigned int>::const_iterator it = Voices.begin(); it != Voices.end(); ++it)
     {
         VoiceProperties* props = FindVoiceProperties(&*it);
         if (props != nullptr && props->SupportsRoles(1))
             ++maleCount;
     }
 
-    if (m_Voices.empty())
+    if (Voices.empty())
         return false;
 
     // Unsigned compare.
-    int const count = (int)m_Voices.size();
+    int const count = (int)Voices.size();
     unsigned int const draw = (unsigned int)(RandomIndex(count));
     *out = (draw < maleCount) ? 1 : 2;
     return true;
@@ -735,23 +735,23 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("scan_announce"))
             {
-                props.m_ScanAnnounce = reader->GetValueBool(0);
+                props.ScanAnnounce = reader->GetValueBool(0);
             }
             else if (reader->IsValue("formation"))
             {
                 unsigned int const key = CreateID(reader->GetValueString(0));
                 unsigned int const value = CreateID(reader->GetValueString(1));
-                if (props.m_Formations.find(key) == props.m_Formations.end())
-                    props.m_Formations.insert(std::make_pair(key, value));
+                if (props.Formations.find(key) == props.Formations.end())
+                    props.Formations.insert(std::make_pair(key, value));
             }
             else if (reader->IsValue("scan_chance"))
             {
-                props.m_ScanChance = reader->GetValueFloat(0);
+                props.ScanChance = reader->GetValueFloat(0);
             }
             else if (reader->IsValue("npc_ship"))
             {
                 unsigned int const arch = CreateID(reader->GetValueString());
-                props.m_NpcShips.insert(props.m_NpcShips.end(), 1, arch);
+                props.NpcShips.insert(props.NpcShips.end(), 1, arch);
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
@@ -769,14 +769,14 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 else if (level == 2)
                     cargo.Level = 2;
 
-                std::vector<FactionScanCargo>::iterator it = props.m_ScanForCargo.begin();
-                while (it != props.m_ScanForCargo.end() &&
+                std::vector<FactionScanCargo>::iterator it = props.ScanForCargo.begin();
+                while (it != props.ScanForCargo.end() &&
                        !(it->Archetype == cargo.Archetype && it->Level == cargo.Level))
                 {
                     ++it;
                 }
-                if (it == props.m_ScanForCargo.end())
-                    props.m_ScanForCargo.insert(props.m_ScanForCargo.end(), cargo);
+                if (it == props.ScanForCargo.end())
+                    props.ScanForCargo.insert(props.ScanForCargo.end(), cargo);
             }
             else if (props.ReadCommINIData(*reader))
             {
@@ -784,7 +784,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("mc_costume"))
             {
-                pub::GetCostumeID(props.m_McCostume, reader->GetValueString(0));
+                pub::GetCostumeID(props.McCostume, reader->GetValueString(0));
             }
             else if (reader->IsValue("space_costume"))
             {
@@ -796,12 +796,12 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 appearance.PartIDs[3] = 0;
                 appearance.AccessoryCount = 0;
                 ParseSpaceCostume(&appearance, reader);
-                props.m_SpaceCostumes.insert(props.m_SpaceCostumes.end(), 1, appearance);
+                props.SpaceCostumes.insert(props.SpaceCostumes.end(), 1, appearance);
             }
             else if (reader->IsValue("voice"))
             {
                 pub::GetVoiceID(voice, reader->GetValueString());
-                props.m_Voices.insert(props.m_Voices.end(), 1, voice);
+                props.Voices.insert(props.Voices.end(), 1, voice);
             }
             else if (names.ReadINIValue(reader))
             {
@@ -812,38 +812,38 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 // never equal either word, so comparing the value itself is the same test.
                 char const* value = reader->GetValueString(0);
                 if (value != nullptr && strcmp(value, "jumpgate") == 0)
-                    props.m_JumpPreference = FACTION_JUMP_GATE;
+                    props.JumpPreference = FACTION_JUMP_GATE;
                 else if (value != nullptr && strcmp(value, "jumphole") == 0)
-                    props.m_JumpPreference = FACTION_JUMP_HOLE;
+                    props.JumpPreference = FACTION_JUMP_HOLE;
                 else
-                    props.m_JumpPreference = FACTION_JUMP_ANY;
+                    props.JumpPreference = FACTION_JUMP_ANY;
             }
             else if (reader->IsValue("assassinate_target"))
             {
                 unsigned int const target = CreateID(reader->GetValueString(0));
-                props.m_AssassinateTargets.insert(props.m_AssassinateTargets.end(), 1, target);
+                props.AssassinateTargets.insert(props.AssassinateTargets.end(), 1, target);
             }
             else if (reader->IsValue("Legality"))
             {
                 if (_stricmp(reader->GetValueString(0), "lawful") == 0)
-                    props.m_Legality = FACTION_LEGALITY_LAWFUL;
+                    props.Legality = FACTION_LEGALITY_LAWFUL;
                 else if (_stricmp(reader->GetValueString(0), "unlawful") == 0)
-                    props.m_Legality = FACTION_LEGALITY_UNLAWFUL;
+                    props.Legality = FACTION_LEGALITY_UNLAWFUL;
             }
             else if (reader->IsValue("nickname_plurality"))
             {
                 if (_stricmp(reader->GetValueString(0), "singular") == 0)
-                    props.m_SingularNickname = true;
+                    props.SingularNickname = true;
                 else if (_stricmp(reader->GetValueString(0), "plural") == 0)
-                    props.m_SingularNickname = false;
+                    props.SingularNickname = false;
             }
         }
 
         // Legality name ids.
-        if (props.m_Legality == FACTION_LEGALITY_LAWFUL || props.m_Legality == FACTION_LEGALITY_UNLAWFUL)
+        if (props.Legality == FACTION_LEGALITY_LAWFUL || props.Legality == FACTION_LEGALITY_UNLAWFUL)
         {
             unsigned int const legalityID =
-                (props.m_Legality == FACTION_LEGALITY_LAWFUL) ? 0x4074u : 0x4075u;
+                (props.Legality == FACTION_LEGALITY_LAWFUL) ? 0x4074u : 0x4075u;
             names.SetNameID(7, legalityID);
             names.SetNameID(3, legalityID);
             names.SetNameID(2, 0x4076);
@@ -887,7 +887,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             {
                 // No null check on the props (retail faults without a faction line).
                 pub::GetGoodID(good, reader->GetValueString(0));
-                props->m_MarketGoods.insert(props->m_MarketGoods.end(), 1, good);
+                props->MarketGoods.insert(props->MarketGoods.end(), 1, good);
             }
         }
     }

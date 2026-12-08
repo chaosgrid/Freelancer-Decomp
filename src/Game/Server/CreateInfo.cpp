@@ -92,12 +92,12 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = ship->GetSpaceCostume().AccessoryIDs[index];
 
-    info->VoiceID = ship->GetVoiceID();
+    info->VoiceID = ship->VoiceID;
     info->GroupNameID = ship->GetGroupNameID();
     info->OwnerPlayer = ship->GetOwnerPlayer();
     info->DockingBaseID = ship->GetBase();
     // The multiplayer group id.
-    info->GroupID = ship->GetGroupID();
+    info->GroupID = ship->GroupID;
 
     // ftol: truncated toward zero.
     info->HitPts = (int)ship->GetHitPts();
@@ -158,7 +158,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = solar->GetSpaceCostume().AccessoryIDs[index];
 
-    info->VoiceID = solar->GetVoiceID();
+    info->VoiceID = solar->VoiceID;
     info->DockingBaseID = solar->GetBase();
 
     info->Destructible = (unsigned char)(solar->IsDestructible() ? 1 : 0);

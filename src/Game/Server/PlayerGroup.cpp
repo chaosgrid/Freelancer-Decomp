@@ -154,7 +154,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
-    joiner.Group = this;
+    joiner.SetGroup(this);
     unsigned int joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
@@ -167,7 +167,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(m_GroupID);
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = m_GroupID;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(joiner.ShipObjectID);
@@ -216,7 +216,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, 0);
-    leaver.Group = nullptr;
+    leaver.SetGroup(nullptr);
 
     // Clear the group on the leaver's ship.
     CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
@@ -227,7 +227,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(0);
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = 0;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(leaver.ShipObjectID);

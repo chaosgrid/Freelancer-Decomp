@@ -95,7 +95,7 @@ namespace
         MetaNode<ScriptBehavior>* cursor = nullptr;
         while (bucket->List.Traverse(cursor, true))
         {
-            if ((unsigned)cursor->Data->GetBehaviorID() == key)
+            if ((unsigned)cursor->Data->BehaviorID == key)
                 return cursor;
         }
         return nullptr;
@@ -530,13 +530,13 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     if (m_Props.NameIDs != 0)
         MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
     else
-        MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
+        MallocWstrcpy(&m_DisplayName, m_Props.GetNameWide());
 
     // No self-update until the room starts it; the idle script (+0x1ac) becomes the own script
     // unless it already is.
-    SetNoUpdate(1);
+    NoUpdate = 1;
     unsigned char const spatial = desc.ScriptSpatial;
-    char const* const idleScript = m_Props.Script;
+    char const* const idleScript = m_Props.GetScript();
     bool same = false;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
@@ -568,9 +568,9 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     if (m_OwnScript != nullptr && random > 0.0f)
         m_OwnScript->AdvanceCurrent(random);
 
-    SetRenderMode(ROOM_RENDER_MESH);
-    SetLightGroup(0);
-    SetLayer(0);
+    RenderMode = ROOM_RENDER_MESH;
+    LightGroup = 0;
+    Layer = 0;
 }
 
 InstanceIndex CCharacterObject::GetEngineInstance()
@@ -585,7 +585,7 @@ void CCharacterObject::SetFloorHeight(float value)
 {
     // LAB_004449a0: IDeformable slot 24 with the value, +0x1c = value, +0x378 = 1.
     DALib::g_Deform->SetHeight(m_LOD.Instance, value);
-    m_FloorHeight = value;
+    FloorHeight = value;
     m_PoseDirty = 1;
 }
 
@@ -603,7 +603,7 @@ void CCharacterObject::Update(double deltaSeconds)
     {
         m_ScriptState = CHARACTER_SCRIPT_OWN;
         RestartOwnScript();
-        SetNoUpdate(1);
+        NoUpdate = 1;
     }
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
@@ -755,7 +755,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
 
     // The hotspot follows the room camera; the body's bounding sphere must touch the room
     // camera's view (FUN_0041c8d0).
-    ICamera* const roomCamera = GetRoomRuntimeCamera(GetOwner());
+    ICamera* const roomCamera = GetRoomRuntimeCamera(Owner);
     m_Hotspot->UpdateScreenRect(roomCamera);
     float radius = 0.0f;
     Vector center;
@@ -774,8 +774,8 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
 
     // FUN_0044b370.
     float const height = GetFloorHeight();
-    GetOwner()->DrawShadow((unsigned long)instance, height, 1);
-    GetOwner()->LightObject(this); // FUN_0044ae80
+    Owner->DrawShadow((unsigned long)instance, height, 1);
+    Owner->LightObject(this); // FUN_0044ae80
     // The out int is an uninitialised stack slot in retail.
     int drawnLOD = 0;
     DALib::g_Deform->Draw(m_LOD.Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
@@ -796,7 +796,7 @@ void CCharacterObject::RestartOwnScript()
         return;
     }
     // The idle script, unless it already is the own one.
-    char const* const idleScript = m_Props.Script;
+    char const* const idleScript = m_Props.GetScript();
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
     {
@@ -825,7 +825,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
 
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(GetOwner(), 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     if (sequence == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ObjectDeformableCpp, 0x453,
@@ -934,18 +934,18 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Poi
     if (behaviorID != 0xffffffff)
     {
         MetaNode<ScriptBehavior>* const node =
-            FindBehaviorNode(GetClientLocationRoomScriptBehaviors(GetOwner()->GetRoomID()),
+            FindBehaviorNode(GetClientLocationRoomScriptBehaviors(Owner->GetRoomID()),
                              behaviorID);
         if (node != nullptr && node->Data != nullptr)
         {
             ScriptBehavior const* const behavior = node->Data;
-            if (behavior->GetGenericScript() == 0)
+            if (behavior->GenericScript == 0)
             {
                 cursor = "talk_story";
             }
             else
             {
-                unsigned const kind = behavior->GetDialogType();
+                unsigned const kind = behavior->DialogType;
                 if (kind == DIALOG_BLOWOFF)
                     cursor = "talk_blowoff";
                 else if (kind == DIALOG_BRIBE)
@@ -1002,7 +1002,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     // server told (IServer slot 41).
     if (m_Props.BehaviorID != 0xffffffff)
     {
-        StartCharacterBehaviorScript(this, GetOwner(), m_Placement, m_Props.BehaviorID,
+        StartCharacterBehaviorScript(this, Owner, m_Placement, m_Props.BehaviorID,
                                      &OnBehaviorScriptStopped, this);
         GetLocalServerInterface()->GFObjSelect(m_Props.GetKey(),
                                                GetPlayerConnectionID());
@@ -1025,13 +1025,13 @@ void CCharacterObject::TakeOverForScript(unsigned char keepOwnScript)
         }
         m_ScriptState = CHARACTER_SCRIPT_TAKEN_OVER;
     }
-    SetNoUpdate(1);
+    NoUpdate = 1;
 }
 
 void CCharacterObject::ResetScriptState(unsigned char release)
 {
     // FUN_00445540. +0x04 is written before the branch.
-    SetNoUpdate(0);
+    NoUpdate = 0;
     if (release == 0)
     {
         m_ScriptState = CHARACTER_SCRIPT_RELEASED;
@@ -1130,7 +1130,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
-    unsigned const baseID = GetOwner()->GetBaseID(); // [[this+8]+0x34]
+    unsigned const baseID = Owner->GetBaseID(); // [[this+8]+0x34]
 
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
@@ -1251,7 +1251,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.Orient);
     int index = 0;
-    for (index = 0; index < behavior->GetStringArray2Count(); ++index)
+    for (index = 0; index < behavior->StringArray2Count; ++index)
     {
         char const* const file = behavior->GetStringArray2()[index];
         if (file == nullptr || file[0] == '\0')
@@ -1260,14 +1260,14 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                             nullptr);
     }
 
-    sequence->SetDialog((int)behavior->GetDialogType(), (int)behavior->GetOfferID(),
-                        (int)behavior->GetOfferKind(), behavior->GetNameFmtStr(),
-                        behavior->GetDescFmtStr());
+    sequence->SetDialog((int)behavior->DialogType, (int)behavior->OfferID,
+                        (int)behavior->OfferKind, behavior->NameFmtStr,
+                        behavior->DescFmtStr);
 
     // +0x14 set -- this character alone, bound as the mirror's first;
     // clear -- the listed characters by key under their names, bound by name.
     int bindMode = 0;
-    if (behavior->GetBindSingleCharacter() != 0)
+    if (behavior->BindSingleCharacter != 0)
     {
         sequence->AddMirror(character, nullptr);
         bindMode = 1;
@@ -1275,7 +1275,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     else
     {
         bindMode = 2;
-        for (index = 0; index < behavior->GetIDArrayCount(); ++index)
+        for (index = 0; index < behavior->IDArrayCount; ++index)
         {
             char const* const name = behavior->GetStringArray()[index];
             CCharacterObject* const listed =
@@ -1287,7 +1287,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     // A dealer role's script (trader, ship dealer, equipment dealer) counts as a transition.
     sequence->SetBindMode(bindMode);
     sequence->SetLetterbox(1);
-    sequence->SetApplySpatial(behavior->GetApplySpatial());
+    sequence->SetApplySpatial(behavior->ApplySpatial);
     sequence->SetName(placementName);
     sequence->SetPriority(0);
     sequence->SetCallback(callback);
@@ -1295,9 +1295,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     sequence->SetDuckAmbient(1);
     sequence->SetDuckMusic(1);
     sequence->SetCallbackA(callbackA);
-    sequence->SetLocation(behavior->GetRelocateLocationID());
-    sequence->SetSkippable(behavior->GetGenericScript());
-    sequence->SetRTCID(behavior->GetRTCID());
+    sequence->SetLocation(behavior->RelocateLocationID);
+    sequence->SetSkippable(behavior->GenericScript);
+    sequence->SetRTCID(behavior->RTCID);
     int const role = character->GetRole();
     sequence->SetTransition((role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
                              role == CHARACTER_ROLE_EQUIPMENT_DEALER)
@@ -1316,9 +1316,9 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     // The setpoint vector (+0x164) size is re-read every pass.
     SetpointInfo const* found = nullptr;
     size_t index = 0;
-    for (index = 0; index < room->GetSetpoints().size(); ++index)
+    for (index = 0; index < room->Setpoints.size(); ++index)
     {
-        SetpointInfo const* const setpoint = room->GetSetpoints()[index];
+        SetpointInfo const* const setpoint = room->Setpoints[index];
         if (_stricmp(setpoint->Name, setpointName) == 0) // DACOM stricmp
         {
             found = setpoint;

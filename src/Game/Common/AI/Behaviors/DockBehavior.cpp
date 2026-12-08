@@ -42,7 +42,7 @@
 //   +0x324 = +0x328 = 0                m_TargetWatcher
 //   ICRSplineSegment ctor on +0x348    Spline
 //   +0x450 = +0x454 = 0                m_ProxWatcher.Watcher
-//   +0x45c = +0x458 = 0                m_ProxWatcher.m_FarDistance / m_NearDistance
+//   +0x45c = +0x458 = 0                m_ProxWatcher.FarDistance / NearDistance
 //   +0x320 = 0, +0x32c = 0, byte +0x39b = 0
 // Nothing else is written: m_GotoDirective.navPilotPtr (+0x2f0) is first stored by
 // RecomputeApproach, the rest by SetContext / EnterState / RefreshApproachState.
@@ -58,8 +58,8 @@ CDockBehavior::CDockBehavior(int inTypeID)
     , m_Spline()
     , m_LaneDisruptedNotified(0)
 {
-    m_ProxWatcher.SetFarDistance(0.0f);
-    m_ProxWatcher.SetNearDistance(0.0f);
+    m_ProxWatcher.FarDistance = 0.0f;
+    m_ProxWatcher.NearDistance = 0.0f;
 }
 
 // FUN_062c30d0 (FUN_062c3020 is the scalar-deleting wrapper). Retail is the member teardown
@@ -565,8 +565,8 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
         op.TetherObjectID = proxObj->GetID();
     else
         op.TetherObjectID = 0;
-    op.TetherNearRange = m_ProxWatcher.GetNearDistance();
-    op.TetherFarRange = m_ProxWatcher.GetFarDistance();
+    op.TetherNearRange = m_ProxWatcher.NearDistance;
+    op.TetherFarRange = m_ProxWatcher.FarDistance;
 
     if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
     {
@@ -664,7 +664,7 @@ void CDockBehavior::EnterState(DockState newState)
         }
 
         // FUN_062c2ad0(this+0x450, 0) is the far threshold unscaled.
-        op.TetherNearRange = m_ProxWatcher.GetNearDistance();
+        op.TetherNearRange = m_ProxWatcher.NearDistance;
         op.TetherFarRange = QueryHandleRange(&m_ProxWatcher, 0);
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
@@ -1018,7 +1018,7 @@ int CDockBehavior::UpdateApproachTail()
         CWatchable const* proxWatched = m_ProxWatcher.GetWatcher().Target();
         if (aborted ||
             (IsLiveWatchable(proxWatched) &&
-             ((m_ProxWatcher.GetZoneFlags() & PROX_ZONE_NEAR) == 0)))
+             ((m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0)))
         {
             m_Move.SetField44(MOVE_STOP_THROTTLE_CUT);     // FUN_062d88b0
             m_Move.Commit();
@@ -1453,8 +1453,8 @@ float CDockBehavior::QueryHandleRange(void* handleField, int mode)
 {
     DockProximityWatcher const* const watcher = static_cast<DockProximityWatcher const*>(handleField);
     if ((unsigned char)mode != 0)
-        return (float)((double)watcher->GetFarDistance() * watcher->GetCruiseSpeedRatio());
-    return watcher->GetFarDistance();
+        return (float)((double)watcher->FarDistance * watcher->CruiseSpeedRatio);
+    return watcher->FarDistance;
 }
 
 // Slot 10, FUN_062c3370. The argument is a pub::AI::DirectiveDockOp. Always returns true.
@@ -1500,11 +1500,11 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     IObjRW* const prox = static_cast<IObjRW*>(
         objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.TetherObjectID)));
-    m_ProxWatcher.SetNearDistance(m_DockOp.TetherNearRange);
-    m_ProxWatcher.SetFarDistance(m_DockOp.TetherFarRange);
+    m_ProxWatcher.NearDistance = m_DockOp.TetherNearRange;
+    m_ProxWatcher.FarDistance = m_DockOp.TetherFarRange;
     m_ProxWatcher.GetWatcher().Set(prox != nullptr ? static_cast<CWatchable const*>(prox) : nullptr);
-    m_ProxWatcher.SetZoneFlags(0);
-    m_ProxWatcher.SetPrevZoneFlags(0);
+    m_ProxWatcher.ZoneFlags = 0;
+    m_ProxWatcher.PrevZoneFlags = 0;
     IObjRW* const proxObj = WatchedObject(m_ProxWatcher.GetWatcher());
     if (proxObj != nullptr)
     {
@@ -1513,7 +1513,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         float const ratio = *reinterpret_cast<float const*>(&m_DockOp.TetherCruiseRatio);
         if (ratio > 0.0)
         {
-            m_ProxWatcher.SetCruiseSpeedRatio(ratio);
+            m_ProxWatcher.CruiseSpeedRatio = ratio;
         }
         else
         {
@@ -1524,11 +1524,11 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
                 self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
             double const proxSpeed = Behavior_GetSpeed(
                 proxObj, 1.0f, IObject::THRUST_EQUIP_ENGINE);
-            m_ProxWatcher.SetCruiseSpeedRatio((float)(ownSpeed / proxSpeed));
+            m_ProxWatcher.CruiseSpeedRatio = (float)(ownSpeed / proxSpeed);
         }
         // Kept on >= 1.0f or unordered.
-        if (m_ProxWatcher.GetCruiseSpeedRatio() < 1.0f)
-            m_ProxWatcher.SetCruiseSpeedRatio(1.0f);
+        if (m_ProxWatcher.CruiseSpeedRatio < 1.0f)
+            m_ProxWatcher.CruiseSpeedRatio = 1.0f;
     }
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;

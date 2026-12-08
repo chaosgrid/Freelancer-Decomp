@@ -146,15 +146,15 @@ enum ThrottleMode
 // ---------------------------------------------------------------------------
 struct ThrustManager
 {
-private:
     // +0x00: back-pointer to the owning SystemManager. Every method resolves
     // Owner->Watcher (+0x08) through the module-wide -8 Watchable->IObjRW downcast.
-    SystemManager* m_Owner;
+    SystemManager* Owner;
 
     // +0x04: upper clamp applied to SetThrottle's incoming throttle. Initialised to 5.0f.
     // Retail's name is unknown.
-    float m_MaxThrottle;
+    float MaxThrottle;
 
+private:
     // +0x08: SetAxisThrottle (FUN_062e8c20) refreshes it from IObjInspect::get_axis_throttle,
     // compares it against the request with a squared-delta epsilon (DAT_063a07e4) and, on
     // any differing axis, calls IObjAffect::set_axis_throttle and copies the request in.
@@ -165,21 +165,25 @@ private:
     // reads and writes it.
     unsigned char m_CruiseEngaged;
 
+public:
     // +0x15: "cruise is unobstructed". 1 from the initialiser, re-armed each tick from
     // PathfindManager::IsCruiseUnobstructed (FUN_062de160). engage_cruise refuses to engage
     // while it is 0; SetThrottle downgrades Mode 2 to Mode 0 on it. Name from that writer.
-    unsigned char m_CruiseUnobstructed;
+    unsigned char CruiseUnobstructed;
 
+private:
     // +0x16: the engine activation last requested through SetEngineActive (FUN_062e91d0).
     // Zeroed by the initialiser; nothing else touches it.
     unsigned char m_EngineActive;
 
+public:
     // +0x17: the auto-level switch. Only writer after the initialiser is
     // SetSteeringFallbackFlag, reached solely from the export
     // IBehaviorManager::update_current_behavior_auto_level(bool). CheckSteeringGate's final
     // fallback.
-    unsigned char m_AutoLevel;
+    unsigned char AutoLevel;
 
+private:
     // +0x18: the auto-avoidance switch. 1 from the initialiser, cleared when the watched
     // object is_player() -- a player starts with it off. Written by the export
     // IBehaviorManager::update_current_behavior_auto_avoidance(bool) (tail jump into
@@ -193,13 +197,11 @@ public:
     // SystemManager's ctor leaves this range alone.
     void Init(SystemManager* owner);
 
-    SystemManager* GetOwner() const { return m_Owner; }
     // The raw byte; FreeFlightBehavior passes it on as an int.
     unsigned char GetAutoAvoidance() const { return m_AutoAvoidance; }
     // The raw byte; MatchThrottle2Idea keeps it as a byte.
     unsigned char GetCruiseEngaged() const { return m_CruiseEngaged; }
-    bool IsCruiseUnobstructed() const { return m_CruiseUnobstructed != 0; }
-    void SetCruiseUnobstructed(unsigned char value) { m_CruiseUnobstructed = value; }
+    bool IsCruiseUnobstructed() const { return CruiseUnobstructed != 0; }
 
     // .text:062e90a0. An ordinary member so the compiler emits retail's __thiscall.
     COMMON_API void EngageCruise(bool engage);  // retail: engage_cruise
@@ -234,10 +236,10 @@ public:
     // bActive.
     void SetThrustersActive(bool active);
 
-    // FUN_062e89a0. Mode 2 sets the throttle (clamped to m_MaxThrottle, then [0, 1.2]) and,
+    // FUN_062e89a0. Mode 2 sets the throttle (clamped to MaxThrottle, then [0, 1.2]) and,
     // for a positive throttle on an unobstructed path, engages cruise; Mode 0 disengages
     // cruise and sets the throttle clamped to [-1, 1]. Mode 2 falls back to 0 while
-    // !m_CruiseUnobstructed; any other Mode does nothing. False only when the owner ship is
+    // !CruiseUnobstructed; any other Mode does nothing. False only when the owner ship is
     // missing.
     bool SetThrottle(float throttle, int mode);
 

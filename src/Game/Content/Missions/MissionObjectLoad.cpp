@@ -243,7 +243,7 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
         }
         else if (reader->IsValue("reward"))
         {
-            m_Reward = (unsigned int)reader->GetValueInt(0);
+            Reward = (unsigned int)reader->GetValueInt(0);
         }
         else if (reader->IsValue("npc_ship_file"))
         {
@@ -251,7 +251,7 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
             // FUN_06f32510.
             INIReader npcShipReader;
             OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
-            LoadNpcShipArchs(&npcShipReader, &m_NpcShipArchs);
+            LoadNpcShipArchs(&npcShipReader, &NpcShipArchs);
             npcShipReader.Close();
         }
     }
@@ -657,8 +657,8 @@ void CMissionObject::LoadMission(INIReader* reader)
                     // Retail does this for every type and does not test the object.
                     record.Params->Labels.push_back(record.NicknameID.ID);
                     record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
-                    record.Params->ControllerID = m_ControllerID;
-                    record.Params->Player = m_PlayerState;
+                    record.Params->ControllerID = ControllerID;
+                    record.Params->Player = PlayerState;
                 }
             }
             RandEncs.push_back(record);
@@ -670,7 +670,7 @@ void CMissionObject::LoadMission(INIReader* reader)
             IDString nickname;
             nickname.Clear();
             LoadObjList(reader, &directives.Items, &nickname.ID);
-            m_ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.ID,
+            ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.ID,
                                                                                     directives));
         }
         else if (reader->IsHeader("MetaBehavior"))
@@ -680,7 +680,7 @@ void CMissionObject::LoadMission(INIReader* reader)
             IDString nickname;
             nickname.Clear();
             LoadMetaBehavior(reader, &objects.Items, &nickname.ID);
-            m_MetaBehaviors.insert(
+            MetaBehaviors.insert(
                 std::map<unsigned int, MissionMetaBehaviorList>::value_type(nickname.ID, objects));
         }
         else if (reader->IsHeader("Dialog"))
@@ -692,7 +692,7 @@ void CMissionObject::LoadMission(INIReader* reader)
             {
                 unsigned int dialogID = CreateID(reader->GetValueString(0));
                 MissionDialog dialog;
-                dialog.ControllerID = m_ControllerID;
+                dialog.ControllerID = ControllerID;
                 dialog.System = nullptr;
                 dialog.Load(reader);
                 g_MissionDialogs.insert(

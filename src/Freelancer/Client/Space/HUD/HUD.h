@@ -82,16 +82,14 @@ public:
     // a rich-text copy of that string. HUD_Button::Update calls it while the button is hovered.
     void ShowToolTip();
 
-    CHUDItem* GetNext() const { return m_Next; }
-    void SetNext(CHUDItem* value) { m_Next = value; }
 
 protected:
     FixedString<32> m_Name;          // +0x04
     BaseWatcher m_Target;        // +0x28
     int m_ToolTipIDs;            // +0x30 ("tool_tip_id" in the HUD_Button ini)
 
-private:
-    CHUDItem* m_Next;             // +0x34 active-list link
+public:
+    CHUDItem* Next;             // +0x34 active-list link
 
 private:
     CHUDItem(CHUDItem const&) = delete;

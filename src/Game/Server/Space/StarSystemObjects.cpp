@@ -476,8 +476,8 @@ namespace
             ++dest;
         }
         equipment.SetBegin(block);
-        equipment.SetEnd(dest);
-        equipment.SetCap(dest);
+        equipment.End = dest;
+        equipment.Cap = dest;
     }
 } // namespace
 
@@ -631,7 +631,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
     {
         req.MarkedBy = wrapper->IsMarkedBy(player->View.GetPlayerID()) ? 1u : 0u;
-        req.VibeOtherGroupID = g_Players[player->View.GetPlayerID()].GetRepVibe();
+        req.VibeOtherGroupID = g_Players[player->View.GetPlayerID()].RepVibe;
         player->View.CreateSolarForPlayer(&req, wrapper);
     }
 
@@ -708,11 +708,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         if (copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
-                g_Players[copy.OwnerPlayer].Group;
+                g_Players[copy.OwnerPlayer].GetGroup();
             if (group != nullptr)
             {
                 unsigned int const groupID = group->GetID();
-                cs->SetGroupID(groupID);
+                cs->GroupID = groupID;
             }
         }
     }
@@ -1124,7 +1124,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
     CObject* const root = GetRoot(part);
     if (root != nullptr)
     {
-        unsigned int const classValue = (unsigned int)root->GetObjectClass();
+        unsigned int const classValue = (unsigned int)root->ObjectClass;
         if ((classValue & CObject::CLASS_SIMPLE) == CObject::CLASS_SIMPLE)
         {
             if ((classValue & CObject::CLASS_BEAM) != CObject::CLASS_BEAM)

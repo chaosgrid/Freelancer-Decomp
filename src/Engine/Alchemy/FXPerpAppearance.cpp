@@ -452,59 +452,59 @@ namespace AlchemyImpl
             const double v0 = frameBlock[2];
             const double u1 = frameBlock[3];
             unsigned short indexA;
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexA = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->Diffuse = diffuse;
                 vertex->x = (float)(differenceX + position.x);
                 vertex->y = (float)(differenceY + position.y);
                 vertex->z = (float)(differenceZ + position.z);
                 vertex->u = (float)u1;
                 vertex->v = (float)v0;
-                context.SetLockedVerts(vertex + 1);
-                indexA = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexA = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             const double vertexBY = (double)position.y - sumY;
             const float vertexBZ = (float)((double)position.z - sumZ);
             unsigned short indexB;
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexB = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexBZ;
                 BitCopy(vertex->u, frameBlock[1]);
                 vertex->x = (float)((double)position.x - sumX);
                 vertex->Diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[2]);
                 vertex->y = (float)vertexBY;
-                context.SetLockedVerts(vertex + 1);
-                indexB = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexB = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             const double vertexCY = (double)sumY + position.y;
             const float vertexCZ = (float)((double)sumZ + position.z);
             unsigned short indexC;
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexC = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.GetLockedVerts();
+                AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexCZ;
                 BitCopy(vertex->u, frameBlock[3]);
                 vertex->x = (float)((double)sumX + position.x);
                 vertex->Diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[4]);
                 vertex->y = (float)vertexCY;
-                context.SetLockedVerts(vertex + 1);
-                indexC = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = vertex + 1;
+                indexC = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             unsigned short indexD;
-            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+            if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexD = (unsigned short)context.GetRequestedVerts();
             else
             {
@@ -515,11 +515,11 @@ namespace AlchemyImpl
                 vertex.z = (float)((double)position.z - differenceZ);
                 vertex.y = (float)((double)position.y - differenceY);
                 vertex.x = (float)((double)position.x - differenceX);
-                AlchemyVertex* const out = context.GetLockedVerts();
+                AlchemyVertex* const out = context.LockedVerts;
                 *out = vertex;
-                context.SetLockedVerts(out + 1);
-                indexD = context.GetVertCount();
-                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
+                context.LockedVerts = out + 1;
+                indexD = context.VertCount;
+                context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
 

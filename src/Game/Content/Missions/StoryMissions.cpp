@@ -89,8 +89,8 @@ namespace
         , Field_0x43d(0)
     {
         SetChapter(1, 2, 0x5528, 0x7d00);
-        m_HeartbeatInterval = 0.0333333351f;
-        pub::Controller::SetHeartbeatInterval(m_ControllerID, m_HeartbeatInterval);
+        HeartbeatInterval = 0.0333333351f;
+        pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
         m_MissionState = 3;
         LoadMissionINI("Missions\\M01a\\m01a.ini");
         pub::GetBaseID(g_Li0101BaseID, "Li01_01_Base");
@@ -107,7 +107,7 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (baseEnter->PlayerID != m_PlayerState->GetPlayerID())
+            if (baseEnter->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (baseEnter->BaseID != g_Li0101BaseID)
                 return;
@@ -122,7 +122,7 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->PlayerID != m_PlayerState->GetPlayerID())
+            if (save->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
@@ -137,7 +137,7 @@ namespace
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->PlayerID != m_PlayerState->GetPlayerID())
+            if (load->PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader* reader = load->Reader;
@@ -205,7 +205,7 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (m_PlayerState->GetPlayerID() != baseEnter->PlayerID)
+            if (PlayerState->GetPlayerID() != baseEnter->PlayerID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -214,9 +214,9 @@ namespace
             // JoinMissionAsGroup = FUN_06f488b0 (TU46).
             IDString vnpc;
             vnpc.Clear();
-            m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
+            PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
             GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
-                                        m_ControllerID);
+                                        ControllerID);
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             m_BaseEnterHandled = 1;
             MissionRTC node;
@@ -229,7 +229,7 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->PlayerID != m_PlayerState->GetPlayerID())
+            if (save->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
@@ -242,7 +242,7 @@ namespace
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->PlayerID != m_PlayerState->GetPlayerID())
+            if (load->PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader::State savedState;
@@ -261,9 +261,9 @@ namespace
         m_BaseEnterHandled = 1;
         IDString vnpc;
         vnpc.Clear();
-        m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
+        PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
         GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
-                                    m_ControllerID);
+                                    ControllerID);
         SpacePopSetAttackClamp(1);                    // DAT_06fd1c78 = 1
         // CMissionScript::RemoveRTC = FUN_06eba430.
         FixedString<0x80> rtcPath;
@@ -337,7 +337,7 @@ namespace
         // FUN_06ea5b50 (calls the base FUN_06eb9760 directly).
         void OnMissionSucceed() override
         {
-            unsigned int const targetPlayerID = m_PlayerID;
+            unsigned int const targetPlayerID = PlayerID;
             CMissionScript::OnMissionSucceed();
             FmtStr missionMsg;
             missionMsg.BeginMadLib(0x5faa);

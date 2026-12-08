@@ -62,7 +62,7 @@ namespace
 
     bool HasInstance(CWinControl const* control)
     {
-        return control->GetMeshHolder().GetEngineInstance() !=
+        return control->GetMeshHolder().EngineInstance !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -72,11 +72,11 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform); // FUN_004215b0 with the position cleared
-        transform.translation.x = self->GetOffset().x + self->GetPosition().x;
-        transform.translation.y = self->GetOffset().y + self->GetPosition().y;
-        transform.translation.z = self->GetOffset().z + self->GetPosition().z;
-        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().GetEngineInstance(), &transform);
-        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().GetEngineInstance(), 0, nullptr);
+        transform.translation.x = self->Offset.x + self->GetPosition().x;
+        transform.translation.y = self->Offset.y + self->GetPosition().y;
+        transform.translation.z = self->Offset.z + self->GetPosition().z;
+        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, nullptr);
     }
 
     // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
@@ -108,13 +108,13 @@ namespace
                            float newAngle)
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().GetEngineInstance());
+        xform = *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().EngineInstance);
         double const back = -(double)oldAngle;
         RotateColumns(&xform.rotation, colA, colB, (float)cos(back), sin(back));
         double const forward = (double)newAngle;
         RotateColumns(&xform.rotation, colA, colB, cos(forward), sin(forward));
-        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().GetEngineInstance(), &xform);
-        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &xform);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, nullptr);
     }
 
     // The "boolean" INI keys: only a value equal to 0.0 (DAT_005c8ba8) gives 0.
@@ -170,27 +170,27 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
     {
         placed = *newPosition;
     }
-    m_Placement.translation = placed;
+    Placement.translation = placed;
 
     if (HasInstance(this))
     {
         Vector instance;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            instance.x = m_Placement.translation.x + m_Offset.x;
-            instance.y = m_Placement.translation.y + m_Offset.y;
-            instance.z = m_Placement.translation.z + m_Offset.z;
+            instance.x = Placement.translation.x + Offset.x;
+            instance.y = Placement.translation.y + Offset.y;
+            instance.z = Placement.translation.z + Offset.z;
         }
         else
         {
-            instance = m_Placement.translation;
+            instance = Placement.translation;
         }
-        DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &instance);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->SetPosition(&m_Placement.translation);
+        child->SetPosition(&Placement.translation);
 }
 
 void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
@@ -201,7 +201,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     Matrix result;
     StaticMathEngine()->MulMatrix(result, *newOrientation,
                                   attach);
-    m_Placement.rotation = result;
+    Placement.rotation = result;
     if (!HasInstance(this))
         return;
 
@@ -213,8 +213,8 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     RotateColumns(&turned, 2, 0, (float)cos(yaw), sin(yaw));
     double const roll = (double)m_CurRoll;
     RotateColumns(&turned, 0, 1, (float)cos(roll), sin(roll));
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &turned); // +0x94
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &turned); // +0x94
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
@@ -222,7 +222,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
     // LAB_00587fc0 (RET 8).
     CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini != nullptr)
@@ -239,7 +239,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                 float const y = (float)ini->GetValueFloat(1);
                 float const x = (float)ini->GetValueFloat(0);
                 float const z = (float)ini->GetValueFloat(2);
-                m_HalfExtents = {x, y, z};
+                HalfExtents = {x, y, z};
                 continue;
             }
             if (ini->IsValue("offset"))
@@ -247,7 +247,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                 float const y = (float)ini->GetValueFloat(1);
                 float const x = (float)ini->GetValueFloat(0);
                 float const z = (float)ini->GetValueFloat(2);
-                m_Offset = {x, y, z};
+                Offset = {x, y, z};
                 if (HasInstance(this))
                     PlaceInstanceAtOffset(this);
                 continue;
@@ -425,7 +425,7 @@ void CNNStaticControl::Draw()
     // The draw scale: "force_radius" over the instance's radius (Engine +0x88); 0 keeps 1.0.
     float radius = 0.0f;
     Vector centre;
-    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.GetEngineInstance(), 0, &radius, &centre);
+    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.EngineInstance, 0, &radius, &centre);
     float scale = 1.0f;
     if (m_ForceRadius != 0.0f)
         scale = m_ForceRadius / radius;
@@ -445,15 +445,15 @@ void CNNStaticControl::Draw()
         float y = 0.0f;
         float z = 0.0f;
         Vector corner;
-        corner.x = placed.x - m_HalfExtents.x;
-        corner.y = placed.y - m_HalfExtents.y;
-        corner.z = placed.z - m_HalfExtents.z;
+        corner.x = placed.x - HalfExtents.x;
+        corner.y = placed.y - HalfExtents.y;
+        corner.z = placed.z - HalfExtents.z;
         winCamera->Project(&x, &y, &z, &corner); // camera slot 13 (+0x34)
         int left = (int)x;
         int bottom = (int)y;
-        corner.x = placed.x + m_HalfExtents.x;
-        corner.y = placed.y + m_HalfExtents.y;
-        corner.z = placed.z + m_HalfExtents.z;
+        corner.x = placed.x + HalfExtents.x;
+        corner.y = placed.y + HalfExtents.y;
+        corner.z = placed.z + HalfExtents.z;
         winCamera->Project(&x, &y, &z, &corner);
         int right = (int)x;
         int top = (int)y;
@@ -482,11 +482,11 @@ void CNNStaticControl::Draw()
         // camera's near / far (FUN_0040fb60).
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind); // FUN_00420fd0
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
         m_Camera.SetViewportEx(rect, 1); // FUN_0040fb80
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
-        m_Camera.SetZNear(sceneCamera->GetStoredZNear()); // DAT_0067dc9c
-        m_Camera.SetZFar(sceneCamera->GetStoredZFar());   // DAT_0067dca0
+        m_Camera.ZNear = sceneCamera->ZNear; // DAT_0067dc9c
+        m_Camera.ZFar = sceneCamera->ZFar;   // DAT_0067dca0
         m_Camera.SetFovY(WINDOW_FOV_Y);                  // FUN_0040fa10
         Win3DSetViewport(AsCamera(&m_Camera), g_StaticControlCpp, 0x13d); // FUN_00422610
         Win3DApplyCameraPerspective(AsCamera(&m_Camera));             // FUN_00422910
@@ -509,7 +509,7 @@ void CNNStaticControl::Draw()
                 Transform scaled;
                 TransformSetIdentity(scaled);
                 StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
-                DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.GetEngineInstance(), 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
+                DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
                                        &scaled, nullptr);
             }
             else
@@ -530,12 +530,12 @@ void CNNStaticControl::Draw()
     {
         if (m_NoZEnable != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.GetEngineInstance(), 1, wire,
+            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
                                                    0, scale, 0); // FUN_00434630
         }
         else
         {
-            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.GetEngineInstance(), 1, wire,
+            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
                                               scale, 0); // FUN_00434670
         }
     }
@@ -582,20 +582,20 @@ void CNNStaticControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
         info.WorldPos[0] = xform.translation.x;
         info.WorldPos[1] = xform.translation.y;
         info.WorldPos[2] = xform.translation.z;
     }
     else
     {
-        info.WorldPos[0] = m_Placement.translation.x + m_Offset.x;
-        info.WorldPos[1] = m_Offset.y + m_Placement.translation.y;
-        info.WorldPos[2] = m_Offset.z + m_Placement.translation.z;
+        info.WorldPos[0] = Placement.translation.x + Offset.x;
+        info.WorldPos[1] = Offset.y + Placement.translation.y;
+        info.WorldPos[2] = Offset.z + Placement.translation.z;
     }
-    info.HalfExtents[0] = m_HalfExtents.x;
-    info.HalfExtents[1] = m_HalfExtents.y;
-    info.HalfExtents[2] = m_HalfExtents.z;
+    info.HalfExtents[0] = HalfExtents.x;
+    info.HalfExtents[1] = HalfExtents.y;
+    info.HalfExtents[2] = HalfExtents.z;
     info.Live = 1;
     NNToolTipFeedHover(&info);
 }
@@ -640,7 +640,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // A new engine instance handed in.
         m_MeshHolder.ReleaseWithAnim();
-        m_MeshHolder.SetEngineInstance(a);
+        m_MeshHolder.EngineInstance = a;
         m_StartYpr = {0.0f, 0.0f, 0.0f};
         m_CurRoll = 0.0f;
         m_CurPitch = 0.0f;
@@ -691,8 +691,8 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
     // FUN_00588540 (RET 0x3c).
     if (newMeshPath != nullptr)
         SetMesh(newMeshPath, 0); // slot 38
-    m_HalfExtents = *newHalfExtents;
-    m_Offset = *newOffset;
+    HalfExtents = *newHalfExtents;
+    Offset = *newOffset;
     if (HasInstance(this))
         PlaceInstanceAtOffset(this);
 

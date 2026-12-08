@@ -51,7 +51,7 @@ namespace
     char const* EffectArchNickname(EffectArch const* arch)
     {
         IDString name;
-        name.ID = arch->GetNicknameID();
+        name.ID = arch->NicknameID;
         return name.GetString();
     }
 
@@ -206,7 +206,7 @@ namespace
 
         // FUN_0046d6d0.
         std::pair<std::map<unsigned, EffectArch*>::iterator, bool> const inserted =
-            g_EffectArchs.insert(std::make_pair(arch->GetNicknameID(), arch));
+            g_EffectArchs.insert(std::make_pair(arch->NicknameID, arch));
         if (inserted.second)
             return;
 
@@ -304,18 +304,18 @@ namespace
 
 unsigned EffectArch::ColorDword() const
 {
-    return ((unsigned)m_LgtColorA << 24) |
-           ((unsigned)m_LgtColorB << 16) |
-           ((unsigned)m_LgtColorG << 8) |
-           (unsigned)m_LgtColorR;
+    return ((unsigned)LgtColorA << 24) |
+           ((unsigned)LgtColorB << 16) |
+           ((unsigned)LgtColorG << 8) |
+           (unsigned)LgtColorR;
 }
 
 unsigned EffectArch::FlagsDword() const
 {
-    return (unsigned)m_Flags |
-           ((unsigned)m_FlagsHigh[0] << 8) |
-           ((unsigned)m_FlagsHigh[1] << 16) |
-           ((unsigned)m_FlagsHigh[2] << 24);
+    return (unsigned)Flags |
+           ((unsigned)FlagsHigh[0] << 8) |
+           ((unsigned)FlagsHigh[1] << 16) |
+           ((unsigned)FlagsHigh[2] << 24);
 }
 
 int EffectArchLoadINI(char const* path, bool reload)
@@ -362,26 +362,26 @@ int EffectArchLoadINI(char const* path, bool reload)
 void EffectArch::Construct()
 {
     // FUN_0040e250 (also inlined in FUN_0040eac0).
-    m_EffectType = 0;          // +0x00
-    m_NicknameID = 0;          // +0x04  ID_String()
+    EffectType = 0;          // +0x00
+    NicknameID = 0;          // +0x04  ID_String()
     m_VisEffect = nullptr;     // +0x08
-    m_VisEffectName = nullptr; // +0x0c  CacheString()
-    m_VisGeneric = nullptr;    // +0x10
-    m_VisBeam = nullptr;       // +0x14
+    VisEffectName = nullptr; // +0x0c  CacheString()
+    VisGeneric = nullptr;    // +0x10
+    VisBeam = nullptr;       // +0x14
     m_SndEffect = nullptr;     // +0x18
-    m_LgtEffectLen = 0;        // +0x1c
-    m_LgtEffect[0] = '\0';     // +0x20  (a byte store)
-    m_LgtRangeScale = 1.0f;    // +0x40
-    m_LgtTimeScale = 1.0f;     // +0x44
-    m_LgtRadius = 0.0f;        // +0x48
-    m_LgtColorR = 0xff;        // +0x4c  (one dword store of -1)
-    m_LgtColorG = 0xff;
-    m_LgtColorB = 0xff;
-    m_LgtColorA = 0xff;
-    m_Flags = 0;               // +0x50  (a dword store)
-    m_FlagsHigh[0] = 0;
-    m_FlagsHigh[1] = 0;
-    m_FlagsHigh[2] = 0;
+    LgtEffectLen = 0;        // +0x1c
+    LgtEffect[0] = '\0';     // +0x20  (a byte store)
+    LgtRangeScale = 1.0f;    // +0x40
+    LgtTimeScale = 1.0f;     // +0x44
+    LgtRadius = 0.0f;        // +0x48
+    LgtColorR = 0xff;        // +0x4c  (one dword store of -1)
+    LgtColorG = 0xff;
+    LgtColorB = 0xff;
+    LgtColorA = 0xff;
+    Flags = 0;               // +0x50  (a dword store)
+    FlagsHigh[0] = 0;
+    FlagsHigh[1] = 0;
+    FlagsHigh[2] = 0;
     m_RefCount = 0;            // +0x54
 }
 
@@ -408,14 +408,14 @@ bool EffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("nickname"))
     {
-        m_NicknameID = CreateID(reader->GetValueString());
+        NicknameID = CreateID(reader->GetValueString());
         return true;
     }
     if (reader->IsValue("effect_type"))
     {
         // FUN_004fd500 into +0x00; 0x2f (unknown): log_link("") and an error.
         int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
-        m_EffectType = typeIndex;
+        EffectType = typeIndex;
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
             reader->LogLink("");
@@ -429,14 +429,14 @@ bool EffectArch::ParseValue(INIReader* reader)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: EffectTypeInfo missing for EffectType (%d)",
-                  g_EffectArchCpp, 0x47, m_EffectType);
+                  g_EffectArchCpp, 0x47, EffectType);
             return true;
         }
         // An unordered run_time clears the bit.
         if (info->RunTime < 0.0f)
-            m_Flags = (unsigned char)(m_Flags | EFFECT_ARCH_FLAG_LOOPING);
+            Flags = (unsigned char)(Flags | EFFECT_ARCH_FLAG_LOOPING);
         else
-            m_Flags = (unsigned char)(m_Flags & ~EFFECT_ARCH_FLAG_LOOPING);
+            Flags = (unsigned char)(Flags & ~EFFECT_ARCH_FLAG_LOOPING);
         return true;
     }
     // FUN_0042dd20; a hit also copies the m_VisEffect's nickname into +0x0c.
@@ -445,7 +445,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         char const* const name = StringAlloc(reader->GetValueString(), false);
         m_VisEffect = FindVisEffectByNickname(name);
         if (m_VisEffect != nullptr)
-            m_VisEffectName = m_VisEffect->Nickname;
+            VisEffectName = m_VisEffect->Nickname;
         if (m_VisEffect == nullptr)
         {
             EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
@@ -457,8 +457,8 @@ bool EffectArch::ParseValue(INIReader* reader)
     if (reader->IsValue("vis_generic"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
-        m_VisGeneric = FindVisEffectByNickname(name);
-        if (m_VisGeneric == nullptr)
+        VisGeneric = FindVisEffectByNickname(name);
+        if (VisGeneric == nullptr)
         {
             EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
                               EffectArchNickname(this), name);
@@ -469,8 +469,8 @@ bool EffectArch::ParseValue(INIReader* reader)
     if (reader->IsValue("vis_beam"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
-        m_VisBeam = FindBeamEffectArchByNickname(name);
-        if (m_VisBeam == nullptr)
+        VisBeam = FindBeamEffectArchByNickname(name);
+        if (VisBeam == nullptr)
         {
             EffectArchLogLink(reader, "[Effect] %s couldn't find [VisBeam] %s.",
                               EffectArchNickname(this), name);
@@ -498,40 +498,40 @@ bool EffectArch::ParseValue(INIReader* reader)
         char const* const name = reader->GetValueString();
         if (name == nullptr)
         {
-            m_LgtEffectLen = 0;
-            m_LgtEffect[0] = '\0';
+            LgtEffectLen = 0;
+            LgtEffect[0] = '\0';
             return true;
         }
         size_t len = strlen(name);
         if (len >= 0x20)
             len = 0x1f;
-        memcpy(m_LgtEffect, name, len);
-        m_LgtEffect[len] = '\0';
-        m_LgtEffectLen = (unsigned)len;
+        memcpy(LgtEffect, name, len);
+        LgtEffect[len] = '\0';
+        LgtEffectLen = (unsigned)len;
         return true;
     }
     if (reader->IsValue("lgt_range_scale"))
     {
-        m_LgtRangeScale = reader->GetValueFloat(0);
+        LgtRangeScale = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("lgt_time_scale"))
     {
-        m_LgtTimeScale = reader->GetValueFloat(0);
+        LgtTimeScale = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("lgt_radius"))
     {
-        m_LgtRadius = reader->GetValueFloat(0);
+        LgtRadius = reader->GetValueFloat(0);
         return true;
     }
     if (!reader->IsValue("lgt_color"))
         return false;
 
     // Three ftol'd floats; only the low bytes are kept.
-    m_LgtColorR = (unsigned char)(long)reader->GetValueFloat(0);
-    m_LgtColorG = (unsigned char)(long)reader->GetValueFloat(1);
-    m_LgtColorB = (unsigned char)(long)reader->GetValueFloat(2);
+    LgtColorR = (unsigned char)(long)reader->GetValueFloat(0);
+    LgtColorG = (unsigned char)(long)reader->GetValueFloat(1);
+    LgtColorB = (unsigned char)(long)reader->GetValueFloat(2);
     return true;
 }
 
@@ -547,7 +547,7 @@ void EffectArch::Merge(EffectArch const* incoming)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
               g_EffectArchCpp, 0x89, EffectArchNickname(this), newName);
         m_VisEffect = incoming->m_VisEffect;
-        m_VisEffectName = incoming->m_VisEffectName;
+        VisEffectName = incoming->VisEffectName;
     }
 
     // The pointer is copied; nothing is acquired.
@@ -563,34 +563,34 @@ void EffectArch::Merge(EffectArch const* incoming)
     }
 
     // Retail prints the old light name where the other messages print the arch nickname.
-    if (strcmp(m_LgtEffect, incoming->m_LgtEffect) != 0)
+    if (strcmp(LgtEffect, incoming->LgtEffect) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
-              g_EffectArchCpp, 0x97, m_LgtEffect, incoming->m_LgtEffect);
-        size_t len = strlen(incoming->m_LgtEffect);
+              g_EffectArchCpp, 0x97, LgtEffect, incoming->LgtEffect);
+        size_t len = strlen(incoming->LgtEffect);
         if (len >= 0x20)
             len = 0x1f;
-        memmove(m_LgtEffect, incoming->m_LgtEffect, len);
-        m_LgtEffect[len] = '\0';
-        m_LgtEffectLen = (unsigned)len;
+        memmove(LgtEffect, incoming->LgtEffect, len);
+        LgtEffect[len] = '\0';
+        LgtEffectLen = (unsigned)len;
     }
 
     // An unordered pair counts as changed.
-    if (incoming->m_LgtRangeScale != m_LgtRangeScale)
+    if (incoming->LgtRangeScale != LgtRangeScale)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-              g_EffectArchCpp, 0x98, (double)m_LgtRangeScale,
-              (double)incoming->m_LgtRangeScale);
-        m_LgtRangeScale = incoming->m_LgtRangeScale;
+              g_EffectArchCpp, 0x98, (double)LgtRangeScale,
+              (double)incoming->LgtRangeScale);
+        LgtRangeScale = incoming->LgtRangeScale;
     }
-    if (incoming->m_LgtTimeScale != m_LgtTimeScale)
+    if (incoming->LgtTimeScale != LgtTimeScale)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-              g_EffectArchCpp, 0x99, (double)m_LgtTimeScale,
-              (double)incoming->m_LgtTimeScale);
-        m_LgtTimeScale = incoming->m_LgtTimeScale;
+              g_EffectArchCpp, 0x99, (double)LgtTimeScale,
+              (double)incoming->LgtTimeScale);
+        LgtTimeScale = incoming->LgtTimeScale;
     }
 
     unsigned const oldColor = ColorDword();
@@ -599,18 +599,18 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
               g_EffectArchCpp, 0x9b, oldColor, newColor);
-        m_LgtColorR = incoming->m_LgtColorR;
-        m_LgtColorG = incoming->m_LgtColorG;
-        m_LgtColorB = incoming->m_LgtColorB;
-        m_LgtColorA = incoming->m_LgtColorA;
+        LgtColorR = incoming->LgtColorR;
+        LgtColorG = incoming->LgtColorG;
+        LgtColorB = incoming->LgtColorB;
+        LgtColorA = incoming->LgtColorA;
     }
 
-    if (incoming->m_LgtRadius != m_LgtRadius)
+    if (incoming->LgtRadius != LgtRadius)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-              g_EffectArchCpp, 0x9c, (double)m_LgtRadius,
-              (double)incoming->m_LgtRadius);
-        m_LgtRadius = incoming->m_LgtRadius;
+              g_EffectArchCpp, 0x9c, (double)LgtRadius,
+              (double)incoming->LgtRadius);
+        LgtRadius = incoming->LgtRadius;
     }
 
     unsigned const oldFlags = FlagsDword();
@@ -620,10 +620,10 @@ void EffectArch::Merge(EffectArch const* incoming)
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", g_EffectArchCpp,
           0x9e, oldFlags, newFlags);
-    m_Flags = incoming->m_Flags;
-    m_FlagsHigh[0] = incoming->m_FlagsHigh[0];
-    m_FlagsHigh[1] = incoming->m_FlagsHigh[1];
-    m_FlagsHigh[2] = incoming->m_FlagsHigh[2];
+    Flags = incoming->Flags;
+    FlagsHigh[0] = incoming->FlagsHigh[0];
+    FlagsHigh[1] = incoming->FlagsHigh[1];
+    FlagsHigh[2] = incoming->FlagsHigh[2];
 }
 
 void EffectArchShutdown()

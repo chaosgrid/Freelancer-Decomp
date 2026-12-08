@@ -1109,7 +1109,7 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
 // the costume, at most as many as the costume holds, and the packet carries that bounded count.
 // The original copies as many as the costume's count says, unbounded, so a count above 8 reads
 // past the costume into its own stack frame and writes past the accessory array of the packet.
-// m_TextIDs: new(textCount * 4) with no null test, signed bound; duration through x87.
+// TextIDs: new(textCount * 4) with no null test, signed bound; duration through x87.
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,

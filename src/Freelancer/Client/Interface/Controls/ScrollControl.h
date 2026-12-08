@@ -100,10 +100,6 @@ public:
         WinControlHalfExtentsFromMesh(&m_Prev.MouseSize, &m_Prev.Holder);
         WinControlHalfExtentsFromMesh(&m_ThumbMouse, &m_ThumbHolder);
     }
-    int GetMinRange() const { return m_MinRange; }
-    void SetMinRange(int value) { m_MinRange = value; }
-    int GetMaxRange() const { return m_MaxRange; }
-    void SetMaxRange(int value) { m_MaxRange = value; }
     int GetValue() const { return m_Value; }
 
 private:
@@ -120,8 +116,10 @@ private:
     unsigned char m_ThumbNoMeshRender; // +0x5f4 "thumb_no_mesh_render"
     Transform m_ThumbHP0;             // +0x5f8 "thumb_hp0"
     Transform m_ThumbHP1;             // +0x628 "thumb_hp1"
-    int m_MinRange;                    // +0x658 "min_range"
-    int m_MaxRange;                    // +0x65c "max_range"
+public:
+    int MinRange;                    // +0x658 "min_range"
+    int MaxRange;                    // +0x65c "max_range"
+private:
     int m_PageSize;                    // +0x660 "page_size" (ctor 1)
     int m_Value;                       // +0x664
     int m_Step;                        // +0x668 the button step (ctor 1; property 0x3c)
@@ -137,7 +135,6 @@ private:
     unsigned char m_PrevHover;        // +0x67a
     unsigned char m_PageTowardMin;    // +0x67b ChoosePageDirection; not set by the ctor
 
-private:
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;
 };

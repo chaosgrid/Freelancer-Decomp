@@ -582,7 +582,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
             }
 
             // Slot 0x150 is cobject(), declared as returning CObject const*. This site needs
-            // the CShip it actually is -- the 0x503 class mask below is CObject::m_ObjectClass.
+            // the CShip it actually is -- the 0x503 class mask below is CObject::ObjectClass.
             CShip* ship = (CShip*)candIface->Cobject();
             if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
             {

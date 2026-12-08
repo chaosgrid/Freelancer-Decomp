@@ -116,29 +116,29 @@ CGameCamera* CSpaceApp::CameraForSlot(int slot)
     }
 }
 
-// The X frustum plane and m_XScale, as all six rebuilds inline them. m_XScale is skipped unless
+// The X frustum plane and XScale, as all six rebuilds inline them. XScale is skipped unless
 // TanX > 0.0f (DAT_005c7474; less, equal and unordered skip). TanX is the unrounded tangent
 // in five of them and the float the "fovy" property stored in the sixth.
 void CSpaceCamera::RebuildPlaneX(double tanX)
 {
-    m_PlaneX.x = 1.0f;
-    m_PlaneX.y = 0.0f;
-    m_PlaneX.z = (float)tanX;
-    NormalizePlane(&m_PlaneX);
+    PlaneX.x = 1.0f;
+    PlaneX.y = 0.0f;
+    PlaneX.z = (float)tanX;
+    NormalizePlane(&PlaneX);
     if (tanX > 0.0)
-        m_XScale = (float)((double)m_HalfWidth / tanX);
+        XScale = (float)((double)m_HalfWidth / tanX);
 }
 
 // The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
 // every other rebuild by the float it stored.
 void CSpaceCamera::RebuildPlaneY(double tanY)
 {
-    m_PlaneY.x = 0.0f;
-    m_PlaneY.y = 1.0f;
-    m_PlaneY.z = (float)tanY;
-    NormalizePlane(&m_PlaneY);
+    PlaneY.x = 0.0f;
+    PlaneY.y = 1.0f;
+    PlaneY.z = (float)tanY;
+    NormalizePlane(&PlaneY);
     if (tanY > 0.0)
-        m_YScale = (float)(-((double)m_HalfHeight / tanY));
+        YScale = (float)(-((double)m_HalfHeight / tanY));
 }
 
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
@@ -151,7 +151,7 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
 {
     // FUN_0040f8c0. A NON-virtual method (RET 4) that owns the whole projection derivation;
     // the ctor and the "fovx" property branch are inlined copies of it, and the GameCamera ctor
-    // calls it directly with 35.0f. X plane / m_XScale with the unrounded tangent, Y plane /
+    // calls it directly with 35.0f. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
     this->m_HalfFovXDeg = halfFovXDeg;
 
@@ -182,8 +182,8 @@ void CSpaceCamera::SetFovY(float fovYDeg)
 void CSpaceCamera::SetNearFar(float zNear, float zFar)
 {
     // FUN_0040fb60 -- write ZNear (+0xa4) and ZFar (+0xa8). No test of `this`.
-    m_ZNear = zNear;
-    m_ZFar = zFar;
+    ZNear = zNear;
+    ZFar = zFar;
 }
 
 bool CSpaceCamera::SetViewport(const int* viewRect4)
@@ -206,10 +206,10 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     m_HalfWidth = halfWidthStored;
     const double halfHeight = (double)height * 0.5;
     this->m_HalfHeight = (float)halfHeight;
-    m_ScreenCenterX = (float)((double)m_Viewport[0] + halfWidthStored);
+    ScreenCenterX = (float)((double)m_Viewport[0] + halfWidthStored);
     m_ScreenCenterY = (float)((double)m_Viewport[1] + halfHeight);
 
-    // Divided by the stored float aspect. X plane / m_XScale with the unrounded tangent, Y plane /
+    // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
     double tanX = tan((double)m_HalfFovXDeg * (double)DEGREES_TO_RADIANS);
     // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
@@ -232,34 +232,34 @@ void CSpaceCamera::SetViewportEx(const int* viewRect4, int unusedFlag)
 
 void CSpaceCamera::Construct()
 {
-    // FUN_0040f150. No memset: retail writes exactly the fields below and leaves m_ScreenCenterX/Y
+    // FUN_0040f150. No memset: retail writes exactly the fields below and leaves ScreenCenterX/Y
     // (+0x68/+0x6c), the viewport (+0xac..+0xbb) and the pad bytes (+0x35..+0x37,
     // +0xbd..+0xbf) as the storage held them -- SetViewport (FUN_0040fd60) fills those in.
     for (int index = 0; index < 9; ++index)
     {
-        (&m_WorldXform.rotation.e[0][0])[index] = 0.0f;
-        (&m_ViewXform.rotation.e[0][0])[index] = 0.0f;
+        (&WorldXform.rotation.e[0][0])[index] = 0.0f;
+        (&ViewXform.rotation.e[0][0])[index] = 0.0f;
     }
-    m_WorldXform.rotation.e[0][0] = 1.0f;
-    m_WorldXform.rotation.e[1][1] = 1.0f;
-    m_WorldXform.rotation.e[2][2] = 1.0f;
-    m_ViewXform.rotation.e[0][0] = 1.0f;
-    m_ViewXform.rotation.e[1][1] = 1.0f;
-    m_ViewXform.rotation.e[2][2] = 1.0f;
-    m_WorldXform.translation = {0.0f, 0.0f, 0.0f};
-    m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
+    WorldXform.rotation.e[0][0] = 1.0f;
+    WorldXform.rotation.e[1][1] = 1.0f;
+    WorldXform.rotation.e[2][2] = 1.0f;
+    ViewXform.rotation.e[0][0] = 1.0f;
+    ViewXform.rotation.e[1][1] = 1.0f;
+    ViewXform.rotation.e[2][2] = 1.0f;
+    WorldXform.translation = {0.0f, 0.0f, 0.0f};
+    ViewXform.translation = {0.0f, 0.0f, 0.0f};
 
-    m_ViewDirty = 1;
-    m_Cut = 0;
+    ViewDirty = 1;
+    Cut = 0;
 
     m_Aspect = DEFAULT_ASPECT;
     m_HalfWidth = DEFAULT_HALF_WIDTH;
-    m_ZNear = DEFAULT_Z_NEAR;           // DAT_00610530
+    ZNear = DEFAULT_Z_NEAR;           // DAT_00610530
     m_HalfHeight = DEFAULT_HALF_HEIGHT;
-    m_ZFar = DEFAULT_Z_FAR;             // DAT_00610534
+    ZFar = DEFAULT_Z_FAR;             // DAT_00610534
     m_HalfFovXDeg = HALF_FOV_X_DEGREES;
 
-    // X plane and m_XScale against the unrounded tangent; the Y plane and YScale against the
+    // X plane and XScale against the unrounded tangent; the Y plane and YScale against the
     // skew rounded to a float.
     const double tanX = tan(HALF_FOV_X_RADIANS);
     const double skew = (double)INVERSE_ASPECT * tanX;
@@ -716,12 +716,12 @@ unsigned long DACOM_API CSpaceCamera::Release()
 
 const Vector* DACOM_API CSpaceCamera::GetPosition()
 {
-    return &this->m_WorldXform.translation;      // LAB_0040f370: this + 0x28
+    return &this->WorldXform.translation;      // LAB_0040f370: this + 0x28
 }
 
 const Matrix* DACOM_API CSpaceCamera::GetOrientation()
 {
-    return &this->m_WorldXform.rotation;   // LAB_0040f380: this + 0x04
+    return &this->WorldXform.rotation;   // LAB_0040f380: this + 0x04
 }
 
 int const* DACOM_API CSpaceCamera::GetViewport()
@@ -736,22 +736,22 @@ float DACOM_API CSpaceCamera::GetFovYDeg()
 { return m_FovYDeg; }
 
 float DACOM_API CSpaceCamera::GetZNear()
-{ return m_ZNear; }
+{ return ZNear; }
 
 float DACOM_API CSpaceCamera::GetZFar()
-{ return m_ZFar; }
+{ return ZFar; }
 
 float DACOM_API CSpaceCamera::GetAspect()
 { return m_Aspect; }
 
 double DACOM_API CSpaceCamera::GetXScaleOverNear()
 {
-    return (double)m_XScale / m_ZNear; // LAB_0040f4d0
+    return (double)XScale / ZNear; // LAB_0040f4d0
 }
 
 double DACOM_API CSpaceCamera::GetYScaleOverNear()
 {
-    return (double)m_YScale / m_ZNear; // LAB_0040f4e0
+    return (double)YScale / ZNear; // LAB_0040f4e0
 }
 
 int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
@@ -760,18 +760,18 @@ int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector local;
-    g_CameraMathEngine->InverseTransform(local, m_WorldXform,
+    g_CameraMathEngine->InverseTransform(local, WorldXform,
                                          *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
-    if (!(-m_ZNear >= local.z))
+    if (!(-ZNear >= local.z))
         return 0;
 
     // InvZ (-1.0f is .rdata 0x005c7500) stays unrounded; each coordinate is rounded once.
     const double invZ = -1.0 / (double)local.z;
-    *outX = (float)((double)local.x * m_XScale * invZ +
-                               m_ScreenCenterX);
-    *outY = (float)((double)local.y * m_YScale * invZ +
+    *outX = (float)((double)local.x * XScale * invZ +
+                               ScreenCenterX);
+    *outY = (float)((double)local.y * YScale * invZ +
                                m_ScreenCenterY);
     *outZ = -local.z;
     return 1;
@@ -781,11 +781,11 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
 {
     // LAB_0040f520. Screen point -> a direction in world space (math engine slot 0x2c).
     Vector local;
-    local.x = (screenX - m_ScreenCenterX) * (m_ZNear / m_XScale);
-    local.y = (screenY - m_ScreenCenterY) * (m_ZNear / m_YScale);
-    local.z = -m_ZNear;
+    local.x = (screenX - ScreenCenterX) * (ZNear / XScale);
+    local.y = (screenY - m_ScreenCenterY) * (ZNear / YScale);
+    local.z = -ZNear;
     Matrix rotation;
-    rotation = this->m_WorldXform.rotation;
+    rotation = this->WorldXform.rotation;
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector dir;
@@ -809,31 +809,31 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 
     int result = SPHERE_INSIDE;
 
-    if (farEdge < m_ZNear)
+    if (farEdge < ZNear)
         return SPHERE_OUTSIDE;
-    if (nearEdge < m_ZNear)
+    if (nearEdge < ZNear)
         result = SPHERE_STRADDLING;
 
     // The left/right pair, folded into one test by taking |x|. The distance is never rounded
     // to float.
-    const double distX = (double)fabsf(center->x) * m_PlaneX.x +
-                         (double)m_PlaneX.z * center->z;
+    const double distX = (double)fabsf(center->x) * PlaneX.x +
+                         (double)PlaneX.z * center->z;
     if (distX > radius)
         return SPHERE_OUTSIDE;
     if (distX > -radius)
         result = SPHERE_STRADDLING;
 
     // The top/bottom pair, same shape.
-    const double distY = (double)fabsf(center->y) * m_PlaneY.y +
-                         (double)m_PlaneY.z * center->z;
+    const double distY = (double)fabsf(center->y) * PlaneY.y +
+                         (double)PlaneY.z * center->z;
     if (distY > radius)
         return SPHERE_OUTSIDE;
     if (distY > -radius)
         result = SPHERE_STRADDLING;
 
-    if (nearEdge > m_ZFar)
+    if (nearEdge > ZFar)
         return SPHERE_OUTSIDE;
-    if (farEdge > m_ZFar)
+    if (farEdge > ZFar)
         result = SPHERE_STRADDLING;
 
     return result;
@@ -842,26 +842,26 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
     // LAB_0040f390. Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
-    if (m_ViewDirty == 0)
-        return &m_ViewXform;
+    if (ViewDirty == 0)
+        return &ViewXform;
 
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector out;
-    g_CameraMathEngine->TransposeTransform(out, this->m_WorldXform.rotation,
-                                           this->m_WorldXform.translation);
+    g_CameraMathEngine->TransposeTransform(out, this->WorldXform.rotation,
+                                           this->WorldXform.translation);
 
-    const float* r = &this->m_WorldXform.rotation.e[0][0];
-    float* v = &this->m_ViewXform.rotation.e[0][0];
+    const float* r = &this->WorldXform.rotation.e[0][0];
+    float* v = &this->ViewXform.rotation.e[0][0];
     v[0] = r[0]; v[1] = r[3]; v[2] = r[6];
     v[3] = r[1]; v[4] = r[4]; v[5] = r[7];
     v[6] = r[2]; v[7] = r[5]; v[8] = r[8];
-    this->m_ViewXform.translation.x = -out.x;
-    this->m_ViewXform.translation.y = -out.y;
-    this->m_ViewXform.translation.z = -out.z;
+    this->ViewXform.translation.x = -out.x;
+    this->ViewXform.translation.y = -out.y;
+    this->ViewXform.translation.z = -out.z;
 
-    m_ViewDirty = 0;
-    return &m_ViewXform;
+    ViewDirty = 0;
+    return &ViewXform;
 }
 
 int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
@@ -887,7 +887,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
     if (_stricmp(key, "fovx") == 0)
     {
         // The INI carries the FULL angle. The tangent is taken of the unrounded half-angle;
-        // the X plane and m_XScale use the unrounded tangent, the Y plane and YScale the
+        // the X plane and XScale use the unrounded tangent, the Y plane and YScale the
         // stored float.
         const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
         m_HalfFovXDeg = (float)halfFovX;
@@ -907,7 +907,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
     if (_stricmp(key, "fovy") == 0)
     {
         // The mirror image of "fovx". This branch alone compares and divides with the
-        // STORED floats for both m_XScale and YScale. The planes go through FUN_00410190.
+        // STORED floats for both XScale and YScale. The planes go through FUN_00410190.
         const double fovY = atof(value) * FULL_FOV_TO_HALF;
         m_FovYDeg = (float)fovY;
         const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
@@ -925,12 +925,12 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
     // No rebuild: neither near nor far takes part in the plane maths.
     if (_stricmp(key, "znear") == 0)
     {
-        m_ZNear = (float)atof(value);
+        ZNear = (float)atof(value);
         return 1;
     }
     if (_stricmp(key, "zfar") == 0)
     {
-        m_ZFar = (float)atof(value);
+        ZFar = (float)atof(value);
         return 1;
     }
 
@@ -940,9 +940,9 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
 void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) const
 {
     // FUN_004bdd40 (thiscall on the camera). Each product is rounded to float.
-    double const nearValue = (double)m_ZNear;
-    out.x = (float)(((double)screenX - m_ScreenCenterX) * (nearValue / m_XScale));
-    out.y = (float)(((double)screenY - m_ScreenCenterY) * (nearValue / m_YScale));
+    double const nearValue = (double)ZNear;
+    out.x = (float)(((double)screenX - ScreenCenterX) * (nearValue / XScale));
+    out.y = (float)(((double)screenY - m_ScreenCenterY) * (nearValue / YScale));
     out.z = (float)(-nearValue);
 }
 
@@ -951,9 +951,9 @@ void CSpaceCamera::ShearView(double shear)
     // Port-only (the widescreen HUD shift).
     for (int column = 0; column < 3; ++column)
     {
-        m_ViewXform.rotation.e[0][column] = (float)((double)m_ViewXform.rotation.e[0][column] -
-                                                    shear * (double)m_ViewXform.rotation.e[2][column]);
+        ViewXform.rotation.e[0][column] = (float)((double)ViewXform.rotation.e[0][column] -
+                                                    shear * (double)ViewXform.rotation.e[2][column]);
     }
-    m_ViewXform.translation.x = (float)((double)m_ViewXform.translation.x -
-                                        shear * (double)m_ViewXform.translation.z);
+    ViewXform.translation.x = (float)((double)ViewXform.translation.x -
+                                        shear * (double)ViewXform.translation.z);
 }

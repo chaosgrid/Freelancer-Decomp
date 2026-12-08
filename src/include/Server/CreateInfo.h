@@ -212,24 +212,24 @@ struct CEqObjCreateInfo
         for (int index = 0; index < 8; ++index)
             CostumeAccessory[index] = other.CostumeAccessory[index];
 
-        Equipment.SetAllocPad(other.Equipment.GetAllocPad());
+        Equipment.AllocPad = other.Equipment.AllocPad;
         int count = (other.Equipment.begin() != nullptr)
-            ? (int)(other.Equipment.end() - other.Equipment.begin())
+            ? (int)(other.Equipment.End - other.Equipment.begin())
             : 0;
         if (count < 0)
             count = 0;
         EquipDesc* const block =
             static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
         EquipDesc* dest = block;
-        for (EquipDesc const* source = other.Equipment.begin(); source != other.Equipment.end(); ++source)
+        for (EquipDesc const* source = other.Equipment.begin(); source != other.Equipment.End; ++source)
         {
             if (dest != nullptr)
                 new (dest) EquipDesc(*source);
             ++dest;
         }
         Equipment.SetBegin(block);
-        Equipment.SetEnd(dest);
-        Equipment.SetCap(dest);
+        Equipment.End = dest;
+        Equipment.Cap = dest;
     }
     CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
 
@@ -251,7 +251,7 @@ struct CEqObjCreateInfo
         LoadoutID = 0;
         MarkedBy = 0;
         VibeGroupID = -1;
-        Equipment.SetEnd(Equipment.begin());
+        Equipment.End = Equipment.begin();
         CollisionGroups.clear();
         // Retail's list erase decrements the list's own _Size (+0x94). The
         // port's DamageList keeps that count a second time in Count, so both
@@ -371,9 +371,9 @@ struct CShipCreateInfo : CEqObjCreateInfo
     // Quantized against 127.0 on the wire (rpclocal .text:06d97e47).
     float Throttle;                // +0xd0  CShip::Throttle (+0x29c)
     // Sender-only: the second group of Reputation::Vibe::AttitudeTowards
-    // (rpclocal .text:06d89716). Server.dll stores PlayerData::m_RepVibe here
+    // (rpclocal .text:06d89716). Server.dll stores PlayerData::RepVibe here
     // (.text:06cf58a4 / .text:06cf66a0).
-    int VibeOtherGroupID;          // +0xd4  PlayerData::m_RepVibe; ctor seeds -1
+    int VibeOtherGroupID;          // +0xd4  PlayerData::RepVibe; ctor seeds -1
     // Wire: only the LOW WORD travels (.text:06d8951a / .text:06d89528,
     // MOVZX back at .text:06d8204b).
     unsigned int GroupID;       // +0xd8  retail CShip+0x1b4
@@ -444,7 +444,7 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     // (rpclocal .text:06d891d8 out, .text:06d82d90 back in).
     unsigned char Destructible;       // +0xad
     // The second group of Reputation::Vibe::AttitudeTowards (rpclocal
-    // .text:06d89239). FUN_06d0a200 stores PlayerData::m_RepVibe here per
+    // .text:06d89239). FUN_06d0a200 stores PlayerData::RepVibe here per
     // player (.text:06d0a64f / .text:06d0a65b), the same `id*0x418 - 0x100`
     // expression the ship path uses for its +0xd4.
     int VibeOtherGroupID;           // +0xb0  ctor seeds -1

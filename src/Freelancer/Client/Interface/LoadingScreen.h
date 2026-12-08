@@ -32,24 +32,20 @@ public:
     // screen's Update draws its two children itself.
     void Draw() override;
 
-    float GetPhase() const { return m_Phase; }
-    void SetPhase(float value) { m_Phase = value; }
-    float GetFraction() const { return m_Fraction; }
-    void SetFraction(float value) { m_Fraction = value; }
-    float GetPeriod() const { return m_Period; }
     CWinControl* GetText() const { return m_Text; }
     CWinControl* GetBar() const { return m_Bar; }
 
+    unsigned char Field32c;   // +0x32c -- ctor 0; no other reader or writer in the class
+    float Phase;              // +0x330 -- advanced by dt modulo Period
+    float Fraction;           // +0x334 -- min(dt, 1.0), the material animation tick
+    float Period;             // +0x338 -- ctor 3.0f
 private:
-    unsigned char m_Field32c;   // +0x32c -- ctor 0; no other reader or writer in the class
-    float m_Phase;              // +0x330 -- advanced by dt modulo Period
-    float m_Fraction;           // +0x334 -- min(dt, 1.0), the material animation tick
-    float m_Period;             // +0x338 -- ctor 3.0f
     CWinControl* m_Text;         // +0x33c -- "LoadingProgressText"
-    wchar_t m_Caption[0x20];    // +0x340 -- ids 0x7c
+public:
+    wchar_t Caption[0x20];    // +0x340 -- ids 0x7c
+private:
     CWinControl* m_Bar;          // +0x380 -- "LoadingProgressBar" StaticControl
 
-private:
     CLoadingProgressBar(CLoadingProgressBar const&) = delete;
     CLoadingProgressBar& operator=(CLoadingProgressBar const&) = delete;
 };
