@@ -489,6 +489,7 @@ public:
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00 is the compiler's vptr (virtual Slot00 above), matching retail's vftable 063a037c.
     IStateGraph* m_StateGraph;            // +0x04
     SystemManager* m_Sys;                 // +0x08
@@ -513,7 +514,7 @@ private:
     float m_BehaviorTimerA;               // +0xD0
     float m_BehaviorTimerB;               // +0xD4
     unsigned char m_BehaviorDirty;        // +0xD8
-    unsigned char m_OpaqueD9[3];          // +0xD9 .. +0xDB
+    // The original has 3 bytes of alignment here (+0xD9) that nothing writes or reads.
     float m_BehaviorTimerC;               // +0xDC
     // Timer pair gating UpdateBehaviorTick's periodic UpdateAttackTargetOverride: the
     // timer accumulates Dt (FADD [this+0xe0]); once past m_AttackOverridePeriod (FCOMP
@@ -544,7 +545,7 @@ private:
     // m_ContentCbPtr's own vtable slot 0x18. Real semantic name not recovered.
     unsigned char m_ScanState;            // +0xF8
     unsigned char m_LevelCameraFlag;      // +0xF9
-    unsigned char m_OpaqueFa[2];          // +0xFA .. +0xFB
+    // The original has 2 bytes of alignment here (+0xFA) that nothing writes or reads.
     pub::AI::CDirectiveCallback* m_DirectiveCallbacks[5]; // +0xFC .. +0x10F
     pub::AI::CContentCallback* m_ContentCbPtr;   // +0x110
     unsigned m_ContentCbCreationType;     // +0x114
@@ -566,7 +567,7 @@ private:
     unsigned char m_ShipUpDirFlag;        // +0x130
     Vector m_ShipUpDirection;            // +0x134
     Vector m_CameraUp;                   // +0x140
-    unsigned char m_Opaque14c[4];         // +0x14C .. +0x14F
+    // The original has 4 bytes here (+0x14C) that the constructor zeroes; nothing reads them.
     unsigned char m_UserTurningInputState; // +0x150
     IBehaviorCameraMode m_CameraLevelStatus; // +0x154
     // Notification queue (see NotificationNode), a VC6 std::list: the allocator byte at +0x158
@@ -579,13 +580,13 @@ private:
     float m_TurnSensitivity;              // +0x164
     unsigned char m_AllowUserSteering;   // +0x168
     unsigned char m_DockingPortFlag;      // +0x169
-    unsigned char m_Opaque16a[2];         // +0x16A .. +0x16B
+    // The original has 2 bytes of alignment here (+0x16A) that nothing writes or reads.
     DockingPortStatus m_DockingPortStatus; // +0x16C
     // Nonzero skips UpdateBehaviorTick (`TEST AL,AL; JNZ <early-return>`, read at 062d2b2d).
     // The ctor zeroes it (062d22c5); OnEvent case 7 sets 1 (.text:062d42cb) when the event
     // names the ship itself.
     unsigned char m_TickSuppressedFlag;   // +0x170
-    unsigned char m_Opaque171[3];         // +0x171 .. +0x173
+    // The original has 3 bytes of alignment here (+0x171) that nothing writes or reads.
     // +0x174 .. +0x1C7: the behavior dispatch table, indexed by m_CurrentBehaviorIndex.
     // 21 entries: UpdateBehaviorTick's loop walks 0x15 entries from +0x174 and indexes the
     // state graph's 21x21 transition matrix; the ctor FUN_062d2220 fills i = 0..0x14; and
@@ -599,21 +600,11 @@ private:
 struct IBehaviorManager::LayoutCheck
 {
     static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");
-    static_assert(offsetof(IBehaviorManager, m_NotificationQueueHead) == 0x15C,
-                  "IBehaviorManager+0x15C NotificationQueueHead");
-    static_assert(offsetof(IBehaviorManager, m_NotificationCount) == 0x160,
-                  "IBehaviorManager+0x160 NotificationCount");
-    static_assert(offsetof(IBehaviorManager, m_TickSuppressedFlag) == 0x170,
-                  "IBehaviorManager+0x170 TickSuppressedFlag");
-    // m_BehaviorScores / m_BehaviorDispatchTable extents: each array is pinned at both ends.
+    // m_BehaviorScores extent: the array is pinned at both ends.
     static_assert(offsetof(IBehaviorManager, m_BehaviorScores) == 0x10,
                   "IBehaviorManager+0x10 BehaviorScores");
     static_assert(offsetof(IBehaviorManager, m_ManeuverMask) == 0xB8,
                   "IBehaviorManager+0xB8 ManeuverMask -- pins BehaviorScores[21]'s end");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorDispatchTable) == 0x174,
-                  "IBehaviorManager+0x174 BehaviorDispatchTable");
-    static_assert(offsetof(IBehaviorManager, m_CombatAIFlags) == 0x1C8,
-                  "IBehaviorManager+0x1C8 Flags1c8 -- pins BehaviorDispatchTable[21]'s end");
     static_assert(offsetof(IBehaviorManager, m_PendingDirectiveResult) == 0x118,
                   "IBehaviorManager+0x118 PendingDirectiveResult");
     static_assert(offsetof(IBehaviorManager, m_PendingCompletedBehavior) == 0x11C,
@@ -624,8 +615,6 @@ struct IBehaviorManager::LayoutCheck
                   "IBehaviorManager+0xF0 OwnerWatcher");
     static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
                   "IBehaviorManager+0xF8 ScanState -- pins OwnerWatcher's end");
-    static_assert(sizeof(IBehaviorManager) == 0x1CC,
-                  "IBehaviorManager sizeof 0x1CC (CEqObj::create_behavior_interface, operator_new(0x1cc))");
 
     static_assert(offsetof(IBehaviorManager, m_AttackOverrideTimer) == 0xE0,
                   "IBehaviorManager+0xE0 AttackOverrideTimer");

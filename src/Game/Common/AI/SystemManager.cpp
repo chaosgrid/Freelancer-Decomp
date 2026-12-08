@@ -147,7 +147,6 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
 {
     m_Owner = owner;
     m_GunCount = 0;
-    Field_0x834 = -1;
     (void)ResolveHardpoints();
     for (int index = 0; index < m_GunCount; ++index)        // count re-read each pass
         RandomizeSlotTiming(&m_Guns[index]);

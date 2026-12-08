@@ -40,7 +40,6 @@ namespace
             slot.NoBurstTime = 1.5f;
             slot.FireInterval = 0.5f;
             slot.Phase = 0.0f;                                  // retail stores int 0
-            slot.Field_0x1C = 0;
         }
     }
 } // namespace
@@ -97,15 +96,12 @@ void SystemManagerGunGroupManager::Construct()
     m_GunCount = 0;
     m_FireAllGuns = 0;
 
-    Field_0x108C = 0.09817477f;                         // 0x3dc90fdb == PI/32
     m_GunFireBurstIntervalVariance = 0.3f;
     m_AutoTurretBurstIntervalVariance = 0.3f;
-    Field_0x107C = 0.0f;
     m_MissileLaunchAllowOutOfRange = 0.0f;
     m_WideConeAngle = 0.09817477f;
 
     m_AimRefreshTimer = 0.0f;
-    Field_0x834 = -1;
 
     m_GunFireIntervalVariance = 0.2f;
     m_GunFireBurstIntervalTime = 4.0f;

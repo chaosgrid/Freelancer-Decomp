@@ -614,9 +614,9 @@ static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "Syst
 // Update*State methods fire. The countermeasure droppers have their own block at +0x1218.
 // ---------------------------------------------------------------------------
 
-// One gun or mine-dropper record, 0x20 bytes, natural padding. The ctor writes +0x02..+0x04 = 0,
-// burstTime 3.0f, noBurstTime 1.5f, fireInterval 0.5f, Phase 0 and +0x1C = 0; the padding
-// (+0x05..+0x07, +0x1D..+0x1F) is never written.
+// One gun or mine-dropper record, 0x20 bytes in the original, natural padding. The ctor writes
+// +0x02..+0x04 = 0, burstTime 3.0f, noBurstTime 1.5f, fireInterval 0.5f and Phase 0; the padding
+// (+0x05..+0x07) is never written.
 struct GunGroupSlot
 {
     // munitionKind: PopulateSlots maps get_equipment_val(EQUIP_VAL_MUNITION_KIND) 0 / 1 / 2 / 3 to
@@ -631,6 +631,7 @@ struct GunGroupSlot
         KIND_UNCLASSIFIED = 5,
     };
 
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     unsigned short HardpointID;     // +0x00
     unsigned char AutoTurret;      // +0x02 EQUIP_VAL_AUTO_TURRET
     unsigned char SeekerMunition;  // +0x03 EQUIP_VAL_SEEKER
@@ -640,7 +641,8 @@ struct GunGroupSlot
     float NoBurstTime;              // +0x10 ... then restarts at -noBurstTime
     float FireInterval;             // +0x14
     float Phase;                    // +0x18 >= 0 inside a burst
-    unsigned char Field_0x1C;       // +0x1C 0 from the ctor (FUN_062e9330 puVar1[0x19]); no other access
+    // The original has a byte here (+0x1C, then 3 bytes of padding) that the gun groups'
+    // constructor zeroes; nothing reads it.
 };
 
 // One line-of-fire cache record (gunGroups+0x1098, sixteen of them), 0x18 bytes, natural
@@ -688,6 +690,7 @@ struct CmDropperWatcher
 struct SystemManagerGunGroupManager
 {
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
     SystemManager* m_Owner;               // +0x04 SystemManager::Init (FUN_062e6490) writes it
     // +0x08: watches the current target. Its destructor clears it when the gun groups are
@@ -702,7 +705,7 @@ private:
     float m_ScanPeriod;                   // +0x2C 1.0f
     GunGroupSlot m_Guns[0x40];           // +0x30
     int m_GunCount;                       // +0x830
-    int Field_0x834;                    // +0x834 written -1 by the ctor and SystemManager::Init; never read
+    // The original has an int here (+0x834) that the constructor and Init set to -1; nothing reads it.
     GunGroupSlot m_MineDroppers[0x40];   // +0x838
     int m_MineDropperCount;               // +0x1038
 
@@ -723,11 +726,11 @@ private:
     float m_MissileLaunchAllowOutOfRange;     // +0x1070 missile_launch_allow_out_of_range, the bool as a float
     float m_MineLaunchInterval;               // +0x1074 mineParams mine_launch_interval
     float m_MineLaunchConeAngle;              // +0x1078 mine_launch_cone_angle
-    float Field_0x107C;                     // +0x107C ctor 0.0f; no other access
+    // The original has a float here (+0x107C) that the constructor zeroes; nothing reads it.
     float m_GunFireAccuracyConeAngle;         // +0x1080 gunParams gun_fire_accuracy_cone_angle
     float m_GunRange;                         // +0x1084 longest plain-gun range * jittered gun_range_threshold
     int m_FireAllGuns;                       // +0x1088 fire_style MULTIPLE -> 1, SINGLE -> 0
-    float Field_0x108C;                     // +0x108C ctor pi/32; no other access
+    // The original has a float here (+0x108C) that the constructor sets to pi/32; nothing reads it.
     float m_WideConeAngle;                    // +0x1090 ctor pi/32; UpdateMissileFireState's wide aim angle
     unsigned char m_Enabled;                 // +0x1094 ctor 1; FireAutoTurrets / RunFireControlTick need it
     FLauncherFireCacheSlot m_LineOfFireCache[16]; // +0x1098
@@ -844,8 +847,6 @@ public:
 };
 struct SystemManagerGunGroupManager::LayoutCheck
 {
-static_assert(sizeof(SystemManagerGunGroupManager) == 0x1238,
-    "SystemManagerGunGroupManager must match retail's 0x1238-byte sub-object (SystemManager+0x12C)");
 static_assert(offsetof(SystemManagerGunGroupManager, m_TargetWatcher) == 0x08, "GunGroups+0x08 TargetWatcher");
 static_assert(offsetof(SystemManagerGunGroupManager, m_TargetType) == 0x10, "GunGroups+0x10");
 static_assert(offsetof(SystemManagerGunGroupManager, m_AimOffset) == 0x14, "GunGroups+0x14 AimOffset");
@@ -854,20 +855,6 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_CruiseHeldTime) == 0x24, 
 static_assert(offsetof(SystemManagerGunGroupManager, m_ScanTimer) == 0x28, "GunGroups+0x28 ScanTimer");
 static_assert(offsetof(SystemManagerGunGroupManager, m_ScanPeriod) == 0x2C, "GunGroups+0x2C ScanPeriod");
 static_assert(offsetof(SystemManagerGunGroupManager, m_Guns) == 0x30, "GunGroups+0x30 Guns");
-static_assert(offsetof(SystemManagerGunGroupManager, m_GunCount) == 0x830, "GunGroups+0x830 GunCount");
-static_assert(offsetof(SystemManagerGunGroupManager, Field_0x834) == 0x834, "GunGroups+0x834");
-static_assert(offsetof(SystemManagerGunGroupManager, m_MineDroppers) == 0x838, "GunGroups+0x838 MineDroppers");
-static_assert(offsetof(SystemManagerGunGroupManager, m_MineDropperCount) == 0x1038, "GunGroups+0x1038 MineDropperCount");
-static_assert(offsetof(SystemManagerGunGroupManager, m_GunFireIntervalTime) == 0x103C, "GunGroups+0x103C");
-static_assert(offsetof(SystemManagerGunGroupManager, m_MissileLaunchRange) == 0x106C, "GunGroups+0x106C");
-static_assert(offsetof(SystemManagerGunGroupManager, m_MineLaunchConeAngle) == 0x1078, "GunGroups+0x1078");
-static_assert(offsetof(SystemManagerGunGroupManager, m_GunFireAccuracyConeAngle) == 0x1080, "GunGroups+0x1080");
-static_assert(offsetof(SystemManagerGunGroupManager, m_GunRange) == 0x1084, "GunGroups+0x1084 GunRange");
-static_assert(offsetof(SystemManagerGunGroupManager, m_FireAllGuns) == 0x1088, "GunGroups+0x1088 bFireAllGuns");
-static_assert(offsetof(SystemManagerGunGroupManager, m_WideConeAngle) == 0x1090, "GunGroups+0x1090 WideConeAngle");
-static_assert(offsetof(SystemManagerGunGroupManager, m_Enabled) == 0x1094, "GunGroups+0x1094 bEnabled");
-static_assert(offsetof(SystemManagerGunGroupManager, m_LineOfFireCache) == 0x1098, "GunGroups+0x1098 LineOfFireCache");
-static_assert(offsetof(SystemManagerGunGroupManager, m_CmDroppers) == 0x1218, "GunGroups+0x1218 CmDroppers");
 };
 
 #include "RepairManager.h"
