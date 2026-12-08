@@ -49,8 +49,8 @@ namespace CmnUniverse
         , m_SpaceMusicID(0)
     {
         NicknameID = 0;         // +0x4c
-        reinterpret_cast<CacheString*>(&Nickname)->Clear(); // +0x50
-        reinterpret_cast<CacheString*>(&File)->Clear();     // +0x70
+        Nickname.Clear();       // +0x50
+        File.Clear();           // +0x70
         StridName = 0;          // +0x68
         IDsInfo = 0;            // +0x6c
         Visit = 0;              // +0x64
@@ -84,7 +84,7 @@ namespace CmnUniverse
     // Slot 2, 063390f0 (ICF-folded getter).
     char const* CSystem::GetNickname() const
     {
-        return Nickname;
+        return Nickname.Value;
     }
 
     // Slot 3, 0633aff0
@@ -102,7 +102,7 @@ namespace CmnUniverse
     // Slot 5, 0629ba60 (ICF-folded getter).
     char const* CSystem::GetFile() const
     {
-        return File;
+        return File.Value;
     }
 
     // Slot 6, 0633b020
@@ -326,7 +326,7 @@ namespace CmnUniverse
     {
         if (this != g_SystemObjectPoolOwner)
         {
-            LoadSystemObjectPool(File);
+            LoadSystemObjectPool(File.Value);
             g_SystemObjectPoolOwner = this;
         }
         return (int)g_SystemObjectPool.size();

@@ -1136,7 +1136,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     {
         // A trailing "_base" is dropped when the whole buffer is longer.
         strcat(g_BgcsContextBuffer, "W02aF_");
-        strcat(g_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname);
+        strcat(g_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
         int const length = (int)strlen(g_BgcsContextBuffer);
         int const suffixLength = (int)strlen("_base");
         if (length <= suffixLength)
@@ -1158,7 +1158,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
               "voice profile message %s\n",
-              g_ObjectDeformableCpp, 0x54a, Universe::GetBase(baseID)->Nickname, templateName);
+              g_ObjectDeformableCpp, 0x54a, Universe::GetBase(baseID)->Nickname.Value, templateName);
         return g_BgcsContextBuffer;
     }
 

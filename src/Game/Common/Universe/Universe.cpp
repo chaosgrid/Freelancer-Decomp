@@ -164,7 +164,7 @@ namespace
             {
                 char const* text = reader.GetValueString();
                 record.NicknameID = CreateID(text);
-                record.Nickname = StringAlloc(text, false);
+                record.Nickname.Value = StringAlloc(text, false);
             }
             else if (record.ReadCommINIData(reader))
             {
@@ -173,8 +173,8 @@ namespace
             else if (reader.IsValue("file"))
             {
                 // +0x70
-                record.File = StringAlloc(reader.GetValueString(), false);
-                LoadSystemFile(record, record.File, carry);
+                record.File.Value = StringAlloc(reader.GetValueString(), false);
+                LoadSystemFile(record, record.File.Value, carry);
             }
             else if (reader.IsValue("strid_name"))
             {
@@ -224,7 +224,7 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert system \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xb39, record.Nickname);
+                  g_SystemsSource, 0xb39, record.Nickname.Value);
         }
         else
         {
@@ -250,7 +250,7 @@ namespace
             "St01", "St02", "St03", "St02b", "St02c", "St03", "St03b", "Tut", "Ew05",
             "FP7_system", "Ew06",
         };
-        char const* name = record.Nickname;
+        char const* name = record.Nickname.Value;
         bool listed = false;
         unsigned index = 0;
         for (; index < sizeof(SYSTEMS_WITHOUT_PREFIX) / sizeof(SYSTEMS_WITHOUT_PREFIX[0]); ++index)
@@ -446,8 +446,8 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("spacedust"))
         {
-            // CacheString at +0x70.
-            m_Spacedust = StringAlloc(reader.GetValueString(), false);
+            // +0x70.
+            m_Spacedust.Value = StringAlloc(reader.GetValueString(), false);
             m_PropertyFlags |= Universe::ZONE_PROP_SPACEDUST;
         }
         else if (reader.IsValue("spacedust_maxparticles"))
@@ -821,7 +821,7 @@ namespace
             {
                 char const* text = reader.GetValueString();
                 record->NicknameID = CreateID(text);
-                record->Nickname = StringAlloc(text, false);
+                record->Nickname.Value = StringAlloc(text, false);
             }
             else if (reader.IsValue("strid_name"))
             {
@@ -829,7 +829,7 @@ namespace
             }
             else if (reader.IsValue("file"))
             {
-                record->File = StringAlloc(reader.GetValueString(), false);
+                record->File.Value = StringAlloc(reader.GetValueString(), false);
             }
             else if (reader.IsValue("system"))
             {
@@ -913,7 +913,7 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert base \"%s\" into system DB due to invalid ID.\n",
-                  g_SystemsSource, 0xbc0, record.Nickname);
+                  g_SystemsSource, 0xbc0, record.Nickname.Value);
             return;
         }
 

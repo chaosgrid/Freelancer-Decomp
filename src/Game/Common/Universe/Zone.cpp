@@ -445,7 +445,7 @@ CZone::CZone()
     m_Interference = 0.0f;
     m_CachedRadius = -1.0f;
     m_MusicID = 0;
-    reinterpret_cast<CacheString*>(&m_Spacedust)->Clear(); // +0x70
+    m_Spacedust.Clear(); // +0x70
     m_SpacedustMaxParticles = 0;
     m_FogColor = MakeVector(1.0f, 1.0f, 1.0f);
     m_OwnedLootEntry = nullptr;
@@ -1213,7 +1213,7 @@ IDString CZone::GetMusic() const
 // LAB_0633adb0 [+0x70 / +0x74]
 bool CZone::GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const
 {
-    outSpacedust = m_Spacedust;
+    outSpacedust = m_Spacedust.Value;
     outMaxParticles = m_SpacedustMaxParticles;
     return ((m_PropertyFlags >> 0x15) & 1) != 0;
 }

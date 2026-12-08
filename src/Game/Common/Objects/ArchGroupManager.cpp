@@ -48,7 +48,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundCenter.z = 0.0f;
 
     // The root instance of the group: the child of the owner's instance named by Arch's "obj".
-    m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName);
+    m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName.Value);
 
     LoadDamageObjs();
 }
@@ -271,8 +271,8 @@ void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 
 CacheString const& ArchGroup::Name() const
 {
-    // FUN_062a06b0. CollisionGroup's "obj" CacheString at +0x08. No null check on Arch.
-    return *reinterpret_cast<CacheString const*>(&m_Arch->ObjName);
+    // FUN_062a06b0. CollisionGroup's "obj". No null check on Arch.
+    return m_Arch->ObjName;
 }
 
 unsigned short ArchGroup::GetID() const

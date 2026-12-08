@@ -561,7 +561,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     if (sys == nullptr)
         return -2;
     char path[0x104];
-    Universe::GetFilename(path, sys->File);
+    Universe::GetFilename(path, sys->File.Value);
     if (reader.Open(path, false))
         return 0;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing System file '%s'",
@@ -579,7 +579,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     char dataDir[0x104];
     DALib::g_DataFileSystem->GetFileSysPath(dataDir, 0x104);
     char path[0x104];
-    _makepath(path, nullptr, dataDir, base->File, nullptr);
+    _makepath(path, nullptr, dataDir, base->File.Value, nullptr);
     if (reader.Open(path, false))
         return 0;
     return -2;
@@ -591,10 +591,10 @@ SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int 
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return 0;
-    unsigned int needed = (unsigned int)strlen(sys->Nickname) + 1;
+    unsigned int needed = (unsigned int)strlen(sys->Nickname.Value) + 1;
     if (maxLen < needed)
         return needed;
-    memcpy(outBuffer, sys->Nickname, needed);
+    memcpy(outBuffer, sys->Nickname.Value, needed);
     return 0;
 }
 
@@ -603,10 +603,10 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int ma
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr)
         return 0;
-    unsigned int needed = (unsigned int)strlen(base->Nickname) + 1;
+    unsigned int needed = (unsigned int)strlen(base->Nickname.Value) + 1;
     if (needed > maxLen)
         return needed;
-    memcpy(outBuffer, base->Nickname, needed);
+    memcpy(outBuffer, base->Nickname.Value, needed);
     return 0;
 }
 

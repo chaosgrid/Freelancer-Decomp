@@ -521,7 +521,7 @@ namespace Archetype
         unsigned short ID;                            // +0x04 CollGroupIdMaker
         // +0x06, +0x17 and +0x25..+0x27 are alignment padding: no retail ctor, copy or
         // operator= (062f9930 / 0626fa70 / 0626fbc0) writes them and nothing reads them.
-        char const* ObjName;                          // +0x08 obj
+        CacheString ObjName;                          // +0x08 obj
         // The "type" values the loader maps from the names of PTR_DAT_063ec968 (named as that
         // table's strings; the default 1 has no name there).
         enum GroupType : unsigned

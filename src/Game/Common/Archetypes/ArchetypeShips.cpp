@@ -220,7 +220,7 @@ namespace Archetype
             {
                 if (!DamageObjUnmatched((*list)[index]))
                     continue;
-                g_Fdump(FDUMP_WARNING, fmt, g_ArchetypeSource, line, group->ObjName);
+                g_Fdump(FDUMP_WARNING, fmt, g_ArchetypeSource, line, group->ObjName.Value);
                 list->clear();
                 return;
             }
@@ -354,7 +354,6 @@ namespace Archetype
     CollisionGroup::CollisionGroup()
         : Next(nullptr)
         , ID(0)
-        , ObjName("")
         , Type(1)
         , HitPts(0)
         , Separable(false)
@@ -373,9 +372,7 @@ namespace Archetype
     {
         // objName (+0x08) gets the StringCache pool's shared empty string, not a literal.
         ID = SUBOBJ_ID_NONE;
-        CacheString emptyName;
-        emptyName.Clear();
-        ObjName = emptyName.Value;
+        ObjName.Clear();
         SeparationExplosion.Clear();
         DebrisType.Clear();
     }
@@ -457,7 +454,7 @@ namespace Archetype
         {
             if (reader.IsValue("obj"))
             {
-                group->ObjName = StringAlloc(reader.GetValueString(), false);
+                group->ObjName.Value = StringAlloc(reader.GetValueString(), false);
             }
             else if (reader.IsValue("type"))
             {
@@ -733,7 +730,7 @@ namespace Archetype
         while (group != nullptr)
         {
             // Interned StringCache pointers are compared, not their text.
-            if (group->ObjName == name.Value)
+            if (group->ObjName.Value == name.Value)
                 return group;
             group = group->Next;
         }

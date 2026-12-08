@@ -18,6 +18,7 @@
 #include "Csys.h"          // Matrix / Transform (IZone orientation)
 #include "WeightedVector.h" // IZone::Population
 #include "FixedString.h"         // TString<N> (ISystem::GetMsgIdPrefix, SystemObject)
+#include "Archetype.h"           // CacheString (IBase / ISystem nickname and file, CZone spacedust)
 
 #include <list>
 
@@ -152,8 +153,8 @@ namespace Universe
         virtual unsigned GetSpaceMusic() const = 0;          // +0x54 0633afd0  [+0x94] [Music] space
 
         unsigned NicknameID;
-        char const* Nickname;
-        char const* File;
+        CacheString Nickname;
+        CacheString File;
         int StridName;
         int IDsInfo;
         unsigned char Visit;
@@ -202,9 +203,9 @@ namespace Universe
         virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0; // +0x68 0633bb00  byte [+0x2c] = arg
 
         unsigned NicknameID;           // +0x04 ID_String "nickname"
-        char const* Nickname;          // +0x08 CacheString (StringAlloc'd "nickname")
+        CacheString Nickname;          // +0x08 StringAlloc'd "nickname"
         int StridName;                 // +0x0c "strid_name"
-        char const* File;              // +0x10 CacheString (StringAlloc'd "file")
+        CacheString File;              // +0x10 StringAlloc'd "file"
         unsigned SystemID;             // +0x14 ID_String "system"
         std::string BgcsBaseRunBy;     // +0x18 "BGCS_base_run_by" (a std::string in retail too)
         // +0x28 / +0x2c: the nickname and the visit byte of the system [Object] that carries
@@ -367,7 +368,7 @@ namespace Universe
         float m_Interference;                // +0x64
         mutable float m_CachedRadius = -1.0f;// +0x68 slot +0x30's cache, -1 until computed
         unsigned m_MusicID;                  // +0x6c
-        char const* m_Spacedust;             // +0x70
+        CacheString m_Spacedust;             // +0x70
         int m_SpacedustMaxParticles;         // +0x74
         Vector m_FogColor;                   // +0x78 property_fog_color / 255
         CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // +0x84 slot +0x8c's record (malloc'd)

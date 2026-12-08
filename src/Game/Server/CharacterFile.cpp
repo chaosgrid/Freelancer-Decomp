@@ -1027,7 +1027,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // is ISystem+0x50 (SYSTEM vtable slot 2).
     {
         Universe::ISystem const* sys = Universe::GetSystem(SystemID);
-        fprintf(out, "%s = %s\n", "system", sys->Nickname);
+        fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
     }
 
     // The base / position branch (.text:06d4d46a). With no live ship and no object bits in
@@ -1047,7 +1047,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         Universe::IBase* base = Universe::GetBase(CurrentBase);
         if (base != nullptr) {
             // IBase+0x8 nickname (BASE vtable slot 1); retail does not null-test it.
-            fprintf(out, "%s = %s\n", "base", base->Nickname);
+            fprintf(out, "%s = %s\n", "base", base->Nickname.Value);
             fprintf(out, "\n");
             // Outside SP the docked state goes into the selected character's record
             // (+0x50): unique insert keyed on +0x64 (an existing record is kept), then
@@ -1170,7 +1170,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                 if (group == nullptr)
                     continue;
                 char groupBuf[256];
-                sprintf_s(groupBuf, "%s, %g", group->ObjName, (double)it->Health);
+                sprintf_s(groupBuf, "%s, %g", group->ObjName.Value, (double)it->Health);
                 fprintf(out, "%s = %s\n", "collision_group", groupBuf);
             }
         }
@@ -1222,7 +1222,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             PlayerData::SavedCharacter const& baseRecord =
                 SavedCharacters[SelectedCharacter];
 
-            fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname);
+            fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname.Value);
             fprintf(out, "\n");
 
             // Unconditional (no `< 1` test, unlike hull_status).
@@ -1238,7 +1238,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                 if (group == nullptr)
                     continue;
                 char groupBuf[256];
-                sprintf(groupBuf, "%s, %g", group->ObjName, (double)it->Health);
+                sprintf(groupBuf, "%s, %g", group->ObjName.Value, (double)it->Health);
                 fprintf(out, "%s = %s\n", "base_collision_group", groupBuf);
             }
             fprintf(out, "\n");
@@ -1820,7 +1820,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
                                             Universe::ISystem const* system =
                                                 Universe::GetSystem(base->SystemID);
                                             if (system != nullptr)
-                                                value = system->Nickname;
+                                                value = system->Nickname.Value;
                                         }
                                     } else if (_stricmp(value, "%%Home_Base%%") == 0) {
                                         // Home-base record +0x08.

@@ -173,7 +173,7 @@ void CStarSystem::Load()
         SrvAsteroid::SrvAsteroid_MapSystem(systemID);
     } else {
         char systemINIPath[260];
-        Universe::GetFilename(systemINIPath, m_SystemInfo->File);
+        Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
         // Both results dropped.
         CmnAsteroid::Load(systemID);

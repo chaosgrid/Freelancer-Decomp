@@ -39,8 +39,8 @@ namespace CmnUniverse
     CBase::CBase()
     {
         NicknameID = 0;
-        reinterpret_cast<CacheString*>(&Nickname)->Clear();
-        reinterpret_cast<CacheString*>(&File)->Clear();
+        Nickname.Clear();
+        File.Clear();
         SystemID = 0;
         StridName = 0;
         ShipSml[0] = 0;
@@ -64,9 +64,9 @@ namespace CmnUniverse
     }
 
     unsigned CBase::GetID() const { return NicknameID; }             // 062d1ad0 [+0x04]
-    char const* CBase::GetNickname() const { return Nickname; }      // 062a66a0 [+0x08]
+    char const* CBase::GetNickname() const { return Nickname.Value; } // 062a66a0 [+0x08]
     int CBase::GetStridName() const { return StridName; }            // 0629fb90 [+0x0c]
-    char const* CBase::GetFile() const { return File; }              // 06263a70 [+0x10]
+    char const* CBase::GetFile() const { return File.Value; }        // 06263a70 [+0x10]
     unsigned CBase::GetSystem() const { return SystemID; }           // 06263bb0 [+0x14]
 
     // 0633ba50 [+0x1c]

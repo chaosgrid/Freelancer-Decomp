@@ -854,7 +854,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             // Retail re-tests the name after forcing it to "".
             if (name == nullptr || group == nullptr)
                 continue;
-            if (_stricmp(name, group->ObjName) != 0) // DACOM stricmp
+            if (_stricmp(name, group->ObjName.Value) != 0) // DACOM stricmp
                 continue;
             DALib::g_Engine->DestroyInstance(part);
             parts[partIndex] = -1;
