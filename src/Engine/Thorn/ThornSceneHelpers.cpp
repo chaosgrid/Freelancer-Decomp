@@ -378,7 +378,7 @@ void CThornEntity::UnpackLightProps(const ThornLightProps* in)
 {
     if (in == nullptr)
         return;
-    if (Snap.Type == THORN_ENTITY_SCENE || Snap.Type == THORN_ENTITY_SUB_SCENE)
+    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
     {
         m_SceneAmbient[0] = in->Color[0];
         m_SceneAmbient[1] = in->Color[1];

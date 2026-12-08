@@ -77,8 +77,8 @@ namespace
     void InsertMasterEvent(CThornEvent** slot, CThornEvent* event)
     {
         while (event != nullptr && slot[-1] != nullptr &&
-               (unsigned int)event->StartTimeMs <
-                   (unsigned int)slot[-1]->StartTimeMs)
+               (unsigned int)event->GetStartTimeMs() <
+                   (unsigned int)slot[-1]->GetStartTimeMs())
         {
             *slot = slot[-1];
             --slot;
@@ -96,8 +96,8 @@ namespace
             CThornEvent* event = nodes[index];
             CThornEvent** slot = nodes + index;
             if (event == nullptr || nodes[0] == nullptr ||
-                (unsigned int)nodes[0]->StartTimeMs <=
-                    (unsigned int)event->StartTimeMs)
+                (unsigned int)nodes[0]->GetStartTimeMs() <=
+                    (unsigned int)event->GetStartTimeMs())
             {
                 InsertMasterEvent(slot, event);
             }
@@ -114,8 +114,8 @@ namespace
     bool MasterEventPrecedes(const CThornEvent* left, const CThornEvent* right)
     {
         return left != nullptr && right != nullptr &&
-               (unsigned int)left->StartTimeMs <
-                   (unsigned int)right->StartTimeMs;
+               (unsigned int)left->GetStartTimeMs() <
+                   (unsigned int)right->GetStartTimeMs();
     }
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
@@ -126,13 +126,13 @@ namespace
         {
             if (second != nullptr)
             {
-                const unsigned int firstKey = (unsigned int)first->StartTimeMs;
-                const unsigned int secondKey = (unsigned int)second->StartTimeMs;
+                const unsigned int firstKey = (unsigned int)first->GetStartTimeMs();
+                const unsigned int secondKey = (unsigned int)second->GetStartTimeMs();
                 if (firstKey < secondKey)
                 {
                     if (third == nullptr)
                         return first;
-                    const unsigned int thirdKey = (unsigned int)third->StartTimeMs;
+                    const unsigned int thirdKey = (unsigned int)third->GetStartTimeMs();
                     if (secondKey < thirdKey)
                         return second;
                     if (thirdKey <= firstKey)
@@ -164,8 +164,8 @@ namespace
         {
             CThornEvent* leftNode = *left;
             while (leftNode != nullptr && pivot != nullptr &&
-                   (unsigned int)leftNode->StartTimeMs <
-                   (unsigned int)pivot->StartTimeMs)
+                   (unsigned int)leftNode->GetStartTimeMs() <
+                   (unsigned int)pivot->GetStartTimeMs())
             {
                 left = left + 1;
                 leftNode = *left;
@@ -177,8 +177,8 @@ namespace
                 if (pivot == nullptr || *right == nullptr)
                     break;
             }
-            while ((unsigned int)pivot->StartTimeMs <
-                   (unsigned int)(*right)->StartTimeMs);
+            while ((unsigned int)pivot->GetStartTimeMs() <
+                   (unsigned int)(*right)->GetStartTimeMs());
 
             if (right <= left)
                 return left;
@@ -327,8 +327,8 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->Snap.SceneBlob[5];
-        m_SceneFrontAxis = entity->Snap.SceneBlob[6];
+        m_SceneUpAxis = entity->GetSnap().SceneBlob[5];
+        m_SceneFrontAxis = entity->GetSnap().SceneBlob[6];
     }
     // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
@@ -573,7 +573,7 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
     if (!EntityExists(index))
         return GR_GENERIC;
     // LAB_06f38950: Index >= this+0xa0 or a missing entry -> -1; else copy
-    // entity +0x38 (the ApplyDesc-time pose, not the live Snap.Pos) and, with a
+    // entity +0x38 (the ApplyDesc-time pose, not the live m_Snap.Pos) and, with a
     // parent Csys, math +0x28 Transform through it.
     CThornEntity* entity = EntityAt(index);
     CopyPoseWordsForward(outVec3, &entity->GetLoadPos());
@@ -808,9 +808,9 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
     BindEventSceneAxes(event);
     // Insert after equal start times (unsigned compare).
     int pos = 0;
-    const unsigned int startKey = (unsigned int)event->StartTimeMs;
+    const unsigned int startKey = (unsigned int)event->GetStartTimeMs();
     while (pos < m_MasterCount &&
-           (unsigned int)m_Master[pos]->StartTimeMs <= startKey)
+           (unsigned int)m_Master[pos]->GetStartTimeMs() <= startKey)
         ++pos;
 
     // As in retail, a failed grow leaks the event.
@@ -948,30 +948,31 @@ void ThornScene::CompactPendingFrom(CThornEvent** selectedBegin, CThornEvent** s
     m_PendingCount = (int)(write - m_Pending);
 }
 
-void ThornScene::DrainTimedStops(const int* timeMs, bool beforeStartTime,
-                                 std::set<int>* updatedTimes)
+void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
     std::list<float>::iterator stop = m_StopTimes->begin();
-    if (beforeStartTime)
+    // The event's unsigned start is reread on each iteration.
+    while (stop != m_StopTimes->end())
     {
-        // The event's unsigned start is reread on each iteration.
-        while (stop != m_StopTimes->end())
-        {
-            if (!((double)(*stop) <
-                  (double)(unsigned int)(*timeMs)))
-                break;
-            UpdateActive((int)(unsigned int)(
-                (long long)(*stop)));
-            // The same node is read again after the callbacks.
-            updatedTimes->insert((int)(unsigned int)(
-                (long long)(*stop)));
-            stop = m_StopTimes->erase(stop);
-        }
+        if (!((double)(*stop) <
+              (double)(unsigned int)event->GetStartTimeMs()))
+            break;
+        UpdateActive((int)(unsigned int)(
+            (long long)(*stop)));
+        // The same node is read again after the callbacks.
+        updatedTimes->insert((int)(unsigned int)(
+            (long long)(*stop)));
+        stop = m_StopTimes->erase(stop);
     }
-    else if (stop != m_StopTimes->end())
+}
+
+void ThornScene::DrainTimedStops(int timeMs)
+{
+    std::list<float>::iterator stop = m_StopTimes->begin();
+    if (stop != m_StopTimes->end())
     {
         // Tick rounds its signed clock to float once before draining.
-        const float roundedTime = (float)(*timeMs);
+        const float roundedTime = (float)timeMs;
         do
         {
             if (!(*stop < roundedTime))
@@ -990,16 +991,16 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
     // prefix before it is not erased.
     int takeFrom = 0;
     while (takeFrom < m_PendingCount &&
-           (unsigned int)m_Pending[takeFrom]->StartTimeMs <
+           (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() <
                (unsigned int)oldTime)
         ++takeFrom;
     if (takeFrom >= m_PendingCount ||
-        (unsigned int)m_Pending[takeFrom]->StartTimeMs >
+        (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() >
             (unsigned int)newTime)
         return;
     int takeTo = takeFrom;
     while (takeTo < m_PendingCount &&
-           (unsigned int)m_Pending[takeTo]->StartTimeMs <=
+           (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <=
                (unsigned int)newTime)
         ++takeTo;
     CThornEvent** selectedBegin = m_Pending + takeFrom;
@@ -1018,11 +1019,11 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
                 continue;
             CThornEvent* event = *pendingSlot;
 
-            DrainTimedStops(&event->StartTimeMs, true, &updatedTimes);
-            if (updatedTimes.find(event->StartTimeMs) == updatedTimes.end())
+            DrainTimedStops(event, &updatedTimes);
+            if (updatedTimes.find(event->GetStartTimeMs()) == updatedTimes.end())
             {
-                UpdateActive(event->StartTimeMs);
-                updatedTimes.insert(event->StartTimeMs);
+                UpdateActive(event->GetStartTimeMs());
+                updatedTimes.insert(event->GetStartTimeMs());
             }
 
             // Retail rejects types outside 1..19 here, before Start. Type is
@@ -1301,7 +1302,7 @@ Genresult ThornScene::Tick(int dtMs)
 
     DispatchWindow(windowOld, newTime);
 
-    DrainTimedStops(&newTime, false, nullptr);
+    DrainTimedStops(newTime);
 
     UpdateActive(newTime);
 

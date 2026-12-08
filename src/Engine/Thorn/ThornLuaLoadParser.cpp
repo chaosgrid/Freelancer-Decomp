@@ -1353,65 +1353,68 @@ namespace
             common.ParamCurvePeriod = LuaNumberToRetailInt(period);
         return props;
     }
+} // namespace
 
-    // USER case (06f25f0a) constructs an unpublished typed temporary after common parsing.
-    void ParseUserEvent(lua_Object props, ThornEventDesc& common)
+// USER case (06f25f0a) constructs an unpublished typed temporary after common parsing.
+void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
+                                           &common);
+    temporary->m_UserEventDesc.ExternalPayloadWord = 0; // 25f49, after typed ctor callbacks.
+    if (lua_istable(props) != 0)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
-                                               &common);
-        temporary->UserEventDesc.ExternalPayloadWord = 0; // 25f49, after typed ctor callbacks.
-        if (lua_istable(props) != 0)
+        const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
+        if (lua_isnil(stringObject) == 0 && g_LoadComContext != nullptr)
         {
-            const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
-            if (lua_isnil(stringObject) == 0 && g_LoadComContext != nullptr)
-            {
-                ThornUserEventDesc* descriptor = &temporary->UserEventDesc;
-                int resultID;
-                g_LoadScriptEngine->AddEvent(descriptor, &resultID);
-                // 25fc8 changes only the temporary packet after the published copy.
-                temporary->UserEventDesc.Common.UniqueID = resultID;
-                const char* string = lua_getstring(stringObject);
-                // Retail leaves this context null, so the call never happens there; the port
-                // keeps it for modern context providers.
-                g_LoadComContext->SetUserEventString(descriptor, string);
-            }
+            ThornUserEventDesc* descriptor = &temporary->m_UserEventDesc;
+            int resultID;
+            g_LoadScriptEngine->AddEvent(descriptor, &resultID);
+            // 25fc8 changes only the temporary packet after the published copy.
+            temporary->m_UserEventDesc.Common.UniqueID = resultID;
+            const char* string = lua_getstring(stringObject);
+            // Retail leaves this context null, so the call never happens there; the port
+            // keeps it for modern context providers.
+            g_LoadComContext->SetUserEventString(descriptor, string);
         }
-        // Normal temporary delete, then the common curve Release.
-        // Retail drops unwind state after construction; do not add cleanup for
-        // a later Lua/COM exception or an invented context-null fallback event.
-        CThornEvent::DestroyNative(temporary);
-        if (common.ParamCurve != nullptr)
-            static_cast<IParamCurve*>(common.ParamCurve)->Release();
     }
+    // Normal temporary delete, then the common curve Release.
+    // Retail drops unwind state after construction; do not add cleanup for
+    // a later Lua/COM exception or an invented context-null fallback event.
+    DestroyNative(temporary);
+    if (common.ParamCurve != nullptr)
+        static_cast<IParamCurve*>(common.ParamCurve)->Release();
+}
 
-    // Case 14: a real temporary owner (06f273ff), then the shared registration (06f27b35).
-    void ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
+// Case 14: a real temporary owner (06f273ff), then the shared registration (06f27b35).
+void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_PSYS_PROP_ANIM, &common);
+    const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
+    if (lua_istable(psysProps) != 0)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_PSYS_PROP_ANIM, &common);
-        const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
-        if (lua_istable(psysProps) != 0)
+        const lua_Object sparam = GetFieldOrNil(psysProps, "sparam");
+        if (lua_isnil(sparam) == 0)
         {
-            const lua_Object sparam = GetFieldOrNil(psysProps, "sparam");
-            if (lua_isnil(sparam) == 0)
-            {
-                // 274c3..274ca publishes mask BEFORE the numeric callback.
-                temporary->AddPsysMaskBits(THORN_PSYS_BIT_SPARAM);
-                StoreLuaNumberFloat(sparam, &temporary->GetMutableSparamTarget());
-            }
+            // 274c3..274ca publishes mask BEFORE the numeric callback.
+            temporary->AddPsysMaskBits(THORN_PSYS_BIT_SPARAM);
+            StoreLuaNumberFloat(sparam, &temporary->m_SparamTarget);
         }
-        ThornPsysPropEventDesc* descriptor = &temporary->PsysPropDesc;
-        int resultID;
-        // 27b39 reads the module engine AFTER all property callbacks.
-        g_LoadScriptEngine->AddEvent(descriptor, &resultID);
-        // 27b51 modifies only this temporary packet AFTER the factory copy.
-        descriptor->Common.UniqueID = resultID;
-        CThornEvent::DestroyNative(temporary);
-        if (common.ParamCurve != nullptr)
-            common.ParamCurve->Release();
-        // Retail EH state is -1 after temporary construction: do not add an
-        // unwind cleanup for later Lua/factory exceptions.
     }
+    ThornPsysPropEventDesc* descriptor = &temporary->m_PsysPropDesc;
+    int resultID;
+    // 27b39 reads the module engine AFTER all property callbacks.
+    g_LoadScriptEngine->AddEvent(descriptor, &resultID);
+    // 27b51 modifies only this temporary packet AFTER the factory copy.
+    descriptor->Common.UniqueID = resultID;
+    DestroyNative(temporary);
+    if (common.ParamCurve != nullptr)
+        common.ParamCurve->Release();
+    // Retail EH state is -1 after temporary construction: do not add an
+    // unwind cleanup for later Lua/factory exceptions.
+}
 
+namespace
+{
     // The ordinary terminal (06f27b35), shared with AUDIO/FOG.
     void RegisterParsedEvent(CThornEvent* temporary, void* descriptor,
                              ThornEventDesc& common)
@@ -1427,162 +1430,165 @@ namespace
         if (common.ParamCurve != nullptr)
             common.ParamCurve->Release();
     }
+} // namespace
 
-    void ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
+void CThornEvent::ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_AUDIO_PROP_ANIM, &common);
+    const lua_Object audio = GetFieldOrNil(props, "audioprops");
+    if (lua_istable(audio) != 0)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_AUDIO_PROP_ANIM, &common);
-        const lua_Object audio = GetFieldOrNil(props, "audioprops");
-        if (lua_istable(audio) != 0)
+        const lua_Object attenuation = GetFieldOrNil(audio, "attenuation");
+        if (lua_isnil(attenuation) == 0)
         {
-            const lua_Object attenuation = GetFieldOrNil(audio, "attenuation");
-            if (lua_isnil(attenuation) == 0)
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATTENUATION);
+            StoreLuaNumberFloat(attenuation, &temporary->m_AudioTarget.Attenuation);
+        }
+        const lua_Object pan = GetFieldOrNil(audio, "pan");
+        if (lua_isnil(pan) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_PAN);
+            StoreLuaNumberFloat(pan, &temporary->m_AudioTarget.Pan);
+        }
+        const lua_Object dmin = GetFieldOrNil(audio, "dmin");
+        if (lua_isnil(dmin) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMIN);
+            StoreLuaNumberFloat(dmin, &temporary->m_AudioTarget.Dmin);
+        }
+        const lua_Object dmax = GetFieldOrNil(audio, "dmax");
+        if (lua_isnil(dmax) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMAX);
+            StoreLuaNumberFloat(dmax, &temporary->m_AudioTarget.Dmax);
+        }
+        const lua_Object ain = GetFieldOrNil(audio, "ain");
+        if (lua_isnil(ain) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AIN);
+            temporary->m_AudioTarget.Ain = LuaNumberToRetailInt(ain);
+        }
+        const lua_Object aout = GetFieldOrNil(audio, "aout");
+        if (lua_isnil(aout) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AOUT);
+            temporary->m_AudioTarget.Aout = LuaNumberToRetailInt(aout);
+        }
+        const lua_Object atout = GetFieldOrNil(audio, "atout");
+        if (lua_isnil(atout) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATOUT);
+            StoreLuaNumberFloat(atout, &temporary->m_AudioTarget.Atout);
+        }
+        const lua_Object rmix = GetFieldOrNil(audio, "rmix");
+        if (lua_isnil(rmix) == 0)
+        {
+            temporary->AddAudioMaskBits(THORN_AUDIO_BIT_RMIX);
+            StoreLuaNumberFloat(rmix, &temporary->m_AudioTarget.Rmix);
+        }
+    }
+    ThornEventDesc* descriptor = &temporary->m_AudioPropDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
+
+void CThornEvent::ParseFogPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_FOG_PROP_ANIM, &common);
+    const lua_Object fog = GetFieldOrNil(props, "fogprops");
+    if (lua_istable(fog) != 0)
+    {
+        // 27894..2789d: direct canonical target and mask outputs, no local
+        // mirror, deferred memcpy, or second Apply/Finalize callback.
+        LoadFogKeys(fog, &temporary->m_FogTarget, &temporary->m_FogMask);
+    }
+    ThornEventDesc* descriptor = &temporary->m_FogDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
+
+void CThornEvent::ParseLightPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_LIGHT_PROP_ANIM, &common);
+    const lua_Object light = GetFieldOrNil(props, "lightprops");
+    if (lua_istable(light) != 0)
+    {
+        LoadLightProps(light, &temporary->m_LightTarget, &temporary->m_LightMask);
+        // 2687e calls this unconditionally after the accepted light table.
+        ApplyLightEventPost(&temporary->m_LightTarget, &temporary->m_LightMask);
+    }
+    ThornEventDesc* descriptor = &temporary->m_LightDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
+
+// SET_CAMERA (06f272df) has no own property lookups after common parsing.
+void CThornEvent::ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_SET_CAMERA, &common);
+    ThornEventDesc* descriptor = &temporary->m_MonitorCameraDesc;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
+
+// The CAMERA case (06f2688b) owns only these four property probes.
+void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_CAMERA_PROP_ANIM, &common);
+    const lua_Object camera = GetFieldOrNil(props, "cameraprops");
+    if (lua_istable(camera) != 0)
+    {
+        static const char* const keys[4] = {"fovh", "aspect", "near", "far"};
+        for (int index = 0; index < 4; ++index)
+        {
+            const lua_Object value = GetFieldOrNil(camera, keys[index]);
+            if (lua_isnil(value) == 0)
             {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATTENUATION);
-                StoreLuaNumberFloat(attenuation, &temporary->GetMutableAudioTarget().Attenuation);
-            }
-            const lua_Object pan = GetFieldOrNil(audio, "pan");
-            if (lua_isnil(pan) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_PAN);
-                StoreLuaNumberFloat(pan, &temporary->GetMutableAudioTarget().Pan);
-            }
-            const lua_Object dmin = GetFieldOrNil(audio, "dmin");
-            if (lua_isnil(dmin) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMIN);
-                StoreLuaNumberFloat(dmin, &temporary->GetMutableAudioTarget().Dmin);
-            }
-            const lua_Object dmax = GetFieldOrNil(audio, "dmax");
-            if (lua_isnil(dmax) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_DMAX);
-                StoreLuaNumberFloat(dmax, &temporary->GetMutableAudioTarget().Dmax);
-            }
-            const lua_Object ain = GetFieldOrNil(audio, "ain");
-            if (lua_isnil(ain) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AIN);
-                temporary->GetMutableAudioTarget().Ain = LuaNumberToRetailInt(ain);
-            }
-            const lua_Object aout = GetFieldOrNil(audio, "aout");
-            if (lua_isnil(aout) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AOUT);
-                temporary->GetMutableAudioTarget().Aout = LuaNumberToRetailInt(aout);
-            }
-            const lua_Object atout = GetFieldOrNil(audio, "atout");
-            if (lua_isnil(atout) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_ATOUT);
-                StoreLuaNumberFloat(atout, &temporary->GetMutableAudioTarget().Atout);
-            }
-            const lua_Object rmix = GetFieldOrNil(audio, "rmix");
-            if (lua_isnil(rmix) == 0)
-            {
-                temporary->AddAudioMaskBits(THORN_AUDIO_BIT_RMIX);
-                StoreLuaNumberFloat(rmix, &temporary->GetMutableAudioTarget().Rmix);
+                // 26958..26960 publishes the live mask before numeric callbacks.
+                temporary->AddCamMaskBits(1 << index);
+                StoreLuaNumberFloat(value, &temporary->m_CamTarget[index]);
             }
         }
-        ThornEventDesc* descriptor = &temporary->AudioPropDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
     }
+    void* descriptor = &temporary->m_CameraDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
 
-    void ParseFogPropEvent(lua_Object props, ThornEventDesc& common)
+// FLOOR case (06f27942), then the ordinary terminal (06f27b2a).
+void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
+    if (lua_istable(props) != 0)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_FOG_PROP_ANIM, &common);
-        const lua_Object fog = GetFieldOrNil(props, "fogprops");
-        if (lua_istable(fog) != 0)
-        {
-            // 27894..2789d: direct canonical target and mask outputs, no local
-            // mirror, deferred memcpy, or second Apply/Finalize callback.
-            LoadFogKeys(fog, &temporary->GetMutableFogTarget(), &temporary->GetMutableFogMask());
-        }
-        ThornEventDesc* descriptor = &temporary->FogDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
+        const lua_Object floor = GetFieldOrNil(props, "floor_height");
+        if (lua_isnil(floor) == 0)
+            StoreLuaNumberFloat(floor, &temporary->m_FloorTarget);
     }
-
-    void ParseLightPropEvent(lua_Object props, ThornEventDesc& common)
+    // These two probes still run when Props fails the outer floor-height gate.
+    const lua_Object targetPart = GetFieldOrNil(props, "target_part");
+    if (lua_isnil(targetPart) == 0)
     {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_LIGHT_PROP_ANIM, &common);
-        const lua_Object light = GetFieldOrNil(props, "lightprops");
-        if (lua_istable(light) != 0)
-        {
-            LoadLightProps(light, &temporary->GetMutableLightTarget(), &temporary->GetMutableLightMask());
-            // 2687e calls this unconditionally after the accepted light table.
-            ApplyLightEventPost(&temporary->GetMutableLightTarget(), &temporary->GetMutableLightMask());
-        }
-        ThornEventDesc* descriptor = &temporary->LightDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
+        const char* name = lua_getstring(targetPart);
+        // 27a3b..27ad8: assign the constructor-owned string first, then
+        // publish its pointer; the descriptor setter's early clear is absent.
+        temporary->PublishFloorTargetPart(name);
     }
+    const lua_Object targetType = GetFieldOrNil(props, "target_type");
+    if (lua_isnil(targetType) == 0)
+        temporary->SetTargetType(LuaNumberToRetailInt(targetType));
 
-    // SET_CAMERA (06f272df) has no own property lookups after common parsing.
-    void ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
-    {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_SET_CAMERA, &common);
-        ThornEventDesc* descriptor = &temporary->SetCameraDesc;
-        RegisterParsedEvent(temporary, descriptor, common);
-    }
+    ThornEventDesc* descriptor = &temporary->m_FloorDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
 
-    // The CAMERA case (06f2688b) owns only these four property probes.
-    void ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
-    {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_CAMERA_PROP_ANIM, &common);
-        const lua_Object camera = GetFieldOrNil(props, "cameraprops");
-        if (lua_istable(camera) != 0)
-        {
-            static const char* const keys[4] = {"fovh", "aspect", "near", "far"};
-            for (int index = 0; index < 4; ++index)
-            {
-                const lua_Object value = GetFieldOrNil(camera, keys[index]);
-                if (lua_isnil(value) == 0)
-                {
-                    // 26958..26960 publishes the live mask before numeric callbacks.
-                    temporary->AddCamMaskBits(1 << index);
-                    StoreLuaNumberFloat(value, &temporary->GetMutableCamTarget()[index]);
-                }
-            }
-        }
-        void* descriptor = &temporary->CameraDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
-    }
+void CThornEvent::ParseReverbPropEvent(lua_Object props, ThornEventDesc& common)
+{
+    CThornEvent* temporary = new CThornEvent(THORN_TYPE_REVERB_PROP_ANIM, &common);
+    const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
+    if (lua_istable(reverb) != 0)
+        LoadReverbProps(reverb, &temporary->m_ReverbTarget, &temporary->m_ReverbMask);
+    ThornEventDesc* descriptor = &temporary->m_ReverbDesc.Common;
+    RegisterParsedEvent(temporary, descriptor, common);
+}
 
-    // FLOOR case (06f27942), then the ordinary terminal (06f27b2a).
-    void ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common)
-    {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
-        if (lua_istable(props) != 0)
-        {
-            const lua_Object floor = GetFieldOrNil(props, "floor_height");
-            if (lua_isnil(floor) == 0)
-                StoreLuaNumberFloat(floor, &temporary->GetMutableFloorTarget());
-        }
-        // These two probes still run when Props fails the outer floor-height gate.
-        const lua_Object targetPart = GetFieldOrNil(props, "target_part");
-        if (lua_isnil(targetPart) == 0)
-        {
-            const char* name = lua_getstring(targetPart);
-            // 27a3b..27ad8: assign the constructor-owned string first, then
-            // publish its pointer; the descriptor setter's early clear is absent.
-            temporary->PublishFloorTargetPart(name);
-        }
-        const lua_Object targetType = GetFieldOrNil(props, "target_type");
-        if (lua_isnil(targetType) == 0)
-            temporary->SetTargetType(LuaNumberToRetailInt(targetType));
-
-        ThornEventDesc* descriptor = &temporary->FloorDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
-    }
-
-    void ParseReverbPropEvent(lua_Object props, ThornEventDesc& common)
-    {
-        CThornEvent* temporary = new CThornEvent(THORN_TYPE_REVERB_PROP_ANIM, &common);
-        const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
-        if (lua_istable(reverb) != 0)
-            LoadReverbProps(reverb, &temporary->GetMutableReverbTarget(), &temporary->GetMutableReverbMask());
-        ThornEventDesc* descriptor = &temporary->ReverbDesc.Common;
-        RegisterParsedEvent(temporary, descriptor, common);
-    }
-
+namespace
+{
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
@@ -1836,11 +1842,11 @@ namespace
         }
         switch (type)
         {
-        case THORN_TYPE_USER_EVENT: ParseUserEvent(props, common); break;
-        case THORN_TYPE_SET_CAMERA: ParseSetCameraEvent(props, common); break;
+        case THORN_TYPE_USER_EVENT: CThornEvent::ParseUserEvent(props, common); break;
+        case THORN_TYPE_SET_CAMERA: CThornEvent::ParseSetCameraEvent(props, common); break;
         case THORN_TYPE_START_SOUND: ParseSoundEvent(props, common); break;
-        case THORN_TYPE_LIGHT_PROP_ANIM: ParseLightPropEvent(props, common); break;
-        case THORN_TYPE_CAMERA_PROP_ANIM: ParseCameraPropEvent(props, common); break;
+        case THORN_TYPE_LIGHT_PROP_ANIM: CThornEvent::ParseLightPropEvent(props, common); break;
+        case THORN_TYPE_CAMERA_PROP_ANIM: CThornEvent::ParseCameraPropEvent(props, common); break;
         case THORN_TYPE_PATH_ANIM: ParsePathEvent(props, common); break;
         case THORN_TYPE_SPATIAL_PROP_ANIM: ParseSpatialEvent(props, common); break;
         case THORN_TYPE_ATTACH_ENTITY: ParseAttachEvent(props, common); break;
@@ -1849,11 +1855,11 @@ namespace
         case THORN_TYPE_START_IK: ParseStartIkEvent(props, common); break;
         case THORN_TYPE_START_SUB_SCENE: ParseSubSceneEvent(props, common); break;
         case THORN_TYPE_START_PSYS: ParseStartPsysEvent(common); break;
-        case THORN_TYPE_PSYS_PROP_ANIM: ParsePsysPropEvent(props, common); break;
-        case THORN_TYPE_AUDIO_PROP_ANIM: ParseAudioPropEvent(props, common); break;
-        case THORN_TYPE_FOG_PROP_ANIM: ParseFogPropEvent(props, common); break;
-        case THORN_TYPE_REVERB_PROP_ANIM: ParseReverbPropEvent(props, common); break;
-        case THORN_TYPE_FLOOR_HEIGHT_ANIM: ParseFloorHeightEvent(props, common); break;
+        case THORN_TYPE_PSYS_PROP_ANIM: CThornEvent::ParsePsysPropEvent(props, common); break;
+        case THORN_TYPE_AUDIO_PROP_ANIM: CThornEvent::ParseAudioPropEvent(props, common); break;
+        case THORN_TYPE_FOG_PROP_ANIM: CThornEvent::ParseFogPropEvent(props, common); break;
+        case THORN_TYPE_REVERB_PROP_ANIM: CThornEvent::ParseReverbPropEvent(props, common); break;
+        case THORN_TYPE_FLOOR_HEIGHT_ANIM: CThornEvent::ParseFloorHeightEvent(props, common); break;
         case THORN_TYPE_SUBTITLE: ParseSubtitleEvent(props, common); break;
         default:
             if (common.ParamCurve != nullptr)

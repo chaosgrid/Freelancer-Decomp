@@ -153,7 +153,7 @@ public:
     // InnerApplyDesc.
     void ApplyDesc(const ThornEntitySnap* snap);
     virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
-    // Refresh Snap.Pos / Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
+    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
     // return them.
     const Vector* InnerGetPos();
     const Matrix* InnerGetOrient();
@@ -253,9 +253,10 @@ private:
 
 public:
     // Entity vtable +0x04 in retail: the descriptor's type.
-    int GetType() const { return Snap.Type; }
+    int GetType() const { return m_Snap.Type; }
+    const ThornEntitySnap& GetSnap() const { return m_Snap; }
     // IScriptEngine slots 8 / 9 hand the descriptor out by pointer; retail entity vtable +0x1c.
-    ThornEntitySnap& GetMutableSnap() { return Snap; }
+    ThornEntitySnap& GetMutableSnap() { return m_Snap; }
     const ThornUserProps& GetUserProps() const { return *m_UserProps; }
     const Vector& GetLoadPos() const { return m_LoadPos; }
     const Matrix& GetLoadOrient() const { return m_LoadOrient; }
@@ -273,8 +274,9 @@ public:
     IScriptControl* GetScriptControl() const { return m_ScriptControl; }
     // Fov, near, far, aspect.
     const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
+    float GetFloorHeight() const { return m_FloorHeight; }
     // FUN_06f40f90 in retail takes const float*.
-    void SetFloorHeight(float height) { FloorHeight = height; }
+    void SetFloorHeight(float height) { m_FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
     // Eight words.
     const float* GetAudio() const { return m_Audio; }
@@ -289,12 +291,10 @@ private:
     std::optional<std::string> m_TemplateStorage;
     ThornMonitorLinks m_MonitorLinks;
     std::optional<ThornUserProps> m_UserProps;
-public:
-    ThornEntitySnap Snap;
-private:
+    ThornEntitySnap m_Snap;
     // Entity +0x38 / +0x44 (FUN_06f40c40 / FUN_06f40c60): the pose loaded by
     // the last ApplyDesc, in the parent Csys when there is one. SetPos/
-    // SetOrient and the slot-5 refresh update Snap only; IScriptEngine slots
+    // SetOrient and the slot-5 refresh update m_Snap only; IScriptEngine slots
     // 10/11 (LAB_06f38950 / LAB_06f38a80), and so the serializer, read these.
     Vector m_LoadPos;
     Matrix m_LoadOrient;
@@ -317,7 +317,7 @@ private:
     IReverbControl* m_ReverbControl;
     IPSysControl* m_PsysControl;
     IMotionPath* m_MotionPath;
-    // Parse-time reference only; the owning +0xcc is Snap.MotionPath.MotionPath.
+    // Parse-time reference only; the owning +0xcc is m_Snap.MotionPath.MotionPath.
     IPersistString* m_ParsedMotionPathDescObject;
     // MOTION_PATH +0xe8: the path object retained at construction, separate
     // from +0xcc; FUN_06f42cb0 releases both before PathType and +0xd0.
@@ -330,15 +330,13 @@ private:
     IScriptControl* m_ScriptControl;
 
 
-    // Type the entity was constructed as; Snap.Type can change on updates.
+    // Type the entity was constructed as; m_Snap.Type can change on updates.
     int m_DescriptorOwnerType;
-    // FUN_06f41540 / 06f460f0: runtime +0xec..+0xf8, separate from Snap +0xd4..+0xe0.
+    // FUN_06f41540 / 06f460f0: runtime +0xec..+0xf8, separate from m_Snap +0xd4..+0xe0.
     float m_CameraRuntimeProps[4];
 
-public:
     // Type-specific save/load (FUN_06f2aa10 / FUN_06f28a60); not in the 0x54 common snapshot.
-    float FloorHeight;
-private:
+    float m_FloorHeight;
     int m_LightMask;
     int m_LightOn;
     int m_LightInfinite;
@@ -360,14 +358,14 @@ private:
     ThornLightProps m_LightEntityDescriptor;
     float m_Audio[8];
     int m_AudioMask;
-    float m_PsysRuntimeSparam; // Retail +0xd0; retained input lives in Snap.PsysSparam.
+    float m_PsysRuntimeSparam; // Retail +0xd0; retained input lives in m_Snap.PsysSparam.
     char* m_PathType;
     std::size_t m_PathTypeCapacity;
     const char* m_MotionPathBoundType; // Retail +0xe4: constructor cache of PathType.
     char* m_PathData;
     int m_SceneAmbient[3];
     // Entity +0x11c: the live 15-dword scene blob (ambient 0..2, up/front axes
-    // 5/6, the 8-dword fog block at [7] = +0x138); Snap.SceneBlob is the
+    // 5/6, the 8-dword fog block at [7] = +0x138); m_Snap.SceneBlob is the
     // descriptor's copy.
     unsigned int m_LiveSceneBlob[15];
     // FUN_06f431d0 mirrors blob words 5/6 (+0x130/+0x134, the up/front axes)
@@ -377,6 +375,10 @@ private:
 };
 
 class ThornScene;
+
+// Lua 3.2 object handle, as lua32/include/lua.h declares it; the script loader's members of
+// CThornEvent take it.
+typedef unsigned int lua_Object;
 
 // Owned event string (retail: VC6 basic_string); the published descriptor
 // pointers are separate.
@@ -530,11 +532,13 @@ public:
     void ApplyIkPayload(const FDescriptorType* descriptor);
 
     void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
+    int GetStartTimeMs() const { return m_StartTimeMs; }
     int GetUniqueID() const { return m_UniqueID; }
     int GetType() const { return m_Type; }
     int GetPrimaryIndex() const { return m_PrimaryIndex; }
     int GetSecondaryIndex() const { return m_SecondaryIndex; }
     int GetEndTimeMs() const { return m_EndTimeMs; }
+    const ThornEventDesc& GetMonitorCameraDesc() const { return m_MonitorCameraDesc; }
     void SetTargetType(int value) { m_TargetType = value; }
     void AddPsysMaskBits(int bits) { m_PsysMask |= bits; }
     void AddAudioMaskBits(int bits) { m_AudioMask |= bits; }
@@ -550,26 +554,36 @@ public:
     // Assigns the floor target-part string and points TargetPart at it.
     void PublishFloorTargetPart(const char* name);
 
-    // The script loader fills these through pointers.
-    float* GetMutableCamTarget() { return m_CamTarget; }
-    int& GetMutableLightMask() { return m_LightMask; }
-    ThornLightProps& GetMutableLightTarget() { return m_LightTarget; }
-    float& GetMutableSparamTarget() { return m_SparamTarget; }
-    ThornAudio8& GetMutableAudioTarget() { return m_AudioTarget; }
-    int& GetMutableFogMask() { return m_FogMask; }
-    ThornFog8& GetMutableFogTarget() { return m_FogTarget; }
-    int& GetMutableReverbMask() { return m_ReverbMask; }
-    ThornReverb4& GetMutableReverbTarget() { return m_ReverbTarget; }
-    float& GetMutableFloorTarget() { return m_FloorTarget; }
+    // The script loader (ThornLuaLoadParser.cpp): each builds a temporary event of its type from
+    // the common words and the props table, registers its descriptor and destroys it.
+    static void ParseUserEvent(lua_Object props, ThornEventDesc& common);
+    static void ParsePsysPropEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseAudioPropEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseFogPropEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseLightPropEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseSetCameraEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseCameraPropEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common);
+    static void ParseReverbPropEvent(lua_Object props, ThornEventDesc& common);
+
+    void AdoptConnectStringStorage();
+    void ReleaseConnectStringStorage();
+    void AdoptSpatialStringStorage();
+    void AdoptFloorStringStorage();
+    void SetFloorTargetPart(const char* name);
+    void ReleaseFloorOwnedState();
+    void PackAttachDesc();
+    void PackSoundDesc();
+    void PackMotionDesc();
+    void PackIkDesc();
+    void PackConnectDesc();
 
 private:
     ThornCsys* m_ParentCsys;
     unsigned char m_OwnsParentCsys;
     const unsigned int* m_SceneUpAxis;
     const unsigned int* m_SceneFrontAxis;
-public:
-    int StartTimeMs;
-private:
+    int m_StartTimeMs;
     int m_UniqueID;
     int m_Type;
     int m_PrimaryIndex;
@@ -579,19 +593,19 @@ private:
     const bool m_FloorEventOwner;
     // Type the event was constructed as; Type may change later.
     const int m_NativeEventType;
-public:
-    // Per-type descriptor storage; Desc/ParamCurve/... below reference the
+    // Per-type descriptor storage; m_Desc/m_ParamCurve/... below reference the
     // one selected at construction.
-    ThornUserEventDesc UserEventDesc;
-    ThornFogEventDesc FogDesc;
-    ThornPsysPropEventDesc PsysPropDesc;
-    ThornAudioPropEventDesc AudioPropDesc;
-    ThornLightEventDesc LightDesc;
-    ThornReverbEventDesc ReverbDesc;
-    ThornCameraEventDesc CameraDesc;
-    ThornEventDesc SetCameraDesc; // Type 2, common words only (FUN_06f44e60).
-    ThornFloorEventDesc FloorDesc; // Type 18, 56 bytes (FUN_06f49570).
-private:
+    ThornUserEventDesc m_UserEventDesc;
+    ThornFogEventDesc m_FogDesc;
+    ThornPsysPropEventDesc m_PsysPropDesc;
+    ThornAudioPropEventDesc m_AudioPropDesc;
+    ThornLightEventDesc m_LightDesc;
+    ThornReverbEventDesc m_ReverbDesc;
+    ThornCameraEventDesc m_CameraDesc;
+    // Type 2 (SET_CAMERA: the secondary camera feeds the primary monitor), common words only
+    // (FUN_06f44e60).
+    ThornEventDesc m_MonitorCameraDesc;
+    ThornFloorEventDesc m_FloorDesc; // Type 18, 56 bytes (FUN_06f49570).
     ThornPathEventDesc m_PathDesc; // Type 6, 76 bytes (FUN_06f450a0).
     IParamCurve*& m_ParamCurve;
     ThornEventDesc& m_Desc;
@@ -643,12 +657,6 @@ private:
     ThornConnectString m_ConnectHardpointStorage;
     ThornConnectString m_ConnectParentHardpointStorage;
     bool m_ConnectStorageActive = false;
-
-public:
-    void AdoptConnectStringStorage();
-    void ReleaseConnectStringStorage();
-
-private:
     char* m_EndEffector;
     const char* m_LegacyTargetPart;
     const char*& m_TargetPart;
@@ -662,20 +670,8 @@ private:
     bool m_AttachStorageActive = false;
     ThornConnectString m_SpatialTargetPartStorage;
     bool m_SpatialStorageActive = false;
-
-public:
-    void AdoptSpatialStringStorage();
-
-private:
     ThornConnectString m_FloorTargetPartStorage;
     bool m_FloorStorageActive = false;
-
-public:
-    void AdoptFloorStringStorage();
-    void SetFloorTargetPart(const char* name);
-    void ReleaseFloorOwnedState();
-
-private:
     int m_LegacyTargetType;
     int& m_TargetType;
     int& m_LookAtUpAxis;
@@ -713,20 +709,10 @@ private:
     int m_Strid;
     ThornSubtitleEventDesc m_SubtitleDesc;
     ThornAttachEventDesc m_AttachDesc;
-
-public:
-    void PackAttachDesc();
-
-private:
     bool m_UserDescriptorOwner = false; // USER_EVENT: FUN_06f44be0 releases no curve.
     int m_SoundStartTime;
     ThornSubSceneEventDesc m_SubSceneDesc;
     ThornSoundEventDesc m_SoundDesc;
-
-public:
-    void PackSoundDesc();
-
-private:
 
     // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): retail keeps
     // the common words and motion fields contiguous at event +0x28 and hands that to
@@ -734,30 +720,17 @@ private:
     // it before each use.
     ThornMotionEventDesc m_MotionDesc;
 
-public:
-    void PackMotionDesc();
-
-private:
-
     // START_IK's published descriptor (Thorn.h ThornStartIkDesc), the IK twin of
     // m_MotionDesc: retail FUN_06f43f40 lays the IK fields out after the common words at event
     // +0x28, with the event's own address at +0x2c, and IIKControl slots 3 / 4 / 5 and
     // IScriptEngine slots 15 / 16 receive that. Refreshed by PackIkDesc before each use.
     ThornStartIkDesc m_IkDesc;
 
-public:
-    void PackIkDesc();
-
-private:
-
     // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): retail
     // keeps the common words and the two hardpoint name pointers contiguous at event +0x28
     // (+0x54 / +0x58 = desc +0x2c / +0x30) and hands event +0x28 to ICompoundControl slot 7
     // (LAB_06f48340) and slot 8 (LAB_06f483c0). Refreshed by PackConnectDesc before each use.
     ThornConnectEventDesc m_ConnectDesc;
-
-public:
-    void PackConnectDesc();
 };
 
 class ThornScene
@@ -836,7 +809,11 @@ private:
     void DestroyEntity(CThornEntity* entity);
     bool EntityExists(int index) const;
     void CompactPendingFrom(CThornEvent** selectedBegin, CThornEvent** selectedEnd);
-    void DrainTimedStops(const int* timeMs, bool beforeStartTime, std::set<int>* updatedTimes);
+    // Run UpdateActive for each stop time before the event's start and record it in
+    // updatedTimes, erasing the stops.
+    void DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes);
+    // Run UpdateActive for each stop time before timeMs, erasing the stops.
+    void DrainTimedStops(int timeMs);
     CThornEvent** EraseMasterEventAt(CThornEvent** slot);
     static bool EventAllowsMissingSecondary(int type);
 

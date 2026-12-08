@@ -151,18 +151,18 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
     const char* source = desc->PathType;
     if (source != nullptr)
     {
-        Snap.MotionPath.PathType = AssignMotionPathType(source, false);
+        m_Snap.MotionPath.PathType = AssignMotionPathType(source, false);
     }
     else
-        Snap.MotionPath.PathType = nullptr;
+        m_Snap.MotionPath.PathType = nullptr;
 
     // Desc may alias the entity's own packet, so Desc->MotionPath is reread
     // after the Release, as retail does.
-    if (Snap.MotionPath.MotionPath != nullptr)
-        Snap.MotionPath.MotionPath->Release();
-    Snap.MotionPath.MotionPath = desc->MotionPath;
-    if (Snap.MotionPath.MotionPath != nullptr)
-        Snap.MotionPath.MotionPath->AddRef();
+    if (m_Snap.MotionPath.MotionPath != nullptr)
+        m_Snap.MotionPath.MotionPath->Release();
+    m_Snap.MotionPath.MotionPath = desc->MotionPath;
+    if (m_Snap.MotionPath.MotionPath != nullptr)
+        m_Snap.MotionPath.MotionPath->AddRef();
 }
 
 
@@ -281,14 +281,14 @@ bool ThornUserPropLess::operator()(const std::string& left, const std::string& r
 CThornEntity::CThornEntity()
     : m_NameStorage(std::in_place), m_TemplateStorage(std::in_place), m_UserProps(std::in_place)
 {
-    std::memset(&Snap, 0, sizeof(CThornEntity) - offsetof(CThornEntity, Snap));
+    std::memset(&m_Snap, 0, sizeof(CThornEntity) - offsetof(CThornEntity, m_Snap));
     m_MotionPathDescriptorOwner = false;
     m_MotionPathConstructionComplete = false;
-    MatrixSetIdentity(Snap.Orient);
-    Snap.Camera.Fovh = 60.0f;
-    Snap.Camera.NearPlane = 0.1f;
-    Snap.Camera.FarPlane = 100000.0f;
-    Snap.Camera.Aspect = 4.0f / 3.0f;
+    MatrixSetIdentity(m_Snap.Orient);
+    m_Snap.Camera.Fovh = 60.0f;
+    m_Snap.Camera.NearPlane = 0.1f;
+    m_Snap.Camera.FarPlane = 100000.0f;
+    m_Snap.Camera.Aspect = 4.0f / 3.0f;
     m_BoundControlType = -1;
     InitializeLightEntityPortState();
 }
@@ -304,49 +304,49 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     m_LoadPos = desc->Pos;
     m_LoadOrient = desc->Orient;
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
-        Snap.FloorHeight = 0.0f;
+        m_Snap.FloorHeight = 0.0f;
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
         m_MonitorLinks.Initialize();
-        Snap.Camera.Fovh = 60.0f;
-        Snap.Camera.NearPlane = 0.1f;
-        Snap.Camera.FarPlane = 100000.0f;
-        Snap.Camera.Aspect = 4.0f / 3.0f;
+        m_Snap.Camera.Fovh = 60.0f;
+        m_Snap.Camera.NearPlane = 0.1f;
+        m_Snap.Camera.FarPlane = 100000.0f;
+        m_Snap.Camera.Aspect = 4.0f / 3.0f;
     }
     else if (type == THORN_ENTITY_LIGHT)
-        ThornInitLightEntityDefaults(&Snap.Light);
+        ThornInitLightEntityDefaults(&m_Snap.Light);
     else if (type == THORN_ENTITY_SOUND)
         InitializeSoundDefaults();
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        std::memset(Snap.SceneBlob, 0, sizeof(Snap.SceneBlob));
-        Snap.SceneBlob[5] = 6;
-        Snap.SceneBlob[6] = 6;
+        std::memset(m_Snap.SceneBlob, 0, sizeof(m_Snap.SceneBlob));
+        m_Snap.SceneBlob[5] = 6;
+        m_Snap.SceneBlob[6] = 6;
     }
     else if (type == THORN_ENTITY_MOTION_PATH)
     {
-        Snap.MotionPath = {nullptr, nullptr};
+        m_Snap.MotionPath = {nullptr, nullptr};
         m_MotionPathDescriptorOwner = true;
     }
     else if (type == THORN_ENTITY_PSYS)
-        Snap.PsysSparam = 0.0f;
+        m_Snap.PsysSparam = 0.0f;
     ApplyDesc(desc);
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
     {
         // The typed constructors replay floor and pose after ApplyDesc.
-        FloorHeight = Snap.FloorHeight;
+        m_FloorHeight = m_Snap.FloorHeight;
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
-        ApplyCameraProps(&Snap.Camera.Fovh);
+        ApplyCameraProps(&m_Snap.Camera.Fovh);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
     else if (type == THORN_ENTITY_LIGHT)
     {
-        ApplyLightProps(&Snap.Light);
+        ApplyLightProps(&m_Snap.Light);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -357,13 +357,13 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     }
     else if (type == THORN_ENTITY_SOUND)
     {
-        ApplyAudioProps(Snap.Audio);
+        ApplyAudioProps(m_Snap.Audio);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        ApplySceneBlob(Snap.SceneBlob, 0xFF);
+        ApplySceneBlob(m_Snap.SceneBlob, 0xFF);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -416,8 +416,8 @@ CThornEntity::~CThornEntity() noexcept(false)
         {
             if (m_MotionPathBoundObject != nullptr)
                 m_MotionPathBoundObject->Release();
-            if (Snap.MotionPath.MotionPath != nullptr)
-                Snap.MotionPath.MotionPath->Release();
+            if (m_Snap.MotionPath.MotionPath != nullptr)
+                m_Snap.MotionPath.MotionPath->Release();
         }
         // The stages above free the string, then +0xd0, even if a Release throws.
     }
@@ -526,11 +526,11 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
     commonSnapshot.LtGrp = snap->LtGrp;
     commonSnapshot.SrtGrp = snap->SrtGrp;
     commonSnapshot.UsrFlg = snap->UsrFlg;
-    PackEntitySnapCommon(&Snap, commonSnapshot);
+    PackEntitySnapCommon(&m_Snap, commonSnapshot);
     if (m_DescriptorOwnerType != THORN_ENTITY_SOUND)
     {
-        Snap.Name = AssignEntityName(snap->Name);
-        Snap.TemplateName = AssignEntityTemplate(snap->TemplateName);
+        m_Snap.Name = AssignEntityName(snap->Name);
+        m_Snap.TemplateName = AssignEntityTemplate(snap->TemplateName);
     }
     InnerApplyDesc(snap);
 }
@@ -550,23 +550,23 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         InvertEventParentCsys(&inv, m_ParentCsys);
         CI3DMathEngine* math = AcquireSceneEventMathEngine();
         Vector localPos;
-        SceneMathTransform(math, &localPos, &inv, &Snap.Pos);
-        CopyPoseWordsForward(&Snap.Pos, &localPos);
+        SceneMathTransform(math, &localPos, &inv, &m_Snap.Pos);
+        CopyPoseWordsForward(&m_Snap.Pos, &localPos);
         Matrix localOrient;
-        SceneMathMulMatrix(math, &localOrient, &inv.rotation, &Snap.Orient);
-        CopyPoseWordsForward(&Snap.Orient, &localOrient);
+        SceneMathMulMatrix(math, &localOrient, &inv.rotation, &m_Snap.Orient);
+        CopyPoseWordsForward(&m_Snap.Orient, &localOrient);
     }
 
     // Every per-type ApplyDesc ends with FUN_06f40c40 / FUN_06f40c60: a plain
-    // copy of the Snap pose into entity +0x38 / +0x44, no control publish
+    // copy of the m_Snap pose into entity +0x38 / +0x44, no control publish
     // (FUN_06f40900 / FUN_06f40ab0 are called by the constructors only).
     // m_LoadPos/m_LoadOrient are what IScriptEngine slots 10/11 report.
-    CopyPoseWordsForward(&m_LoadPos, &Snap.Pos);
-    CopyPoseWordsForward(&m_LoadOrient, &Snap.Orient);
+    CopyPoseWordsForward(&m_LoadPos, &m_Snap.Pos);
+    CopyPoseWordsForward(&m_LoadOrient, &m_Snap.Orient);
 
     if (m_DescriptorOwnerType == THORN_ENTITY_PSYS &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_PSYS)
-        Snap.PsysSparam = snapIn->PsysSparam;
+        m_Snap.PsysSparam = snapIn->PsysSparam;
 
     if ((m_DescriptorOwnerType == THORN_ENTITY_SCENE || m_DescriptorOwnerType == THORN_ENTITY_SUB_SCENE) &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SCENE)
@@ -575,18 +575,18 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         {
             unsigned int word;
             word = snapIn->SceneBlob[index];
-            Snap.SceneBlob[index] = word;
+            m_Snap.SceneBlob[index] = word;
         }
-        ApplySceneBlob(Snap.SceneBlob, 0xFF);
+        ApplySceneBlob(m_Snap.SceneBlob, 0xFF);
     }
 
     if (m_DescriptorOwnerType == THORN_ENTITY_SOUND)
     {
         if ((snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SOUND)
-            CopyPoseWordsForward(Snap.Audio, snapIn->Audio, 8);
+            CopyPoseWordsForward(m_Snap.Audio, snapIn->Audio, 8);
         // Name/Template are read after the pose and tail.
-        Snap.Name = AssignEntityName(snapIn->Name);
-        Snap.TemplateName = AssignEntityTemplate(snapIn->TemplateName);
+        m_Snap.Name = AssignEntityName(snapIn->Name);
+        m_Snap.TemplateName = AssignEntityTemplate(snapIn->TemplateName);
     }
 
     if (m_DescriptorOwnerType == THORN_ENTITY_MOTION_PATH &&
@@ -602,7 +602,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
             unsigned int word;
             std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->Light) +
                                    index * sizeof(word), sizeof(word));
-            std::memcpy(reinterpret_cast<unsigned char*>(&Snap.Light) +
+            std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.Light) +
                             index * sizeof(word), &word, sizeof(word));
         }
     }
@@ -612,7 +612,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         (snapIn->Type == THORN_ENTITY_COMPOUND || snapIn->Type == THORN_ENTITY_DEFORMABLE))
     {
         // Only the descriptor copy (FUN_06f40f80); FUN_06f40f90 sets the runtime value.
-        Snap.FloorHeight = snapIn->FloorHeight;
+        m_Snap.FloorHeight = snapIn->FloorHeight;
     }
 
     if (m_DescriptorOwnerType != THORN_ENTITY_CAMERA && m_DescriptorOwnerType != THORN_ENTITY_MONITOR)
@@ -631,28 +631,28 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         unsigned int word;
         std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->Camera) +
                            field * sizeof(word), sizeof(word));
-        std::memcpy(reinterpret_cast<unsigned char*>(&Snap.Camera) +
+        std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.Camera) +
                     field * sizeof(word), &word, sizeof(word));
     }
 }
 
 const Vector* CThornEntity::InnerGetPos()
 {
-    GetRetailRelativePosition(&Snap.Pos);
-    return &Snap.Pos;
+    GetRetailRelativePosition(&m_Snap.Pos);
+    return &m_Snap.Pos;
 }
 
 const Matrix* CThornEntity::InnerGetOrient()
 {
-    GetRetailRelativeOrientation(&Snap.Orient);
-    return &Snap.Orient;
+    GetRetailRelativeOrientation(&m_Snap.Orient);
+    return &m_Snap.Orient;
 }
 
 void CThornEntity::InnerSetPos(const Vector* pos)
 {
     // FUN_06f40900 / LAB_06f49f00 (vtable +0x0c). CAMERA (FUN_06f41490): after
     // the store, a non-MONITOR fans out to the +0x88 list via child +0x0c.
-    Snap.Pos = *pos;
+    m_Snap.Pos = *pos;
     if (m_GeoControl != nullptr)
     {
         Vector world;
@@ -670,7 +670,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
     }
     // Only CAMERA/MONITOR entities fan out (FUN_06f41490).
     if (!((m_DescriptorOwnerType == THORN_ENTITY_CAMERA || m_DescriptorOwnerType == THORN_ENTITY_MONITOR) &&
-        Snap.Type != THORN_ENTITY_MONITOR))
+        m_Snap.Type != THORN_ENTITY_MONITOR))
         return;
 
     ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
@@ -688,7 +688,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
     // are terminal. Forward raw copy one dword at a time (REP MOVSD in retail), defined for
     // overlap.
     for (int index = 0; index < 9; ++index)
-        BitCopy((&Snap.Orient.e[0][0])[index], (&orient->e[0][0])[index]);
+        BitCopy((&m_Snap.Orient.e[0][0])[index], (&orient->e[0][0])[index]);
     if (m_GeoControl != nullptr)
     {
         Matrix world;
@@ -706,7 +706,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
     }
     // Only CAMERA/MONITOR entities fan out (FUN_06f414d0).
     if (!((m_DescriptorOwnerType == THORN_ENTITY_CAMERA || m_DescriptorOwnerType == THORN_ENTITY_MONITOR) &&
-        Snap.Type != THORN_ENTITY_MONITOR))
+        m_Snap.Type != THORN_ENTITY_MONITOR))
         return;
 
     ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
@@ -737,7 +737,7 @@ void CThornEntity::InitializeSoundDefaults()
     const int defaultAinAout = 0x168;
     BitCopy(m_Audio[4], defaultAinAout); // integer cone angles in float slots
     BitCopy(m_Audio[5], defaultAinAout);
-    std::memcpy(Snap.Audio, m_Audio, sizeof(Snap.Audio));
+    std::memcpy(m_Snap.Audio, m_Audio, sizeof(m_Snap.Audio));
 }
 
 void CThornEntity::ReleaseLightControls()
@@ -800,14 +800,14 @@ int CThornEntity::InnerBindControls(void* engineObj)
         BindQi(engineObj, Iids::g_ReverbControl, m_ReverbControl, result);
         BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
         // A sentinel 6 axis (FUN_06f42d70) is replaced in descriptor and live blob alike.
-        if (Snap.SceneBlob[6] == THORN_AXIS_UNSET)
+        if (m_Snap.SceneBlob[6] == THORN_AXIS_UNSET)
         {
-            Snap.SceneBlob[6] = THORN_AXIS_NEG_Z;
+            m_Snap.SceneBlob[6] = THORN_AXIS_NEG_Z;
             m_LiveSceneBlob[6] = THORN_AXIS_NEG_Z;
         }
-        if (Snap.SceneBlob[5] == THORN_AXIS_UNSET)
+        if (m_Snap.SceneBlob[5] == THORN_AXIS_UNSET)
         {
-            Snap.SceneBlob[5] = THORN_AXIS_Y;
+            m_Snap.SceneBlob[5] = THORN_AXIS_Y;
             m_LiveSceneBlob[5] = THORN_AXIS_Y;
         }
     }
@@ -884,7 +884,7 @@ void CThornEntity::SetUserProp(const char* key, const char* value)
 void CThornEntity::InnerUnbindControls()
 {
     // Entity vtable +0x24; the release orders differ from the destructors'.
-    // Keyed on the constructed type, even if ApplyDesc changed Snap.Type.
+    // Keyed on the constructed type, even if ApplyDesc changed m_Snap.Type.
     const int type = m_DescriptorOwnerType;
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
     {
@@ -997,18 +997,18 @@ void CThornEntity::ReleaseMotionPathControls()
 void CThornEntity::BindMotionPathFromDescObject()
 {
     // FUN_06f427d0, called by the MOTION_PATH constructor (FUN_06f426f0) with
-    // the entity's own Snap.MotionPath pair (+0xc8). The +0xe4 pointer is a
+    // the entity's own m_Snap.MotionPath pair (+0xc8). The +0xe4 pointer is a
     // second cache of the one +0xd4 string, set before any interface call;
     // null clears only the cache. Retail's self-assignment/allocation details
     // for it are unconfirmed.
-    const char* source = Snap.MotionPath.PathType;
+    const char* source = m_Snap.MotionPath.PathType;
     m_MotionPathBoundType = source != nullptr ? AssignMotionPathType(source, true) : nullptr;
     // Release the old +0xe8, +0xe8 = +0xcc (AddRef), release +0xd0, then QI
     // "1.11_IMotionPath" from +0xe8 straight into +0xd0.
     if (m_MotionPathBoundObject != nullptr)
         m_MotionPathBoundObject->Release();
     // +0xcc is reread after the Release.
-    m_MotionPathBoundObject = Snap.MotionPath.MotionPath;
+    m_MotionPathBoundObject = m_Snap.MotionPath.MotionPath;
     if (m_MotionPathBoundObject == nullptr)
         return;
     m_MotionPathBoundObject->AddRef();
@@ -1107,7 +1107,7 @@ void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
         m_CameraControl->SetNear(&m_CameraRuntimeProps[1]);
         m_CameraControl->SetFar(&m_CameraRuntimeProps[2]);
     }
-    if (Snap.Type == THORN_ENTITY_MONITOR)
+    if (m_Snap.Type == THORN_ENTITY_MONITOR)
         return;
 
     ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;

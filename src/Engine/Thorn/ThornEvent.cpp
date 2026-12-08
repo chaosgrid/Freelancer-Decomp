@@ -207,60 +207,60 @@ void CThornEvent::ReleaseFloorOwnedState()
 }
 
 CThornEvent::CThornEvent(int descriptorStorageType)
-    : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), StartTimeMs(0), m_UniqueID((int)g_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
-      m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), UserEventDesc{}, FogDesc{}, PsysPropDesc{}, AudioPropDesc{}, LightDesc{}, ReverbDesc{}, CameraDesc{}, SetCameraDesc{}, FloorDesc{}, m_PathDesc{},
+    : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)g_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
+      m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
       m_ParamCurve(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? FogDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? PsysPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? AudioPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? LightDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? ReverbDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? CameraDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_SET_CAMERA
-                                  ? SetCameraDesc.ParamCurve : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? FloorDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common.ParamCurve : UserEventDesc.Common.ParamCurve),
+          ? m_FogDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? m_PsysPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? m_AudioPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? m_LightDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? m_ReverbDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? m_CameraDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_SET_CAMERA
+                                  ? m_MonitorCameraDesc.ParamCurve : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
+                                      ? m_FloorDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? m_PathDesc.Common.ParamCurve : m_UserEventDesc.Common.ParamCurve),
       m_Desc(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? FogDesc.Common : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? PsysPropDesc.Common : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? AudioPropDesc.Common : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? LightDesc.Common : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? ReverbDesc.Common : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? CameraDesc.Common : descriptorStorageType == THORN_TYPE_SET_CAMERA
-                                  ? SetCameraDesc : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? FloorDesc.Common : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common : UserEventDesc.Common),
+          ? m_FogDesc.Common : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? m_PsysPropDesc.Common : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? m_AudioPropDesc.Common : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? m_LightDesc.Common : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? m_ReverbDesc.Common : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? m_CameraDesc.Common : descriptorStorageType == THORN_TYPE_SET_CAMERA
+                                  ? m_MonitorCameraDesc : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
+                                      ? m_FloorDesc.Common : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? m_PathDesc.Common : m_UserEventDesc.Common),
       m_PcurvePeriod(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? FogDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? PsysPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? AudioPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? LightDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? ReverbDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? CameraDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_SET_CAMERA
-                                  ? SetCameraDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? FloorDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common.ParamCurvePeriod : UserEventDesc.Common.ParamCurvePeriod), m_SpatialMask(0),
+          ? m_FogDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? m_PsysPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? m_AudioPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? m_LightDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? m_ReverbDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? m_CameraDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_SET_CAMERA
+                                  ? m_MonitorCameraDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
+                                      ? m_FloorDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? m_PathDesc.Common.ParamCurvePeriod : m_UserEventDesc.Common.ParamCurvePeriod), m_SpatialMask(0),
       m_AxisRotAngle(0.0f), m_AxisRotAxis(THORN_AXIS_Y), m_AxisRotApplied(0.0f), m_SpatialWrapLast(0.0f),
       m_HasTargetPos(false),
-      m_HasTargetOrient(false), m_Captured(false), m_UserEventString(nullptr), m_CamMask(CameraDesc.Mask), m_CamTarget(CameraDesc.Target), m_LightMask(LightDesc.Mask), m_LightTarget(LightDesc.Target),
+      m_HasTargetOrient(false), m_Captured(false), m_UserEventString(nullptr), m_CamMask(m_CameraDesc.Mask), m_CamTarget(m_CameraDesc.Target), m_LightMask(m_LightDesc.Mask), m_LightTarget(m_LightDesc.Target),
       m_StartPercent(m_PathDesc.StartPercent), m_StopPercent(m_PathDesc.StopPercent),
       m_PercentDelta(m_PathDesc.PercentDelta), m_PathOffset(m_PathDesc.Offset), m_Animation(nullptr),
       m_LockedBone(nullptr), m_TransTime(0.0f), m_TimeScale(1.0f), m_Weight(1.0f), m_Heading(0.0f),
       m_TransScale(1.0f), m_MotionStartTime(0.0f), Field_0x40(0), Field_0x50(0), m_SubSceneStartTime(0.0f), m_Hardpoint(nullptr),
       m_ParentHardpoint(nullptr), m_EndEffector(nullptr), m_LegacyTargetPart(nullptr),
-      m_TargetPart(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? FloorDesc.TargetPart : m_LegacyTargetPart),
-      m_LegacyTargetType(0), m_TargetType(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? FloorDesc.TargetType : m_LegacyTargetType),
+      m_TargetPart(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? m_FloorDesc.TargetPart : m_LegacyTargetPart),
+      m_LegacyTargetType(0), m_TargetType(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? m_FloorDesc.TargetType : m_LegacyTargetType),
       m_LookAtUpAxis(m_PathDesc.LookAtUpAxis), m_LookAtFrontAxis(m_PathDesc.LookAtFrontAxis),
       m_PointAtFlag(0), m_MoveTo(0), m_IkID(0),
       m_CountToRoot(0),
       m_Damping(descriptorStorageType == THORN_TYPE_START_IK ? 1.0f : 0.0f),
-      m_TransitionDuration(descriptorStorageType == THORN_TYPE_START_IK ? 1.0f : 0.0f), m_SparamTarget(PsysPropDesc.Sparam), m_SparamCapture(0.0f), m_PsysMask(PsysPropDesc.Mask),
-      m_AudioMask(AudioPropDesc.Mask), m_AudioTarget(AudioPropDesc.Target), m_AudioCapture{}, m_FogMask(FogDesc.Mask), m_FogTarget(FogDesc.Target), m_FogCaptureOn(0), m_FogCaptureStart(0.0f), m_FogCaptureEnd(0.0f),
-      m_FogCaptureDensity(0.0f), m_ReverbMask(ReverbDesc.Mask), m_ReverbTarget(ReverbDesc.Target), m_FloorTarget(FloorDesc.FloorHeight), m_FloorCapture(0.0f),
+      m_TransitionDuration(descriptorStorageType == THORN_TYPE_START_IK ? 1.0f : 0.0f), m_SparamTarget(m_PsysPropDesc.Sparam), m_SparamCapture(0.0f), m_PsysMask(m_PsysPropDesc.Mask),
+      m_AudioMask(m_AudioPropDesc.Mask), m_AudioTarget(m_AudioPropDesc.Target), m_AudioCapture{}, m_FogMask(m_FogDesc.Mask), m_FogTarget(m_FogDesc.Target), m_FogCaptureOn(0), m_FogCaptureStart(0.0f), m_FogCaptureEnd(0.0f),
+      m_FogCaptureDensity(0.0f), m_ReverbMask(m_ReverbDesc.Mask), m_ReverbTarget(m_ReverbDesc.Target), m_FloorTarget(m_FloorDesc.FloorHeight), m_FloorCapture(0.0f),
       m_FloorWrapLast(0.0f), m_Strid(0),
       m_SoundStartTime(0)
 {
     m_IkStorageActive = m_NativeEventType == THORN_TYPE_START_IK;
-    UserEventDesc.ExternalPayloadWord = 0;
+    m_UserEventDesc.ExternalPayloadWord = 0;
     std::memset(&m_Desc, 0, sizeof(m_Desc));
     m_Desc.UniqueID = -1;
     m_Desc.PrimaryIndex = -1;
@@ -473,14 +473,14 @@ CThornEvent::~CThornEvent() noexcept(false)
         m_ParentCsys = nullptr;
         return;
     }
-    if (&m_Desc == &FloorDesc.Common)
+    if (&m_Desc == &m_FloorDesc.Common)
     {
         // FUN_06f494e0: curve Release, string teardown, then parent clear.
         ReleaseFloorOwnedState();
         m_ParentCsys = nullptr;
         return;
     }
-    if (&m_Desc == &SetCameraDesc)
+    if (&m_Desc == &m_MonitorCameraDesc)
     {
         // FUN_06f44e30 -> 06f44e50 -> 06f439a0: clears the borrowed parent; no
         // curve Release.
@@ -502,7 +502,7 @@ CThornEvent::~CThornEvent() noexcept(false)
         ReleaseFloorOwnedState();
     else if (m_SpatialStorageActive)
         ReleaseSpatialOwnedState();
-    else if (&m_Desc == &CameraDesc.Common || cleanupType == THORN_TYPE_CAMERA_PROP_ANIM)
+    else if (&m_Desc == &m_CameraDesc.Common || cleanupType == THORN_TYPE_CAMERA_PROP_ANIM)
         ReleaseCameraOwnedState();
     else if (cleanupType == THORN_TYPE_AUDIO_PROP_ANIM)
         ReleaseAudioOwnedState();
@@ -550,27 +550,27 @@ CThornEvent::~CThornEvent() noexcept(false)
 
 void CThornEvent::ApplyDesc(const void* descIn)
 {
-    if (&m_Desc == &FloorDesc.Common)
+    if (&m_Desc == &m_FloorDesc.Common)
     {
         ApplyFloorHeightDesc(descIn);
         return;
     }
-    if (&m_Desc == &SetCameraDesc)
+    if (&m_Desc == &m_MonitorCameraDesc)
     {
         ApplySetCameraDesc(descIn);
         return;
     }
-    if (&m_Desc == &ReverbDesc.Common)
+    if (&m_Desc == &m_ReverbDesc.Common)
     {
         ApplyReverbPropAnimDesc(descIn);
         return;
     }
-    if (&m_Desc == &LightDesc.Common)
+    if (&m_Desc == &m_LightDesc.Common)
     {
         ApplyLightEventDesc(descIn);
         return;
     }
-    if (&m_Desc == &AudioPropDesc.Common)
+    if (&m_Desc == &m_AudioPropDesc.Common)
     {
         ApplyAudioPropAnimDesc(descIn);
         return;
@@ -606,13 +606,13 @@ void CThornEvent::FinalizeDesc()
 {
     // The per-type ApplyDesc tail that follows FUN_06f438c0.
     m_Type = m_Desc.Type;
-    StartTimeMs = m_Desc.StartMs;
+    m_StartTimeMs = m_Desc.StartMs;
     m_PrimaryIndex = m_Desc.PrimaryIndex;
     m_SecondaryIndex = m_Desc.SecondaryIndex;
     // Every retail tail (FUN_06f465f0, FUN_06f48700, ...) sets +0x1c =
     // DurationMs + startMs unconditionally. USE_SCRIPT_DURATION -> -1 is the
     // Start prologue's job (ApplyEndTime), which START_PSYS alone lacks.
-    const unsigned int endBits = (unsigned int)StartTimeMs +
+    const unsigned int endBits = (unsigned int)m_StartTimeMs +
                                  (unsigned int)m_Desc.DurationMs;
     m_EndTimeMs = (int)endBits;
 }
@@ -622,7 +622,7 @@ void CThornEvent::ApplyUserEventDesc(const void* descIn)
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_USER_EVENT;
     const ThornUserEventDesc* const in = static_cast<const ThornUserEventDesc*>(descIn);
-    UserEventDesc.ExternalPayloadWord = in->Common.Type == THORN_TYPE_USER_EVENT
+    m_UserEventDesc.ExternalPayloadWord = in->Common.Type == THORN_TYPE_USER_EVENT
         ? in->ExternalPayloadWord : 0;
     FinalizeDesc();
 }
@@ -1202,19 +1202,19 @@ void* CThornEvent::GetDesc()
 {
     if (&m_Desc == &m_PathDesc.Common)
         return GetPathEventDesc(this);
-    if (&m_Desc == &FloorDesc.Common)
-        return &FloorDesc.Common;
-    if (&m_Desc == &SetCameraDesc)
-        return &SetCameraDesc;
+    if (&m_Desc == &m_FloorDesc.Common)
+        return &m_FloorDesc.Common;
+    if (&m_Desc == &m_MonitorCameraDesc)
+        return &m_MonitorCameraDesc;
     // Live descriptor, even if Type has changed since (LAB_06f4a6d0).
-    if (&m_Desc == &CameraDesc.Common)
-        return &CameraDesc.Common;
-    if (&m_Desc == &ReverbDesc.Common)
-        return &ReverbDesc.Common;
-    if (&m_Desc == &LightDesc.Common)
-        return &LightDesc.Common;
-    if (&m_Desc == &AudioPropDesc.Common)
-        return &AudioPropDesc.Common;
+    if (&m_Desc == &m_CameraDesc.Common)
+        return &m_CameraDesc.Common;
+    if (&m_Desc == &m_ReverbDesc.Common)
+        return &m_ReverbDesc.Common;
+    if (&m_Desc == &m_LightDesc.Common)
+        return &m_LightDesc.Common;
+    if (&m_Desc == &m_AudioPropDesc.Common)
+        return &m_AudioPropDesc.Common;
     if (m_Type == THORN_TYPE_START_SUB_SCENE)
     {
         m_SubSceneDesc.Common = m_Desc;
@@ -1228,7 +1228,7 @@ void* CThornEvent::GetDesc()
     }
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
-        return &UserEventDesc.Common;
+        return &m_UserEventDesc.Common;
     }
     if (m_Type == THORN_TYPE_START_SOUND)
     {
@@ -1268,19 +1268,19 @@ void* CThornEvent::GetDesc()
         return &m_SpatialDesc.Common;
     }
     if (m_Type == THORN_TYPE_REVERB_PROP_ANIM)
-        return &ReverbDesc.Common;
+        return &m_ReverbDesc.Common;
     if (m_Type == THORN_TYPE_AUDIO_PROP_ANIM)
     {
-        return &AudioPropDesc.Common;
+        return &m_AudioPropDesc.Common;
     }
     if (m_Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         // The live 13-word packet, not repacked (LAB_06f4a670).
-        return &PsysPropDesc.Common;
+        return &m_PsysPropDesc.Common;
     }
     if (m_Type == THORN_TYPE_FOG_PROP_ANIM)
     {
-        return &FogDesc.Common;
+        return &m_FogDesc.Common;
     }
     if (m_Type == THORN_TYPE_SUBTITLE)
     {
