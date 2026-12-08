@@ -216,7 +216,7 @@ void SystemManagerTimerTable::DestroyTimerList()
         SystemManagerTimerListNode* const prev = node->Prev;
         prev->Next = next;
         next->Prev = prev;
-        reinterpret_cast<BaseWatcher*>(node->Watcher)->~BaseWatcher();
+        node->Watcher.~BaseWatcher();
         ::operator delete(node);
         --m_ListCount;
         node = next;
@@ -271,7 +271,7 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
 
     // FUN_062ed070, the watcher copy-ctor overload reading Scratch's watched pointer.
     CWatchable* scratchTarget = const_cast<CWatchable*>(scratch.Target());
-    new (newNode->Watcher) BaseWatcher(&scratchTarget);
+    new (&newNode->Watcher) BaseWatcher(&scratchTarget);
 
     ++m_ListCount;
 
@@ -453,8 +453,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 
     while (true)
     {
-        BaseWatcher* const nodeWatcher = reinterpret_cast<BaseWatcher*>(cur->Watcher);
-        CWatchable const* const watched = nodeWatcher->Target();
+        CWatchable const* const watched = cur->Watcher.Target();
 
         // A null (or literal 8) target is gone: unlink, destroy, free and keep walking --
         // the list's garbage collector.
@@ -464,7 +463,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
             SystemManagerTimerListNode* const prev = cur->Prev;
             prev->Next = next;
             next->Prev = prev;
-            nodeWatcher->~BaseWatcher();             // FUN_062b57e0 with flag 0
+            cur->Watcher.~BaseWatcher();             // FUN_062b57e0 with flag 0
             ::operator delete(cur);
             --m_ListCount;
             cur = next;

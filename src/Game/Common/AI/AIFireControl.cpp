@@ -55,7 +55,7 @@ bool SustainedThresholdTimer::Update(float deltaTime, float level)
 // `[this+8] ? -8 : 0` (e.g. 062eae19-062eae22).
 IObjRW* SystemManagerGunGroupManager::CurrentTarget() const
 {
-    return WatchedObject(TargetWatcher());
+    return WatchedObject(m_TargetWatcher);
 }
 
 // FUN_062ea050, thiscall on &SystemManager::GunGroups.
@@ -425,7 +425,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 
     if (!IsWatcherLive(sys->Watcher))
         return 0;
-    if (!IsWatcherLive(TargetWatcher()))
+    if (!IsWatcherLive(m_TargetWatcher))
         return 0;
 
     // Retail queries the own ship's get_target into a local nobody reads.
@@ -528,7 +528,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
 {
     int result = 0;
 
-    if (!IsWatcherLive(TargetWatcher()))
+    if (!IsWatcherLive(m_TargetWatcher))
         return 0;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))
@@ -635,7 +635,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
 {
     unsigned result = 0;
 
-    if (!IsWatcherLive(TargetWatcher()))
+    if (!IsWatcherLive(m_TargetWatcher))
         return 0;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))

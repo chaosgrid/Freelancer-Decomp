@@ -47,9 +47,23 @@ namespace
 
 void SystemManagerGunGroupManager::Construct()
 {
-    std::memset(this, 0, sizeof(*this));
+    // Every member starts at zero: m_TargetWatcher through its constructor, the members the
+    // steps below do not write here.
+    m_LastGunFireResult = 0;
+    m_AimOffset.x = 0.0f;
+    m_AimOffset.y = 0.0f;
+    m_AimOffset.z = 0.0f;
+    m_ScanTimer = 0.0f;
+    for (int i = 0; i < 0x40; ++i)
+    {
+        m_Guns[i].HardpointID = 0;
+        m_Guns[i].MunitionKind = 0;
+        m_MineDroppers[i].HardpointID = 0;
+        m_MineDroppers[i].MunitionKind = 0;
+    }
+    m_MineDropperCount = 0;
+    m_CmDroppers = CmDropperWatcher();
 
-    // The target watcher at +0x08/+0x0C (zeroed), +0x28 = 0, m_ScanPeriod = 1.0f.
     m_ScanPeriod = 1.0f;
 
     InitGunGroupArray(m_Guns);
@@ -327,15 +341,13 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
     if (newTarget == nullptr)
         return false;
 
-    BaseWatcher& watcher = TargetWatcher();
-
     if (newTarget == CurrentTarget())
         return true;
 
-    watcher.Set(newTarget);
+    m_TargetWatcher.Set(newTarget);
 
     // Retail queries get_type on a live watch and discards the result.
-    if (IsWatcherLive(watcher))
+    if (IsWatcherLive(m_TargetWatcher))
     {
         unsigned scratch = 0;
         (void)CurrentTarget()->GetType(scratch);
@@ -564,7 +576,7 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
     }
 
     // How long the target has been in cruise.
-    if (IsWatcherLive(TargetWatcher()))
+    if (IsWatcherLive(m_TargetWatcher))
     {
         bool cruise = false;
         (void)CurrentTarget()->IsCruiseActive(cruise);

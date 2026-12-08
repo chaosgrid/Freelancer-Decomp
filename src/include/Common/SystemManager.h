@@ -308,7 +308,10 @@ struct SystemManagerTimerListNode
 {
     SystemManagerTimerListNode* Next;  // +0x00
     SystemManagerTimerListNode* Prev;  // +0x04
-    unsigned char Watcher[8];          // +0x08, BaseWatcher-sized payload
+    // +0x08: watches the launched missile. Nodes are allocated raw: AppendTimerListEntry
+    // constructs the watcher in place and the list's teardown destroys it explicitly; the
+    // sentinel's watcher is never constructed.
+    BaseWatcher Watcher;
 };
 
 struct SystemManagerTimerTable
@@ -687,9 +690,9 @@ struct SystemManagerGunGroupManager
 private:
     int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
     SystemManager* m_Owner;               // +0x04 SystemManager::Init (FUN_062e6490) writes it
-    // +0x08: a BaseWatcher on the current target. Raw bytes because the ctor memsets the whole
-    // block; TargetWatcher() is the typed view.
-    unsigned char m_TargetWatcherBytes[8];
+    // +0x08: watches the current target. Its destructor clears it when the gun groups are
+    // destroyed.
+    BaseWatcher m_TargetWatcher;
     unsigned m_TargetType;                // +0x10 the target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change
                                         // fire; never written (ctor 0)
     Vector m_AimOffset;                   // +0x14 the aim point in the target's own frame
@@ -741,12 +744,6 @@ public:
     bool BindCmDroppers(SystemManager* owner) { return m_CmDroppers.Bind(owner); }
     void UpdateCmDroppers(float dt) { m_CmDroppers.Update(dt); }
     void SetEnabled(unsigned char value) { m_Enabled = value; }
-
-    // Inlined into ~SystemManager between the +0x1364 record and the timer table.
-    ~SystemManagerGunGroupManager() { TargetWatcher().Set(nullptr); }
-
-    BaseWatcher& TargetWatcher() { return *reinterpret_cast<BaseWatcher*>(m_TargetWatcherBytes); }
-    BaseWatcher const& TargetWatcher() const { return *reinterpret_cast<BaseWatcher const*>(m_TargetWatcherBytes); }
 
     // `[this+8] ? -8 : 0` -- the current target, or null.
     IObjRW* CurrentTarget() const;
@@ -849,7 +846,7 @@ struct SystemManagerGunGroupManager::LayoutCheck
 {
 static_assert(sizeof(SystemManagerGunGroupManager) == 0x1238,
     "SystemManagerGunGroupManager must match retail's 0x1238-byte sub-object (SystemManager+0x12C)");
-static_assert(offsetof(SystemManagerGunGroupManager, m_TargetWatcherBytes) == 0x08, "GunGroups+0x08 TargetWatcher");
+static_assert(offsetof(SystemManagerGunGroupManager, m_TargetWatcher) == 0x08, "GunGroups+0x08 TargetWatcher");
 static_assert(offsetof(SystemManagerGunGroupManager, m_TargetType) == 0x10, "GunGroups+0x10");
 static_assert(offsetof(SystemManagerGunGroupManager, m_AimOffset) == 0x14, "GunGroups+0x14 AimOffset");
 static_assert(offsetof(SystemManagerGunGroupManager, m_AimRefreshTimer) == 0x20, "GunGroups+0x20 AimRefreshTimer");
