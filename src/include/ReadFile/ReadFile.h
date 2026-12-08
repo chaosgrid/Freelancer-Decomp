@@ -23,10 +23,9 @@ enum MemFileDescFlag
     MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees memBuffer on release
 };
 
-struct FileSystemDesc
+// Size is 0x30 or 0x34 (0x40 for MEM); InterfaceName is "FileSystem".
+struct FileSystemDesc : Aggdesc
 {
-    unsigned long Size;              // +0x00  0x30 or 0x34
-    const char* ComponentName;       // +0x04  "FileSystem"
     const char* Implementation;      // +0x08  "DOS" / "UTF" / "MEM"
     const char* Path;                // +0x0C
     unsigned long Access;            // +0x10  GENERIC_READ 0x80000000
@@ -43,13 +42,13 @@ struct FileSystemDesc
     unsigned long MemFlags;          // +0x3C  bit0=wrap pointer, bit1=flag+1
 
     // Each module compiles its own copy (RendComp FUN_06c24980, Deformable2 FUN_065f3e80;
-    // thiscall, RET 8). The 0x34 descriptor for path in componentName ("FileSystem"):
+    // thiscall, RET 8). The 0x34 descriptor for path with the interface name ("FileSystem"):
     // GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, +0x30 = -1; returns this. Retail clears
     // only +0x08..+0x33; the whole record is zeroed here.
-    FileSystemDesc* Init(const char* newPath, const char* newComponentName)
+    FileSystemDesc* Init(const char* newPath, const char* newInterfaceName)
     {
-        std::memset(this, 0, sizeof(FileSystemDesc));
-        ComponentName = newComponentName;
+        *this = FileSystemDesc{};
+        InterfaceName = newInterfaceName;
         Access = GENERIC_READ;
         ShareMode = FILE_SHARE_READ;
         Creation = OPEN_EXISTING;

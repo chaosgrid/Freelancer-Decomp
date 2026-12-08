@@ -137,7 +137,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         desc.Init(findData.cFileName, g_NameFileSystem);
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
-        fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&mapFs); // +0xC
+        fileSystem->CreateInstance(&desc, (void**)&mapFs); // +0xC
         if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) != 0)
         {
             Tracks.resize(Tracks.size() + 1, AnimTrack());
@@ -217,7 +217,7 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
             desc.Init(findData.cFileName, g_NameFileSystem);
             desc.FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
-            fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&nestedFs);
+            fileSystem->CreateInstance(&desc, (void**)&nestedFs);
             if (((findData.dwFileAttributes >> 4) & 1) != 0)
             {
                 AnimNameEntry* entry =
@@ -275,7 +275,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         FileSystemDesc desc;
         desc.Init(name, g_NameFileSystem);
         IFileSystem* nestedFs = nullptr;
-        if (fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&nestedFs) == 0)
+        if (fileSystem->CreateInstance(&desc, (void**)&nestedFs) == 0)
         {
             AnimNameEntry* entry = InsertAnimName(script, DACOM_CRC::GetCRC32(name));
             entry->LoadScriptMaps(name, nestedFs);

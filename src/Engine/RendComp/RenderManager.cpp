@@ -430,7 +430,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     IFileSystem* child = nullptr;
     ArchetypeMap::iterator found = m_Archetypes.find(id);
     if (found == m_Archetypes.end() ||
-        file->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&child)) < 0)
+        file->CreateInstance(&desc, (void**)(&child)) < 0)
     {
         if (child != nullptr)
             child->Release();
@@ -484,7 +484,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
             level->Release();
             level = nullptr;
         }
-        if (child->CreateInstance(reinterpret_cast<Aggdesc*>(&levelDesc), (void**)(&level)) < 0 ||
+        if (child->CreateInstance(&levelDesc, (void**)(&level)) < 0 ||
             m_PluginSentinel.Next == &m_PluginSentinel)
         {
             failed = true;

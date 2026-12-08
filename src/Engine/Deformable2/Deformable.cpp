@@ -111,7 +111,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             childDesc.Init(findData.cFileName, g_FileSystemName);
             childDesc.FindHandle = (unsigned long)finder;
             IFileSystem* child = nullptr;
-            if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
+            if (fs->CreateInstance(&childDesc,
                                    (void**)(&child)) >= 0)
             {
                 const int skeletonNode = child->OpenNode("DFMSkeleton");

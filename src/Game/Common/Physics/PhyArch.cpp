@@ -136,8 +136,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
     desc.Init(surPath, "FileSystem");
     desc.Implementation = "DOS";
     IFileSystem* filesys = nullptr;
-    // FileSystemDesc begins with AGGDESC's {size, interface name} (ReadFile.h).
-    if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)
+    if (DALib::g_DataFileSystem->CreateInstance(&desc, reinterpret_cast<void**>(&filesys)) != 0)
     {
         PhyArch_Release(filesys);
         return false;

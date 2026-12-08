@@ -133,12 +133,12 @@ UTFHandle* CUTFFileSystem::RootHandle() const
 Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instance)
 {
     *instance = nullptr;
-    FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
-    if (fsDesc == nullptr || fsDesc->ComponentName == nullptr)
+    if (desc == nullptr || desc->InterfaceName == nullptr)
         return GR_GENERIC;
-    if (fsDesc->Size != offsetof(FileSystemDesc, MemBuffer) && fsDesc->Size != offsetof(FileSystemDesc, FindHandle))
+    if (desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle))
         return GR_INTERFACE_UNSUPPORTED;
-    if (std::strcmp(fsDesc->ComponentName, "FileSystem") != 0)
+    FileSystemDesc* fsDesc = static_cast<FileSystemDesc*>(desc);
+    if (std::strcmp(fsDesc->InterfaceName, "FileSystem") != 0)
         return GR_INTERFACE_UNSUPPORTED;
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "UTF") != 0)
         return GR_GENERIC;

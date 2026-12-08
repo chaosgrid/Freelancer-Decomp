@@ -939,8 +939,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
     desc.Init(path, "FileSystem");
     desc.Implementation = implementation;
 
-    // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
-    filesys->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(out));
+    filesys->CreateInstance(&desc, reinterpret_cast<void**>(out));
 
     if (*out == nullptr)
     {

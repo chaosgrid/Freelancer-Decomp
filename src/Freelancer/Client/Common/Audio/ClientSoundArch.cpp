@@ -1989,7 +1989,7 @@ namespace
         desc.Init(relPath, "FileSystem");
         desc.Implementation = parentFs != nullptr ? "UTF" : "DOS";
 
-        return factory->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), outFs);
+        return factory->CreateInstance(&desc, outFs);
     }
 
     void ReleaseComponent(void* component)

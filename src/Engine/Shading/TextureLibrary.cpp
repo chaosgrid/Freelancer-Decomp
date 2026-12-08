@@ -1280,7 +1280,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
         return GR_OK;
     }
     IFileSystem* textureFileSystem = nullptr;
-    const Genresult createResult = rootFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(desc),
+    const Genresult createResult = rootFileSystem->CreateInstance(desc,
                                              (void**)&textureFileSystem);
     if (createResult < 0)
     {

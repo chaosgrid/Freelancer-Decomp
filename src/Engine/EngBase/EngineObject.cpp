@@ -908,7 +908,7 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
             creator = static_cast<IComponentFactory*>((void*)(m_SearchPath));
         }
     }
-    return creator->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)out);
+    return creator->CreateInstance(&desc, (void**)out);
 }
 
 // Helpers local to this file.
@@ -996,7 +996,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     Genresult objectResult = GR_GENERIC;
     Genresult fileResult = GR_GENERIC;
     char fileName[0x40];
-    if (cmpndFs->CreateInstance(reinterpret_cast<Aggdesc*>(&partDesc), (void**)&partFs) == 0)
+    if (cmpndFs->CreateInstance(&partDesc, (void**)&partFs) == 0)
     {
         IFileSystem* fs = partFs;
         objectResult = ReadPartNameField(fs, g_NameObjectName, child->Name) ? GR_OK : GR_E_FAIL;
@@ -1275,7 +1275,7 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
     if (handle == INVALID_ARCHETYPE)
         return (ArchetypeIndex)INVALID_ARCHETYPE;
 
-    if (fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&cmpndFs) < 0 ||
+    if (fileSystem->CreateInstance(&desc, (void**)&cmpndFs) < 0 ||
         ParseCmpndChildren(handle, cmpndFs, fileSystem) < 0)
         FanoutCreateArchetype(handle, fileSystem);
 

@@ -180,7 +180,7 @@ namespace Archetype
 
             IFileSystem* fsOut = nullptr;
             Genresult const openResult = static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(
-                reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut));
+                &desc, reinterpret_cast<void**>(&fsOut));
             if (openResult < 0)
             {
                 // Retail quirk: the error and NOTHING else -- the empty entry stays in the

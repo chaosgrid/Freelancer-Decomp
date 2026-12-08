@@ -473,7 +473,7 @@ namespace
                 desc.Init(path, "FileSystem");
                 ICOManager* manager = DACOM_Acquire();
                 const Genresult result = manager->CreateInstance(
-                    reinterpret_cast<Aggdesc*>(&desc),
+                    &desc,
                     reinterpret_cast<void**>(&fileSystem));
                 if (result < 0)
                     return result;
@@ -495,7 +495,7 @@ namespace
             desc.Creation = CREATE_ALWAYS;
             IFileSystem* fileSystem;
             ICOManager* manager = DACOM_Acquire();
-            Genresult result = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+            Genresult result = manager->CreateInstance(&desc,
                                                        reinterpret_cast<void**>(&fileSystem));
             if (result >= 0)
                 result = Save(fileSystem);

@@ -155,10 +155,10 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
         IFileSystem* rootFs = nullptr;
         Genresult created = 0;
         if (factory != nullptr)
-            created = factory->CreateInstance(reinterpret_cast<Aggdesc*>(&rootDesc),
+            created = factory->CreateInstance(&rootDesc,
                                               (void**)(&rootFs));
         else
-            created = DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&rootDesc),
+            created = DACOM_Acquire()->CreateInstance(&rootDesc,
                                                       (void**)(&rootFs));
         if (created < 0)
         {
@@ -254,7 +254,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                                 meshDesc.FindHandle = (unsigned long)finder;
                                 IFileSystem* meshFs = nullptr;
                                 bool full = false;
-                                if (rootFs->CreateInstance(reinterpret_cast<Aggdesc*>(&meshDesc),
+                                if (rootFs->CreateInstance(&meshDesc,
                                                            (void**)(&meshFs)) >= 0)
                                 {
                                     dot[0] = (char)('0' + lodIndex);

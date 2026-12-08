@@ -122,7 +122,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             FileSystemDesc childDesc;
             childDesc.Init(findData.cFileName, g_FileSystemName);
             childDesc.FindHandle = (unsigned long)finder;
-            if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
+            if (fs->CreateInstance(&childDesc,
                                    (void**)(&child)) < 0)
             {
                 char message[0x2000];

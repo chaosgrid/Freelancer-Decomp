@@ -1171,7 +1171,7 @@ void Win3DStartupManager(int width, int height)
     FileSystemDesc desc;
     desc.Init("interface\\interface.generic.vms", "FileSystem");
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(&desc,
                                                                reinterpret_cast<void**>(&fsOut)) >= 0)
     {
         g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(

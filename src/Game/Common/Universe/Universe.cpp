@@ -125,7 +125,7 @@ namespace
         desc.Implementation = "DOS";
 
         void* object = nullptr;
-        Genresult result = DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &object);
+        Genresult result = DALib::g_Dacom->CreateInstance(&desc, &object);
         g_UniverseDirFs = (result == GR_OK) ? reinterpret_cast<IFileSystem*>(object) : nullptr;
     }
 

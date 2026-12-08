@@ -253,7 +253,7 @@ void __cdecl DALib::OpenData(const char* dataPath)
     FileSystemDesc desc;
     desc.Init(dataPath, "FileSystem");
     desc.Implementation = "DOS";
-    g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_DataFileSystem));
+    g_Dacom->CreateInstance(&desc, (void**)(&g_DataFileSystem));
 }
 
 // Retail .text:065c1690 DALib::CloseData.

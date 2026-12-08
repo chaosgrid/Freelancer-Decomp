@@ -354,7 +354,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                     child = nullptr;
                 }
             }
-            if (file->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+            if (file->CreateInstance(&desc,
                                      (void**)(&child)) < 0)
                 goto NextEntry;
             {

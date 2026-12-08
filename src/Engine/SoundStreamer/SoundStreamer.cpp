@@ -80,7 +80,7 @@ namespace
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
         ICOManager* dacom = DACOM_Acquire();
-        return dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+        return dacom->CreateInstance(&desc,
                                      reinterpret_cast<void**>(out));
     }
 

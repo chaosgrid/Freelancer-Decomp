@@ -628,7 +628,7 @@ namespace Archetype
         desc.Init(path, "FileSystem");
 
         IFileSystem* filesys = nullptr;
-        if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)
+        if (DALib::g_DataFileSystem->CreateInstance(&desc, reinterpret_cast<void**>(&filesys)) != 0)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: failed to open archetype (%s) file system\n",

@@ -14,18 +14,16 @@ namespace
     template <typename FFactoryType>
     bool OpenSearchPathEntry(FFactoryType* factory, char* path, IFileSystem** out)
     {
-        unsigned char raw[0x34];
-        std::memset(raw, 0, sizeof(raw));
-        FileSystemDesc* desc = reinterpret_cast<FileSystemDesc*>(raw);
-        desc->Size = offsetof(FileSystemDesc, MemBuffer);
-        desc->ComponentName = "FileSystem";
-        desc->Implementation = "DOS";
-        desc->Path = path;
-        desc->Access = READFILE_GENERIC_READ;
-        desc->ShareMode = FILE_SHARE_READ;
-        desc->Creation = READFILE_OPEN_EXISTING;
-        desc->Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc->FindHandle = 0xFFFFFFFF;
+        FileSystemDesc desc = {};
+        desc.Size = offsetof(FileSystemDesc, MemBuffer);
+        desc.InterfaceName = "FileSystem";
+        desc.Implementation = "DOS";
+        desc.Path = path;
+        desc.Access = READFILE_GENERIC_READ;
+        desc.ShareMode = FILE_SHARE_READ;
+        desc.Creation = READFILE_OPEN_EXISTING;
+        desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        desc.FindHandle = 0xFFFFFFFF;
 
         bool result = false;
         IFileSystem* created = nullptr;
@@ -71,7 +69,7 @@ namespace
             // Retail releases Created here when set; it is always null at this point.
         }
 
-        if (factory->CreateInstance(reinterpret_cast<Aggdesc*>(desc), reinterpret_cast<void**>(&created)) == GR_OK)
+        if (factory->CreateInstance(&desc, reinterpret_cast<void**>(&created)) == GR_OK)
         {
             if (rest != nullptr && *rest != '\0')
                 result = OpenSearchPathEntry(created, rest, out);

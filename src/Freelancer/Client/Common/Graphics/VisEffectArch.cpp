@@ -986,7 +986,7 @@ int ALELibLoad(char const* aleName)
 
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
     {
         IFileSystem* const filesys = fsOut;
         // Neither result is read.

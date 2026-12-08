@@ -341,7 +341,7 @@ bool CUIImage::LoadTGA(char const* path)
     FileSystemDesc desc;
     desc.Init(GetIntroConfigState()->TGAPath.Text, "FileSystem");
     IFileSystem* subFs = nullptr;
-    if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+    if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&subFs)) != 0)
     {
         // FUN_00526a20 on the holder.

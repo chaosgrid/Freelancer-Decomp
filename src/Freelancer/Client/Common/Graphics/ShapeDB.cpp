@@ -391,7 +391,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             IFileSystem* archive = nullptr;
             FileSystemDesc desc;
             desc.Init(state.CurrentFile.Data, "FileSystem");
-            if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+            if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                             reinterpret_cast<void**>(&archive)) == GR_OK)
             {
                 // The group is queued whatever the result. Deviation: retail's group

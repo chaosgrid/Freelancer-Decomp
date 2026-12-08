@@ -65,7 +65,7 @@ Genresult DACOM_API CMemFactory::CreateInstance(Aggdesc* desc, void** instance)
         *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    FileSystemDesc* memDesc = reinterpret_cast<FileSystemDesc*>(desc);
+    FileSystemDesc* memDesc = static_cast<FileSystemDesc*>(desc);
     const Genresult initResult = object->InitializeFromDescriptor(memDesc);
     if (initResult != GR_OK)
     {

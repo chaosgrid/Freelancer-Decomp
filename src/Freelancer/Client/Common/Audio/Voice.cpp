@@ -133,9 +133,8 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
     desc.Implementation = "UTF";
 
     IFileSystem* out = nullptr;
-    // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&out)) != 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&out)) != 0)
         return nullptr;
     return out;
 }

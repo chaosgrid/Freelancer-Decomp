@@ -457,7 +457,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             desc.FindHandle = (unsigned long)find;
             IFileSystem* childFs = nullptr;
             const Genresult result = fs->CreateInstance(
-                reinterpret_cast<Aggdesc*>(&desc), (void**)&childFs);
+                &desc, (void**)&childFs);
             if (result >= 0)
             {
                 // ParseMaKeys always succeeds in retail, including missing key files.

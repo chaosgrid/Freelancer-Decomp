@@ -36,16 +36,20 @@ CDosFileSystem::CDosFileSystem()
 
 Genresult DACOM_API CDosFileSystem::CreateInstance(Aggdesc* desc, void** instance)
 {
-    FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
+    // Retail compares 0xB bytes, which equals strcmp.
+    if ((desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle)) ||
+        std::strcmp(desc->InterfaceName, "FileSystem") != 0)
+    {
+        *instance = nullptr;
+        return GR_INTERFACE_UNSUPPORTED;
+    }
+
+    FileSystemDesc* fsDesc = static_cast<FileSystemDesc*>(desc);
     Genresult result = GR_OK;
     void* created = nullptr;
 
-    // Retail compares 0xB bytes, which equals strcmp.
-    if ((fsDesc->Size != offsetof(FileSystemDesc, MemBuffer) && fsDesc->Size != offsetof(FileSystemDesc, FindHandle)) ||
-        std::strcmp(fsDesc->ComponentName, "FileSystem") != 0)
-        result = GR_INTERFACE_UNSUPPORTED;
     // Only a null Path pointer is refused; "" resolves against the root.
-    else if (fsDesc->Path == nullptr)
+    if (fsDesc->Path == nullptr)
         result = GR_GENERIC;
     else if (fsDesc->Access != READFILE_GENERIC_READ || fsDesc->Creation != READFILE_OPEN_EXISTING)
         result = GR_GENERIC;
@@ -57,7 +61,7 @@ Genresult DACOM_API CDosFileSystem::CreateInstance(Aggdesc* desc, void** instanc
     else if (fsDesc->Parent != nullptr)
         result = GR_GENERIC;
     else
-        result = CreateRelative(desc, &created);
+        result = CreateRelative(fsDesc, &created);
 
     *instance = created;
     return result;
@@ -115,9 +119,8 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     return (Genresult)(0xFFFFFFFA);
 }
 
-Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
+Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 {
-    FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
     char resolved[0x105];
     if (JoinRoot(m_RootPath, fsDesc->Path, resolved, 0x104) == 0)
         return GR_GENERIC;
@@ -158,10 +161,10 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
         return GR_OK;
     }
 
-    // Not a "DOS" file: DACOM picks another "FileSystem" factory with desc+0x28 = this;
+    // Not a "DOS" file: DACOM picks another "FileSystem" factory with Parent = this;
     // the field is cleared again afterwards.
     fsDesc->Parent = static_cast<IFileSystem*>(this);
-    const Genresult result = g_Dacom->CreateInstance(desc, created);
+    const Genresult result = g_Dacom->CreateInstance(fsDesc, created);
     fsDesc->Parent = nullptr;
     return result;
 }

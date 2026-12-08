@@ -420,7 +420,7 @@ private:
 
     Genresult CreateOnSingleton(FileSystemDesc* fsDesc, void** created);
 
-    Genresult CreateRelative(Aggdesc* desc, void** created);
+    Genresult CreateRelative(FileSystemDesc* fsDesc, void** created);
 public:
     // OpenNode (+0x60) is CFileSystemBase::OpenNode = LAB_06b756b0.
 
