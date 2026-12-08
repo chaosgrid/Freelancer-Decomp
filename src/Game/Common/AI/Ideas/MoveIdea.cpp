@@ -63,7 +63,6 @@ CMoveIdea::CMoveIdea()
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
     , m_TargetKind(MOVE_TARGET_NONE)
     , m_Offset{}
-    , m_Field58(0)
     , m_KillEngineOffBearing(1)
     , m_MaxSpeed(0.0f)
     , m_MaxAngularSpeedXY(0.0f)
@@ -542,13 +541,6 @@ void CMoveIdea::SetThrottleScale(float value)
 void CMoveIdea::SetField44(int value)
 {
     m_StopStyle = value;
-}
-
-// Folded at .text:062d5a10 (shared with FormationMoveFx::SetEnabled; nothing reads m_Field58) --
-// `MOV byte [ECX+0x58],AL; RET 4`.
-void CMoveIdea::SetField58(unsigned char value)
-{
-    m_Field58 = value;
 }
 
 // .text:062d5a70 -- `MOV byte [ECX+0x59],AL; RET 4`. Single call site

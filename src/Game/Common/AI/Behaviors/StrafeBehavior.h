@@ -86,11 +86,12 @@ public:
     void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- StrafeBehavior's own fields ----
     float m_TriggerRange;        // +0x2c. OnEngage: angular distance * (1 + the 0.1-step
                                  // loop counter); OnUpdate mode 0 re-picks the strafe point
                                  // once the obstacle/target distance drops below it.
-    unsigned char m_Opaque30[0x34 - 0x30];
+    // The original has four bytes here (+0x30) that no code touches.
     float m_StrafeDistance;      // +0x34. OnEngage: Personality.strafeParams.strafeRunAwayDistance.
     Vector m_StrafeDir;          // +0x38. OnEngage: -column 2 of the ship's rotation.
     float m_ForwardExtent;       // +0x44. OnEngage: the watched object's archetype Min.z.
@@ -99,10 +100,10 @@ private:
     float m_AttackThrottle;           // +0x58. OnEngage: strafeParams.strafeAttackThrottle (MoveIdea
                                  // scale when the bearing to the target is below pi/8).
     float m_TurnThrottle;            // +0x5c. OnEngage: strafeParams.strafeTurnThrottle.
-    int m_Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1; no reader
-    unsigned char m_Field64;       // +0x64. SetContext/OnEngage clear it; no reader
-    int m_Field68;                 // +0x68. SetContext: 999; no reader
-    int m_Field6c;                 // +0x6c. SetContext: 0; no reader
+    // The original has an int here (+0x60) that the constructor and SetContext() set to 2 and OnEvaluateReadiness() to 1; nothing reads it.
+    // The original has a byte here (+0x64) that SetContext() and OnEngage() zero; nothing reads it.
+    // The original has an int here (+0x68) that SetContext() sets to 999; nothing reads it.
+    // The original has an int here (+0x6c) that SetContext() zeroes; nothing reads it.
     CMoveIdea m_Move;         // +0x70,  ctor FUN_062d4e60
     CFaceIdea m_Face;         // +0xe8,  ctor FUN_062d6750
     CAfterburnerIdea m_Afterburner;  // +0x1a8, ctor FUN_062da500

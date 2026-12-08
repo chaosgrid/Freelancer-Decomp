@@ -33,7 +33,6 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_SteerAxisSet(0)
     , m_Flag2eb(0)
     , m_BrakeReverse(0)
-    , m_Field2f0(1.5f)
     , m_GotoKind(GOTO_KIND_NONE)
     , m_ActiveTargetPos{}    // not written by retail's ctor; value-initialised (OnApplyDirective/Update write it first)
     , m_Destination{}
@@ -88,7 +87,6 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     m_Flag367 = 1;
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_Move.SetField58(m_Flag367);                             // FUN_062d5a10 (raw byte)
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_SplineMove.SetContext(m_OwnerContext, m_SysMgr, manager);
     return bound;
@@ -660,7 +658,6 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     else
         m_MaxThrottle = 1.0f;
     m_Flag367 = op.Field59;
-    m_Move.SetField58(m_Flag367);                                 // raw byte
     m_FlyThrough = op.FlyThrough;
     m_Move.SetField44(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400

@@ -42,7 +42,6 @@ CGuideBehavior::CGuideBehavior(int inTypeID)
     , m_SampleInterval(10.0f)
     , m_SampleElapsed(0.0f)
     , m_LastSampleDistance(0.0f)
-    , m_Field110(0.0f)
     , m_ProgressLowThreshold(-10.0f)
     , m_ProgressHighThreshold(10.0f)
     , m_CourseAngleThreshold(0.39269909f)
@@ -148,7 +147,6 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DestinationWatcher.Set(gotoTarget != nullptr ? static_cast<CWatchable const*>(gotoTarget) : nullptr);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
-    m_Field110 = (float)op->FieldAC;                    // int -> float (FILD)
     m_ProgressHighThreshold = op->ProgressHighThreshold;
     m_ProgressLowThreshold = op->ProgressLowThreshold;
     if (op->GotoParams.TetherObjectID != 0)

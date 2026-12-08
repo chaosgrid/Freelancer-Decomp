@@ -417,8 +417,8 @@ public:
     float   SampleInterval;        // +0xA4  10.0  seconds between progress samples
     float   CourseAngleThreshold;  // +0xA8  0.3927  (pi/8) escort heading error for "on course"
     // +0xAC  3. Content's Guide parsers write value 14 / 12 of the [ObjList] line
-    // (MissionObjList.cpp); GuideBehavior::OnApplyDirective FILDs it into GuideBehavior+0x110,
-    // which nothing reads.
+    // (MissionObjList.cpp); the original's GuideBehavior::OnApplyDirective stores it in an
+    // unread member, and nothing in the port reads it.
     int32_t FieldAC;
     float   ProgressHighThreshold; // +0xB0  10.0  distance closed per sample that counts as catching up
     float   ProgressLowThreshold;  // +0xB4  -10.0 below this the escort counts as falling behind

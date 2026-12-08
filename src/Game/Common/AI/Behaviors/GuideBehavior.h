@@ -161,6 +161,7 @@ public:
     // ------------------------------------------------------------------
     // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x124.
     // ------------------------------------------------------------------
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
 private:
     BaseWatcher m_EscortWatcher;       // +0x2c (ends +0x34). Zeroed by ctor; cleared by dtor. The
@@ -209,8 +210,7 @@ private:
                                     // (062cf8a5). The sampling-period accumulator.
     float m_LastSampleDistance;                 // +0x10c. Not touched by ctor. Distance to
                                      // m_GuideDestination at the last sampling tick.
-    float m_Field110;                  // +0x110. Not touched by ctor. OnApplyDirective FILDs DirectiveGuideOp::fieldAC
-                                     // into it; no reader
+    // The original has a float here (+0x110) that OnApplyDirective() sets from the op's FieldAC; nothing reads it.
     float m_ProgressLowThreshold;                // +0x114. Ctor -10.0f; OnApplyDirective:
                                        // DirectiveGuideOp::m_ProgressLowThreshold.
     float m_ProgressHighThreshold;                // +0x118. Ctor 10.0f; OnApplyDirective:

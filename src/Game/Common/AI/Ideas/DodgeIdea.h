@@ -74,6 +74,7 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- Confirmed own-data fields, ascending offset order. Every constant is
     // ---- the raw IEEE-754 dword the ctor stores, decoded from .text bytes. ----
     DirectionPicker m_Picker;         // +0x14, ends +0x34. The second base; see
@@ -137,7 +138,7 @@ private:
     int m_DodgeStyle;
     Vector m_VectorB8;                                                      // +0xb8, ends +0xc4.
                                                                            // Ctor-zeroed.
-    float m_FieldC4;                                                          // +0xc4. Ctor 30.0f (0x41f00000); no reader
+    // The original has a float here (+0xc4) that the constructor sets to 30.0f; nothing reads it.
     float m_SlideThrottle;               // +0xc8. Ctor default 1.0f. Scales the
                                        // slide nudge (062d86d0..). evadeDodgeSlideThrottle /
                                        // buzzSlideThrottle (FUN_062d8930).

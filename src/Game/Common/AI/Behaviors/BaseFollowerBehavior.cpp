@@ -47,10 +47,8 @@ CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
     , m_PlayerCatchUp(0)
     , m_GotoDelegateActive(0)
     , m_LeaderLeftSystem(0)
-    , m_Field288(0)
     , m_KeepThrottleOnCommit(0)
     , m_Offset290{ 0.0f, 0.0f, 0.0f }
-    , m_Field29c(0)
 {
 }
 
@@ -467,7 +465,6 @@ void CBaseFollowerBehavior::OnEngage()
 {
     CBehavior::OnEngage();                                              // FUN_062d20d0
     m_LeaderLeftSystem = 0;
-    m_Field288 = 0;
     m_InTradeLane = 0;
     m_LeftTradeLane = 0;
     m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);                     // FUN_062e9030
@@ -484,7 +481,6 @@ void CBaseFollowerBehavior::OnEngage()
 // Slot 4, FUN_062cb5e0.
 void CBaseFollowerBehavior::OnDisengage()
 {
-    m_Field29c = 0;
     if (m_InTradeLane != 0)
     {
         IObjInspect const* const owner = m_OwnerContext;

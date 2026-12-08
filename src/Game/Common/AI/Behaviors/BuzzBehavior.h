@@ -222,6 +222,7 @@ public:
     // ------------------------------------------------------------------
     // Fields, ascending offset. Retail size 0x354.
     // ------------------------------------------------------------------
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
 private:
     CMoveIdea m_Move;  // +0x2c.  Ctor FUN_062d4e60 (DockBehavior & co.'s SubObjectA).
@@ -232,16 +233,12 @@ private:
     CDodgeIdea m_Dodge;
 
     // +0x258, size 0x9c. Ctor FUN_062d8970, vtable PTR_LAB_063a04f8 (COL 063a9b40).
-    // The ctor's highest write is +0x98 (.text:062d89e0) and m_RandomDirection bounds it above.
+    // The ctor's highest write is +0x98 (.text:062d89e0) and the original's next member (+0x2f4) bounds it above.
     CBreakAwayIdea m_BreakAway;
 
-    // +0x2f4 (ends +0x300). A random unit direction (RandomVector(1.0f)) that
-    // RecomputeApproach() draws anew; nothing reads it.
-    Vector m_RandomDirection;
-    float m_Field300;             // +0x300. Set to 300.0f by SetContext() (062c5d27); no reader in
-                                // .text:062c5af0..062c6d30.
-    unsigned char m_Field304;     // +0x304. Zeroed by SetContext() and RecomputeApproach(); no reader in
-                                // .text:062c5af0..062c6d30.
+    // The original has a Vector here (+0x2f4) that RecomputeApproach() sets to RandomVector(1.0f); nothing reads it.
+    // The original has a float here (+0x300) that SetContext() sets to 300.0f; nothing reads it.
+    // The original has a byte here (+0x304) that SetContext() and RecomputeApproach() zero; nothing reads it.
     float m_FastPathElapsed;              // +0x308. Ctor-uninitialized (first real write is RecomputeApproach()'s
                                   // reset to 0); per-tick accumulator compared against m_FastPathMaxDuration in Update().
     float m_FastPathMaxDuration;               // +0x30c. Set to 5.0f by RecomputeApproach(). Threshold for m_FastPathElapsed.
@@ -275,9 +272,9 @@ private:
     // +0x324. Ctor 500.0f; RecomputeApproach(): buzzMinDistanceToHeadToward
     // scaled by (1 + r * buzzMinDistanceToHeadTowardVariancePercent), r in [-1, 1).
     float m_MinDistanceToHeadToward;
-    float m_Field328;                  // +0x328. Ctor 1.5f. No reader in .text:062c5af0..062c6d30.
+    // The original has a float here (+0x328) that the constructor sets to 1.5f; nothing reads it.
     float m_DistanceToPassBy;          // +0x32c. Ctor 100.0f; buzzDistanceToPassBy.
-    float m_Field330;                  // +0x330. Ctor 5.0f. No reader in .text:062c5af0..062c6d30.
+    // The original has a float here (+0x330) that the constructor sets to 5.0f; nothing reads it.
     float m_PassByTime;                // +0x334. Ctor 3.0f; buzzPassByTime.
     float m_PassByElapsed;             // +0x338. Ctor 0. m_DeltaTime sum in stage 2,
                                      // compared against m_PassByTime (.text:062c6b5d-062c6b6c).

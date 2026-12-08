@@ -44,9 +44,6 @@ bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Sy
 
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    // FUN_062d5a10, called non-virtually like all MoveIdea setters.
-    m_Move.SetField58(true);
-
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     return bound;

@@ -103,7 +103,6 @@ CLootBehavior::CLootBehavior(int inTypeID)
     , m_HasTractor(0)             // not written by retail's ctor; SetContext writes it
     , m_TractorReach(0.0f)         // not written by retail's ctor; SetContext writes it
     , m_Flag16c(1)
-    , m_Field170(13.0f)
     , m_Target{}
 {
 }
@@ -403,7 +402,6 @@ int CLootBehavior::OnUpdate()
 
     // Fly within tractor reach, then face the loot and tractor it in.
     m_Move.SetWatchObject(loot);                                      // FUN_062d5760
-    m_Move.SetField58(true);                                          // FUN_062d5a10
     m_Move.SetRange3c(m_TractorReach);                               // ICF fold 062a66b0
     if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
     {

@@ -61,7 +61,6 @@ namespace
 CStrafeBehavior::CStrafeBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_TriggerRange(0.0f)
-    , m_Opaque30{}
     , m_StrafeDistance(0.0f)
     , m_StrafeDir{}
     , m_ForwardExtent(0.0f)
@@ -69,10 +68,6 @@ CStrafeBehavior::CStrafeBehavior(int inTypeID)
     , m_StrafePoint{}
     , m_AttackThrottle(0.0f)
     , m_TurnThrottle(0.0f)
-    , m_Field60(2)
-    , m_Field64(0)
-    , m_Field68(0)
-    , m_Field6c(0)
     , m_Move()
     , m_Face()
     , m_Afterburner()
@@ -96,11 +91,7 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     m_Face.SetContext(owner, sys, manager);
     m_Move.SetContext(owner, sys, manager);
     m_Afterburner.SetContext(owner, sys, manager);
-    m_Field60 = 2;
     m_StrafeMode = STRAFE_MODE_START;
-    m_Field64 = 0;
-    m_Field6c = 0;
-    m_Field68 = 999;
     return ok;
 }
 
@@ -147,7 +138,6 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
                 if (!(speedSq > 400.0))
                 {
                     result = BEHAVIOR_READINESS_WEIGHTED;
-                    m_Field60 = 1;
                 }
             }
         }
@@ -200,7 +190,6 @@ void CStrafeBehavior::OnEngage()
 
     Transform const& xform = sys->SelfTarget.Iface->GetTransform();
     Vector const column2 = MatrixColumn2(xform.rotation);
-    m_Field64 = 0;
     m_StrafeDir = Vector{ -column2.x, -column2.y, -column2.z };
 
     // Personality.strafeParams (Sys+0x16c8/+0x16cc/+0x16d0).

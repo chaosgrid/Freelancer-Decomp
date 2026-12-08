@@ -82,6 +82,7 @@ public:
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- own fields (+0x14..+0x5b) ----
     BaseWatcher m_Watcher;          // +0x14  the ship being matched
     Vector m_Position;              // +0x1c  Update: the watched centre; FUN_062d65f0: the point
@@ -99,7 +100,7 @@ private:
     unsigned char m_CatchingUp;    // +0x3d  catching up this tick (Update writes it); SyncCruise keeps cruise while set
     float m_ClosingFloor;         // +0x40  ctor -200.0f
     float m_ClosingBias;          // +0x44  ctor -0.5f
-    float m_Field48;                // +0x48  ctor 0.05f (0x3d4ccccd); no reader in this class's code
+    // The original has a float here (+0x48) that the constructor sets to 0.05f; nothing reads it.
     float m_CruiseSpeed;                // +0x4c  SetContext: cruise-type speed + 300
     float m_EngineSpeed;                // +0x50  SetContext: engine-type speed + 50
     float m_ClosingWindow;        // +0x54  ctor 5.0f

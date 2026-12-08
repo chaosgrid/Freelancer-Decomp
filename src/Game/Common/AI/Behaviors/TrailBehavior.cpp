@@ -7,7 +7,6 @@
 
 #include "TrailBehavior.h"
 
-#include "Port/BitCast.h"  // BitCast
 #include "Common/AISteer.h"        // AITarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
                                    // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
                                    // GetInterceptClearanceOfIface, GetObjectTypeOrZero
@@ -86,17 +85,13 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_SightTimer(0.0f)           // not written by retail's ctor; OnEngage clears it
     , m_SightTime(4.0f)
     , m_TrailExtent(0.0f)          // not written by retail's ctor; OnUpdate writes it
-    , m_Field224(0.0385f)             // overwritten below with the exact bits
-    , m_Field228(400.0f)
     , m_DirectionSet(0)
     , m_DirectionX(0.0f)
     , m_DirectionY(0.0f)
     , m_DirectionZ(0.0f)
     , m_MatchThrottleDriving(0)
-    , m_Field240(20.0f)
     , m_CatchUpRange(1500.0f)
 {
-    m_Field224 = BitCast<float>(0x3d1de9e7u);
 }
 
 // FUN_062ca4c0 (scalar deleting FUN_062ca4a0): the four set_pointer(0) calls are the members'

@@ -24,7 +24,6 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
     , m_OffsetDistance(0.0f)              // not written by retail; the port zeroes it
-    , m_Field2ac(150.0f)
     , m_LeadClearanceScale(2.0f)
     , m_EngageRange(400.0f)
     , m_FollowRangeBias(100.0f)

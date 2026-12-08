@@ -62,7 +62,6 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_CatchingUp(0)
     , m_ClosingFloor(-200.0f)
     , m_ClosingBias(-0.5f)
-    , m_Field48(0.05f)                // 0x3d4ccccd
     , m_CruiseSpeed(0.0f)                 // not written by retail
     , m_EngineSpeed(0.0f)                 // not written by retail
     , m_ClosingWindow(5.0f)

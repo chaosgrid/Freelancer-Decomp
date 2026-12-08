@@ -30,9 +30,6 @@ CBuzzBehavior::CBuzzBehavior(int inTypeID)
     , m_Afterburner()
     , m_Dodge()
     , m_BreakAway()
-    , m_RandomDirection{}
-    , m_Field300(0.0f)
-    , m_Field304(0)
     , m_FastPathElapsed(0.0f)
     , m_FastPathMaxDuration(0.0f)
     , m_AlignedElapsed(0.0f)
@@ -41,9 +38,7 @@ CBuzzBehavior::CBuzzBehavior(int inTypeID)
     , m_HeadTowardStyle(BUZZ_HEAD_STRAIGHT_TO)
     , m_PassByStyle(BUZZ_PASS_BREAK_AWAY)
     , m_MinDistanceToHeadToward(500.0f)
-    , m_Field328(1.5f)
     , m_DistanceToPassBy(100.0f)
-    , m_Field330(5.0f)
     , m_PassByTime(3.0f)
     , m_PassByElapsed(0.0f)
     , m_MaxTimeToHeadAway(6.0f)
@@ -78,9 +73,6 @@ bool CBuzzBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemM
 {
     if (!BindContext(param1, param2, param3))   // FUN_062d2090
         return false;
-
-    m_Field300 = 300.0f;
-    m_Field304 = 0;
 
     // MoveIdea::SetContext (LAB_062d4f20).
     m_Move.SetContext(m_OwnerContext, m_SysMgr, param2);
@@ -120,8 +112,7 @@ void CBuzzBehavior::RecomputeApproach()
 
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;
-    m_Field304 = 0;
-    m_RandomDirection = RandomVector(1.0f);
+    RandomVector(1.0f);   // Result unused; the call draws from the random sequence.
 
     m_FastPathMaxDuration = 5.0f;
     m_AlignedElapsed = 0.0f;

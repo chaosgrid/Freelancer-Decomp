@@ -853,7 +853,7 @@ void CDockBehavior::EnterState(DockState newState)
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
         {
             m_Move.SetMode(MOVE_MODE_ENGINE);                          // FUN_062d5980
-            // FUN_062d5a70 writes MoveIdea+0x59, not the +0x58 SetField58() writes.
+            // FUN_062d5a70 writes MoveIdea+0x59, not the original's unread byte at +0x58.
             m_Move.SetField59(0);
             m_Move.SetAngle38(BitCast<float>(0x3eb2b8c3u)); // set_origin_h fold
             m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                       // FUN_062d88b0

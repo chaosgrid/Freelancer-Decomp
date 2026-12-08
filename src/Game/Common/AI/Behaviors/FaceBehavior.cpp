@@ -42,8 +42,6 @@ CFaceBehavior::CFaceBehavior(int inTypeID)
     , m_KillEngine(1)
     , m_LockedOn(0)
     , m_EngineKillStateElapsed(0.0f)
-    , m_MaxAngularSpeedXY(0.0f)
-    , m_Field1d0(0.9f)
     , m_ThrottleRequested(0)
     , m_AfterburnerElapsed(0.0f)
 {
@@ -73,8 +71,8 @@ bool CFaceBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemM
 
     m_Afterburner.SetContext(param1, param3, param2);
 
-    // FUN_062e5b20.
-    m_MaxAngularSpeedXY = Behavior_GetAngularSpeedXY(m_OwnerContext, 0.0f, 1.0f);
+    // FUN_062e5b20. Result unused; the call queries the owner's turn rate through a virtual call.
+    Behavior_GetAngularSpeedXY(m_OwnerContext, 0.0f, 1.0f);
 
     return true;
 }

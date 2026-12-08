@@ -143,10 +143,6 @@ public:
     // Folded at .text:062d88b0. m_StopStyle = Value (callers pass 0 and 2).
     void SetField44(int value);
 
-    // Folded at .text:062d5a10. m_Field58 = the raw byte (GotoBehavior::Slot10
-    // passes op+0x59 unnormalised).
-    void SetField58(unsigned char value);
-
     // .text:062d5a70: m_KillEngineOffBearing = the raw byte. One call site,
     // .text:062c43f4, on DockBehavior's MoveIdea (EDI = ESI+0x30 at .text:062c4380).
     void SetField59(unsigned char value);
@@ -162,7 +158,8 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    // ---- Fields. m_Field58 has no reader in MoveIdea's code (062d4e60-062d5a80). ----
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // ---- Fields. ----
     BaseWatcher m_Watcher;        // +0x14, ends +0x1c.
     Vector m_Position;              // +0x1c, ends +0x28. Written by SetPosition()
                                    // (which also stamps m_TargetKind = 2) and
@@ -204,8 +201,7 @@ private:
                                                    // space (TransformMatrix Source,
                                                    // .text:062d5023) and adds it to
                                                    // the cached nav centre.
-    unsigned char m_Field58;                              // +0x58. Ctor-zeroed; SetField58() (ICF fold .text:062d5a10)
-                                                        // stores Goto's +0x367 here; no reader
+    // The original has a byte here (+0x58) that the constructor zeroes and a setter sets from GotoBehavior and three other behaviors; nothing reads it.
     // +0x59. Ctor default 1; SetField59(). Read only at 062d5692:
     // when the bearing is not below m_MaxThrustBearing, Update() calls
     // ThrustManager::SetEngineActive(m_KillEngineOffBearing == 0).

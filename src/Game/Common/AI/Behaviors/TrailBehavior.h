@@ -82,6 +82,7 @@ public:
     void SetCruise(bool on) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- TrailBehavior's own fields ----
     CMatchThrottle2Idea m_MatchThrottle; // +0x2c
     CFaceIdea m_Face;                  // +0x88
@@ -106,13 +107,13 @@ private:
     float m_SightTimer;            // +0x218, not written by the ctor; OnEngage clears
     float m_SightTime;             // +0x21c, ctor 4.0f
     float m_TrailExtent;           // +0x220, not written by the ctor; OnUpdate
-    float m_Field224;                 // +0x224, ctor 0x3d1de9e7; no reader in this class's code
-    float m_Field228;                 // +0x228, ctor 400.0f; no reader in this class's code
+    // The original has a float here (+0x224) that the constructor sets to the bits 0x3d1de9e7; nothing reads it.
+    // The original has a float here (+0x228) that the constructor sets to 400.0f; nothing reads it.
     unsigned char m_DirectionSet; // +0x22c, SetDirection sets, ctor / OnEngage clear
     float m_DirectionX;            // +0x230, SetDirection: -Dir.y normalised, clamped [-1,1]
     float m_DirectionY;            // +0x234, SetDirection: -Dir.x normalised, clamped [-1,1]
     float m_DirectionZ;            // +0x238, SetDirection: 0
     unsigned char m_MatchThrottleDriving; // +0x23c, OnUpdate: the MatchThrottle2Idea is driving
-    float m_Field240;                 // +0x240, ctor 20.0f; no reader in this class's code
+    // The original has a float here (+0x240) that the constructor sets to 20.0f; nothing reads it.
     float m_CatchUpRange;          // +0x244, ctor 1500.0f; handed to MatchThrottle2Idea
 };

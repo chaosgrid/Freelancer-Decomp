@@ -38,15 +38,12 @@ CFaceIdea::CFaceIdea()
     , m_UseUpHint(0)
     , m_UpBasis{}
     , m_FacingTolerance(BitCast<float>(0x3dc90fdbu))
-    // Retail calls FUN_062e5ba0(this->Object, 1.0f) here while Object is still
-    // null, so the result is 0.0f. SetThrottleScale() stores raw/derived the other
-    // way round (raw in +0x90, derived in +0x94); that asymmetry is retail's.
-    , m_AngularSpeedCap(Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f))   // FUN_062e5ba0
+    // The original stores Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f) in an unread
+    // member here; m_Object is still null, so that call only returns 0.0f.
     , m_TurnThrottle(1.0f)
     , m_AngularDistanceTravelled(BitCast<float>(0x3f1c28f6u))
     , m_AngleWeight9c(BitCast<float>(0x3e490fdbu))
     , m_TargetKind(FACE_TARGET_NONE)
-    , m_OpaqueA4{}
     , m_RemainingAngle(3.14159274f)        // 0x40490fdb
     , m_UpValid(0)     // not written by retail's ctor; port-only safety init
     , m_UpVector{}
@@ -131,11 +128,9 @@ void CFaceIdea::SetAxis(Vector const& axis)
     m_Axis = axis;
 }
 
-// FUN_062d7610. Raw argument to +0x90, derived value to +0x94; the ctor assigns
-// them the other way round (retail's own asymmetry, see the declaration).
+// FUN_062d7610. The original also stores the raw argument in an unread member.
 void CFaceIdea::SetThrottleScale(float value)
 {
-    m_AngularSpeedCap = value;
     m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);   // FUN_062e5ba0
 }
 

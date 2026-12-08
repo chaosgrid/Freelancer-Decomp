@@ -55,7 +55,6 @@ CDodgeIdea::CDodgeIdea()
     , m_Opaque99{}
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
     , m_VectorB8{}
-    , m_FieldC4(30.0f)
     , m_SlideThrottle(1.0f)
     , m_VectorCc{ BitCast<float>(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
     , m_RollFlipDirection(0)

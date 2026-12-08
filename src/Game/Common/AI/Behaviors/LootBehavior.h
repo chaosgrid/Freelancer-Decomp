@@ -76,6 +76,7 @@ public:
     bool AcquireLootTarget(FLootTarget* slot);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- LootBehavior's own fields ----
     CMoveIdea m_Move;                  // +0x2c
     CFaceIdea m_Face;                  // +0xa4
@@ -83,6 +84,6 @@ private:
     float m_TractorReach;          // +0x168, SetContext: tractor range * 0.75
     unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
                                     // reader
-    float m_Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
+    // The original has a float here (+0x170) that the constructor sets to 13.0f; nothing reads it.
     FLootTarget m_Target;             // +0x174
 };

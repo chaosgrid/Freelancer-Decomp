@@ -70,7 +70,7 @@ public:
 
     // Slot 1, LAB_062c8ac0. The binder; on success SetContext(Param1, Param3, Param2) on
     // Face and Afterburner (not Move), then
-    // m_MaxAngularSpeedXY = Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f) (FUN_062e5b20).
+    // Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f) (FUN_062e5b20), whose result is unused.
     bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3) override;
 
     // Slot 3, FUN_062c9320: Behavior::OnEngage (FUN_062d20d0), zeroes
@@ -137,6 +137,7 @@ public:
     // ------------------------------------------------------------------
     // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x1dc.
     // ------------------------------------------------------------------
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
 private:
     FaceKind m_TargetKind;         // +0x2c. Zeroed by ctor; written by OnApplyDirective() from
@@ -171,9 +172,8 @@ private:
     // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against engineKillParams'
     // engineKillSearchTime / engineKillFaceTime.
     float m_EngineKillStateElapsed;                  // +0x1c8. Zeroed by ctor/OnEngage().
-    float m_MaxAngularSpeedXY;         // +0x1cc. The owner's turn rate (Behavior_GetAngularSpeedXY(Owner, 0, 1.0f)),
-                                     // stored by SetContext(); zero until then. Nothing reads it.
-    float m_Field1d0;                  // +0x1d0. Set to 0.9f by ctor. No other access found.
+    // The original has a float here (+0x1cc) that SetContext() sets to the owner's turn rate; nothing reads it.
+    // The original has a float here (+0x1d0) that the constructor sets to 0.9f; nothing reads it.
     unsigned char m_ThrottleRequested; // +0x1d4. Set by set_throttle() (slot 13); Update consumes it and finishes with
                                       // result 2
     // +0x1d8: seconds spent turning toward the target while the bearing is still wide

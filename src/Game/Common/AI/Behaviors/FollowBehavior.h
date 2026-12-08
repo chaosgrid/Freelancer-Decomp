@@ -58,11 +58,12 @@ private:
     void UpdateInterceptEngageState();
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- FollowBehavior's own fields (+0x2a0..+0x2bc) ----
     float m_FollowDistance;        // +0x2a0. Ctor 150.0f; OnApplyDirective copies the op's m_FollowDistance.
     unsigned char m_LeaderInRange;   // +0x2a4. Ctor 1; UpdateFollowerSteering toggles it on range transitions.
     float m_OffsetDistance;          // +0x2a8. Not ctor-set; OnApplyDirective: |m_Offset290|.
-    float m_Field2ac;             // +0x2ac. Ctor 150.0f; no reader in .text:062ccaf0..062cd600
+    // The original has a float here (+0x2ac) that the constructor sets to 150.0f; nothing reads it.
     float m_LeadClearanceScale;             // +0x2b0. Ctor 2.0f; UpdateFollowerSteering's weight factor.
     float m_EngageRange;             // +0x2b4. Ctor 400.0f; OnEvaluateReadiness's range; OnApplyDirective's failure path
                                 // copies the op's m_EngageRange.

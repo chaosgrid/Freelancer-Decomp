@@ -33,7 +33,6 @@ void CFreeFlightBehavior::OnEngage()
     m_Move.SetAngle38(3.14159274f);                             // 0x40490fdb
     m_ArrivalRange = 0.0f;
     m_Move.SetRange3c(0.0f);
-    m_Move.SetField58(false);                                   // FUN_062d5a10
     m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                       // FUN_062d88b0
     // The lock value is ThrustManager::m_AutoAvoidance, read through the ICF fold named
     // EquipDesc::get_temporary.

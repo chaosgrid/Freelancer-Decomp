@@ -87,9 +87,8 @@ public:
     // FUN_062d75e0. m_TargetKind = 5, m_Axis = Axis.
     void SetAxis(Vector const& axis);
 
-    // FUN_062d7610. m_AngularSpeedCap = Value (raw) and m_TurnThrottle =
-    // Object->get_projected_axis_throttle_XY(Value) (FUN_062e5ba0) -- the reverse of
-    // the ctor, which puts the derived value in +0x90 and 1.0f in +0x94 (retail).
+    // FUN_062d7610. m_TurnThrottle = Object->get_projected_axis_throttle_XY(Value)
+    // (FUN_062e5ba0); the original also stores Value in its unread +0x90.
     void SetThrottleScale(float value);
 
     // FUN_062d7640. If every component of Up equals 0.0f (`TEST AH,0x44; JP`),
@@ -129,6 +128,7 @@ public:
 private:
     struct LayoutCheck;
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- Fields. ----
     BaseWatcher m_Watcher;             // +0x14, ends +0x1c.
     Vector m_Position;                 // +0x1c, ends +0x28. SetPosition(), tag 2.
@@ -149,13 +149,7 @@ private:
     // SetAngleWeight8c(). Update() returns 1 (facing reached) when m_RemainingAngle is
     // below it, 0 otherwise (062d7483-062d7499).
     float m_FacingTolerance;
-    float m_AngularSpeedCap;                                 // +0x90. The turn-rate cap the
-                                                            // behavior hands to
-                                                            // SetThrottleScale(), which turns
-                                                            // it into m_TurnThrottle. The ctor
-                                                            // stores FUN_062e5ba0(Object, 1.0f)
-                                                            // (0.0f, Object is null). Nothing
-                                                            // reads it.
+    // The original has a float here (+0x90) that the constructor zeroes and SetThrottleScale() sets to its argument; nothing reads it.
     // +0x94. Ctor default 1.0f; SetScale94(), and
     // SetThrottleScale() stores get_projected_axis_throttle_XY into it. Update() caps
     // the length of the axis-throttle vector it hands to ThrustManager::
@@ -168,7 +162,7 @@ private:
     // +0xa0. Ctor-zeroed. The aim-mode tag every setter above stamps and Update() switches
     // on (062d68db) -- FaceIdea's analogue of MoveIdea::m_TargetKind.
     FaceTargetKind m_TargetKind;
-    unsigned char m_OpaqueA4[0xa8 - 0xa4];                             // +0xa4, unconfirmed.
+    // The original has four bytes here (+0xa4) that no code touches.
     // +0xa8. Ctor default PI (0x40490fdb). Update() passes
     // its address as TurnHelper::get_angular_throttle's OutAngle (062d7083), i.e. the
     // rotation angle still between the current orientation and the target frame.
@@ -200,14 +194,4 @@ struct CFaceIdea::LayoutCheck
     static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::Vector58 offset");
     static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::bUseUpHint offset");
     static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::FacingTolerance offset");
-    static_assert(offsetof(CFaceIdea, m_AngularSpeedCap) == 0x90, "CFaceIdea::AngularSpeedCap offset");
-    static_assert(offsetof(CFaceIdea, m_TurnThrottle) == 0x94, "CFaceIdea::TurnThrottle offset");
-    static_assert(offsetof(CFaceIdea, m_AngularDistanceTravelled) == 0x98, "CFaceIdea::AngleWeight98 offset");
-    static_assert(offsetof(CFaceIdea, m_AngleWeight9c) == 0x9c, "CFaceIdea::AngleWeight9c offset");
-    static_assert(offsetof(CFaceIdea, m_TargetKind) == 0xa0, "CFaceIdea::TargetKind offset");
-    static_assert(offsetof(CFaceIdea, m_RemainingAngle) == 0xa8, "CFaceIdea::RemainingAngle offset");
-    static_assert(offsetof(CFaceIdea, m_UpValid) == 0xac, "CFaceIdea::bUpValid offset (retail 0xad)");
-    static_assert(offsetof(CFaceIdea, m_UpVector) == 0xb0, "CFaceIdea::UpB0 offset");
-    static_assert(offsetof(CFaceIdea, m_ThresholdBc) == 0xbc, "CFaceIdea::ThresholdBc offset");
 };
-static_assert(sizeof(CFaceIdea) == 0xc0, "CFaceIdea size 0xc0");

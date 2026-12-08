@@ -240,7 +240,7 @@ private:
     //   FUN_062d7560 FaceIdea::SetPosition, FUN_062d7590 FaceIdea::SetDirection,
     //   FUN_062d75c0 FaceIdea::SetBasis, FUN_062d5980 MoveIdea::SetMode,
     //   .text:062a66b0 MoveIdea::SetRange3c, .text:063275f0 MoveIdea::SetAngle38,
-    //   FUN_062d5a70 MoveIdea::SetField59 (+0x59; SetField58 at 062d5a10 writes +0x58),
+    //   FUN_062d5a70 MoveIdea::SetField59 (+0x59; 062d5a10 writes the unread +0x58),
     //   FUN_062d88b0 MoveIdea::SetField44 (all eleven callers pass Move).
     static float QueryHandleRange(void* handleField, int mode);            // FUN_062c2ad0
 

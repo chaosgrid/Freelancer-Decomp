@@ -24,7 +24,7 @@
 // Constructor FUN_062cb2b0, destructor FUN_062cb3b0 (scalar-deleting 062cb390).
 //
 // The +0x2c..+0x2a0 block is declared here because FUN_062cb2b0 builds it and the base's
-// slots 3/4/7/8/21/22 use it. sizeof is 0x2a0: base slot 4 (062cb5ee) writes +0x29c, so the
+// slots 3/4/7/8/21/22 use it. The original's sizeof is 0x2a0: base slot 4 (062cb5ee) writes +0x29c, so the
 // Vector at +0x290 is a base member too.
 //
 // Vtable 0639fae4, overrides of Behavior's 27 plus the two this class adds:
@@ -100,6 +100,7 @@ protected:
     // m_DeltaTime. A switch on SystemManager+0x1810 (0..3; anything above 3 does nothing).
     void UpdateTickPayload(float delta);
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- BaseFollowerBehavior's own block, built by FUN_062cb2b0 ----
     // +0x2c: the ship being followed. OnUpdate re-points it every tick from the SystemManager's
     // +0x1364 directive record (FUN_062ecaf0); FormationBehavior's slots 5/27 from
@@ -129,14 +130,12 @@ private:
 protected:
     unsigned char m_LeaderLeftSystem; // +0x285: the leader left through a gate (record +0xb0 consumed); OnUpdate then
                                      // returns busy
-private:
-    int m_Field288;                   // +0x288: OnEngage zeroes it; no reader found in this class
+    // The original has an int here (+0x288) that OnEngage() zeroes; nothing reads it.
 protected:
     unsigned char m_KeepThrottleOnCommit; // +0x28c: restored into m_MatchThrottle's m_KeepThrottleOnCommit after
                                          // FollowBehavior's forced Commit
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);
     // FollowBehavior: the follow offset its slot 10 copies from the directive op.
     Vector m_Offset290;               // +0x290
-private:
-    int m_Field29c;                   // +0x29c: OnDisengage zeroes it; no reader found in this class
+    // The original has an int here (+0x29c) that OnDisengage() zeroes; nothing reads it.
 };
