@@ -79,7 +79,7 @@ struct ObstacleAvoidance
         Vector Direction;     // +0x10  candidate deflection direction (unit-ish)
     };
 
-    // Update reads Owner+0xf0 (IBehaviorManager::m_WatchablePtr) and Owner+0xc
+    // Update reads Owner+0xf0 (IBehaviorManager::m_OwnerWatcher) and Owner+0xc
     // (IBehaviorManager::Pathfind, the PathfindManager this object is embedded in).
     IBehaviorManager* Owner;          // +0x00
     unsigned PhysSystemID;             // +0x04  PhySys system id (FindRayCollisions)

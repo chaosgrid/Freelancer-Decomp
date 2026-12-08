@@ -321,10 +321,10 @@ public:
     // at +0x164 (0x062d4b20, `FLD [ECX+0x164]; RET`).
     // Retail stores 1.0 - clamp(Sensitivity, 0, 0.9), not the raw sensitivity.
     float GetTurnSensitivityFactor() const;
-    // Not an export: the owner object, the object behind m_WatchablePtr (+0xF0, Watchable - 8),
+    // Not an export: the owner object, the object m_OwnerWatcher watches (Watchable - 8),
     // or null when nothing is watched. Retail re-reads it before every call and dereferences it
     // without a further test, so nothing is cached.
-    IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_WatchablePtr); }
+    IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_OwnerWatcher.Target()); }
     COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
     COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
     // retail: update_current_behavior_afterburner
@@ -457,7 +457,7 @@ public:
     // +0xD4: m_BehaviorTimerB (float)
     // +0xD8: m_BehaviorDirty (byte)
     // +0xDC: m_BehaviorTimerC (float)
-    // +0xF0: m_WatchablePtr (void*)
+    // +0xF0: m_OwnerWatcher (BaseWatcher)
     // +0xF8: m_ScanState (byte): the attack/scan state UpdateBehaviorTick last reported through
     //        ContentCallback::scan_state_change
     // +0xF9: m_LevelCameraFlag (byte)
@@ -481,7 +481,7 @@ public:
     PathfindManager* GetPathfind() const { return m_Pathfind; }
     int GetCurrentBehaviorIndex() const { return m_CurrentBehaviorIndex; }
     IObjDB* GetObjectDB() const { return m_ObjectDB; }
-    CWatchable* GetWatchablePtr() const { return m_WatchablePtr; }
+    BaseWatcher const& GetOwnerWatcher() const { return m_OwnerWatcher; }
     pub::AI::CContentCallback* GetContentCbPtr() const { return m_ContentCbPtr; }
     unsigned GetContentCbCreationType() const { return m_ContentCbCreationType; }
     unsigned char GetAllowUserSteering() const { return m_AllowUserSteering; }
@@ -532,8 +532,9 @@ private:
     // .text:062d2840), which CEqObj::connect / disconnect / create_behavior_interface call
     // with the owner's CSimple+0xAC ObjectDb (or 0 on disconnect).
     IObjDB* m_ObjectDB;                   // +0xEC
-    CWatchable* m_WatchablePtr;            // +0xF0
-    unsigned char m_OpaqueF4[4];          // +0xF4 .. +0xF7
+    // +0xF0: watches the owning object (its Watchable sub-object, Owner + 8). The ctor binds it;
+    // its destructor unlinks this manager from the owner's chain.
+    BaseWatcher m_OwnerWatcher;
     // Reconciled "content-callback active" style flag: recomputed every tick as
     // (Sys+0x1434 [SystemManager::Targeting.m_AttackState, TargetManager+0x08,
     // ctor 0x062ed570] == 2) && (m_CurrentBehaviorIndex == 2) &&
@@ -619,6 +620,10 @@ struct IBehaviorManager::LayoutCheck
                   "IBehaviorManager+0x11C PendingCompletedBehavior");
     static_assert(offsetof(IBehaviorManager, m_ObjectDB) == 0xEC,
                   "IBehaviorManager+0xEC ObjectDb");
+    static_assert(offsetof(IBehaviorManager, m_OwnerWatcher) == 0xF0,
+                  "IBehaviorManager+0xF0 OwnerWatcher");
+    static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
+                  "IBehaviorManager+0xF8 ScanState -- pins OwnerWatcher's end");
     static_assert(sizeof(IBehaviorManager) == 0x1CC,
                   "IBehaviorManager sizeof 0x1CC (CEqObj::create_behavior_interface, operator_new(0x1cc))");
 

@@ -96,13 +96,6 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_AttackOverrideTimer = 0.0f;
     m_AttackOverridePeriod = 1.0f;
 
-    // The +0xF0 BaseWatcher is zeroed (Watched, Next).
-    static_assert(offsetof(IBehaviorManager, m_WatchablePtr) == 0xF0, "IBehaviorManager+0xF0 watcher");
-    static_assert(offsetof(IBehaviorManager, m_OpaqueF4) == 0xF4, "IBehaviorManager+0xF4 watcher link");
-    static_assert(sizeof(BaseWatcher) == 8, "BaseWatcher is Watched + Next");
-    m_WatchablePtr = nullptr;
-    memset(m_OpaqueF4, 0, sizeof(m_OpaqueF4));
-
     // The notification queue (a VC6 std::list). +0x158 is the list's empty allocator object --
     // retail copies the low byte of the ctor argument into it, a byte nothing ever reads; the
     // port zeroes it. Then the sentinel node operator_new(0x24), self-linked, and a zero count.
@@ -115,9 +108,8 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_TickSuppressedFlag = 0;
     m_StateGraph = nullptr;
 
-    // Bind the +0xF0 watcher to the owner's Watchable sub-object (Owner+8).
-    reinterpret_cast<BaseWatcher*>(&m_WatchablePtr)->Set(
-        owner != nullptr ? static_cast<CWatchable const*>(owner) : nullptr);
+    // Bind m_OwnerWatcher to the owner's Watchable sub-object (Owner+8).
+    m_OwnerWatcher.Set(owner != nullptr ? static_cast<CWatchable const*>(owner) : nullptr);
 
     // Retail ORs bit 0 into a byte it never initialised; the port zeroed it above, so the
     // result is 1.
@@ -214,8 +206,7 @@ IBehaviorManager::~IBehaviorManager()
     // Each queued node goes through FUN_062d4c50, then the sentinel is freed.
     ClearNotificationQueue();
 
-    // The +0xF0 BaseWatcher's destructor, unlinking this manager from the owner's chain.
-    reinterpret_cast<BaseWatcher*>(&m_WatchablePtr)->Set(nullptr);
+    // m_OwnerWatcher's destructor then unlinks this manager from the owner's chain.
 }
 
 // FUN_062d2830, RET 4.
@@ -984,9 +975,9 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
     {
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
         node->Mode = NOTIFICATION_MODE_INSERT;
-        // watcherA is this manager's own m_WatchablePtr (+0xf0) when it is set (retail also tests
-        // m_WatchablePtr - 8, which cannot be null then).
-        CWatchable const* selfWatched = m_WatchablePtr;
+        // watcherA watches this manager's own owner when m_OwnerWatcher holds one (retail also
+        // tests the watched pointer - 8, which cannot be null then).
+        CWatchable const* selfWatched = m_OwnerWatcher.Target();
         bool const selfValid = (selfWatched != nullptr);
         node->WatcherA.Set(selfValid ? selfWatched : nullptr);
         node->WatcherB.Set(target);
@@ -1041,7 +1032,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // FUN_062d2b10.
     if (m_TickSuppressedFlag != 0)
         return;
-    if (m_WatchablePtr == nullptr)
+    if (m_OwnerWatcher.Target() == nullptr)
         return;
     // Sys is dereferenced unconditionally past this point, as in retail: the ctor always
     // builds it and only the dtor clears it.
@@ -1252,7 +1243,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     }
 
     // The rest is gated on the watched object being the player. Retail re-derives
-    // m_WatchablePtr - 8 and calls is_player with no null test (the null arm reads address 0).
+    // m_OwnerWatcher's object (watched - 8) and calls is_player with no null test (the null arm reads address 0).
     IObjRW* const watchedObj = OwnerObject();
     if (watchedObj->IsPlayer())
     {

@@ -100,7 +100,7 @@ float ObstacleAvoidance::GetCloseRateScale() const
         return 1.0f;
     }
     // Retail tests both `W == 0` and `W - 8 == 0`.
-    if (Owner->GetWatchablePtr() == nullptr || Owner->OwnerObject() == nullptr)
+    if (Owner->GetOwnerWatcher().Target() == nullptr || Owner->OwnerObject() == nullptr)
     {
         return 1.0f;
     }
@@ -617,7 +617,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 // Helpers local to this file.
 namespace
 {
-    // The ship's current Transform via m_WatchablePtr - 8, shared by ClassifyShipObstaclePhase
+    // The ship's current Transform via m_OwnerWatcher's object, shared by ClassifyShipObstaclePhase
     // and UpdateShipHeadingBlend. Retail tests only the watched pointer for the -8 adjust
     // and then calls through the result unconditionally; there is no null return.
     Transform const* ResolveShipTransform(IBehaviorManager* owner)
