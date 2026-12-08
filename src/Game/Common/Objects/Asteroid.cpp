@@ -19,9 +19,8 @@
 CAsteroid::CAsteroid()
     : CSimple(CLASS_ASTEROID)
 {
-    // FUN_062a2840. Deviation: retail leaves bMine/bInstantKill/m_OpaqueE4 for init(), which
-    // always follows; the port zero-initialises them.
-    memset(m_OpaqueE4, 0, sizeof(m_OpaqueE4));
+    // FUN_062a2840. Deviation: retail leaves bMine/bInstantKill for init(), which always
+    // follows; the port zero-initialises them.
     m_AsteroidID = 0;
     m_CubeID = 0;
     m_Mine = false;
@@ -34,7 +33,6 @@ CAsteroid::CAsteroid(CAsteroid const& other)
     : CSimple(other)
 {
     // FUN_062a22f0
-    memcpy(m_OpaqueE4, other.m_OpaqueE4, sizeof(m_OpaqueE4));
     m_AsteroidID = other.m_AsteroidID;
     m_CubeID = other.m_CubeID;
     m_Mine = other.m_Mine;

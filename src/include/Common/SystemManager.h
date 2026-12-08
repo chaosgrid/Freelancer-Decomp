@@ -932,6 +932,7 @@ struct FollowerDirectiveOrder
 struct FormationLeaderState
 {
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00: += Dt every Update while bForceAttackFormation; zeroed once the unrounded sum
     // exceeds formationParams.ForceAttackFormationActiveTime + ...UnactiveTime. Gate A
     // compares it with the active time.
@@ -950,7 +951,7 @@ private:
     // ComputeFormationFollowerEnvelope; ctor 0.1f / 0.2f.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
-    float Field_0xA4;                     // +0xA4 ctor 200.0f; no reader in Common.dll
+    // The original has a float here (+0xA4) that the constructor sets to 200.0f; nothing reads it.
     // +0xA8..+0xB8, +0xBD, +0xC2: the order SetDirectiveOrder stores and GetDirectiveOrder
     // copies out (BaseFollowerBehavior::Slot7's FollowerDirectiveOrder).
     unsigned m_OrderObjectID;               // +0xA8 the dock candidate's id
@@ -960,7 +961,7 @@ private:
     unsigned m_LeaderDockTargetID;          // +0xB4 the formation leader's dock target (dock request to a station /
                                           // docking ring)
     unsigned m_OrderLaneParam;              // +0xB8 float bits, go_tradelane's 4th argument
-    unsigned char Field_0xBC;             // +0xBC only ever cleared (with +0xBD..+0xC4)
+    // The original has a byte here (+0xBC) that SetFormationLeader and SetFollowLeader clear; nothing reads it.
     unsigned char m_OrderPending;          // +0xBD; Update clears it once the leader leaves the lane
     unsigned char m_LeaderExitGateIDValid;          // +0xBE
     unsigned char m_LeaderDockTargetIDValid;          // +0xBF
@@ -1060,7 +1061,7 @@ public:
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 
 private:
-    // Zeroes the per-leader bytes +0xBC..+0xC4 (SetFormationLeader / SetFollowLeader).
+    // Zeroes the per-leader bytes +0xBD..+0xC4 (SetFormationLeader / SetFollowLeader).
     void ClearLeaderStateBytes();
 };
 

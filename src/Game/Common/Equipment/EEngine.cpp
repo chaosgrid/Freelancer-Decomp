@@ -42,9 +42,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     : CInternalEquip(EQUIP_TYPE_ENGINE, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
 {
-    // The original leaves m_Opaque48 unset; the port zeroes it.
     m_LastWakeThrottle = 0.0f;
-    memset(m_Opaque48, 0, sizeof(m_Opaque48));
     m_CruiseRampElapsed = 0.0f;
     m_CruiseChargeTimeElapsed = 0.0f;
     m_CruiseActive = 0;
@@ -89,7 +87,6 @@ CEEngine::CEEngine(CEEngine const& other)
     , m_Nozzles(other.m_Nozzles)
 {
     m_LastWakeThrottle = other.m_LastWakeThrottle;
-    memcpy(m_Opaque48, other.m_Opaque48, sizeof(m_Opaque48));
     m_CruiseRampElapsed = other.m_CruiseRampElapsed;
     m_CruiseChargeTimeElapsed = other.m_CruiseChargeTimeElapsed;
     m_CruiseActive = other.m_CruiseActive;

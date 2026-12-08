@@ -47,13 +47,10 @@ IObjRW* CLaneAction::TradelaneObj() const
 CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* inExitRing, IObjRW* inTradelaneObj,
                        bool fastExit, float inSpeed)
 {
-    // FUN_062c1220. Deviation: retail leaves +0xcc..+0xe7 (filled by InitializeApproach) and
-    // +0xf9..+0xfb (retail offsets) unwritten; the port zeroes them.
+    // FUN_062c1220. Deviation: retail leaves +0xcc..+0xe7 (filled by InitializeApproach)
+    // unwritten; the port zeroes them.
     m_CapturedShipPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_CapturedShipOrient, 0, sizeof(m_CapturedShipOrient));
-    m_OpaqueF8[1] = 0;
-    m_OpaqueF8[2] = 0;
-    m_OpaqueF8[3] = 0;
 
     // The ring slots are left for BuildRingTransform.
     MatrixSetIdentity(m_LegStartXform.Orient);
@@ -73,8 +70,6 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
     m_EntranceRing->TraverseRings(nextRingID, true);
     if (nextRingID != m_ExitRing->GetID())
         m_HPLeftLane = 0;
-    m_Field95 = 0;
-    m_OpaqueF8[0] = 0;
 
     BuildRingTransform(m_EntranceRing, m_LegStartXform);
     BuildRingTransform(m_ExitRing, m_LegEndXform);

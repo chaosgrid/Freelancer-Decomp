@@ -37,7 +37,6 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_Owner = ownerObj;
     m_Arch = &groupArch;
     m_HitPts = (float)groupArch.HitPts;
-    m_Field10 = 1;
     m_State = STATE_ALIVE;
     m_Fate = 0;
     m_DestroyedObj = nullptr;

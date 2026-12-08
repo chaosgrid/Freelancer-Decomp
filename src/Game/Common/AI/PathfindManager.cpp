@@ -82,18 +82,12 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_HasCachedObstacle = false;
 
     m_Owner = newOwner;
-    m_Field1F0 = 0;
     m_ObstacleAvoidanceEnabled = 1;
     m_NudgeObstacleTypeMask = -1;
     m_ObstacleNudgeAllowed = 1;
-    m_Field250 = OBJ_SHIP_MASK;
     m_AvoidPointAllowed = 1;
     m_AvoidExcludeID = 0;
     m_Watcher1C8.Set(nullptr);
-    m_Field1D0.z = 0.0f;
-    m_Field1D0.y = 0.0f;
-    m_Field1D0.x = 0.0f;
-    m_Field1DC = 0;
     m_ZoneStatusFlags = 0;
     m_MaxEngineSpeed = 80.0f;
     m_MaxSpeedCoastDistance = 0.0f;

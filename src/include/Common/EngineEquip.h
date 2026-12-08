@@ -153,13 +153,14 @@ public:
     unsigned char GetCruiseActive() const { return m_CruiseActive; }
 
 private:
+    // The port leaves out the unused member noted below; its offset is the original's.
     // One entry per exhaust nozzle hardpoint found at construction. The entries of a destroyed
     // sub-object are removed.
     std::vector<ExhaustNozzleInfo> m_Nozzles;
     // Ship throttle at the last Update that woke the controller.
     float m_LastWakeThrottle;
-    // Unknown. The original's constructor leaves it unset; the port's constructor zeroes it.
-    unsigned char m_Opaque48[0x4];
+    // The original has 4 bytes here (+0x48) that the constructor leaves unset and the copy
+    // constructor copies; nothing reads them.
     // Elapsed time of the cruise thrust ramp, in seconds. Once cruise is charged,
     // do_simulation_controller adds dt and scales the cruise thrust by
     // min(1, m_CruiseRampElapsed / g_CruiseAccelTime). A normal engage seeds it with

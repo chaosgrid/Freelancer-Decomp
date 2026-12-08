@@ -204,6 +204,7 @@ public:
     };
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x000: rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a
     // bit of 0x7000, | 8 while Avoidance has a contact. ctor: 0 (.text:062db54c).
     int m_ZoneStatusFlags;                       // +0x000
@@ -227,8 +228,8 @@ private:
     IBehaviorManager* m_Owner;                   // +0x1C0
     unsigned int m_OwnerType;                    // +0x1C4 Owner object's IObjInspect::get_type (.text:062db57a)
     BaseWatcher m_Watcher1C8;                    // +0x1C8 destroyed by FUN_062d2530 (.text:062d259b)
-    Vector m_Field1D0;                          // +0x1D0 ctor: 0 (stored z, y, x); no reader
-    int m_Field1DC;                             // +0x1DC ctor: 0; no reader
+    // The original has a Vector here (+0x1D0) that the constructor zeroes; nothing reads it.
+    // The original has an int here (+0x1DC) that the constructor zeroes; nothing reads it.
     // Three phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period):
     // the zone probe (1 s), the ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has
     // a contact) and the RefreshAvoidance rebuild of the +0x214 record (0.1 s).
@@ -236,7 +237,7 @@ private:
     float m_ZoneProbePeriod;                     // +0x1E4 1.0f
     float m_AvoidanceTickTimer;                  // +0x1E8
     float m_AvoidanceTickPeriod;                 // +0x1EC 0.5f / 0.1f
-    int m_Field1F0;                             // +0x1F0 ctor: 0; no reader
+    // The original has an int here (+0x1F0) that the constructor zeroes; nothing reads it.
     float m_MaxEngineSpeed;                      // +0x1F4 Owner get_speed(1.0f, Engine) (seeded 80.0f first)
     // get_distance_travelled(throttle 0, from speed, 1000, Engine): the coasting distance from
     // m_MaxEngineSpeed and from 300. 0 when get_speed answered -1. ClassifyObstaclePhase pads
@@ -266,7 +267,7 @@ private:
     // SetAvoidanceAllowed's two latches (raw bytes, ctor: 1): mask bit 0 gates
     // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
     unsigned char m_ObstacleNudgeAllowed;       // +0x24C
-    int m_Field250;                             // +0x250 ctor: 0x7f0000 (OBJ_SHIP_MASK); no reader
+    // The original has an int here (+0x250) that the constructor sets to OBJ_SHIP_MASK; nothing reads it.
     unsigned char m_AvoidPointAllowed;          // +0x254
     bool m_NudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
     int m_NudgeObstacleID;                       // +0x258 its id; ctor: 0
@@ -317,27 +318,7 @@ struct PathfindManager::LayoutCheck
     static_assert(offsetof(PathfindManager, m_Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
     static_assert(offsetof(PathfindManager, m_OwnerType) == 0x1C4, "PathfindManager+0x1C4");
     static_assert(offsetof(PathfindManager, m_Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
-    static_assert(offsetof(PathfindManager, m_Field1D0) == 0x1D0, "PathfindManager+0x1D0");
-    static_assert(offsetof(PathfindManager, m_ZoneProbeTimer) == 0x1E0, "PathfindManager+0x1E0");
-    static_assert(offsetof(PathfindManager, m_MaxEngineSpeed) == 0x1F4, "PathfindManager+0x1F4");
-    static_assert(offsetof(PathfindManager, m_CachedTargetPosition) == 0x200, "PathfindManager+0x200");
-    static_assert(offsetof(PathfindManager, m_AvoidRecordTimer) == 0x20C, "PathfindManager+0x20C");
-    static_assert(offsetof(PathfindManager, m_AvoidRecordKind) == 0x214, "PathfindManager+0x214");
-    static_assert(offsetof(PathfindManager, m_AvoidObstacleWatcher) == 0x218, "PathfindManager+0x218");
-    static_assert(offsetof(PathfindManager, m_AvoidPointContact) == 0x238, "PathfindManager+0x238");
-    static_assert(offsetof(PathfindManager, m_BlendAvoidNudge) == 0x244, "PathfindManager+0x244");
-    static_assert(offsetof(PathfindManager, m_ObstacleAvoidanceEnabled) == 0x245, "PathfindManager+0x245");
-    static_assert(offsetof(PathfindManager, m_NudgeObstacleTypeMask) == 0x248, "PathfindManager+0x248");
-    static_assert(offsetof(PathfindManager, m_Field250) == 0x250, "PathfindManager+0x250");
-    static_assert(offsetof(PathfindManager, m_NudgeObstacleFound) == 0x255, "PathfindManager+0x255");
-    static_assert(offsetof(PathfindManager, m_CachedObstacleID) == 0x260, "PathfindManager+0x260");
-    static_assert(offsetof(PathfindManager, m_HasCachedObstacle) == 0x264, "PathfindManager+0x264");
-    static_assert(offsetof(PathfindManager, m_Avoidance) == 0x268, "PathfindManager+0x268 Avoidance");
-    static_assert(offsetof(PathfindManager, m_Avoidance) + offsetof(ObstacleAvoidance, HasContact) == 0x574,
-                  "PathfindManager+0x574 Avoidance.HasContact (FUN_062de160)");
 };
-static_assert(sizeof(PathfindManager) == 0x580,
-    "PathfindManager must match retail's operator_new(0x580) at .text:062d2327");
 
 // FUN_062db7c0 (sole caller FUN_062d2830 at .text:062d2879), thiscall on the
 // PathfindManager, `RET 4`. With a database: Avoidance.physSystemID (+0x26C) =

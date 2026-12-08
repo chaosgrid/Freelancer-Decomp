@@ -17,7 +17,7 @@ public:
                       Archetype::CShieldGeneratorArchetype const* arch, bool missionFlag);
     // 0x3bc50: memberwise copy, then m_LinkedShield as a raw pointer (not re-linked: the
     // shield's generator list still points at the original, as in CEShield's copy ctor)
-    // plus m_Opaque50Value/LastUpdateTime; the +0x54 gap is not copied.
+    // plus LastUpdateTime; the +0x54 gap is not copied.
     CEShieldGenerator(CEShieldGenerator const& other);
     virtual ~CEShieldGenerator();
 
@@ -38,8 +38,10 @@ public:
     void SetLinkedShield(CEShield* shield) { m_LinkedShield = shield; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CEShield* m_LinkedShield;           // +0x4c
-    float m_Opaque50Value;               // +0x50: zeroed at construction, never read in retail
+    // The original has a float here (+0x50) that the constructor zeroes and the copy
+    // constructor copies; nothing reads it.
     double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
                                         // computes its OWN Dt from (Now - LastUpdateTime)
                                         // instead of trusting the Dt parameter it's passed.
@@ -75,7 +77,8 @@ public:
     void SetIntruderCount(int value) { m_IntruderCount = value; }
 
 private:
-    unsigned m_Field04;   // +0x04  no instruction in common.dll reads or writes it (class never built)
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has 4 bytes here (+0x04) that nothing writes or reads.
     void* m_Phantom;      // +0x08  PhySys phantom handle
     int m_IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
@@ -166,10 +169,9 @@ public:
 private:
     unsigned char m_Online;         // +0x4c (+0x4d..+0x4f: alignment)
     float m_CurrentHitPoints;         // +0x50 (CEShield::GetHitPoints() override)
-    unsigned char m_Opaque54[4];      // +0x54 .. +0x57: gap, never touched
+    // +0x54..+0x57: alignment before the double.
     double m_OfflineEndTime;          // +0x58, compared against Timing::GetGlobalTime()
-    unsigned char m_MissionFlagCopy;  // +0x60: ctor's bMissionFlag argument, never read
-    unsigned char m_Opaque61[3];
+    unsigned char m_MissionFlagCopy;  // +0x60: ctor's bMissionFlag argument, never read (+0x61..+0x63: alignment)
     std::vector<CEShieldGenerator*>* m_Gens; // +0x64 heap; retail VC6 vector at +0x64
     unsigned char m_Opaque68[8];      // +0x68 .. +0x6f: rest of retail's inline vector block
     // AddGen (0x3c5e0): the linked generator with the highest

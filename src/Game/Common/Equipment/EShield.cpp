@@ -50,7 +50,6 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
 {
     // FUN_0629cd30: +0x54 is not written; the non-virtual CEquip::Activate.
     m_LinkedShield = nullptr;
-    m_Opaque50Value = 0.0f;
     m_LastUpdateTime = Timing::GetGlobalTime();
     CEquip::Activate(true);
 }
@@ -62,7 +61,6 @@ CEShieldGenerator::CEShieldGenerator(CEShieldGenerator const& other)
 {
     // The +0x54 gap is not copied.
     m_LinkedShield = other.m_LinkedShield;
-    m_Opaque50Value = other.m_Opaque50Value;
     m_LastUpdateTime = other.m_LastUpdateTime;
 }
 

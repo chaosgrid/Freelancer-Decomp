@@ -73,7 +73,8 @@ public:
     void SetSystem(unsigned int inSystemID);  // retail: set_system
 
 private:
-    unsigned char m_OpaqueE4[4];      // +0xe4 unidentified; only ever bulk-copied (copy ctor)
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has 4 bytes here (+0xe4) that only the copy constructor copies; nothing reads them.
     unsigned long m_AsteroidID;       // +0xe8
     unsigned m_CubeID;                // +0xec  owning cube's id (CreateParms::CubeId)
     bool m_Mine;                     // +0xf0

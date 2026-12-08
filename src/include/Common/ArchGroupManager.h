@@ -139,11 +139,12 @@ public:
     int GetState() const { return m_State; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CEqObj* m_Owner;                              // +0x00
     Archetype::CollisionGroup const* m_Arch;      // +0x04
     int m_RootIndex;                              // +0x08 FindChild, -1
     float m_HitPts;                               // +0x0c
-    int m_Field10;                                // +0x10 the ctor writes 1 (062a019d); nothing in common.dll reads it
+    // The original has an int here (+0x10) that the constructor sets to 1; nothing reads it.
     int m_State;                                  // +0x14 STATE_*
     int m_Fate;                                   // +0x18
     CObject* m_DestroyedObj;                      // +0x1c

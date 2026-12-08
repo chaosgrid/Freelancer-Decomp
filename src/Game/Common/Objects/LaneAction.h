@@ -19,10 +19,10 @@ struct LaneRingTransform
 };
 
 // LaneAction — tradelane transit action controller (0x51960 / 0x62c1220)
-// Not exported by retail (no LaneAction name in its export table). The offsets below are the
-// port's: its PhySys::CController base is 4 bytes smaller than retail's, so every member sits 4
-// lower than in retail (retail sizeof 0xfc).
-// Retail size 0xfc (port 0xf8).
+// Not exported by retail (no LaneAction name in its export table). The offsets below are 4
+// lower than retail's: the port's PhySys::CController base is 4 bytes smaller than retail's
+// (retail sizeof 0xfc).
+// Retail size 0xfc (port 0xf4).
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
@@ -61,6 +61,8 @@ public:
     LaneRingTransform const& GetLegStartXform() const { return m_LegStartXform; }
 
 private:
+    // Member offsets in the comments are 4 lower than the original's (see above); the port
+    // leaves out the unused members noted below.
     BaseWatcher m_TradelaneObjWatcher;  // +0x14  watches the tradelane object's Watchable (+8)
     IObjInspect const* m_EntranceRing;  // +0x1c
     IObjInspect const* m_ExitRing;      // +0x20
@@ -85,8 +87,7 @@ private:
     unsigned int m_LaneState;           // +0x8c
     unsigned char m_ExitFlag;          // +0x90: set with LANE_LEAVING; turns the pose while leaving
 
-    unsigned char m_Field95;            // +0x91: zeroed by the ctor (062c1370), no reader in
-                                      // 062c1220..062c242a (LaneAction is not exported)
+    // The original has a byte here (+0x91, retail +0x95) that the constructor zeroes; nothing reads it.
     // +0x92: 1 when the ring after the entrance ring (traverse_rings forward) is the exit
     // ring. It is the direction for every later traverse_rings, and BuildRingTransform takes
     // the "HpLeftLane" position and turns the frame 180 degrees when it is zero.
@@ -116,9 +117,8 @@ private:
     // ramp's rate is (it - m_TransitRampTarget * 0.4) per second.
     float m_ExitRampStart;
 
-    // +0xf4: byte zeroed by the ctor (062c1376), no reader in 062c1220..062c242a;
-    // +0xf5..+0xf7 are never written.
-    unsigned char m_OpaqueF8[4];
+    // The original has 4 bytes here (+0xf4, retail +0xf8) whose first byte the constructor
+    // zeroes; nothing reads them.
 
 public:
     // 062c2300: state 4 with m_ExitFlag set.

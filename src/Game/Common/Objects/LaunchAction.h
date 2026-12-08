@@ -69,9 +69,9 @@ private:
 // LAB_062afbe0, the do_simulation_controller override: an eased approach toward m_JumpPos
 // over m_JumpDuration seconds, not an instant teleport.
 // Not exported by retail (no CJumpInAction name in its export table). The member offsets
-// below are the port's: its PhySys::CController base is 4 bytes smaller than retail's, so they
-// are 4 lower than retail's (retail sizeof 0x68).
-// Retail size 0x68 (port 0x64).
+// below are 4 lower than retail's: the port's PhySys::CController base is 4 bytes smaller than
+// retail's (retail sizeof 0x68).
+// Retail size 0x68 (port 0x5c).
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:
@@ -86,6 +86,8 @@ public:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
+    // Member offsets in the comments are 4 lower than the original's (see above); the port
+    // leaves out the unused members noted below.
     BaseWatcher m_JumpObjWatcher;       // +0x14  watches the jumping object's Watchable (+8)
     float m_JumpElapsed;                // +0x1c  elapsed-time accumulator for do_simulation_controller's ease-in
     float m_JumpDuration;               // +0x20  seconds of the eased approach (the ctor's float)
@@ -93,7 +95,7 @@ private:
     float m_JumpApproachBudget;         // +0x24  m_JumpDuration * 2000.0f; ease-out distance budget
     Matrix m_JumpOrient;                // +0x28
     Vector m_JumpPos;                   // +0x4c
-    float m_Field5c;                    // +0x58  retail constant 1500.0f; no reader found
-    float m_Field60;                    // +0x5c  retail constant 10.0f; no reader found
+    // The original has a float here (+0x58, retail +0x5c) that the constructor sets to 1500.0f; nothing reads it.
+    // The original has a float here (+0x5c, retail +0x60) that the constructor sets to 10.0f; nothing reads it.
     bool m_JumpComplete;               // +0x60  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x61..+0x63 padding
 };

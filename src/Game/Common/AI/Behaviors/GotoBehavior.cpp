@@ -44,7 +44,6 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_FarEnoughToCruise(0)    // not written by retail's ctor; Update writes it before any read
     , m_CruiseRangePending(1)
     , m_FlyThrough(0)
-    , m_Flag367(0)    // not written by retail's ctor; SetContext/OnApplyDirective set it before any read
     , m_Cruising(0)
     , m_Flag369(0)
     , m_GotoCruise(0)
@@ -85,7 +84,6 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     if (!bound)
         return bound;
 
-    m_Flag367 = 1;
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_SplineMove.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -657,7 +655,6 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
                                                 IObject::THRUST_EQUIP_ENGINE);
     else
         m_MaxThrottle = 1.0f;
-    m_Flag367 = op.Field59;
     m_FlyThrough = op.FlyThrough;
     m_Move.SetField44(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400

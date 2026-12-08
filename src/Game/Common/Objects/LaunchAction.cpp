@@ -393,8 +393,6 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     , m_JumpOrient(1.0f, 0.0f, 0.0f,
                  0.0f, 1.0f, 0.0f,
                  0.0f, 0.0f, 1.0f)
-    , m_Field5c(0.0f)
-    , m_Field60(0.0f)
     , m_JumpComplete(false)
 {
     m_JumpPos.x = 0.0f;
@@ -415,10 +413,6 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     m_JumpOrient = orient;
     m_JumpDuration = duration;
     m_JumpApproachBudget = duration * 2000.0f;
-
-    // Written but never read by CJumpInAction.
-    m_Field5c = 1500.0f;
-    m_Field60 = 10.0f;
 
     // Retail quirk kept: Target is dereferenced with no null test (a non-ship crashes).
     CShip* targetShip = static_cast<CShip*>(target);

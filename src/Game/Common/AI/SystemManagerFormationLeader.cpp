@@ -42,14 +42,13 @@ FormationLeaderState::~FormationLeaderState()
 {
 }
 
-// FUN_062ebbc0. The two BaseWatcher members zero +0x0C..+0x1B. Owner, m_FollowerScratch and
-// +0xBC are not written. Retail's two `set_pointer(nullptr)` calls here are dead for a fresh
+// FUN_062ebbc0. The two BaseWatcher members zero +0x0C..+0x1B. Owner and m_FollowerScratch
+// are not written. Retail's two `set_pointer(nullptr)` calls here are dead for a fresh
 // construction (both watchers were just zeroed) and are not reproduced.
 FormationLeaderState::FormationLeaderState()
 {
     m_FormationNarrowAngle = 0.1f;   // 0x3dcccccd
     m_FormationWideAngle = 0.2f;     // 0x3e4ccccd
-    Field_0xA4 = 200.0f;           // 0x43480000
 
     m_BreakingFormation = 0;
     m_BreakFormationTimer = 0.0f;
@@ -434,14 +433,13 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
 // ----------------------------------------------------------------------------
 // The two leader watchers. +0x0C watches the FORMATION leader, +0x14 the FOLLOW leader;
-// the bytes +0xBC..+0xC5 are per-leader state dropped whenever the watched leader changes
+// the bytes +0xBD..+0xC5 are per-leader state dropped whenever the watched leader changes
 // identity.
 // ----------------------------------------------------------------------------
 
-// Nine byte stores of 0 to +0xBC..+0xC4, inlined in both callers.
+// Eight byte stores of 0 to +0xBD..+0xC4, inlined in both callers.
 void FormationLeaderState::ClearLeaderStateBytes()
 {
-    Field_0xBC = 0;
     m_OrderPending = 0;
     m_LeaderExitGateIDValid = 0;
     m_LeaderDockTargetIDValid = 0;
