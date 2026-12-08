@@ -579,9 +579,9 @@ unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, voi
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0xFFFFFFFF;
-    *out = static_cast<IChannelArchetype*>(typed->GetArchetype());
-    if (typed->GetArchetype() != nullptr)
-        typed->GetArchetype()->AddRef();
+    *out = static_cast<IChannelArchetype*>(typed->Archetype);
+    if (typed->Archetype != nullptr)
+        typed->Archetype->AddRef();
     return 0;
 }
 
@@ -639,7 +639,7 @@ float DACOM_API CAnimationChannelFacet::GetDuration(unsigned long key)
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return -1.0f;
-    return typed->GetTime();
+    return typed->Time;
 }
 
 // FUN_066165d0 (IChannel+0x28): typed slot 0x10 (SetTime).
@@ -708,12 +708,12 @@ unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
     MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
     if (entry == inner->end())
         return 0;
-    CMixerNode* node = entry->second.GetHead();
+    CMixerNode* node = entry->second.Head;
     while (node != nullptr)
     {
         if (node->Type == MIXER_TYPE_LEAF && static_cast<CMixerLeaf*>(node)->Typed == typed)
             return 1;
-        node = node->GetNext();
+        node = node->Next;
     }
     return 0;
 }

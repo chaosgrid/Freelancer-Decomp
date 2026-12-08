@@ -56,8 +56,6 @@ namespace AlchemyImpl
         // FUN_06208b00 (thiscall, RET 0xc).
         void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
 
-        // One more vertex written.
-        void StepVertCount() { ++VertCount; }
         // Zeroes Field_0xA and the primitive counter, as each per-frame update does.
         void ResetPrimCounters()
         {

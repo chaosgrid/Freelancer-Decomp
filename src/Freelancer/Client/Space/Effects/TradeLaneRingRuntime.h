@@ -40,18 +40,14 @@ struct TlShipListNode
 // Retail size 0x40.
 struct TradeLaneRingRuntime
 {
-private:
-    TradeLaneRingRuntime* m_LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
-    TradeLaneRingRuntime* m_LivePrev; // +0x04
-public:
+    TradeLaneRingRuntime* LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
+    TradeLaneRingRuntime* LivePrev; // +0x04
     // +0x08..+0x13 -- a std::list<unsigned> of ship ids. +0x08 is its allocator byte (the new node
     // gets the Side argument's byte there; nothing reads it), +0x0c the head node
     // (FUN_0042a7e0, node {Next, Prev, Id}), +0x10 the size.
     unsigned char Side;              // +0x08
     TlShipListNode* ShipListSentinel; // +0x0c
-private:
-    int m_ShipListCount;               // +0x10
-public:
+    int ShipListCount;               // +0x10
     BaseWatcher RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
     unsigned char SideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
     // +0x1d -- 1 when the node is made or reused (FUN_00515200); FUN_00516910 stores "no ship is
@@ -81,13 +77,6 @@ private:
     void NotifyGlowScale(float glow);
 
 public:
-    TradeLaneRingRuntime* GetLiveNext() const { return m_LiveNext; }
-    void SetLiveNext(TradeLaneRingRuntime* liveNext) { m_LiveNext = liveNext; }
-    TradeLaneRingRuntime* GetLivePrev() const { return m_LivePrev; }
-    void SetLivePrev(TradeLaneRingRuntime* livePrev) { m_LivePrev = livePrev; }
-    int GetShipListCount() const { return m_ShipListCount; }
-    // The ring's tl_ring_active effect stopped and released.
-    void StopRingEffect() { Companion.StopAndClear(); }
 
     // push_back, inlined twice in retail.
     void PushShipID(unsigned shipID);

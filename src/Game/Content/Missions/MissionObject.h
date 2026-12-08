@@ -611,12 +611,6 @@ public:
     // its mission objects (TU58 FUN_06f746f0). Called from TU21.
     void DestroyMissionObjects();
 
-    void AddJumper(MissionJumper const& jumper) { Jumpers.push_back(jumper); }
-    FmtStr const& GetMissionTitle() const { return m_MissionTitle; }
-    FmtStr& GetMutableMissionTitle() { return m_MissionTitle; }
-    FmtStr const& GetMissionOffer() const { return m_MissionOffer; }
-    FmtStr& GetMutableMissionOffer() { return m_MissionOffer; }
-
 private:
     // FUN_06f172f0's [Mission] section: mission_title, mission_offer, reward, npc_ship_file.
     void LoadMissionHeaderValues(INIReader* reader);
@@ -649,11 +643,9 @@ public:
     IDString Field_0x38;
     std::map<unsigned int, CMissionPlayer*> Players;  // +0x3c
 
-protected:
     // +0x50 / +0x68: FmtStr, ctor inlined.
-    FmtStr m_MissionTitle;                              // +0x50 [Mission] "mission_title"
-    FmtStr m_MissionOffer;                              // +0x68 [Mission] "mission_offer"
-public:
+    FmtStr MissionTitle;                              // +0x50 [Mission] "mission_title"
+    FmtStr MissionOffer;                              // +0x68 [Mission] "mission_offer"
     // +0x80 (ctor 7): the mission type byte - the Type argument of
     // pub::Player::SetMissionObjectives, the random mission's offer type (DestroyMission ctor,
     // RandomMissionDB completion counters).

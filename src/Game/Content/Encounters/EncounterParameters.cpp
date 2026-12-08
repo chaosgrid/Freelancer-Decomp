@@ -692,7 +692,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         EncounterFormation* formation = &m_Formations[entry->FormationIndex];
         CContentPlayerShip* playerShip = request->PlayerShip;
 
-        int const playerRep = playerShip->GetReputationHandle()->GetReputation();  // FUN_06f33f80
+        int const playerRep = playerShip->ReputationHandle->GetReputation();  // FUN_06f33f80
         float standing;
         pub::Reputation::GetReputation(playerRep, formation->Faction, standing);
         // In single player a hostile faction (<= -0.6f, DAT_06fb7830) needs the hostile

@@ -324,11 +324,11 @@ public:
         for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
             TriMeshGroup* group = arch->GetGroups()[index];
-            if (group->GetVertices() != group->GetSharedVertices())
+            if (group->Vertices != group->SharedVertices)
                 context.VertexListing = nullptr;
-            context.SourceVertices = group->GetVertices();
-            context.Indices = group->GetIndices();
-            IMaterial* material = group->GetMaterial();
+            context.SourceVertices = group->Vertices;
+            context.Indices = group->Indices;
+            IMaterial* material = group->Material;
             context.MaterialContext = group->MaterialContext;
             context.ReplacedMaterial = nullptr;
             if (extra != nullptr)
@@ -337,11 +337,11 @@ public:
                 context.MaterialContext = group->MaterialContext;
                 material = extra;
             }
-            if (group->GetIndexCount() == 0 || material == nullptr)
+            if (group->IndexCount == 0 || material == nullptr)
                 continue;
             material->Bind(&context);
-            material->Submit(&context, group->Type, group->GetMinIndex(), group->GetMaxIndex() - group->GetMinIndex() + 1, 0,
-                             group->GetIndexCount(), drawFlags);
+            material->Submit(&context, group->Type, group->MinIndex, group->MaxIndex - group->MinIndex + 1, 0,
+                             group->IndexCount, drawFlags);
             material->Teardown(&context);
             if ((long)group->Bucket >= 2)
                 context.VertexListing = nullptr;

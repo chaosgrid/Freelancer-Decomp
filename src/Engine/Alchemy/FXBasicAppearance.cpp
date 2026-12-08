@@ -483,7 +483,7 @@ namespace AlchemyImpl
                     vertex->v = static_cast<float>(v);
                 indices[corner] = (unsigned short)count;
                 g_BasicDrawContext.LockedVerts = vertex + 1;
-                g_BasicDrawContext.StepVertCount();
+                ++g_BasicDrawContext.VertCount;
             }
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
@@ -592,7 +592,7 @@ namespace AlchemyImpl
                 vertex->z = (float)LoadAppearanceScalar(c.z);
                 indices[corner] = (unsigned short)count;
                 g_BasicDrawContext.LockedVerts = vertex + 1;
-                g_BasicDrawContext.StepVertCount();
+                ++g_BasicDrawContext.VertCount;
             }
             StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);
         }

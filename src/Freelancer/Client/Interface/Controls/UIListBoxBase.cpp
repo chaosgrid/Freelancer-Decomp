@@ -336,7 +336,7 @@ int CUIListBoxBase::GetItemData(int index)
         return 0;
     if (index >= 0x100)
         return 0;
-    return m_ItemData[index];
+    return ItemData[index];
 }
 
 int CUIListBoxBase::AddItem(wchar_t const* text, int data)
@@ -349,6 +349,6 @@ int CUIListBoxBase::AddItem(wchar_t const* text, int data)
     if (index < ItemCount && index < 0x100)
         SetRowText(index, text);
     if (index < ItemCount && index < 0x100)
-        m_ItemData[index] = data;
+        ItemData[index] = data;
     return index;
 }

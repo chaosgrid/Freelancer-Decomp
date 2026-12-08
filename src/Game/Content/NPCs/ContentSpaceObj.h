@@ -117,13 +117,9 @@ public:
     // FUN_06eb7280: always returns true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
-    CContentPlayerStateBase* GetReputationHandle() const { return m_ReputationHandle; }
-
     unsigned int SpaceObjID;                              // +0x04 0 from the ctor
-protected:
-    CContentPlayerStateBase* m_ReputationHandle;            // +0x08 not released by the dtor
+    CContentPlayerStateBase* ReputationHandle;            // +0x08 not released by the dtor
 
-public:
     CContentBase* Base;                                   // +0x0c
 
     CSystemInfo* System;                                  // +0x10

@@ -116,7 +116,7 @@ CRoomObject::CRoomObject(CRoomRuntime* inOwner)
       Layer(0),
       RenderMode(ROOM_RENDER_MESH),
       FloorHeight(0.0f),
-      m_MaterialEntries()
+      MaterialEntries()
 {
     // FUN_005593d0 (the vector's allocator byte at +0x20 takes the argument's low byte, which
     // only VC6's allocator stored); then appended to DAT_00679a10.
@@ -127,9 +127,9 @@ CRoomObject::~CRoomObject()
 {
     // FUN_005594b0. The size is re-read each pass.
     size_t index = 0;
-    for (index = 0; index < m_MaterialEntries.size(); ++index)
-        Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntries[index]);
-    m_MaterialEntries.clear();
+    for (index = 0; index < MaterialEntries.size(); ++index)
+        Archetype::ReleaseMaterialEntrySlot(&MaterialEntries[index]);
+    MaterialEntries.clear();
 
     std::list<CRoomObject*>::iterator it = g_RoomObjects.begin();
     for (; it != g_RoomObjects.end(); ++it)
@@ -270,13 +270,13 @@ namespace
 
         int found = -1;
         int index = 0;
-        if (props.GetNameAnsi() != nullptr && props.GetNameAnsi()[0] != '\0')
+        if (props.NameAnsi != nullptr && props.NameAnsi[0] != '\0')
         {
             for (index = 0; index < (int)placements.size(); ++index)
             {
                 if (placements[index].Character != nullptr)
                     continue;
-                if (placements[index].Info->IsNamed(props.GetNameAnsi()))
+                if (placements[index].Info->IsNamed(props.NameAnsi))
                 {
                     found = index;
                     break;
@@ -971,7 +971,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
             continue;
         SetpointProperties setpoint;
         setpoint.ExtractFromName(placement->Name);
-        if (_stricmp(setpoint.GetSegment(), name) == 0)
+        if (_stricmp(setpoint.Segment, name) == 0)
             return character;
     }
     return nullptr;
@@ -1012,7 +1012,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         CCharacterObject* const character = m_Characters[slot];
         character->ReplaceProps(props);
         character->UpdateHotspotEnabled();
-        m_Characters[slot]->SetOwnScript(props.GetScript(), 0);
+        m_Characters[slot]->SetOwnScript(props.Script, 0);
         return;
     }
 
@@ -1228,7 +1228,7 @@ void CRoomRuntime::StartScenes()
         {
             if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->GetName());
+            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->Name);
             m_SceneAmbientFlag[m_SceneAmbientCount] =
                 (unsigned char)script->Flag;
             ++m_SceneAmbientCount;
@@ -1237,7 +1237,7 @@ void CRoomRuntime::StartScenes()
         {
             if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->GetName());
+            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->Name);
             m_SceneTrafficFlag[m_SceneTrafficCount] =
                 (unsigned char)script->Flag;
             ++m_SceneTrafficCount;
@@ -1246,7 +1246,7 @@ void CRoomRuntime::StartScenes()
         {
             if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->GetName());
+            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->Name);
             m_SceneOnceFlag[m_SceneOnceCount] =
                 (unsigned char)script->Flag;
             ++m_SceneOnceCount;
@@ -1271,13 +1271,13 @@ void CRoomRuntime::StartScenes()
     if (m_ShipPads.PlayLanding()) // FUN_00448a20
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;
 
-    if (GFObjectShip() != nullptr && room->GetGoodscartScript() != nullptr &&
+    if (GFObjectShip() != nullptr && room->GoodscartScript != nullptr &&
         RtcSlider::IsEnabled((unsigned long)room->GoodscartPriorityID))
     {
         GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
         Csys frame;
         frame.SetIdentity();
-        sequence->AddScript(room->GetGoodscartScript(), SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+        sequence->AddScript(room->GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
         sequence->SetPropsToRoom(1);
         sequence->SetBindMode(0);
         sequence->SetLetterbox(1);
@@ -1582,7 +1582,7 @@ void CRoomRuntime::StartAnimations()
     int index = 0;
     for (index = 0; index < room->AnimationCount; ++index)
     {
-        char const* name = room->GetAnimations()[index];
+        char const* name = room->Animations[index];
         int const script = m_Scripts.Find(name); // FUN_00555b20
         if (script == -1)
         {
@@ -1592,7 +1592,7 @@ void CRoomRuntime::StartAnimations()
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
-        unsigned long const flags = room->GetAnimationLoop()[index] ? 2u : 0u;
+        unsigned long const flags = room->AnimationLoop[index] ? 2u : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, -2.0f, 1.0f, AsOpaqueDword(0),
                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     }

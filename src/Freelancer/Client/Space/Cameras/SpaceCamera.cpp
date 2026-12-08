@@ -126,7 +126,7 @@ void CSpaceCamera::RebuildPlaneX(double tanX)
     PlaneX.z = (float)tanX;
     NormalizePlane(&PlaneX);
     if (tanX > 0.0)
-        XScale = (float)((double)m_HalfWidth / tanX);
+        XScale = (float)((double)HalfWidth / tanX);
 }
 
 // The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
@@ -138,13 +138,13 @@ void CSpaceCamera::RebuildPlaneY(double tanY)
     PlaneY.z = (float)tanY;
     NormalizePlane(&PlaneY);
     if (tanY > 0.0)
-        YScale = (float)(-((double)m_HalfHeight / tanY));
+        YScale = (float)(-((double)HalfHeight / tanY));
 }
 
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
     // Inclusive edges, as FUN_0040fd60 counts them.
-    return WidescreenHorPlusScale((long long)cam->GetStoredViewport()[2] - cam->GetStoredViewport()[0] + 1);
+    return WidescreenHorPlusScale((long long)cam->Viewport[2] - cam->Viewport[0] + 1);
 }
 
 void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
@@ -153,14 +153,14 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     // the ctor and the "fovx" property branch are inlined copies of it, and the GameCamera ctor
     // calls it directly with 35.0f. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    this->m_HalfFovXDeg = halfFovXDeg;
+    this->HalfFovXDeg = halfFovXDeg;
 
     double tanX = tan((double)halfFovXDeg * (double)DEGREES_TO_RADIANS);
     // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
     tanX *= SpaceCameraHorPlusScale(this);
-    const double tanY = tanX / (double)m_Aspect;
+    const double tanY = tanX / (double)Aspect;
     const float tanYStored = (float)tanY;
-    m_FovYDeg = TangentToDegrees(tanY);
+    FovYDeg = TangentToDegrees(tanY);
 
     RebuildPlaneX(tanX);
     RebuildPlaneY(tanYStored);
@@ -169,12 +169,12 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
 void CSpaceCamera::SetFovY(float fovYDeg)
 {
     // FUN_0040fa10. Both plane rebuilds use the UNROUNDED tangents.
-    this->m_FovYDeg = fovYDeg;
+    this->FovYDeg = fovYDeg;
     const double tanY = tan((double)fovYDeg * (double)DEGREES_TO_RADIANS);
-    const double tanX = tanY * (double)m_Aspect;
+    const double tanX = tanY * (double)Aspect;
     // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the angle
     // of that tangent itself).
-    m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
+    HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
     RebuildPlaneX(tanX);
     RebuildPlaneY(tanY);
 }
@@ -189,34 +189,34 @@ void CSpaceCamera::SetNearFar(float zNear, float zFar)
 bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
     // FUN_0040fd60 (thiscall, RET 4).
-    m_Viewport[0] = viewRect4[0];
-    m_Viewport[1] = viewRect4[1];
-    m_Viewport[2] = viewRect4[2];
-    m_Viewport[3] = viewRect4[3];
+    Viewport[0] = viewRect4[0];
+    Viewport[1] = viewRect4[1];
+    Viewport[2] = viewRect4[2];
+    Viewport[3] = viewRect4[3];
 
     // Both extents are the difference PLUS ONE (inclusive edges).
-    const int width = m_Viewport[2] - m_Viewport[0] + 1;
-    const int height = m_Viewport[3] - m_Viewport[1] + 1;
+    const int width = Viewport[2] - Viewport[0] + 1;
+    const int height = Viewport[3] - Viewport[1] + 1;
 
     // The centre x adds the float half-width, the centre y the unrounded half-height (0.5 is
     // the double DAT_005c75e8).
     const float aspectStored = (float)((double)width / (double)height);
-    m_Aspect = aspectStored;
+    Aspect = aspectStored;
     const float halfWidthStored = (float)((double)width * 0.5);
-    m_HalfWidth = halfWidthStored;
+    HalfWidth = halfWidthStored;
     const double halfHeight = (double)height * 0.5;
-    this->m_HalfHeight = (float)halfHeight;
-    ScreenCenterX = (float)((double)m_Viewport[0] + halfWidthStored);
-    m_ScreenCenterY = (float)((double)m_Viewport[1] + halfHeight);
+    this->HalfHeight = (float)halfHeight;
+    ScreenCenterX = (float)((double)Viewport[0] + halfWidthStored);
+    ScreenCenterY = (float)((double)Viewport[1] + halfHeight);
 
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    double tanX = tan((double)m_HalfFovXDeg * (double)DEGREES_TO_RADIANS);
+    double tanX = tan((double)HalfFovXDeg * (double)DEGREES_TO_RADIANS);
     // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
     tanX *= SpaceCameraHorPlusScale(this);
     const double tanY = tanX / (double)aspectStored;
     const float tanYStored = (float)tanY;
-    m_FovYDeg = TangentToDegrees(tanY);
+    FovYDeg = TangentToDegrees(tanY);
 
     RebuildPlaneX(tanX);
     RebuildPlaneY(tanYStored);
@@ -252,19 +252,19 @@ void CSpaceCamera::Construct()
     ViewDirty = 1;
     Cut = 0;
 
-    m_Aspect = DEFAULT_ASPECT;
-    m_HalfWidth = DEFAULT_HALF_WIDTH;
+    Aspect = DEFAULT_ASPECT;
+    HalfWidth = DEFAULT_HALF_WIDTH;
     ZNear = DEFAULT_Z_NEAR;           // DAT_00610530
-    m_HalfHeight = DEFAULT_HALF_HEIGHT;
+    HalfHeight = DEFAULT_HALF_HEIGHT;
     ZFar = DEFAULT_Z_FAR;             // DAT_00610534
-    m_HalfFovXDeg = HALF_FOV_X_DEGREES;
+    HalfFovXDeg = HALF_FOV_X_DEGREES;
 
     // X plane and XScale against the unrounded tangent; the Y plane and YScale against the
     // skew rounded to a float.
     const double tanX = tan(HALF_FOV_X_RADIANS);
     const double skew = (double)INVERSE_ASPECT * tanX;
     const float skewStored = (float)skew;
-    m_FovYDeg = TangentToDegrees(skew);
+    FovYDeg = TangentToDegrees(skew);
     RebuildPlaneX(tanX);
     RebuildPlaneY(skewStored);
 }
@@ -645,8 +645,8 @@ void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
     CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
-    docking->SetWorld(csys->rotation);
-    docking->SetWorldPos(csys->translation);
+    docking->WorldXform.rotation = csys->rotation;
+    docking->WorldXform.translation = csys->translation;
     docking->MarkViewDirty();
 
     // DAT_00678ba0, the "controller exists" byte.
@@ -726,14 +726,14 @@ const Matrix* DACOM_API CSpaceCamera::GetOrientation()
 
 int const* DACOM_API CSpaceCamera::GetViewport()
 {
-    return m_Viewport;                       // LAB_0040f470: this + 0xac
+    return Viewport;                       // LAB_0040f470: this + 0xac
 }
 
 float DACOM_API CSpaceCamera::GetHalfFovXDeg()
-{ return m_HalfFovXDeg; }
+{ return HalfFovXDeg; }
 
 float DACOM_API CSpaceCamera::GetFovYDeg()
-{ return m_FovYDeg; }
+{ return FovYDeg; }
 
 float DACOM_API CSpaceCamera::GetZNear()
 { return ZNear; }
@@ -742,7 +742,7 @@ float DACOM_API CSpaceCamera::GetZFar()
 { return ZFar; }
 
 float DACOM_API CSpaceCamera::GetAspect()
-{ return m_Aspect; }
+{ return Aspect; }
 
 double DACOM_API CSpaceCamera::GetXScaleOverNear()
 {
@@ -772,7 +772,7 @@ int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const
     *outX = (float)((double)local.x * XScale * invZ +
                                ScreenCenterX);
     *outY = (float)((double)local.y * YScale * invZ +
-                               m_ScreenCenterY);
+                               ScreenCenterY);
     *outZ = -local.z;
     return 1;
 }
@@ -782,7 +782,7 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     // LAB_0040f520. Screen point -> a direction in world space (math engine slot 0x2c).
     Vector local;
     local.x = (screenX - ScreenCenterX) * (ZNear / XScale);
-    local.y = (screenY - m_ScreenCenterY) * (ZNear / YScale);
+    local.y = (screenY - ScreenCenterY) * (ZNear / YScale);
     local.z = -ZNear;
     Matrix rotation;
     rotation = this->WorldXform.rotation;
@@ -890,13 +890,13 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         // the X plane and XScale use the unrounded tangent, the Y plane and YScale the
         // stored float.
         const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
-        m_HalfFovXDeg = (float)halfFovX;
+        HalfFovXDeg = (float)halfFovX;
         double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS);
         // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
         tanX *= SpaceCameraHorPlusScale(this);
-        const double tanY = tanX / (double)m_Aspect;
+        const double tanY = tanX / (double)Aspect;
         const float tanYStored = (float)tanY;
-        m_FovYDeg = TangentToDegrees(tanY);
+        FovYDeg = TangentToDegrees(tanY);
         RebuildPlaneX(tanX);
         RebuildPlaneY(tanYStored);
         // Retail does NOT raise +0x34 here: changing the projection does not invalidate
@@ -909,14 +909,14 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         // The mirror image of "fovx". This branch alone compares and divides with the
         // STORED floats for both XScale and YScale. The planes go through FUN_00410190.
         const double fovY = atof(value) * FULL_FOV_TO_HALF;
-        m_FovYDeg = (float)fovY;
+        FovYDeg = (float)fovY;
         const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
         const float tanYStored = (float)tanY;
-        const double tanX = tanY * (double)m_Aspect;
+        const double tanX = tanY * (double)Aspect;
         const float tanXStored = (float)tanX;
         // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
         // angle of that tangent itself).
-        m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
+        HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
         RebuildPlaneX(tanXStored);
         RebuildPlaneY(tanYStored);
         return 1;
@@ -942,7 +942,7 @@ void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) 
     // FUN_004bdd40 (thiscall on the camera). Each product is rounded to float.
     double const nearValue = (double)ZNear;
     out.x = (float)(((double)screenX - ScreenCenterX) * (nearValue / XScale));
-    out.y = (float)(((double)screenY - m_ScreenCenterY) * (nearValue / YScale));
+    out.y = (float)(((double)screenY - ScreenCenterY) * (nearValue / YScale));
     out.z = (float)(-nearValue);
 }
 

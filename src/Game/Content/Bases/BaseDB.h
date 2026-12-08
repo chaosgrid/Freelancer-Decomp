@@ -218,9 +218,7 @@ struct CContentBase : public CCommReferrable
 
     unsigned int BaseID;                                // +0x48
     int Diff = 10;                                      // +0x4c [mBase] "diff"
-private:
-    int m_LoadCount = 0;                                  // +0x50 FUN_06eaa820 runs once
-public:
+    int LoadCount = 0;                                  // +0x50 FUN_06eaa820 runs once
     unsigned int LocalFaction = 0xffffffff;             // +0x54 [mBase] "local_faction"
     std::vector<BaseFaction> Factions;                 // +0x58 [BaseFaction]
     int VendorOffersMin = 0;                            // +0x68 [MVendor] num_offers[0]

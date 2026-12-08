@@ -72,9 +72,9 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform); // FUN_004215b0 with the position cleared
-        transform.translation.x = self->Offset.x + self->GetPosition().x;
-        transform.translation.y = self->Offset.y + self->GetPosition().y;
-        transform.translation.z = self->Offset.z + self->GetPosition().z;
+        transform.translation.x = self->Offset.x + self->Placement.translation.x;
+        transform.translation.y = self->Offset.y + self->Placement.translation.y;
+        transform.translation.z = self->Offset.z + self->Placement.translation.z;
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, nullptr);
     }
@@ -335,7 +335,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 
     // The parent is re-placed at its own position, which positions this control with it.
     if (m_Parent != nullptr)
-        m_Parent->SetPosition(&m_Parent->GetPosition());
+        m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 

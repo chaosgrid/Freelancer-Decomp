@@ -121,7 +121,7 @@ void CFLSummaryForm::Refresh()
 		return;
 	}
 
-	const wchar_t* name = g_App->GetServerControl().GetServerName().c_str();
+	const wchar_t* name = g_App->GetServerControl().ServerName.c_str();
 	if (m_ShownServerName.compare(0, m_ShownServerName.size(), name, wcslen(name)) != 0)
 	{
 		m_ShownServerName.assign(name, wcslen(name));

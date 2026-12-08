@@ -50,14 +50,14 @@ CMissionObjective::CMissionObjective(CMissionObject* inMission)
     : Hidden(0)
     , IDs(0)
     , Index(-1)
-    , m_Mission(inMission)
+    , Mission(inMission)
     , PlayerState(nullptr)
 {
     Nickname.Clear();
     // The inline MissionObjective ctor sets Type 1; after the vtable store Type = 4.
     Objective.Type = 4;
-    if (m_Mission != nullptr)
-        PlayerState = m_Mission->PlayerState;
+    if (Mission != nullptr)
+        PlayerState = Mission->PlayerState;
 }
 
 // Base part of the slot 5 clones (inlined in all eight).
@@ -66,7 +66,7 @@ CMissionObjective::CMissionObjective(CMissionObjective const& other)
     , Nickname(other.Nickname)
     , IDs(other.IDs)
     , Index(other.Index)
-    , m_Mission(other.m_Mission)
+    , Mission(other.Mission)
     , PlayerState(other.PlayerState)
     , Objective(other.Objective)
 {
@@ -190,7 +190,7 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendSystem(systemID);
-    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr &&
+    if (FindContentPlayerState(Mission->PlayerID) != nullptr &&
         PlayerState->GetShipObject() != nullptr && repInstance != -1)
         text.AppendRepInstance(repInstance);
     text.AppendNavMarker(marker);
@@ -365,7 +365,7 @@ void CNNObjectiveRepInst::Save(FILE* file)
 // GetRep fails.
 bool CNNObjectiveRepInst::BuildDescription()
 {
-    unsigned int objID = GetMission()->GetLabelObjectID(&m_Label);
+    unsigned int objID = Mission->GetLabelObjectID(&m_Label);
     int rep = -1;
     if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
@@ -607,7 +607,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     if (objective == nullptr)
         return;
     objective->Nickname = nicknameID;
-    objective->SetObjectiveType((unsigned int)state);
+    objective->Objective.Type = (unsigned int)state;
     objective->Hidden = hiddenValue;
     list->PushBack(objective);
 }
@@ -694,7 +694,7 @@ void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator 
     for (; it != source->m_Objectives.end(); ++it)
     {
         CMissionObjective* copy = (*it)->Clone();
-        copy->SetMission(inMission);
+        copy->Mission = inMission;
         m_Objectives.insert(where, copy);
     }
 }

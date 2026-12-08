@@ -141,14 +141,14 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
         ::operator delete(dest->begin());
         dest->Cap = block + wanted;
         dest->End = block + oldSize;
-        dest->SetBegin(block);
+        dest->Begin = block;
     }
     for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
         it != list->end(); ++it) {
         const RPCEquipWireRecord* record = *it;
         if (record == nullptr) continue;
         EquipDesc* slot = new (dest->End) EquipDesc();
-        dest->AdvanceEnd();
+        ++dest->End;
         slot->SetArchID(record->ArchID);
         slot->SetCount(record->Count);
         slot->SetStatus(record->Health);

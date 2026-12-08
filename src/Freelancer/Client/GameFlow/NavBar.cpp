@@ -969,7 +969,7 @@ void CNavBar::Rebuild()
         }
         else if (hotspot->RoomSwitch != nullptr)
         {
-            int const thisRoom = strcmp(hotspot->RoomSwitch, data->GetNickname()) == 0 ? 1 : 0;
+            int const thisRoom = strcmp(hotspot->RoomSwitch, data->Nickname) == 0 ? 1 : 0;
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
             button = AddButton(location, thisRoom, 1, hotspot->RoomSwitch, hotspot->Name);
         }
@@ -988,7 +988,7 @@ void CNavBar::Rebuild()
 
     // The launch tab in the Cityscape / Deck / Planetscape rooms outside
     // any other virtual room, with a ship to launch.
-    char const* const nickname = data->GetNickname();
+    char const* const nickname = data->Nickname;
     if (strcmp(nickname, "Cityscape") == 0 || strcmp(nickname, "Deck") == 0 ||
         strcmp(nickname, "Planetscape") == 0)
     {

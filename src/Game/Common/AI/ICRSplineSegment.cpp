@@ -72,7 +72,7 @@ void ICRSplineSegment::CalculateArclength()
     // 06332c60. The first chord is measured from the raw P0, not from spline(0) == P1.
     float prevX = P0.x, prevY = P0.y, prevZ = P0.z;
     float const step = (float)(1.0 / (double)SampleCount);
-    m_ArcLength = 0.0f;
+    ArcLength = 0.0f;
     for (unsigned i = 1; i <= SampleCount; ++i)
     {
         Vector const v = CalculateSplineVector((float)((double)i * step));
@@ -82,7 +82,7 @@ void ICRSplineSegment::CalculateArclength()
         prevX = v.x;
         prevY = v.y;
         prevZ = v.z;
-        m_ArcLength = (float)(std::sqrt(dz * dz + dy * dy + dx * dx) * step + m_ArcLength);
+        ArcLength = (float)(std::sqrt(dz * dz + dy * dy + dx * dx) * step + ArcLength);
     }
 }
 

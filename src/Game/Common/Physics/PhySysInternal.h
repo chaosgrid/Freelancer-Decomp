@@ -118,14 +118,11 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b) override; // FUN_0628c770
     virtual void environment_will_be_deleted(IVP_Environment* env) override; // LAB_0628c7a0
 
-    int GetRefCount() const { return m_RefCount; }
-
     unsigned SystemID;                                // +0x14
     IVP_Environment* Environment;                     // +0x18
     std::vector<PhySys::CollisionEvent> Collisions;   // +0x1c
     std::set<CObject*> MovingObjects;                 // +0x2c
-private:
-    int m_RefCount;                                     // +0x40
+    int RefCount;                                     // +0x40
 };
 
 // The stack-built tuning struct FUN_06288e60 hands to the golem constructor (PhySys::RCBegin

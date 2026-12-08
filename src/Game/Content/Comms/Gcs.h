@@ -167,8 +167,6 @@ public:
 
     // pub::SpaceObj::GetVoiceID of the speaker into VoiceID.
     void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
-    void ClearTextIDs() { TextIDs.clear(); }
-    void AddTextID(unsigned int textID) { TextIDs.push_back(textID); }
 
 
     unsigned int Speaker;               // +0x04

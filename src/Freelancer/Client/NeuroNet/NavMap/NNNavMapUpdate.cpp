@@ -755,12 +755,12 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
                                  (double)cam->XScale *
                                  (double)cam->ZNear);
     local.y = (float)(((double)screenY -
-                                  (double)cam->GetScreenCenterY()) /
+                                  (double)cam->ScreenCenterY) /
                                  (double)cam->YScale *
                                  (double)cam->ZNear);
     local.z = -cam->ZNear;
     Matrix orientation;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     Vector turned;
     Win3DTransformByMatrix(turned, orientation, local);
 
@@ -1687,7 +1687,7 @@ void CNNNavMap::UpdateScreenRect()
                                    (double)m_ScreenRectMin.y);
     m_Camera.ZNear = sceneCamera->ZNear; // FUN_0040fb60: the two stores
     m_Camera.ZFar = sceneCamera->ZFar;
-    m_Camera.SetHalfFovX(sceneCamera->GetStoredHalfFovXDeg()); // FUN_0040f8c0
+    m_Camera.SetHalfFovX(sceneCamera->HalfFovXDeg); // FUN_0040f8c0
     m_Camera.SetViewportEx(viewport, 1);           // FUN_0040fb80
 }
 

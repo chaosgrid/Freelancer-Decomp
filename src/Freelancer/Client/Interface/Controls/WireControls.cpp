@@ -202,7 +202,7 @@ bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
     Win3DRegister(this);            // FUN_0059dbf0
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     if (m_Parent != nullptr)
-        m_Parent->SetPosition(&m_Parent->GetPosition());
+        m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 
@@ -456,11 +456,11 @@ void CWireButtonControl::Update()
     Vector local;
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                  cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                  cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix camOrientation;
-    camOrientation = cam->GetWorld(); // DAT_0067dbfc
+    camOrientation = cam->WorldXform.rotation; // DAT_0067dbfc
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
     double const inv =
@@ -545,7 +545,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         cam->ScreenToNearPlane(local, (float)cursorX,
                                (float)cursorY);
         Matrix camOrientation;
-        camOrientation = cam->GetWorld();
+        camOrientation = cam->WorldXform.rotation;
         Vector world;
         WireMathEngine()->TransformMatrix(world, camOrientation, local);
         double const inv =

@@ -408,7 +408,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     // (Common 0x06269110).
     ::operator delete(dstBegin);
     EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
-    outLoadout.SetBegin(newBuf);
+    outLoadout.Begin = newBuf;
     for (unsigned int i = 0; i < srcCount; i++) {
         new (&newBuf[i]) EquipDesc(srcBegin[i]);
     }
@@ -646,10 +646,10 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 // (nickname at RoomData+0xc) without a null test.
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID) {
     RoomData* room = BaseDataListGet()->GetRoomData(roomID);
-    unsigned int needed = (unsigned int)strlen(room->GetNickname()) + 1;
+    unsigned int needed = (unsigned int)strlen(room->Nickname) + 1;
     if (needed > maxLen)
         return needed;
-    memcpy(outBuffer, room->GetNickname(), needed);
+    memcpy(outBuffer, room->Nickname, needed);
     return 0;
 }
 

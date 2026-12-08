@@ -123,7 +123,7 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;
     m_Height = 0.1f;
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
     DrawSubLayer = 7;
     return true;
 }
@@ -136,12 +136,12 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // The viewport's top-left corner on the near plane (FUN_004bdd40).
     Vector topLeftLocal;
-    cam->ScreenToNearPlane(topLeftLocal, (float)cam->GetStoredViewport()[0],
-                           (float)cam->GetStoredViewport()[1]);
+    cam->ScreenToNearPlane(topLeftLocal, (float)cam->Viewport[0],
+                           (float)cam->Viewport[1]);
 
     // Through this file's own engine (DAT_00672448).
     Matrix orientation;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     if (g_ToolTipMath == nullptr)
         g_ToolTipMath = Acquire3DMathEngine();
     Vector topLeft;
@@ -150,11 +150,11 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // The bottom-right corner, inlined with the other operation order, then FUN_00423b90.
     Vector bottomRightLocal;
     bottomRightLocal.x = (float)(
-        ((double)cam->GetStoredViewport()[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
+        ((double)cam->Viewport[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
     bottomRightLocal.y = (float)(
-        ((double)cam->GetStoredViewport()[3] - cam->GetScreenCenterY()) / cam->YScale * cam->ZNear);
+        ((double)cam->Viewport[3] - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     bottomRightLocal.z = -cam->ZNear;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     Vector bottomRight;
     Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
 
@@ -344,7 +344,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     if (_wcsicmp(resolved, L" ") == 0)
     {
         m_HasText = 0;
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
 
@@ -374,7 +374,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         m_HasText = 0;
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
 
@@ -396,7 +396,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
                         && m_Hover.WorldPos[1] == info->WorldPos[1]);
         if (sameIDs && sameLive && samePos)
         {
-            ClearFlags(WIN3D_VISIBLE);
+            Flags &= ~WIN3D_VISIBLE;
             return;
         }
         m_HasText = 0;
@@ -424,7 +424,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     // FUN_004bdda0.
     if (m_FedThisFrame == 0)
     {
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         m_HasText = 0;
     }
     m_FedThisFrame = 0;
@@ -432,7 +432,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         m_HasText = 0;
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
 
@@ -453,7 +453,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     }
 
     m_Built = (unsigned char)HasFlag(WIN3D_VISIBLE);
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
 
     int cursorX = 0;
     int cursorY = 0;
@@ -477,7 +477,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
 void CNNToolTipControl::HideNow()
 {
     // FUN_004be390.
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
     m_HasText = 0;
 }
 
@@ -558,7 +558,7 @@ CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
 {
     // FUN_004be420 (RET 8): operator new(0x170); the singleton is DAT_0067244c.
     CNNToolTipControl* const tip = new CNNToolTipControl();
-    tip->ClearFlags(WIN3D_VISIBLE);
+    tip->Flags &= ~WIN3D_VISIBLE;
     g_ToolTipSingleton = tip;
     tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))

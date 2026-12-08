@@ -1046,7 +1046,7 @@ void CNNNavMap::AskAbortMission()
     GetIDsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, g_NNTextScratchA,
                                  g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, g_NNTextScratchA);
-    m_InfoText->SetFlags(WIN3D_VISIBLE);
+    m_InfoText->Flags |= WIN3D_VISIBLE;
 
     RenderDisplayList text;
     {
@@ -1085,7 +1085,7 @@ void CNNNavMap::ConfirmAbortMission()
     m_InfoText->ClearContent();
     m_InfoText->AppendContent(text);
     m_InfoText->SetScrollOrigin(0, 0);
-    m_InfoText->ClearFlags(WIN3D_VISIBLE);
+    m_InfoText->Flags &= ~WIN3D_VISIBLE;
     for (int row = 0; row < 3; ++row)
         m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     m_ObjectiveScroll->Disable();
@@ -1249,10 +1249,10 @@ void CNNNavMap::RefreshBaseList()
     if (extra <= 0)
     {
         scroll->Disable();
-        scroll->ClearFlags(WIN3D_VISIBLE);
+        scroll->Flags &= ~WIN3D_VISIBLE;
         return;
     }
     scroll->Enable();
-    scroll->SetFlags(WIN3D_VISIBLE);
+    scroll->Flags |= WIN3D_VISIBLE;
     scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }

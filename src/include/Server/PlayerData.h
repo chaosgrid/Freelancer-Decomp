@@ -21,17 +21,17 @@
 #include <string>
 #include <vector>
 
-class CPlayerTradeOffer;   // PlayerTradeOffer.h (PlayerData::m_TradeOffer, +0x3CC)
+class CPlayerTradeOffer;   // PlayerTradeOffer.h (PlayerData::TradeOffer, +0x3CC)
 class Vector;              // INIReader.h (PlayerData::CheckPositionBound)
 class CharacterSet;       // CharacterSet.h (PlayerData::BuildCharacterSet)
-class CPlayerGroup;        // Pub.h (PlayerData::m_Group)
+class CPlayerGroup;        // Pub.h (PlayerData::Group)
 class CAccount;            // PlayerDB.h (PlayerData::Account)
 
 // Why PlayerData::CheckForCheats reports a player. The values index the reason texts of
 // PlayerData::ReportCheat (.data:06d8d430).
 enum CheatReason {
     CHEAT_REASON_NONE = 0,
-    CHEAT_REASON_SHIP_RELATED = 1,              // the equipment is worth more than m_TotalEarned
+    CHEAT_REASON_SHIP_RELATED = 1,              // the equipment is worth more than TotalEarned
     CHEAT_REASON_NOT_SOLD_ON_BASE = 2,          // ship or equipment the base does not sell
     CHEAT_REASON_EXCEEDS_SHIP_SPECS = 3,        // equipment the ship cannot mount
     CHEAT_REASON_SHIP_CAPACITY_EXCEEDED = 4,    // cargo over the hold size
@@ -55,7 +55,7 @@ enum CheatReason {
 // std::list members, and this struct uses modern STL in a port-native order.
 // ---------------------------------------------------------------------------
 struct PlayerData {
-    // Visit tracking: an entry of the pending queue VisitedStates (see m_VisitMap).
+    // Visit tracking: an entry of the pending queue VisitedStates (see VisitMap).
     struct VisitedState {
         unsigned int SystemID;
         unsigned char VisitFlags;
@@ -80,7 +80,7 @@ struct PlayerData {
         unsigned int DescripStrID;                   // +0x220 `descrip_strid`
         unsigned int TimestampLow;                   // +0x224 `tstamp` value 1
         unsigned int TimestampHigh;                  // +0x228 `tstamp` value 0
-        unsigned int ShipArchetype;                  // +0x22c `m_ShipArchetype`
+        unsigned int ShipArchetype;                  // +0x22c `ShipArchetype`
         int Money;                                   // +0x230 `money` (ftol of a float)
         int NumKills;                                // +0x234
         int NumMissionSuccesses;                     // +0x238
@@ -382,32 +382,29 @@ struct PlayerData {
     // Accessors.
     // ---------------------------------------------------------------------------
 
+    // Location and ship.
+    Vector const& GetInitialPos() const { return InitialPos; }        // FUN_06d4ebe0
+    Matrix const& GetInitialOrnt() const { return InitialOrnt; }      // FUN_06d4ebf0
+
     // Ship, equipment and appearance.
-    unsigned int GetShipArchetype() const { return m_ShipArchetype; }   // FUN_06d4ed90
-    float GetRelativeHealth() const { return m_RelativeHealth; }        // FUN_06d4ed00
-    std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return m_CollisionGroups; }  // FUN_06d4f420
-    // pub::Player::SetMonkey / SetRobot write single part ids.
-    void SetCostumePart(unsigned int index, unsigned int partID) { BaseCostume.PartIDs[index] = partID; }
-    char const* GetVoice() const { return Voice; }
+    unsigned int GetShipArchetype() const { return ShipArchetype; }   // FUN_06d4ed90
+    float GetRelativeHealth() const { return RelativeHealth; }        // FUN_06d4ed00
+    EquipDescList const& GetEquipment() const { return Equipment; }   // FUN_06d4efb0
+    std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return CollisionGroups; }  // FUN_06d4f420
+
+    // Rank, statistics, reputation.
+    unsigned int GetRankLevel() const { return RankLevel; }           // FUN_06d4ec00
 
     // Group.
-    CPlayerGroup* GetGroup() const { return m_Group; }
-    void SetGroup(CPlayerGroup* value) { m_Group = value; }
-    unsigned int GetGroupMissionID() const { return m_GroupMissionID; }
-    unsigned int GetGroupMissionSetBy() const { return m_GroupMissionSetBy; }
     // The group mission pair (+0x408 / +0x40C), mission first. Retail has no such function.
     // Defined in PlayerData.cpp.
     void SetGroupMission(unsigned int missionID, unsigned int setBy);
 
     // Session, account and character.
-    wchar_t const* GetAccountName() const { return AccountName; }
     // FUN_06d504f0: the std::string assign at +0x380.
-    void SetWeaponGroupName(char const* text) { m_WeaponGroupName = text; }
-
-    // Trade.
-    CPlayerTradeOffer* GetTradeOffer() const { return m_TradeOffer; }
-    void SetTradeOffer(CPlayerTradeOffer* value) { m_TradeOffer = value; }
-    unsigned int GetTradeRequestPartner() const { return m_TradeRequestPartner; }
+    void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
+    // FUN_06d50730 (retail takes the packet block and its length and stores its first dword).
+    void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
     struct LayoutCheck;
@@ -424,17 +421,13 @@ public:
     unsigned int CurrentLocation;     // -0x20 (+0x3F8): location ID
     unsigned int CurrentBase;         // -0x2c (+0x3EC): base ID
 
-private:
     // Ship/character state.
     // Cash is an int: PlayerData::AdjustCash (0x06d4f4e0) adds plain dwords and clamps
     // against 999999999.
-    int m_Cash;                          // -0xfc (+0x31c): cash, clamped [0, 999999999]
-public:
+    int Cash;                          // -0xfc (+0x31c): cash, clamped [0, 999999999]
     unsigned int SystemID;            // -0x38 (+0x3E0): current system
-private:
-    unsigned int m_ShipArchetype;       // -0x1b4 (+0x264): ship archetype ID
+    unsigned int ShipArchetype;       // -0x1b4 (+0x264): ship archetype ID
 
-public:
     // +0x3F4: the base the session entered through IServerImpl::BaseEnter.
     //   Written: BaseEnter (= base id), BaseExit, the internal-login clear FUN_06d48e80,
     //     the slot teardown and the slot ctor (= 0). CharacterSelect and PlayerDB::cleanup's
@@ -464,23 +457,21 @@ public:
     // ------------------------------------------------------------------
     EquipDescList Equipment;           // +0x278
 
-private:
     // ------------------------------------------------------------------
     // +0x26C: the hull's undamaged collision groups, a VC6 std::list. Only writer:
     // PlayerData::SetShipArch (.text:06d4ec10), which clears it and refills it through
     // EqObj::get_undamaged_collision_group_list(std::list<CollisionGroupDesc>&).
     // ------------------------------------------------------------------
-    std::list<CollisionGroupDesc> m_CollisionGroups;   // +0x26C
+    std::list<CollisionGroupDesc> CollisionGroups;   // +0x26C
 
     // +0x324 / +0x328: the "what the player had when they last landed" snapshot, written by
-    // FUN_06d4fc30 (PlayerData::SnapshotEquipment): m_ShipArchetype, then a list assignment
+    // FUN_06d4fc30 (PlayerData::SnapshotEquipment): ShipArchetype, then a list assignment
     // from +0x278.
-    unsigned int m_EquipSnapshotArch;  // +0x324: m_ShipArchetype at snapshot time
-    EquipDescList m_EquipSnapshot;      // +0x328: equipment at snapshot time
+    unsigned int EquipSnapshotArch;  // +0x324: ShipArchetype at snapshot time
+    EquipDescList EquipSnapshot;      // +0x328: equipment at snapshot time
 
-public:
-    // +0x2E4: the session Costume. pub::Player::SetMonkey / SetRobot write partIDs
-    // through SetCostumePart; SetTrent passes the same address to
+    // +0x2E4: the session Costume. pub::Player::SetMonkey / SetRobot write single
+    // PartIDs; SetTrent passes the same address to
     // CostumeDescriptions::get_costume.
     Costume BaseCostume;                   // +0x2E4
 
@@ -510,26 +501,24 @@ public:
     // Reputation
     int RepVibe;                      // -0x100: reputation vibe handle
 
-private:
     // Health. The ctor and the teardown store 0 here, not 1.0f.
-    float m_RelativeHealth;             // -0x1b0 (+0x268): normalized hull health (0..1)
+    float RelativeHealth;             // -0x1b0 (+0x268): normalized hull health (0..1)
 
     // The player's group, nullptr when none.
-    CPlayerGroup* m_Group;              // -0x14 (+0x404)
+    CPlayerGroup* Group;              // -0x14 (+0x404)
 
     // Group mission state. Retail keeps it PER PLAYER, not on CPlayerGroup:
     // CPlayerGroup::GetMissionID (0x06d5c330) walks its member set and returns
     // the first non-zero [PlayerData+0x408]; GetMissionSetBy (0x06d5c3b0) does
     // the same with +0x40c; SetMissionID (0x06d5c430) writes both on every
     // member and then fires IClient slot 114 (+0x1c8).
-    unsigned int m_GroupMissionID;     // -0x10 (+0x408): mission id shared by the group
-    unsigned int m_GroupMissionSetBy; // -0x0c (+0x40c): who set it
+    unsigned int GroupMissionID;     // -0x10 (+0x408): mission id shared by the group
+    unsigned int GroupMissionSetBy; // -0x0c (+0x40c): who set it
 
     // Running total of cash awarded. PlayerData::AdjustCash (FUN_06d4f4e0) adds the delta
     // here first when its bool argument is true, then clamps cash to [0, 999999999].
-    int m_TotalEarned;                  // +0x320
+    int TotalEarned;                  // +0x320
 
-public:
     // Retail's slot-occupied gate: a client id (not an IClient*; the IClient is the global
     // DAT_06d8fb14), passed by address to IClient methods and tested for zero by
     // PlayerDB::is_valid (0x06ce1a00).
@@ -560,11 +549,9 @@ public:
     // or a character has been picked" (e.g. PlayerDB::GetActiveCharacterName 0x06d54684).
     CharacterID SelectedCharacter;   // +0x64: "" = none selected
 
-private:
     // Weapon group (retail offset +0x380)
-    std::string m_WeaponGroupName;     // +0x380: weapon group assignment string
+    std::string WeaponGroupName;     // +0x380: weapon group assignment string
 
-public:
     // Interface state (retail offset +0x39C)
     unsigned int InterfaceState;      // +0x39C: UI/interface state flag
 
@@ -577,7 +564,6 @@ public:
     // -----------------------------------------------------------------------
     std::list<FmtStr> MissionLog;     // +0x390
 
-private:
     // Visit tracking, two containers:
     //   +0x3A0  std::map<unsigned int, unsigned char>  -- the persistent table
     //   +0x3B8  std::vector<pair<unsigned int, unsigned char>> -- the pending queue
@@ -585,21 +571,18 @@ private:
     // map's byte for each pending key (inserting when absent) and empties the vector; bit 3
     // marks "committed". FUN_06d4b520 packs the map (dword key + byte flags per entry, after
     // a dword count) and hands it to IClient vtable +0x170.
-    std::map<unsigned int, unsigned char> m_VisitMap;  // +0x3A0: committed visit flags
-public:
+    std::map<unsigned int, unsigned char> VisitMap;  // +0x3A0: committed visit flags
     std::vector<VisitedState> VisitedStates;        // +0x3B8: pending, flushed by FUN_06d4b450
 
     // +0x3C8: the per-player counter that hands out sub-object ids for the equipment on
     // this player's ship; the slot teardown calls EquipIdMaker::Reset on logout.
     SubObjectID::EquipIDMaker EquipIDGenerator; // +0x3C8
 
-private:
     // Trade state
     // +0x3CC: the live trade offer (PlayerTradeOffer.h). IServerImpl::InitiateTrade
     // allocates one per side; TerminateTrade deletes them through vtable[0](1).
-    CPlayerTradeOffer* m_TradeOffer;
-    unsigned int m_TradeRequestPartner; // +0x3D0: pending OUTBOUND trade request, partner session id
-public:
+    CPlayerTradeOffer* TradeOffer;
+    unsigned int TradeRequestPartner; // +0x3D0: pending OUTBOUND trade request, partner session id
     // +0x3D4: retail std::list of session ids with an outstanding trade request pointed at
     // this player. The slot teardown clears each requester's +0x3D0, notifies it through
     // IClient slot 108 and erases the list.
@@ -648,7 +631,7 @@ typedef PlayerData PlayerSlot;
 
 // The layout is not retail's (see the struct comment), so only the cash width is pinned.
 struct PlayerData::LayoutCheck {
-    static_assert(sizeof(static_cast<PlayerData*>(nullptr)->m_Cash) == 4, "PlayerData::cash must stay a 4-byte int");
+    static_assert(sizeof(static_cast<PlayerData*>(nullptr)->Cash) == 4, "PlayerData::cash must stay a 4-byte int");
 };
 
 // Common.dll exports for Server.dll (C++ linkage to match COMMON_API)

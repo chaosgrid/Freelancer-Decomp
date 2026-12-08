@@ -111,7 +111,7 @@ void GameobjEffectList::Sweep()
 
         if (companion->Effect != nullptr)
         {
-            companion->Effect->AddEffectFlags(1u);
+            companion->Effect->EffectFlags |= 1u;
             companion->Effect->LinkToTypeList();
         }
         node = node->Next;
@@ -176,7 +176,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         // port leaves such a node where it is, as one with nothing.
         long instIndex = 0;
         if (particle != nullptr)
-            instIndex = particle->GetEngineIndex();
+            instIndex = particle->EngineIndex;
         else if (sound != nullptr)
             instIndex = sound->GetAttachHandle();
         else

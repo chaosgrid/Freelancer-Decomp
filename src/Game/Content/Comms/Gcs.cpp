@@ -665,8 +665,8 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
                 FindContentPlayerStateByShip(&victimID) == nullptr)
             {
                 float feelings = 0.0f;
-                unsigned int const victimGroup = victim->GetReputationHandle()->GetAffiliation();
-                int const killerRep = killer->GetReputationHandle()->GetReputation();
+                unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
+                int const killerRep = killer->ReputationHandle->GetReputation();
                 pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
                 if (feelings >= -0.2f)
                     return;

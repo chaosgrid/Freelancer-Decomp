@@ -36,14 +36,10 @@ struct CTypedChannel
     IChannelOwner* Owner;                           // +0x04
     AnimBindOut BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
     void* Bind;                                      // +0x18
-private:
-    float m_Time;                                      // +0x1C
-public:
+    float Time;                                      // +0x1C
     // Retail +0x20: header[1] as FUN_0661af30 stores it; bit 1 loop, bit 2 ping-pong.
     unsigned long LoopFlags;                         // +0x20
-private:
-    struct CChannelArchetypeObject* m_Archetype;       // +0x24
-public:
+    struct CChannelArchetypeObject* Archetype;       // +0x24
     // Signed playback rate: Time advances by Dt * Rate, < 0 plays backwards, ping-pong negates it.
     float Rate;                                      // +0x28 (header[2])
     float Scale;                                     // +0x2C (header[4])
@@ -55,14 +51,9 @@ public:
     // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
     unsigned char PlayState;                         // +0x38
 
-    float GetTime() const { return m_Time; }
-    struct CChannelArchetypeObject* GetArchetype() const { return m_Archetype; }
-
     // Scale holds any dword a caller stores, bit for bit.
     unsigned long GetScaleBits() const { return BitCast<unsigned long>(Scale); }
     void SetScaleBits(unsigned long bits) { BitCopy(Scale, bits); }
-    void SetPlayFlagBits(unsigned long flags) { PlayFlags |= flags; }
-    void ClearPlayFlagBits(unsigned long flags) { PlayFlags &= ~flags; }
     // Bit 0 of PlayState takes bit 0 of Bound; the other bits stay.
     void StorePlayingBit(unsigned long bound)
     {
@@ -71,10 +62,10 @@ public:
     void StopPlaying() { PlayState &= ~PLAY_STATE_PLAYING; }
     void ReleaseArchetype()
     {
-        if (m_Archetype != nullptr)
+        if (Archetype != nullptr)
         {
-            m_Archetype->Release();
-            m_Archetype = nullptr;
+            Archetype->Release();
+            Archetype = nullptr;
         }
     }
 

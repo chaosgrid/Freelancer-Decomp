@@ -197,15 +197,11 @@ struct ChatMessageStore
     // snapshots rebuilt.
     void DiscardAll();
 
-    int GetLastClockMs() const { return m_LastClockMs; }
-
     std::list<ChatMessageEntry*> Active;   // +0x00
     std::list<ChatMessageEntry*> Free;     // +0x0c
     ChatDisplaySnapshot All;               // +0x18
     ChatDisplaySnapshot Recent;            // +0x28
-private:
-    int m_LastClockMs;                        // +0x38
-public:
+    int LastClockMs;                        // +0x38
     int MaxAgeMs;                           // +0x3c
     int MaxCount;                           // +0x40
 

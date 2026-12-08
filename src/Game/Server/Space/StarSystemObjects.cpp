@@ -475,7 +475,7 @@ namespace
             new (dest) EquipDesc(map->Items[(size_t)index]);
             ++dest;
         }
-        equipment.SetBegin(block);
+        equipment.Begin = block;
         equipment.End = dest;
         equipment.Cap = dest;
     }
@@ -708,7 +708,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         if (copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
-                g_Players[copy.OwnerPlayer].GetGroup();
+                g_Players[copy.OwnerPlayer].Group;
             if (group != nullptr)
             {
                 unsigned int const groupID = group->GetID();
@@ -893,7 +893,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         dir.z = dir.z * impulse;
 
         // Only with a physics body.
-        if (root->GetBodyPtr() != nullptr)
+        if (root->BodyPtr != nullptr)
             PhySys::AddImpulseAtPoint(root, dir, blast.Position);
     }
 }
@@ -968,7 +968,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                 slot.SetCollisionGroupHealth(entry.SubObjID,
                                                 (float)group->GetRelativeHealth());
             } else if (entry.SubObjID == SUBOBJ_ID_ROOT) {
-                // The hull lands in m_RelativeHealth.
+                // The hull lands in RelativeHealth.
                 slot.SetRelativeHealth(eqObj->GetRelativeHealth(),
                                          /*bNotify*/false);
             }

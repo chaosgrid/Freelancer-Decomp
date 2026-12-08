@@ -445,12 +445,9 @@ struct CBoneRuntime : IEngineInstance
     Transform LocalTransform; // +0x0C rotation followed by position
     unsigned char Flags;
     unsigned char FlagPadding[3];
-private:
-    Transform m_WorldMatrix;    // +0x40
+    Transform WorldMatrix;    // +0x40
 
-public:
-    const Transform& GetWorldMatrix() const { return m_WorldMatrix; }
-    void ResetWorldMatrix() { TransformSetIdentity(m_WorldMatrix); }
+    void ResetWorldMatrix() { TransformSetIdentity(WorldMatrix); }
 
     // The per-slot body of the FUN_065f1550 construct loop.
     CBoneRuntime();
@@ -678,22 +675,16 @@ struct DeformIBDesc
 // Retail size 0x34.
 struct DeformPart
 {
-private:
-    FLODHolder* m_LOD;             // +0x00
-    CDeformMesh* m_Current;        // +0x04
-    CDeformMesh** m_Meshes;        // +0x08 counted body (FUN_065f67f0)
-    int m_MeshCount;               // +0x0C
-    int m_LODIndex;                // +0x10
-public:
+    FLODHolder* LOD;             // +0x00
+    CDeformMesh* Current;        // +0x04
+    CDeformMesh** Meshes;        // +0x08 counted body (FUN_065f67f0)
+    int MeshCount;               // +0x0C
+    int LODIndex;                // +0x10
     DeformVBDesc VB;            // +0x14
     DeformIBDesc IB;            // +0x24
     // Bit 0: the LOD changed (FUN_065f6930) -- rebuild both buffers; bit 1: the skin is
     // stale (FUN_065f69c0). FUN_065f69d0 clears both after a draw.
     unsigned char Flags;         // +0x30 = 1
-
-    FLODHolder* GetLOD() const { return m_LOD; }
-    CDeformMesh* GetCurrent() const { return m_Current; }
-    int GetLODIndex() const { return m_LODIndex; }
 
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
     void Reset(); // FUN_065f6760

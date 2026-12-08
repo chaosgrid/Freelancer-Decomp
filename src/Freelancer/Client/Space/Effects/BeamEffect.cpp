@@ -119,7 +119,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     if (typeInfo != nullptr)
         Priority = typeInfo->Priority;
 
-    RemoveEffectFlags(EFFECT_FLAG_DEACTIVATED);
+    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
     // Inlined FUN_004f7af0.
     LinkToTypeList();
 
@@ -142,7 +142,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     // Texture miss: frozen and marked dead.
     LinkToTypeList();
     FreezeToWorld();
-    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     return 0;
 }
 
@@ -165,18 +165,18 @@ void CBeamEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
         return;
     }
 
     LinkToTypeList();
-    if (GetEngineIndex() != -1)
+    if (EngineIndex != -1)
     {
         if (WatchedObject() == nullptr)
         {
             LinkToTypeList();
             FreezeToWorld();
-            AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+            EffectFlags |= EFFECT_FLAG_DEACTIVATED;
         }
         else
         {
@@ -275,7 +275,7 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 
     // FUN_004f7bd0 inlined, then the dead bit retail sets again (already set by the kill).
     CEffectBase::Kill();
-    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     return 0;
 }
 
@@ -291,10 +291,10 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 
     // With a watched object and an engine instance (+0x40 != -1): instance transform x local;
     // otherwise the local transform at +0x10.
-    if (WatchedObject() != nullptr && GetEngineIndex() != -1)
+    if (WatchedObject() != nullptr && EngineIndex != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
-            GetEngineIndex());
+            EngineIndex);
         EffectMath()->MulTransform(stackXform, *instanceXform, LocalXform);
         useXform = &stackXform;
     }

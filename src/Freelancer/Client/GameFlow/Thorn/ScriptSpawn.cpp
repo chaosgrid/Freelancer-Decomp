@@ -529,7 +529,7 @@ CThornComponent* GFScript::SpawnLightReference(ThornEntitySnap const* snap)
     return new CThornLightReference(m_Frame, this, snap);
 }
 
-// FUN_0044e340 -- operator new(0xac) Thorn_Psys bound to the [m_VisEffect] its template names
+// FUN_0044e340 -- operator new(0xac) Thorn_Psys bound to the [VisEffect] its template names
 // (FUN_00453e60).
 CThornComponent* GFScript::SpawnPsys(ThornEntitySnap const* snap)
 {

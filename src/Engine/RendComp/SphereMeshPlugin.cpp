@@ -33,28 +33,23 @@
 // Sphere archetype and material hooks.
 class CSphereHandle : public IMatHookUp
 {
-public:
-    IMaterial** GetMaterials() const { return m_Materials; }
 
-private:
-    IMaterial** m_Materials;       // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
 public:
+    IMaterial** Materials;       // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
     unsigned long Sides;          // +0x08 "Sides": the number of materials
     float Radius;                 // +0x0C "Radius"; -1.0f after a reset
     float Scale;                  // +0x10 not written by the ctor; the load seeds 1.0f and an
                                   //       g_AtmosphereMaterial's parameter 8 overwrites it
-private:
-    char** m_MaterialNames;         // +0x14 operator new(Sides * 4): _strdup'd, lowercased "M%d"
+    char** MaterialNames;         // +0x14 operator new(Sides * 4): _strdup'd, lowercased "M%d"
                                   //       names, 0 where the name did not load
-    IMaterialLibrary* m_Library;    // +0x18 the load's library argument, AddRef'd
+    IMaterialLibrary* Library;    // +0x18 the load's library argument, AddRef'd
 
-public:
     // FUN_06c2a950, then the reset FUN_06c2a9a0.
     CSphereHandle()
-        : m_Materials(nullptr)
+        : Materials(nullptr)
         , Sides(0)
-        , m_MaterialNames(nullptr)
-        , m_Library(nullptr)
+        , MaterialNames(nullptr)
+        , Library(nullptr)
     {
         ResetChecked();
     }
@@ -63,10 +58,10 @@ public:
     ~CSphereHandle()
     {
         Reset();
-        if (m_Library != nullptr)
+        if (Library != nullptr)
         {
-            m_Library->Release();
-            m_Library = nullptr;
+            Library->Release();
+            Library = nullptr;
         }
     }
 
@@ -74,23 +69,23 @@ public:
     int Reset()
     {
         Radius = -1.0f;
-        if (m_MaterialNames != nullptr)
+        if (MaterialNames != nullptr)
         {
             for (unsigned long index = 0; index < Sides; ++index)
-                std::free(m_MaterialNames[index]);
-            delete[] m_MaterialNames;
-            m_MaterialNames = nullptr;
+                std::free(MaterialNames[index]);
+            delete[] MaterialNames;
+            MaterialNames = nullptr;
         }
         for (unsigned long index = 0; index < Sides; ++index)
         {
-            if (m_Materials[index] != nullptr)
+            if (Materials[index] != nullptr)
             {
-                m_Materials[index]->Release();
-                m_Materials[index] = nullptr;
+                Materials[index]->Release();
+                Materials[index] = nullptr;
             }
         }
-        delete[] m_Materials;
-        m_Materials = nullptr;
+        delete[] Materials;
+        Materials = nullptr;
         Sides = 0;
         return 0;
     }
@@ -151,8 +146,8 @@ public:
 
         if (Sides != 0)
         {
-            m_Materials = new IMaterial*[Sides]();
-            m_MaterialNames = new char*[Sides]();
+            Materials = new IMaterial*[Sides]();
+            MaterialNames = new char*[Sides]();
 
             char buffer[0x80];
             for (unsigned long index = 0; index < Sides; ++index)
@@ -181,23 +176,23 @@ public:
                     FdumpAt(
                         FDUMP_WARNING, g_FileSphereMeshArchetype, 0x78,
                         "SphereMeshArchetype: load: material name not found! invalid sphere file?");
-                    m_MaterialNames[index] = nullptr;
+                    MaterialNames[index] = nullptr;
                 }
                 else
                 {
-                    m_MaterialNames[index] = _strdup(buffer);
-                    _strlwr(m_MaterialNames[index]);
+                    MaterialNames[index] = _strdup(buffer);
+                    _strlwr(MaterialNames[index]);
                 }
             }
 
-            if (m_Library != inLibrary)
+            if (Library != inLibrary)
             {
-                if (m_Library != nullptr)
+                if (Library != nullptr)
                 {
-                    m_Library->Release();
-                    m_Library = nullptr;
+                    Library->Release();
+                    Library = nullptr;
                 }
-                m_Library = inLibrary;
+                Library = inLibrary;
                 if (inLibrary != nullptr)
                     inLibrary->AddRef();
             }
@@ -205,7 +200,7 @@ public:
 
             if (Sides > 6)
             {
-                IMaterial* candidate = m_Materials[6];
+                IMaterial* candidate = Materials[6];
                 if (candidate != nullptr)
                 {
                     candidate->CopyClassName(buffer, 0x80);
@@ -267,18 +262,18 @@ public:
 
     int DACOM_API HookUpMaterials() override
     {
-        if (m_Library == nullptr)
+        if (Library == nullptr)
             return -1;
         unsigned char failed = 0;
         for (unsigned long index = 0; index < Sides; ++index)
         {
-            IMaterial* previous = m_Materials[index];
+            IMaterial* previous = Materials[index];
             NameKey query;
-            query.Name = m_MaterialNames[index];
+            query.Name = MaterialNames[index];
             query.CRC = DACOM_CRC::GetCRC32(query.Name);
-            if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)
+            if (Library->FindMaterialByCRC(&query, &Materials[index]) != 0)
             {
-                m_Materials[index] = nullptr;
+                Materials[index] = nullptr;
                 failed = 1;
             }
             if (previous != nullptr)
@@ -846,7 +841,7 @@ public:
         for (; index < m_Arch->Sides; ++index)
         {
             SphereMaterialSlot* slot = new SphereMaterialSlot();
-            IMaterial* material = m_Arch->GetMaterials()[index];
+            IMaterial* material = m_Arch->Materials[index];
             slot->Material = material;
             if (material != nullptr)
                 material->AddRef();
@@ -867,7 +862,7 @@ public:
         {
             SphereMaterialSlot* slot = *walk;
             IMaterial* previous = slot->Material;
-            slot->Material = m_Arch->GetMaterials()[index];
+            slot->Material = m_Arch->Materials[index];
             if (slot->Material != nullptr)
                 slot->Material->AddRef();
             if (previous != nullptr)

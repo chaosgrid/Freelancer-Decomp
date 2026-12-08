@@ -31,7 +31,7 @@ struct IObjRW;
 struct CSolar;
 class IBehaviorManager;
 class IVP_SurfaceManager;           // CObject::SurfaceManager (+0x5c)
-class IVP_Real_Object;              // CObject::m_BodyPtr (+0x54)
+class IVP_Real_Object;              // CObject::BodyPtr (+0x54)
 class IVP_Controller;               // CObject::GolemController (+0x60)
 namespace PhySys
 {
@@ -299,34 +299,28 @@ public:
     // nothing assigns a CObject).
     CObject& operator=(CObject const&) = delete;
 
-    unsigned GetPhysicsSystemID() const { return m_PhysicsSystemID; }
-    IVP_Real_Object* GetBodyPtr() const { return m_BodyPtr; }
     // Stores the physics body and the PhySys system it lives in.
     void SetBody(IVP_Real_Object* body, unsigned physicsSystemID)
     {
-        m_BodyPtr = body;
-        m_PhysicsSystemID = physicsSystemID;
+        BodyPtr = body;
+        PhysicsSystemID = physicsSystemID;
     }
     // Forgets the physics body: body pointer null, system id 0.
     void ClearBody()
     {
-        m_BodyPtr = nullptr;
-        m_PhysicsSystemID = 0;
+        BodyPtr = nullptr;
+        PhysicsSystemID = 0;
     }
-    void AddPartMapEntry(PartMapEntry const& entry) { PartMap.push_back(entry); }
-    void AddPhantom(void* phantom) { Phantoms.push_back(phantom); }
 
     Class ObjectClass;                  // +0x4c
-private:
     // +0x50: the PhySys system (star-system) id this object's physics body lives in -- the
-    // key of PhySys's system map DAT_063fc098 (the record's +0x14). Written next to m_BodyPtr
+    // key of PhySys's system map DAT_063fc098 (the record's +0x14). Written next to BodyPtr
     // by PhySys::BuildIVP_Sphere (.text:06289471) and ReMakePhysicalR (.text:0628a681),
     // cleared with it on teardown, and passed to PhySys::GetCurrentTime(unsigned) by
     // AnimDB::Update (.text:0627e261).
     // Copied from PhySys::CreateParms::SystemId (+0x14).
-    unsigned m_PhysicsSystemID;           // +0x50
-    IVP_Real_Object* m_BodyPtr;           // +0x54  IVP physics body, null if not physical
-public:
+    unsigned PhysicsSystemID;           // +0x50
+    IVP_Real_Object* BodyPtr;           // +0x54  IVP physics body, null if not physical
     // +0x58: the object's physics part (Archetype-owned, not freed by ~CObject), or null.
     // Written by PhySys::BuildPartIVP_Real (.text:06289138) and the part-instance builder
     // (.text:0628a14d, Root::get_phy_part or PhyArch::GetDefaultPart); zeroed by the ctor
@@ -358,7 +352,7 @@ public:
     // +0x74: retail's anim_technique, a PhySys::AnimTechnique: none, golem (driven by
     // GolemController) or merged (the body merged into the root's core), set from
     // PhySys::CreateParms+0x18 by FUN_06288e60 (.text:06288e99 / 06288edd). AnimDB::Update
-    // dispatches on it (.text:0627e12a): golem drives GolemController, merged m_BodyPtr
+    // dispatches on it (.text:0627e12a): golem drives GolemController, merged BodyPtr
     // (FUN_06343cc0).
     int PhysicsControlMode;             // +0x74
     // +0x78: std::list<void*> of the PhySys phantoms attached to this object (VC6 layout:
@@ -372,9 +366,7 @@ public:
     // build paths, freed by PhySys::UnMakePhysical); CObject::update forwards to it. Zeroed by
     // the ctor (.text:062af357), copied as a dword.
     PhySys::CPhyCollisionStateManager* CollisionStateMgr; // +0x84
-private:
-    Archetype::CRootArchetype* m_Archetype;         // +0x88  copied as a raw pointer in the copy ctor (no
-public:
+    Archetype::CRootArchetype* Archetype;         // +0x88  copied as a raw pointer in the copy ctor (no
                                          // AddRef observed at the copy site).
     // +0x8c: std::list<CBase*> of advisors (VC6 layout: allocator byte +0x8c, _Myhead +0x90,
     // _Mysize +0x94), whose nodes come from the shared list-node pool DAT_063fc434/438/440
@@ -382,9 +374,9 @@ public:
     // CBase::notify_of_destruction(this) on every element (.text:062af4d4..062af4f1). Retail
     // Common never calls advise itself (only the export entry references it).
     std::list<CBase*> Advisors;         // +0x8c .. +0x97
-private:
-    unsigned m_RefCount;                  // +0x98  the copy ctor copies the source's live
+    unsigned RefCount;                  // +0x98  the copy ctor copies the source's live
                                          // refcount, not reset to 1 (retail quirk).
+private:
 
     struct LayoutCheck;
 };
@@ -394,17 +386,17 @@ static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c");
 struct CObject::LayoutCheck
 {
     static_assert(offsetof(CObject, ObjectClass) == 0x4c, "CObject+0x4c Class");
-    static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
-    static_assert(offsetof(CObject, m_BodyPtr) == 0x54, "CObject+0x54 IVP body");
+    static_assert(offsetof(CObject, PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
+    static_assert(offsetof(CObject, BodyPtr) == 0x54, "CObject+0x54 IVP body");
     static_assert(offsetof(CObject, SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
     static_assert(offsetof(CObject, GolemController) == 0x60, "CObject+0x60 golem force controller");
     static_assert(offsetof(CObject, PartMap) == 0x64, "CObject+0x64 part map vector");
     static_assert(offsetof(CObject, PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
     static_assert(offsetof(CObject, Phantoms) == 0x78, "CObject+0x78 phantom list");
     static_assert(offsetof(CObject, CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
-    static_assert(offsetof(CObject, m_Archetype) == 0x88, "CObject+0x88 archetype");
+    static_assert(offsetof(CObject, Archetype) == 0x88, "CObject+0x88 archetype");
     static_assert(offsetof(CObject, Advisors) == 0x8c, "CObject+0x8c advisor list");
-    static_assert(offsetof(CObject, m_RefCount) == 0x98, "CObject+0x98 refcount");
+    static_assert(offsetof(CObject, RefCount) == 0x98, "CObject+0x98 refcount");
 };
 
 // The class test the original writes out wherever it narrows a CObject: true when the object's

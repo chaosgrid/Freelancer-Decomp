@@ -340,11 +340,11 @@ void CCliLauncherFX::PlayMuzzleFX()
         if (companion->LightAnimLength == 0)
             return;
 
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->GetLightAnim());
+        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim);
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  g_CliLauncherCpp, 0x140, companion->GetLightAnim());
+                  g_CliLauncherCpp, 0x140, companion->LightAnim);
             return;
         }
 

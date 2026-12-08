@@ -189,10 +189,10 @@ void CPageCharacterSelectSingle::BuildStatics()
 // Retail inlines this at each page change; `this` is never tested.
 void MenuNavState::ReleaseActivePage()
 {
-    if (m_ActivePage != nullptr)
+    if (ActivePage != nullptr)
     {
-        m_ActivePage->Destroy();
-        m_ActivePage = nullptr;
+        ActivePage->Destroy();
+        ActivePage = nullptr;
     }
 }
 
@@ -265,7 +265,7 @@ void MenuNavState::EnterState(int state)
         // Unless the server page is already active: lists reset, the Gun made, the page loaded.
         // A failed load goes back to state 1.
         CPageServerSelect& serverPage = GetPageServerSelect();
-        if (m_ActivePage == &serverPage)
+        if (ActivePage == &serverPage)
             break;
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
@@ -276,7 +276,7 @@ void MenuNavState::EnterState(int state)
             break;
         }
         serverPage.Create(nullptr, nullptr);
-        m_ActivePage = &serverPage;
+        ActivePage = &serverPage;
         g_ServerSelectActive = 1;
         break;
     }
@@ -289,7 +289,7 @@ void MenuNavState::EnterState(int state)
         if (!SinglePlayer())
             ChatShowMsgWin(false);
         CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (m_ActivePage == &accountPage)
+        if (ActivePage == &accountPage)
             break;
         ReleaseActivePage();
         if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(g_PageAccountSelect)))
@@ -298,7 +298,7 @@ void MenuNavState::EnterState(int state)
             break;
         }
         accountPage.Create(nullptr, nullptr);
-        m_ActivePage = &accountPage;
+        ActivePage = &accountPage;
         break;
     }
 
@@ -326,14 +326,14 @@ void MenuNavState::EnterState(int state)
             break;
         }
         characterPage.Create(nullptr, nullptr);
-        m_ActivePage = &characterPage;
+        ActivePage = &characterPage;
         break;
     }
 
     case MENU_STATE_OPTIONS:
         ReleaseActivePage();
         GetPageOptions().Create(nullptr, nullptr);
-        m_ActivePage = &GetPageOptions();
+        ActivePage = &GetPageOptions();
         break;
 
     case MENU_STATE_ENTER_GAME:
@@ -349,7 +349,7 @@ void MenuNavState::EnterState(int state)
             CurrentState = MENU_STATE_CHARACTER_SELECT;
             break;
         }
-        m_ActivePage = &createPage;
+        ActivePage = &createPage;
         break;
     }
 
@@ -411,10 +411,10 @@ void MenuNavState::EnterMainMenu()
     }
 
     SetClientMouseCursorDrawFlag(1);
-    if (m_ActivePage != nullptr)
+    if (ActivePage != nullptr)
     {
-        m_ActivePage->Destroy();
-        m_ActivePage = nullptr;
+        ActivePage->Destroy();
+        ActivePage = nullptr;
     }
 
     CTypeSelect& column = GetTypeSelect();
@@ -480,7 +480,7 @@ void MenuNavState::EnterMainMenu()
     }
 
     column.RegisterEvent(USER_CANCEL); // USER_CANCEL
-    m_ActivePage = &column;
+    ActivePage = &column;
     GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
 }
 
@@ -568,7 +568,7 @@ void MenuNavState::EnterSingleCharacterSelect()
     if (singlePage.GetDesc().LoadFromFile(pagePath))
     {
         singlePage.Create(nullptr, nullptr);
-        m_ActivePage = &singlePage;
+        ActivePage = &singlePage;
     }
     else
     {
@@ -986,8 +986,8 @@ namespace
             }
 
             // Image slot 1 on DAT_0067bf4c; the result is not read.
-            m_Nav.SetActivePage(nullptr);
-            m_Nav.LoadLogoImage(GetIntroConfigState()->Logo.Text);
+            m_Nav.ActivePage = nullptr;
+            m_Nav.LogoImage.Load(GetIntroConfigState()->Logo.Text);
 
             // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
             // is entered.
@@ -1042,7 +1042,7 @@ namespace
             GetPageOptions().Destroy(); // FUN_00591de0 on DAT_0067a7d0
             // FUN_005650d0 inlined on the logo Image -- its BigImage (+0x224) released (slot 2)
             // and cleared.
-            m_Nav.ReleaseLogoImage();
+            m_Nav.LogoImage.Release();
         }
 
         int Update(float deltaSeconds) override

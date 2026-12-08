@@ -560,7 +560,7 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
     pub::AI::CDirectiveGotoOp op;
     op.ArrivalRange = 1000.0f;                       // .data:DAT_063ebdb4
     op.FlyThrough = 1;
-    IObjRW const* const proxObj = WatchedObject(m_ProxWatcher.GetWatcher());
+    IObjRW const* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (proxObj != nullptr)
         op.TetherObjectID = proxObj->GetID();
     else
@@ -653,7 +653,7 @@ void CDockBehavior::EnterState(DockState newState)
         op.ArrivalRange = 1000.0f;   // .data:DAT_063ebdb4
         op.FlyThrough = 1;
 
-        IObjRW* proxObj = WatchedObject(m_ProxWatcher.GetWatcher());
+        IObjRW* proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
         if (proxObj != nullptr)
         {
             op.TetherObjectID = proxObj->GetID();
@@ -1015,7 +1015,7 @@ int CDockBehavior::UpdateApproachTail()
     }
 
     {
-        CWatchable const* proxWatched = m_ProxWatcher.GetWatcher().Target();
+        CWatchable const* proxWatched = m_ProxWatcher.TargetWatcher.Target();
         if (aborted ||
             (IsLiveWatchable(proxWatched) &&
              ((m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0)))
@@ -1341,7 +1341,7 @@ void CDockBehavior::AdvancePreamble()
             angularCap = envelope.AngularSpeed;
     }
 
-    if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr)
+    if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
     {
         if (!(m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f) >
               (double)linearCap))
@@ -1502,10 +1502,10 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.TetherObjectID)));
     m_ProxWatcher.NearDistance = m_DockOp.TetherNearRange;
     m_ProxWatcher.FarDistance = m_DockOp.TetherFarRange;
-    m_ProxWatcher.GetWatcher().Set(prox != nullptr ? static_cast<CWatchable const*>(prox) : nullptr);
+    m_ProxWatcher.TargetWatcher.Set(prox != nullptr ? static_cast<CWatchable const*>(prox) : nullptr);
     m_ProxWatcher.ZoneFlags = 0;
     m_ProxWatcher.PrevZoneFlags = 0;
-    IObjRW* const proxObj = WatchedObject(m_ProxWatcher.GetWatcher());
+    IObjRW* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (proxObj != nullptr)
     {
         // Op+0x28 as a float against double 0.0 (DAT_0639c430); not greater (or unordered)
@@ -1541,9 +1541,9 @@ void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
     if (watched != nullptr && watched->GetID() == leftID)
         m_TargetWatcher.Set(nullptr);
-    IObjRW* const prox = WatchedObject(m_ProxWatcher.GetWatcher());
+    IObjRW* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (prox != nullptr && prox->GetID() == leftID)
-        m_ProxWatcher.GetWatcher().Set(nullptr);
+        m_ProxWatcher.TargetWatcher.Set(nullptr);
 }
 
 // FUN_062c50c0: copies the offset into m_DestPointOffset (+0x444). Called only from

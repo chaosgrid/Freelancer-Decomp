@@ -277,7 +277,7 @@ NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& 
     , CategoryName(other.CategoryName)
     , Headline(other.Headline)
     , Text(other.Text)
-    , m_LogoTexture(other.m_LogoTexture)
+    , LogoTexture(other.LogoTexture)
     , AudioID(other.AudioID)
 {
 }
@@ -300,7 +300,7 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
     CategoryName = other.CategoryName;
     Headline = other.Headline;
     Text = other.Text;
-    MallocStrcpy(&m_LogoTexture, other.m_LogoTexture);
+    MallocStrcpy(&LogoTexture, other.LogoTexture);
     AudioID = other.AudioID;
     return *this;
 }
@@ -317,7 +317,7 @@ void NewsBroadcastProperties::Clear()
     DestroyAndZero(CategoryName);
     DestroyAndZero(Headline);
     DestroyAndZero(Text);
-    m_LogoTexture = nullptr;
+    LogoTexture = nullptr;
     AudioID = 0;
 }
 
@@ -327,7 +327,7 @@ void NewsBroadcastProperties::Destroy()
     CategoryName.Destroy();
     Headline.Destroy();
     Text.Destroy();
-    MallocStrfree(&m_LogoTexture);
+    MallocStrfree(&LogoTexture);
     Clear();
 }
 
@@ -339,7 +339,7 @@ unsigned long NewsBroadcastProperties::GetKey() const
 // .text:0631b790
 char const* NewsBroadcastProperties::GetLogoTexture() const
 {
-    return (m_LogoTexture != nullptr) ? m_LogoTexture : "genericnews";
+    return (LogoTexture != nullptr) ? LogoTexture : "genericnews";
 }
 
 // .text:0631b6a0. No test of audioName (CreateID maps null to 0).
@@ -354,7 +354,7 @@ void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
     CategoryName = desc.CategoryName;
     Headline = desc.Headline;
     Text = desc.Text;
-    MallocStrcpy(&m_LogoTexture, desc.LogoTexture);
+    MallocStrcpy(&LogoTexture, desc.LogoTexture);
     AudioID = CreateID(desc.AudioName);
 }
 
@@ -369,7 +369,7 @@ void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
     buf->PutFmtStr(CategoryName);
     buf->PutFmtStr(Headline);
     buf->PutFmtStr(Text);
-    buf->PutString(m_LogoTexture);
+    buf->PutString(LogoTexture);
     buf->PutFLID(AudioID);
 }
 
@@ -389,7 +389,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
     CategoryName = buf->GetFmtStr();
     Headline = buf->GetFmtStr();
     Text = buf->GetFmtStr();
-    m_LogoTexture = buf->GetString();
+    LogoTexture = buf->GetString();
     AudioID = buf->GetFLID();
 }
 
@@ -405,11 +405,11 @@ CharacterProperties::CharacterProperties()
     , RoomID(0)
     , NameIDs(0)
     , FactionID(0xffffffff)
-    , m_NameWide(nullptr)
-    , m_NameAnsi(nullptr)
+    , NameWide(nullptr)
+    , NameAnsi(nullptr)
     , CharType(0)
     , Posture(0)
-    , m_Script(nullptr)
+    , Script(nullptr)
     , BehaviorID(0xffffffff)
     , VoiceID(0)
 {
@@ -432,12 +432,12 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
     RoomID = other.RoomID;
     NameIDs = other.NameIDs;
     FactionID = other.FactionID;
-    MallocWstrcpy(&m_NameWide, other.m_NameWide);
-    MallocStrcpy(&m_NameAnsi, other.m_NameAnsi);
+    MallocWstrcpy(&NameWide, other.NameWide);
+    MallocStrcpy(&NameAnsi, other.NameAnsi);
     CharType = other.CharType;
     Posture = other.Posture;
     AssignCostume(Cost, other.Cost);
-    MallocStrcpy(&m_Script, other.m_Script);
+    MallocStrcpy(&Script, other.Script);
     BehaviorID = other.BehaviorID;
     VoiceID = other.VoiceID;
     return *this;
@@ -447,12 +447,12 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
 // as malloc_strfree), +0x18 and +0x58; no other field is touched.
 void CharacterProperties::Destroy()
 {
-    MallocWstrfree(&m_NameWide);
-    MallocStrfree(&m_NameAnsi);
-    MallocStrfree(&m_Script);
-    m_NameWide = nullptr;
-    m_Script = nullptr;
-    m_NameAnsi = nullptr;
+    MallocWstrfree(&NameWide);
+    MallocStrfree(&NameAnsi);
+    MallocStrfree(&Script);
+    NameWide = nullptr;
+    Script = nullptr;
+    NameAnsi = nullptr;
 }
 
 unsigned long CharacterProperties::GetKey() const
@@ -469,12 +469,12 @@ void CharacterProperties::Init(CharacterDescription const& desc)
     RoomID = desc.RoomID;
     NameIDs = desc.NameIDs;
     FactionID = desc.FactionID;
-    m_NameWide = nullptr;
-    MallocStrcpy(&m_NameAnsi, desc.Location);
+    NameWide = nullptr;
+    MallocStrcpy(&NameAnsi, desc.Location);
     CharType = 0;
     Posture = 0;
     AssignCostume(Cost, desc.Cost);
-    MallocStrcpy(&m_Script, desc.Script);
+    MallocStrcpy(&Script, desc.Script);
     BehaviorID = desc.BehaviorID;
     VoiceID = desc.VoiceID;
 }
@@ -487,11 +487,11 @@ void CharacterProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&RoomID, 4);
     buf->PutVoid(&NameIDs, 4);
     buf->PutVoid(&FactionID, 4);
-    buf->PutWstring(m_NameWide);
+    buf->PutWstring(NameWide);
     buf->PutCostume(Cost);
-    buf->PutString(m_Script);
+    buf->PutString(Script);
     buf->PutVoid(&BehaviorID, 4);
-    buf->PutString(m_NameAnsi);
+    buf->PutString(NameAnsi);
     buf->PutVoid(&CharType, 4);
     buf->PutVoid(&Posture, 4);
     buf->PutVoid(&VoiceID, 4);
@@ -512,12 +512,12 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     NameIDs = scratch;
     buf->GetVoid(&scratch, 4);
     FactionID = scratch;
-    m_NameWide = buf->GetWstring();
+    NameWide = buf->GetWstring();
     AssignCostume(Cost, buf->GetCostume());
-    m_Script = buf->GetString();
+    Script = buf->GetString();
     buf->GetVoid(&scratch, 4);
     BehaviorID = scratch;
-    m_NameAnsi = buf->GetString();
+    NameAnsi = buf->GetString();
     buf->GetVoid(&scratch, 4);
     CharType = scratch;
     buf->GetVoid(&scratch, 4);
@@ -568,7 +568,7 @@ AmbientScriptProperties::AmbientScriptProperties()
     , RoomID(0)
     , ScriptID(0)
     , Flag(true)
-    , m_Name(nullptr)
+    , Name(nullptr)
 {
 }
 
@@ -585,13 +585,13 @@ void AmbientScriptProperties::Clear()
     RoomID = 0;
     ScriptID = 0;
     Flag = true;
-    m_Name = nullptr;
+    Name = nullptr;
 }
 
 // .text:0631b7c0
 void AmbientScriptProperties::Destroy()
 {
-    MallocStrfree(&m_Name);
+    MallocStrfree(&Name);
     Clear();
 }
 
@@ -610,7 +610,7 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
     RoomID = other.RoomID;
     ScriptID = other.ScriptID;
     Flag = other.Flag;
-    MallocStrcpy(&m_Name, other.m_Name);
+    MallocStrcpy(&Name, other.Name);
     return *this;
 }
 
@@ -620,7 +620,7 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
 // -- every producer (Content's ambient-scene actions) passes 0.
 void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
 {
-    MallocStrfree(&m_Name);
+    MallocStrfree(&Name);
     RoomID = 0;
     ScriptID = 0;
     Key = 0;
@@ -628,7 +628,7 @@ void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
     RoomID = desc.RoomID;
     ScriptID = desc.ScriptID;
     Flag = (unsigned char)desc.Flags != 0;
-    MallocStrcpy(&m_Name, desc.Name);
+    MallocStrcpy(&Name, desc.Name);
 }
 
 // .text:0631b810
@@ -638,7 +638,7 @@ void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&RoomID, 4);
     buf->PutVoid(&ScriptID, 4);
     buf->PutBool(Flag);
-    buf->PutString(m_Name);
+    buf->PutString(Name);
 }
 
 // .text:0631b880. The same stack-cell quirk as MissionVendorProperties::unmarshal. Name is
@@ -653,7 +653,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, 4);
     ScriptID = scratch;
     Flag = buf->GetBool();
-    m_Name = buf->GetString();
+    Name = buf->GetString();
 }
 
 // ---------------------------------------------------------------------------

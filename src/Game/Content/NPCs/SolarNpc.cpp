@@ -81,11 +81,11 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     if ((SpaceObjID & ID_VALUE_MASK) != 0 && desc->ReputationGroup != 0xffffffff)
     {
         unsigned int group = desc->ReputationGroup;
-        m_ReputationHandle = new CSolarNpcReputation(Nickname.Data, group);
+        ReputationHandle = new CSolarNpcReputation(Nickname.Data, group);
     }
     else
     {
-        m_ReputationHandle = nullptr;
+        ReputationHandle = nullptr;
     }
 }
 
@@ -111,15 +111,15 @@ void CSolarNpc::CombatStateNotification(CSNType type, Uint param1, Uint param2)
 // FUN_06ed5940.
 void CSolarNpc::DeleteReputationHandle()
 {
-    if (m_ReputationHandle != nullptr)
-        delete m_ReputationHandle;
-    m_ReputationHandle = nullptr;
+    if (ReputationHandle != nullptr)
+        delete ReputationHandle;
+    ReputationHandle = nullptr;
 }
 
 // FUN_06ed5960 (result dropped).
 void CSolarNpc::SubmitPersonalityState(bool submit)
 {
-    if (m_ReputationHandle == nullptr || !submit || m_StateGraph == -1)
+    if (ReputationHandle == nullptr || !submit || m_StateGraph == -1)
         return;
     pub::AI::CSetPersonalityParams params;
     params.StateGraphID = m_StateGraph;

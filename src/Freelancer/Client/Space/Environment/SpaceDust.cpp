@@ -112,7 +112,7 @@ namespace
     {
         effect->LocalXform = dustXform;
         effect->SetIntensity(intensity);
-        effect->AddEffectFlags(1);
+        effect->EffectFlags |= 1;
         effect->LinkToTypeList();
     }
 } // namespace

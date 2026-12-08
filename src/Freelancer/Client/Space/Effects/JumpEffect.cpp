@@ -1,4 +1,4 @@
-// The JumpShipEffect and m_JumpGateEffect: the effects a ship and a jump gate play during a jump,
+// The JumpShipEffect and JumpGateEffect: the effects a ship and a jump gate play during a jump,
 // and the loader of their ini sections.
 //
 // The classes and the descriptors are declared in JumpEffect.h.
@@ -37,7 +37,7 @@ namespace
     // FUN_00502aa0 (JumpEffectDescsClear) at space teardown.
     JumpShipEffectDesc* g_JumpShipEffectDesc = nullptr;
 
-    // DAT_00674fd8 (sentinel) / DAT_00674fdc (count) -- the [m_JumpGateEffect] records, appended
+    // DAT_00674fd8 (sentinel) / DAT_00674fdc (count) -- the [JumpGateEffect] records, appended
     // by JumpEffectINILoad (FUN_005020a0) and emptied by JumpEffectDescsClear (FUN_00502aa0).
     std::list<JumpEffectDesc> g_JumpEffectDescs;
 
@@ -203,7 +203,7 @@ void JumpEffectINILoad()
     g_JumpShipEffectDesc = nullptr;
 
     // The three per-ring key counts are zeroed ONCE, and the record lives for the whole
-    // function: a later [m_JumpGateEffect] section that omits a key inherits the previous
+    // function: a later [JumpGateEffect] section that omits a key inherits the previous
     // section's value, as in retail. Only the ids are re-cleared per section. Retail leaves the
     // first section's unset fields as stack garbage; the port starts them at zero.
     int effectCount = 0;
@@ -443,9 +443,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     Ambient = nullptr;
     Color = nullptr;
 
-    // The solar's +0x204 m_JumpGateEffect (FUN_00548890); without one a temporary is built, and a
+    // The solar's +0x204 GateEffect (FUN_00548890); without one a temporary is built, and a
     // failed new skips to the hardpoint.
-    JumpGateEffect* gate = gateSolar->GetJumpGateEffect();
+    JumpGateEffect* gate = gateSolar->GateEffect;
     JumpGateEffect* temp = nullptr;
     JumpEffectDesc* gateDesc = nullptr;
     bool haveGate = true;

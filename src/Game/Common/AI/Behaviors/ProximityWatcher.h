@@ -22,9 +22,7 @@ class Vector;
 // the watched object reports IObjInspect::is_cruise_active.
 struct ProximityWatcher
 {
-private:
-    BaseWatcher m_Watcher;    // +0x00 (Watchable* + chain link)
-public:
+    BaseWatcher TargetWatcher;    // +0x00 (Watchable* + chain link)
     float NearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
     float FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
     float CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
@@ -39,7 +37,7 @@ public:
     };
     ProximityWatcher() = default;
     explicit ProximityWatcher(AllZero)
-        : m_Watcher(), NearDistance(0.0f), FarDistance(0.0f), CruiseSpeedRatio(0.0f),
+        : TargetWatcher(), NearDistance(0.0f), FarDistance(0.0f), CruiseSpeedRatio(0.0f),
           ZoneFlags(0), PrevZoneFlags(0)
     {
     }
@@ -70,9 +68,6 @@ public:
     // three recognised transitions, raises notification code 1/2/3 through the behavior
     // manager's own dispatcher (FUN_062d2a10). Does nothing otherwise.
     void NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr, Vector const& refPoint);
-
-    BaseWatcher const& GetWatcher() const { return m_Watcher; }
-    BaseWatcher& GetWatcher() { return m_Watcher; }
 
 private:
     struct LayoutCheck;

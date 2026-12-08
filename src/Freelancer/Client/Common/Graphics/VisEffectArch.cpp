@@ -1,4 +1,4 @@
-// Loader and registries of the effect archetypes: the m_VisEffect, beam and Effect sections of
+// Loader and registries of the effect archetypes: the VisEffect, beam and Effect sections of
 // the effects ini files, with lookup by nickname and by effect type.
 //
 // The structures are declared in VisEffectArch.h.
@@ -74,9 +74,9 @@ namespace
     std::map<std::string, ALELibEntry, ALENameLess> g_ALELib; // DAT_00616440
     int g_ALELibNextHandle = 1;                                 // DAT_006101d0 (.data init 1)
 
-    // DAT_00667df0 -- Client\cmn\VisEffectArch.cpp's m_VisEffect map, built by the static
+    // DAT_00667df0 -- Client\cmn\VisEffectArch.cpp's VisEffect map, built by the static
     // initializer LAB_0042d8f0 and torn down through atexit LAB_0042d920. Node: key at +0x0c,
-    // the m_VisEffect by value at +0x10. Retail keys it by the StringAlloc'd nickname POINTER
+    // the VisEffect by value at +0x10. Retail keys it by the StringAlloc'd nickname POINTER
     // (unsigned compare FUN_0042f0f0, lower bound FUN_0052c7a0, find FUN_0042dd20).
     // StringAlloc(Text, false) interns through Common's stricmp-ordered StringCache (Common
     // FUN_06333ea0), so two keys are one entry exactly when their texts are stricmp-equal.
@@ -255,7 +255,7 @@ namespace
         g_FXRuntimeBound = false;
     }
 
-    // FUN_0042dc40 -- one [m_VisEffect] section: "nickname" selects the entry (find-or-insert,
+    // FUN_0042dc40 -- one [VisEffect] section: "nickname" selects the entry (find-or-insert,
     // FUN_0042eaa0 on DAT_00667df0); every other key goes to FUN_0042de30 on the selected
     // entry, and keys before the first nickname are dropped. Returns whether an entry was
     // selected; the one caller drops it.
@@ -364,11 +364,11 @@ void EffectArch::Construct()
     // FUN_0040e250 (also inlined in FUN_0040eac0).
     EffectType = 0;          // +0x00
     NicknameID = 0;          // +0x04  ID_String()
-    m_VisEffect = nullptr;     // +0x08
+    VisEffect = nullptr;     // +0x08
     VisEffectName = nullptr; // +0x0c  CacheString()
     VisGeneric = nullptr;    // +0x10
     VisBeam = nullptr;       // +0x14
-    m_SndEffect = nullptr;     // +0x18
+    SndEffect = nullptr;     // +0x18
     LgtEffectLen = 0;        // +0x1c
     LgtEffect[0] = '\0';     // +0x20  (a byte store)
     LgtRangeScale = 1.0f;    // +0x40
@@ -382,13 +382,13 @@ void EffectArch::Construct()
     FlagsHigh[0] = 0;
     FlagsHigh[1] = 0;
     FlagsHigh[2] = 0;
-    m_RefCount = 0;            // +0x54
+    RefCount = 0;            // +0x54
 }
 
 void EffectArch::Destruct()
 {
     // FUN_0040e2a0 (also inlined in FUN_0040eac0 and FUN_0040ef30).
-    int dangling = m_RefCount;
+    int dangling = RefCount;
     if (dangling <= 0)
         return;
     g_Fdump(FDUMP_WARNING,
@@ -439,21 +439,21 @@ bool EffectArch::ParseValue(INIReader* reader)
             Flags = (unsigned char)(Flags & ~EFFECT_ARCH_FLAG_LOOPING);
         return true;
     }
-    // FUN_0042dd20; a hit also copies the m_VisEffect's nickname into +0x0c.
+    // FUN_0042dd20; a hit also copies the VisEffect's nickname into +0x0c.
     if (reader->IsValue("vis_effect"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
-        m_VisEffect = FindVisEffectByNickname(name);
-        if (m_VisEffect != nullptr)
-            VisEffectName = m_VisEffect->Nickname;
-        if (m_VisEffect == nullptr)
+        VisEffect = FindVisEffectByNickname(name);
+        if (VisEffect != nullptr)
+            VisEffectName = VisEffect->Nickname;
+        if (VisEffect == nullptr)
         {
             EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
                               EffectArchNickname(this), name);
         }
         return true;
     }
-    // A miss reports the same [m_VisEffect] text (retail jumps back into vis_effect's test).
+    // A miss reports the same [VisEffect] text (retail jumps back into vis_effect's test).
     if (reader->IsValue("vis_generic"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
@@ -483,8 +483,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         char const* const name = reader->GetValueString();
         IDString soundID;
         soundID.ID = CreateID(name);
-        m_SndEffect = LookupClientSoundArch(&soundID);
-        if (m_SndEffect == nullptr)
+        SndEffect = LookupClientSoundArch(&soundID);
+        if (SndEffect == nullptr)
         {
             char const* const soundText = soundID.GetString();
             EffectArchLogLink(reader, "[Effect] %s couldn't find [Sound] %s.",
@@ -539,27 +539,27 @@ bool EffectArch::ParseValue(INIReader* reader)
 // merged into the registered one: every field that differs is warned about, then copied.
 void EffectArch::Merge(EffectArch const* incoming)
 {
-    // The new m_VisEffect is named by its ale name, "NULL" without one.
-    if (incoming->m_VisEffect != m_VisEffect)
+    // The new VisEffect is named by its ale name, "NULL" without one.
+    if (incoming->VisEffect != VisEffect)
     {
         char const* const newName =
-            incoming->m_VisEffect != nullptr ? incoming->m_VisEffect->AlchemyPath : "NULL";
+            incoming->VisEffect != nullptr ? incoming->VisEffect->AlchemyPath : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
               g_EffectArchCpp, 0x89, EffectArchNickname(this), newName);
-        m_VisEffect = incoming->m_VisEffect;
+        VisEffect = incoming->VisEffect;
         VisEffectName = incoming->VisEffectName;
     }
 
     // The pointer is copied; nothing is acquired.
-    if (incoming->m_SndEffect != m_SndEffect)
+    if (incoming->SndEffect != SndEffect)
     {
         char const* const newName =
-            incoming->m_SndEffect != nullptr
-                ? incoming->m_SndEffect->GetFileName()
+            incoming->SndEffect != nullptr
+                ? incoming->SndEffect->GetFileName()
                 : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'snd_effect' changed to %s",
               g_EffectArchCpp, 0x93, EffectArchNickname(this), newName);
-        m_SndEffect = incoming->m_SndEffect;
+        SndEffect = incoming->SndEffect;
     }
 
     // Retail prints the old light name where the other messages print the arch nickname.
@@ -842,23 +842,23 @@ EffectArch* FindEffectArch(unsigned const* nicknameID)
 
 void EffectArch::AddRef(unsigned unusedArg)
 {
-    // FUN_0040e960. The m_VisEffect AddRef's result is not read.
+    // FUN_0040e960. The VisEffect AddRef's result is not read.
     (void)unusedArg;
-    if (m_VisEffect != nullptr)
-        m_VisEffect->AddRef();
-    if (m_SndEffect != nullptr)
-        AcquireClientSoundArch(m_SndEffect);
-    m_RefCount = m_RefCount + 1;
+    if (VisEffect != nullptr)
+        VisEffect->AddRef();
+    if (SndEffect != nullptr)
+        AcquireClientSoundArch(SndEffect);
+    RefCount = RefCount + 1;
 }
 
 void EffectArch::Release()
 {
     // FUN_0040e990.
-    if (m_VisEffect != nullptr)
-        m_VisEffect->Release();
-    if (m_SndEffect != nullptr)
-        ReleaseClientSoundArch(m_SndEffect);
-    m_RefCount = m_RefCount - 1;
+    if (VisEffect != nullptr)
+        VisEffect->Release();
+    if (SndEffect != nullptr)
+        ReleaseClientSoundArch(SndEffect);
+    RefCount = RefCount - 1;
 }
 
 // FUN_0042e1d0 (thiscall) -- resolve one material-cache entry per texture name, in order.
@@ -904,7 +904,7 @@ void VisEffectArch::ReleaseTextures()
 
 VisEffectArch::~VisEffectArch()
 {
-    // FUN_0042edb0: only a m_VisEffect still referenced gives anything back.
+    // FUN_0042edb0: only a VisEffect still referenced gives anything back.
     if (RefCount > 0)
     {
         ReleaseTextures();

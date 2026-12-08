@@ -240,8 +240,8 @@ void CContentBase::LoadFactions(INIReader* reader)
 // FUN_06eaa820 (06eaa820-06eaaffb).
 void CContentBase::Load(INIReader* reader)
 {
-    int previousCount = m_LoadCount;
-    ++m_LoadCount;
+    int previousCount = LoadCount;
+    ++LoadCount;
     if (previousCount != 0)
         return;
 
@@ -363,7 +363,7 @@ void CContentBase::Load(INIReader* reader)
 // clear() here.
 void CContentBase::Unload()
 {
-    if (--m_LoadCount != 0)
+    if (--LoadCount != 0)
         return;
     RoomStates.clear();
     Rooms.clear();

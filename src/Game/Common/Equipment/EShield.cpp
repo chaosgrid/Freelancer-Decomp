@@ -439,7 +439,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     {
         parms.Name[byte] = group[byte];   // inline strcpy, unbounded as in retail
     } while (group[byte++] != '\0');
-    parms.SystemID = body->GetPhysicsSystemID();
+    parms.SystemID = body->PhysicsSystemID;
     shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
     parms.Listener = this;
     parms.ResolveCompoundMindists = 1;

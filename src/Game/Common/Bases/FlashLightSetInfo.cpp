@@ -137,7 +137,7 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
             // Two errors, the first with an empty script name (.rdata:063997b0).
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
-                  ROOM_DATA_FILE, 0x5a8, "", setpointName, room->m_File);
+                  ROOM_DATA_FILE, 0x5a8, "", setpointName, room->FilePath);
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
                   ROOM_DATA_FILE, 0x194, setpointName);
         }

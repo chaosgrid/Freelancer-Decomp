@@ -1,9 +1,9 @@
 // The JumpShipEffect, the 0xdc-byte object a client ship keeps at +0x188 while it jumps
-// (CClientShipGameobj::m_JumpEffect), and the m_JumpGateEffect a gate solar keeps.
+// (CClientShipGameobj::m_JumpEffect), and the GateEffect a gate solar keeps.
 //
 // Built by FUN_00543530 (FUN_00503440(ship, gate solar)) or FUN_00543630 (FUN_005038c0(ship)),
 // destroyed by FUN_00503a80 + operator delete (FUN_005437d0 case 0, FUN_00543530, FUN_00543630
-// and the Ship dtor FUN_005444a0). Also declares the [m_JumpGateEffect] / [JumpShipEffect] loader and
+// and the Ship dtor FUN_005444a0). Also declares the [JumpGateEffect] / [JumpShipEffect] loader and
 // the descriptor records it builds.
 //
 // Retail: freelancer.exe, Client\Space\JumpEffect.cpp (path string .rdata 0x005da80c).
@@ -23,14 +23,14 @@ struct CGameLight;            // GameLight.h
 struct CGateTunnel;           // GateTunnel.h
 class CClientShipGameobj;     // Objects/ClientShipGameobj.h
 
-//   - FUN_00502ba0 is m_JumpGateEffect's constructor ("null solar passed to m_JumpGateEffect
+//   - FUN_00502ba0 is JumpGateEffect's constructor ("null solar passed to JumpGateEffect
 //     constructor"): looks up its node by nickname (default "jump_effect_default") in the
 //     list FUN_005020a0 builds, then resolves hardpoints via FindHardpoint_PS.
 //   - FUN_00502b00 lazily default-constructs the global JumpShipEffectDesc ("no
 //     JumpShipEffectDesc was loaded, creating a default").
 
 
-// One glow ring of a [m_JumpGateEffect] section (0xc bytes, five of them). FUN_00502a80 is its
+// One glow ring of a [JumpGateEffect] section (0xc bytes, five of them). FUN_00502a80 is its
 // constructor, not a destructor: ID_String::clear on +0, CacheString::clear on +4, return
 // this (the loader FUN_005020a0 runs it on each of the five). Keys:
 // glow_ring_effect (+0, CreateID), glow_ring_hp (+4, StringAlloc), glow_create_time (+8).
@@ -48,7 +48,7 @@ struct JumpGateGlowRing
 };
 
 // The payload of one DAT_00674fd8 list node (the node is operator new(0x70): next, prev, then
-// this 0x68-byte record, filled by FUN_005020a0 from a [m_JumpGateEffect] section and copied in
+// this 0x68-byte record, filled by FUN_005020a0 from a [JumpGateEffect] section and copied in
 // by FUN_005048a0). Offsets from the loader's stack record [ESP+0x24] and from the readers
 // FUN_00502ba0 (+0x00, +0x04.., +0x40) and FUN_00503440 (+0x44..+0x63).
 // Retail size 0x68.
@@ -104,7 +104,7 @@ struct JumpFXCompanion : EffectCompanion
     JumpFXCompanion& operator=(JumpFXCompanion const&) = delete;
 };
 
-// One glow ring of a m_JumpGateEffect (0x24 bytes, five at +0x2c). Constructor LAB_00502de0,
+// One glow ring of a JumpGateEffect (0x24 bytes, five at +0x2c). Constructor LAB_00502de0,
 // destructor FUN_00502e00 (the companion's FUN_00502d90 body inlined).
 struct JumpGateRingFX
 {
@@ -118,7 +118,7 @@ struct JumpGateRingFX
 
 class CClientSolarGameobj; // Objects/ClientSolarGameobj.h
 
-// The m_JumpGateEffect a jump gate / hole solar keeps at +0x204 (operator new(0xe0)): built by
+// The GateEffect a jump gate / hole solar keeps at +0x204 (operator new(0xe0)): built by
 // the solar notify or, as a temporary, by FUN_00503440.
 struct JumpGateEffect
 {
@@ -187,9 +187,6 @@ struct JumpShipEffect
     // the tunnel effect FXB is stopped and released and +0x6d latches.
     void Update(float dt);
 
-    // Clock = Clock + Dt.
-    void AdvanceClock(float dt) { Clock = Clock + dt; }
-
     JumpShipEffectDesc* Desc;        // +0x00  FUN_00502b00 / DAT_00674fd0
     // +0x04 .. +0x20 -- FUN_00503440 copies them from the gate's JumpEffectDesc (+0x44..+0x63;
     // JumpOutTime is 0 when the gate's type has bit 0x800). FUN_00503e20 divides by JumpOutTime
@@ -227,7 +224,7 @@ struct JumpShipEffect
 JumpShipEffectDesc* JumpShipEffectDescGet();
 
 // FUN_005020a0 (caller: the space init FUN_0054ab40) --
-// reads the [Data] m_JumpEffect INI: every [m_JumpGateEffect] section is appended to the
+// reads the [Data] m_JumpEffect INI: every [JumpGateEffect] section is appended to the
 // DAT_00674fd8 record list, a [JumpShipEffect] section replaces DAT_00674fd0.
 void JumpEffectINILoad();
 

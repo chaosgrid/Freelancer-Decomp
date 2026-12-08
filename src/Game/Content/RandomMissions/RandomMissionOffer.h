@@ -181,14 +181,11 @@ public:
     // FUN_06f84820: new 0x90 copy.
     CGcsCloneableLine* Clone() override;
 
-    FixedString<0x40> const& GetText() const { return m_Text; }
-    void SetText(char const* value) { m_Text = value; }
+    void SetText(char const* value) { Text = value; }
 
     int SpeakerKind;                           // +0x40 RmCommLine::Speaker
     int TargetKind;                             // +0x44 RmCommSequence::Target
-private:
-    FixedString<0x40> m_Text;                         // +0x48 RmCommLine::Text
-public:
+    FixedString<0x40> Text;                         // +0x48 RmCommLine::Text
     // +0x8c: set to 1 by CRmOfferComponent::PrepareConversation; checked by CanPlay.
     unsigned char Prepared;
 };

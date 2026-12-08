@@ -30,8 +30,8 @@ namespace PhySys
     {
         CPhantom()
             : Body(nullptr)
-            , m_Surface(nullptr)
-            , m_SurfaceManager(nullptr)
+            , Surface(nullptr)
+            , SurfaceManager(nullptr)
             , Listener(nullptr)
             , Owner(nullptr)
             , SystemID(0)
@@ -51,16 +51,9 @@ namespace PhySys
         // The tail of the three CreatePhantom bodies.
         void ConvertToPhantom(PhantomParms const& parms);
 
-        IVP_Compact_Surface* GetSurface() const { return m_Surface; }
-        void SetSurface(IVP_Compact_Surface* value) { m_Surface = value; }
-        IVP_SurfaceManager_Polygon* GetSurfaceManager() const { return m_SurfaceManager; }
-        void SetSurfaceManager(IVP_SurfaceManager_Polygon* value) { m_SurfaceManager = value; }
-
         IVP_Real_Object* Body;                      // +0x04  the phantom's IVP body
-    private:
-        IVP_Compact_Surface* m_Surface;               // +0x08  built and owned by the box phantom only
-        IVP_SurfaceManager_Polygon* m_SurfaceManager; // +0x0c  box and part phantoms
-    public:
+        IVP_Compact_Surface* Surface;               // +0x08  built and owned by the box phantom only
+        IVP_SurfaceManager_Polygon* SurfaceManager; // +0x0c  box and part phantoms
         CObjectCB* Listener;                        // +0x10  PhantomParms+0x40
         CObject* Owner;                             // +0x14  AttachPhantom
         unsigned SystemID;                          // +0x18  PhantomParms+0x00
@@ -72,10 +65,10 @@ PhySys::CPhantom::~CPhantom()
 {
     if (Body != nullptr)
         PhySys_DeleteBody(Body);
-    if (m_Surface != nullptr)
-        ivp_free_aligned(m_Surface); // FUN_06343ff0
-    if (m_SurfaceManager != nullptr)
-        delete m_SurfaceManager;
+    if (Surface != nullptr)
+        ivp_free_aligned(Surface); // FUN_06343ff0
+    if (SurfaceManager != nullptr)
+        delete SurfaceManager;
 }
 
 // An object entered the phantom: with a listener and a client object (IVP_Real_Object+0xa4),
@@ -200,11 +193,11 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
         const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        newPhantom->SetSurface(static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions)));
+        newPhantom->Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
     }
 
     // The plain IVP_SurfaceManager_Polygon over the new surface.
-    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(newPhantom->GetSurface()));
+    newPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(newPhantom->Surface);
 
     IVP_U_Point position;
     position.set(parms.Position.x, parms.Position.y, parms.Position.z);
@@ -216,7 +209,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->Body = system.Environment->create_polygon(newPhantom->GetSurfaceManager(), &vpRealObjectConstructionTemplate,
+    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &vpRealObjectConstructionTemplate,
                                                           &rotation, &position);
 
     newPhantom->ConvertToPhantom(parms);
@@ -271,7 +264,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     // Over the part's own surface; phantom+0x08 stays 0, the part keeps owning it.
-    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(part.Surface));
+    newPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(part.Surface);
 
     IVP_U_Point position;
     position.set(parms.Position.x, parms.Position.y, parms.Position.z);
@@ -282,7 +275,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->Body = system.Environment->create_polygon(newPhantom->GetSurfaceManager(), &vpRealObjectConstructionTemplate,
+    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &vpRealObjectConstructionTemplate,
                                                           &rotation, &position);
 
     newPhantom->ConvertToPhantom(parms);
@@ -336,9 +329,9 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(object->GetBodyPtr(), attachedPhantom->Body, distance);   // FUN_06343700
+    IVP_Merge_Object_Into_Core(object->BodyPtr, attachedPhantom->Body, distance);   // FUN_06343700
 
-    object->AddPhantom(handle);
+    object->Phantoms.push_back(handle);
     attachedPhantom->Owner = object;
     return 0;
 }
@@ -351,7 +344,7 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->Owner->GetBodyPtr()->name);
+    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
     vpRealObjectConstructionTemplate.FlagsHi = 1;
     vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 

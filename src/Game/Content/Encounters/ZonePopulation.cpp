@@ -123,11 +123,11 @@ bool ZonePopulation::Validate()
     {
         if (!it->Refresh(0.0f))                                             // FUN_06ef52d0
         {
-            m_Valid = false;
+            Valid = false;
             return false;
         }
     }
-    m_Valid = true;
+    Valid = true;
     return true;
 }
 
@@ -187,7 +187,7 @@ namespace
 } // namespace
 
 // Shared head of FUN_06ef95d0 / FUN_06ef9a60: every encounter refreshes at *Time; the
-// ones that fail are erased (m_Valid drops when the list becomes empty), the others spawn
+// ones that fail are erased (Valid drops when the list becomes empty), the others spawn
 // their starred formations. Returns the ships created.
 int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
 {
@@ -204,7 +204,7 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float co
         }
         it = Encounters.erase(it);                          // FUN_06efa4f0 / FUN_06efa020
         if (Encounters.empty())
-            m_Valid = false;
+            Valid = false;
     }
     return created;
 }

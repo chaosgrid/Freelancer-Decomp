@@ -305,7 +305,7 @@ bool CNNInventory::Create(CWin3D* newParent, void* data)
     (void)data;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    ClearFlags(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED);
+    Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED);
     m_NeedBind = 1;
     return true;
 }
@@ -331,7 +331,7 @@ void CNNInventory::Update()
         g_NNMainButton->FreeScaledBackground();
     }
 
-    RefreshItemList(&m_Ship.GetLoadout(), 0, 1);
+    RefreshItemList(&m_Ship.Loadout, 0, 1);
 
     if (GetPlayerShipArchetypeIDRetail() == 0 && m_InventoryScroll != nullptr)
         m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, 0);
@@ -535,7 +535,7 @@ void CNNInventory::TransferEquipmentFromDealer()
 
     Dealer->m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 0);
 
-    EquipDescList& source = Dealer->m_Ship.GetLoadout();
+    EquipDescList& source = Dealer->m_Ship.Loadout;
     int const count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
     ClientMarket* market = nullptr;
@@ -812,7 +812,7 @@ void CNNInventory::BuyFromDealer(int count)
 
             int room = g_MaxPlayerAmmo;
             EquipDesc const* const carried =
-                m_Ship.GetLoadout().FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
+                m_Ship.Loadout.FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
             if (carried != nullptr)
                 room -= carried->Count;
             if (take > room)
@@ -949,7 +949,7 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
 
     int room = g_MaxPlayerAmmo;
     EquipDesc const* const carried =
-        owner->m_Ship.GetLoadout().FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
+        owner->m_Ship.Loadout.FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
     if (carried != nullptr)
         room -= carried->Count;
     if (count > room)
@@ -1366,10 +1366,10 @@ namespace
     void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
     {
         Transform frame;
-        frame.rotation = bar->GetOrientation();
-        frame.translation.x = bar->Offset.x + bar->GetPosition().x;
-        frame.translation.y = bar->Offset.y + bar->GetPosition().y;
-        frame.translation.z = bar->Offset.z + bar->GetPosition().z;
+        frame.rotation = bar->Placement.rotation;
+        frame.translation.x = bar->Offset.x + bar->Placement.translation.x;
+        frame.translation.y = bar->Offset.y + bar->Placement.translation.y;
+        frame.translation.z = bar->Offset.z + bar->Placement.translation.z;
         Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -1725,11 +1725,11 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Ship.SetItemHardpoint(item, hardpoint.Value); // FUN_004c6910
         if ((Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP) && IsPlayerDockedRetail())
         {
-            ReqPlayerEquipmentRetail(&m_Ship.GetLoadout()); // FUN_004c4040
+            ReqPlayerEquipmentRetail(&m_Ship.Loadout); // FUN_004c4040
             CObjectShip* const gfShip = GFObjectShip();
             if (gfShip != nullptr)
             {
-                gfShip->SetEquipment(&m_Ship.GetLoadout());
+                gfShip->SetEquipment(&m_Ship.Loadout);
                 gfShip->RebuildModel();
             }
         }
@@ -1788,7 +1788,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_TransferItemPrice = Dealer->m_TransferItemPrice;
             m_TransferItemGoodDeal = Dealer->m_TransferItemGoodDeal;
         }
-        RefreshItemList(&m_Ship.GetLoadout(), 0, 1); // FUN_0047d2f0
+        RefreshItemList(&m_Ship.Loadout, 0, 1); // FUN_0047d2f0
         if (GetParent() != nullptr)
             HUDPostCommand(USER_INVENTORY, 0); // FUN_005763b0
         break;
@@ -2122,8 +2122,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         if (arch != nullptr)
         {
             Archetype::AClassType const aClassType = arch->GetClassType();
-            for (std::list<EquipDesc>::iterator it = m_Ship.GetLoadout().begin();
-                 it != m_Ship.GetLoadout().end(); ++it)
+            for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
+                 it != m_Ship.Loadout.end(); ++it)
             {
                 EquipDesc* const other = &*it;
                 if (other == item)
@@ -2247,11 +2247,11 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
     if (!IsPlayerDockedRetail()) // FUN_004c4810
         return;
 
-    ReqPlayerEquipmentRetail(&m_Ship.GetLoadout()); // FUN_004c4040
+    ReqPlayerEquipmentRetail(&m_Ship.Loadout); // FUN_004c4040
     CObjectShip* const gfShip = GFObjectShip();
     if (gfShip != nullptr)
     {
-        gfShip->SetEquipment(&m_Ship.GetLoadout());
+        gfShip->SetEquipment(&m_Ship.Loadout);
         gfShip->RebuildModel();
     }
 }
@@ -2769,7 +2769,7 @@ void CNNInventory::BindControls()
     m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);  // FUN_004c4060
     if (m_DealerMode == 0)
         m_Ship.ShipView->BuildHardpointList(); // FUN_00586b70
-    RefreshItemList(&m_Ship.GetLoadout(), 0, 1);
+    RefreshItemList(&m_Ship.Loadout, 0, 1);
 
     m_PlayerTitle = FindChild("PlayerTitle");
     if (m_DealerMode == 0 && Dealer == nullptr)
@@ -3312,7 +3312,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
                 CObjectShip* const gfShip = GFObjectShip();
                 if (gfShip != nullptr)
                 {
-                    gfShip->SetEquipment(&m_Ship.GetLoadout());
+                    gfShip->SetEquipment(&m_Ship.Loadout);
                     gfShip->RebuildModel();
                 }
             }
@@ -3689,8 +3689,8 @@ bool CNNInventory::HasEquippedOfClass(unsigned archID) const
     if (arch == nullptr)
         return false;
     Archetype::AClassType const aClassType = arch->GetClassType();
-    for (std::list<EquipDesc>::const_iterator it = m_Ship.GetLoadout().begin();
-         it != m_Ship.GetLoadout().end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = m_Ship.Loadout.begin();
+         it != m_Ship.Loadout.end(); ++it)
     {
         EquipDesc const& item = *it;
         Archetype::CEquipmentArchetype* const itemArch = Archetype::GetEquipment(item.ArchID);
@@ -3734,7 +3734,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
                 continue;
             CacheString hardpoint;
             hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
-            EquipDesc* const found = m_Ship.GetLoadout().FindEquipmentItem(hardpoint);
+            EquipDesc* const found = m_Ship.Loadout.FindEquipmentItem(hardpoint);
             if (allModes != 0 || rowMode == m_Mode)
             {
                 if (counter == m_SelectedIndex)
@@ -3749,8 +3749,8 @@ EquipDesc* CNNInventory::GetSelectedItem()
 
     // Then the loadout's items of the mode; a mounted item counts only outside modes 0 and 2,
     // whose mounted rows came from the hardpoint list above.
-    for (std::list<EquipDesc>::iterator it = m_Ship.GetLoadout().begin();
-         it != m_Ship.GetLoadout().end(); ++it)
+    for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
+         it != m_Ship.Loadout.end(); ++it)
     {
         EquipDesc* const item = &*it;
         int const filter = NNItemFilterMode(item->ArchID); // FUN_0047e460

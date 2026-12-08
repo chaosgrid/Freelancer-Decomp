@@ -99,12 +99,12 @@ namespace
         CSpaceCamera const* const ui = Win3DGetCamera();
         double const absX = std::fabs((double)local.x);
         double const absYAspect =
-            std::fabs((double)local.y) * (double)ui->GetStoredAspect();   // DAT_0067dc98
+            std::fabs((double)local.y) * (double)ui->Aspect;   // DAT_0067dc98
         Vector arrowPos;
         arrowPos.z = -1.3f;
         if (absYAspect < absX)
         {
-            double edge = std::tan((double)ui->GetStoredHalfFovXDeg() *
+            double edge = std::tan((double)ui->HalfFovXDeg *
                                    (double)0.0174533f) *   // DAT_0067dc90, DAT_005c77f4
                           (double)(-(-1.3f)) * (double)0.89f;
             // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
@@ -117,7 +117,7 @@ namespace
         }
         else
         {
-            double edge = std::tan((double)ui->GetStoredFovYDeg() *
+            double edge = std::tan((double)ui->FovYDeg *
                                    (double)0.0174533f) *   // DAT_0067dc94
                           (double)(-(-1.3f)) * (double)0.855f;
             if (!(local.y > 0.0f))

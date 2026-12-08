@@ -46,10 +46,6 @@ struct CEffectBase
     virtual ~CEffectBase();
     static void operator delete(void* memory, size_t size);
 
-    void AddEffectFlags(unsigned flags) { EffectFlags = (unsigned char)(EffectFlags | flags); }
-    void RemoveEffectFlags(unsigned flags) { EffectFlags = (unsigned char)(EffectFlags & ~flags); }
-    int GetEngineIndex() const { return m_EngineIndex; }
-
     // The translation moved by Dt times the frozen velocity (the bucket walk FUN_004f7810 runs
     // it while EngineIndex is -1). x87: the x and y products stay unrounded; the z product is
     // stored to a float first.
@@ -60,26 +56,20 @@ struct CEffectBase
     // Defined in EffectTypeBucket.cpp.
     void UnlinkFromTypeListAndRelease();
 
-protected:
-    VisEffectArch* m_Vis;            // +0x04
+    VisEffectArch* Vis;            // +0x04
 
-public:
     unsigned char EffectFlags;     // +0x08  bit0 live (light), bit1 deactivated
 
     float Priority;                // +0x0C  1.0, or the type info's priority
     Transform LocalXform;         // +0x10 … +0x3F
 
-private:
-    int m_EngineIndex;               // +0x40  = -1
-public:
+    int EngineIndex;               // +0x40  = -1
     BaseWatcher Watcher;           // +0x44 … +0x4B
     Vector FrozenVelocity;         // +0x4C … +0x57  the freeze stores the instance's velocity;
                                    //               added to the translation while EngineIndex
                                    //               is -1 (FUN_004f7810)
-private:
-    unsigned m_RefCount;             // +0x58  FUN_004f7a80 / FUN_004f7a90
+    unsigned RefCount;             // +0x58  FUN_004f7a80 / FUN_004f7a90
 
-public:
     unsigned EffectTypeID;         // +0x5C
 
     EffectTypeLink TypeLink;       // +0x60 … +0x6B  node of its type bucket's list
@@ -121,9 +111,9 @@ private:
 static_assert(sizeof(CEffectBase) == 0x6c, "EffectBase through +0x68");
 struct CEffectBase::LayoutCheck
 {
-    static_assert(offsetof(CEffectBase, m_EngineIndex) == 0x40, "EngineIndex");
+    static_assert(offsetof(CEffectBase, EngineIndex) == 0x40, "EngineIndex");
     static_assert(offsetof(CEffectBase, FrozenVelocity) == 0x4c, "FrozenVelocity");
-    static_assert(offsetof(CEffectBase, m_RefCount) == 0x58, "RefCount");
+    static_assert(offsetof(CEffectBase, RefCount) == 0x58, "RefCount");
     static_assert(offsetof(CEffectBase, EffectTypeID) == 0x5c, "EffectTypeId");
 };
 

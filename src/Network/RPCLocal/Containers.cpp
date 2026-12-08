@@ -315,7 +315,7 @@ void RPCEquipDescVectorRelease(EquipDescVector* vector) {
         it->~EquipDesc();
     }
     ::operator delete(vector->begin());
-    vector->SetBegin(nullptr);
+    vector->Begin = nullptr;
     vector->End = nullptr;
     vector->Cap = nullptr;
 }
@@ -335,7 +335,7 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         RPCEquipDescVectorRelease(dest);
         EquipDesc* block = static_cast<EquipDesc*>(
             ::operator new(sizeof(EquipDesc) * wanted, std::nothrow));
-        dest->SetBegin(block);
+        dest->Begin = block;
         dest->End = block;
         dest->Cap = block + wanted;
     }
@@ -349,7 +349,7 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         // Retail inserts a default EquipDesc at end and runs the setters on it in this order;
         // the reserved block never reallocates, so constructing in place is the same object.
         EquipDesc* slot = new (dest->End) EquipDesc();
-        dest->AdvanceEnd();
+        ++dest->End;
         slot->SetArchID(record->ArchID);
         slot->SetCount(record->Count);
         slot->SetStatus(record->Health);
@@ -702,12 +702,12 @@ namespace
                 new (&block[index]) EquipDesc(vector.begin()[index]);
             }
             ::operator delete(vector.begin());
-            vector.SetBegin(block);
+            vector.Begin = block;
             vector.End = block + count;
             vector.Cap = block + newCap;
         }
         new (vector.End) EquipDesc(item);
-        vector.AdvanceEnd();
+        ++vector.End;
     }
 
     // 06d84f86, inlined in FUN_06d84ed0. Per node a default EquipDesc is APPENDED to the record's

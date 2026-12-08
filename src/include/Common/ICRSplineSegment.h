@@ -28,16 +28,14 @@ struct COMMON_API ICRSplineSegment
     Vector P1;              // +0x0C  segment start -- calculate_spline_vector(0) == P1
     Vector P2;              // +0x18  segment end   -- calculate_spline_vector(1) == P2
     Vector P3;              // +0x24  neighbor control point after the segment
-private:
-    float m_ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
-public:
+    float ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
     unsigned SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
 
     // +0x38 .. +0x3F: implied by the operator= fold (which copies them), never touched by
     // the six methods.
     unsigned char Reserved38[0x08];
 
-    // 0x063327e0. Retail only sets SampleCount; P0..P3/m_ArcLength/Reserved38 stay
+    // 0x063327e0. Retail only sets SampleCount; P0..P3/ArcLength/Reserved38 stay
     // uninitialized, so callers must fill in P0..P3 before evaluating the curve.
     ICRSplineSegment() : SampleCount(20) {}
 
@@ -51,7 +49,7 @@ public:
     Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
     // 0x06332c60. Sums SampleCount chord lengths (T = i/SampleCount, i in [1, SampleCount])
-    // into m_ArcLength. Retail quirk kept: the first chord starts from the raw control point
+    // into ArcLength. Retail quirk kept: the first chord starts from the raw control point
     // P0, not from calculate_spline_vector(0) == P1 (compare get_spline_length).
     void CalculateArclength();  // retail: calculate_arclength
 

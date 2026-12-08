@@ -128,23 +128,17 @@ public:
 // duration FUN_06616090 records and FUN_066152d0 reads back.
 struct MixerList
 {
-private:
-    CMixerNode* m_Head;
-    CMixerNode* m_Tail;
-    unsigned long m_Count;
-public:
+    CMixerNode* Head;
+    CMixerNode* Tail;
+    unsigned long Count;
     float BlendDuration;
-
-    CMixerNode* GetHead() const { return m_Head; }
-    CMixerNode* GetTail() const { return m_Tail; }
-    unsigned long GetCount() const { return m_Count; }
 
     // The empty list.
     void Reset()
     {
-        m_Head = nullptr;
-        m_Tail = nullptr;
-        m_Count = 0;
+        Head = nullptr;
+        Tail = nullptr;
+        Count = 0;
         BlendDuration = 0.0f;
     }
 
@@ -170,26 +164,20 @@ struct CMixerNode
     // Slot 3: sample displacement into Out and return its address.
     virtual Vector* SampleDisplacement(Vector* out, float dt) = 0;
 
-    CMixerNode* GetPrev() const { return m_Prev; }
-    CMixerNode* GetNext() const { return m_Next; }
     bool IsRemove() const { return Remove != 0; }
-    void SetPrev(CMixerNode* value) { m_Prev = value; }
-    void SetNext(CMixerNode* value) { m_Next = value; }
 
     // The fresh node: unlinked, kept, of the given kind.
     void InitNode(unsigned long type)
     {
-        m_Next = nullptr;
-        m_Prev = nullptr;
+        Next = nullptr;
+        Prev = nullptr;
         Remove = 0;
         Type = type;
     }
 
     unsigned long Type;     // +0x04: 0 leaf, 1 blend, 2 overlay
-private:
-    CMixerNode* m_Prev;       // +0x08
-    CMixerNode* m_Next;       // +0x0C
-public:
+    CMixerNode* Prev;       // +0x08
+    CMixerNode* Next;       // +0x0C
     unsigned char Remove;  // +0x10: FUN_066152d0's third pass unlinks and frees these
 };
 
@@ -214,13 +202,8 @@ struct CMixerBlend : CMixerNode
     // bit 1 "carry the root's position through the blend".
     unsigned char Flags;
     Vector PoseStart;       // +0x24: IEngine+0x90 of the root when the blend was attached
-private:
-    Vector m_PoseRate;        // +0x30: predecessor's slot 3 over the duration, times InvDuration
-public:
-    Vector PoseCtrl;        // +0x3C: new leaf's slot 3 times InvDuration, minus m_PoseRate
-
-    void SetFlagBits(unsigned char flags) { Flags |= flags; }
-    void ClearFlagBits(unsigned char flags) { Flags &= ~flags; }
+    Vector PoseRate;        // +0x30: predecessor's slot 3 over the duration, times InvDuration
+    Vector PoseCtrl;        // +0x3C: new leaf's slot 3 times InvDuration, minus PoseRate
 
     // Rate and Predicted are displacements over the blend; both become per-unit-time rates, the
     // predicted one relative to Rate. Defined in Mixer.cpp.

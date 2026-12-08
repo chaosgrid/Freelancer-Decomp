@@ -42,10 +42,10 @@ namespace
 CLoadingProgressBar::CLoadingProgressBar()
 {
     Period = 3.0f;
-    m_Bar = nullptr;
-    m_Text = nullptr;
+    Bar = nullptr;
+    Text = nullptr;
     g_LoadingScreenStarted = 0;
-    ClearFlags(WIN3D_ACTIVE);
+    Flags &= ~WIN3D_ACTIVE;
     Field32c = 0;
     Fraction = 0.0f;
 }
@@ -59,21 +59,21 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 {
     // FUN_00578b70 (RET 8).
     Vector textPosition = {-0.095f, 0.0192f, 0.0f};
-    m_Text = CreateTextControl("LoadingProgressText", "PageHeader", &textPosition, nullptr, 0.2f,
+    Text = CreateTextControl("LoadingProgressText", "PageHeader", &textPosition, nullptr, 0.2f,
                              0.04f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 1);
 
     Vector barPosition = {0.0f, 0.0f, -1.0f};
     Vector barHalfExtents = {0.0f, 0.0f, 0.0f};
     Vector barVector338 = {0.0f, 0.0f, 0.0f};
-    m_Bar = CreateStaticControl("LoadingProgressBar", "Interface\\Intro\\objects\\FRONT_loadingbar.cmp",
+    Bar = CreateStaticControl("LoadingProgressBar", "Interface\\Intro\\objects\\FRONT_loadingbar.cmp",
                               &barPosition, nullptr, &barHalfExtents, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
                               &barVector338);
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
     GetIDsStringWWithRawFallback(IDS_LOADING, Caption, 0x20);
-    if (m_Text != nullptr)
-        m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(Caption), 0);
+    if (Text != nullptr)
+        Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(Caption), 0);
 
     return CWin3D::Create(newParent, data);
 }
@@ -84,12 +84,12 @@ void CLoadingProgressBar::Update()
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        SetFlags(WIN3D_ACTIVE);
+        Flags |= WIN3D_ACTIVE;
     }
     else
     {
         SetHiddenWithChildren(true);
-        ClearFlags(WIN3D_ACTIVE);
+        Flags &= ~WIN3D_ACTIVE;
     }
     CWin3D::Update();
 }
@@ -100,7 +100,7 @@ void CLoadingProgressBar::UpdateInactive()
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        SetFlags(WIN3D_ACTIVE);
+        Flags |= WIN3D_ACTIVE;
     }
     CWin3D::UpdateInactive();
 }
@@ -224,17 +224,17 @@ void CLoadingScreen::Update(float deltaSeconds)
             bar->Fraction = (deltaSeconds < 1.0f) ? deltaSeconds : 1.0f;
         }
 
-        if (bar->GetBar() != nullptr)
+        if (bar->Bar != nullptr)
         {
             TickMaterialAnimationPlayback(bar->Fraction);
-            bar->GetBar()->Draw();
+            bar->Bar->Draw();
         }
-        if (bar->GetText() != nullptr)
+        if (bar->Text != nullptr)
         {
             // Property 0x33 takes a copy of the idle colour DAT_00679bb0.
             unsigned long color = NNUIPulseIdleARGB();
-            bar->GetText()->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-            bar->GetText()->Draw();
+            bar->Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+            bar->Text->Draw();
         }
         Win3DEndDraw();
     }

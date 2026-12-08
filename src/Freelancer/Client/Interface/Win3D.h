@@ -215,13 +215,8 @@ private:
 public:
     // WinFactoryCreate's inline name copy: <= 31 chars + length, or empty.
     void SetName(char const* newName);
-    char const* GetName() const { return m_Name; }
-    Matrix const& GetOrientation() const { return Placement.rotation; }
-    Vector const& GetPosition() const { return Placement.translation; }
+    char const* GetName() const { return Name; }
     bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
-    // Sets / clears the given Win3DFlags bits (any combination).
-    void SetFlags(unsigned char flags) { Flags = (unsigned char)(Flags | flags); }
-    void ClearFlags(unsigned char flags) { Flags = (unsigned char)(Flags & ~flags); }
     // The active and visible bits set or cleared together in one write of the flags byte, the
     // way the original writes it inline. CWinControl::Show / Hide go through
     // SetProperty(WIN_PROP_HIDE) instead.
@@ -233,9 +228,7 @@ public:
     char const* ClassName;      // +0x10
 
     unsigned NameLength;        // +0x14
-private:
-    char m_Name[32];              // +0x18
-public:
+    char Name[32];              // +0x18
     CWin3D* CaptureNext;        // +0x38
 
     // The orientation (identity at construction) and the position.
@@ -256,7 +249,7 @@ struct CWin3D::LayoutCheck
     static_assert(offsetof(CWin3D, m_NextSibling) == 0x08, "CWin3D +0x08 next sibling");
     static_assert(offsetof(CWin3D, m_ChildHead) == 0x0c, "CWin3D +0x0c first child");
     static_assert(offsetof(CWin3D, ClassName) == 0x10, "CWin3D +0x10 class name");
-    static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
+    static_assert(offsetof(CWin3D, Name) == 0x18, "CWin3D +0x18 name");
     static_assert(offsetof(CWin3D, CaptureNext) == 0x38, "CWin3D +0x38 capture link");
     static_assert(offsetof(CWin3D, Placement) == 0x3c, "CWin3D +0x3c orientation, +0x60 position");
     static_assert(offsetof(CWin3D, Flags) == 0x6c, "CWin3D +0x6c flags");

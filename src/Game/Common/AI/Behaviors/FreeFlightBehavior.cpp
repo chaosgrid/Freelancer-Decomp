@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
 #include "FreeFlightBehavior.h"
-#include "Common/SystemManager.h"  // SystemManager::Thrust (ThrustManager::m_AutoAvoidance)
+#include "Common/SystemManager.h"  // SystemManager::Thrust (ThrustManager::AutoAvoidance)
 
 // FUN_062c6d10. m_Flag3fc is not written by retail; it is value-initialised here and OnEngage
 // clears it before anything could read it.
@@ -34,10 +34,10 @@ void CFreeFlightBehavior::OnEngage()
     m_ArrivalRange = 0.0f;
     m_Move.SetRange3c(0.0f);
     m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                       // FUN_062d88b0
-    // The lock value is ThrustManager::m_AutoAvoidance, read through the ICF fold named
+    // The lock value is ThrustManager::AutoAvoidance, read through the ICF fold named
     // EquipDesc::get_temporary.
     SystemManager* const sys = m_SysMgr;
-    SetAvoidanceAllowed(sys->Thrust.GetAutoAvoidance(), AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
+    SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = 1;
     m_SteerAxis.x = 0.0f;

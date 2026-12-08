@@ -333,7 +333,7 @@ void CTargetGuide::IssueDockDirective()
     unsigned int const zero = 0;                                        // DAT_06fb80e4
     CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
     dock->SetTarget(&m_DestinationID, &zero);                                 // FUN_06f276f0
-    dock->SetOpPriority(1);
+    dock->Op.Priority = 1;
     IssueOnlyDirective(m_Ship, directive);
 }
 

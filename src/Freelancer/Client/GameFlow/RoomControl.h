@@ -97,11 +97,10 @@ struct CRoomObject
     int RenderMode;               // +0x18 0 -- FUN_0044af60: 0 renderer, 1 / 2 appearance
 
     float FloorHeight;            // +0x1c 0 -- slots 3 / 4; the shadow plane (FUN_0044b370)
-protected:
     // +0x20..+0x2f: a std::vector of MaterialLib entries (retail's allocator byte at +0x20
     // takes the low byte of the ctor argument); FUN_005594b0 releases every entry through
     // FUN_0041b030. Filled by FUN_0041c540 when the object loads its mesh.
-    std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;
+    std::vector<Archetype::CliMaterialEntry*> MaterialEntries;
 };
 
 // FUN_005593c0 -> DAT_00679a10: the list every RoomObject is appended to.

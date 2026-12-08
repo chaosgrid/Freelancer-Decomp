@@ -140,9 +140,9 @@ namespace
         }
         else
         {
-            outXform->translation.x = control->GetPosition().x + control->Offset.x;
-            outXform->translation.y = control->GetPosition().y + control->Offset.y;
-            outXform->translation.z = control->GetPosition().z + control->Offset.z;
+            outXform->translation.x = control->Placement.translation.x + control->Offset.x;
+            outXform->translation.y = control->Placement.translation.y + control->Offset.y;
+            outXform->translation.z = control->Placement.translation.z + control->Offset.z;
         }
         outXform->translation.x = outXform->translation.x + control->GetHitOffset().x;
         outXform->translation.y = outXform->translation.y + control->GetHitOffset().y;

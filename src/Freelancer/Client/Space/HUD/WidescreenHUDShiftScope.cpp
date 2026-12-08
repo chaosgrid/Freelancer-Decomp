@@ -94,8 +94,8 @@ namespace
 
     void RestoreCamera(CSpaceCamera* cam)
     {
-        cam->SetView(g_BaseView);
-        cam->SetViewPos(g_BaseViewPos);
+        cam->ViewXform.rotation = g_BaseView;
+        cam->ViewXform.translation = g_BaseViewPos;
         cam->ScreenCenterX = g_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
@@ -116,8 +116,8 @@ namespace
         // row 2. A point at depth d = -z moves s*d sideways, which m_XScale (pixels per unit at
         // depth 1) turns into ShiftPx on screen at every depth.
         cam->GetViewTransform();
-        g_BaseView = cam->GetView();
-        g_BaseViewPos = cam->GetViewPos();
+        g_BaseView = cam->ViewXform.rotation;
+        g_BaseViewPos = cam->ViewXform.translation;
         g_BaseScreenCenterX = cam->ScreenCenterX;
 
         double const s = (double)shiftPx / (double)cam->XScale;
@@ -193,7 +193,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix orientation;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, orientation, local);
     double const length = sqrt((double)world.x * world.x +

@@ -1179,8 +1179,8 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // Group mates see each other further. Both slots are indexed raw (no is_valid). A group
     // mate outside 10000 falls through to the stranger test, which it then fails as well.
-    void const* const myGroup = g_Players[m_PlayerID].GetGroup();
-    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].GetGroup()) {
+    void const* const myGroup = g_Players[m_PlayerID].Group;
+    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
         if (distSq <= VIEW_RADIUS_SQ_GROUP_MATE)
             return true;
     }

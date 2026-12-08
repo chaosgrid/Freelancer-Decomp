@@ -104,9 +104,9 @@ namespace
         {
             TriMeshGroup* group = list[groupIndex];
             group->Unrebase();
-            for (unsigned long corner = 0; corner < group->GetIndexCount(); ++corner)
+            for (unsigned long corner = 0; corner < group->IndexCount; ++corner)
             {
-                const unsigned short vertex = group->GetIndices()[corner];
+                const unsigned short vertex = group->Indices[corner];
                 if (vertexMap[vertex] != -1)
                     continue;
                 verticesUsed += 1;
@@ -165,10 +165,10 @@ namespace
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];
-            for (unsigned long corner = 0; corner < group->GetIndexCount(); ++corner)
-                group->GetIndices()[corner] = (unsigned short)(vertexMap[group->GetIndices()[corner]]);
-            for (unsigned long edge = 0; edge < group->GetEdgeCount(); ++edge)
-                group->GetEdgeIndices()[edge] = (unsigned short)(positionMap[group->GetEdgeIndices()[edge]]);
+            for (unsigned long corner = 0; corner < group->IndexCount; ++corner)
+                group->Indices[corner] = (unsigned short)(vertexMap[group->Indices[corner]]);
+            for (unsigned long edge = 0; edge < group->EdgeCount; ++edge)
+                group->EdgeIndices[edge] = (unsigned short)(positionMap[group->EdgeIndices[edge]]);
             group->Rebase();
         }
         dest->SrcCount = verticesUsed;
@@ -204,13 +204,13 @@ namespace
 // descriptor on -1.
 void TriMeshGroup::PrivatizeVertices()
 {
-    if (m_Vertices != m_SharedVertices)
+    if (Vertices != SharedVertices)
         return;
-    m_Vertices = TriMeshDescNew();
+    Vertices = TriMeshDescNew();
     TriMeshGroup* list[1];
     list[0] = this;
-    if (TriMeshCompactInto(list, 1, m_SharedVertices, m_Vertices) == -1)
-        TriMeshDescCopy(m_SharedVertices, m_Vertices);
+    if (TriMeshCompactInto(list, 1, SharedVertices, Vertices) == -1)
+        TriMeshDescCopy(SharedVertices, Vertices);
 }
 
 // FUN_06c26610: in m_EditMode 2 the edited group is made private (FUN_06c27aa0). 0.
@@ -230,7 +230,7 @@ int CTriMeshArch::ShareGroupVertices(bool all)
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         TriMeshGroup* group = m_Groups[index];
-        if (group->m_Vertices == group->m_SharedVertices)
+        if (group->Vertices == group->SharedVertices)
         {
             shared[sharedCount] = group;
             sharedCount += 1;
@@ -291,10 +291,10 @@ int CTriMeshArch::CompactVertices()
     unsigned long sumColors = 0;
     for (size_t index = 0; index < count; ++index)
     {
-        const RpVertexSrcDesc* desc = begin[index]->m_Vertices;
+        const RpVertexSrcDesc* desc = begin[index]->Vertices;
         if (desc == &Vertices)
             return 0;
-        if (first->m_Vertices->SrcFvf == desc->SrcFvf && first->m_Vertices->Flags == desc->Flags)
+        if (first->Vertices->SrcFvf == desc->SrcFvf && first->Vertices->Flags == desc->Flags)
         {
             const unsigned long fvf = desc->SrcFvf;
             sumVertices += desc->SrcCount;
@@ -317,13 +317,13 @@ int CTriMeshArch::CompactVertices()
         return 0;
     if (begin != nullptr && count == 1)
     {
-        Vertices = *begin[0]->m_Vertices;
-        delete begin[0]->m_Vertices;
-        begin[0]->m_Vertices = &Vertices;
+        Vertices = *begin[0]->Vertices;
+        delete begin[0]->Vertices;
+        begin[0]->Vertices = &Vertices;
         return 0;
     }
 
-    const RpVertexSrcDesc* firstDesc = first->m_Vertices;
+    const RpVertexSrcDesc* firstDesc = first->Vertices;
     Vertices.Flags = firstDesc->Flags;
     Vertices.SrcFvf = firstDesc->SrcFvf;
     Vertices.SrcCount = sumVertices;
@@ -375,10 +375,10 @@ int CTriMeshArch::CompactVertices()
     {
         TriMeshGroup* group = begin[index];
         group->Unrebase();
-        for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
-            group->m_Indices[corner] = (unsigned short)(
-                group->m_Indices[corner] + (unsigned short)doneVertices);
-        RpVertexSrcDesc* desc = group->m_Vertices;
+        for (unsigned long corner = 0; corner < group->IndexCount; ++corner)
+            group->Indices[corner] = (unsigned short)(
+                group->Indices[corner] + (unsigned short)doneVertices);
+        RpVertexSrcDesc* desc = group->Vertices;
         unsigned long* positionOut = (unsigned long*)Vertices.Position.IndexArray;
         TriMeshAppendIndices(positionOut, doneVertices, desc->Position.IndexArray, desc->SrcCount, donePositions);
         TriMeshAppendElements((unsigned char*)Vertices.Position.Base, Vertices.Position.Stride,
@@ -422,7 +422,7 @@ int CTriMeshArch::CompactVertices()
         doneColors += desc->Diffuse.Count;
         TriMeshDescFree(desc);
         delete desc;
-        group->m_Vertices = &Vertices;
+        group->Vertices = &Vertices;
         group->Rebase();
     }
     return 0;
@@ -435,11 +435,11 @@ int CTriMeshArch::CompactVertices()
 // FUN_06c27ba0.
 unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, float planeD) const
 {
-    const RpVertexSrcDesc* desc = m_Vertices;
+    const RpVertexSrcDesc* desc = Vertices;
     const unsigned long* positionIndices = desc->Position.IndexArray;
     const unsigned long stride = desc->Position.Stride;
     const unsigned char* base = desc->Position.Base;
-    const unsigned short* corner = m_Indices + triangle * 3;
+    const unsigned short* corner = Indices + triangle * 3;
     const float* p0 = (const float*)(base + positionIndices[corner[0]] * stride);
     const float* p1 = (const float*)(base + positionIndices[corner[1]] * stride);
     const float* p2 = (const float*)(base + positionIndices[corner[2]] * stride);
@@ -467,17 +467,17 @@ unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, f
 // FUN_06c27b00.
 void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long* classes, unsigned long wanted, unsigned long count)
 {
-    m_IndexCount = count * 3;
-    m_Indices = (unsigned short*)new unsigned char[m_IndexCount * 2];
+    IndexCount = count * 3;
+    Indices = (unsigned short*)new unsigned char[IndexCount * 2];
     unsigned long written = 0;
-    const unsigned long triangles = source->m_IndexCount / 3;
+    const unsigned long triangles = source->IndexCount / 3;
     for (unsigned long triangle = 0; triangle < triangles; ++triangle)
     {
         if (classes[triangle] != wanted)
             continue;
-        m_Indices[written] = source->m_Indices[triangle * 3];
-        m_Indices[written + 1] = source->m_Indices[triangle * 3 + 1];
-        m_Indices[written + 2] = source->m_Indices[triangle * 3 + 2];
+        Indices[written] = source->Indices[triangle * 3];
+        Indices[written + 1] = source->Indices[triangle * 3 + 1];
+        Indices[written + 2] = source->Indices[triangle * 3 + 2];
         written += 3;
     }
     PrivatizeVertices();
@@ -500,14 +500,14 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
         unsigned long stripCount = 0;
         if (strip != 0)
         {
-            stripCount = source->m_IndexCount;
-            stripIndices = source->m_Indices;
+            stripCount = source->IndexCount;
+            stripIndices = source->Indices;
             const unsigned long slots = stripCount - 2;
             // Retail allocates (n-2)*2 bytes (06c24d9c) for up to 3 * Slots ushorts written; the
             // port allocates 3 * Slots, as ConvertStripToList (FUN_06c29090) does.
             unsigned short* list = (unsigned short*)new unsigned char[slots * 3 * 2];
-            source->m_Indices = list;
-            source->m_IndexCount = 0;
+            source->Indices = list;
+            source->IndexCount = 0;
             for (unsigned long index = 0; index < slots; ++index)
             {
                 const unsigned short a = stripIndices[index];
@@ -515,23 +515,23 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
                 const unsigned short c = stripIndices[index + 2];
                 if (a == b || b == c || c == a)
                     continue;
-                list[source->m_IndexCount] = a;
+                list[source->IndexCount] = a;
                 if ((index & 1) != 0)
                 {
-                    list[source->m_IndexCount + 1] = c;
-                    list[source->m_IndexCount + 2] = b;
+                    list[source->IndexCount + 1] = c;
+                    list[source->IndexCount + 2] = b;
                 }
                 else
                 {
-                    list[source->m_IndexCount + 1] = b;
-                    list[source->m_IndexCount + 2] = c;
+                    list[source->IndexCount + 1] = b;
+                    list[source->IndexCount + 2] = c;
                 }
-                source->m_IndexCount += 3;
+                source->IndexCount += 3;
             }
             source->Type = D3DPT_TRIANGLELIST;
         }
 
-        const int triangles = (int)(source->m_IndexCount / 3);
+        const int triangles = (int)(source->IndexCount / 3);
         unsigned long* classes = (unsigned long*)new unsigned char[(unsigned long)triangles * 4];
         for (int triangle = 0; triangle < triangles; ++triangle)
         {
@@ -560,29 +560,29 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
 
         TriMeshGroup* front = TriMeshGroupNew();
         front->CopyHeader(source);
-        front->m_Vertices = &(*outFront)->Vertices;
-        front->m_SharedVertices = front->m_Vertices;
+        front->Vertices = &(*outFront)->Vertices;
+        front->SharedVertices = front->Vertices;
         TriMeshGroup* back = TriMeshGroupNew();
         back->CopyHeader(source);
-        back->m_Vertices = &(*outBack)->Vertices;
-        back->m_SharedVertices = back->m_Vertices;
+        back->Vertices = &(*outBack)->Vertices;
+        back->SharedVertices = back->Vertices;
         if (frontCount > 0)
         {
-            front->m_Vertices = source->m_Vertices;
-            front->m_SharedVertices = front->m_Vertices;
+            front->Vertices = source->Vertices;
+            front->SharedVertices = front->Vertices;
             front->CopyTriangles(source, classes, TRI_MESH_TRIANGLE_ALL_FRONT, (unsigned long)frontCount);
-            front->m_SharedVertices = &(*outFront)->Vertices;
+            front->SharedVertices = &(*outFront)->Vertices;
         }
         if (backCount > 0)
         {
-            back->m_Vertices = source->m_Vertices;
-            back->m_SharedVertices = back->m_Vertices;
+            back->Vertices = source->Vertices;
+            back->SharedVertices = back->Vertices;
             back->CopyTriangles(source, classes, TRI_MESH_TRIANGLE_ALL_BACK, (unsigned long)backCount);
-            back->m_SharedVertices = &(*outBack)->Vertices;
+            back->SharedVertices = &(*outBack)->Vertices;
         }
         if (straddleCount > 0)
             source->ClipStraddling(front, back, classes, straddleCount);
-        if (front->m_IndexCount > 0)
+        if (front->IndexCount > 0)
         {
             (*outFront)->m_Groups.insert((*outFront)->m_Groups.end(), 1, front);
             (*outFront)->m_Cursor = (*outFront)->m_Groups.size();
@@ -592,7 +592,7 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
             front->ReleaseResources();
             delete front;
         }
-        if (back->m_IndexCount > 0)
+        if (back->IndexCount > 0)
         {
             (*outBack)->m_Groups.insert((*outBack)->m_Groups.end(), 1, back);
             (*outBack)->m_Cursor = (*outBack)->m_Groups.size();
@@ -606,9 +606,9 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
         if (strip == 0)
             continue;
 
-        delete[] (const unsigned char*)source->m_Indices;
-        source->m_Indices = stripIndices;
-        source->m_IndexCount = stripCount;
+        delete[] (const unsigned char*)source->Indices;
+        source->Indices = stripIndices;
+        source->IndexCount = stripCount;
         source->Type = D3DPT_TRIANGLESTRIP;
     }
 
@@ -691,10 +691,10 @@ namespace
     // source's Flags, srcFvf and the byteSize / Stride of every stream.
     void TriMeshClipPrepareDesc(TriMeshGroup* group, const RpVertexSrcDesc* source)
     {
-        if (group->GetSharedVertices() != group->GetVertices())
+        if (group->SharedVertices != group->Vertices)
             return;
         RpVertexSrcDesc* desc = TriMeshDescNew();
-        group->SetVertices(desc);
+        group->Vertices = desc;
         desc->Flags = source->Flags;
         desc->SrcFvf = source->SrcFvf;
         desc->Position.ByteSize = source->Position.ByteSize;
@@ -731,21 +731,21 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
     if (straddleCount < 1)
         return;
     const unsigned long added = (unsigned long)straddleCount * 3;
-    unsigned short* frontIndices = (unsigned short*)new unsigned char[(front->m_IndexCount + added) * 2];
-    std::memcpy(frontIndices, front->m_Indices, front->m_IndexCount * 2);
-    delete[] (const unsigned char*)front->m_Indices;
-    front->m_Indices = frontIndices;
-    unsigned short* backIndices = (unsigned short*)new unsigned char[(back->m_IndexCount + added) * 2];
-    std::memcpy(backIndices, back->m_Indices, back->m_IndexCount * 2);
-    delete[] (const unsigned char*)back->m_Indices;
-    back->m_Indices = backIndices;
+    unsigned short* frontIndices = (unsigned short*)new unsigned char[(front->IndexCount + added) * 2];
+    std::memcpy(frontIndices, front->Indices, front->IndexCount * 2);
+    delete[] (const unsigned char*)front->Indices;
+    front->Indices = frontIndices;
+    unsigned short* backIndices = (unsigned short*)new unsigned char[(back->IndexCount + added) * 2];
+    std::memcpy(backIndices, back->Indices, back->IndexCount * 2);
+    delete[] (const unsigned char*)back->Indices;
+    back->Indices = backIndices;
 
-    const RpVertexSrcDesc* sourceDesc = m_Vertices;
+    const RpVertexSrcDesc* sourceDesc = Vertices;
     TriMeshClipPrepareDesc(front, sourceDesc);
     TriMeshClipPrepareDesc(back, sourceDesc);
 
-    RpVertexSrcDesc* frontDesc = front->m_Vertices;
-    RpVertexSrcDesc* backDesc = back->m_Vertices;
+    RpVertexSrcDesc* frontDesc = front->Vertices;
+    RpVertexSrcDesc* backDesc = back->Vertices;
     const unsigned long fvf = sourceDesc->SrcFvf;
     const bool normal = ((fvf >> 4) & 1) != 0;
     const bool tex0 = (fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1;
@@ -795,13 +795,13 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
     const unsigned char* midT1 = (const unsigned char*)midTex1;
     const unsigned char* midC = (const unsigned char*)(&midColor);
 
-    const unsigned long triangles = m_IndexCount / 3;
+    const unsigned long triangles = IndexCount / 3;
     for (unsigned long triangle = 0; triangle < triangles; ++triangle)
     {
         const unsigned long classValue = classes[triangle];
         if ((classValue & TRI_MESH_TRIANGLE_STRADDLES) == 0)
             continue;
-        const unsigned short* corner = m_Indices + triangle * 3;
+        const unsigned short* corner = Indices + triangle * 3;
         // Which corner pair is cut, as retail routes it: 0 = (P0, P2), 1 = (P1, P2),
         // 2 = (P0, P1).
         int cut = 0;

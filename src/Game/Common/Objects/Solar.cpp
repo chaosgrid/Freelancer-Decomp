@@ -204,7 +204,7 @@ void CSolar::FlushAnimations()
 void CSolar::CachePhysicalProps()
 {
     // FUN_062b7930. Unlike CSimple, children are included (compound solars).
-    if (GetBodyPtr() != nullptr)
+    if (BodyPtr != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, true, m_CachedCenterOfMass);
         return;
@@ -240,7 +240,7 @@ Archetype::CSolarArchetype const* CSolar::Solararch() const
 Vector CSolar::GetAngularVelocity() const
 {
     // FUN_0629ac70. Only a planetary solar with a body spins; rotated to world as in CObject.
-    if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && GetBodyPtr() != nullptr)
+    if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
         Vector world;
@@ -601,7 +601,7 @@ namespace
 
         ::operator delete(dst.begin());
         EquipDesc* const newBuf = (EquipDesc*)::operator new(srcCount * sizeof(EquipDesc));
-        dst.SetBegin(newBuf);
+        dst.Begin = newBuf;
         EquipDesc* out = newBuf;
         for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
             new (out) EquipDesc(*in);

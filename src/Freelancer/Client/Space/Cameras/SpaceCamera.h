@@ -67,27 +67,10 @@ struct CSpaceCamera : ICamera
     void GetVelocity(Vector* out3) override;
     int SetProperty(char const* key, char const* value) override;
 
-    // The virtual slots above of the same names hand these members out; the getters named
-    // GetStored... read them without a virtual call.
-    const Matrix& GetWorld() const { return WorldXform.rotation; }
-    void SetWorld(const Matrix& value) { WorldXform.rotation = value; }
-    void SetWorldPos(const Vector& value) { WorldXform.translation = value; }
-    // The third-person camera copies floats into the world block with memcpy and per component.
-    Matrix& GetMutableWorld() { return WorldXform.rotation; }
-    Vector& GetMutableWorldPos() { return WorldXform.translation; }
     void MarkViewDirty() { ViewDirty = 1; }
-    const Matrix& GetView() const { return ViewXform.rotation; }
-    void SetView(const Matrix& value) { ViewXform.rotation = value; }
-    const Vector& GetViewPos() const { return ViewXform.translation; }
-    void SetViewPos(const Vector& value) { ViewXform.translation = value; }
     // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
     // x' = x - Shear * z.
     void ShearView(double shear);
-    float GetScreenCenterY() const { return m_ScreenCenterY; }
-    float GetStoredHalfFovXDeg() const { return m_HalfFovXDeg; }
-    float GetStoredFovYDeg() const { return m_FovYDeg; }
-    float GetStoredAspect() const { return m_Aspect; }
-    const int* GetStoredViewport() const { return m_Viewport; }
     void RaiseCut() { Cut = 1; }
     void ClearCut() { Cut = 0; }
 
@@ -97,29 +80,23 @@ struct CSpaceCamera : ICamera
     // +0x038  cached transpose(World), then cached -(World * WorldPos)
     Transform ViewXform;
     float  ScreenCenterX;       // +0x068  NOT initialised by the base ctor
-protected:
-    float  m_ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
-    float  m_HalfWidth;           // +0x070  320.0f
-    float  m_HalfHeight;          // +0x074  240.0f
-public:
-    float  XScale;              // +0x078  m_HalfWidth / tan(HalfFovX)
-    float  YScale;              // +0x07c  -(m_HalfHeight / (0.75 * tan(HalfFovX)))
+    float  ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
+    float  HalfWidth;           // +0x070  320.0f
+    float  HalfHeight;          // +0x074  240.0f
+    float  XScale;              // +0x078  HalfWidth / tan(HalfFovX)
+    float  YScale;              // +0x07c  -(HalfHeight / (0.75 * tan(HalfFovX)))
     Vector  PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
     Vector  PlaneY;           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
-protected:
-    float  m_HalfFovXDeg;         // +0x098  35.0f
-    float  m_FovYDeg;             // +0x09c  atan(0.75 * tan(HalfFovX)) in degrees
-    float  m_Aspect;              // +0x0a0  1.3333334f
-public:
+    float  HalfFovXDeg;         // +0x098  35.0f
+    float  FovYDeg;             // +0x09c  atan(0.75 * tan(HalfFovX)) in degrees
+    float  Aspect;              // +0x0a0  1.3333334f
     float  ZNear;               // +0x0a4  3.0f      (DAT_00610530)
     float  ZFar;                // +0x0a8  250000.0f (DAT_00610534)
-protected:
     // +0x0ac  the viewport, as Common's ViewRect: left, top, right, bottom in pixels. Slot 0x14
     // hands the whole thing out and the base ctor leaves it alone -- it is FUN_0040fd60 (and its
     // two-argument twin FUN_0040fb80) that fills it in, deriving the aspect, the half-extents,
     // the screen centre and both frustum planes from it. Retail stores four INTS here.
-    int    m_Viewport[4];
-public:
+    int    Viewport[4];
     unsigned char Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
 
     // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.

@@ -619,12 +619,12 @@ void CNNNavMap::Draw()
                                     (double)winCamera->XScale *
                                     (double)winCamera->ZNear);
         nearObject.y = (float)(((double)cursorY -
-                                     (double)winCamera->GetScreenCenterY()) /
+                                     (double)winCamera->ScreenCenterY) /
                                     (double)winCamera->YScale *
                                     (double)winCamera->ZNear);
         nearObject.z = -winCamera->ZNear;
         Matrix cameraRotation;
-        cameraRotation = winCamera->GetWorld(); // DAT_0067dbfc
+        cameraRotation = winCamera->WorldXform.rotation; // DAT_0067dbfc
         Vector rotated;
         NavMapMath()->TransformMatrix(rotated, cameraRotation, nearObject); // slot 11 (+0x2c)
         double const length = sqrt((double)rotated.x * (double)rotated.x +

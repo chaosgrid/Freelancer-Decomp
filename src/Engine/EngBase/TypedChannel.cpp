@@ -93,7 +93,7 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
+    Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
@@ -176,7 +176,7 @@ unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
     if (Owner != nullptr)
         return 1;
     unsigned long flags = 0;
-    m_Archetype->GetFlags(&flags);
+    Archetype->GetFlags(&flags);
     const unsigned long bytes = ChannelPayloadBytesFromFlags(flags);
     if (BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
@@ -376,7 +376,7 @@ unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
     if (bits == 0xC0000000)
         return 1;
     float duration = 0.0f;
-    m_Archetype->GetDuration(&duration);
+    Archetype->GetDuration(&duration);
     if (!(*time <= duration))
         return 0;
     if (!(*time >= 0.0f))
@@ -398,13 +398,13 @@ unsigned long DACOM_API CTypedChannel::TryBindIfTimeValid(const PlayHeader* head
 void CTypedChannel::ApplyFromArchetype()
 {
     PlayFlags |= CHANNEL_PLAY_FLAG;
-    if (m_Archetype == nullptr)
+    if (Archetype == nullptr)
         return;
     unsigned long flags = 0;
-    m_Archetype->GetFlags(&flags);
+    Archetype->GetFlags(&flags);
     if (flags == CHANNEL_FLAG_SCALAR_ONLY)
         return;
-    float time = this->m_Time;
+    float time = this->Time;
     if ((PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
         // Greater, equal and unordered Rate all take Duration; only Rate < 0 gives 0.
@@ -413,14 +413,14 @@ void CTypedChannel::ApplyFromArchetype()
         else
         {
             float duration = 0.0f;
-            m_Archetype->GetDuration(&duration);
+            Archetype->GetDuration(&duration);
             time = duration;
         }
     }
     const unsigned char* left = nullptr;
     const unsigned char* right = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(time, &left, &right, &alpha);
+    Archetype->Sample(time, &left, &right, &alpha);
     // Retail pushes Alpha as a double here.
     Apply((const float*)left,
                                      (const float*)right, alpha);
@@ -432,7 +432,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
                                      unsigned long cap, unsigned long* count)
 {
     float duration = 0.0f;
-    m_Archetype->GetDuration(&duration);
+    Archetype->GetDuration(&duration);
     unsigned long found = 0;
 
     // An unordered Rate counts as forward (>= 0).
@@ -450,22 +450,22 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
         found = 0;
         if ((mode & COLLECT_INCLUDE_START) != 0)
         {
-            m_Archetype->CollectAt(t0, buf, cap, &found);
+            Archetype->CollectAt(t0, buf, cap, &found);
             *count += found;
         }
         if (t0 != t1)
         {
             found = 0;
-            m_Archetype->CollectRange(t0, t1, buf + *count * 2, cap - *count, &found);
+            Archetype->CollectRange(t0, t1, buf + *count * 2, cap - *count, &found);
             *count += found;
             if ((mode & COLLECT_INCLUDE_END) != 0)
             {
                 found = 0;
-                m_Archetype->CollectAt(t1, buf + *count * 2, cap - *count, &found);
+                Archetype->CollectAt(t1, buf + *count * 2, cap - *count, &found);
                 *count += found;
             }
         }
-        m_Time = t1;
+        Time = t1;
         return 0;
     }
 
@@ -478,18 +478,18 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
     found = 0;
     if ((mode & COLLECT_INCLUDE_START) != 0)
     {
-        m_Archetype->CollectAt(t0, buf, cap, &found);
+        Archetype->CollectAt(t0, buf, cap, &found);
         *count += found;
     }
     // Retail does not clear Found before either of the two calls below.
     if (span != 0.0f)
     {
         const float endTime = (float)((double)span + t0);
-        m_Archetype->CollectRange(t0, endTime, buf + *count * 2, cap - *count, &found);
+        Archetype->CollectRange(t0, endTime, buf + *count * 2, cap - *count, &found);
         *count += found;
         if ((mode & COLLECT_INCLUDE_END) != 0)
         {
-            m_Archetype->CollectAt(endTime, buf + *count * 2, cap - *count, &found);
+            Archetype->CollectAt(endTime, buf + *count * 2, cap - *count, &found);
             *count += found;
         }
     }
@@ -518,7 +518,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
         *count += found;
         return 0;
     }
-    m_Time = forward ? duration : 0.0f;
+    Time = forward ? duration : 0.0f;
     PlayFlags |= CHANNEL_BLEND_FLAG;
     return 1;
 }
@@ -533,9 +533,9 @@ unsigned long CTypedChannel::Tick(float dt)
     if ((PlayFlags & (CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG)) != 0)
         return 0;
 
-    const float oldTime = m_Time;
-    const float newTime = (float)((double)dt * Rate + m_Time);
-    m_Time = newTime;
+    const float oldTime = Time;
+    const float newTime = (float)((double)dt * Rate + Time);
+    Time = newTime;
 
     if (this->Owner != nullptr)
     {
@@ -547,12 +547,12 @@ unsigned long CTypedChannel::Tick(float dt)
     }
 
     unsigned long flags = 0;
-    m_Archetype->GetFlags(&flags);
+    Archetype->GetFlags(&flags);
     if (flags == CHANNEL_FLAG_SCALAR_ONLY)
     {
         float keys[0x40][2];
         unsigned long keyCount = 0;
-        result = Collect(oldTime, m_Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END, &keys[0][0], 0x40, &keyCount);
+        result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END, &keys[0][0], 0x40, &keyCount);
         if (keyCount == 0)
             return result;
         IChannelSink* sink = static_cast<IChannelSink*>(BindOut.Sink);
@@ -569,11 +569,11 @@ unsigned long CTypedChannel::Tick(float dt)
     }
 
     float duration = 0.0f;
-    m_Archetype->GetDuration(&duration);
+    Archetype->GetDuration(&duration);
     // Rate >= 0 and unordered take Duration - Time.
     const double remaining = Rate < 0.0f
-                                 ? (double)(m_Time)
-                                 : (double)duration - m_Time;
+                                 ? (double)(Time)
+                                 : (double)duration - Time;
     // "Greater" and unordered go straight to sampling.
     if (remaining <= 0.0)
     {
@@ -598,7 +598,7 @@ unsigned long CTypedChannel::Tick(float dt)
             {
                 const unsigned char last = Rate < 0.0f ? 0 : 1;
                 const unsigned char* frameData = nullptr;
-                m_Archetype->GetFrame(last, &frameData);
+                Archetype->GetFrame(last, &frameData);
                 Apply(
                     (const float*)frameData,
                     (const float*)frameData,
@@ -633,9 +633,9 @@ unsigned long CTypedChannel::Tick(float dt)
             if (duration != 0.0f)
             {
                 if (Rate < 0.0f)
-                    m_Time = (float)((double)duration - frac);
+                    Time = (float)((double)duration - frac);
                 else
-                    m_Time = frac;
+                    Time = frac;
             }
         }
         else if ((loop & LOOP_FLAG_PING_PONG) != 0)
@@ -658,7 +658,7 @@ unsigned long CTypedChannel::Tick(float dt)
         }
         else
         {
-            m_Time = Rate < 0.0f ? 0.0f : duration;
+            Time = Rate < 0.0f ? 0.0f : duration;
             PlayFlags |= CHANNEL_BLEND_FLAG;
             if ((PlayFlags & CHANNEL_PLAY_FLAG) == 0)
                 result = 1;
@@ -668,7 +668,7 @@ unsigned long CTypedChannel::Tick(float dt)
     const unsigned char* left = nullptr;
     const unsigned char* right = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(m_Time, &left, &right, &alpha);
+    Archetype->Sample(Time, &left, &right, &alpha);
     Apply((const float*)left,
                                      (const float*)right,
                                      (double)alpha);
@@ -683,7 +683,7 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
-    GetArchetype()->Sample(GetTime(), (const unsigned char**)(&keyA),
+    Archetype->Sample(Time, (const unsigned char**)(&keyA),
                             (const unsigned char**)(&keyB), &alpha);
     const double d0 = (double)(keyB[0]) - (double)(keyA[0]);
     const double d1 = (double)(keyB[1]) - (double)(keyA[1]);
@@ -781,20 +781,20 @@ unsigned long CTypedChannel::SetTime(float time)
     if (time == -1.0f)
     {
         float duration = time;
-        m_Archetype->GetDuration(&duration);
-        this->m_Time = duration;
+        Archetype->GetDuration(&duration);
+        this->Time = duration;
         return 1;
     }
     if (time == 0.0f)
     {
-        this->m_Time = 0.0f;
+        this->Time = 0.0f;
         return 1;
     }
     if (time == -2.0f)
         return 1;
     if (time < 0.0f)
         return 0;
-    this->m_Time = time;
+    this->Time = time;
     return 1;
 }
 
@@ -865,12 +865,12 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
     if ((PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
         const unsigned char last = (double)(Rate) < 0.0 ? 0 : 1;
-        GetArchetype()->GetFrame(last, &keyA);
+        Archetype->GetFrame(last, &keyA);
         alpha = 0.0f;
         keyB = keyA;
     }
     else
-        GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
+        Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
@@ -888,7 +888,7 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
 void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const float** keyB, float* alpha,
                                        Vector* xformed)
 {
-    GetArchetype()->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
+    Archetype->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
     const float* a = *keyA;
     const float* b = *keyB;
     Vector v = {(b[0] - a[0]) * *alpha, (b[1] - a[1]) * *alpha, (b[2] - a[2]) * *alpha};
@@ -906,13 +906,13 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
     const float shifted = (double)(Rate) < 0.0
-                              ? (float)((double)(GetTime()) - (double)dt)
-                              : (float)((double)(GetTime()) + (double)dt);
+                              ? (float)((double)(Time) - (double)dt)
+                              : (float)((double)(Time) + (double)dt);
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
     Vector xformed;
-    SampleXform(GetTime(), &keyA, &keyB, &alpha, &xformed);
+    SampleXform(Time, &keyA, &keyB, &alpha, &xformed);
     Vector now;
     now.x = xformed.x + m_Delta.x;
     now.y = xformed.y + m_Delta.y;
@@ -933,7 +933,7 @@ unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
 {
     const float* frame = nullptr;
-    GetArchetype()->GetFrame(last, (const unsigned char**)(&frame));
+    Archetype->GetFrame(last, (const unsigned char**)(&frame));
     Vector scaled = {Scale * frame[0], Scale * frame[1], Scale * frame[2]};
     out->x = scaled.x * TranslationScale;
     out->y = scaled.y * TranslationScale;
@@ -945,12 +945,12 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
     const float ratedDt = dt * Rate;
     float duration = 0.0f;
-    GetArchetype()->GetDuration(&duration);
+    Archetype->GetDuration(&duration);
     Vector step = {0.0f, 0.0f, 0.0f};
     const unsigned char reverse = (double)(Rate) < 0.0 ? 1 : 0;
     const double sampleTimeWide = reverse != 0
-                                      ? (double)(GetTime()) - (double)ratedDt
-                                      : (double)(GetTime()) + (double)ratedDt;
+                                      ? (double)(Time) - (double)ratedDt
+                                      : (double)(Time) + (double)ratedDt;
     const float sampleTime = (float)sampleTimeWide;
     unsigned char crossed = 0;
     if (reverse != 0)
@@ -961,7 +961,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
-    GetArchetype()->Sample(GetTime(), (const unsigned char**)(&keyA),
+    Archetype->Sample(Time, (const unsigned char**)(&keyA),
                             (const unsigned char**)(&keyB), &alpha);
     Vector lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
     lerp.x = lerp.x * alpha;
@@ -986,7 +986,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
         Vector endB;
         ScaledFrame(reverse, &endB);
         const float leftover = reverse != 0 ? duration - sampleTime : sampleTime - duration;
-        GetArchetype()->Sample(leftover, (const unsigned char**)(&keyA),
+        Archetype->Sample(leftover, (const unsigned char**)(&keyA),
                                 (const unsigned char**)(&keyB), &alpha);
         lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
         lerp.x = lerp.x * alpha;
@@ -1003,7 +1003,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
         step.y = step.y + wrapped.y;
         step.z = step.z + wrapped.z;
     }
-    else if (GetArchetype()->Sample(sampleTime, (const unsigned char**)(&keyA),
+    else if (Archetype->Sample(sampleTime, (const unsigned char**)(&keyA),
                                      (const unsigned char**)(&keyB), &alpha) == 0)
     {
         Vector diff = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
@@ -1035,7 +1035,7 @@ unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
+    Archetype->Sample(Time, &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
@@ -1110,7 +1110,7 @@ float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; } // LAB_066121a0
 // FUN_0661acd0.
 void CTypedChannel::ResetPlayState()
 {
-    m_Time = 0.0f;
+    Time = 0.0f;
     LoopFlags = 0;
     Rate = 1.0f;
     Scale = 1.0f;
@@ -1128,7 +1128,7 @@ CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
     BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
     BindOut.Sink = nullptr;
     BindOut.SinkContext = nullptr;
-    m_Archetype = nullptr;
+    Archetype = nullptr;
     ResetPlayState();
 }
 
@@ -1140,7 +1140,7 @@ CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
     BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
     BindOut.Sink = nullptr;
     BindOut.SinkContext = nullptr;
-    m_Archetype = newArchetype;
+    Archetype = newArchetype;
     if (newArchetype != nullptr)
         newArchetype->AddRef();
     ResetPlayState();

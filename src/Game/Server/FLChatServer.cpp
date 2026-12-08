@@ -157,7 +157,7 @@ namespace
             return;
 
         // A groupless inviter founds one, joining it first.
-        CPlayerGroup* group = inviterSlot.GetGroup();
+        CPlayerGroup* group = inviterSlot.Group;
         if (group == nullptr) {
             group = new CPlayerGroup();                            // operator new(0x30)
             group->AddMember(inviter);
@@ -167,7 +167,7 @@ namespace
             ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.ClientID);  // inviting yourself
             return;
         }
-        if (inviteeSlot.GetGroupMissionID() != 0) {
+        if (inviteeSlot.GroupMissionID != 0) {
             ChatGroup_Send(inviterSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.ClientID);
             return;
         }
@@ -180,7 +180,7 @@ namespace
             return;
         }
         // Retail re-reads the inviter's Group here rather than reusing the local.
-        inviterSlot.GetGroup()->AddInvite(inviteeSlot.ClientID);
+        inviterSlot.Group->AddInvite(inviteeSlot.ClientID);
         ChatGroup_Send(inviter, BaseGroupMessage::INVITE_SENT, inviteeSlot.ClientID);
         ChatGroup_Send(inviteeSlot.ClientID, BaseGroupMessage::INVITE_RECEIVED, inviter);
     }
@@ -199,8 +199,8 @@ namespace
             _wcsicmp(name, inviterSlot.GetCharacterName()) != 0)
             return;
 
-        CPlayerGroup* const oldGroup = joinerSlot.GetGroup();
-        CPlayerGroup* const group = inviterSlot.GetGroup();
+        CPlayerGroup* const oldGroup = joinerSlot.Group;
+        CPlayerGroup* const group = inviterSlot.Group;
 
         if (joinerSlot.ClientID == inviterSlot.ClientID) {
             ChatGroup_Send(joiner, BaseGroupMessage::CANNOT_JOIN_OWN_GROUP, joinerSlot.ClientID);
@@ -214,7 +214,7 @@ namespace
             ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.ClientID);
             return;
         }
-        if (joinerSlot.GetGroupMissionID() != 0) {
+        if (joinerSlot.GroupMissionID != 0) {
             ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.ClientID);
             return;
         }
@@ -234,7 +234,7 @@ namespace
     void ChatGroup_Leave(unsigned int player)
     {
         PlayerData& slot = g_Players[player];                        // unchecked
-        CPlayerGroup* const group = slot.GetGroup();
+        CPlayerGroup* const group = slot.Group;
         if (group != nullptr) {
             group->DelMember(slot.ClientID);
             return;
@@ -632,8 +632,8 @@ namespace
     // 12. Group.
     void SendGroupChat(PlayerData* senderSlot, unsigned int encodedSize)
     {
-        if (senderSlot != nullptr && senderSlot->GetGroup() != nullptr) {
-            senderSlot->GetGroup()->DeliverChat(encodedSize, g_ChatSendBuffer);
+        if (senderSlot != nullptr && senderSlot->Group != nullptr) {
+            senderSlot->Group->DeliverChat(encodedSize, g_ChatSendBuffer);
         } else {
             ChatNotice(0x37a, "Console group chat attempted. Feature is not implemented.\n");
         }

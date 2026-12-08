@@ -464,9 +464,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     }
 
     PlayerData& slot = g_Players[playerID];
-    *outPos = slot.InitialPos;
+    *outPos = slot.GetInitialPos();
     Quaternion orient;
     Server_MathEngine()->MatrixToQuaternion(
-        orient, slot.InitialOrnt);
+        orient, slot.GetInitialOrnt());
     *outOrient = orient;
 }

@@ -41,7 +41,7 @@ class CNNButtonControl;
 
 // DAT_006724b8 -- the "%s-%06d" widget-name buffer (0x400 bytes) and DAT_006728b8, the counter
 // that makes each name unique. Shared by CTradeEquipListLine::Init, the CTradeEquipList ctor
-// ("m_ScrollBar") and NN_Trade's Create.
+// ("ScrollBar") and NN_Trade's Create.
 extern char g_TradeWidgetName[0x400];
 extern int g_TradeWidgetNameCounter;
 
@@ -79,28 +79,17 @@ public:
     // FUN_004bef00 (RET 4) -- show Item in this row (a null archetype is the credits entry).
     void SetItem(EquipDesc* newItem);
 
-    CNNButtonControl* GetIconFrame() const { return m_IconFrame; }
-    CNNButtonControl* GetInfoFrame() const { return m_InfoFrame; }
-    CNNButtonControl* GetInfoCard() const { return m_InfoCard; }
-    CWinControl* GetIconMesh() const { return m_IconMesh; }
-    CWinControl* GetItemName() const { return m_ItemName; }
-    CWinControl* GetItemCount() const { return m_ItemCount; }
-    EquipDesc* GetItem() const { return m_Item; }
     bool IsInUse() const { return InUse != 0; }
 
     CTradeEquipList* Owner;       // +0x04
-private:
-    CNNButtonControl* m_IconFrame;   // +0x08 "m_IconFrame" -- TRADE_item_view
-    CNNButtonControl* m_InfoFrame;   // +0x0c "m_InfoFrame" -- TRADE_plyr_item_info
-    CNNButtonControl* m_InfoCard;    // +0x10 "InfoCard" -- TRADE_question; null unless the owner has one
-    CWinControl* m_IconMesh;         // +0x14 "IconMesh" -- StaticControl
-    CWinControl* m_ItemName;         // +0x18 "m_ItemName" -- TextControl
-    CWinControl* m_ItemCount;        // +0x1c "m_ItemCount" -- TextControl
-public:
+    CNNButtonControl* IconFrame;   // +0x08 "IconFrame" -- TRADE_item_view
+    CNNButtonControl* InfoFrame;   // +0x0c "InfoFrame" -- TRADE_plyr_item_info
+    CNNButtonControl* InfoCard;    // +0x10 "InfoCard" -- TRADE_question; null unless the owner has one
+    CWinControl* IconMesh;         // +0x14 "IconMesh" -- StaticControl
+    CWinControl* ItemName;         // +0x18 "ItemName" -- TextControl
+    CWinControl* ItemCount;        // +0x1c "ItemCount" -- TextControl
     CCargoBarControl* HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
-private:
-    EquipDesc* m_Item;              // +0x24
-public:
+    EquipDesc* Item;              // +0x24
     unsigned char InUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
 
 private:
@@ -132,23 +121,14 @@ public:
     // rows blanked; otherwise only the row showing list item Index (when it is on screen).
     void Refresh(int index);
 
-    CWinControl* GetScrollBar() const { return m_ScrollBar; }
-    std::vector<CTradeEquipListLine*> const& GetLines() const { return m_Lines; }
-    EquipDescList const& GetItems() const { return m_Items; }
-    // NN_Trade adds, removes and moves offer items in the list in place.
-    EquipDescList& GetItems() { return m_Items; }
     bool HasInfoCard() const { return InfoCard != 0; }
 
     unsigned Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
-private:
-    CWinControl* m_ScrollBar;        // +0x08 "m_ScrollBar" -- ScrollControl, its +0x2f0 = this
-public:
+    CWinControl* ScrollBar;        // +0x08 "ScrollBar" -- ScrollControl, its +0x2f0 = this
     CWinControl* Parent;           // +0x0c
-private:
-    std::vector<CTradeEquipListLine*> m_Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
-    EquipDescList m_Items;          // +0x20 std::list<EquipDesc> (see note above)
-public:
+    std::vector<CTradeEquipListLine*> Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
+    EquipDescList Items;          // +0x20 std::list<EquipDesc> (see note above)
     int TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
     int VisibleRows;              // +0x30
     unsigned Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code

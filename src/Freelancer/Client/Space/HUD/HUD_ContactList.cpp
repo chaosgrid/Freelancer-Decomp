@@ -295,11 +295,11 @@ namespace
         Vector local;
         local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                      cam->XScale * cam->ZNear);
-        local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                      cam->YScale * cam->ZNear);
         local.z = -cam->ZNear;
         Matrix orientation;
-        orientation = cam->GetWorld();
+        orientation = cam->WorldXform.rotation;
         Vector world;
         if (throughEngine)
         {
@@ -2004,8 +2004,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
             nameText->SetFont(m_PlayerNameFont);        // FUN_0058a740
         }
         nameText->RestoreHomeOffset();
-        nameText->SetOffsetY(
-            (float)((double)nameText->Offset.y - GROUP_NAME_DROP));
+        nameText->Offset.y = (float)((double)nameText->Offset.y - GROUP_NAME_DROP);
     }
     else
     {

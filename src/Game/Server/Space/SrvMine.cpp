@@ -370,7 +370,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
     // Written straight into the physics core's linear velocity (CObject+0x54 body, +0x98
     // core, +0xa4 speed), no null tests.
-    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->GetBodyPtr());
+    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
     coreSpeed.y = (float)((double)dir.y * k + (double)coreSpeed.y);

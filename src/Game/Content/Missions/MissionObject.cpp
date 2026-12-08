@@ -227,12 +227,12 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
         {
             if (legIt == legs->begin())
             {
-                objective->SetObjectiveType((unsigned int)firstType);
+                objective->Objective.Type = (unsigned int)firstType;
                 objective->IDs = firstIDs;
             }
             else
             {
-                objective->SetObjectiveType((unsigned int)legType);
+                objective->Objective.Type = (unsigned int)legType;
                 objective->IDs = legIDs;
             }
             int repA = -1;
@@ -245,7 +245,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             if (CreateMissionObjective(NNOBJ_TYPE5, this, &createdB))
                 nodes.insert(ins, createdB);
             CNNObjectiveType5* objectiveB = static_cast<CNNObjectiveType5*>(createdB);
-            objectiveB->SetObjectiveType((unsigned int)legType);
+            objectiveB->Objective.Type = (unsigned int)legType;
             objectiveB->IDs = legIDs;
             objectiveB->FillPath(repB, gotoSystemID, system->GetSystemID(), legIt->PointB);
         }
@@ -255,7 +255,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             if (targetObjectID != 0)
                 pub::SpaceObj::GetRep(targetObjectID, rep);
             objective->IDs = targetIDs;
-            objective->SetObjectiveType((unsigned int)targetType);
+            objective->Objective.Type = (unsigned int)targetType;
             objective->FillPath(rep, gotoSystemID, system->GetSystemID(), legIt->PointB);
         }
     }
@@ -337,8 +337,8 @@ void CMissionObject::EndMission()
         RemovePlayerByID(player->GetPlayerID());
         player = GetFirstPlayer();
     }
-    m_MissionTitle.Reset();
-    m_MissionOffer.Reset();
+    MissionTitle.Reset();
+    MissionOffer.Reset();
     MissionNpcs.clear();
     NpcObjects.clear();
     MissionShips.clear();
@@ -446,7 +446,7 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
             CMissionObjective* objective = *objIt;
             if (*nicknameID != objective->Nickname.ID)
                 continue;
-            objective->SetObjectiveType((unsigned int)state);
+            objective->Objective.Type = (unsigned int)state;
             if (objective->Index > -1)
                 pub::Player::SetMissionObjectiveState(player->GetPlayerID(), ControllerID,
                                                       objective->Index,
@@ -505,7 +505,7 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
             continue;
         }
         if (nextIndex != 0)
-            objective->SetObjectiveType(10);
+            objective->Objective.Type = 10;
         objective->Index = nextIndex;
         ++nextIndex;
     }

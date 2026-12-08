@@ -436,7 +436,6 @@ public:
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
     // The offset back at the rest offset the HUD panels park in m_HomeOffset.
     void RestoreHomeOffset() { Offset = m_HomeOffset; }
-    void SetOffsetY(float value) { Offset.y = value; }
     // The half extents taken from the mesh's box (WinControlHalfExtentsFromMesh).
     void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); }
     Vector const& GetHitOffset() const { return m_HitOffset; }

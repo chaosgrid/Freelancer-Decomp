@@ -139,7 +139,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectServer->SetSkipUpload(true);
     m_AccountID->HideAndDeactivate();
     m_Explain->HideAndDeactivate();
-    m_BoxHome = m_AccountBox->GetPosition();
+    m_BoxHome = m_AccountBox->Placement.translation;
     return true;
 }
 

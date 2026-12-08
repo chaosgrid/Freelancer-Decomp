@@ -223,9 +223,7 @@ public:
     FmtStr CategoryName;        // +0x10
     FmtStr Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
     FmtStr Text;                // +0x40  the story text
-private:
-    char* m_LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
-public:
+    char* LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
     unsigned AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::AudioName
 };
 
@@ -243,14 +241,6 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
-    wchar_t* GetNameWide() const { return m_NameWide; }
-    char* GetNameAnsi() const { return m_NameAnsi; }
-    void SetNameAnsi(char* value) { m_NameAnsi = value; }
-    char* GetScript() const { return m_Script; }
-    // For the functions that fill these members in place (MallocStrcpy).
-    wchar_t*& GetMutableNameWide() { return m_NameWide; }
-    char*& GetMutableScript() { return m_Script; }
-
     // Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
     // FUN_06d14ac0).
     //   +0x00 the pool handle FUN_06d120b0 / FUN_06d11ee0 store (get_key()),
@@ -267,23 +257,17 @@ public:
     // FUN_00445720 0x004459ee), and +0x58 as the idle script it plays (0x00444812).
     unsigned NameIDs;           // +0x0C
     unsigned FactionID;         // +0x10
-private:
-    wchar_t* m_NameWide;          // +0x14  wide string
-public:
+    wchar_t* NameWide;          // +0x14  wide string
     // +0x1c / +0x20 / +0x60: Server's BaseDB stores CharType 1 for a player (.text:06d1201a) and 0 for a placed character
     // (.text:06d121fb), with the placement's posture (.text:06d12202); freelancer.exe's
     // RoomControl matches both against the placement's char type and posture, and
     // CharacterObject treats CharType 1 as the shared-deform player. VoiceId is
     // CreateID(voice) on the server (.text:06d12005) and Content's voice on a bar character.
-private:
-    char* m_NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
-public:
+    char* NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
     unsigned CharType;          // +0x1C
     unsigned Posture;           // +0x20
     Costume Cost;               // +0x24  4+8+1 dwords = 0x34 bytes
-private:
-    char* m_Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
-public:
+    char* Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
     unsigned BehaviorID;        // +0x5C
     unsigned VoiceID;           // +0x60
 };
@@ -328,8 +312,6 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
-    char* GetName() const { return m_Name; }
-
     // Key defaults to -1; init() resets it to 0 (retail quirk). The registration helper
     // (Server.dll FUN_06d12520, RoomEntry::CreateAmbientScript) then stores the allocated
     // handle directly (.text:06d1267d); there is no setter.
@@ -337,8 +319,7 @@ public:
     unsigned RoomID;        // +0x04  from AmbientScriptDescription::RoomId
     unsigned ScriptID;      // +0x08  from AmbientScriptDescription::ScriptId
     bool Flag;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
-private:
-    char* m_Name;             // +0x10  heap-owned (malloc_strcpy/malloc_strfree)
+    char* Name;             // +0x10  heap-owned (malloc_strcpy/malloc_strfree)
 };
 
 // AmbientScriptInfo::Type: the kind of a room's "scene =" line (ambient | traffic | once).

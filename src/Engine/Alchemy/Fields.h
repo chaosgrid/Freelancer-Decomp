@@ -60,16 +60,11 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
-        INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp; }
-        INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp; }
-        INestedSingleRamp* GetRadiusRamp() const { return m_RadiusRamp; }
-        INestedSingleRamp* GetFalloffRamp() const { return m_FalloffRamp; }
 
-    private:
-        INestedSingleRamp* m_MagnitudeRamp; // +0x4c RadialField_Magnitude 0x0064B3B9, 10
-        INestedSingleRamp* m_ApproachRamp;  // +0x50 RadialField_Approach 0xF3CF5EA5, 0.3
-        INestedSingleRamp* m_RadiusRamp;    // +0x54 RadialField_Radius 0xFF28F620, 50
-        INestedSingleRamp* m_FalloffRamp;   // +0x58 RadialField_Attenuation 0x1A433168 (0x200)
+        INestedSingleRamp* MagnitudeRamp; // +0x4c RadialField_Magnitude 0x0064B3B9, 10
+        INestedSingleRamp* ApproachRamp;  // +0x50 RadialField_Approach 0xF3CF5EA5, 0.3
+        INestedSingleRamp* RadiusRamp;    // +0x54 RadialField_Radius 0xFF28F620, 50
+        INestedSingleRamp* FalloffRamp;   // +0x58 RadialField_Attenuation 0x1A433168 (0x200)
     };
 
     // Turbulence set (create FUN_0623d4b0, 0x5c bytes).

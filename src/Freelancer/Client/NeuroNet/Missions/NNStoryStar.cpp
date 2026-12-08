@@ -1245,7 +1245,7 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         // Onto the parent's position, shown.
         if (m_Parent != nullptr)
-            SetPosition(&m_Parent->GetPosition());
+            SetPosition(&m_Parent->Placement.translation);
         ShowAndActivate();
         return true;
     }

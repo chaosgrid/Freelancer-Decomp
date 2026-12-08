@@ -743,7 +743,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                             impulse.z = (float)((double)dz * scale);
                         }
                         // Only an object with a physics body (+0x54).
-                        if (obj->GetBodyPtr() != nullptr)
+                        if (obj->BodyPtr != nullptr)
                             PhySys::LinearImpulse(obj, impulse, 1.0f);
                     }
 

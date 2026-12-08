@@ -179,11 +179,11 @@ void CAttachedEquip::Disconnect()
             m_Debris = m_Attachment->Disconnect(this, true);
             if (m_Debris != nullptr)
             {
-                if (m_Debris->GetBodyPtr() != nullptr)
+                if (m_Debris->BodyPtr != nullptr)
                     PhySys::AddImpulseAtPoint(m_Debris, childPush, point);
                 m_Owner->Notify(INotify::EQUIP_SEPARATED, this);
             }
-            if (m_Owner->GetBodyPtr() != nullptr)
+            if (m_Owner->BodyPtr != nullptr)
                 PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
         }
         else if (m_Fate != FATE_STAY)

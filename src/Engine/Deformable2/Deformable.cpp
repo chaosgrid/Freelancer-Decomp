@@ -70,7 +70,7 @@ void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
     AcquireMathEngine()->MulTransform(world,
                                       *inverseRoot,
                                       localCopy); // +0x1C
-    m_WorldMatrix = world;
+    WorldMatrix = world;
 }
 
 // EngBase's IEngine, acquired by QI. Every slot this module calls (+0x20, +0x24,
@@ -250,7 +250,7 @@ CBoneRuntime::CBoneRuntime()
     Source = nullptr;
     Flags = 0;
     std::memset(FlagPadding, 0, sizeof(FlagPadding));
-    TransformSetIdentity(m_WorldMatrix); // the rotation through FUN_065f1660
+    TransformSetIdentity(WorldMatrix); // the rotation through FUN_065f1660
     // Retail leaves the local transform as operator new left it; the port zeroes it.
     LocalTransform = Transform();
 }
@@ -960,7 +960,7 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
         return GR_OK;
     }
     *out = (int)(
-        (ptrdiff_t)(deformInstance->PartArray[0].GetLOD()->GetBoneSlots()[0].Instance));
+        (ptrdiff_t)(deformInstance->PartArray[0].LOD->GetBoneSlots()[0].Instance));
     return GR_OK;
 }
 
@@ -1074,7 +1074,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
             {
                 base = deformInstance->RootHeightOffset;
                 add = 0.0f;
-                ref = deformInstance->PartArray[0].GetLOD()->GetBoneSlots()[0].LocalTransform.translation.y;
+                ref = deformInstance->PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y;
             }
             const double delta = (((double)base + (double)add) +
                                   (double)deformInstance->BaseHeight) -
@@ -1152,11 +1152,11 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     while (index < deformInstance->PartCount)
     {
         DeformPart* part = &deformInstance->PartArray[index];
-        const unsigned int lod = (unsigned int)part->GetLODIndex();
+        const unsigned int lod = (unsigned int)part->LODIndex;
         if (lod < out[1])
             out[1] = lod;
-        out[6] += (unsigned int)part->GetLOD()->GetBindCursor();
-        CDeformMesh* mesh = part->GetCurrent();
+        out[6] += (unsigned int)part->LOD->GetBindCursor();
+        CDeformMesh* mesh = part->Current;
         if (mesh != nullptr)
         {
             // The raw reads go past the end of a VMesh wrapper (0x14 bytes), as they do in

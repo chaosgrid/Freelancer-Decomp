@@ -194,7 +194,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
             m_SmallIcons[index] = CreateStaticControl(name, g_BlackBoxMesh, &position, nullptr, &smallObject, 0,
                                                     0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &zero);
             // Not pickable.
-            m_SmallIcons[index]->ClearFlags(WIN3D_PICKABLE);
+            m_SmallIcons[index]->Flags &= ~WIN3D_PICKABLE;
         }
         sprintf(name, "RepairTextArea%d", index);
         {

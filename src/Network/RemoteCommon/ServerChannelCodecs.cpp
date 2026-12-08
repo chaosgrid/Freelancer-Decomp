@@ -518,11 +518,11 @@ namespace
             ::operator delete(vector->begin());
             vector->Cap = block + capacity;
             vector->End = block + size + 1;
-            vector->SetBegin(block);
+            vector->Begin = block;
             return;
         }
         new (vector->End) EquipDesc(value);
-        vector->AdvanceEnd();
+        ++vector->End;
     }
 } // namespace
 

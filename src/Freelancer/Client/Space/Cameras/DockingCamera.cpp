@@ -116,8 +116,8 @@ void CDockingCamera::Update(float deltaSeconds)
         // turns, never moves.
         const Vector* const holdPosition = AsCamera(base)->GetPosition();
 
-        base->SetWorld(look);
-        base->SetWorldPos(*holdPosition);
+        base->WorldXform.rotation = look;
+        base->WorldXform.translation = *holdPosition;
         base->MarkViewDirty();
     }
 

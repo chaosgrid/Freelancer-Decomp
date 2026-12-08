@@ -96,8 +96,8 @@ CEffectBase::CEffectBase(unsigned typeID)
     LocalXform.rotation.e[0][0] = 1.0f;
     LocalXform.rotation.e[1][1] = 1.0f;
     LocalXform.rotation.e[2][2] = 1.0f;
-    m_EngineIndex = -1;
-    m_RefCount = 1;
+    EngineIndex = -1;
+    RefCount = 1;
     EffectTypeID = typeID;
     TypeLink.Prev = nullptr;
     TypeLink.Next = nullptr;
@@ -107,14 +107,14 @@ CEffectBase::CEffectBase(unsigned typeID)
 void CEffectBase::AddRef()
 {
     // FUN_004f7a80.
-    m_RefCount = m_RefCount + 1;
+    RefCount = RefCount + 1;
 }
 
 int CEffectBase::Release()
 {
     // FUN_004f7a90: a signed count below 1 runs the scalar deleting dtor (slot +0x20).
-    int const next = (int)m_RefCount - 1;
-    m_RefCount = (unsigned)next;
+    int const next = (int)RefCount - 1;
+    RefCount = (unsigned)next;
     if (next < 1)
     {
         delete this;
@@ -157,7 +157,7 @@ void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localX
     CWatchable const* const watchablePtr = owner;
     if (watchablePtr != Watcher.Target())
         Watcher.Set(watchablePtr);
-    this->m_EngineIndex = engineIndex;
+    this->EngineIndex = engineIndex;
     this->LocalXform = *localXform;
     std::memset(&FrozenVelocity, 0, sizeof(FrozenVelocity));
 }
@@ -183,7 +183,7 @@ namespace
 // object; FUN_004f7bd0 and LAB_004f84d0 carry the same instructions inlined.
 void CEffectBase::BakeInstance()
 {
-    const InstanceIndex instance = m_EngineIndex;
+    const InstanceIndex instance = EngineIndex;
 
     // The instance's CObject velocity.
     Vector* const velocity = &FrozenVelocity;
@@ -204,10 +204,10 @@ void CEffectBase::BakeInstance()
     // velocity call just touched); only then is the instance transform multiplied in.
     Transform product;
     Transform const* source = &LocalXform;
-    if (WatchedObject() != nullptr && m_EngineIndex != -1)
+    if (WatchedObject() != nullptr && EngineIndex != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
-                m_EngineIndex);
+                EngineIndex);
         EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
         source = &product;
     }
@@ -215,7 +215,7 @@ void CEffectBase::BakeInstance()
     // Two 0xc-dword copies through a stack temporary: source -> temp -> +0x10.
     Transform const temp = *source;
     LocalXform = temp;
-    m_EngineIndex = -1;
+    EngineIndex = -1;
 }
 
 // FUN_004f7d80.
@@ -240,7 +240,7 @@ void CEffectBase::ApplyFrozenVelocity(float dt)
 void CEffectBase::FreezeToWorld()
 {
     // FUN_004f7db0.
-    if (m_EngineIndex == -1)
+    if (EngineIndex == -1)
         return;
 
     if (WatchedObject() == nullptr)
@@ -262,7 +262,7 @@ void CEffectBase::Kill()
     // FUN_004f7bd0.
     LinkToTypeList();      // inlined in retail
 
-    if (m_EngineIndex != -1)
+    if (EngineIndex != -1)
     {
         if (WatchedObject() == nullptr)
         {
@@ -280,10 +280,10 @@ void CEffectBase::Kill()
 void CEffectBase::GetWorldTransform(Transform* out) const
 {
     // FUN_004f7ef0.
-    if (WatchedObject() != nullptr && m_EngineIndex != -1)
+    if (WatchedObject() != nullptr && EngineIndex != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
-                m_EngineIndex);
+                EngineIndex);
         Transform product;
         EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
         *out = product;

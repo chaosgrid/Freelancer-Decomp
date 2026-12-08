@@ -30,9 +30,7 @@ struct ZonePopulation
 {
     int Density = 0;                                   // +0x00 zone "density" (FUN_06fa7980)
     float RepopTime = 10.0f;                            // +0x04 zone "repop_time"
-private:
-    bool m_Valid = false;                                // +0x08 FUN_06ef9dd0 result
-public:
+    bool Valid = false;                                // +0x08 FUN_06ef9dd0 result
     bool PopulationKeysRead = false;                    // +0x09 set by every key FUN_06ef9000 takes
     float TradelaneAttack = 0.0f;                       // +0x0c "tradelane_attack" * 0.01
     std::list<DensityRestriction> DensityRestrictions; // +0x10 "density_restriction"
@@ -78,7 +76,7 @@ public:
 
 private:
     // Shared head of Populate / PopulateUpTo: every encounter refreshes at *Time; the ones that
-    // fail are erased (m_Valid drops when the list becomes empty), the others spawn their
+    // fail are erased (Valid drops when the list becomes empty), the others spawn their
     // starred formations. Returns the ships created.
     int RefreshAndSpawnStarred(SpawnRequest const* request, float const* time);
 };

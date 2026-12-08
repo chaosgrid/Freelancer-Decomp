@@ -625,7 +625,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
         // operator_new(0xd0). Retail stores a null result and then calls set_target_position
         // on it, a crash reproduced with nothrow.
-        CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->GetBodyPtr(), golemParms);
+        CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);
         object->GolemController = golem;
 
         // No miss test on the system lookup, as in retail.
@@ -653,6 +653,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
     // FUN_06343700(Root body, Object body, -1.0f).
     CObject* const root = GetRoot(object);
-    IVP_Merge_Object_Into_Core(root->GetBodyPtr(), object->GetBodyPtr(), -1.0f);
+    IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, -1.0f);
 }
 

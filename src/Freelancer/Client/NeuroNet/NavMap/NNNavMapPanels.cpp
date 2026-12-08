@@ -237,7 +237,7 @@ void CNNNavMap::RefreshMissionInfo()
         m_AbortMissionText->Hide();
         wcscpy(g_NNTextScratchB, L" ");
         m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        m_InfoText->ClearFlags(WIN3D_VISIBLE);
+        m_InfoText->Flags &= ~WIN3D_VISIBLE;
 
         RenderDisplayList text;
         {
@@ -256,7 +256,7 @@ void CNNNavMap::RefreshMissionInfo()
     path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    m_InfoText->SetFlags(WIN3D_VISIBLE);
+    m_InfoText->Flags |= WIN3D_VISIBLE;
 
     {
         RenderDisplayList text;

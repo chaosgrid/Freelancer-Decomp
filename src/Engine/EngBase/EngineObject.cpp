@@ -123,7 +123,7 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
     *this = EngineInstance();
     Archetype = handle;
-    m_Extent = -1.0f;
+    Extent = -1.0f;
     WorldDirty = 1;
     JointState[3] = 1.0f;
     Relative.Type = 0xFFFFFFFF;
@@ -134,18 +134,18 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 // FUN_0661ec30 (thiscall, this = PARENT).
 unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
 {
-    if (node->m_PrevSibling == nullptr)
-        m_FirstChild = node->m_NextSibling;
+    if (node->PrevSibling == nullptr)
+        FirstChild = node->NextSibling;
     else
-        node->m_PrevSibling->m_NextSibling = node->m_NextSibling;
-    if (node->m_NextSibling == nullptr)
-        m_LastChild = node->m_PrevSibling;
+        node->PrevSibling->NextSibling = node->NextSibling;
+    if (node->NextSibling == nullptr)
+        LastChild = node->PrevSibling;
     else
-        node->m_NextSibling->m_PrevSibling = node->m_PrevSibling;
-    m_ChildCount -= 1;
-    node->m_Parent = nullptr;
-    node->m_NextSibling = nullptr;
-    node->m_PrevSibling = nullptr;
+        node->NextSibling->PrevSibling = node->PrevSibling;
+    ChildCount -= 1;
+    node->Parent = nullptr;
+    node->NextSibling = nullptr;
+    node->PrevSibling = nullptr;
     return 1;
 }
 
@@ -154,16 +154,16 @@ unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned
 {
     child->WorldDirty = 1;
     std::memcpy(&child->Relative, payload, sizeof(child->Relative));
-    EngineInstance* last = m_LastChild;
-    m_LastChild = child;
+    EngineInstance* last = LastChild;
+    LastChild = child;
     if (last == nullptr)
-        m_FirstChild = child;
+        FirstChild = child;
     else
-        last->m_NextSibling = child;
-    child->m_NextSibling = nullptr;
-    child->m_PrevSibling = last;
-    m_ChildCount += 1;
-    child->m_Parent = this;
+        last->NextSibling = child;
+    child->NextSibling = nullptr;
+    child->PrevSibling = last;
+    ChildCount += 1;
+    child->Parent = this;
     InvalidateExtentChain(1);
     return 1;
 }
@@ -177,8 +177,8 @@ void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* vec, uns
         InvalidateExtentChain(xform);
         return;
     }
-    this->m_Extent = extent;
-    m_ExtentVec = *vec;
+    this->Extent = extent;
+    ExtentVec = *vec;
     InvalidateExtentChain(0);
 }
 
@@ -194,13 +194,13 @@ unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
 {
     EngineInstance* cursor = this;
     if (fromThis == 0)
-        cursor = cursor->m_Parent;
+        cursor = cursor->Parent;
     while (cursor != nullptr)
     {
-        if (BitCast<unsigned long>(cursor->m_Extent) == 0xBF800000)
+        if (BitCast<unsigned long>(cursor->Extent) == 0xBF800000)
             break;
-        cursor->m_Extent = -1.0f;
-        cursor = cursor->m_Parent;
+        cursor->Extent = -1.0f;
+        cursor = cursor->Parent;
     }
     return 1;
 }
@@ -228,10 +228,10 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
         TransformExtra(outExtent, outVec);
         return;
     }
-    if (m_Extent > 0.0f)
+    if (Extent > 0.0f)
     {
-        *outExtent = m_Extent;
-        *outVec = m_ExtentVec;
+        *outExtent = Extent;
+        *outVec = ExtentVec;
         return;
     }
 
@@ -252,7 +252,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
         maxV[axis] = ownWorld[axis] + ownR;
     }
 
-    EngineInstance* child = m_FirstChild;
+    EngineInstance* child = FirstChild;
     while (child != nullptr)
     {
         const Transform& childXf = child->Callbacks->GetTransform((long)child);
@@ -272,7 +272,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
             if (maxV[axis] < hi)
                 maxV[axis] = hi;
         }
-        child = child->m_NextSibling;
+        child = child->NextSibling;
     }
 
     float centerW[3];
@@ -290,7 +290,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     if (ownSphere > (double)radius)
         radius = (float)ownSphere;
 
-    child = m_FirstChild;
+    child = FirstChild;
     while (child != nullptr)
     {
         const Transform& childXf = child->Callbacks->GetTransform((long)child);
@@ -305,15 +305,15 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
             (float)(ExtentDistance(childWorld, centerW) + (double)childR);
         if (childSphere > radius)
             radius = childSphere;
-        child = child->m_NextSibling;
+        child = child->NextSibling;
     }
 
     Vector localCenter;
     Acquire3DMathEngine()->InverseTransform(localCenter,
                                                     *worldXf,
                                                     *reinterpret_cast<const Vector*>(centerW));
-    m_Extent = radius;
-    m_ExtentVec = localCenter;
+    Extent = radius;
+    ExtentVec = localCenter;
     *outExtent = radius;
     *outVec = localCenter;
 }
@@ -330,7 +330,7 @@ namespace
     // FUN_0661f210. No tests.
     void EngineWalkDirtyChildren(EngineInstance* instance)
     {
-        for (EngineInstance* child = instance->GetFirstChild(); child != nullptr; child = child->GetNextSibling())
+        for (EngineInstance* child = instance->FirstChild; child != nullptr; child = child->NextSibling)
         {
             if (MarkInstanceWorldDirty(child) != 0)
                 EngineWalkDirtyChildren(child);
@@ -344,10 +344,10 @@ namespace
 // FUN_0661f250, in retail order.
 unsigned char EngineInstance::ComposeWorld()
 {
-    if (m_Parent == nullptr)
+    if (Parent == nullptr)
         return 0;
     const unsigned long applied = ApplyJointToLocal(0);
-    const Transform& parentWorld = m_Parent->Callbacks->GetTransform((long)m_Parent);
+    const Transform& parentWorld = Parent->Callbacks->GetTransform((long)Parent);
     if (g_ComposeMath == nullptr)
         g_ComposeMath = Create3DMathEngine();
     Transform composed;
@@ -1445,11 +1445,11 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, I
 // FUN_06621710, in retail order.
 void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 {
-    while (instance->GetFirstChild() != nullptr)
-        DestroyInstanceBody(instance->GetFirstChild());
+    while (instance->FirstChild != nullptr)
+        DestroyInstanceBody(instance->FirstChild);
     instance->Callbacks->DestroyInstance((long)instance);
-    if (instance->GetParent() != nullptr)
-        instance->GetParent()->UnlinkChild(instance);
+    if (instance->Parent != nullptr)
+        instance->Parent->UnlinkChild(instance);
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
         AsEngineComponent(node->Object)->DestroyInstance((InstanceIndex)instance);
@@ -1768,14 +1768,14 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
         FanoutUpdateInstance(instance, arg);
     if ((flags & 1) == 1)
         return;
-    EngineInstance* child = instance->GetFirstChild();
+    EngineInstance* child = instance->FirstChild;
     while (child != nullptr)
     {
         // FUN_06621ea0 always composes each child; flag 8 only gates the ancestor pass in
         // FUN_06621e60.
         child->ComposeWorld();
         UpdateInstanceTree(child, flags, arg);
-        child = child->GetNextSibling();
+        child = child->NextSibling;
     }
 }
 
@@ -1809,9 +1809,9 @@ namespace
     // FUN_06621f20.
     void EngineComposeAncestors(EngineInstance* instance)
     {
-        if (instance == nullptr || instance->GetParent() == nullptr)
+        if (instance == nullptr || instance->Parent == nullptr)
             return;
-        EngineComposeAncestors(instance->GetParent());
+        EngineComposeAncestors(instance->Parent);
         instance->ComposeWorld();
     }
 } // namespace
@@ -1834,7 +1834,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
                                         parent, child));
         return 0;
     }
-    if (child->GetParent() != nullptr)
+    if (child->Parent != nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x746,
@@ -1844,10 +1844,10 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
                                         parent, child));
         return 0;
     }
-    if ((long)(child->GetChildCount()) > 0)
+    if ((long)(child->ChildCount) > 0)
         EraseRootInstance(child);
     parent->ConnectChild(child, payload);
-    if (parent->GetChildCount() == 1 && parent->GetParent() == nullptr)
+    if (parent->ChildCount == 1 && parent->Parent == nullptr)
         InsertRootInstance(parent);
     UpdateInstance((InstanceIndex)child, 0, nullptr);
     return 1;
@@ -1868,7 +1868,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
                                         parent, child));
         return 0;
     }
-    if (child->GetParent() == nullptr)
+    if (child->Parent == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x769,
@@ -1878,11 +1878,11 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
                                         parent, child));
         return 0;
     }
-    EngineInstance* oldParent = child->GetParent();
+    EngineInstance* oldParent = child->Parent;
     oldParent->UnlinkChild(child);
-    if (oldParent->GetChildCount() == 0 && oldParent->GetParent() == nullptr)
+    if (oldParent->ChildCount == 0 && oldParent->Parent == nullptr)
         EraseRootInstance(oldParent);
-    if ((long)(child->GetChildCount()) > 0)
+    if ((long)(child->ChildCount) > 0)
         InsertRootInstance(child);
     return 1;
 }
@@ -2012,8 +2012,8 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return (InstanceIndex)g_InvalidInstance;
-    while (instance->GetParent() != nullptr)
-        instance = instance->GetParent();
+    while (instance->Parent != nullptr)
+        instance = instance->Parent;
     return (InstanceIndex)instance;
 }
 
@@ -2021,9 +2021,9 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
 InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->GetParent() == nullptr)
+    if (!IsValidInstance(instance) || instance->Parent == nullptr)
         return (InstanceIndex)g_InvalidInstance;
-    return (InstanceIndex)instance->GetParent();
+    return (InstanceIndex)instance->Parent;
 }
 
 // LAB_066224d0 (IEngine+0xD8): first child / next sibling / parent-walk.
@@ -2036,16 +2036,16 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
     if (root == nullptr)
         return (InstanceIndex)g_InvalidInstance;
     if (node == nullptr)
-        return (InstanceIndex)(root->GetFirstChild() != nullptr ? root->GetFirstChild() : g_InvalidInstance);
+        return (InstanceIndex)(root->FirstChild != nullptr ? root->FirstChild : g_InvalidInstance);
     if ((flags & 1) != 0)
-        return (InstanceIndex)(node->GetNextSibling() != nullptr ? node->GetNextSibling() : g_InvalidInstance);
-    if (node->GetFirstChild() != nullptr)
-        return (InstanceIndex)node->GetFirstChild();
+        return (InstanceIndex)(node->NextSibling != nullptr ? node->NextSibling : g_InvalidInstance);
+    if (node->FirstChild != nullptr)
+        return (InstanceIndex)node->FirstChild;
     while (node != nullptr)
     {
-        if (node->GetNextSibling() != nullptr)
-            return (InstanceIndex)node->GetNextSibling();
-        node = node->GetParent();
+        if (node->NextSibling != nullptr)
+            return (InstanceIndex)node->NextSibling;
+        node = node->Parent;
         if (node == root)
             break;
     }
@@ -2077,7 +2077,7 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
 EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->GetParent() == nullptr)
+    if (!IsValidInstance(instance) || instance->Parent == nullptr)
         return nullptr;
     return &instance->Relative;
 }
@@ -2107,38 +2107,38 @@ void EngineInstance::StoreJointState(unsigned long first, const float* values, u
 unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, unsigned long index, float* out)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->GetParent() == nullptr || out == nullptr)
+    if (!IsValidInstance(instance) || instance->Parent == nullptr || out == nullptr)
         return 0;
     if (index != 0)
     {
-        CopyJointFloats(out, instance->GetJointState(), 7);
+        CopyJointFloats(out, instance->JointState, 7);
         return 1;
     }
 
     const unsigned long type = instance->Relative.Type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
-        CopyJointFloats(out, instance->GetJointState(), 1);
+        CopyJointFloats(out, instance->JointState, 1);
         return 1;
     }
     if (type == JOINT_TYPE_CYL)
     {
-        CopyJointFloats(out, instance->GetJointState(), 2);
+        CopyJointFloats(out, instance->JointState, 2);
         return 1;
     }
     if (type == JOINT_TYPE_SPHERE)
     {
-        CopyJointFloats(out, instance->GetJointState() + 3, 4);
+        CopyJointFloats(out, instance->JointState + 3, 4);
         return 1;
     }
     if (type == JOINT_TYPE_TRANS)
     {
-        CopyJointFloats(out, instance->GetJointState(), 3);
+        CopyJointFloats(out, instance->JointState, 3);
         return 1;
     }
     if (type == JOINT_TYPE_LOOSE)
     {
-        CopyJointFloats(out, instance->GetJointState(), 7);
+        CopyJointFloats(out, instance->JointState, 7);
         return 1;
     }
     return 1;
@@ -2149,7 +2149,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
                                                       const float* values)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->GetParent() == nullptr || values == nullptr)
+    if (!IsValidInstance(instance) || instance->Parent == nullptr || values == nullptr)
         return 0;
     if (index != 0)
     {
@@ -2280,8 +2280,8 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     if (root != nullptr)
     {
         // Climb to the top of the last connected parent's tree.
-        while (root->GetParent() != nullptr)
-            root = root->GetParent();
+        while (root->Parent != nullptr)
+            root = root->Parent;
     }
     else
     {

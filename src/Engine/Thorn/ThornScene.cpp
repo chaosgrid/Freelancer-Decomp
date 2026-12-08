@@ -534,7 +534,7 @@ ThornEntitySnap* ThornScene::EntitySnap(int index)
 {
     if (!EntityExists(index))
         return nullptr;
-    return &EntityAt(index)->Snap;
+    return &EntityAt(index)->GetMutableSnap();
 }
 
 ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
@@ -546,7 +546,7 @@ ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
          entry != m_Entities.end(); ++entry)
     {
         if (seen == index)
-            return &entry->second->Snap;
+            return &entry->second->GetMutableSnap();
         ++seen;
     }
     return nullptr;

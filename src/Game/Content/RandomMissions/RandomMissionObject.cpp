@@ -101,7 +101,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
     , CStateMachineGroup(g_MessageRouter)
     , m_Data(inData)
 {
-    m_MissionOffer = m_Data->Description;
+    MissionOffer = m_Data->Description;
     HeartbeatInterval = 1.0f;
     pub::Controller::SetHeartbeatInterval(ControllerID, 1.0f);
     CRandomMissionObject::SetPlayer(m_Data->PlayerID);
@@ -119,7 +119,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
         pub::Player::DisplayMissionMessage(m_Data->PlayerID, empty,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    pub::Player::DisplayMissionMessage(m_Data->PlayerID, m_MissionOffer, MISSION_MSG_HISTORY,
+    pub::Player::DisplayMissionMessage(m_Data->PlayerID, MissionOffer, MISSION_MSG_HISTORY,
                                        true);
 }
 
@@ -238,13 +238,13 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
             return *changed;
 
         existing->Value = (unsigned int)(m_PlayerCount - 1);
-        existing->AddObjectiveTypeFlags(0x50);
+        existing->Objective.Type |= 0x50;
         existing->BuildDescription();
         *changed = true;
         return *changed;
     }
     CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->GetObjectives().Add(8, this));
-    created->SetObjectiveType(0x58);
+    created->Objective.Type = 0x58;
     created->Hidden = 0;
     created->IDs = 0x331a;
     created->Value = (unsigned int)(m_PlayerCount - 1);
@@ -379,7 +379,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
         created->Hidden = 0;
         created->IDs = 0x3319;
-        created->SetObjectiveType(0x10);
+        created->Objective.Type = 0x10;
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
         marker->SetMarker(state->GetSystemID(), 0, position);
         player->GetObjectives().PushFront(created);
@@ -614,7 +614,7 @@ void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
         pub::Player::DisplayMissionMessage(target, empty, MISSION_MSG_PRUNE_HISTORY,
                                            false);
     }
-    pub::Player::DisplayMissionMessage(target, m_MissionOffer, MISSION_MSG_HISTORY, false);
+    pub::Player::DisplayMissionMessage(target, MissionOffer, MISSION_MSG_HISTORY, false);
 }
 
 // FUN_06f4bf30. Only for the "any state" call (State < 0); every controller event (type 4) is

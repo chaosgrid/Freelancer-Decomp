@@ -166,7 +166,7 @@ namespace PhySys
         Vector AngularDamping;       // +0x08
         // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
         // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
-        // right after the m_BodyPtr store at +0x54), and CObject+0x50 is then handed to
+        // right after the BodyPtr store at +0x54), and CObject+0x50 is then handed to
         // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
         // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
         // Update(unsigned,float) take.

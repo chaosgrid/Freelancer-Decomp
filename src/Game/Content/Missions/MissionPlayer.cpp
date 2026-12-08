@@ -73,8 +73,8 @@ void CMissionPlayer::SendObjectives()
     if (count == 0)
     {
         pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, nullptr, 0,
-                                          m_Mission->GetMissionTitle(), m_Mission->MissionType,
-                                          m_Mission->GetMissionOffer());
+                                          m_Mission->MissionTitle, m_Mission->MissionType,
+                                          m_Mission->MissionOffer);
         return;
     }
 
@@ -113,30 +113,30 @@ void CMissionPlayer::SendObjectives()
                 unsigned int type = objective->Objective.Type;
                 if ((type & 0x100) != 0)
                 {
-                    objective->SetObjectiveType(type & ~0x100u);
+                    objective->Objective.Type = type & ~0x100u;
                 }
                 else
                 {
                     if ((type & 0x20) != 0)
-                        objective->SetObjectiveType(type & ~0x20u);
+                        objective->Objective.Type = type & ~0x20u;
                     type = objective->Objective.Type;
                     if ((type & 0x40) != 0)
-                        objective->SetObjectiveType(type & ~0x40u);
+                        objective->Objective.Type = type & ~0x40u;
                     else
-                        objective->SetObjectiveType(type & ~0x10u);
+                        objective->Objective.Type = type & ~0x10u;
                 }
             }
             else
             {
                 // Keep a clone in +0x28.
                 if ((objective->Objective.Type & 0x40) != 0)
-                    objective->SetObjectiveType(objective->Objective.Type & ~0x40u);
+                    objective->Objective.Type = objective->Objective.Type & ~0x40u;
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.PushBack(kept);
             }
         }
         if (objective->IDs == 1)
-            objective->SetObjectiveType((objective->Objective.Type & 0x80) | 9);
+            objective->Objective.Type = (objective->Objective.Type & 0x80) | 9;
         objective->Index = (int)index;
         sent[index].Type = objective->Objective.Type;
         sent[index].Description = objective->Objective.Description;
@@ -144,8 +144,8 @@ void CMissionPlayer::SendObjectives()
     }
 
     pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, sent, count,
-                                      m_Mission->GetMissionTitle(), m_Mission->MissionType,
-                                      m_Mission->GetMissionOffer());
+                                      m_Mission->MissionTitle, m_Mission->MissionType,
+                                      m_Mission->MissionOffer);
     delete[] sent;
 }
 
@@ -166,7 +166,7 @@ void CMissionPlayer::SendPlaceholderObjective()
     CreateMissionObjective(NNOBJ_TYPE7, m_Mission, &placeholder);
     if (placeholder != nullptr)
         temp.PushBack(placeholder);
-    placeholder->SetObjectiveType(0x89);
+    placeholder->Objective.Type = 0x89;
 
     m_Objectives = temp;
     SendObjectives();

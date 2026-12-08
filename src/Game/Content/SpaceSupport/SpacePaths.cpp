@@ -184,9 +184,6 @@ namespace
         Vector Start;                    // +0x1c From
         Vector End;                      // +0x28 To
 
-        void AddRoute(std::list<NNPathLeg> const& route) { Routes.push_back(route); }
-        void AddLane(NNPathLeg const& leg) { Lanes.push_back(leg); }
-
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const* target, TradeLaneRing* out);
         void PickBestRoute(CSystemInfo* system, TradeLaneRing* current);
@@ -668,7 +665,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         leg.Kind = NN_PATH_LEG_TRADE_LANE;
         leg.ObjectA = lane->Rings.empty() ? 0 : lane->Rings.front().ObjectID;
         leg.ObjectB = lane->Rings.empty() ? 0 : lane->Rings.back().ObjectID;
-        planner.AddLane(leg);                                      // FUN_06f68e70
+        planner.Lanes.push_back(leg);                                      // FUN_06f68e70
     }
 
     if (planner.Routes.empty())
@@ -709,7 +706,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.ObjectA = lane->ObjectB;
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
-                planner.AddRoute(route);                           // FUN_06f68f20
+                planner.Routes.push_back(route);                           // FUN_06f68f20
                 planner.Lanes.erase(lane);
                 break;
             }
@@ -719,7 +716,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             entryPoint = lane->PointA;
             std::list<NNPathLeg> route;
             route.push_back(*lane);
-            planner.AddRoute(route);
+            planner.Routes.push_back(route);
             planner.Lanes.erase(lane);
             break;
         }
@@ -733,7 +730,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             {
                 std::list<NNPathLeg> route;
                 route.push_back(*lane);
-                planner.AddRoute(route);
+                planner.Routes.push_back(route);
                 lane = planner.Lanes.erase(lane);
                 continue;
             }
@@ -745,7 +742,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.ObjectA = lane->ObjectB;
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
-                planner.AddRoute(route);
+                planner.Routes.push_back(route);
                 lane = planner.Lanes.erase(lane);
                 continue;
             }
@@ -843,7 +840,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
             CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
             dock->SetTarget(&leg->ObjectA, &leg->ObjectB);                 // FUN_06f276f0
-            dock->SetOpPriority(1);
+            dock->Op.Priority = 1;
             directives->push_back(directive.Pointer);
             directive->AddRef();
         }
@@ -930,11 +927,11 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         {
             if ((*member)->IsNpcShip())
             {
-                int memberRep = (*member)->GetReputationHandle()->GetReputation();
+                int memberRep = (*member)->ReputationHandle->GetReputation();
                 pub::Reputation::SetAttitude(memberRep, otherRep, attitude);
                 if (mutual)
                 {
-                    int memberRepAgain = (*member)->GetReputationHandle()->GetReputation();
+                    int memberRepAgain = (*member)->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(otherRep, memberRepAgain, attitude);
                 }
             }
@@ -962,13 +959,13 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
             {
                 if ((*target)->IsNpcShip())
                 {
-                    int targetRep = (*target)->GetReputationHandle()->GetReputation();
-                    int memberRep = (*member)->GetReputationHandle()->GetReputation();
+                    int targetRep = (*target)->ReputationHandle->GetReputation();
+                    int memberRep = (*member)->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                     if (mutual)
                     {
-                        int memberRepAgain = (*member)->GetReputationHandle()->GetReputation();
-                        int targetRepAgain = (*target)->GetReputationHandle()->GetReputation();
+                        int memberRepAgain = (*member)->ReputationHandle->GetReputation();
+                        int targetRepAgain = (*target)->ReputationHandle->GetReputation();
                         pub::Reputation::SetAttitude(targetRepAgain, memberRepAgain, attitude);
                     }
                 }
@@ -977,7 +974,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                     // Towards a player's ship, one way only.
                     int targetRep;
                     pub::SpaceObj::GetRep((*target)->SpaceObjID, targetRep);
-                    int memberRep = (*member)->GetReputationHandle()->GetReputation();
+                    int memberRep = (*member)->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                 }
             }
@@ -992,7 +989,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                     continue;
                 int memberRep;
                 pub::SpaceObj::GetRep((*member)->SpaceObjID, memberRep);
-                int targetRep = (*target)->GetReputationHandle()->GetReputation();
+                int targetRep = (*target)->ReputationHandle->GetReputation();
                 pub::Reputation::SetAttitude(targetRep, memberRep, attitude);
             }
         }

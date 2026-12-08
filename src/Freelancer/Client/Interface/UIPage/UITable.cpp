@@ -72,7 +72,7 @@ void CUITable::DrawRowQuad(unsigned char const* rgba, unsigned row) const
 // table space through the +0xf4 inverse.
 Vector CUITable::RayToLocal(Vector const* ray) const
 {
-    double const scale = (double)GetPosition().z / ray->z;
+    double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);

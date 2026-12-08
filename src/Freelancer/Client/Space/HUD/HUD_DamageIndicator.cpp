@@ -287,7 +287,7 @@ void CHUD_DamageIndicator::Update()
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        SetFlags(WIN3D_ACTIVE);
+        Flags |= WIN3D_ACTIVE;
     }
     else
     {

@@ -64,14 +64,10 @@ struct COMMON_API SetpointProperties
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
-    char const* GetSegment() const { return m_Segment; }
-
     unsigned char Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
     unsigned char ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
     int CharType;               // +0x04  -1=none, 0=npc, 1=pc, 2=rpc
-private:
-    char const* m_Segment;        // +0x08  malloc'd string
-public:
+    char const* Segment;        // +0x08  malloc'd string
     int Zone;                   // +0x0C  zone number (-1 default)
     char NameBuffer[16];        // +0x10  uppercase segment copy
     int Posture;                // +0x20  0=stand,1=sitlow,2=sithigh,3=special, -1 default/unset
@@ -525,10 +521,6 @@ private:
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:
-    char* GetNickname() const { return m_Nickname; }
-    char* const* GetAnimations() const { return m_Animations; }
-    const bool* GetAnimationLoop() const { return AnimationLoop; }
-    char* GetGoodscartScript() const { return m_GoodscartScript; }
 
     // Retail field map, in retail order. init (06277c10) writes +0x00..+0x10, read_RoomInfo_block
     // (06275490) +0x14..+0xc8, read_Sound_block (06275860) +0xcc..+0xd5, read_set_script
@@ -540,18 +532,14 @@ public:
     // 06274540): it stays uninitialised until init, its only creator (BaseData::read_Room_block)
     // calling init right after the ctor.
     bool Loaded;
-private:
-    char* m_Nickname;                     // +0x0c  malloc_strcpy (init)
-    char* m_File;                         // +0x10  malloc_strcpy (init)
+    char* Nickname;                     // +0x0c  malloc_strcpy (init)
+    char* FilePath;                         // +0x10  malloc_strcpy (init)
     // +0x14 "animation" / "animation_oneshot" names, +0x94 their loop flags (1 / 0), +0xb4 the
     // count. read_RoomInfo_block indexes both arrays by the count with no bound check.
-    char* m_Animations[0x20];             // +0x14
-public:
+    char* Animations[0x20];             // +0x14
     bool AnimationLoop[0x20];           // +0x94
     int AnimationCount;                 // +0xb4
-private:
-    char* m_GoodscartScript;              // +0xb8  "goodscart_script" value 0
-public:
+    char* GoodscartScript;              // +0xb8  "goodscart_script" value 0
     unsigned GoodscartPriorityID;       // +0xbc  CreateID(value 1), 0 without one; RtcSlider gate
     bool CutoffShadowZFlag;                // +0xc0
     float CutoffShadowZ;                // +0xc4
@@ -589,8 +577,6 @@ public:
     std::vector<RoomButtonInfo*> Hotspots;          // +0x194 [Hotspot]
     std::vector<FlashLightSetInfo*> FlashLightSets; // +0x1a4 [FlashlightSet] / [FlashlightLine]
     std::vector<AmbientScriptInfo*> AmbientScripts; // +0x1b4 [Room] scene =
-private:
-    char* m_CameraName;                   // +0x1c4 [Camera] name
-public:
+    char* CameraName;                   // +0x1c4 [Camera] name
     RoomCameraInfo Camera;              // +0x1c8 the camera setup_Camera resolved
 };

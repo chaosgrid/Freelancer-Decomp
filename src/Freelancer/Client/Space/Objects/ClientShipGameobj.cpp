@@ -233,7 +233,7 @@ namespace
         if (sound != nullptr)
         {
             sound->SetLooping((unsigned char)(arch->Flags & 1));
-            if (arch->GetSndEffect() == nullptr || sound->Start(arch->GetSndEffect(), 0) == 0)
+            if (arch->SndEffect == nullptr || sound->Start(arch->SndEffect, 0) == 0)
             {
                 sound->Release();
                 companion->Sound = nullptr;
@@ -259,7 +259,7 @@ namespace
             }
             else if (arch->LgtEffectLen != 0)
             {
-                light->AttachAnim(GameLightFindAnimByName(arch->GetLgtEffect()),
+                light->AttachAnim(GameLightFindAnimByName(arch->LgtEffect),
                                   arch->LgtRangeScale, arch->LgtTimeScale, 0.0f);
             }
         }
@@ -305,7 +305,7 @@ namespace
         ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
         EffectArch& arch = scoped.Arch;
         IDString const* const soundID = Archetype::CliShipBayDoorSound(shipArch->Companion, open);
-        arch.SetSndEffect(LookupClientSoundArch(soundID));
+        arch.SndEffect = LookupClientSoundArch(soundID);
 
         Transform pose;
         pose.rotation.e[0][0] = hp.Orient.e[0][0];
@@ -338,10 +338,10 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
 
     ScopedEffectCompanion scoped(arch); // FUN_005154a0; FUN_00502d90 at scope exit
     EffectCompanion* const companion = &scoped.Slots;
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->GetVisEffect() != nullptr &&
-        arch->GetVisEffect()->Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->VisEffect != nullptr &&
+        arch->VisEffect->Nickname[0] != '\0')
         companion->Effect = ParticleEffectCreate();
-    if (arch->GetSndEffect() != nullptr)
+    if (arch->SndEffect != nullptr)
         companion->Sound = CreateClientSoundSource3D();
     if (arch->LgtRadius > 0.0f)
         companion->Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
@@ -381,7 +381,7 @@ void CClientShipGameobj::PlayCargoJettisonSound()
 
     ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
     EffectArch& arch = scoped.Arch;
-    arch.SetSndEffect(LookupClientSoundArch(&g_SndCargoJettisoned));
+    arch.SndEffect = LookupClientSoundArch(&g_SndCargoJettisoned);
 
     Transform pose;
     pose.rotation.e[0][0] = hp.Orient.e[0][0];
@@ -553,11 +553,11 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
     if (scanner == nullptr)
         return nearest;
 
-    for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+    for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
         // The watched Watchable, back to its IObjRW (minus 8).
         IObjRW* const other =
-            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->GetScans().GetEntries()[i].Target()));
+            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->Scans.GetEntries()[i].Target()));
         if (other == nullptr)
             continue;
         bool listed = false;
@@ -733,7 +733,7 @@ void CClientShipGameobj::Update(float dt)
         float jumpDt = dt;
         if (dt > 0.1f)
             jumpDt = 0.1f;
-        jumpFX->AdvanceClock(jumpDt);
+        jumpFX->Clock += jumpDt;
 
         // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
         // and NaN skip), the screen fades out to white (FUN_004122a0).

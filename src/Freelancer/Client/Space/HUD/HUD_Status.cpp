@@ -528,11 +528,11 @@ void CHUD_Status::RefreshWeaponRows()
     Vector local;
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                  cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                  cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix orientation;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     if (g_HUDStatusMath == nullptr)
     {
         g_HUDStatusMath = Acquire3DMathEngine();

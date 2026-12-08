@@ -242,9 +242,6 @@ public:
     // == State and Mask (0 = any) & Flags.
     CRmRecordList Query(int kind, int inState, unsigned int mask);
 
-    // Appends Record to Records' list.
-    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
-
     CRmRecordList Records;                          // +0x20 (vtable store 06fbc7cc)
 };
 
@@ -264,9 +261,6 @@ public:
     // FUN_06f880c0: the records of Group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
-    // Appends Record to Records' list.
-    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
-
     CRmRecordList Records;                          // +0x20
 };
 
@@ -285,9 +279,6 @@ public:
     // CriticalLootMode, Kind, State.
     CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
                         unsigned int inHolderID);
-
-    // Appends Record to Records' list.
-    void AddRecord(CRmSpawnRecord* record) { Records.Records.push_back(record); }
 
     CRmRecordList Records;                          // +0x20
 };

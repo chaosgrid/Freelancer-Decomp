@@ -233,13 +233,13 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
     {
         if (reader->IsValue("mission_title"))
         {
-            m_MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
-            m_MissionTitle.EndMadLib();
+            MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
+            MissionTitle.EndMadLib();
         }
         else if (reader->IsValue("mission_offer"))
         {
-            m_MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
-            m_MissionOffer.EndMadLib();
+            MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
+            MissionOffer.EndMadLib();
         }
         else if (reader->IsValue("reward"))
         {
@@ -588,8 +588,8 @@ MissionShipGroup::MissionShipGroup()
 void CMissionObject::LoadMission(INIReader* reader)
 {
     reader->Reset();
-    m_MissionTitle.Reset();
-    m_MissionOffer.Reset();
+    MissionTitle.Reset();
+    MissionOffer.Reset();
 
     while (reader->ReadHeader())
     {

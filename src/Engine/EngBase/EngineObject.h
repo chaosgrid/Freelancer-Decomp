@@ -140,24 +140,20 @@ struct EngineInstance
     IEngineInstance* Callbacks;      // +0x04: owned CInstanceTransform (flag 2) or a caller's
     ArchetypeHandle* Archetype;
     ArchetypeHandle* ParentArchetype;
-private:
-    EngineInstance* m_Parent;
-    EngineInstance* m_NextSibling;
-    EngineInstance* m_PrevSibling;
-    EngineInstance* m_FirstChild;
-    EngineInstance* m_LastChild;
-    unsigned long m_ChildCount;
-public:
+    EngineInstance* Parent;
+    EngineInstance* NextSibling;
+    EngineInstance* PrevSibling;
+    EngineInstance* FirstChild;
+    EngineInstance* LastChild;
+    unsigned long ChildCount;
     void* UserData;
     Transform LocalTransform;
     // FUN_06625560 applies it to Matrix.
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
     float JointState[7];
     unsigned char WorldDirty;
-private:
-    float m_Extent;
-    Vector m_ExtentVec;
-public:
+    float Extent;
+    Vector ExtentVec;
     ArchetypeChild* PartChild;
 
 private:
@@ -167,11 +163,6 @@ private:
     void InitInstanceMatrix();
 
 public:
-    EngineInstance* GetParent() const { return m_Parent; }
-    EngineInstance* GetNextSibling() const { return m_NextSibling; }
-    EngineInstance* GetFirstChild() const { return m_FirstChild; }
-    unsigned long GetChildCount() const { return m_ChildCount; }
-    const float* GetJointState() const { return JointState; }
 
     // Count joint-state floats from Values, starting at float First. Defined in EngineObject.cpp.
     void StoreJointState(unsigned long first, const float* values, unsigned long count);

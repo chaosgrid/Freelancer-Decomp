@@ -132,8 +132,8 @@ void PlayerData::Teardown() {
     PlayerDB& db = g_Players;
 
     // (a) No bounds checks anywhere, and IClient is called with no null test.
-    if (m_TradeRequestPartner != 0) {
-        unsigned int const partner = m_TradeRequestPartner;
+    if (TradeRequestPartner != 0) {
+        unsigned int const partner = TradeRequestPartner;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
                                                                   db[ClientID].ShipObjectID);
         // FUN_06d571a0 = list::remove(value): EVERY node equal to our client id goes.
@@ -146,16 +146,16 @@ void PlayerData::Teardown() {
                 ++index;
             }
         }
-        m_TradeRequestPartner = 0;
+        TradeRequestPartner = 0;
     }
 
     // (b) Each node's session indexes Players raw.
     for (size_t index = 0; index < InboundTradeRequests.size(); ++index) {
         PlayerData& requesterSlot = db[InboundTradeRequests[index]];
-        if (requesterSlot.m_TradeRequestPartner == 0) continue;
-        g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(requesterSlot.m_TradeRequestPartner,
+        if (requesterSlot.TradeRequestPartner == 0) continue;
+        g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(requesterSlot.TradeRequestPartner,
                                                                   db[requesterSlot.ClientID].ShipObjectID);
-        requesterSlot.m_TradeRequestPartner = 0;
+        requesterSlot.TradeRequestPartner = 0;
     }
     InboundTradeRequests.clear();
 
@@ -168,10 +168,10 @@ void PlayerData::Teardown() {
     // The field wipe, in retail order. AccountName and both costumes get the 0xcd fill.
     std::memset(AccountName, 0xcd, sizeof(AccountName));
     SavedCharacters.clear();
-    m_ShipArchetype = 0;
-    m_RelativeHealth = 0.0f;
+    ShipArchetype = 0;
+    RelativeHealth = 0.0f;
     Equipment.Clear();
-    m_CollisionGroups.clear();
+    CollisionGroups.clear();
     std::memset(&ComCostume, 0xcd, sizeof(ComCostume));
     VoiceLength = 0;
     Voice[0] = '\0';
@@ -180,7 +180,7 @@ void PlayerData::Teardown() {
     for (int cell = 0; cell < 9; ++cell)
         (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
     // 0x29a (666), the retail fill value.
-    m_Cash = 0x29a;
+    Cash = 0x29a;
     NumKills = 0;
     NumMissionSuccesses = 0;
     NumMissionFailures = 0;
@@ -209,13 +209,13 @@ void PlayerData::Teardown() {
     ExitedBaseID = 0;
     StartingRing.ID = CreateID("NO WHERE");
     SelectedCharacter.Invalidate();
-    // m_GroupMissionID (+0x408) is left alone.
-    m_Group = nullptr;
-    m_GroupMissionSetBy = 0;
-    m_VisitMap.clear();
-    // Not touched by retail: RankLevel, +0x288, m_TotalEarned, the equipment
-    // snapshot, m_WeaponGroupName, MissionLog, InterfaceState, the pending
-    // visits vector, DifficultyScale, TradeOffer, m_GroupMissionID.
+    // GroupMissionID (+0x408) is left alone.
+    Group = nullptr;
+    GroupMissionSetBy = 0;
+    VisitMap.clear();
+    // Not touched by retail: RankLevel, +0x288, TotalEarned, the equipment
+    // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending
+    // visits vector, DifficultyScale, TradeOffer, GroupMissionID.
 }
 
 // PlayerData::PlayerData -- retail FUN_06d494f0, run by PlayerDB::init's __vec_new helper
@@ -226,16 +226,16 @@ void PlayerData::Teardown() {
 // CurrentLocation (+0x3f8), Field_0x3FC and ExitedBaseID (+0x410). The port zeroes them
 // so a fresh slot is deterministic (as SavedCharacter's constructor does).
 PlayerData::PlayerData()
-    : CurrentLocation(0), CurrentBase(0), m_Cash(0), SystemID(0), m_ShipArchetype(0),
-      EnteredBaseID(0), Equipment(), m_CollisionGroups(), m_EquipSnapshotArch(0),
-      m_EquipSnapshot(), VoiceLength(0), RankLevel(0), MoneyNeededToNextRank(0),
+    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(0), ShipArchetype(0),
+      EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(0),
+      EquipSnapshot(), VoiceLength(0), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
-      NumMissionFailures(0), RepVibe(-1), m_RelativeHealth(0.0f), m_Group(nullptr),
-      m_GroupMissionID(0), m_GroupMissionSetBy(0), m_TotalEarned(0), ClientID(0),
+      NumMissionFailures(0), RepVibe(-1), RelativeHealth(0.0f), Group(nullptr),
+      GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),
       CheatReported(0), AutosaveSkipPending(0), SaveFailureCount(0), StartingRing{0},
-      SelectedCharacter(), m_WeaponGroupName(), InterfaceState(0), MissionLog(),
-      m_VisitMap(), VisitedStates(), EquipIDGenerator(), m_TradeOffer(nullptr),
-      m_TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
+      SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
+      VisitMap(), VisitedStates(), EquipIDGenerator(), TradeOffer(nullptr),
+      TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
       LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0),
       CharID(0), ExitedBaseID(0) {
     for (int part = 0; part < 4; ++part) {
@@ -326,7 +326,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
         }
 
-        if (owner.m_TradeOffer != nullptr)
+        if (owner.TradeOffer != nullptr)
             GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -490,8 +490,8 @@ void PlayerData::ReloadShipData() {
     PlayerData::SavedCharacter& record =
         SavedCharacters[SelectedCharacter];
 
-    m_RelativeHealth = record.BaseHullStatus;
-    m_CollisionGroups = record.BaseCollisionGroups;
+    RelativeHealth = record.BaseHullStatus;
+    CollisionGroups = record.BaseCollisionGroups;
 
     std::list<EquipDesc> kept;
     std::list<EquipDesc>::const_iterator base;
@@ -542,13 +542,13 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    if (owner.m_TradeOffer != nullptr)
+    if (owner.TradeOffer != nullptr)
         GetServerInterface()->TerminateTrade(sessionID, 4);
 
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
-    if (owner.m_Group != nullptr)
-        owner.m_Group->HandleClientLogout(sessionID);
+    if (owner.Group != nullptr)
+        owner.Group->HandleClientLogout(sessionID);
 
     // No null test on the interface.
     unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
@@ -581,8 +581,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
         PlayerData& owner = g_Players[sessionID];
 
         unsigned int ownGroupID = 0;
-        if (g_Players.IsValid(sessionID) && owner.m_Group != nullptr)
-            ownGroupID = owner.m_Group->GetID();
+        if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
+            ownGroupID = owner.Group->GetID();
 
         // Only when a character is already selected.
         if (SelectedCharacter.Buffer[0] != '\0') {
@@ -595,7 +595,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
             }
 
-            if (owner.m_TradeOffer != nullptr)
+            if (owner.TradeOffer != nullptr)
                 GetServerInterface()->TerminateTrade(sessionID, 4);
 
             // Re-selecting the same character skips the player-list removal.
@@ -603,8 +603,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
                 // The cached group id drops to 0.
-                if (owner.m_Group != nullptr) {
-                    owner.m_Group->HandleClientLogout(sessionID);
+                if (owner.Group != nullptr) {
+                    owner.Group->HandleClientLogout(sessionID);
                     ownGroupID = 0;
                 }
 
@@ -640,8 +640,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             ::Reputation::Vibe::GetRank(otherVibe, otherRank);
 
             unsigned int otherGroupID = 0;
-            if (g_Players.IsValid(other) && otherSlot.m_Group != nullptr)
-                otherGroupID = otherSlot.m_Group->GetID();
+            if (g_Players.IsValid(other) && otherSlot.Group != nullptr)
+                otherGroupID = otherSlot.Group->GetID();
 
             // Tell the selecting session about everyone else.
             if (other != sessionID) {
@@ -680,8 +680,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
 // ORed with the map's entry for Key, have both 0x10 and 0x08. Callers pass
 // (solar+0xb0, CSolar::GetVisitValue()).
 bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
-    std::map<unsigned int, unsigned char>::const_iterator found = m_VisitMap.find(key);
-    if (found != m_VisitMap.end())
+    std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(key);
+    if (found != VisitMap.end())
         flags = (unsigned char)(flags | found->second);
     if ((flags & 0x10) != 0 && (flags & 0x08) != 0)
         return false;
@@ -700,18 +700,18 @@ void PlayerData::QueueVisit(unsigned int key, unsigned char flags) {
 // FUN_06d508a0 (thiscall, RET 8): ORs visitFlags into the committed byte for systemID (+0x3a0),
 // inserting the key when absent. IServerImpl::SetVisitedState calls it once per record.
 void PlayerData::MergeVisitFlags(unsigned int systemID, unsigned char visitFlags) {
-    std::map<unsigned int, unsigned char>::iterator existing = m_VisitMap.find(systemID);
-    if (existing != m_VisitMap.end()) {
+    std::map<unsigned int, unsigned char>::iterator existing = VisitMap.find(systemID);
+    if (existing != VisitMap.end()) {
         existing->second = (unsigned char)(existing->second | visitFlags);
     } else {
-        m_VisitMap[systemID] = visitFlags;
+        VisitMap[systemID] = visitFlags;
     }
 }
 
 // CPlayerGroup and pub::Player::SetMsnID always write both, mission first.
 void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy) {
-    m_GroupMissionID = missionID;
-    m_GroupMissionSetBy = setBy;
+    GroupMissionID = missionID;
+    GroupMissionSetBy = setBy;
 }
 
 // PlayerData::FlushPendingVisits -- retail FUN_06d4b450 (fastcall on the slot): commits the
@@ -723,10 +723,10 @@ void PlayerData::FlushPendingVisits() {
         unsigned char flags = (unsigned char)(pending.VisitFlags | 0x08);
 
         std::map<unsigned int, unsigned char>::iterator found =
-            m_VisitMap.find(pending.SystemID);
-        if (found != m_VisitMap.end())
+            VisitMap.find(pending.SystemID);
+        if (found != VisitMap.end())
             flags = (unsigned char)(flags | found->second);
-        m_VisitMap[pending.SystemID] = flags;
+        VisitMap[pending.SystemID] = flags;
     }
     VisitedStates.clear();
 }
@@ -737,7 +737,7 @@ void PlayerData::FlushPendingVisits() {
 //   CHEAT_REASON_EXCEEDS_SHIP_SPECS      FUN_06d50120
 //   CHEAT_REASON_NOT_SOLD_ON_BASE        FUN_06d4fd20
 //   CHEAT_REASON_SHIP_RELATED            FUN_06d4faf0 (price of the whole EquipDescList
-//                                        against m_TotalEarned)
+//                                        against TotalEarned)
 //   CHEAT_REASON_SHIP_CAPACITY_EXCEEDED  FUN_06d4faa0
 // A hit reports, sets the latch and sends IClient slot +0x24 (ClientID, 0). `true` means
 // the caller must stop (latch already set, or a cheat just reported).
@@ -820,7 +820,7 @@ namespace {
 
 // FUN_06d4faa0. The x87 compare makes the cheat strictly-greater.
 bool PlayerData::HoldOverCapacity() const {
-    Archetype::CShipArchetype* hull = Archetype::GetShip(m_ShipArchetype);
+    Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
     return Equipment.GetCargoSpaceOccupied() > hull->HoldSize;
@@ -829,7 +829,7 @@ bool PlayerData::HoldOverCapacity() const {
 // FUN_06d4faf0 -- the player's whole NET WORTH: cash plus every equipment item priced at
 // the current base (combinable: Count * (int)price; otherwise (int)(0.3f*price +
 // 0.4999989867f) * Count), plus 0.8 of the hull's price, every add saturating at
-// CASH_CEILING. Worth more than m_TotalEarned is the cheat.
+// CASH_CEILING. Worth more than TotalEarned is the cheat.
 // Retail inlines FUN_06d12cd0(BaseDB::FindBase(base), good), which is exactly retail's
 // pub::Market::GetPrice (.text:06d18610), so calling GetPrice reproduces its data path:
 // the base's stored price ((float)(int)(Price * price_mult), computed at load) on a hit,
@@ -838,7 +838,7 @@ int PlayerData::TotalEquipmentValue() const {
     if (CurrentBase == 0)
         return 0;
 
-    int total = m_Cash;
+    int total = Cash;
 
     for (std::list<EquipDesc>::const_iterator itemIt = Equipment.begin();
          itemIt != Equipment.end(); ++itemIt) {
@@ -867,10 +867,10 @@ int PlayerData::TotalEquipmentValue() const {
     }
 
     int hullValue = 0;
-    if ((m_ShipArchetype & 0x3fffffff) != 0) {
+    if ((ShipArchetype & 0x3fffffff) != 0) {
         GoodInfoList* goods = GoodListGet();
         CGoodInfo const* shipGood = (goods != nullptr)
-            ? goods->FindByShipArch(m_ShipArchetype)
+            ? goods->FindByShipArch(ShipArchetype)
             : nullptr;
         if (shipGood != nullptr) {
             float hullPrice = 0.0f;
@@ -897,7 +897,7 @@ int PlayerData::TotalEquipmentValue() const {
 // items and unknown archetypes are skipped; a shield generator ranks its hp type, a gun
 // the MAXIMUM of its hp types; beating the hull's rank is cheating.
 bool PlayerData::EquipmentExceedsShipSpecs() const {
-    Archetype::CShipArchetype* hull = Archetype::GetShip(m_ShipArchetype);
+    Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
 
@@ -976,7 +976,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
         return false;
     BaseData const& data = *base->Data;
 
-    bool const shipUnchanged = (m_EquipSnapshotArch == m_ShipArchetype);
+    bool const shipUnchanged = (EquipSnapshotArch == ShipArchetype);
 
     // Stays empty when the ship did not change.
     std::list<EquipDesc> shipAddons;
@@ -995,7 +995,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
                 continue;
             // The hull good is read off find_by_id's result with no null test.
             CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
-            if (hull->ShipArchID == m_ShipArchetype) {
+            if (hull->ShipArchID == ShipArchetype) {
                 shipGood = good;
                 break;
             }
@@ -1011,7 +1011,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
         for (std::list<EquipDesc>::const_iterator it = Equipment.begin();
              it != Equipment.end(); ++it) {
             unsigned short const id = it->ID;
-            if (m_EquipSnapshot.FindEquipmentItem(id) != nullptr)
+            if (EquipSnapshot.FindEquipmentItem(id) != nullptr)
                 work.RemoveEquipmentItem(id, -1);
         }
     }
@@ -1033,7 +1033,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
             }
         }
 
-        int const accounted = CountArchInList(m_EquipSnapshot.GetItems(), archID);
+        int const accounted = CountArchInList(EquipSnapshot.GetItems(), archID);
         int const onBoard = CountArchInList(Equipment.GetItems(), archID);
         if (onBoard <= accounted)
             continue;
@@ -1067,7 +1067,7 @@ bool PlayerData::CheckForCheats() {
         reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
     } else if (EquipmentNotSoldOnBase()) {
         reason = CHEAT_REASON_NOT_SOLD_ON_BASE;
-    } else if (TotalEquipmentValue() > m_TotalEarned) {
+    } else if (TotalEquipmentValue() > TotalEarned) {
         reason = CHEAT_REASON_SHIP_RELATED;
     } else if (HoldOverCapacity()) {
         reason = CHEAT_REASON_SHIP_CAPACITY_EXCEEDED;
@@ -1106,14 +1106,14 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
 
     // Only when the archetype changes: the list is emptied (even when the archetype will
     // not resolve below), then refilled.
-    if (m_ShipArchetype != shipArch) {
-        m_CollisionGroups.clear();
+    if (ShipArchetype != shipArch) {
+        CollisionGroups.clear();
 
         // The low 30 bits, not the whole dword.
         if ((shipArch & 0x3fffffff) != 0) {
             Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
             if (arch != nullptr) {
-                arch->GetUndamagedCollisionGroupList(m_CollisionGroups);
+                arch->GetUndamagedCollisionGroupList(CollisionGroups);
             } else {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
                       "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xd07, shipArch);
@@ -1122,7 +1122,7 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
     }
 
     // The store and both notifications are unconditional.
-    m_ShipArchetype = shipArch;
+    ShipArchetype = shipArch;
 
     // FLPACKET_SERVER_SETSHIPARCH; no null test on the interface.
     g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
@@ -1156,10 +1156,10 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
 }
 
 // PlayerData::SetRelativeHealth -- retail FUN_06d4ed10 (thiscall, two stack arguments).
-// +0x268 is m_RelativeHealth and the first argument is a FLOAT: the arch-group damage
+// +0x268 is RelativeHealth and the first argument is a FLOAT: the arch-group damage
 // walker (.text:06d0ba6a) FSTPs CSimple::get_relative_health straight into its slot.
 void PlayerData::SetRelativeHealth(float relativeHealth, bool notify) {
-    m_RelativeHealth = relativeHealth;
+    RelativeHealth = relativeHealth;
     // IClient slot 22; the health crosses as its raw bits.
     if (notify) {
         g_ClientInterface->SendServerSetHullStatus(ClientID, relativeHealth);
@@ -1267,10 +1267,10 @@ void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool 
 // PlayerData::SetCollisionGroups -- retail FUN_06d4f320. The only writer of +0x26C other
 // than SetShipArch. No gate (its caller has one) and no controller broadcast.
 void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups) {
-    if (&m_CollisionGroups == &groups)
+    if (&CollisionGroups == &groups)
         return;
-    m_CollisionGroups = groups;
-    g_ClientInterface->SendServerSetCollisionGroups(ClientID, m_CollisionGroups);
+    CollisionGroups = groups;
+    g_ClientInterface->SendServerSetCollisionGroups(ClientID, CollisionGroups);
 }
 
 // ===========================================================================
@@ -1280,8 +1280,8 @@ void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups)
 // ===========================================================================
 void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
 {
-    for (std::list<CollisionGroupDesc>::iterator it = m_CollisionGroups.begin();
-         it != m_CollisionGroups.end(); ++it) {
+    for (std::list<CollisionGroupDesc>::iterator it = CollisionGroups.begin();
+         it != CollisionGroups.end(); ++it) {
         if (it->ID == groupID) {
             it->Health = health;
             return;
@@ -1292,7 +1292,7 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
 
 // PlayerData::GetCash -- retail FUN_06d4f460: clamped on the way out, never written back.
 int PlayerData::GetCash() const {
-    int cash = m_Cash;
+    int cash = Cash;
     if (cash < 0)
         return 0;
     if (cash > 999999999)
@@ -1309,24 +1309,24 @@ void PlayerData::SetCash(int cash) {
         cash = 0;
     else if (cash > 999999999)
         cash = 999999999;
-    m_Cash = cash;
+    Cash = cash;
     g_ClientInterface->SendServerSetCash(ClientID, cash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
 
-// PlayerData::AdjustCash -- retail FUN_06d4f4e0 (thiscall). m_TotalEarned is bumped BEFORE
+// PlayerData::AdjustCash -- retail FUN_06d4f4e0 (thiscall). TotalEarned is bumped BEFORE
 // the MP gate. pub::Player::AdjustCash (0x06d553c0) inlines it with true.
 void PlayerData::AdjustCash(int amount, bool countEarned) {
     if (countEarned)
-        m_TotalEarned += amount;
-    int newCash = m_Cash + amount;
+        TotalEarned += amount;
+    int newCash = Cash + amount;
     if (IsMPServer() && !SelectedCharacter.IsValid())
         return;
     if (newCash < 0)
         newCash = 0;
     else if (newCash > 999999999)
         newCash = 999999999;
-    m_Cash = newCash;
+    Cash = newCash;
     g_ClientInterface->SendServerSetCash(ClientID, newCash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
@@ -1334,13 +1334,13 @@ void PlayerData::AdjustCash(int amount, bool countEarned) {
 // PlayerData::ResetTotalEarned -- retail FUN_06d4f560. Sole caller: IServerImpl::BaseEnter,
 // MP only, right before PlayerData::SnapshotEquipment.
 void PlayerData::ResetTotalEarned() {
-    m_TotalEarned = TotalEquipmentValue();
+    TotalEarned = TotalEquipmentValue();
 }
 
 // FUN_06d4fc30.
 void PlayerData::SnapshotEquipment() {
-    m_EquipSnapshotArch = m_ShipArchetype;
-    m_EquipSnapshot = Equipment;
+    EquipSnapshotArch = ShipArchetype;
+    EquipSnapshot = Equipment;
 }
 
 // PlayerData::SetTradeRequest -- retail FUN_06d50920, called only from
@@ -1355,7 +1355,7 @@ void PlayerData::SetTradeRequest(unsigned int targetID) {
         return;
 
     target.InboundTradeRequests.push_back(ClientID);
-    m_TradeRequestPartner = targetID;
+    TradeRequestPartner = targetID;
     g_ClientInterface->SendCommonPlayerTradeRequestTrade(targetID, ShipObjectID);
 }
 
@@ -1364,15 +1364,15 @@ void PlayerData::SetTradeRequest(unsigned int targetID) {
 // request is gone (IClient slot 108), optionally removes MY client id from the partner's
 // inbound list, and clears +0x3d0.
 void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {
-    if (m_TradeRequestPartner == 0)
+    if (TradeRequestPartner == 0)
         return;
 
     // MY ship object id, not the partner's.
-    g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(m_TradeRequestPartner,
+    g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(TradeRequestPartner,
                                                                 ShipObjectID);
 
     if (dropPartnerEntry) {
-        PlayerSlot* const partner = PlayerDB_GetPlayer(m_TradeRequestPartner);
+        PlayerSlot* const partner = PlayerDB_GetPlayer(TradeRequestPartner);
         if (partner != nullptr) {
             std::vector<unsigned int>& requests = partner->InboundTradeRequests;
             for (std::vector<unsigned int>::iterator it = requests.begin();
@@ -1385,13 +1385,13 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {
         }
     }
 
-    m_TradeRequestPartner = 0;
+    TradeRequestPartner = 0;
 }
 
 // PlayerData::TerminateTrade -- retail FUN_06d50af0 (thiscall, no arguments); four call
 // sites, one of them StarSystem::OnObjectDestroyed.
 void PlayerData::TerminateTrade() {
-    if (m_TradeOffer == nullptr)
+    if (TradeOffer == nullptr)
         return;
     GetServerInterface()->TerminateTrade(ClientID, 0);
 }

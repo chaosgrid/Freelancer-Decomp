@@ -380,7 +380,7 @@ namespace
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
         float fade = 1.0f;
         // Only FlareConeCos[0] strictly above FlareConeCos[1] fades.
-        if (view->GetFlareConeCos()[0] > view->GetFlareConeCos()[1])
+        if (view->FlareConeCos[0] > view->FlareConeCos[1])
         {
             const Vector* const camPos = AsCamera(cam)->GetPosition();
             Vector dir;
@@ -411,15 +411,15 @@ namespace
 
             // Below the outer cosine no flare, between the two a linear fade, otherwise (NaN
             // too) full.
-            if (dot < view->GetFlareConeCos()[1])
+            if (dot < view->FlareConeCos[1])
             {
                 fade = 0.0f;
             }
-            else if (dot < view->GetFlareConeCos()[0])
+            else if (dot < view->FlareConeCos[0])
             {
                 fade = (float)(
-                    ((double)dot - view->GetFlareConeCos()[1]) /
-                    ((double)view->GetFlareConeCos()[0] - view->GetFlareConeCos()[1]));
+                    ((double)dot - view->FlareConeCos[1]) /
+                    ((double)view->FlareConeCos[0] - view->FlareConeCos[1]));
             }
         }
 

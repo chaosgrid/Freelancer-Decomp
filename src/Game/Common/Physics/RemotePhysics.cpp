@@ -148,7 +148,7 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     parms.MaxTorque = 1.0e12f;
 
     // operator new(0x3c0) with retail's own null test: a failed allocation stores 0.
-    IVP_Real_Object* const body = object->GetBodyPtr();
+    IVP_Real_Object* const body = object->BodyPtr;
     CRemotePhysicsController* const controller =
         new (std::nothrow) CRemotePhysicsController(body, parms, pos, orient, vel);
 

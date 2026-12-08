@@ -124,7 +124,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
         leader = FindFormationLeader(leader->GetFormationID());
 
     // DAT_06fb6214 (-0.6f): below, or unordered, -> no line.
-    int leaderRep = leader->GetReputationHandle()->GetReputation();
+    int leaderRep = leader->ReputationHandle->GetReputation();
     int playerRep = m_Player->GetReputation();
     float attitude = 0.0f;
     pub::Reputation::GetAttitude(leaderRep, playerRep, attitude);
@@ -1048,9 +1048,9 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     int shipRep = 0;
     pub::SpaceObj::GetRep(m_Listener, shipRep);
     CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
-    if (station->GetReputationHandle() == nullptr)
+    if (station->ReputationHandle == nullptr)
         return;
-    int stationRep = station->GetReputationHandle()->GetReputation();       // FUN_06f33f80
+    int stationRep = station->ReputationHandle->GetReputation();       // FUN_06f33f80
     float attitude = 0.0f;
     pub::Reputation::GetAttitude(stationRep, shipRep, attitude);
 

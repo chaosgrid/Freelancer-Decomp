@@ -178,7 +178,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
 
     // The TU20 base copied the handle raw; the NPC ship takes a reference (released by the
     // dtor). No null check.
-    m_ReputationHandle->AddRef();
+    ReputationHandle->AddRef();
 
     pub::SpaceObj::ShipInfo info;
     info.ControllerID = 0;
@@ -254,7 +254,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     // The faction's scan_for_cargo archetypes (at most 16) go into the personality, which
     // the copy from the parameters right after overwrites again. No null check on the
     // faction properties.
-    unsigned int affiliation = m_ReputationHandle->GetAffiliation();
+    unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     m_Personality.JobParams.ScanForCargoCount = 0;
     for (std::vector<FactionScanCargo>::const_iterator it = factionProps->ScanForCargo.begin();
@@ -333,7 +333,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
 // map FuncInfo 06fc3b8c orders them; the TU50 part (FUN_06f33d20, inlined) is the base dtor.
 CContentNpcShip::~CContentNpcShip()
 {
-    m_ReputationHandle->Release();
+    ReputationHandle->Release();
 }
 
 // 06ea1460.
@@ -351,7 +351,7 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
 // LAB_06f341f0. No null check on the faction properties.
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
-    unsigned int affiliation = m_ReputationHandle->GetAffiliation();
+    unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     int count = 0;
     for (std::vector<FactionScanCargo>::const_iterator it = factionProps->ScanForCargo.begin();

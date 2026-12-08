@@ -148,7 +148,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
             return result;
         }
         result = name;
-        unsigned int affiliation = object->GetReputationHandle()->GetAffiliation();
+        unsigned int affiliation = object->ReputationHandle->GetAffiliation();
         CFactionProps* const props = GetFactionProps(&affiliation);
         result.Append(props->Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
         return result;
@@ -158,7 +158,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->GetReputationHandle())
+            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle)
                      ->GetFormationDesig(&value))
                 return result;
             FormatTString64(&result, "gcs_refer_formationdesig_%02d", value - 0x304af);
@@ -172,7 +172,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->GetReputationHandle())
+            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle)
                      ->GetFormationDesigNumber(&value))
                 return result;
             if (suffix != nullptr)
@@ -194,7 +194,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            static_cast<CNpcNameReputation*>(object->GetReputationHandle())->RollNameValue(&value);
+            static_cast<CNpcNameReputation*>(object->ReputationHandle)->RollNameValue(&value);
             FormatTString64(&result, "gcs_misc_number_%d-", value);
             return result;
         }
@@ -559,7 +559,7 @@ namespace
     {
         FixedString<0x40> name;
         name.Clear();
-        if (GetFactionMsgIDPrefix(ship->GetReputationHandle()->GetAffiliation(), &name) != 0)
+        if (GetFactionMsgIDPrefix(ship->ReputationHandle->GetAffiliation(), &name) != 0)
             name = "gcs_refer_faction_player";
         name.Append("_short");
         return name;

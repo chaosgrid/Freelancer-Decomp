@@ -1062,7 +1062,7 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
         scanner->ClearCache();
     }
     scanner->ScanForTypes(type);
-    outList = &scanner->GetScans();
+    outList = &scanner->Scans;
     return 0;
 }
 
@@ -1238,11 +1238,11 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
     // A non-owning view of the scanner's buffer, so operator= does retail's inlined deep copy.
     // The view drops the pointers before ~EquipDescVector (which frees Begin) runs.
     EquipDescVector scannerCargoView;
-    scannerCargoView.SetBegin(sc->GetCargoVecBegin());
-    scannerCargoView.End = sc->GetCargoVecEnd();
+    scannerCargoView.Begin = sc->CargoVecBegin;
+    scannerCargoView.End = sc->CargoVecEnd;
     scannerCargoView.Cap = sc->CargoVecCapacityEnd;
     outCargo = scannerCargoView;
-    scannerCargoView.SetBegin(nullptr);
+    scannerCargoView.Begin = nullptr;
     scannerCargoView.End = nullptr;
     scannerCargoView.Cap = nullptr;
     return 0;

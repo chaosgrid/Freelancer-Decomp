@@ -117,7 +117,7 @@ void CSimple::CachePhysicalProps()
 {
     // FUN_062b5ed0. m_CachedCenterOfMass +0xd0, m_CachedRadius +0xdc. Without a body: the engine
     // extent (IEngine +0x88, no null test) transformed to world (math slot +0x28).
-    if (GetBodyPtr() != nullptr)
+    if (BodyPtr != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, false, m_CachedCenterOfMass);
         return;

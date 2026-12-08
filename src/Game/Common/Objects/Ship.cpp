@@ -183,7 +183,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 
     PhySys::BuildIVPReal(this, phy);
 
-    if (GetBodyPtr() == nullptr)
+    if (BodyPtr == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CShip::init_physics(): Failed to create ivp_real for %s. Expect a crash.",
               "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x5c7, GetArchetype()->DAArchetype.Value);
@@ -1158,7 +1158,7 @@ namespace
 // Inlined at the head of every CShip angular query (CObject::get_moment_of_inertia).
 Vector ShipMomentOfInertia(CShip const* ship)
 {
-    if (ship->GetBodyPtr() != nullptr)
+    if (ship->BodyPtr != nullptr)
         return PhySys::GetMomentOfInertia(ship);
     Vector zero;
     zero.x = 0.0f;
@@ -2079,9 +2079,9 @@ IObjRW* CShip::NextEnemy()
     // is_dying is slot 0x38.
     if (scanner != nullptr)
     {
-        for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+        for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
+            IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
@@ -2097,9 +2097,9 @@ IObjRW* CShip::NextEnemy()
 
     // Retail quirk kept: reached with a null scanner too, which then faults on its +0x824.
     float nearest = 1.0e9f;
-    for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+    for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
-        IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
+        IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
@@ -2128,9 +2128,9 @@ IObjRW* CShip::PreviousEnemy()
 
     if (scanner != nullptr)
     {
-        for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+        for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
+            IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
@@ -2146,9 +2146,9 @@ IObjRW* CShip::PreviousEnemy()
 
     // Retail quirk kept: reached with a null scanner too, which then faults.
     float farthest = -1.0f;
-    for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+    for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
-        IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
+        IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
@@ -2168,7 +2168,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
-    int const count = scanner->GetScans().GetCount();                           // +0x824
+    int const count = scanner->Scans.GetCount();                           // +0x824
     if (count < 1)
         return nullptr;
 
@@ -2177,7 +2177,7 @@ IObjRW* CShip::NextTarget(bool reverse)
     {
         for (int i = 0; i < count; ++i)
         {
-            if (m_Target.Get() == ScanEntryOwner(scanner->GetScans().GetEntries()[i]))
+            if (m_Target.Get() == ScanEntryOwner(scanner->Scans.GetEntries()[i]))
             {
                 current = i;
                 break;
@@ -2199,7 +2199,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         if (index < 0 || index >= count || index == current)
             continue;
 
-        IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[index]);
+        IObjRW* const candidate = ScanEntryOwner(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
         // m_TypeBits (+0xe0) is read with no null test: a non-CSimple object faults, as in retail.
@@ -2207,7 +2207,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
         if (simple->GetType() == 0 || simple->GetType() == OBJ_ASTEROID)
             continue;
-        return ScanEntryOwner(scanner->GetScans().GetEntries()[index]);
+        return ScanEntryOwner(scanner->Scans.GetEntries()[index]);
     }
     return nullptr;
 }

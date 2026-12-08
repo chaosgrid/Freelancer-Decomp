@@ -1,4 +1,4 @@
-// The client's effect archetypes: m_VisEffect (an Alchemy effect with its textures), the beam and
+// The client's effect archetypes: VisEffect (an Alchemy effect with its textures), the beam and
 // bolt archetypes, the Effect record that ties a visual, a sound and an LOD together, and the
 // .ale file library behind them.
 //
@@ -21,7 +21,7 @@ namespace Archetype
 
 class INIReader;
 
-// Retail m_VisEffect (Client\cmn\VisEffectArch.cpp), 0x38 bytes, held by value in the map
+// Retail VisEffect (Client\cmn\VisEffectArch.cpp), 0x38 bytes, held by value in the map
 // DAT_00667df0. Default state from the map's node build (FUN_0042eaa0):
 // both vectors empty, has_alpha 0, RefCount 0, aleHandle -1. Retail offsets in the comments;
 // the port's layout is its own (no VC6 ABI), and the ale name is held in a buffer rather than
@@ -40,7 +40,7 @@ struct VisEffectArch
     std::vector<Archetype::CliMaterialEntry*> TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
 
     VisEffectArch() = default;
-    // FUN_0042edb0 (the map node pair's destructor, m_VisEffect at pair + 4): a m_VisEffect still
+    // FUN_0042edb0 (the map node pair's destructor, VisEffect at pair + 4): a VisEffect still
     // referenced gives back its texture slots and its .ale use first. Runs from the map's
     // teardown (atexit LAB_0042d920 in retail), so the material cache (MaterialLib.cpp) and
     // the ALE registry must still be alive then -- see the note on g_VisEffects.
@@ -86,15 +86,11 @@ struct EffectArch
 {
     int EffectType;                      // +0x00  EFT_* index
     unsigned NicknameID;                 // +0x04  CreateID
-private:
-    VisEffectArch* m_VisEffect;           // +0x08
-public:
-    char const* VisEffectName;           // +0x0C  CacheString: the found m_VisEffect's first field
+    VisEffectArch* VisEffect;           // +0x08
+    char const* VisEffectName;           // +0x0C  CacheString: the found VisEffect's first field
     VisEffectArch* VisGeneric;          // +0x10
     BeamEffectArch* VisBeam;            // +0x14
-private:
-    Archetype::ISound* m_SndEffect;        // +0x18  SoundArch* (LookupClientSoundArch / FUN_0042ae40)
-public:
+    Archetype::ISound* SndEffect;        // +0x18  SoundArch* (LookupClientSoundArch / FUN_0042ae40)
     unsigned LgtEffectLen;               // +0x1C
     char LgtEffect[0x20];                // +0x20
     float LgtRangeScale;                 // +0x40
@@ -107,10 +103,8 @@ public:
     unsigned char Flags;                 // +0x50  retail 'flags' (FUN_0040e6e0's warning);
                                          // EFFECT_ARCH_FLAG_LOOPING is the only bit set
     unsigned char FlagsHigh[3];          // +0x51  the flags dword's upper bytes, always 0
-private:
-    int m_RefCount;                        // +0x54
+    int RefCount;                        // +0x54
 
-public:
     // FUN_0040e250 (thiscall) -- EffectArch's constructor (also inlined in FUN_0040eac0): only
     // the fields below are written; +0x21..+0x3f stay as they were.
     void Construct();
@@ -120,11 +114,11 @@ public:
     void Destruct();
 
     // FUN_0040e960 (thiscall, RET 4; the stack argument is never read) -- EffectArch::AddRef:
-    // m_VisEffect +0x08 through FUN_0042e080, SoundArch +0x18 through its slot 3 (+0x0c), then
+    // VisEffect +0x08 through FUN_0042e080, SoundArch +0x18 through its slot 3 (+0x0c), then
     // ++RefCount (+0x54).
     void AddRef(unsigned unusedArg);
 
-    // FUN_0040e990 (thiscall) -- EffectArch::Release: m_VisEffect through FUN_0042e160, SoundArch
+    // FUN_0040e990 (thiscall) -- EffectArch::Release: VisEffect through FUN_0042e160, SoundArch
     // through slot 4 (+0x10), then --RefCount.
     void Release();
 
@@ -136,10 +130,6 @@ public:
     // merged into the registered one: every field that differs is warned about, then copied.
     void Merge(EffectArch const* incoming);
 
-    VisEffectArch* GetVisEffect() const { return m_VisEffect; }
-    Archetype::ISound* GetSndEffect() const { return m_SndEffect; }
-    void SetSndEffect(Archetype::ISound* sndEffect) { m_SndEffect = sndEffect; }
-    char const* GetLgtEffect() const { return LgtEffect; }
     // The colour bytes from LgtColorR on (R, G, B, A).
     unsigned char const* GetLgtColor() const { return &LgtColorR; }
 
@@ -158,7 +148,7 @@ static unsigned char const EFFECT_ARCH_FLAG_LOOPING = 1;
 // binds the g_FXRuntime once (FUN_0042e290), then reads [Effect] (new EffectArch into the
 // DAT_006164b0 registry; a repeated nickname is merged through FUN_0040e6e0 when bReload,
 // else warned about and dropped), [EffectLOD] (FUN_0042dae0), [EffectType] (FUN_004fd5a0),
-// [m_VisEffect] (FUN_0042dc40) and [BeamSpear] / [BeamBolt] (FUN_0042e850). Returns how many
+// [VisEffect] (FUN_0042dc40) and [BeamSpear] / [BeamBolt] (FUN_0042e850). Returns how many
 // EffectArchs the registry gained.
 int EffectArchLoadINI(char const* path, bool reload);
 

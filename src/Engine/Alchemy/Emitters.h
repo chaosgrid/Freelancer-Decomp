@@ -57,25 +57,14 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* GetFrequencyRamp() const { return m_FrequencyRamp; }
-        INestedSingleRamp* GetMaxParticlesRamp() const { return m_MaxParticlesRamp; }
-        INestedSingleRamp* GetInitLifeSpanRamp() const { return m_InitLifeSpanRamp; }
-        INestedSingleRamp* GetPressureRamp() const { return m_PressureRamp; }
-        INestedSingleRamp* GetEmitCountRamp() const { return m_EmitCountRamp; }
-        INestedSingleRamp* GetVelocityApproachRamp() const { return m_VelocityApproachRamp; }
-        INestedSingleRamp* GetLODCurveRamp() const { return m_LODCurveRamp; }
-
-    private:
-        INestedSingleRamp* m_FrequencyRamp;       // +0x4c Emitter_Frequency 0x023C350C, 100
-        INestedSingleRamp* m_MaxParticlesRamp;     // +0x50 Emitter_MaxParticles 0xF5042852, 10000
-        INestedSingleRamp* m_InitLifeSpanRamp;     // +0x54 Emitter_InitLifeSpan 0x0A635880, 2
-        INestedSingleRamp* m_PressureRamp;         // +0x58 Emitter_Pressure 0x0AB180C5, 10
-        INestedSingleRamp* m_EmitCountRamp;        // +0x5c Emitter_EmitCount 0xE7221F95, 0
-        INestedSingleRamp* m_VelocityApproachRamp; // +0x60 Emitter_VelocityApproach 0x0681233E, 0
-    public:
+        INestedSingleRamp* FrequencyRamp;       // +0x4c Emitter_Frequency 0x023C350C, 100
+        INestedSingleRamp* MaxParticlesRamp;     // +0x50 Emitter_MaxParticles 0xF5042852, 10000
+        INestedSingleRamp* InitLifeSpanRamp;     // +0x54 Emitter_InitLifeSpan 0x0A635880, 2
+        INestedSingleRamp* PressureRamp;         // +0x58 Emitter_Pressure 0x0AB180C5, 10
+        INestedSingleRamp* EmitCountRamp;        // +0x5c Emitter_EmitCount 0xE7221F95, 0
+        INestedSingleRamp* VelocityApproachRamp; // +0x60 Emitter_VelocityApproach 0x0681233E, 0
         unsigned long InitialParticles;          // +0x64 Emitter_InitialParticles 0x0F9A9D52, 0
-    private:
-        INestedSingleRamp* m_LODCurveRamp;         // +0x68 Emitter_LODCurve 0xFE077E05 (0x200), 1
+        INestedSingleRamp* LODCurveRamp;         // +0x68 Emitter_LODCurve 0xFE077E05 (0x200), 1
     };
 
     // FUN_0621b490 (cone set, 0x84 bytes with the outer).
@@ -91,16 +80,10 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp; }
-        INestedSingleRamp* GetMaxRadiusRamp() const { return m_MaxRadiusRamp; }
-        INestedSingleRamp* GetMinSpreadRamp() const { return m_MinSpreadRamp; }
-        INestedSingleRamp* GetMaxSpreadRamp() const { return m_MaxSpreadRamp; }
-
-    private:
-        INestedSingleRamp* m_MinRadiusRamp; // +0x6c ConeEmitter_MinRadius 0x1C73D16B, 0
-        INestedSingleRamp* m_MaxRadiusRamp; // +0x70 ConeEmitter_MaxRadius 0xF636F07F, 1
-        INestedSingleRamp* m_MinSpreadRamp; // +0x74 ConeEmitter_MinSpread 0x100E7F55, 0 (deg)
-        INestedSingleRamp* m_MaxSpreadRamp; // +0x78 ConeEmitter_MaxSpread 0xFA4B5E41, 0 (deg)
+        INestedSingleRamp* MinRadiusRamp; // +0x6c ConeEmitter_MinRadius 0x1C73D16B, 0
+        INestedSingleRamp* MaxRadiusRamp; // +0x70 ConeEmitter_MaxRadius 0xF636F07F, 1
+        INestedSingleRamp* MinSpreadRamp; // +0x74 ConeEmitter_MinSpread 0x100E7F55, 0 (deg)
+        INestedSingleRamp* MaxSpreadRamp; // +0x78 ConeEmitter_MaxSpread 0xFA4B5E41, 0 (deg)
     };
 
     // FUN_0621cdd0 (cube set, 0x88 bytes with the outer).
@@ -116,18 +99,11 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* GetWidthRamp() const { return m_WidthRamp; }
-        INestedSingleRamp* GetHeightRamp() const { return m_HeightRamp; }
-        INestedSingleRamp* GetDepthRamp() const { return m_DepthRamp; }
-        INestedSingleRamp* GetMinSpreadRamp() const { return m_MinSpreadRamp; }
-        INestedSingleRamp* GetMaxSpreadRamp() const { return m_MaxSpreadRamp; }
-
-    private:
-        INestedSingleRamp* m_WidthRamp;     // +0x6c CubeEmitter_Width 0xFD22A11C, 5
-        INestedSingleRamp* m_HeightRamp;    // +0x70 CubeEmitter_Height 0xEFB0F8CF, 5
-        INestedSingleRamp* m_DepthRamp;     // +0x74 CubeEmitter_Depth 0x14B74EB2, 5
-        INestedSingleRamp* m_MinSpreadRamp; // +0x78 CubeEmitter_MinSpread 0xE282006B, 0 (deg)
-        INestedSingleRamp* m_MaxSpreadRamp; // +0x7c CubeEmitter_MaxSpread 0x08C7217F, 15 (deg)
+        INestedSingleRamp* WidthRamp;     // +0x6c CubeEmitter_Width 0xFD22A11C, 5
+        INestedSingleRamp* HeightRamp;    // +0x70 CubeEmitter_Height 0xEFB0F8CF, 5
+        INestedSingleRamp* DepthRamp;     // +0x74 CubeEmitter_Depth 0x14B74EB2, 5
+        INestedSingleRamp* MinSpreadRamp; // +0x78 CubeEmitter_MinSpread 0xE282006B, 0 (deg)
+        INestedSingleRamp* MaxSpreadRamp; // +0x7c CubeEmitter_MaxSpread 0x08C7217F, 15 (deg)
     };
 
     // The sphere set, built inline by FUN_0623bb80 (0x7c bytes with the outer).

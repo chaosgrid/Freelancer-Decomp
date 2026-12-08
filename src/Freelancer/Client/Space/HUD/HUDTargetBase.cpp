@@ -1506,7 +1506,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     // left and the right, its height at the top -- and its WIDTH again at the bottom (retail
     // quirk: it subtracts the width term still on the FPU stack). The products and sums stay in
     // double, as on the x87 stack.
-    int const* const screen = Win3DGetCamera()->GetStoredViewport();
+    int const* const screen = Win3DGetCamera()->Viewport;
     double const screenWidth = (double)(screen[2] - screen[0] + 1);
     double const widthInset = (double)(right - left) * 0.125;
     double const heightInset = (double)(bottom - top) * 0.125;
@@ -1603,8 +1603,8 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     }
 
     m_ViewCamera.MarkViewDirty();
-    m_ViewCamera.SetWorld(xform.rotation);
-    m_ViewCamera.SetWorldPos(xform.translation);
+    m_ViewCamera.WorldXform.rotation = xform.rotation;
+    m_ViewCamera.WorldXform.translation = xform.translation;
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Target_Base.cpp", 0x16b);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -1852,11 +1852,11 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     Vector nearObject;
     nearObject.x = (float)(((double)screenX - uiCamera->ScreenCenterX) *
                                 ((double)uiCamera->ZNear / uiCamera->XScale));
-    nearObject.y = (float)(((double)screenY - uiCamera->GetScreenCenterY()) *
+    nearObject.y = (float)(((double)screenY - uiCamera->ScreenCenterY) *
                                 ((double)uiCamera->ZNear / uiCamera->YScale));
     nearObject.z = -uiCamera->ZNear;
     Matrix orientation;
-    orientation = uiCamera->GetWorld();
+    orientation = uiCamera->WorldXform.rotation;
     Vector direction;
     HUDTargetMath()->TransformMatrix(direction, orientation, nearObject);
     if (!HitTest(&direction))

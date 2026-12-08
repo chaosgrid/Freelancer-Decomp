@@ -295,9 +295,9 @@ public:
     // surface width DAT_00610850.
     void SetFlag3(bool value);
 
-    // FUN_00539f90: the surface-hit particle -- a new ParticleEffect for EffectArch->m_VisEffect
+    // FUN_00539f90: the surface-hit particle -- a new ParticleEffect for EffectArch->VisEffect
     // in one of the three m_HitEffects slots, attached at Pos / Normal in object space -- then
-    // PlayHitSound(SourceId, EffectArch->m_SndEffect, Pos). Skipped entirely for the player's
+    // PlayHitSound(SourceId, EffectArch->SndEffect, Pos). Skipped entirely for the player's
     // ship while SURFACE_HIT_EFFECTS (option 0x38) is off. The fifth argument is never read:
     // slots 104/105 pass 0, the shield wrapper's hit slots pass the address of a zeroed local
     // effect companion, which therefore stays empty.

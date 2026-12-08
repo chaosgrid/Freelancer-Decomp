@@ -118,7 +118,6 @@ struct CRmDifficultyWindowList
     void AddUnique(CRmDifficultyWindow const* window);                 // FUN_06f98d40
     void PushBack(CRmDifficultyWindow const* window);                  // FUN_06f9f860
 
-    bool IsEmpty() const { return Windows.empty(); }
 };
 
 // RmOfferTextEntry::Form, the "singular" / "plural" keywords of an offer_text entry.

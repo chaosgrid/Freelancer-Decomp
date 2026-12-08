@@ -74,44 +74,25 @@ struct TriMeshGroup
     void AllocateExtraStreams();
     void FreeExtraStreams();
 
-    IMaterial* GetMaterial() const { return m_Material; }
-    unsigned long GetMinIndex() const { return m_MinIndex; }
-    unsigned long GetMaxIndex() const { return m_MaxIndex; }
-    unsigned short* GetIndices() const { return m_Indices; }
-    unsigned long GetIndexCount() const { return m_IndexCount; }
-    unsigned short* GetEdgeIndices() const { return m_EdgeIndices; }
-    unsigned long GetEdgeCount() const { return m_EdgeCount; }
-    RpVertexSrcDesc* GetVertices() const { return m_Vertices; }
-    void SetVertices(RpVertexSrcDesc* value) { m_Vertices = value; }
-    RpVertexSrcDesc* GetSharedVertices() const { return m_SharedVertices; }
     // Stores the index after the last one and counts it.
     void AppendIndex(unsigned short index);
 
-private:
-    // The archetype owns its groups and edits them through the IMesh face-group calls.
-    friend class CTriMeshArch;
-
-public:
-    unsigned long Type;              // +0x00 D3D primitive type: 4 list, 5 strip
+    unsigned long Type;             // +0x00 D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // +0x04 CRC of the lower-cased "Material_name"
-private:
-    IMaterial* m_Material;               // +0x08 bound by the hook-up (LAB_06c262a0)
-public:
+    IMaterial* Material;               // +0x08 bound by the hook-up (LAB_06c262a0)
     void* MaterialContext;             // +0x0C IMesh Get/SetFaceGroupMaterialContext; Draw passes
                                        //       it into submit ctx+0x20.
-private:
-    unsigned long m_MinIndex;            // +0x10 FUN_06c279a0: smallest raw index, subtracted out
-    unsigned long m_MaxIndex;            // +0x14 FUN_06c279a0: largest raw index
-    unsigned short* m_Indices;           // +0x18 "Face_indices" / "Tristrip_indices", rebased
-    unsigned long m_IndexCount;          // +0x1C
-    unsigned short* m_EdgeIndices;       // +0x20 "Edge_indices" (position indices, FUN_06c26700)
-    float* m_EdgeAngles;                 // +0x24 "Edge_angles", EdgeCount / 2 entries
-    unsigned long m_EdgeCount;           // +0x28
-    RpVertexSrcDesc* m_Vertices;        // +0x2C the vertex source this group draws from
-    RpVertexSrcDesc* m_SharedVertices;  // +0x30 the archetype's +0x1C; == Vertices when shared
-    unsigned long* m_ExtraIndexCounts;   // +0x34 new(0x10) (FUN_06c29000): per extra stream count
-    RpVertexStream* m_ExtraStreams;     // +0x38 new(0x50): four streams, IMesh channels 0x4000..
-public:
+    unsigned long MinIndex;            // +0x10 FUN_06c279a0: smallest raw index, subtracted out
+    unsigned long MaxIndex;            // +0x14 FUN_06c279a0: largest raw index
+    unsigned short* Indices;           // +0x18 "Face_indices" / "Tristrip_indices", rebased
+    unsigned long IndexCount;          // +0x1C
+    unsigned short* EdgeIndices;       // +0x20 "Edge_indices" (position indices, FUN_06c26700)
+    float* EdgeAngles;                 // +0x24 "Edge_angles", EdgeCount / 2 entries
+    unsigned long EdgeCount;           // +0x28
+    RpVertexSrcDesc* Vertices;        // +0x2C the vertex source this group draws from
+    RpVertexSrcDesc* SharedVertices;  // +0x30 the archetype's +0x1C; == Vertices when shared
+    unsigned long* ExtraIndexCounts;   // +0x34 new(0x10) (FUN_06c29000): per extra stream count
+    RpVertexStream* ExtraStreams;     // +0x38 new(0x50): four streams, IMesh channels 0x4000..
     unsigned long Bucket;              // +0x3C hook-up sort key 0..4 (IMaterial flags)
 
     // FUN_06c25e30. Defined in TriMeshArch.cpp.

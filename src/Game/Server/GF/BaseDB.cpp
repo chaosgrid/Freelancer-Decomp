@@ -294,9 +294,9 @@ RoomEntry::~RoomEntry()
 // 06ce1090); nothing is emitted for it.
 void RoomEntry::Init()
 {
-    m_BaseID = 0;
-    m_RoomID = 0;
-    m_Data = nullptr;
+    BaseID = 0;
+    RoomID = 0;
+    Data = nullptr;
     Characters.Sessions = &Sessions;
     Behaviors.Sessions = &Sessions;
     AmbientScripts.Sessions = &Sessions;
@@ -309,11 +309,11 @@ void RoomEntry::Enter(unsigned int sessionID)
     CCharacterRecord* record = new CCharacterRecord();     // new(0x70)
     record->GetProps().Key = (unsigned int)handle;
     record->GetProps().SessionID = sessionID;
-    record->GetProps().RoomID = m_RoomID;
+    record->GetProps().RoomID = RoomID;
     record->GetProps().NameIDs = 0;
     record->GetProps().FactionID = 0xffffffff;
     PlayerData& slot = g_Players[sessionID];
-    MallocWstrcpy(&record->GetProps().GetMutableNameWide(), slot.GetCharacterName());
+    MallocWstrcpy(&record->GetProps().NameWide, slot.GetCharacterName());
 
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
@@ -326,10 +326,10 @@ void RoomEntry::Enter(unsigned int sessionID)
     for (int index = 0; index < (int)record->GetProps().Cost.AccessoryCount; ++index)
         record->GetProps().Cost.AccessoryIDs[index] = source.AccessoryIDs[index];
 
-    MallocStrcpy(&record->GetProps().GetMutableScript(), "scripts\\extras\\player_fidget.thn");
+    MallocStrcpy(&record->GetProps().Script, "scripts\\extras\\player_fidget.thn");
     record->GetProps().BehaviorID = 0xffffffff;
-    record->GetProps().VoiceID = CreateID(slot.GetVoice());
-    record->GetProps().SetNameAnsi(nullptr);
+    record->GetProps().VoiceID = CreateID(slot.Voice);
+    record->GetProps().NameAnsi = nullptr;
     record->GetProps().CharType = SETPOINT_CHAR_PC;
     record->GetProps().Posture = SETPOINT_POSTURE_STAND;
     // Sent to every session of the room that the filter (FUN_06d11b50, inlined) admits.
@@ -349,7 +349,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     // index at -1 and retail reads placements[-1] regardless; no name at all keeps the
     // posture at -1.
     unsigned int posture = 0xffffffff;
-    char const* const placementName = props.GetNameAnsi();
+    char const* const placementName = props.NameAnsi;
     if (placementName != nullptr)
     {
         int found = -1;
@@ -357,10 +357,10 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
         for (;;)
         {
             // Re-read each pass.
-            int const count = (int)m_Data->CharacterPlacements.size();
+            int const count = (int)Data->CharacterPlacements.size();
             if (index >= count)
                 break;
-            char const* const name = m_Data->CharacterPlacements.data()[index]->Name;
+            char const* const name = Data->CharacterPlacements.data()[index]->Name;
             if (name != nullptr && _stricmp(name, placementName) == 0)
             {
                 found = index;
@@ -368,7 +368,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
             }
             ++index;
         }
-        CharPlaceInfo const* const placement = m_Data->CharacterPlacements.data()[found];
+        CharPlaceInfo const* const placement = Data->CharacterPlacements.data()[found];
         char const* const foundName = placement->Name;
         posture = (unsigned int)placement->Posture;
 
@@ -378,9 +378,9 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
         while (Characters.GetRecords().Traverse(node, true))
         {
             CCharacterRecord const* const other = node->Data;
-            if (other->GetProps().GetNameAnsi() == nullptr || foundName == nullptr)
+            if (other->GetProps().NameAnsi == nullptr || foundName == nullptr)
                 continue;
-            if (_stricmp(other->GetProps().GetNameAnsi(), foundName) != 0)
+            if (_stricmp(other->GetProps().NameAnsi, foundName) != 0)
                 continue;
             if (recordFilter == 0 || other->GetFilter() == 0 || other->GetFilter() == recordFilter)
                 break;
@@ -420,14 +420,14 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
 // first character on that placement whose filter admits `filter` -- its key, else 0.
 unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
 {
-    char const* const placementName = m_Data->CharacterPlacements.data()[placementIndex]->Name;
+    char const* const placementName = Data->CharacterPlacements.data()[placementIndex]->Name;
     MetaNode<CCharacterRecord>* node = nullptr;
     while (Characters.GetRecords().Traverse(node, true))
     {
         CCharacterRecord const* const record = node->Data;
-        if (record->GetProps().GetNameAnsi() == nullptr || placementName == nullptr)
+        if (record->GetProps().NameAnsi == nullptr || placementName == nullptr)
             continue;
-        if (_stricmp(record->GetProps().GetNameAnsi(), placementName) != 0)
+        if (_stricmp(record->GetProps().NameAnsi, placementName) != 0)
             continue;
         if (sessionFilter == 0 || record->GetFilter() == 0 || record->GetFilter() == sessionFilter)
             return record->GetProps().GetKey();
@@ -448,7 +448,7 @@ BaseEntry::BaseEntry()
 // FUN_06d12900.
 BaseEntry::~BaseEntry()
 {
-    delete[] m_Rooms;
+    delete[] Rooms;
     MissionVendors.Clear();
     NewsBroadcasts.Clear();
     Sessions.Free();
@@ -460,7 +460,7 @@ void BaseEntry::Init()
 {
     BaseID = 0;
     Data = nullptr;
-    m_Rooms = nullptr;
+    Rooms = nullptr;
     NumRooms = 0;
     MissionVendors.Sessions = &Sessions;
     NewsBroadcasts.Sessions = &Sessions;
@@ -472,12 +472,12 @@ void BaseEntry::Load(BaseData* source)
     Data = source;
     BaseID = source->BaseID;
     NumRooms = (int)source->Rooms.size();
-    m_Rooms = new RoomEntry[NumRooms];
+    Rooms = new RoomEntry[NumRooms];
     int index = 0;
     for (std::list<RoomData*>::iterator it = source->Rooms.begin(); it != source->Rooms.end(); ++it, ++index)
     {
         RoomData* const room = *it;
-        m_Rooms[index].SetLocation(room->BaseID, room->RoomID, room);
+        Rooms[index].SetLocation(room->BaseID, room->RoomID, room);
     }
 }
 
@@ -495,7 +495,7 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
     unsigned int startRoom = defaultRoom;
     for (int index = 0; index < NumRooms; ++index)
     {
-        MetaNode<CBehaviorRecord>* node = m_Rooms[index].Behaviors.GetRecords().GetHead();
+        MetaNode<CBehaviorRecord>* node = Rooms[index].Behaviors.GetRecords().GetHead();
         while (node != nullptr && node->Data->GetProps().StartRoomLocationID == 0)
             node = node->Next;
         if (node != nullptr)
@@ -619,8 +619,8 @@ void BaseDB::Init()
         m_BaseMap.insert(std::map<unsigned int, BaseEntry*>::value_type(base->BaseID, base));
         for (int roomIndex = 0; roomIndex < base->NumRooms; ++roomIndex)
         {
-            RoomEntry* const room = &base->GetRooms()[roomIndex];
-            m_LocationMap.insert(std::map<unsigned int, RoomEntry*>::value_type(room->GetRoomID(), room));
+            RoomEntry* const room = &base->Rooms[roomIndex];
+            m_LocationMap.insert(std::map<unsigned int, RoomEntry*>::value_type(room->RoomID, room));
         }
     }
 }
@@ -654,7 +654,7 @@ void BaseDB::Update(float deltaTime)
 
         for (int roomIndex = 0; roomIndex < base->NumRooms; ++roomIndex)
         {
-            RoomEntry* const room = &base->GetRooms()[roomIndex];
+            RoomEntry* const room = &base->Rooms[roomIndex];
             if (room->Sessions.empty())
                 continue;
 
@@ -753,9 +753,9 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     for (int index = 0; index < base->NumRooms; ++index)
     {
         // Retail tests the element address.
-        RoomEntry* const room = &base->GetRooms()[index];
+        RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
-            room->GetData()->Load();
+            room->Data->Load();
     }
 }
 
@@ -775,9 +775,9 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     for (int index = 0; index < base->NumRooms; ++index)
     {
         // Retail tests the element address.
-        RoomEntry* const room = &base->GetRooms()[index];
+        RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
-            room->GetData()->Unload();
+            room->Data->Unload();
     }
 }
 
@@ -835,7 +835,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
                 record->SendDestroy(sid);
         }
         delete record;
-        room->RemoveCharacterNode(node);
+        room->Characters.RemoveNode(node);
         break;
     }
     g_CharacterHandles.Set(handle - 1, false);
@@ -856,12 +856,12 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
         return;
     if (!full)
     {
-        base->RemoveSession(sessionID);
+        base->Sessions.Remove(sessionID);
         return;
     }
     if (base->Sessions.Contains(sessionID))
         return;
-    base->AddSession(sessionID);
+    base->Sessions.Add(sessionID);
     base->SendStartRoom(sessionID);
 
     unsigned int const baseID = base->BaseID;
@@ -897,12 +897,12 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
         return;
     if (!full)
     {
-        room->RemoveSession(sessionID);
+        room->Sessions.Remove(sessionID);
         return;
     }
     if (room->Sessions.Contains(sessionID))
         return;
-    room->AddSession(sessionID);
+    room->Sessions.Add(sessionID);
 
     MetaNode<CCharacterRecord>* character = nullptr;
     while (room->Characters.GetRecords().Traverse(character, true))
@@ -910,7 +910,7 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
         if (CBroadcastRecord::SessionPasses(sessionID, character->Data->GetFilter()))
             character->Data->SendUpdate(sessionID);
     }
-    g_ClientInterface->SendServerGFCompleteCharList(sessionID, room->GetRoomID());
+    g_ClientInterface->SendServerGFCompleteCharList(sessionID, room->RoomID);
 
     MetaNode<CBehaviorRecord>* behavior = nullptr;
     while (room->Behaviors.GetRecords().Traverse(behavior, true))
@@ -918,7 +918,7 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
         if (CBroadcastRecord::SessionPasses(sessionID, behavior->Data->GetFilter()))
             behavior->Data->SendUpdate(sessionID);
     }
-    g_ClientInterface->SendServerGFCompleteScriptBehaviorList(sessionID, room->GetRoomID());
+    g_ClientInterface->SendServerGFCompleteScriptBehaviorList(sessionID, room->RoomID);
 
     room->SendAmbientScripts(sessionID);
 }
@@ -949,7 +949,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     }
     else if (it->second != nullptr)
     {
-        it->second->RemoveCharacter(handle);
+        it->second->Characters.Remove(handle);
         g_CharacterHandles.Set(handle - 1, false);
     }
     it = m_CharacterMap.find(handle);
@@ -1012,7 +1012,7 @@ void BaseDB::DestroyBehavior(unsigned long handle)
     }
     else if (it->second != nullptr)
     {
-        it->second->RemoveBehavior(key);
+        it->second->Behaviors.Remove(key);
         g_BehaviorHandles.Set(key, false);
     }
     it = m_BehaviorMap.find(key);
@@ -1049,7 +1049,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     }
     else if (it->second != nullptr)
     {
-        it->second->RemoveMissionVendor(key);
+        it->second->MissionVendors.Remove(key);
         g_MissionVendorHandles.Set(key, false);
     }
     it = m_MissionVendorMap.find(key);
@@ -1122,7 +1122,7 @@ void BaseDB::DestroyNewsBroadcast(unsigned long handle)
     }
     else if (it->second != nullptr)
     {
-        it->second->RemoveNewsBroadcast(key);
+        it->second->NewsBroadcasts.Remove(key);
         g_NewsHandles.Set(key, false);
     }
     it = m_NewsMap.find(key);
@@ -1162,7 +1162,7 @@ void BaseDB::DestroyAmbientScript(unsigned long handle)
     }
     else if (it->second != nullptr)
     {
-        it->second->RemoveAmbientScript(key);
+        it->second->AmbientScripts.Remove(key);
         g_AmbientScriptHandles.Set(key, false);
     }
     it = m_AmbientScriptMap.find(key);

@@ -187,7 +187,7 @@ namespace
             CWin3D* const other = sorted[insertAt];
             if (layer < other->DrawLayer)
                 break;
-            if (layer == other->DrawLayer && object->GetPosition().z < other->GetPosition().z)
+            if (layer == other->DrawLayer && object->Placement.translation.z < other->Placement.translation.z)
                 break;
             insertAt = insertAt + 1;
         }
@@ -295,12 +295,12 @@ int g_ModalCaptureCount = 0;
 
 CWin3D::CWin3D()
 {
-    // FUN_004b6790. m_Name[1..31] and the upper flag bits are left as allocated.
+    // FUN_004b6790. Name[1..31] and the upper flag bits are left as allocated.
     m_ChildHead = nullptr;
     m_NextSibling = nullptr;
     m_Parent = nullptr;
     NameLength = 0;
-    m_Name[0] = '\0';
+    Name[0] = '\0';
     MatrixSetIdentity(Placement.rotation);
     Placement.translation.z = 0.0f;
     Placement.translation.y = 0.0f;
@@ -516,14 +516,14 @@ void CWin3D::SetName(char const* newName)
     if (newName == nullptr)
     {
         NameLength = 0;
-        m_Name[0] = '\0';
+        Name[0] = '\0';
         return;
     }
     unsigned length = (unsigned)strlen(newName);
     if (length >= 0x20)
         length = 0x1f;
-    memcpy(m_Name, newName, length);
-    m_Name[length] = '\0';
+    memcpy(Name, newName, length);
+    Name[length] = '\0';
     NameLength = length;
 }
 
@@ -695,7 +695,7 @@ bool CWin3D::Unregister(CWin3D* object)
     // FUN_0059dc00.
     if (object->HasFlag(WIN3D_UNREGISTERED))
         return true;
-    object->SetFlags(WIN3D_UNREGISTERED);
+    object->Flags |= WIN3D_UNREGISTERED;
     if (g_KeyFocus == object)
         g_KeyFocus = nullptr;
     // Retail: the whole capture stack is dropped, not just its head popped.
@@ -861,7 +861,7 @@ CWin3D* Win3DPick(Vector const* ray)
         if (depth != bestDepth)
             continue;
         // Only a strictly greater +0x68 competes (unordered does not).
-        if (!(object->GetPosition().z > best->GetPosition().z))
+        if (!(object->Placement.translation.z > best->Placement.translation.z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -918,7 +918,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         }
         if (depth != bestDepth)
             continue;
-        if (!(object->GetPosition().z > best->GetPosition().z))
+        if (!(object->Placement.translation.z > best->Placement.translation.z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -1215,7 +1215,7 @@ void CWin3D::ShutdownManager()
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
         if (object != nullptr && !object->HasFlag(WIN3D_UNREGISTERED))
         {
-            object->SetFlags(WIN3D_UNREGISTERED);
+            object->Flags |= WIN3D_UNREGISTERED;
             if (g_KeyFocus == object)
                 g_KeyFocus = nullptr;
             if (g_CaptureHead == object)
@@ -1387,7 +1387,7 @@ namespace
             Vector local;
             cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
             Matrix orientation;
-            orientation = cam->GetWorld();
+            orientation = cam->WorldXform.rotation;
             Vector world;
             Win3DTransformByMatrix(world, orientation, local);
             NormalizeInPlace(world);

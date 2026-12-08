@@ -372,7 +372,7 @@ ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
 // ChatMessageStore
 
 ChatMessageStore::ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs)
-    : m_LastClockMs(0)
+    : LastClockMs(0)
     , MaxAgeMs(inMaxAgeMs)
     , MaxCount(inMaxCount)
 {
@@ -430,9 +430,9 @@ ChatMessageEntry* ChatMessageStore::Acquire()
 void ChatMessageStore::RebuildRecent()
 {
     // FUN_004684e0: walk newest -> oldest while the message is within MaxAgeMs and no more than
-    // MaxCount have been kept; m_LastClockMs ends on the oldest kept stamp (or now).
+    // MaxCount have been kept; LastClockMs ends on the oldest kept stamp (or now).
     int const nowMs = ChatNowMsRounded();
-    m_LastClockMs = nowMs;
+    LastClockMs = nowMs;
 
     int kept = 0;
     std::list<ChatMessageEntry*>::reverse_iterator it = Active.rbegin();
@@ -442,7 +442,7 @@ void ChatMessageStore::RebuildRecent()
         unsigned const age = (unsigned)(nowMs - entry->TimestampMs);
         if ((unsigned)MaxAgeMs < age || MaxCount < kept)
             break;
-        m_LastClockMs = entry->TimestampMs;
+        LastClockMs = entry->TimestampMs;
         ++kept;
     }
 

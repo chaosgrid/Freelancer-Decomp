@@ -378,8 +378,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->ClearContent();
         AppendStyle(m_CharacterLocation, 0x5724);
         m_CharacterLocation->AppendContent(dash);
-        m_LoadCharacter->ClearFlags(WIN3D_ACTIVE);
-        m_DeleteCharacter->ClearFlags(WIN3D_ACTIVE);
+        m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
+        m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
         m_LoadCharacter->SetInteractive(0);
         m_DeleteCharacter->SetInteractive(0);
         return;
@@ -439,8 +439,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(locationText);
     }
 
-    m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
-    m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
+    m_LoadCharacter->Flags |= WIN3D_ACTIVE;
+    m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
     m_LoadCharacter->SetInteractive(1);
     m_DeleteCharacter->SetInteractive(1);
 }
@@ -502,12 +502,12 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             {
                 // The confirm box said yes: everything live again.
                 m_DeletePending = 0;
-                m_CharScroll->SetFlags(WIN3D_ACTIVE);
-                m_CharSelDesc->SetFlags(WIN3D_ACTIVE);
-                m_CharSelTime->SetFlags(WIN3D_ACTIVE);
-                m_MainMenu->SetFlags(WIN3D_ACTIVE);
-                m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
-                m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
+                m_CharScroll->Flags |= WIN3D_ACTIVE;
+                m_CharSelDesc->Flags |= WIN3D_ACTIVE;
+                m_CharSelTime->Flags |= WIN3D_ACTIVE;
+                m_MainMenu->Flags |= WIN3D_ACTIVE;
+                m_LoadCharacter->Flags |= WIN3D_ACTIVE;
+                m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
                 m_MainMenu->SetInteractive(1);
                 m_LoadCharacter->SetInteractive(1);
                 m_DeleteCharacter->SetInteractive(1);
@@ -562,12 +562,12 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             // First press: the confirm box over the page; everything inactive until it answers
             // (0x3006).
             m_DeletePending = 1;
-            m_CharScroll->ClearFlags(WIN3D_ACTIVE);
-            m_CharSelDesc->ClearFlags(WIN3D_ACTIVE);
-            m_CharSelTime->ClearFlags(WIN3D_ACTIVE);
-            m_MainMenu->ClearFlags(WIN3D_ACTIVE);
-            m_LoadCharacter->ClearFlags(WIN3D_ACTIVE);
-            m_DeleteCharacter->ClearFlags(WIN3D_ACTIVE);
+            m_CharScroll->Flags &= ~WIN3D_ACTIVE;
+            m_CharSelDesc->Flags &= ~WIN3D_ACTIVE;
+            m_CharSelTime->Flags &= ~WIN3D_ACTIVE;
+            m_MainMenu->Flags &= ~WIN3D_ACTIVE;
+            m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
+            m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
             m_MainMenu->SetInteractive(0);
             m_LoadCharacter->SetInteractive(0);
             m_DeleteCharacter->SetInteractive(0);
@@ -586,12 +586,12 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             return false;
 
         m_DeletePending = 0;
-        m_CharScroll->SetFlags(WIN3D_ACTIVE);
-        m_CharSelDesc->SetFlags(WIN3D_ACTIVE);
-        m_CharSelTime->SetFlags(WIN3D_ACTIVE);
-        m_MainMenu->SetFlags(WIN3D_ACTIVE);
-        m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
-        m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
+        m_CharScroll->Flags |= WIN3D_ACTIVE;
+        m_CharSelDesc->Flags |= WIN3D_ACTIVE;
+        m_CharSelTime->Flags |= WIN3D_ACTIVE;
+        m_MainMenu->Flags |= WIN3D_ACTIVE;
+        m_LoadCharacter->Flags |= WIN3D_ACTIVE;
+        m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
         m_MainMenu->SetInteractive(1);
         m_LoadCharacter->SetInteractive(1);
         m_DeleteCharacter->SetInteractive(1);

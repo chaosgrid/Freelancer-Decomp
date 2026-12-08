@@ -207,7 +207,7 @@ void CObjectProp::Load(PropData const& data)
             long handle = -1;
             m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_Data, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),
-                                                  &m_MaterialEntries, &handle);
+                                                  &MaterialEntries, &handle);
             RecomputeCompanionLOD(companion, handle);
         }
     }
@@ -251,7 +251,7 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
 
     char const* mesh = record->Mesh.c_str();
     m_Instance = MiscUtilLoadEngineInstance(mesh, DALib::g_Data, &m_Scripts, nullptr, &extras,
-                                          &m_MaterialEntries, nullptr);
+                                          &MaterialEntries, nullptr);
     delete[] extras.Begin;
 }
 
@@ -344,7 +344,7 @@ void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summar
 
     InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_Data, nullptr,
                                              nullptr, Archetype::CliObjMaterialPaths(companion),
-                                             &m_MaterialEntries, nullptr);
+                                             &MaterialEntries, nullptr);
     m_Attached.push_back(child);
 
     // FUN_00406cd0.

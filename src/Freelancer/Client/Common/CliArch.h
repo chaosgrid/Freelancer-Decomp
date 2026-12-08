@@ -385,8 +385,6 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        float const* GetFlareConeCos() const { return FlareConeCos; }
-
         ColorRGB Color;         // +0x54 "color" / 255
         ColorRGB GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
         ColorRGB MinColor;       // +0x6c "min_color" / 255
@@ -506,8 +504,6 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
-
-        char const* GetLightAnim() const { return LightAnim; }
 
         IDString FlashParticle;     // +0x54 "flash_particle_name"
         float FlashRadius;           // +0x58 "flash_radius", ctor 4.0
@@ -631,9 +627,8 @@ namespace Archetype
         float ActivationEnd;          // +0xa4 ctor 300
         float SpinAccel;              // +0xa8 ctor 25
         float SpinMax;                // +0xac ctor 50
-    private:
-        int m_EffectRefCount;           // +0xb0 ctor 0
-        EffectArch* m_Effects[5];      // +0xb4 player effect, else the ship one (0040c690)
+        int EffectRefCount;           // +0xb0 ctor 0
+        EffectArch* Effects[5];      // +0xb4 player effect, else the ship one (0040c690)
     };
 
     class CCliObjFactoryArchetype final : public ICliObjFactory

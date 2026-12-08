@@ -724,7 +724,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     // The linked parent re-applies its own position.
     CWin3D* const linkedParent = m_Parent;
     if (linkedParent != nullptr)
-        linkedParent->SetPosition(&linkedParent->GetPosition());
+        linkedParent->SetPosition(&linkedParent->Placement.translation);
     return true;
 }
 
@@ -1061,11 +1061,11 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     Vector local;
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                  cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                  cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix camOrientation;
-    camOrientation = cam->GetWorld();
+    camOrientation = cam->WorldXform.rotation;
     Vector world;
     ScrollControlMath()->TransformMatrix(world, camOrientation, local);
     double const inv = 1.0 / sqrt(((double)world.x * world.x +

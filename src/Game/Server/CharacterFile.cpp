@@ -879,7 +879,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // A dead MP ship is put back to the last-base loadout before it is written. Retail
     // compares the hull (+0x268) with 0.0 (DAT_06d65538) so the call runs for hull <= 0
     // only; an unordered (NaN) hull skips it.
-    if (!SinglePlayer() && m_RelativeHealth <= 0.0f)
+    if (!SinglePlayer() && RelativeHealth <= 0.0f)
         ReloadShipData();
 
     // The pending-visit flush (queue at +0x3B8 into FUN_06d508a0 with flags | 8). The
@@ -1008,7 +1008,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     }
 
     // Retail order: money first. Offsets +0x31c, +0x334, +0x338, +0x33c.
-    fprintf(out, "%s = %d\n", "money", m_Cash);
+    fprintf(out, "%s = %d\n", "money", Cash);
     fprintf(out, "%s = %d\n", "num_kills", NumKills);
     fprintf(out, "%s = %d\n", "num_misn_successes", NumMissionSuccesses);
     fprintf(out, "%s = %d\n", "num_misn_failures", NumMissionFailures);
@@ -1051,14 +1051,14 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             fprintf(out, "\n");
             // Outside SP the docked state goes into the selected character's record
             // (+0x50): unique insert keyed on +0x64 (an existing record is kept), then
-            // m_RelativeHealth, collision groups and equipment are copied into it.
+            // RelativeHealth, collision groups and equipment are copied into it.
             if (!SinglePlayer()) {
                 // insert(pair(key, default)).first == operator[] (find or
                 // default-insert, never overwrite).
                 PlayerData::SavedCharacter& baseRecord =
                     SavedCharacters[SelectedCharacter];
-                baseRecord.BaseHullStatus = m_RelativeHealth;
-                baseRecord.BaseCollisionGroups = m_CollisionGroups;
+                baseRecord.BaseHullStatus = RelativeHealth;
+                baseRecord.BaseCollisionGroups = CollisionGroups;
                 baseRecord.BaseEquipment = Equipment;
             }
         } else {
@@ -1146,24 +1146,24 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     if (CurrentLocation != 0)
         fprintf(out, "%s = %u\n", "location", CurrentLocation);
 
-    // m_ShipArchetype / hull_status / collision_group, all gated on the archetype resolving.
-    if (m_ShipArchetype != 0) {
-        Archetype::CShipArchetype* shipArch = Archetype::GetShip(m_ShipArchetype);
+    // ShipArchetype / hull_status / collision_group, all gated on the archetype resolving.
+    if (ShipArchetype != 0) {
+        Archetype::CShipArchetype* shipArch = Archetype::GetShip(ShipArchetype);
         if (shipArch != nullptr) {
             // The resolved archetype's Root::Nickname id (+0x8).
             char archBuf[32];
             sprintf_s(archBuf, "%u", shipArch->GetID());
             fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
 
-            if (m_RelativeHealth < 1.0f) {
+            if (RelativeHealth < 1.0f) {
                 fprintf(out, "%s = %g\n", "hull_status",
-                        (double)m_RelativeHealth);
+                        (double)RelativeHealth);
             }
 
             // The player's own list at +0x26C.
             for (std::list<CollisionGroupDesc>::const_iterator it =
-                     m_CollisionGroups.begin();
-                 it != m_CollisionGroups.end(); ++it) {
+                     CollisionGroups.begin();
+                 it != CollisionGroups.end(); ++it) {
                 if (!(it->Health < 1.0f))
                     continue;
                 Archetype::CollisionGroup const* group = shipArch->GetGroupByID(it->ID);
@@ -1230,7 +1230,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                     (double)baseRecord.BaseHullStatus);
 
             // GetShip(+0x264) without a null test; every group, no health filter.
-            Archetype::CShipArchetype* baseShip = Archetype::GetShip(m_ShipArchetype);
+            Archetype::CShipArchetype* baseShip = Archetype::GetShip(ShipArchetype);
             for (std::list<CollisionGroupDesc>::const_iterator it =
                      baseRecord.BaseCollisionGroups.begin();
                  it != baseRecord.BaseCollisionGroups.end(); ++it) {
@@ -1282,13 +1282,13 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // The weapon-group block: a pre-rendered block of ini lines (std::string data at
     // +0x384). Retail (06d4ddbb) passes it as fprintf's format string; the port writes it
     // with "%s" (the same bytes for text without '%').
-    fprintf(out, "%s", m_WeaponGroupName.c_str());
+    fprintf(out, "%s", WeaponGroupName.c_str());
 
     fprintf(out, "\n");
 
     // `visit`: one line per entry of the committed map at +0x3A0.
-    for (std::map<unsigned int, unsigned char>::const_iterator vi = m_VisitMap.begin();
-         vi != m_VisitMap.end(); ++vi) {
+    for (std::map<unsigned int, unsigned char>::const_iterator vi = VisitMap.begin();
+         vi != VisitMap.end(); ++vi) {
         char visitBuf[64];
         sprintf_s(visitBuf, "%u, %u", vi->first, (unsigned int)vi->second);
         fprintf(out, "%s = %s\n", "visit", visitBuf);
@@ -1379,17 +1379,17 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     if (!SinglePlayer()) {
         PlayerData::SavedCharacter& record =
             SavedCharacters[SelectedCharacter];
-        record.HullStatus = m_RelativeHealth;
+        record.HullStatus = RelativeHealth;
         record.Equipment = Equipment;
         record.EquipIDGenerator = EquipIDGenerator;
-        record.CollisionGroups = m_CollisionGroups;
-        record.Money = m_Cash;
+        record.CollisionGroups = CollisionGroups;
+        record.Money = Cash;
         record.NumKills = NumKills;
         record.NumMissionSuccesses = NumMissionSuccesses;
         record.NumMissionFailures = NumMissionFailures;
         record.Rank = rank;
-        record.Visits = m_VisitMap;
-        record.WeaponGroups = m_WeaponGroupName;
+        record.Visits = VisitMap;
+        record.WeaponGroups = WeaponGroupName;
         record.BaseID = CurrentBase;
         record.LastBaseID = LastBaseID;
         record.Position.x = savedPos.x;
@@ -1397,7 +1397,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         record.Position.z = savedPos.z;
         for (int i = 0; i < 9; ++i)
             record.Orientation.e[i / 3][i % 3] = savedOrient.e[i / 3][i % 3];
-        record.ShipArchetype = m_ShipArchetype;
+        record.ShipArchetype = ShipArchetype;
         record.LocationID = CurrentLocation;
         record.SystemID = SystemID;
         record.MissionLog = MissionLog;
@@ -1477,12 +1477,12 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     InitialPos = record.Position;
     InitialOrnt = record.Orientation;
 
-    m_ShipArchetype = record.ShipArchetype;                         // +0x264
-    m_RelativeHealth = record.HullStatus;                           // +0x268
+    ShipArchetype = record.ShipArchetype;                         // +0x264
+    RelativeHealth = record.HullStatus;                           // +0x268
     Equipment = record.Equipment;
-    m_CollisionGroups = record.CollisionGroups;                     // +0x26c
+    CollisionGroups = record.CollisionGroups;                     // +0x26c
 
-    m_Cash = record.Money;                                           // +0x31c
+    Cash = record.Money;                                           // +0x31c
     EquipIDGenerator = record.EquipIDGenerator;                          // +0x3c8
     NumKills = record.NumKills;                                   // +0x334
     NumMissionSuccesses = record.NumMissionSuccesses;            // +0x338
@@ -1497,8 +1497,8 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     StartingRing.ID = record.StartingRing;                           // +0x414
     RankLevel = record.Rank;                                      // +0x284
 
-    m_WeaponGroupName = record.WeaponGroups;                       // +0x380
-    m_VisitMap = record.Visits;                                     // +0x3a0
+    WeaponGroupName = record.WeaponGroups;                       // +0x380
+    VisitMap = record.Visits;                                     // +0x3a0
     MissionLog = record.MissionLog;                               // +0x390
     InterfaceState = record.InterfaceValue;                            // +0x39c
 }
@@ -1510,13 +1510,13 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 // keeps and frees the block.
 // ===========================================================================
 void PlayerData::SendVisitedState(unsigned int sessionID) {
-    unsigned int const count = (unsigned int)m_VisitMap.size();
+    unsigned int const count = (unsigned int)VisitMap.size();
     unsigned int const size = count * 5 + 4;
     unsigned char* const block = static_cast<unsigned char*>(::operator new(size));
     memcpy(block, &count, sizeof(count));
     unsigned char* cursor = block + 4;
-    for (std::map<unsigned int, unsigned char>::const_iterator it = m_VisitMap.begin();
-         it != m_VisitMap.end(); ++it) {
+    for (std::map<unsigned int, unsigned char>::const_iterator it = VisitMap.begin();
+         it != VisitMap.end(); ++it) {
         memcpy(cursor, &it->first, sizeof(it->first));
         cursor[4] = it->second;
         cursor += 5;
@@ -1625,7 +1625,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
     // IClient +0x16c (slot 91). rpclocal's sender leaves the not-owned flag clear
     // (payload+0x08 = 0), so the string's own buffer goes out as is.
-    char const* const weaponGroups = m_WeaponGroupName.c_str();
+    char const* const weaponGroups = WeaponGroupName.c_str();
     g_ClientInterface->SendCommonSetWeaponGroup(sessionID,
                                                  reinterpret_cast<const unsigned char*>(weaponGroups),
                                                  (unsigned int)strlen(weaponGroups));

@@ -255,7 +255,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_PARTICLE_TRANSFORM_HASH)
             return CFXNodePropertySet::GetPropTransform(hash, out);
-        *out = m_ParticleTransform;
+        *out = ParticleTransform;
         (*out)->AddRef();
         return GR_OK;
     }
@@ -335,7 +335,7 @@ namespace AlchemyImpl
                                { 0.0f, 0.0f, 0.0f } };
             {
                 const float phase = age / duration;
-                set->GetParticleTransform()->Evaluate(m_AppearanceOuterTime, phase, &anim);
+                set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
             }
             const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                   { six[0], six[1], six[2] } };
@@ -473,7 +473,7 @@ namespace AlchemyImpl
                                        { 0.0f, 0.0f, 0.0f } };
                     {
                         const float phase = item->Age / item->Duration;
-                        set->GetParticleTransform()->Evaluate(m_AppearanceOuterTime, phase, &anim);
+                        set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
                     }
                     const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                           { item->Pos.x, item->Pos.y, item->Pos.z } };

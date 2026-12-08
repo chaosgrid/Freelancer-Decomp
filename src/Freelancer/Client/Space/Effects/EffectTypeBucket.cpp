@@ -42,7 +42,7 @@ void CEffectBase::LinkToTypeList()
     EffectTypeLink* const node = &TypeLink;
     TypeLink.Owner = this;
     g_EffectTypeBuckets[typeID].PushFront(node);
-    m_RefCount += 1;
+    RefCount += 1;
 }
 
 void CEffectBase::UnlinkFromTypeListAndRelease()
@@ -81,8 +81,8 @@ void CEffectBase::UnlinkFromTypeListAndRelease()
     node->Next = nullptr;
     --bucket->Count;
 
-    int const remaining = (int)m_RefCount - 1;
-    m_RefCount = (unsigned)remaining;
+    int const remaining = (int)RefCount - 1;
+    RefCount = (unsigned)remaining;
     if (remaining <= 0)
         delete this;
 }

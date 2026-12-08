@@ -255,30 +255,21 @@ protected:
     virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
 
 public:
-    ScanList const& GetScans() const { return m_Scans; }
-    ScanList& GetScans() { return m_Scans; }
     // Empties the scan list and the cargo scan results (the cargo storage is kept).
     void EmptyResults()
     {
-        m_Scans.Reset();
-        m_CargoVecEnd = m_CargoVecBegin;
+        Scans.Reset();
+        CargoVecEnd = CargoVecBegin;
     }
-    EquipDesc* GetCargoVecBegin() const { return m_CargoVecBegin; }
-    EquipDesc* GetCargoVecEnd() const { return m_CargoVecEnd; }
 
-private:
     // +0x20: the ScanList::Filter vptr.
-    ScanList m_Scans;                   // +0x24 .. +0x82B
-public:
+    ScanList Scans;                   // +0x24 .. +0x82B
     unsigned char MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
-private:
     // VC6 std::vector<EquipDesc> for cargo scan results (3 pointers, matches EquipDescVector layout).
-    EquipDesc* m_CargoVecBegin;         // +0x830
-    EquipDesc* m_CargoVecEnd;           // +0x834
-public:
+    EquipDesc* CargoVecBegin;         // +0x830
+    EquipDesc* CargoVecEnd;           // +0x834
     EquipDesc* CargoVecCapacityEnd;   // +0x838
-private:
-    unsigned m_CachedTypeMask;          // +0x83c
+    unsigned CachedTypeMask;          // +0x83c
 };
 
 // Retail size 0x20.

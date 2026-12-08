@@ -535,7 +535,7 @@ void CHUDTargetableObjects::RebuildContacts()
 {
     // FUN_004ed180. No null test on Scanner, as retail: Render only runs with the player's ship,
     // which always carries a scanner.
-    m_ScanEntries = &m_Scanner->GetScans();
+    m_ScanEntries = &m_Scanner->Scans;
     m_Contacts.clear();
 
     // The player (kept for the tail) and its ship.
@@ -1546,7 +1546,7 @@ namespace
             (screenX - (double)ui->ScreenCenterX) *
             ((double)ui->ZNear / (double)ui->XScale));
         float const y = (float)(
-            (screenY - (double)ui->GetScreenCenterY()) *
+            (screenY - (double)ui->ScreenCenterY) *
             ((double)ui->ZNear / (double)ui->YScale));
         float const z = -ui->ZNear;
         double const scale = -1.0 / (double)z;
@@ -1883,12 +1883,12 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     CSpaceCamera const* const ui = Win3DGetCamera();
     double const absX = std::fabs((double)local.x);
     double const absYAspect =
-        std::fabs((double)local.y) * (double)ui->GetStoredAspect();   // DAT_0067dc98
+        std::fabs((double)local.y) * (double)ui->Aspect;   // DAT_0067dc98
     Vector arrowPos;
     arrowPos.z = -1.3f;
     if (absYAspect < absX)
     {
-        double edge = std::tan((double)ui->GetStoredHalfFovXDeg() *
+        double edge = std::tan((double)ui->HalfFovXDeg *
                                (double)0.0174533f) *   // DAT_0067dc90
                       (double)(-(-1.3f)) * (double)0.945f;
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
@@ -1901,7 +1901,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     }
     else
     {
-        double edge = std::tan((double)ui->GetStoredFovYDeg() *
+        double edge = std::tan((double)ui->FovYDeg *
                                (double)0.0174533f) *   // DAT_0067dc94
                       (double)(-(-1.3f)) * (double)0.945f;
         if (!(local.y > 0.0f))

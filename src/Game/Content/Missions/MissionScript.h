@@ -239,7 +239,6 @@ struct CMissionScript : CMissionObject
     void AddFriendlyFireOffLabel(FixedString<0x30> const& label) { m_FriendlyFireOffLabels.push_back(label); }
     unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
     float GetElapsedTime() const { return m_ElapsedTime; }
-    void AddAmbientScene(MissionAmbientScene const& scene) { AmbientScenes.push_back(scene); }
 
 private:
     // Trigger engine members.

@@ -174,7 +174,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
             EffectArch* const arch = FindEffectArch(&flame->ID);
             if (arch != nullptr)
             {
-                if (Particles.Create(arch->GetVisEffect()))
+                if (Particles.Create(arch->VisEffect))
                 {
                     Stopping = 0;
                     Lifetime = inLifetime;
@@ -361,7 +361,7 @@ void CObjectShip::RebuildModel()
     long handle = -1;
     m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, DALib::g_Data, nullptr, nullptr,
                                           Archetype::CliObjMaterialPaths(companion),
-                                          &m_MaterialEntries, &handle);
+                                          &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         GFShipApplyCollisionDamage(m_Instance);
@@ -779,7 +779,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
     long handle = -1;
     m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, DALib::g_Data, nullptr,
                                           nullptr, Archetype::CliObjMaterialPaths(companion),
-                                          &m_MaterialEntries, &handle);
+                                          &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         Csys frame;

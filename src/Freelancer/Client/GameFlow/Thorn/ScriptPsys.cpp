@@ -1,5 +1,5 @@
 // Thorn_Psys and Thorn_PlayerEnginePsys: the objects PSYS entities are bound to, playing a
-// [m_VisEffect] or the player ship's engine effects. The classes are declared in ScriptPsys.h.
+// [VisEffect] or the player ship's engine effects. The classes are declared in ScriptPsys.h.
 //
 // Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
 

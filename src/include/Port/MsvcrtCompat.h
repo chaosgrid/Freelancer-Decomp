@@ -3,7 +3,7 @@
 // Retail modules import atoi, atol and _wtoi from the system MSVCRT.DLL: the classic loops that
 // skip whitespace, take one optional sign and accumulate total = 10 * total + digit with no
 // overflow check. The UCRT the port links saturates instead. Data files store 32-bit hash ids in
-// decimal (m_ShipArchetype = 2806013121) and retail reads them back through the wrap, so the port
+// decimal (ShipArchetype = 2806013121) and retail reads them back through the wrap, so the port
 // must too. The measurements against the system msvcrt.dll are below.
 //
 // Port-only: compatibility shim for the UCRT.
@@ -15,7 +15,7 @@
 // classic atox.c/wtox.c loops: skip whitespace, one optional sign, then
 // total = 10*total + digit with NO overflow check, so the 32-bit total wraps modulo 2^32.
 // The port links the UCRT, whose atoi/_wtoi saturate to INT_MAX/INT_MIN since VS2015.
-// Data files store 32-bit hash ids in decimal (e.g. m_ShipArchetype = 2806013121) and retail
+// Data files store 32-bit hash ids in decimal (e.g. ShipArchetype = 2806013121) and retail
 // reads them back through that wrap; the UCRT would clamp them to 0x7fffffff.
 //
 // Measured against the system msvcrt.dll (every byte / every BMP code unit):

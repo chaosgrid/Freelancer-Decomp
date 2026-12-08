@@ -37,7 +37,7 @@ InventoryShipModel::InventoryShipModel()
     , Frame(nullptr)
     , Toggle(nullptr)
     , ShipArchID(0)
-    , m_Loadout()
+    , Loadout()
     , DPConnect(0)
 {
     // FUN_004c6140. Retail leaves +0x10 and +0x14 unwritten; the port zeroes them with the rest.
@@ -55,7 +55,7 @@ InventoryShipModel::~InventoryShipModel()
 void InventoryShipModel::Clear()
 {
     // FUN_004c6250.
-    m_Loadout.Clear();
+    Loadout.Clear();
     DPConnect = 0;
     if (ShipView != nullptr)
     {
@@ -87,7 +87,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
 
     SortFrom(source);
 
-    for (std::list<EquipDesc>::iterator it = m_Loadout.begin(); it != m_Loadout.end(); ++it)
+    for (std::list<EquipDesc>::iterator it = Loadout.begin(); it != Loadout.end(); ++it)
     {
         EquipDesc& item = *it;
         if (GoodList::FindByArchetype(item.ArchID) != nullptr)
@@ -115,7 +115,7 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
     if (ShipArchID == 0)
         return;
     *outCapacity = Archetype::GetShip(ShipArchID)->HoldSize;
-    *outUsed = m_Loadout.GetCargoSpaceOccupied();
+    *outUsed = Loadout.GetCargoSpaceOccupied();
 }
 
 bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
@@ -125,25 +125,25 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     if (take == 0)
         take = (unsigned)desc->Count;
 
-    std::list<EquipDesc>::iterator found = m_Loadout.begin();
-    for (; found != m_Loadout.end(); ++found)
+    std::list<EquipDesc>::iterator found = Loadout.begin();
+    for (; found != Loadout.end(); ++found)
     {
         if (&*found == desc)
             break;
     }
-    if (found == m_Loadout.end())
+    if (found == Loadout.end())
         return false;
 
     // Unsigned compare.
     EquipDesc& item = *found;
     unsigned const have = (unsigned)item.Count;
     if (take >= have)
-        m_Loadout.Erase(found);
+        Loadout.Erase(found);
     else
         item.SetCount((int)(have - take));
 
     if (ShipView != nullptr)
-        ShipView->LoadEquipment(&m_Loadout);
+        ShipView->LoadEquipment(&Loadout);
     return true;
 }
 
@@ -158,7 +158,7 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
     int const saved = desc->Count;
     desc->SetCount(add);
     desc->SetEquipped(false);
-    m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+    Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
     if (playSound)
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO); // FUN_005645c0
     desc->SetCount(saved);
@@ -193,7 +193,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     if (ShipArchID != 0)
     {
         capacity = Archetype::GetShip(ShipArchID)->HoldSize; // not null-tested
-        used = m_Loadout.GetCargoSpaceOccupied();
+        used = Loadout.GetCargoSpaceOccupied();
     }
     unsigned const free = (unsigned)(int)(capacity - used);
     if (need > free)
@@ -216,7 +216,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             return false;
         }
         desc->SetEquipped(false);
-        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+        Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
         if (playSound)
             PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
     }
@@ -257,7 +257,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
                 desc->SetEquipped(true);
         }
 
-        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+        Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
         if (playSound)
         {
             if (desc->IsInternal())
@@ -267,7 +267,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         }
     }
 
-    ShipView->LoadEquipment(&m_Loadout);
+    ShipView->LoadEquipment(&Loadout);
     desc->SetCount(saved);
     return true;
 }
@@ -327,7 +327,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     // Retail compares the caller's pointer, not the allocated one.
     if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
         desc->SetEquipped(true);
-    ShipView->LoadEquipment(&m_Loadout);
+    ShipView->LoadEquipment(&Loadout);
     if (desc->IsInternal())
     {
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
@@ -390,7 +390,7 @@ namespace
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
     // FUN_004c6b80 (RET 4).
-    m_Loadout.Clear();
+    Loadout.Clear();
 
     int const count = (int)source->Count();
     std::vector<InventorySortRecord> records((size_t)(count < 0 ? 0 : count));
@@ -487,14 +487,14 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
     } while (!sorted);
 
     for (int index = 0; index < count; ++index)
-        m_Loadout.Add(*records[(size_t)index].Desc);
+        Loadout.Add(*records[(size_t)index].Desc);
 }
 
 void InventoryShipModel::RefreshView()
 {
     // FUN_004c6e70
     if (ShipView != nullptr)
-        ShipView->LoadEquipment(&m_Loadout);
+        ShipView->LoadEquipment(&Loadout);
 }
 
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,

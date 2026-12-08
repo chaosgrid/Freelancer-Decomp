@@ -59,7 +59,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         ::operator delete(out->begin());                              // FUN_06d5ffb0
         out->Cap = newBuf + need;
         out->End = newBuf + oldSize;
-        out->SetBegin(newBuf);
+        out->Begin = newBuf;
     }
 
     std::vector<CacheString> const* const hps = arch->GetLegalHps(HP_TYPE_CARGO_POD);

@@ -108,7 +108,7 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;       // +0xb4 = 0x3dcccccd
     m_Height = 0.1f;      // +0xb8
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
     DrawSubLayer = 7;         // +0x78
     m_FlagE0 = 0;               // +0xe0
     m_TextScale = 0.0011f;      // +0xb0 = 0x3a902de0
@@ -160,7 +160,7 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /
     // LAB_004b5700 (RET 0xc).
     if (msg != WIN_MSG_HIDE)
         return false;
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
     return true;
 }
 
@@ -169,7 +169,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     // FUN_004b5600 (RET 8, the frame time as a double).
     if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
     {
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         m_HoldSeconds = 0.0f;
         return;
     }
@@ -178,7 +178,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     {
         // Hidden: the grace time runs down while positive and is clamped to 0 when the
         // unrounded difference goes below 0.
-        ClearFlags(WIN3D_ACTIVE);
+        Flags &= ~WIN3D_ACTIVE;
         if (m_HiddenGrace > 0.0f)
         {
             double const left = (double)m_HiddenGrace - deltaSeconds;
@@ -219,7 +219,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
             return;
         m_HoldSeconds = 0.0f;
     }
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
 }
 
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
@@ -229,7 +229,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
     if (!IsRolloverEnabled())
@@ -263,10 +263,10 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         record.CaptionW[0] = L'\0';
     }
 
-    SetFlags(WIN3D_ACTIVE);
+    Flags |= WIN3D_ACTIVE;
     if (m_Entry.IDs == record.IDs)
     {
-        SetFlags(WIN3D_VISIBLE);
+        Flags |= WIN3D_VISIBLE;
         return;
     }
 
@@ -274,7 +274,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     m_Anchor.y = 0.385f;
     m_Anchor.z = -1.0f;
     m_Entry.IDs = record.IDs;
-    SetFlags(WIN3D_VISIBLE);
+    Flags |= WIN3D_VISIBLE;
     m_Entry.IDsAlt = record.IDsAlt;
     if (record.IDsAlt != 0)
     {
@@ -297,16 +297,16 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    SetFlags(WIN3D_ACTIVE);
+    Flags |= WIN3D_ACTIVE;
     // The same record while it is still held only turns visible again.
     if (m_Entry.IDs == info->IDs && m_HoldSeconds > 0.0f)
     {
-        SetFlags(WIN3D_VISIBLE);
+        Flags |= WIN3D_VISIBLE;
         return;
     }
 
@@ -314,7 +314,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     m_Anchor.y = 0.385f; // 0x3ec51eb8
     m_Anchor.z = -1.0f;  // 0xbf800000
     m_HoldSeconds = hold; // +0x164
-    SetFlags(WIN3D_VISIBLE);
+    Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;       // +0xec
     m_Entry.IDsAlt = info->IDsAlt; // +0xf0
     if (info->IDsAlt != 0)
@@ -338,21 +338,21 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        ClearFlags(WIN3D_VISIBLE);
+        Flags &= ~WIN3D_VISIBLE;
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    SetFlags(WIN3D_ACTIVE);
+    Flags |= WIN3D_ACTIVE;
     if (m_Entry.IDs == info->IDs && m_HoldSeconds > 0.0f)
     {
-        SetFlags(WIN3D_VISIBLE);
+        Flags |= WIN3D_VISIBLE;
         return;
     }
 
     m_Anchor = {anchorX, 0.385f, -1.0f};
     m_HoldSeconds = hold;
-    SetFlags(WIN3D_VISIBLE);
+    Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
     m_Entry.IDsAlt = info->IDsAlt;
     if (info->IDsAlt != 0)
@@ -451,14 +451,14 @@ void CNNRolloverControl::Draw()
 void CNNRolloverControl::HideRollover()
 {
     m_HoldSeconds = 0.0f;
-    ClearFlags(WIN3D_VISIBLE);
+    Flags &= ~WIN3D_VISIBLE;
 }
 
 CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
 {
     // FUN_004b6630: operator new(0x18c); the singleton is DAT_00672288.
     CNNRolloverControl* const tip = new CNNRolloverControl();
-    tip->ClearFlags(WIN3D_VISIBLE);
+    tip->Flags &= ~WIN3D_VISIBLE;
     g_RolloverSingleton = tip;
     tip->ClassName = ClassName;
     if (!tip->Create(parent, payload))

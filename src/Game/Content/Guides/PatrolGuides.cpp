@@ -384,7 +384,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
         return;
     }
 
-    unsigned int affiliation = inShip->GetReputationHandle()->GetAffiliation();   // FUN_06eb6bb0
+    unsigned int affiliation = inShip->ReputationHandle->GetAffiliation();   // FUN_06eb6bb0
     CFactionProps* props = GetFactionProps(&affiliation);              // FUN_06f50650
     if (props->ScanForCargo.empty())
     {
@@ -436,7 +436,7 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.Pointer);
     CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.Pointer);
     objListGotoShip->SetTarget(&inTargetID, 50.0f, -1.0f);                         // FUN_06f26150
-    objListGotoShip->SetOpPriority(0);
+    objListGotoShip->Op.Priority = 0;
     list->push_back(directive.Pointer);
     directive->AddRef();
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, inTargetID);
@@ -507,7 +507,7 @@ bool CCargoScanRoute::FindScanTarget()
         int reputation;
         if (pub::SpaceObj::GetRep(firstID, reputation) != 0)
             continue;
-        int const ownReputation = m_Ship->GetReputationHandle()->GetReputation(); // FUN_06f33f80
+        int const ownReputation = m_Ship->ReputationHandle->GetReputation(); // FUN_06f33f80
         // GetAttitude's result is not checked (retail reads the unset local on a failure).
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
@@ -515,7 +515,7 @@ bool CCargoScanRoute::FindScanTarget()
         float maxAttitude = g_PatrolScanMaxAttitude;                      // DAT_06fd063c
         if (FindContentPlayerStateByShip(&firstID) != nullptr)          // FUN_06f49bc0
         {
-            unsigned int affiliation = m_Ship->GetReputationHandle()->GetAffiliation();
+            unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
             CFactionProps* props = GetFactionProps(&affiliation);
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? 0.2f : 1.0f;   // DAT_06fb80f0 / 80f8
         }
@@ -852,7 +852,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             CargoScanRequest scan(m_TargetID);
             unsigned int const shipID = m_Ship->SpaceObjID;
             pub::SpaceObj::ActivateEquipment(shipID, &scan.Info);
-            unsigned int affiliation = m_Ship->GetReputationHandle()->GetAffiliation();
+            unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
             CFactionProps* props = GetFactionProps(&affiliation);
             // The wanted good of the highest level found in the cargo; on equal levels the one
             // taking more cargo space (a tie keeps the old one).

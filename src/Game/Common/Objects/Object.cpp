@@ -160,9 +160,9 @@ void DACOM_API CObject::DestroyInstance(long inst)
     // FUN_062af610 (stdcall). The deleting dtor is vtable +0x38.
     (void)inst;
     m_EngineInstanceID = -1;
-    if (m_RefCount == 1)
+    if (RefCount == 1)
     {
-        m_RefCount = 0;
+        RefCount = 0;
         delete this;
     }
 }
@@ -173,15 +173,15 @@ CObject::CObject(Class objectClass)
     // FUN_062af2e0. The node-pool refcount (DAT_063fc438) around the containers is VC6
     // allocator internals.
     this->ObjectClass = objectClass;
-    m_PhysicsSystemID = 0;
-    m_BodyPtr = nullptr;
+    PhysicsSystemID = 0;
+    BodyPtr = nullptr;
     PhyPart = nullptr;
     SurfaceManager = nullptr;
     GolemController = nullptr;
     PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
     CollisionStateMgr = nullptr;
-    m_Archetype = nullptr;
-    m_RefCount = 0;
+    Archetype = nullptr;
+    RefCount = 0;
 }
 
 // Retail's CObject copy constructor is at 0627ce00 (CEqObj's copy constructor 062872c0 calls
@@ -190,8 +190,8 @@ CObject::CObject(Class objectClass)
 CObject::CObject(CObject const& other)
     : CEngineObject(other)
     , ObjectClass(other.ObjectClass)
-    , m_PhysicsSystemID(other.m_PhysicsSystemID)
-    , m_BodyPtr(other.m_BodyPtr)
+    , PhysicsSystemID(other.PhysicsSystemID)
+    , BodyPtr(other.BodyPtr)
     , PhyPart(other.PhyPart)
     , SurfaceManager(other.SurfaceManager)
     , GolemController(other.GolemController)
@@ -199,9 +199,9 @@ CObject::CObject(CObject const& other)
     , PhysicsControlMode(other.PhysicsControlMode)
     , Phantoms(other.Phantoms)
     , CollisionStateMgr(other.CollisionStateMgr)
-    , m_Archetype(other.m_Archetype)
+    , Archetype(other.Archetype)
     , Advisors(other.Advisors)
-    , m_RefCount(other.m_RefCount)
+    , RefCount(other.RefCount)
 {
     // The containers are deep-copied; the archetype is not AddRef'd and RefCount (+0x98) is the
     // source's live count.
@@ -221,10 +221,10 @@ CObject::~CObject()
     while (!Phantoms.empty())
         PhySys::DetachPhantom(Phantoms.front());
     PhySys::DeactivatePhysics(this);
-    if (m_Archetype != nullptr)
+    if (Archetype != nullptr)
     {
-        m_Archetype->Release();
-        m_Archetype = nullptr;
+        Archetype->Release();
+        Archetype = nullptr;
     }
 }
 
@@ -464,14 +464,14 @@ void CObject::Open(Archetype::CRootArchetype* arch)
 {
     // FUN_062af400. No null test.
     arch->Load();
-    m_Archetype = arch;
+    Archetype = arch;
 }
 
 int CObject::Update(float dt, unsigned flags)
 {
     // FUN_062af420. CollisionStateMgr is +0x84.
     (void)flags;
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         PhySys::CPhyCollisionStateManager* mgr = CollisionStateMgr;
         if (mgr != nullptr)
@@ -483,7 +483,7 @@ int CObject::Update(float dt, unsigned flags)
 float CObject::GetPhysicalRadiusR(Vector& outCenter) const
 {
     // FUN_062ad980
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
         return PhySys::GetRadiusR(this, false, outCenter);
 
     // Otherwise the engine extent (IEngine +0x88), centre transformed to world by the math
@@ -556,7 +556,7 @@ float CObject::HierarchyRadius(Vector& outCenter) const
 Vector CObject::GetVelocity() const
 {
     // FUN_0627d120
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         return PhySys::GetVelocity(this);
     }
@@ -570,15 +570,15 @@ Vector CObject::GetVelocity() const
 float CObject::GetMass() const
 {
     // FUN_062ada60. No null test on the archetype.
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
         return PhySys::GetMass(this);
-    return m_Archetype->Mass;
+    return Archetype->Mass;
 }
 
 Vector CObject::GetAngularVelocity() const
 {
     // FUN_0627d150. The object-space angular velocity rotated to world (3DMathEngine slot +0x2c).
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
         Vector world;
@@ -634,7 +634,7 @@ long CObject::PartToInst(unsigned partID) const
 Vector CObject::GetMomentOfInertia() const
 {
     // FUN_0627d0b0
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         return PhySys::GetMomentOfInertia(this);
     }
@@ -648,7 +648,7 @@ Vector CObject::GetMomentOfInertia() const
 void CObject::AddImpulse(Vector const& impulse)
 {
     // FUN_0627d0e0
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         PhySys::LinearImpulse(this, impulse, 1.0f);
     }
@@ -657,7 +657,7 @@ void CObject::AddImpulse(Vector const& impulse)
 void CObject::AddImpulse(Vector const& impulse, Vector const& point)
 {
     // FUN_0627d100
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
     {
         PhySys::AddImpulseAtPoint(this, impulse, point);
     }
@@ -711,19 +711,19 @@ bool CObject::GetSurfaceExtents(Vector& outMin, Vector& outMax) const
 
 Archetype::CRootArchetype* CObject::GetArchetype() const
 {
-    return m_Archetype;
+    return Archetype;
 }
 
 unsigned CObject::AddRef()
 {
-    m_RefCount += 1;
-    return m_RefCount;
+    RefCount += 1;
+    return RefCount;
 }
 
 unsigned CObject::Release()
 {
-    unsigned next = m_RefCount - 1;
-    m_RefCount = next;
+    unsigned next = RefCount - 1;
+    RefCount = next;
     if (next == 0)
         delete this;
     return next;
@@ -749,7 +749,7 @@ void CObject::EnableCollisionsR(bool enable)
     for (std::vector<CObject*>::iterator it = hierarchy.Items.begin(); it != hierarchy.Items.end(); ++it)
     {
         CObject* const obj = *it;
-        if (obj->m_BodyPtr != nullptr)
+        if (obj->BodyPtr != nullptr)
             PhySys::SetCollisionState(obj, enable);
     }
 }
@@ -782,7 +782,7 @@ Vector CObject::GetCenterOfMass() const
 {
     // FUN_062ada20. Without a body, m_WorldPosition as is (no transform, unlike
     // get_physical_radius_r's fallback).
-    if (m_BodyPtr != nullptr)
+    if (BodyPtr != nullptr)
         return PhySys::GetCenterOfMass(this);
     return m_WorldPosition;
 }

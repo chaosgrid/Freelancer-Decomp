@@ -214,7 +214,7 @@ void CDeathCamera::Update(float deltaSeconds)
 
     CSpaceCamera* const base = this;
 
-    base->SetWorld(ShakeOrientation);
+    base->WorldXform.rotation = ShakeOrientation;
 
     // The drift decays; the UNROUNDED result is compared with zero.
     const double speed = (double)DriftSpeed -
@@ -237,6 +237,6 @@ void CDeathCamera::Update(float deltaSeconds)
     DriftPosition.z = (float)((double)stepZ +
                                                (double)DriftPosition.z);
 
-    base->SetWorldPos(DriftPosition);
+    base->WorldXform.translation = DriftPosition;
     base->MarkViewDirty();
 }

@@ -633,8 +633,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MainMenu->SetSkipUpload(true);
     m_SetFilter->SetSkipUpload(true);
     m_Refresh->SetSkipUpload(true);
-    m_InfoBoxHome = m_ServerInfoBox->GetPosition();
-    m_SelectBoxHome = m_ServerSelectBox->GetPosition();
+    m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
+    m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
 
     // Retail inlines RefreshDetailsText a second time here.
     RefreshDetailsText();
@@ -1217,12 +1217,12 @@ void CPageServerSelect::Update()
         unsigned selectedRow = 0;
         if (!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff)
         {
-            m_Connect->ClearFlags(WIN3D_ACTIVE);
+            m_Connect->Flags &= ~WIN3D_ACTIVE;
             m_Connect->SetInteractive(0);
         }
         else
         {
-            m_Connect->SetFlags(WIN3D_ACTIVE);
+            m_Connect->Flags |= WIN3D_ACTIVE;
             m_Connect->SetInteractive(1);
         }
     }

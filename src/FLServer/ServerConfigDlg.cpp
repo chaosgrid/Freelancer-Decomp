@@ -170,7 +170,7 @@ void CServerConfigDlg::OnOK()
 	control.SetServerName(config.ServerName);
 	control.SetAllowNewPlayers(config.AllowNewPlayers);    // SStartupInfo byte
 	control.ListServerReporting = config.InternetAccessible;
-	control.AssignServerPassword(config.Password, wcslen(config.Password));
+	control.ServerPassword.assign(config.Password, wcslen(config.Password));
 	control.SetAllowPvp(config.AllowPvp);                  // SStartupInfo byte
 
 	g_Players.BuildLocalUserDir();

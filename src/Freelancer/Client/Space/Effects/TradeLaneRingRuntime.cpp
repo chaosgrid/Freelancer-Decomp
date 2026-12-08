@@ -96,7 +96,7 @@ void TradeLaneRingRuntime::PushShipID(unsigned shipID)
     head->Prev = node;
     node->Prev->Next = node;
     node->ShipID = shipID; // FUN_005999b0 (copy-construct the value)
-    ++m_ShipListCount;
+    ++ShipListCount;
 }
 
 // FUN_00516f70 (erase) -- unlink, free (FUN_005b7e1d), size - 1.
@@ -105,7 +105,7 @@ void TradeLaneRingRuntime::EraseShipNode(TlShipListNode* node)
     node->Prev->Next = node->Next;
     node->Next->Prev = node->Prev;
     operator delete(node);
-    --m_ShipListCount;
+    --ShipListCount;
 }
 
 // The find loop every leave path inlines: the node holding ShipId, or null.
@@ -133,29 +133,29 @@ namespace
         }
         else
         {
-            prev = before->GetLivePrev();
-            before->SetLivePrev(node);
+            prev = before->LivePrev;
+            before->LivePrev = node;
         }
         if (prev == nullptr)
             Head = node;
         else
-            prev->SetLiveNext(node);
-        node->SetLiveNext(before);
-        node->SetLivePrev(prev);
+            prev->LiveNext = node;
+        node->LiveNext = before;
+        node->LivePrev = prev;
         ++Count;
     }
 
     // FUN_00404d90 -- unlink Node; its own links are left as they are.
     void TlRingList::Remove(TradeLaneRingRuntime* node)
     {
-        if (node->GetLivePrev() == nullptr)
-            Head = node->GetLiveNext();
+        if (node->LivePrev == nullptr)
+            Head = node->LiveNext;
         else
-            node->GetLivePrev()->SetLiveNext(node->GetLiveNext());
-        if (node->GetLiveNext() == nullptr)
-            Tail = node->GetLivePrev();
+            node->LivePrev->LiveNext = node->LiveNext;
+        if (node->LiveNext == nullptr)
+            Tail = node->LivePrev;
         else
-            node->GetLiveNext()->SetLivePrev(node->GetLivePrev());
+            node->LiveNext->LivePrev = node->LivePrev;
         --Count;
     }
 } // namespace
@@ -391,7 +391,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if (ship == TlPlayerGameobj())
     {
-        shipGameobj->StopTradeLaneTunnelCompanion();
+        shipGameobj->TradeLaneTunnelCompanion.StopAndClear();
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
@@ -524,7 +524,7 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
                     NNArrivalTextShowNamed(nameIDs);
             }
         }
-        shipGameobj->StopTradeLaneTunnelCompanion();
+        shipGameobj->TradeLaneTunnelCompanion.StopAndClear();
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
@@ -567,7 +567,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
     if (player)
     {
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
-        shipGameobj->StopTradeLaneTunnelCompanion();
+        shipGameobj->TradeLaneTunnelCompanion.StopAndClear();
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
     if (CreateEffectCompanionAlive(lane) != 0)
@@ -803,7 +803,7 @@ bool TradeLaneRingRuntime::GlowTail(CClientGameobj* nearest, float dt)
     }
 
     float const glow = UpdateGlow(dt, &probe.translation, probeShip);
-    if (m_ShipListCount == 0 && !((double)glow > 0.001))
+    if (ShipListCount == 0 && !((double)glow > 0.001))
         return false;
     NotifyGlowScale(glow);
     return true;
@@ -824,7 +824,7 @@ bool TradeLaneRingRuntime::KeepAlive(float dt)
 // ring's own companion is stopped and cleared. The watcher and the rest stay as they are.
 void TradeLaneRingRuntime::Destroy()
 {
-    if (m_ShipListCount != 0)
+    if (ShipListCount != 0)
     {
         TlShipListNode* const head = ShipListSentinel;
         TlShipListNode* node = head->Next;
@@ -845,7 +845,7 @@ void TradeLaneRingRuntime::Destroy()
 // cleared, then the members torn down in reverse order (companion release, watcher, list).
 void TradeLaneRingRuntime::Destruct()
 {
-    if (m_ShipListCount != 0)
+    if (ShipListCount != 0)
     {
         TlShipListNode* const head = ShipListSentinel;
         TlShipListNode* node = head->Next;
@@ -871,7 +871,7 @@ void TradeLaneRingRuntime::Destruct()
     }
     operator delete(head);
     ShipListSentinel = nullptr;
-    m_ShipListCount = 0;
+    ShipListCount = 0;
 }
 
 // Helpers local to this file.
@@ -963,7 +963,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
-    for (TradeLaneRingRuntime* node = g_TlLiveRings.Head; node != nullptr; node = node->m_LiveNext)
+    for (TradeLaneRingRuntime* node = g_TlLiveRings.Head; node != nullptr; node = node->LiveNext)
     {
         if (node->GetRingGameobj() == ringGameobj && node->SideKey == side)
             return node;
@@ -982,11 +982,11 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     {
         // operator_new(0x40) and the inlined constructor.
         ring = new TradeLaneRingRuntime;
-        ring->m_LiveNext = nullptr;
-        ring->m_LivePrev = nullptr;
+        ring->LiveNext = nullptr;
+        ring->LivePrev = nullptr;
         ring->Side = side;
         ring->ShipListSentinel = TlNewShipListNode(nullptr, nullptr);
-        ring->m_ShipListCount = 0;
+        ring->ShipListCount = 0;
         ring->RingWatcher.Set(nullptr);
         ring->Active = 1;
         ring->InitGlow();
@@ -1147,8 +1147,8 @@ void TradeLaneDetachTick(float dt)
                     ring->EraseShipNode(node);
                 }
             }
-            player->StopTradeLaneShipCompanion();
-            player->StopTradeLaneTunnelCompanion();
+            player->TradeLaneShipCompanion.StopAndClear();
+            player->TradeLaneTunnelCompanion.StopAndClear();
         }
     }
 
@@ -1159,7 +1159,7 @@ void TradeLaneDetachTick(float dt)
     TradeLaneRingRuntime* cursor = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (cursor == nullptr) ? g_TlLiveRings.Head : cursor->GetLiveNext();
+        TradeLaneRingRuntime* const node = (cursor == nullptr) ? g_TlLiveRings.Head : cursor->LiveNext;
         if (node == nullptr)
             break;
         if (node->KeepAlive(dt))
@@ -1167,7 +1167,7 @@ void TradeLaneDetachTick(float dt)
             cursor = node;
             continue;
         }
-        cursor = node->GetLiveNext();
+        cursor = node->LiveNext;
         g_TlLiveRings.Remove(node);
         g_TlFreeRings.Insert(node, nullptr);
         node->Destroy();
@@ -1182,13 +1182,13 @@ void TradeLaneShutdown()
     TradeLaneRingRuntime* after = nullptr;
     for (;;)
     {
-        TradeLaneRingRuntime* const node = (after == nullptr) ? g_TlLiveRings.Head : after->GetLiveNext();
+        TradeLaneRingRuntime* const node = (after == nullptr) ? g_TlLiveRings.Head : after->LiveNext;
         if (node == nullptr)
             break;
-        after = node->GetLiveNext();
+        after = node->LiveNext;
         g_TlLiveRings.Remove(node);
         g_TlFreeRings.Insert(node, nullptr);
-        if (node->GetShipListCount() != 0)
+        if (node->ShipListCount != 0)
         {
             TlShipListNode* const head = node->ShipListSentinel;
             TlShipListNode* entry = head->Next;
@@ -1201,17 +1201,17 @@ void TradeLaneShutdown()
                 entry = head->Next;
             }
         }
-        node->StopRingEffect();
+        node->Companion.StopAndClear();
     }
 
     TradeLaneRingRuntime* freeAfter = nullptr;
     for (;;)
     {
         TradeLaneRingRuntime* const node =
-            (freeAfter == nullptr) ? g_TlFreeRings.Head : freeAfter->GetLiveNext();
+            (freeAfter == nullptr) ? g_TlFreeRings.Head : freeAfter->LiveNext;
         if (node == nullptr)
             break;
-        freeAfter = node->GetLiveNext();
+        freeAfter = node->LiveNext;
         g_TlFreeRings.Remove(node);
         node->Destruct();
         delete node; // FUN_005b7e1d
@@ -1344,7 +1344,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
         if (noShips != 0)
             continue;
         if (CreateEffectCompanionAlive(&ring->Companion) != 0)
-            ring->StopRingEffect();
+            ring->Companion.StopAndClear();
     }
     return noShips;
 }

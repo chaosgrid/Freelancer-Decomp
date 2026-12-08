@@ -150,9 +150,9 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     {
         outParms->Mass = raw->GetMass();
         outParms->HasInertia = 1;
-        // m_BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
+        // BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
         Vector inertia;
-        if (raw->GetBodyPtr() != nullptr)
+        if (raw->BodyPtr != nullptr)
             inertia = PhySys::GetMomentOfInertia(raw);
         else
         {

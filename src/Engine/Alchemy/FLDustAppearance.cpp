@@ -431,7 +431,7 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
                             i0 = g_DustDrawContext.VertCount;
-                            g_DustDrawContext.StepVertCount();
+                            ++g_DustDrawContext.VertCount;
                             g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
@@ -446,7 +446,7 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
                             i1 = g_DustDrawContext.VertCount;
-                            g_DustDrawContext.StepVertCount();
+                            ++g_DustDrawContext.VertCount;
                             g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
@@ -462,7 +462,7 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
                             i2 = g_DustDrawContext.VertCount;
                             g_DustDrawContext.LockedVerts = vert + 1;
-                            g_DustDrawContext.StepVertCount();
+                            ++g_DustDrawContext.VertCount;
                         }
                         const double lastY = (double)c.y + by;
                         float lastZ;
@@ -478,7 +478,7 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
                             i3 = g_DustDrawContext.VertCount;
-                            g_DustDrawContext.StepVertCount();
+                            ++g_DustDrawContext.VertCount;
                             g_DustDrawContext.LockedVerts = vert + 1;
                         }
                         StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);

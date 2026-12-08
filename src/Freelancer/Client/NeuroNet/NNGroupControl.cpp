@@ -305,7 +305,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
-            SetPosition(&m_Parent->GetPosition());
+            SetPosition(&m_Parent->Placement.translation);
         RefreshRequestDisplay();
         return true;
     }
@@ -451,8 +451,8 @@ void CNNGroupControl::RefreshRequestDisplay()
 
     if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
     {
-        m_BtnAccept->ClearFlags(WIN3D_ACTIVE);
-        m_BtnDecline->ClearFlags(WIN3D_ACTIVE);
+        m_BtnAccept->Flags &= ~WIN3D_ACTIVE;
+        m_BtnDecline->Flags &= ~WIN3D_ACTIVE;
         m_RequestDisplay->ClearContent();
         CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
         m_RequestDisplay->AppendNode(justify);
@@ -471,8 +471,8 @@ void CNNGroupControl::RefreshRequestDisplay()
     }
     else
     {
-        m_BtnAccept->SetFlags(WIN3D_ACTIVE);
-        m_BtnDecline->SetFlags(WIN3D_ACTIVE);
+        m_BtnAccept->Flags |= WIN3D_ACTIVE;
+        m_BtnDecline->Flags |= WIN3D_ACTIVE;
         m_RequestDisplay->ClearContent();
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
@@ -536,9 +536,9 @@ void CNNGroupControl::RefreshRequestDisplay()
 
     // m_BtnLeave shows while the group has members.
     if (!m_GroupMembers.empty())
-        m_BtnLeave->SetFlags(WIN3D_ACTIVE);
+        m_BtnLeave->Flags |= WIN3D_ACTIVE;
     else
-        m_BtnLeave->ClearFlags(WIN3D_ACTIVE);
+        m_BtnLeave->Flags &= ~WIN3D_ACTIVE;
 }
 
 void CNNGroupControl::AddTradeRequest(unsigned shipID)

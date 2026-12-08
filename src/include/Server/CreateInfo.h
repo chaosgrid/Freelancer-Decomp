@@ -227,7 +227,7 @@ struct CEqObjCreateInfo
                 new (dest) EquipDesc(*source);
             ++dest;
         }
-        Equipment.SetBegin(block);
+        Equipment.Begin = block;
         Equipment.End = dest;
         Equipment.Cap = dest;
     }

@@ -79,7 +79,7 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
 // FUN_06f33e40. The handle is not null-tested; a failed GetRank leaves Rank uninitialised.
 int CContentShipBase::GetReputationRank() const
 {
-    int rep = m_ReputationHandle->GetReputation();
+    int rep = ReputationHandle->GetReputation();
     float rank;
     pub::Reputation::GetRank(rep, rank);
     return (int)rank;

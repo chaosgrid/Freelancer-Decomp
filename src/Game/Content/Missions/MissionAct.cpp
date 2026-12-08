@@ -557,9 +557,9 @@ void CActSetOffer::Parse(INIReader& reader)
 // FUN_06ec9330.
 bool CActSetOffer::Execute()
 {
-    ResetMadLib(m_Mission->GetMutableMissionOffer(), m_OfferID);
-    if (m_Mission->GetMissionOffer().GetMadLibID() != 1 && m_Mission->GetMissionOffer().GetMadLibID() != 0)
-        pub::Player::DisplayMissionMessage(m_Mission->PlayerID, m_Mission->GetMissionOffer(),
+    ResetMadLib(m_Mission->MissionOffer, m_OfferID);
+    if (m_Mission->MissionOffer.GetMadLibID() != 1 && m_Mission->MissionOffer.GetMadLibID() != 0)
+        pub::Player::DisplayMissionMessage(m_Mission->PlayerID, m_Mission->MissionOffer,
                                            MISSION_MSG_HISTORY, true);
     m_Mission->RenumberAllObjectives();
     return true;
@@ -581,7 +581,7 @@ void CActSetTitle::Parse(INIReader& reader)
 // FUN_06ec9ae0.
 bool CActSetTitle::Execute()
 {
-    ResetMadLib(m_Mission->GetMutableMissionTitle(), m_TitleID);
+    ResetMadLib(m_Mission->MissionTitle, m_TitleID);
     m_Mission->RenumberAllObjectives();
     return true;
 }
@@ -1593,7 +1593,7 @@ bool CActAddAmbient::Execute()
     scene.Handle = m_Handle;
     scene.RoomID = m_RoomID;
     scene.BaseID = m_BaseID;
-    m_Mission->AddAmbientScene(scene);
+    m_Mission->AmbientScenes.push_back(scene);
     return true;
 }
 
@@ -2216,7 +2216,7 @@ bool CActJumper::Execute()
                 MissionJumper jumper;
                 jumper.Npc = npc;
                 jumper.State = JUMPER_IN_SYSTEM;
-                m_Mission->AddJumper(jumper);
+                m_Mission->Jumpers.push_back(jumper);
             }
         }
         else

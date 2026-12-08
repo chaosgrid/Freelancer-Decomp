@@ -154,53 +154,43 @@ struct ThrustManager
     // Retail's name is unknown.
     float MaxThrottle;
 
-private:
     // +0x08: SetAxisThrottle (FUN_062e8c20) refreshes it from IObjInspect::get_axis_throttle,
     // compares it against the request with a squared-delta epsilon (DAT_063a07e4) and, on
     // any differing axis, calls IObjAffect::set_axis_throttle and copies the request in.
     // Zeroed by the initialiser.
-    Vector m_AxisThrottle;
+    Vector AxisThrottle;
 
     // +0x14: "cruise is currently commanded on". engage_cruise writes it; SetThrottle
     // reads and writes it.
-    unsigned char m_CruiseEngaged;
+    unsigned char CruiseEngaged;
 
-public:
     // +0x15: "cruise is unobstructed". 1 from the initialiser, re-armed each tick from
     // PathfindManager::IsCruiseUnobstructed (FUN_062de160). engage_cruise refuses to engage
     // while it is 0; SetThrottle downgrades Mode 2 to Mode 0 on it. Name from that writer.
     unsigned char CruiseUnobstructed;
 
-private:
     // +0x16: the engine activation last requested through SetEngineActive (FUN_062e91d0).
     // Zeroed by the initialiser; nothing else touches it.
-    unsigned char m_EngineActive;
+    unsigned char EngineActive;
 
-public:
     // +0x17: the auto-level switch. Only writer after the initialiser is
     // SetSteeringFallbackFlag, reached solely from the export
     // IBehaviorManager::update_current_behavior_auto_level(bool). CheckSteeringGate's final
     // fallback.
     unsigned char AutoLevel;
 
-private:
     // +0x18: the auto-avoidance switch. 1 from the initialiser, cleared when the watched
     // object is_player() -- a player starts with it off. Written by the export
     // IBehaviorManager::update_current_behavior_auto_avoidance(bool) (tail jump into
     // SetAutoAvoidance). Read by the SystemManager tick. Retail's member name is unknown.
-    unsigned char m_AutoAvoidance;
+    unsigned char AutoAvoidance;
 
 
-public:
     // SystemManager::Init's (FUN_062e6490) ThrustManager initialiser block. Separate from any
     // constructor because retail runs it late, once the owner's Watcher has a live target;
     // SystemManager's ctor leaves this range alone.
     void Init(SystemManager* owner);
 
-    // The raw byte; FreeFlightBehavior passes it on as an int.
-    unsigned char GetAutoAvoidance() const { return m_AutoAvoidance; }
-    // The raw byte; MatchThrottle2Idea keeps it as a byte.
-    unsigned char GetCruiseEngaged() const { return m_CruiseEngaged; }
     bool IsCruiseUnobstructed() const { return CruiseUnobstructed != 0; }
 
     // .text:062e90a0. An ordinary member so the compiler emits retail's __thiscall.
@@ -216,14 +206,14 @@ public:
     bool SetAutoAvoidance(bool on);
 
     // FUN_062e91d0. Unless the owner ship is missing: when the ship is the player, or
-    // bActive differs from m_EngineActive, finds the ship's engine; when it exists, is not
+    // bActive differs from EngineActive, finds the ship's engine; when it exists, is not
     // destroyed and its active bit differs from bActive, switches it through
-    // IObjAffect::slot_4c(&Id, bActive, -1). Then m_EngineActive = bActive.
+    // IObjAffect::slot_4c(&Id, bActive, -1). Then EngineActive = bActive.
     void SetEngineActive(bool active);
 
-    // FUN_062e8c20. Unless the owner ship is missing or get_axis_throttle(m_AxisThrottle)
+    // FUN_062e8c20. Unless the owner ship is missing or get_axis_throttle(AxisThrottle)
     // fails: when Wanted differs from the refreshed cache on some axis by more than the
-    // epsilon, set_axis_throttle(Wanted) and m_AxisThrottle = Wanted.
+    // epsilon, set_axis_throttle(Wanted) and AxisThrottle = Wanted.
     void SetAxisThrottle(Vector const& wanted);
 
     // FUN_062e9030. SetEngineActive(true); then, when get_strafe_dir succeeds and answers

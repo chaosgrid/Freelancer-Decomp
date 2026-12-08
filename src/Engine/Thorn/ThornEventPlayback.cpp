@@ -1740,7 +1740,7 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
             // One widened load feeds both stores; reloading would add a
             // denormal exception between them.
             const double height = (double)primary->Snap.FloorHeight;
-            primary->FloorHeight = (float)height;
+            primary->SetFloorHeight((float)height);
             m_FloorCapture = (float)height;
         }
     }
@@ -2529,7 +2529,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
             float height;
             InterpolateFloorHeight(&m_FloorCapture, &m_FloorTarget, &scale, &height);
             ThornSetFloorHeight(outputControl, &height);
-            primary->FloorHeight = height;
+            primary->SetFloorHeight(height);
         }
     }
     return RetailStillRunningPredicate(timeMs, m_EndTimeMs);

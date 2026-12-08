@@ -55,9 +55,7 @@ public:
 
     IFont* Font;                            // +0x084 -- "ListText"
     float TextScale;                        // +0x088 -- 0.002f
-private:
-    int m_ItemData[0x100];                    // +0x08c -- never initialised by the ctor
-public:
+    int ItemData[0x100];                    // +0x08c -- never initialised by the ctor
     CFontStringChild* Items[0x100];          // +0x48c -- created on demand
 
     int FirstVisible;                       // +0x88c

@@ -132,10 +132,10 @@ namespace
     // FUN_004c2d50 inline (e.g. 0x004c22a4).
     void RefreshTradeListRange(CTradeEquipList* list)
     {
-        int range = (int)list->GetItems().Count() - list->VisibleRows;
+        int range = (int)list->Items.Count() - list->VisibleRows;
         if (range < 0)
             range = 0;
-        list->GetScrollBar()->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
+        list->ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
         list->Refresh(-1);
     }
 
@@ -818,9 +818,9 @@ void CNNTrade::SetMode(int newMode)
         m_QuantityReject->Hide();
         m_QuantityText->Hide();
         m_QuantityBar->Hide();
-        for (size_t index = 0; index < m_CenterList->GetLines().size(); ++index)
-            m_CenterList->GetLines()[index]->Hide();
-        m_CenterList->GetScrollBar()->Hide();
+        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
+            m_CenterList->Lines[index]->Hide();
+        m_CenterList->ScrollBar->Hide();
         m_AcceptTradeFrame->Hide();
         m_AcceptTradeText->Hide();
         return;
@@ -839,9 +839,9 @@ void CNNTrade::SetMode(int newMode)
         m_QuantityReject->Hide();
         m_QuantityText->Hide();
         m_QuantityBar->Hide();
-        for (size_t index = 0; index < m_CenterList->GetLines().size(); ++index)
-            m_CenterList->GetLines()[index]->Show(); // FUN_004bedc0
-        m_CenterList->GetScrollBar()->Show();
+        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
+            m_CenterList->Lines[index]->Show(); // FUN_004bedc0
+        m_CenterList->ScrollBar->Show();
         m_CenterList->Refresh(-1);
         m_AcceptTradeFrame->Show();
         m_AcceptTradeText->Show();
@@ -852,9 +852,9 @@ void CNNTrade::SetMode(int newMode)
         return;
 
     // The quantity panel replaces the offer list.
-    for (size_t index = 0; index < m_CenterList->GetLines().size(); ++index)
-        m_CenterList->GetLines()[index]->Hide();
-    m_CenterList->GetScrollBar()->Hide();
+    for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
+        m_CenterList->Lines[index]->Hide();
+    m_CenterList->ScrollBar->Hide();
     m_AcceptTradeFrame->Hide();
     m_AcceptTradeText->Hide();
     m_TitleFrame->Hide();
@@ -909,7 +909,7 @@ void CNNTrade::SetMode(int newMode)
             // Ammo: the other ship's room less what is already offered.
             if (fromPlayer)
             {
-                EquipDesc const* const offered = m_CenterList->GetItems().FindMatchingCargo(unit.ArchID, 1, 1.0f);
+                EquipDesc const* const offered = m_CenterList->Items.FindMatchingCargo(unit.ArchID, 1, 1.0f);
                 if (offered != nullptr)
                     held = offered->Count;
             }
@@ -993,8 +993,8 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         // A copy without the selection mark, merged when combinable.
         EquipDesc copy = *item;
         SetTradeMark(&copy, 0);
-        m_TargetList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-        m_TargetList->CargoVolume = m_TargetList->GetItems().GetCargoSpaceOccupied();
+        m_TargetList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+        m_TargetList->CargoVolume = m_TargetList->Items.GetCargoSpaceOccupied();
         RefreshTradeListRange(m_TargetList);
 
         // The other hold as it will be after the trade.
@@ -1024,7 +1024,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
     // FUN_004c2380 (RET 4).
     if (m_TargetList != nullptr)
     {
-        EquipDescList& items = m_TargetList->GetItems();
+        EquipDescList& items = m_TargetList->Items;
         EquipDesc* const before = items.FindEquipmentItem(item->ID);
         items.RemoveEquipmentItem(item->ID, item->Count);
         m_TargetList->CargoVolume = items.GetCargoSpaceOccupied();
@@ -1239,36 +1239,36 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
         if (line == nullptr)
             return 0;
-        if (control == line->GetInfoCard())
+        if (control == line->InfoCard)
             return 0;
         unsigned char const bit2 =
             (unsigned char)(static_cast<CNNButtonControl*>(control)->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
-        unsigned char flags = line->GetIconFrame()->GetButtonBits();
-        line->GetIconFrame()->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
-        flags = line->GetInfoFrame()->GetButtonBits();
-        line->GetInfoFrame()->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        unsigned char flags = line->IconFrame->GetButtonBits();
+        line->IconFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        flags = line->InfoFrame->GetButtonBits();
+        line->InfoFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
         unsigned layer;
         if (msg == WIN_NOTIFY_HIGHLIGHT)
         {
-            line->GetIconFrame()->SetButtonBits((unsigned char)(line->GetIconFrame()->GetButtonBits() | 1));
-            line->GetInfoFrame()->SetButtonBits((unsigned char)(line->GetInfoFrame()->GetButtonBits() | 1));
+            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | 1));
+            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | 1));
             layer = 1;
         }
         else
         {
-            line->GetIconFrame()->SetButtonBits((unsigned char)(line->GetIconFrame()->GetButtonBits() & ~BUTTON_HOVERED));
-            line->GetInfoFrame()->SetButtonBits((unsigned char)(line->GetInfoFrame()->GetButtonBits() & ~BUTTON_HOVERED));
+            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
+            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
             layer = 0;
         }
-        if ((line->GetIconFrame()->GetButtonBits() & BUTTON_SELECTED) != 0)
+        if ((line->IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
             layer = 2;
-        line->GetIconFrame()->DrawLayer = layer;
-        line->GetIconMesh()->DrawLayer = layer;
-        line->GetInfoFrame()->DrawLayer = layer;
+        line->IconFrame->DrawLayer = layer;
+        line->IconMesh->DrawLayer = layer;
+        line->InfoFrame->DrawLayer = layer;
         line->HealthBar->DrawLayer = layer;
-        line->GetItemCount()->DrawLayer = layer;
-        if (line->GetInfoCard() != nullptr)
-            line->GetInfoCard()->DrawLayer = layer;
+        line->ItemCount->DrawLayer = layer;
+        if (line->InfoCard != nullptr)
+            line->InfoCard->DrawLayer = layer;
         return 0;
     }
 
@@ -1388,7 +1388,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     moved.SetCount(back);
                     g_Server->DelTradeEquip(session, moved); // IServer +0x150
 
-                    EquipDescList& offer = m_CenterList->GetItems();
+                    EquipDescList& offer = m_CenterList->Items;
                     offer.RemoveEquipmentItem(moved.ID, moved.Count);
                     m_CenterList->CargoVolume = offer.GetCargoSpaceOccupied();
                     EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
@@ -1400,8 +1400,8 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                     EquipDesc copy(moved);
                     SetTradeMark(&copy, 0);
-                    m_PlayerList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                    m_PlayerList->CargoVolume = m_PlayerList->GetItems().GetCargoSpaceOccupied();
+                    m_PlayerList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+                    m_PlayerList->CargoVolume = m_PlayerList->Items.GetCargoSpaceOccupied();
                     RefreshTradeListRange(m_PlayerList);
 
                     CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
@@ -1435,11 +1435,11 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                 EquipDesc copy(moved);
                 SetTradeMark(&copy, 0);
-                m_CenterList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                m_CenterList->CargoVolume = m_CenterList->GetItems().GetCargoSpaceOccupied();
+                m_CenterList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+                m_CenterList->CargoVolume = m_CenterList->Items.GetCargoSpaceOccupied();
                 RefreshTradeListRange(m_CenterList);
 
-                EquipDescList& cargo = m_PlayerList->GetItems();
+                EquipDescList& cargo = m_PlayerList->Items;
                 cargo.RemoveEquipmentItem(moved.ID, moved.Count);
                 m_PlayerList->CargoVolume = cargo.GetCargoSpaceOccupied();
                 EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
@@ -1500,7 +1500,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (line == nullptr || line->IsInUse() == 0)
         return 0;
     CTradeEquipList* const list = line->Owner;
-    if (control != line->GetInfoCard())
+    if (control != line->InfoCard)
     {
         if (list == nullptr)
             return 0;
@@ -1510,12 +1510,12 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 return 0;
 
             // Open the quantity panel on the row's item.
-            if (line->GetItem() == m_SelectedItem)
+            if (line->Item == m_SelectedItem)
                 return 0;
             if (m_SelectedItem != nullptr)
                 SetTradeMark(m_SelectedItem, 0);
             m_SelectedLine = line;
-            m_SelectedItem = line->GetItem();
+            m_SelectedItem = line->Item;
             SetTradeMark(m_SelectedItem, 1);
             list->Refresh(-1);
             SetMode(TRADE_PANEL_QUANTITY);
@@ -1531,7 +1531,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         SetTradeMark(list->SelectedItem, 0);
         list->SelectedItem = nullptr;
     }
-    EquipDesc* const item = line->GetItem();
+    EquipDesc* const item = line->Item;
     if (item != nullptr)
     {
         list->SelectedItem = item;

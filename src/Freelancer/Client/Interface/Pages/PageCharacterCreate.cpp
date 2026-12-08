@@ -205,14 +205,14 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     // The preview camera's half horizontal fov is the scene camera's (DAT_0067dc90) scaled by the
     // ratio of the viewport widths, computed in double and stored as float.
     CSpaceCamera* const scene = Win3DGetCamera();
-    int const sceneWidth = scene->GetStoredViewport()[2] - scene->GetStoredViewport()[0];
-    CSpaceCamera* const preview = &m_BaseCostume->GetCamera();
+    int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
+    CSpaceCamera* const preview = &m_BaseCostume->Camera;
     int const* const previewRect = AsCamera(preview)->GetViewport();
     int const previewWidth = previewRect[2] - previewRect[0];
     // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
     // is the scene width over the Hor+ factor (retail divides by the scene width itself).
     preview->SetHalfFovX((float)((double)previewWidth *
-                                    (double)scene->GetStoredHalfFovXDeg() /
+                                    (double)scene->HalfFovXDeg /
                                     ((double)sceneWidth / SpaceCameraHorPlusScale(scene))));
     preview->SetNearFar(1.0f, 100.0f);
 
@@ -253,7 +253,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = -1.0;
     m_LeaveDirection = CHAR_CREATE_LEAVE_NONE;
     m_Leaving = 0;
-    m_DataFrameHome = m_DataFrame->GetPosition();
+    m_DataFrameHome = m_DataFrame->Placement.translation;
 
     // Hidden until the slide ends.
     m_CharacterName->HideAndDeactivate();
@@ -338,7 +338,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
     m_BaseCostume->SetCostume(pilot->Body.c_str());
 
-    EngineCharacterBody& body = m_BaseCostume->GetBody();
+    EngineCharacterBody& body = m_BaseCostume->Body;
     for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
          it != pilot->BodyAnims.end(); ++it)
     {

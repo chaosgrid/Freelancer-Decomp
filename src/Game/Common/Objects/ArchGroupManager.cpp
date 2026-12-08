@@ -141,7 +141,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
             phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
             phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            phy.SystemID = m_Owner->GetPhysicsSystemID();
+            phy.SystemID = m_Owner->PhysicsSystemID;
             phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
             phy.PhysicalUnmoveable = 0;
             phy.EnableCollisions = 1;
@@ -233,9 +233,9 @@ void ArchGroup::Destroy()
             if (m_DestroyedObj != nullptr)
             {
                 AttachDamageObjs(m_DestroyedObj, GroupDamageObjs());         // Arch+0x4c
-                if (m_DestroyedObj->GetBodyPtr() != nullptr)
+                if (m_DestroyedObj->BodyPtr != nullptr)
                     PhySys::AddImpulseAtPoint(m_DestroyedObj, childPush, point);
-                if (m_Owner->GetBodyPtr() != nullptr)
+                if (m_Owner->BodyPtr != nullptr)
                     PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
                 m_Owner->Notify(INotify::ARCH_GROUP_SEPARATED, this);
             }

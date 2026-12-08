@@ -175,12 +175,12 @@ namespace
     {
         if (live)
         {
-            button->SetFlags(WIN3D_ACTIVE);
+            button->Flags |= WIN3D_ACTIVE;
             button->SetInteractive(1);
         }
         else
         {
-            button->ClearFlags(WIN3D_ACTIVE);
+            button->Flags &= ~WIN3D_ACTIVE;
             button->SetInteractive(0);
         }
     }
@@ -479,9 +479,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterTable->HideAndDeactivate();
     m_CharacterScroll->HideAndDeactivate();
 
-    m_CharacterBoxHome = m_CharacterBox->GetPosition();
-    m_MotdBoxHome = m_MotdBox->GetPosition();
-    m_DetailsBoxHome = m_ServerDetailsBox->GetPosition();
+    m_CharacterBoxHome = m_CharacterBox->Placement.translation;
+    m_MotdBoxHome = m_MotdBox->Placement.translation;
+    m_DetailsBoxHome = m_ServerDetailsBox->Placement.translation;
     return true;
 }
 

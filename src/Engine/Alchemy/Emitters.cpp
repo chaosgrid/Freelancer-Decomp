@@ -127,68 +127,68 @@ namespace AlchemyImpl
     // FUN_062455b0 (after FUN_0623f7b0): +0x4c..+0x60 one-key FxAnimatedSingleRamps,
     // +0x64 = 0, +0x68 a one-key FxRampSingleRamp (FUN_06217c20).
     CFXEmitterPropertySet::CFXEmitterPropertySet()
-        : m_FrequencyRamp(nullptr), m_MaxParticlesRamp(nullptr), m_InitLifeSpanRamp(nullptr),
-          m_PressureRamp(nullptr), m_EmitCountRamp(nullptr), m_VelocityApproachRamp(nullptr),
-          InitialParticles(0), m_LODCurveRamp(nullptr)
+        : FrequencyRamp(nullptr), MaxParticlesRamp(nullptr), InitLifeSpanRamp(nullptr),
+          PressureRamp(nullptr), EmitCountRamp(nullptr), VelocityApproachRamp(nullptr),
+          InitialParticles(0), LODCurveRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(100.0f, &m_FrequencyRamp);
-        MakeAnimatedSingleRamp(10000.0f, &m_MaxParticlesRamp);
-        MakeAnimatedSingleRamp(2.0f, &m_InitLifeSpanRamp);
-        MakeAnimatedSingleRamp(10.0f, &m_PressureRamp);
-        MakeAnimatedSingleRamp(0.0f, &m_EmitCountRamp);
-        MakeAnimatedSingleRamp(0.0f, &m_VelocityApproachRamp);
-        MakeRampSingleRamp(1.0f, &m_LODCurveRamp);
+        MakeAnimatedSingleRamp(100.0f, &FrequencyRamp);
+        MakeAnimatedSingleRamp(10000.0f, &MaxParticlesRamp);
+        MakeAnimatedSingleRamp(2.0f, &InitLifeSpanRamp);
+        MakeAnimatedSingleRamp(10.0f, &PressureRamp);
+        MakeAnimatedSingleRamp(0.0f, &EmitCountRamp);
+        MakeAnimatedSingleRamp(0.0f, &VelocityApproachRamp);
+        MakeRampSingleRamp(1.0f, &LODCurveRamp);
     }
 
     CFXEmitterPropertySet::~CFXEmitterPropertySet()
     {
-        ReleaseDescriptorSlot(m_FrequencyRamp);
-        ReleaseDescriptorSlot(m_MaxParticlesRamp);
-        ReleaseDescriptorSlot(m_InitLifeSpanRamp);
-        ReleaseDescriptorSlot(m_PressureRamp);
-        ReleaseDescriptorSlot(m_EmitCountRamp);
-        ReleaseDescriptorSlot(m_VelocityApproachRamp);
-        ReleaseDescriptorSlot(m_LODCurveRamp);
+        ReleaseDescriptorSlot(FrequencyRamp);
+        ReleaseDescriptorSlot(MaxParticlesRamp);
+        ReleaseDescriptorSlot(InitLifeSpanRamp);
+        ReleaseDescriptorSlot(PressureRamp);
+        ReleaseDescriptorSlot(EmitCountRamp);
+        ReleaseDescriptorSlot(VelocityApproachRamp);
+        ReleaseDescriptorSlot(LODCurveRamp);
     }
 
     // FUN_0621b490: four FxAnimatedSingleRamps keyed 0, 1, 0, 0.
     CFXConeEmitterPropertySet::CFXConeEmitterPropertySet()
-        : m_MinRadiusRamp(nullptr), m_MaxRadiusRamp(nullptr), m_MinSpreadRamp(nullptr),
-          m_MaxSpreadRamp(nullptr)
+        : MinRadiusRamp(nullptr), MaxRadiusRamp(nullptr), MinSpreadRamp(nullptr),
+          MaxSpreadRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(0.0f, &m_MinRadiusRamp);
-        MakeAnimatedSingleRamp(1.0f, &m_MaxRadiusRamp);
-        MakeAnimatedSingleRamp(0.0f, &m_MinSpreadRamp);
-        MakeAnimatedSingleRamp(0.0f, &m_MaxSpreadRamp);
+        MakeAnimatedSingleRamp(0.0f, &MinRadiusRamp);
+        MakeAnimatedSingleRamp(1.0f, &MaxRadiusRamp);
+        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp);
+        MakeAnimatedSingleRamp(0.0f, &MaxSpreadRamp);
     }
 
     CFXConeEmitterPropertySet::~CFXConeEmitterPropertySet()
     {
-        ReleaseDescriptorSlot(m_MinRadiusRamp);
-        ReleaseDescriptorSlot(m_MaxRadiusRamp);
-        ReleaseDescriptorSlot(m_MinSpreadRamp);
-        ReleaseDescriptorSlot(m_MaxSpreadRamp);
+        ReleaseDescriptorSlot(MinRadiusRamp);
+        ReleaseDescriptorSlot(MaxRadiusRamp);
+        ReleaseDescriptorSlot(MinSpreadRamp);
+        ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
     // FUN_0621cdd0: five FxAnimatedSingleRamps keyed 5, 5, 5, 0, 15.
     CFXCubeEmitterPropertySet::CFXCubeEmitterPropertySet()
-        : m_WidthRamp(nullptr), m_HeightRamp(nullptr), m_DepthRamp(nullptr), m_MinSpreadRamp(nullptr),
-          m_MaxSpreadRamp(nullptr)
+        : WidthRamp(nullptr), HeightRamp(nullptr), DepthRamp(nullptr), MinSpreadRamp(nullptr),
+          MaxSpreadRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(5.0f, &m_WidthRamp);
-        MakeAnimatedSingleRamp(5.0f, &m_HeightRamp);
-        MakeAnimatedSingleRamp(5.0f, &m_DepthRamp);
-        MakeAnimatedSingleRamp(0.0f, &m_MinSpreadRamp);
-        MakeAnimatedSingleRamp(15.0f, &m_MaxSpreadRamp);
+        MakeAnimatedSingleRamp(5.0f, &WidthRamp);
+        MakeAnimatedSingleRamp(5.0f, &HeightRamp);
+        MakeAnimatedSingleRamp(5.0f, &DepthRamp);
+        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp);
+        MakeAnimatedSingleRamp(15.0f, &MaxSpreadRamp);
     }
 
     CFXCubeEmitterPropertySet::~CFXCubeEmitterPropertySet()
     {
-        ReleaseDescriptorSlot(m_WidthRamp);
-        ReleaseDescriptorSlot(m_HeightRamp);
-        ReleaseDescriptorSlot(m_DepthRamp);
-        ReleaseDescriptorSlot(m_MinSpreadRamp);
-        ReleaseDescriptorSlot(m_MaxSpreadRamp);
+        ReleaseDescriptorSlot(WidthRamp);
+        ReleaseDescriptorSlot(HeightRamp);
+        ReleaseDescriptorSlot(DepthRamp);
+        ReleaseDescriptorSlot(MinSpreadRamp);
+        ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
     // Inlined in FUN_0623bb80: +0x6c keyed 0, +0x70 keyed 1.
@@ -250,7 +250,7 @@ namespace AlchemyImpl
     {
         if (hash != EMITTER_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutRamp(m_LODCurveRamp, out);
+        return HandOutRamp(LODCurveRamp, out);
     }
 
     // FUN_06245a20, in retail's test order.
@@ -258,17 +258,17 @@ namespace AlchemyImpl
                                                                          INestedSingleRamp** out)
     {
         if (hash == EMITTER_FREQUENCY_HASH)
-            return HandOutRamp(m_FrequencyRamp, out);
+            return HandOutRamp(FrequencyRamp, out);
         if (hash == EMITTER_MAX_PARTICLES_HASH)
-            return HandOutRamp(m_MaxParticlesRamp, out);
+            return HandOutRamp(MaxParticlesRamp, out);
         if (hash == EMITTER_EMIT_COUNT_HASH)
-            return HandOutRamp(m_EmitCountRamp, out);
+            return HandOutRamp(EmitCountRamp, out);
         if (hash == EMITTER_PRESSURE_HASH)
-            return HandOutRamp(m_PressureRamp, out);
+            return HandOutRamp(PressureRamp, out);
         if (hash == EMITTER_INIT_LIFE_SPAN_HASH)
-            return HandOutRamp(m_InitLifeSpanRamp, out);
+            return HandOutRamp(InitLifeSpanRamp, out);
         if (hash == EMITTER_VELOCITY_APPROACH_HASH)
-            return HandOutRamp(m_VelocityApproachRamp, out);
+            return HandOutRamp(VelocityApproachRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -332,11 +332,11 @@ namespace AlchemyImpl
 
         // Each stored as float.
         CFXEmitterPropertySet* const set = EmitterProps(); // node+0x9c
-        m_Pressure = (float)set->GetPressureRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_Pressure = (float)set->PressureRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_InitLifeSpan =
-            (float)set->GetInitLifeSpanRamp()->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->InitLifeSpanRamp->Eval(m_AppearanceOuterTime, m_Age);
         const float frequency =
-            (float)set->GetFrequencyRamp()->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->FrequencyRamp->Eval(m_AppearanceOuterTime, m_Age);
 
         // Elapsed is stored as float, but the product with the frequency uses the unrounded
         // difference; ftol truncates.
@@ -358,7 +358,7 @@ namespace AlchemyImpl
         // its count. No null check on the key object.
         {
             IDAComponent* keyObject = nullptr;
-            set->GetEmitCountRamp()->GetKeyValue(0, &keyObject);
+            set->EmitCountRamp->GetKeyValue(0, &keyObject);
             IFxAnimatedSingle* keys = static_cast<IFxAnimatedSingle*>(keyObject);
             const long keyCount = (long)keys->GetKeyCount();
             long keyIndex = 0;
@@ -385,7 +385,7 @@ namespace AlchemyImpl
         // LodCurve (+0x68) at (+0x8c, LodInput +0x90). m_EmitFraction (+0xec) gets the rounded
         // sum, the truncation uses the unrounded one.
         const double fractionExt =
-            set->GetLODCurveRamp()->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
+            set->LODCurveRamp->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
         m_EmitFraction = (float)fractionExt;
         long emitNow = (long)fractionExt;
         const float emitNowF = (float)emitNow;
@@ -423,7 +423,7 @@ namespace AlchemyImpl
             const float scaled[3] = { (float)(delta.x * negInvElapsed),
                                       (float)(delta.y * negInvElapsed),
                                       (float)(delta.z * negInvElapsed) };
-            const double approach = set->GetVelocityApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
+            const double approach = set->VelocityApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
             velocity[0] = (float)(scaled[0] * approach);
             velocity[1] = (float)(scaled[1] * approach);
             velocity[2] = (float)(scaled[2] * approach);
@@ -446,7 +446,7 @@ namespace AlchemyImpl
         // Room = MaxParticles minus the appearance's live count (outer +0xCC), in double; an
         // ordered room < N clamps N to ftol(room).
         const float maxParticles =
-            (float)set->GetMaxParticlesRamp()->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->MaxParticlesRamp->Eval(m_AppearanceOuterTime, m_Age);
         unsigned long liveCount = 0;
         appearance->GetLiveInstanceCount(&liveCount);
         const double room =
@@ -552,13 +552,13 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == CONE_MIN_RADIUS_HASH)
-            return HandOutRamp(m_MinRadiusRamp, out);
+            return HandOutRamp(MinRadiusRamp, out);
         if (hash == CONE_MAX_RADIUS_HASH)
-            return HandOutRamp(m_MaxRadiusRamp, out);
+            return HandOutRamp(MaxRadiusRamp, out);
         if (hash == CONE_MIN_SPREAD_HASH)
-            return HandOutRamp(m_MinSpreadRamp, out);
+            return HandOutRamp(MinSpreadRamp, out);
         if (hash == CONE_MAX_SPREAD_HASH)
-            return HandOutRamp(m_MaxSpreadRamp, out);
+            return HandOutRamp(MaxSpreadRamp, out);
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
@@ -577,13 +577,13 @@ namespace AlchemyImpl
     {
         CFXConeEmitterPropertySet* const set = ConeProps();
         const float time = dt + m_Age;
-        m_MinRadius = (float)set->GetMinRadiusRamp()->Eval(m_AppearanceOuterTime, time);
-        m_RadiusRange = (float)(set->GetMaxRadiusRamp()->Eval(m_AppearanceOuterTime, time) -
+        m_MinRadius = (float)set->MinRadiusRamp->Eval(m_AppearanceOuterTime, time);
+        m_RadiusRange = (float)(set->MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
                                           m_MinRadius);
-        m_MinSpreadRad = (float)(set->GetMinSpreadRamp()->Eval(m_AppearanceOuterTime, time) *
+        m_MinSpreadRad = (float)(set->MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
                                            DEG_TO_RAD);
         m_SpreadRangeRad = (float)(
-            set->GetMaxSpreadRamp()->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 
@@ -639,15 +639,15 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == CUBE_WIDTH_HASH)
-            return HandOutRamp(m_WidthRamp, out);
+            return HandOutRamp(WidthRamp, out);
         if (hash == CUBE_HEIGHT_HASH)
-            return HandOutRamp(m_HeightRamp, out);
+            return HandOutRamp(HeightRamp, out);
         if (hash == CUBE_DEPTH_HASH)
-            return HandOutRamp(m_DepthRamp, out);
+            return HandOutRamp(DepthRamp, out);
         if (hash == CUBE_MIN_SPREAD_HASH)
-            return HandOutRamp(m_MinSpreadRamp, out);
+            return HandOutRamp(MinSpreadRamp, out);
         if (hash == CUBE_MAX_SPREAD_HASH)
-            return HandOutRamp(m_MaxSpreadRamp, out);
+            return HandOutRamp(MaxSpreadRamp, out);
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
@@ -666,13 +666,13 @@ namespace AlchemyImpl
     {
         CFXCubeEmitterPropertySet* const set = CubeProps();
         const float time = dt + m_Age;
-        m_Width = (float)set->GetWidthRamp()->Eval(m_AppearanceOuterTime, time);
-        m_Height = (float)set->GetHeightRamp()->Eval(m_AppearanceOuterTime, time);
-        m_Depth = (float)set->GetDepthRamp()->Eval(m_AppearanceOuterTime, time);
-        m_MinSpreadRad = (float)(set->GetMinSpreadRamp()->Eval(m_AppearanceOuterTime, time) *
+        m_Width = (float)set->WidthRamp->Eval(m_AppearanceOuterTime, time);
+        m_Height = (float)set->HeightRamp->Eval(m_AppearanceOuterTime, time);
+        m_Depth = (float)set->DepthRamp->Eval(m_AppearanceOuterTime, time);
+        m_MinSpreadRad = (float)(set->MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
                                            DEG_TO_RAD);
         m_SpreadRangeRad = (float)(
-            set->GetMaxSpreadRamp()->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 

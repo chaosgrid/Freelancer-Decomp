@@ -47,19 +47,19 @@ void DeformPart::Reset()
     IB.Capacity = 0;
 
     // FUN_065f17e0 on +0 with no null test.
-    if (m_LOD != nullptr)
-        m_LOD->Release();
+    if (LOD != nullptr)
+        LOD->Release();
     // The counted mesh array (header at -4), last to first.
-    if (m_Meshes != nullptr)
+    if (Meshes != nullptr)
     {
-        int* header = (int*)m_Meshes - 1;
+        int* header = (int*)Meshes - 1;
         int index = *header - 1;
         while (index >= 0)
         {
-            if (m_Meshes[index] != nullptr)
+            if (Meshes[index] != nullptr)
             {
-                m_Meshes[index]->Release();
-                m_Meshes[index] = nullptr;
+                Meshes[index]->Release();
+                Meshes[index] = nullptr;
             }
             index -= 1;
         }
@@ -68,29 +68,29 @@ void DeformPart::Reset()
     // +0 is released a second time when still set. The holder carries two references for the
     // part -- FUN_065f36c0 creates it at 1 and FUN_065f67f0 AddRefs it -- so this is not a
     // double free.
-    if (m_LOD != nullptr)
+    if (LOD != nullptr)
     {
-        m_LOD->Release();
-        m_LOD = nullptr;
+        LOD->Release();
+        LOD = nullptr;
     }
 }
 
 // FUN_065f67f0 (thiscall on the part: Holder, Meshes, Count). Returns 1.
 unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count)
 {
-    if (m_LOD != holder)
+    if (LOD != holder)
     {
-        if (m_LOD != nullptr)
+        if (LOD != nullptr)
         {
-            m_LOD->Release();
-            m_LOD = nullptr;
+            LOD->Release();
+            LOD = nullptr;
         }
-        m_LOD = holder;
+        LOD = holder;
         if (holder != nullptr)
             holder->AddRef();
     }
 
-    m_MeshCount = count;
+    MeshCount = count;
     int* block = (int*)new unsigned char[(size_t)count * 4 + 4];
     *block = count;
     CDeformMesh** array = reinterpret_cast<CDeformMesh**>((block + 1));
@@ -100,18 +100,18 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
         array[index] = nullptr;
         index += 1;
     }
-    m_Meshes = array;
+    Meshes = array;
 
     int maxVertexCapacity = 0;
     int maxIndexCount = 0;
     index = 0;
-    while (index < m_MeshCount)
+    while (index < MeshCount)
     {
-        m_Meshes[index] = inMeshes[index];
-        const int vertexCapacity = m_Meshes[index]->GetVertexCapacity();
+        Meshes[index] = inMeshes[index];
+        const int vertexCapacity = Meshes[index]->GetVertexCapacity();
         if (vertexCapacity > maxVertexCapacity)
             maxVertexCapacity = vertexCapacity;
-        const int indexCount = m_Meshes[index]->GetIndexCount();
+        const int indexCount = Meshes[index]->GetIndexCount();
         if (indexCount > maxIndexCount)
             maxIndexCount = indexCount;
         index += 1;
@@ -126,12 +126,12 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
 // FUN_065f68c0 (thiscall on the part: OutRadius, OutCenter): the first mesh's slot 4.
 unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 {
-    const unsigned char ok = m_Meshes[0]->GetBoundSphere(outRadius, outCenter);
+    const unsigned char ok = Meshes[0]->GetBoundSphere(outRadius, outCenter);
     if (ok == 0)
         return ok;
 
     CI3DMathEngine* math = AcquireMathEngine();
-    const Transform* boneAtC = &m_LOD->GetBoneSlots()[0].LocalTransform;
+    const Transform* boneAtC = &LOD->GetBoneSlots()[0].LocalTransform;
     Vector transformed;
     math->TransformXform(transformed,
                          *boneAtC,
@@ -143,25 +143,25 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 // FUN_065f6930.
 bool DeformPart::SelectLOD(int lodIndex)
 {
-    CDeformMesh* old = m_Current;
-    if (lodIndex < 0 || m_MeshCount <= lodIndex)
+    CDeformMesh* old = Current;
+    if (lodIndex < 0 || MeshCount <= lodIndex)
     {
-        m_Current = nullptr;
-        this->m_LODIndex = lodIndex;
-        return old != m_Current;
+        Current = nullptr;
+        this->LODIndex = lodIndex;
+        return old != Current;
     }
-    CDeformMesh* next = m_Meshes[lodIndex];
-    m_Current = next;
+    CDeformMesh* next = Meshes[lodIndex];
+    Current = next;
     if ((Flags & DEFORM_PART_LOD_CHANGED) == 0 && old == next)
     {
         Flags = (unsigned char)(Flags & (unsigned char)(~DEFORM_PART_LOD_CHANGED));
-        this->m_LODIndex = lodIndex;
-        return old != m_Current;
+        this->LODIndex = lodIndex;
+        return old != Current;
     }
     // Retail's XOR/AND/XOR sets bit 0 whatever it was (it does not toggle).
     Flags = (unsigned char)(Flags | DEFORM_PART_LOD_CHANGED);
-    this->m_LODIndex = lodIndex;
-    return old != m_Current;
+    this->LODIndex = lodIndex;
+    return old != Current;
 }
 
 // FUN_065f69c0 (thiscall; its one argument is never read). Retail returns AL = 1.
@@ -173,14 +173,14 @@ void DeformPart::MarkSkinDirty()
 // FUN_065f69d0 (thiscall on the part: Camera, Unused).
 unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 {
-    if (m_Current == nullptr)
+    if (Current == nullptr)
         return 1;
     const bool vbSelected = g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) >= 0;
     const unsigned char flags = this->Flags;
     const unsigned char rebuild = ((flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected) ? 1 : 0;
     if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild != 0)
     {
-        if (m_Current->Skin(m_LOD, &VB, rebuild) == 0)
+        if (Current->Skin(LOD, &VB, rebuild) == 0)
             return 0;
         if (g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) < 0)
             return 0;
@@ -190,14 +190,14 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
                                 (unsigned int)(VB.Listing.BaseVertex), 0, 0) >= 0;
     if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
-        if (m_Current->FillIndexBuffer(&IB) == 0)
+        if (Current->FillIndexBuffer(&IB) == 0)
             return 0;
         if (g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
                                     (unsigned int)(VB.Listing.BaseVertex), 0,
                                     0) < 0)
             return 0;
     }
-    m_Current->Draw(camera, this);
+    Current->Draw(camera, this);
     this->Flags = (unsigned char)(this->Flags & (unsigned char)~(DEFORM_PART_LOD_CHANGED | DEFORM_PART_SKIN_STALE));
     return 1;
 }
@@ -373,7 +373,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             const SkinPair* const pairs = skinVertex->Pairs;
             const float* const source =
                 (const float*)(positions + (size_t)vertex * 0x18);
-            const Transform* const first = &holder->GetBoneSlots()[pairs[0].BoneID].GetWorldMatrix();
+            const Transform* const first = &holder->GetBoneSlots()[pairs[0].BoneID].WorldMatrix;
             float out[6];
             const int count = skinVertex->BoneCount;
             if (count == 1)
@@ -386,13 +386,13 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 Transform blend;
                 ScaleBoneMatrix(&blend, first, pairs[0].Weight);
                 if (count == 4)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].BoneID].GetWorldMatrix(),
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].BoneID].WorldMatrix,
                                          pairs[3].Weight);
                 if (count == 4 || count == 3)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].BoneID].GetWorldMatrix(),
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].BoneID].WorldMatrix,
                                          pairs[2].Weight);
                 if (count == 4 || count == 3 || count == 2)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].BoneID].GetWorldMatrix(),
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].BoneID].WorldMatrix,
                                          pairs[1].Weight);
                 TransformPoint(out, &blend, source);
                 TransformDirection(out + 3, &blend, source + 3);
@@ -520,7 +520,7 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 // LAB_065f73a0, the DFM mesh's slot 5 (Camera, Part).
 unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
-    CBoneRuntime* const boneSlots = part->GetLOD()->GetBoneSlots();
+    CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
     const Transform* const root =
         &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();
@@ -567,7 +567,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
         {
             UVDeformRecord* const record = &m_UVDeform[group->UVBoneIndex];
             binding.Record = record;
-            binding.Bone = &part->GetLOD()->GetBoneSlots()[record->BoneID];
+            binding.Bone = &part->LOD->GetBoneSlots()[record->BoneID];
             group->UVBinding = &binding;
         }
         group->Draw(&context, (int)start);

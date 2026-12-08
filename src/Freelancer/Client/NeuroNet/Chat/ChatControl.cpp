@@ -882,7 +882,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
-            SetPosition(&m_Parent->GetPosition());
+            SetPosition(&m_Parent->Placement.translation);
         RefreshAll();
         ShowAndActivate();
         // Retail does not test m_HistoryDisplay for null.

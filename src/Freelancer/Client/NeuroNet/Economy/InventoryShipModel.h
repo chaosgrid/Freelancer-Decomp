@@ -59,10 +59,6 @@ struct InventoryShipModel
     // FUN_004c6e70 -- hand the loadout to the view again.
     void RefreshView();
 
-    EquipDescList const& GetLoadout() const { return m_Loadout; }
-    // The inventory window changes and selects loadout items in place.
-    EquipDescList& GetLoadout() { return m_Loadout; }
-
     CShipViewControl* ShipView;  // +0x00
     CWinControl* NameText;       // +0x04
     CWinControl* DamageBar;      // +0x08
@@ -70,9 +66,7 @@ struct InventoryShipModel
     CWinControl* Toggle;         // +0x10
     CWinControl* InfoText;       // +0x14
     unsigned ShipArchID;        // +0x18
-private:
-    EquipDescList m_Loadout;      // +0x1c
-public:
+    EquipDescList Loadout;      // +0x1c
     unsigned char DPConnect;   // +0x28 -- LoadShip's flag for the view's LoadShip
 
 private:

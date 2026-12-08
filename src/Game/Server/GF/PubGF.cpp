@@ -174,7 +174,7 @@ SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGen
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     return (int)room->CharacterPlacements.size();
 }
 
@@ -183,7 +183,7 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     for (unsigned int i = 0; i < room->CharacterPlacements.size(); i++) {
         CharPlaceInfo* cp = room->CharacterPlacements[i];
         if (cp->Name && _stricmp(cp->Name, name) == 0) {
@@ -200,7 +200,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
 SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     return room->CharacterPlacements[index]->Name;
 }
 
@@ -209,7 +209,7 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
 SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     return (unsigned long)room->CharacterPlacements[index]->CharType;
 }
 
@@ -218,7 +218,7 @@ SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int loc
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, unsigned long& outPosture) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     outPosture = (unsigned long)room->CharacterPlacements[index]->Posture;
     return 0;
 }
@@ -228,7 +228,7 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
 SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     return room->CharacterPlacements[index]->ZoneScript == 0;
 }
 
@@ -236,7 +236,7 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
 SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     return room->CharacterPlacements[index]->ZoneScript == 1;
 }
 
@@ -247,7 +247,7 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     void (__cdecl *callback)(int, INIReader*, void*), void* context) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     room->EnumerateCharacterPlacementINI(callback, context);
 }
 
@@ -263,7 +263,7 @@ SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID,
 SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID, int index, SetpointProperties* outProps) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
-    RoomData* room = entry->GetData();
+    RoomData* room = entry->Data;
     CharPlaceInfo* cp = room->CharacterPlacements[index];
     if (!cp->Name) return false;
     outProps->ExtractFromName(cp->Name);

@@ -79,7 +79,7 @@ void PhySys::CController::Wakeup()
 // FUN_06285cb0. No null tests.
 void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
 {
-    IVP_Core* const core = object->GetBodyPtr()->core;
+    IVP_Core* const core = object->BodyPtr->core;
     ctrl->m_Cores.Add(core);
 
     // FUN_06349040 on the controller manager's environment box.

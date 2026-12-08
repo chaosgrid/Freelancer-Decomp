@@ -77,9 +77,7 @@ struct MenuNavState
     // +0x210 -- the menu logo Image (vftable 0x005e2718, 0x18 bytes): Init loads DAT_0067bf4c
     // into it, Exit releases it, the Update frame tail draws it.
     CUIImage LogoImage;
-private:
-    CWin3D* m_ActivePage;          // +0x228 -- Destroy on it before every page change
-public:
+    CWin3D* ActivePage;          // +0x228 -- Destroy on it before every page change
     unsigned char LoadingScreenSettled; // +0x22c -- the first settled frame hid the loading screen
     unsigned char FromMultiplayer; // +0x22d -- case 4 (multiplayer) set it: case 1 restarts SP
     // +0x230 -- the sub-millisecond rest of the script clock: Init zeroes it, the frame tail
@@ -99,12 +97,6 @@ public:
 
     // The active page destroyed and dropped (Destroy on it when there is one).
     void ReleaseActivePage();
-
-    void SetActivePage(CWin3D* activePage) { m_ActivePage = activePage; }
-    // The menu logo loaded from Path into the logo Image.
-    bool LoadLogoImage(char const* path) { return LogoImage.Load(path); }
-    // The logo Image's picture released.
-    void ReleaseLogoImage() { LogoImage.Release(); }
 
 private:
     // EnterState's long cases (FUN_005743a0 runs them inline).

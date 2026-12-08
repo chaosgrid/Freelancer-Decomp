@@ -327,7 +327,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     if (!arch->Trail.IsEmpty())
     {
         Vector where;
-        if (m_Object->GetBodyPtr() != nullptr)
+        if (m_Object->BodyPtr != nullptr)
             where = m_Object->GetCenterOfMass();
         else
             where = GetPosition();
@@ -370,11 +370,11 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
     // Drag divided by the mass and by the moment of inertia (zero when the body is gone by the
     // second test).
-    if (m_Object->GetBodyPtr() != nullptr)
+    if (m_Object->BodyPtr != nullptr)
     {
         float const linear = arch->LinearDrag / m_Object->GetMass();
         Vector inertia;
-        if (m_Object->GetBodyPtr() != nullptr)
+        if (m_Object->BodyPtr != nullptr)
         {
             inertia = PhySys::GetMomentOfInertia(m_Object);
         }

@@ -126,25 +126,25 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 
     unsigned int groupMission = 0;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
-        if (g_Players[*it].GetGroupMissionID() != 0) {
-            groupMission = g_Players[*it].GetGroupMissionID();
+        if (g_Players[*it].GroupMissionID != 0) {
+            groupMission = g_Players[*it].GroupMissionID;
             break;
         }
     }
     unsigned int groupSetBy = 0;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
-        if (g_Players[*it].GetGroupMissionSetBy() != 0) {
-            groupSetBy = g_Players[*it].GetGroupMissionSetBy();
+        if (g_Players[*it].GroupMissionSetBy != 0) {
+            groupSetBy = g_Players[*it].GroupMissionSetBy;
             break;
         }
     }
 
-    unsigned int const joinerMission = joiner.GetGroupMissionID();
+    unsigned int const joinerMission = joiner.GroupMissionID;
     if (joinerMission == 0 || groupMission != 0) {
         joiner.SetGroupMission(groupMission, groupSetBy);
         g_ClientInterface->SendServerMiscObjUpdateMission(playerID, groupMission, groupSetBy);
     } else {
-        unsigned int const joinerSetBy = joiner.GetGroupMissionSetBy();
+        unsigned int const joinerSetBy = joiner.GroupMissionSetBy;
         for (it = m_Members.begin(); it != m_Members.end(); ++it) {
             PlayerData& member = g_Players[*it];
             member.SetGroupMission(joinerMission, joinerSetBy);
@@ -154,7 +154,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
-    joiner.SetGroup(this);
+    joiner.Group = this;
     unsigned int joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
@@ -216,7 +216,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, 0);
-    leaver.SetGroup(nullptr);
+    leaver.Group = nullptr;
 
     // Clear the group on the leaver's ship.
     CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
@@ -367,8 +367,8 @@ void CPlayerGroup::RewardMembers(int amount) {
 unsigned int CPlayerGroup::GetMissionID() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
-        if (g_Players[*it].GetGroupMissionID() != 0) {
-            return g_Players[*it].GetGroupMissionID();
+        if (g_Players[*it].GroupMissionID != 0) {
+            return g_Players[*it].GroupMissionID;
         }
     }
     return 0;
@@ -377,8 +377,8 @@ unsigned int CPlayerGroup::GetMissionID() {
 unsigned int CPlayerGroup::GetMissionSetBy() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
-        if (g_Players[*it].GetGroupMissionSetBy() != 0) {
-            return g_Players[*it].GetGroupMissionSetBy();
+        if (g_Players[*it].GroupMissionSetBy != 0) {
+            return g_Players[*it].GroupMissionSetBy;
         }
     }
     return 0;

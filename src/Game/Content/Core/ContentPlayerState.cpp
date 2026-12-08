@@ -980,8 +980,8 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         {
             if (pub::SinglePlayer())
             {
-                int shipRep = m_ReputationHandle->GetReputation();
-                int objectRep = object->GetReputationHandle()->GetReputation();
+                int shipRep = ReputationHandle->GetReputation();
+                int objectRep = object->ReputationHandle->GetReputation();
                 float attitude = 0.0f;
                 pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
                 if (attitude > -0.6f)
@@ -992,8 +992,8 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
             continue;
         }
 
-        int shipRep = m_ReputationHandle->GetReputation();
-        int objectRep = object->GetReputationHandle()->GetReputation();
+        int shipRep = ReputationHandle->GetReputation();
+        int objectRep = object->ReputationHandle->GetReputation();
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
         if (!(attitude <= -0.6f))

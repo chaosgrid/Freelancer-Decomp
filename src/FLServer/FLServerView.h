@@ -27,7 +27,7 @@ public:
 
 	virtual ~CFLServerView();
 
-	// Deletes the oldest m_ServerControl.m_ConsoleTrimLines lines.
+	// Deletes the oldest m_ServerControl.ConsoleTrimLines lines.
 	bool TrimLines();
 
 	unsigned int GetLineCount() const { return m_LineCount; }

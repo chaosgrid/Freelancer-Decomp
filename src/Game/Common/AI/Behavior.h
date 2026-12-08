@@ -370,7 +370,7 @@ public:
     // PathfindManager::SetAvoidanceAllowed (FUN_062dd3d0) via [[this+0x20]+0xc]: Value (low byte)
     // goes to the pathfinder's two obstacle-avoidance latches selected by Mask (bit 0
     // m_ObstacleNudgeAllowed, bit 1 m_AvoidPointAllowed). FreeFlightBehavior passes the thrust
-    // manager's m_AutoAvoidance, GotoBehavior `disableAvoidance == 0`.
+    // manager's AutoAvoidance, GotoBehavior `disableAvoidance == 0`.
     void SetAvoidanceAllowed(int value, int mask);
 
     void SetDeltaTime(float value) { m_DeltaTime = value; }

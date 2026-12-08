@@ -63,7 +63,7 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
 // +0x40 (Move). ~Behavior (FUN_062d2080) chains after.
 CGotoBehavior::~CGotoBehavior()
 {
-    m_ProxWatcher.GetWatcher().Set(nullptr);
+    m_ProxWatcher.TargetWatcher.Set(nullptr);
     m_DestinationWatcher.Set(nullptr);
     m_SplineMove.ClearWatchers();
     m_Face.ClearWatcher();
@@ -182,9 +182,9 @@ void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
     IObjRW* const dest = WatchedObject(m_DestinationWatcher);
     if (dest != nullptr && dest->GetID() == leftID)
         m_DestinationWatcher.Set(nullptr);
-    IObjRW* const prox = WatchedObject(m_ProxWatcher.GetWatcher());
+    IObjRW* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (prox != nullptr && prox->GetID() == leftID)
-        m_ProxWatcher.GetWatcher().Set(nullptr);
+        m_ProxWatcher.TargetWatcher.Set(nullptr);
 }
 
 // Slot 24, LAB_062c6db0.
@@ -390,7 +390,7 @@ int CGotoBehavior::Update()
         m_ActiveTargetPos = m_Spline.P2;
         m_SplineMove.SetBankBlendCap(throttle);
 
-        if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr)
+        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
         {
             // Clearance is reused for the speed cap.
             clearance = static_cast<float>(
@@ -414,7 +414,7 @@ int CGotoBehavior::Update()
         {
             // Done with the spline: keep going while the watcher still has an object outside
             // zone 2 and m_FlyThrough is clear.
-            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;
@@ -476,18 +476,18 @@ int CGotoBehavior::Update()
         }
 
         unsigned char targetCruise = 0;
-        if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr)
+        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
         {
             bool watchedCruise = false;
-            WatchedObject(m_ProxWatcher.GetWatcher())->IsCruiseActive(watchedCruise);
+            WatchedObject(m_ProxWatcher.TargetWatcher)->IsCruiseActive(watchedCruise);
             targetCruise = watchedCruise ? 1 : 0;
         }
 
         // Unless forced, a watched object that is not cruising and is not one of our formation
         // followers (FUN_062c2ab0, FUN_062ec520) cancels cruise.
-        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && targetCruise == 0)
+        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && targetCruise == 0)
         {
-            if (!sys->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.GetWatcher().GetWatchedID()))
+            if (!sys->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.TargetWatcher.GetWatchedID()))
                 cruise = 0;
         }
 
@@ -509,7 +509,7 @@ int CGotoBehavior::Update()
 
         // Speed cap from the proximity watcher (selector 4 in cruise, else 1). The query type
         // is cruise only while both we and the watched object cruise.
-        if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr)
+        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
         {
             clearance = static_cast<float>(proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
             ThrustEquipType const queryType =
@@ -566,7 +566,7 @@ int CGotoBehavior::Update()
             }
 
             // Same keep-going test as the spline arm.
-            if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;

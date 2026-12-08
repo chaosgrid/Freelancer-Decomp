@@ -89,7 +89,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::BuildIVPReal(this, phy);
 
     // No body (+0x54): report and leave the velocity alone. The contents name is fetched first.
-    if (GetBodyPtr() == nullptr)
+    if (BodyPtr == nullptr)
     {
         char const* const contentsName = m_ContentsArch->Nickname.GetString();
         char const* const containerName = ContainerArch()->Nickname.GetString();

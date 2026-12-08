@@ -764,7 +764,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         SetCurrentDirectoryA(folder);
 
         // Port-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
-        // LoadStartupConfig names below (m_INIPath, 0x005621a0); nothing in between can change
+        // LoadStartupConfig names below (INIPath, 0x005621a0); nothing in between can change
         // it. Between the mutex and this point retail only builds the folder path and changes
         // the directory, so a refused second client does nothing else, as in retail.
         if (otherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))

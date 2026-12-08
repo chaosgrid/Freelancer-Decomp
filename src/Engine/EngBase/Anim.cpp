@@ -541,11 +541,11 @@ namespace
         {
             CTypedChannel* typed = playback->Typed[index];
             if (first < 0.0f)
-                typed->GetArchetype()->GetDuration(&first);
+                typed->Archetype->GetDuration(&first);
             else
             {
                 float duration = 0.0f;
-                typed->GetArchetype()->GetDuration(&duration);
+                typed->Archetype->GetDuration(&duration);
                 if (!(first == duration))
                     result = 1;
             }
@@ -661,7 +661,7 @@ void AnimPlayback::SetTypedTime(float time)
 // FUN_066129f0: the longest channel's current time (+0x1C), despite the caller's name.
 float AnimPlayback::StoredDuration()
 {
-    return LongestTyped->GetTime();
+    return LongestTyped->Time;
 }
 
 unsigned long RegisterAnimHandle(unsigned long key)

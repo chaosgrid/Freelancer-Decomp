@@ -566,8 +566,8 @@ bool CShipViewControl::IsPositionInViewport(unsigned a)
     // Win3D camera's viewport (DAT_0067dca4..DAT_0067dcb0).
     ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)a), false);
     CSpaceCamera const* const winCamera = Win3DGetCamera();
-    int const width = winCamera->GetStoredViewport()[2] - winCamera->GetStoredViewport()[0] + 1;
-    int const height = winCamera->GetStoredViewport()[3] - winCamera->GetStoredViewport()[1] + 1;
+    int const width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
+    int const height = winCamera->Viewport[3] - winCamera->Viewport[1] + 1;
     return m_ScreenRect[0] > 0 && m_ScreenRect[2] < width && m_ScreenRect[1] > 0 &&
            m_ScreenRect[3] < height;
 }
@@ -971,8 +971,8 @@ void CShipViewControl::PlaceCamera(int placeMode)
     eye.translation.y = focus.y + backY;
     eye.translation.z = focus.z + backZ;
     m_Camera.MarkViewDirty();                         // +0x3bc
-    m_Camera.SetWorld(eye.rotation);                    // +0x38c
-    m_Camera.SetWorldPos(eye.translation);              // +0x3b0
+    m_Camera.WorldXform.rotation = eye.rotation;                    // +0x38c
+    m_Camera.WorldXform.translation = eye.translation;              // +0x3b0
 }
 
 bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,

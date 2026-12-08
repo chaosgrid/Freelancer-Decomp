@@ -111,7 +111,7 @@ namespace
 // LAB_065fdd10, the VMesh wrapper's slot 5 (Camera, Part).
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
-    FLODHolder* const holder = part->GetLOD();
+    FLODHolder* const holder = part->LOD;
     const Transform* const view = camera->GetViewTransform();
     int haveView = 1;
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
@@ -128,12 +128,12 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
                 Transform composed;
                 AcquireMathEngine()->MulTransform(composed,
                                                   *view,
-                                                  bone->GetWorldMatrix()); // +0x1C
+                                                  bone->WorldMatrix); // +0x1C
                 Transform copy = composed; // FUN_065fdf80, a 0x30-byte copy
                 g_Pipeline->SetWorldN(worldIndex, &copy);
             }
             else
-                g_Pipeline->SetWorldN(worldIndex, &bone->GetWorldMatrix());
+                g_Pipeline->SetWorldN(worldIndex, &bone->WorldMatrix);
             worldIndex += 1;
         } while (worldIndex - 1 < holder->GetBindCursor());
     }

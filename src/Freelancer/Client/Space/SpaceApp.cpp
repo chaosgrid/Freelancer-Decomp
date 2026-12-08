@@ -597,8 +597,8 @@ void CSpaceApp::ArmDeathCamera()
     const Transform listenerXform = AsCamera(listener)->GetTransform();
     CSpaceCamera* const deathBase = death;
     deathBase->MarkViewDirty();
-    deathBase->SetWorld(listenerXform.rotation);
-    deathBase->SetWorldPos(listenerXform.translation);
+    deathBase->WorldXform.rotation = listenerXform.rotation;
+    deathBase->WorldXform.translation = listenerXform.translation;
     death->ShakeOrientation = listenerXform.rotation;
     death->DriftPosition = listenerXform.translation;
     death->RestartShake();
@@ -619,8 +619,8 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
     // FUN_0054bb50. The Csys and the view-dirty byte are written before the guard.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
     staticObject->MarkViewDirty();
-    staticObject->SetWorld(csys->rotation);
-    staticObject->SetWorldPos(csys->translation);
+    staticObject->WorldXform.rotation = csys->rotation;
+    staticObject->WorldXform.translation = csys->translation;
 
     if (g_SpaceApp.m_CameraReady != 0)
         SwitchCameraMode("static", nullptr);
@@ -693,7 +693,7 @@ namespace
 
             // The moment of inertia when the object has a body (+0x54), else zero.
             Vector inertia;
-            if (object->GetBodyPtr() != nullptr)
+            if (object->BodyPtr != nullptr)
             {
                 inertia = PhySys::GetMomentOfInertia(object);
             }
@@ -747,7 +747,7 @@ namespace
     // (FUN_005545a0 / FUN_00553740, StarSys.cpp).
     bool LoadSpaceSceneSlice()
     {
-        // FUN_005020a0 -- the jump-gate FX INI (m_JumpGateEffect / JumpShipEffect sections).
+        // FUN_005020a0 -- the jump-gate FX INI (JumpGateEffect / JumpShipEffect sections).
         JumpEffectINILoad();
         LoadSolarStarArchINI(); // FUN_00510f90
         RefreshLoadingProgress();

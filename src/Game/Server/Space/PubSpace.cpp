@@ -532,7 +532,7 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
     if (!obj) return -2;
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return 0;
-    if (cobj->GetBodyPtr() != nullptr) {
+    if (cobj->BodyPtr != nullptr) {
         PhySys::AddImpulseAtPoint(cobj, impulse, point);
     }
     return 0;

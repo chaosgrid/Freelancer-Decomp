@@ -292,13 +292,13 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     {
         if (RmIsEnterEvent(event))
         {
-            m_MissionTitle.Destroy();
-            m_MissionTitle = FmtStr();
-            m_MissionOffer.Destroy();
-            m_MissionOffer = FmtStr();
-            m_MissionTitle.BeginMadLib(0x32fa + m_MissionData->Offers.front()->Type);
-            m_MissionTitle.EndMadLib();
-            m_MissionOffer = m_MissionData->Description;
+            MissionTitle.Destroy();
+            MissionTitle = FmtStr();
+            MissionOffer.Destroy();
+            MissionOffer = FmtStr();
+            MissionTitle.BeginMadLib(0x32fa + m_MissionData->Offers.front()->Type);
+            MissionTitle.EndMadLib();
+            MissionOffer = m_MissionData->Description;
             CStateMachineMessage timeout(SMM_TIMEOUT);
             SendDelayedMessageToMe(&timeout, 1.1f, SMMS_SELF, 0);
             return true;

@@ -6,7 +6,7 @@
 #pragma once
 
 // A Thorn_Psys (operator new(0xac) in FUN_0044e340, ctor FUN_00453d70, identity vtable
-// 0x005cdc2c) plays one [m_VisEffect] through a LightsCamera particle holder (FLightsCameraParticles.h):
+// 0x005cdc2c) plays one [VisEffect] through a LightsCamera particle holder (FLightsCameraParticles.h):
 // Thorn starts it (IPSysControl slot 3), ticks it with the frame the entity sits at, and ends it;
 // the room draw hands it the camera (identity slot 18, through FUN_0044f970).
 // A Thorn_PlayerEnginePsys (operator new(0x70) in FUN_0044e3c0, ctor FUN_004540c0, identity
@@ -24,7 +24,7 @@ struct CThornPsys : CThornComponent
     // FUN_00453d70 (thiscall, RET 0xc).
     CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
-    // FUN_00453e60 (thiscall, RET 4) -- the [m_VisEffect] named EffectName into +0x74, AddRef'd,
+    // FUN_00453e60 (thiscall, RET 4) -- the [VisEffect] named EffectName into +0x74, AddRef'd,
     // or an FDUMP. Caller: the spawn FUN_0044e340 with the entity's template.
     void BindVisEffect(char const* effectName);
 
@@ -51,8 +51,8 @@ struct CThornPsys : CThornComponent
     void DrawEffects(ICamera* camera) override;                          // 18 LAB_00453e50
 
 private:
-    FLightsCameraParticles m_Particles; // +0x6c the live effect and its m_VisEffect reference
-    VisEffectArch* m_Vis;              // +0x74 the bound [m_VisEffect], own reference
+    FLightsCameraParticles m_Particles; // +0x6c the live effect and its VisEffect reference
+    VisEffectArch* m_Vis;              // +0x74 the bound [VisEffect], own reference
     Csys m_Local;                       // +0x78 the entity frame Thorn set (no script-frame
                                       //       transform: position +0x78, orientation +0x84)
     float m_Sparam;                     // +0xa8

@@ -485,7 +485,7 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
 void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 {
     CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
-    if (node.Windows.IsEmpty())
+    if (node.Windows.Windows.empty())
     {
         bool found = false;
         for (std::list<CRmDifficultyWindow>::const_iterator it = node.Windows.Windows.begin();
@@ -507,7 +507,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 
         CRmDifficultyWindowList shifted;                                // FUN_06fa0350 copy
         shifted.Windows = node.Windows.Windows;
-        if (shifted.IsEmpty())
+        if (shifted.Windows.empty())
         {
             shifted.AddUnique(&child.Params.Difficulty);
         }

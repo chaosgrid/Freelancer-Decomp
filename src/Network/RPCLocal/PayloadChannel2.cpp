@@ -1016,7 +1016,7 @@ bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& 
 // (FUN_06d8f7d0) to SendServerSetCollisionGroups: in retail the payload is the list itself.
 //
 // The caller's list is Server.dll's std::list<CollisionGroupDesc>
-// (&PlayerData::m_CollisionGroups, 06d4f400). As with ch3 0x36 REQCOLLISIONGROUPS
+// (&PlayerData::CollisionGroups, 06d4f400). As with ch3 0x36 REQCOLLISIONGROUPS
 // (PayloadChannel3.cpp), the caller's iterators fill the packet list and the packet list is
 // rebuilt into a real std::list for the IClient call.
 bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,

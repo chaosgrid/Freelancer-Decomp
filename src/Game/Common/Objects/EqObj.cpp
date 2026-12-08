@@ -387,7 +387,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
         ::operator delete(outList.begin());
         outList.Cap = newBuf + wanted;
         outList.End = newBuf + ((outList.begin() != nullptr) ? (outList.End - outList.begin()) : 0);
-        outList.SetBegin(newBuf);
+        outList.Begin = newBuf;
     }
 
     // 062a9fce-062aa17d: default traverser over every equip; vt+0x28 GetEquipDesc(Desc) true
@@ -415,12 +415,12 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
             ::operator delete(outList.begin());
             outList.Cap = newBuf + grown;
             outList.End = newBuf + (size + 1);
-            outList.SetBegin(newBuf);
+            outList.Begin = newBuf;
         }
         else
         {
             new (outList.End) EquipDesc(desc);
-            outList.AdvanceEnd();
+            ++outList.End;
         }
     }
 }

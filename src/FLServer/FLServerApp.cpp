@@ -286,7 +286,7 @@ namespace
     			_swprintf(versionText, L"%d", g_ServerVersion);
     			ServerControl& control = g_App->GetServerControl();
     			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.AppGUID,
-    				control.GetListServerHost().c_str(), control.ListServerPort, versionText);
+    				control.ListServerHost.c_str(), control.ListServerPort, versionText);
     			g_App->SetGunWrapper(wrapper);
     		}
     		if (g_App->GetGunWrapper() != NULL)
@@ -392,7 +392,7 @@ namespace
     	if (g_App != NULL)
     	{
     		SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
-    		int savedLevel = g_App->GetServerControl().GetLogLevel();
+    		int savedLevel = g_App->GetServerControl().LogLevel;
     		g_App->GetServerControl().SetLogLevel(4);
     		CString text;
     		LoadStringChecked(text, 0xf011);
@@ -570,7 +570,7 @@ BOOL CFLServerApp::InitInstance()
 	m_ServerControl.SetINIPath(modulePath);
 	m_ServerControl.SetClientModulePath("RemoteClient.dll");
 	{
-		int savedLevel = m_ServerControl.GetLogLevel();
+		int savedLevel = m_ServerControl.LogLevel;
 		m_ServerControl.SetLogLevel(4);
 		CString text;
 		LoadStringChecked(text, 0xf00e);
@@ -589,8 +589,8 @@ BOOL CFLServerApp::InitInstance()
 		return FALSE;
 	}
 	// Retail passes g_TheApp's own buffers (.data:00427133 / 00427237).
-	ReadFreelancerINI(m_ServerControl.GetINIPath());
-	ReadFreelancerINI(m_ServerControl.GetLocalServerINIPath());
+	ReadFreelancerINI(m_ServerControl.INIPath);
+	ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
 
 	CServerConfigDlg configDlg(NULL);
 	if (configDlg.DoModal() != IDOK)
@@ -762,7 +762,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 	if (started)
 	{
 		g_ServerRunning = 1;
-		int savedLevel = m_ServerControl.GetLogLevel();
+		int savedLevel = m_ServerControl.LogLevel;
 		m_ServerControl.SetLogLevel(4);
 		{
 			CString text;
@@ -780,12 +780,12 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 		g_GunThread = m_ServerControl.ListServerReporting
 			? ::CreateThread(NULL, 0, GunThreadProc, NULL, 0, NULL) : NULL;
 	}
-	SetRemoteClientSessionName(m_ServerControl.GetServerName().c_str());
+	SetRemoteClientSessionName(m_ServerControl.ServerName.c_str());
 	SetRemoteClientPassword(m_ServerControl.ServerPassword.c_str());
 	SetRemoteClientResponseData(m_ServerControl.GetAllowPvp() != 0, m_ServerControl.GetAllowNewPlayers() != 0,
-		(int)g_ServerVersion, m_ServerControl.GetServerDescription().c_str(), g_Server.GetServerID(),
+		(int)g_ServerVersion, m_ServerControl.ServerDescription.c_str(), g_Server.GetServerID(),
 		g_Server.GetServerSig());
-	static_cast<CMainFrame*>(m_pMainWnd)->OpenBandwidthLog(m_ServerControl.GetBandwidthLogPath());
+	static_cast<CMainFrame*>(m_pMainWnd)->OpenBandwidthLog(m_ServerControl.BandwidthLogPath);
 	return true;
 }
 
@@ -863,7 +863,7 @@ bool CFLServerApp::UpdateGunReport()
 	bool result = true;
 	WaitForSingleObject(g_AppMutex, INFINITE);
 	IGunHost* host = m_GunWrapper != NULL ? m_GunWrapper->GetHost() : NULL;
-	if (host != NULL && host->CreateSession(m_ServerControl.GetServerName().c_str()) == 0)
+	if (host != NULL && host->CreateSession(m_ServerControl.ServerName.c_str()) == 0)
 	{
 		wchar_t text[0x400];
 		wchar_t* cursor = text;
@@ -886,7 +886,7 @@ bool CFLServerApp::UpdateGunReport()
 			wcslen(password) > 0 ? 1 : 0, (int)m_ServerControl.GetAllowPvp(),
 			(int)m_ServerControl.GetAllowNewPlayers(), g_Server.GetServerSig(), g_Server.GetServerID());
 		host->SetProperty(0, "GameOpts", text);
-		host->SetProperty(0, "GameDesc", m_ServerControl.GetServerDescription().c_str());
+		host->SetProperty(0, "GameDesc", m_ServerControl.ServerDescription.c_str());
 	}
 	else
 	{
@@ -899,7 +899,7 @@ bool CFLServerApp::UpdateGunReport()
 LPCTSTR CFLServerApp::GetServerTitle() const
 {
 	// app +0x704 == m_ServerControl +0x638.
-	return m_ServerControl.GetTitle();
+	return m_ServerControl.Title;
 }
 
 // .text:0040d420

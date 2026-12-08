@@ -63,14 +63,6 @@ public:
     // Slot 6, FUN_06f1a980: Other->GetType() == GetType() and FmtStr +0x20 equal.
     virtual bool IsSame(CMissionObjective* other);
 
-    // Stores the objective type ("state") of Objective.
-    void SetObjectiveType(unsigned int value) { Objective.Type = value; }
-    // Sets bits in the objective type.
-    void AddObjectiveTypeFlags(unsigned int flags) { Objective.Type |= flags; }
-
-    CMissionObject* GetMission() const { return m_Mission; }
-    void SetMission(CMissionObject* value) { m_Mission = value; }
-
 protected:
     // The type 5 and 6 slot 1 to 3 bodies, shared by both classes on their own fields.
     // Retail quirk in the parse: the position is stored +0x48 = value 8, +0x4c = value 7,
@@ -91,9 +83,7 @@ public:
     int IDs;                                              // +0x0c mad-lib string id (1 -> Type = (Type & 0x80) | 9)
 
     int Index;                                            // +0x10 index sent to the client, -1 = none
-private:
-    CMissionObject* m_Mission;                              // +0x14
-public:
+    CMissionObject* Mission;                              // +0x14
     CContentPlayerState* PlayerState;                     // +0x18 (mission +8 at construction)
 
     pub::Player::MissionObjective Objective;              // +0x1c Type ("state"), +0x20 FmtStr

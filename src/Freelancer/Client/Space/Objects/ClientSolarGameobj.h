@@ -48,8 +48,6 @@ public:
     // nebula at the position.
     void ReadINI(INIReader& reader);
 
-    JumpGateEffect* GetJumpGateEffect() const { return m_JumpGateEffect; }
-
     // ---- data -------------------------------------------------------------------------
     // +0xe4 -- the star (StarEffects::Star, CStarSphere, vtable 005db658) a sun solar gets from
     // its "star" key (FUN_0050c630); the update ticks it through its slot 2.
@@ -60,8 +58,7 @@ public:
     unsigned char TradeLaneIdle;         // +0x1f0 ctor 1
     ColorRGB BurnColor;                // +0x1f4 ctor 1.0f x3; "burn_color" / 255 (ReadINI)
     IDString JumpEffectID;             // +0x200 ctor ID_String::clear; "m_JumpEffect" CreateID
-private:
-    JumpGateEffect* m_JumpGateEffect;                 // +0x204 ctor 0; the dtor runs FUN_00502e40 and frees it
+    JumpGateEffect* GateEffect;                 // +0x204 ctor 0; the dtor runs FUN_00502e40 and frees it
 };
 
 // operator new + the Solar constructor FUN_005475b0 (SolarWorld.cpp's solar build).

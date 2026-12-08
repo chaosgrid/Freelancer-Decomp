@@ -162,7 +162,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
 // FUN_06266310, ICF-folded with weighted_vector<unsigned int>'s default ctor.
 EquipDescVector::EquipDescVector()
     : AllocPad(0)
-    , m_Begin(nullptr)
+    , Begin(nullptr)
     , End(nullptr)
     , Cap(nullptr)
 {
@@ -171,16 +171,16 @@ EquipDescVector::EquipDescVector()
 // FUN_06263cf0. Allocates exactly Other.size() elements, also when that is 0 (operator new(0)).
 EquipDescVector::EquipDescVector(EquipDescVector const& other)
     : AllocPad(other.AllocPad)
-    , m_Begin(nullptr)
+    , Begin(nullptr)
     , End(nullptr)
     , Cap(nullptr)
 {
-    int count = (other.m_Begin != nullptr) ? (int)(other.End - other.m_Begin) : 0;
+    int count = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
     if (count < 0) // the VC6 allocator's own clamp
         count = 0;
-    m_Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
-    EquipDesc* dst = m_Begin;
-    for (EquipDesc const* src = other.m_Begin; src != other.End; ++src, ++dst)
+    Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    EquipDesc* dst = Begin;
+    for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
         new (dst) EquipDesc(*src);
     End = dst;
     Cap = dst;
@@ -189,8 +189,8 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
 // FUN_06269110. EquipDesc is trivially destructible; retail runs no element destructor.
 EquipDescVector::~EquipDescVector()
 {
-    ::operator delete(m_Begin);
-    m_Begin = nullptr;
+    ::operator delete(Begin);
+    Begin = nullptr;
     End = nullptr;
     Cap = nullptr;
 }
@@ -203,38 +203,38 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     if (this == &other)
         return *this;
 
-    unsigned otherCount = (other.m_Begin != nullptr) ? (unsigned)(other.End - other.m_Begin) : 0;
-    unsigned ownCount = (m_Begin != nullptr) ? (unsigned)(End - m_Begin) : 0;
+    unsigned otherCount = (other.Begin != nullptr) ? (unsigned)(other.End - other.Begin) : 0;
+    unsigned ownCount = (Begin != nullptr) ? (unsigned)(End - Begin) : 0;
     if (otherCount <= ownCount)
     {
-        EquipDesc* dst = m_Begin;
-        for (EquipDesc const* src = other.m_Begin; src != other.End; ++src, ++dst)
+        EquipDesc* dst = Begin;
+        for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
             *dst = *src;
-        End = m_Begin + ((other.m_Begin != nullptr) ? (other.End - other.m_Begin) : 0);
+        End = Begin + ((other.Begin != nullptr) ? (other.End - other.Begin) : 0);
         return *this;
     }
 
-    unsigned ownCapacity = (m_Begin != nullptr) ? (unsigned)(Cap - m_Begin) : 0;
+    unsigned ownCapacity = (Begin != nullptr) ? (unsigned)(Cap - Begin) : 0;
     if (otherCount <= ownCapacity)
     {
-        EquipDesc const* mid = other.m_Begin + ((m_Begin != nullptr) ? (End - m_Begin) : 0);
-        EquipDesc* dst = m_Begin;
-        for (EquipDesc const* src = other.m_Begin; src != mid; ++src, ++dst)
+        EquipDesc const* mid = other.Begin + ((Begin != nullptr) ? (End - Begin) : 0);
+        EquipDesc* dst = Begin;
+        for (EquipDesc const* src = other.Begin; src != mid; ++src, ++dst)
             *dst = *src;
         dst = End;
         for (EquipDesc const* src = mid; src != other.End; ++src, ++dst)
             new (dst) EquipDesc(*src);
-        End = m_Begin + ((other.m_Begin != nullptr) ? (other.End - other.m_Begin) : 0);
+        End = Begin + ((other.Begin != nullptr) ? (other.End - other.Begin) : 0);
         return *this;
     }
 
-    ::operator delete(m_Begin);
-    int newCount = (other.m_Begin != nullptr) ? (int)(other.End - other.m_Begin) : 0;
+    ::operator delete(Begin);
+    int newCount = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
     if (newCount < 0) // the VC6 allocator's own clamp
         newCount = 0;
-    m_Begin = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
-    EquipDesc* dst = m_Begin;
-    for (EquipDesc const* src = other.m_Begin; src != other.End; ++src, ++dst)
+    Begin = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+    EquipDesc* dst = Begin;
+    for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
         new (dst) EquipDesc(*src);
     Cap = dst;
     End = dst;
@@ -245,17 +245,17 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
 // the capacity; the helper grows to exactly the size needed.
 void EquipDescVector::EnsureCapacity(unsigned extraCount)
 {
-    const unsigned oldCount = (unsigned)(End - m_Begin);
-    const unsigned oldCap = (unsigned)(Cap - m_Begin);
+    const unsigned oldCount = (unsigned)(End - Begin);
+    const unsigned oldCap = (unsigned)(Cap - Begin);
     const unsigned newCount = oldCount + extraCount;
     if (oldCap >= newCount)
         return;
 
     EquipDesc* newBuf = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
     for (unsigned index = 0; index < oldCount; ++index)
-        new (&newBuf[index]) EquipDesc(m_Begin[index]);
-    ::operator delete(m_Begin);
-    m_Begin = newBuf;
+        new (&newBuf[index]) EquipDesc(Begin[index]);
+    ::operator delete(Begin);
+    Begin = newBuf;
     End = newBuf + oldCount;
     Cap = newBuf + newCount;
 }
@@ -270,7 +270,7 @@ void EquipDescVector::PushBack(EquipDesc const& item)
 // FUN_06309e40
 EquipDescVector::EquipDescVector(EquipDescList const& other)
     : AllocPad(0)
-    , m_Begin(nullptr)
+    , Begin(nullptr)
     , End(nullptr)
     , Cap(nullptr)
 {
@@ -278,25 +278,25 @@ EquipDescVector::EquipDescVector(EquipDescList const& other)
     if (count == 0)
         return;
 
-    m_Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
     unsigned index = 0;
     for (std::list<EquipDesc>::const_iterator it = other.begin(); it != other.end();
          ++it, ++index)
-        new (&m_Begin[index]) EquipDesc(*it);
-    End = m_Begin + count;
-    Cap = m_Begin + count;
+        new (&Begin[index]) EquipDesc(*it);
+    End = Begin + count;
+    Cap = Begin + count;
 }
 
 // FUN_06309be0
 void EquipDescVector::Append(EquipDescVector const& other)
 {
-    const unsigned addCount = (unsigned)(other.End - other.m_Begin);
+    const unsigned addCount = (unsigned)(other.End - other.Begin);
     if (addCount == 0)
         return;
 
     EnsureCapacity(addCount);
     for (unsigned index = 0; index < addCount; ++index)
-        new (End + index) EquipDesc(other.m_Begin[index]);
+        new (End + index) EquipDesc(other.Begin[index]);
     End += addCount;
 }
 
@@ -309,7 +309,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again
         // and never ends; the port goes on to the next entry with the archetype and appends when
         // none matches all three. "Not below 1.0" includes NaN.
-        for (EquipDesc* it = m_Begin; it != End; ++it)
+        for (EquipDesc* it = Begin; it != End; ++it)
         {
             if (it->ArchID != desc.ArchID)
                 continue;
@@ -355,7 +355,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 // FUN_0630a350
 EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
-    for (EquipDesc* it = m_Begin; it != End; ++it)
+    for (EquipDesc* it = Begin; it != End; ++it)
     {
         if (it->ArchID != type)
             continue;

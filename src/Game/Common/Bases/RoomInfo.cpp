@@ -69,7 +69,7 @@ SetpointProperties::SetpointProperties()
     : Valid(0)
     , ZoneScript(0)
     , CharType(SETPOINT_CHAR_NONE)
-    , m_Segment(nullptr)
+    , Segment(nullptr)
     , Zone(-1)
     , Posture(SETPOINT_POSTURE_UNSET)
 {
@@ -87,9 +87,9 @@ SetpointProperties::SetpointProperties(SetpointProperties const& other)
     : Valid(other.Valid)
     , ZoneScript(other.ZoneScript)
     , CharType(other.CharType)
-    , m_Segment(nullptr)
+    , Segment(nullptr)
 {
-    MallocStrcpy(const_cast<char**>(&m_Segment), other.m_Segment);
+    MallocStrcpy(const_cast<char**>(&Segment), other.Segment);
     Zone = other.Zone;
     strcpy(NameBuffer, other.NameBuffer);
     Posture = other.Posture;
@@ -103,7 +103,7 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
     Valid = other.Valid;
     ZoneScript = other.ZoneScript;
     CharType = other.CharType;
-    m_Segment = other.m_Segment;
+    Segment = other.Segment;
     Zone = other.Zone;
     memcpy(NameBuffer, other.NameBuffer, sizeof(NameBuffer));
     Posture = other.Posture;
@@ -117,7 +117,7 @@ void SetpointProperties::Clear()
     Valid = 0;
     ZoneScript = 0;
     CharType = SETPOINT_CHAR_NONE;
-    m_Segment = nullptr;
+    Segment = nullptr;
     Zone = -1;
     NameBuffer[0] = '\0';
     Posture = SETPOINT_POSTURE_UNSET;
@@ -126,7 +126,7 @@ void SetpointProperties::Clear()
 // 0627b1d0
 void SetpointProperties::Destroy()
 {
-    MallocStrfree(const_cast<char**>(&m_Segment));
+    MallocStrfree(const_cast<char**>(&Segment));
     Clear();
 }
 
@@ -212,7 +212,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
               g_SetpointSource, 0x9e, charTypeToken, fullName);
 
     // The previous value is not freed.
-    MallocStrcpy(const_cast<char**>(&m_Segment), segmentToken);
+    MallocStrcpy(const_cast<char**>(&Segment), segmentToken);
 
     char* zoneEnd = nullptr;
     Zone = strtol(zoneToken, &zoneEnd, 10);
@@ -261,7 +261,7 @@ char const* SetpointProperties::CombineToName() const
               "Invalid occupancy value for setpoint\n");
 
     // No null test: a null Segment faults, as retail.
-    strcat(g_SetpointNameBuffer, m_Segment);
+    strcat(g_SetpointNameBuffer, Segment);
     strcat(g_SetpointNameBuffer, "/");
 
     char zoneText[0x40];

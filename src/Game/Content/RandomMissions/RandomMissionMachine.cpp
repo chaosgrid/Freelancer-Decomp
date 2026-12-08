@@ -65,7 +65,7 @@ CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* inMissio
 {
     CMissionObjective* created = nullptr;
     ::CreateMissionObjective(NNOBJ_TYPE7, inMission, &created);
-    created->SetObjectiveType((unsigned int)m_ObjectiveType);
+    created->Objective.Type = (unsigned int)m_ObjectiveType;
     IRmTextParamSource* source = nullptr;
     if (machine != nullptr)
         source = machine;
@@ -385,15 +385,15 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
          it != conversation->GetLines().end(); ++it)
     {
         CRmLine* line = static_cast<CRmLine*>(*it);
-        line->ClearTextIDs();
+        line->TextIDs.clear();
         line->ClearPlayerIDs();
         ResolveLine(true, line, machine, player);
         ResolveLine(false, line, machine, player);
         if (line->VoiceID == 0)
             line->FetchSpeakerVoiceID();
-        FixedString<0x40> const name = MakeVoiceLineName(line->GetText().Data, "-", line->VoiceID);
+        FixedString<0x40> const name = MakeVoiceLineName(line->Text.Data, "-", line->VoiceID);
         unsigned int const textID = pub::GetNicknameID(name.Data);
-        line->AddTextID(textID);
+        line->TextIDs.push_back(textID);
         line->PermutationIDs = IDS_COMM_ORDER_1;
         line->Prepared = 1;
     }
@@ -1345,7 +1345,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
                 ++pathCount;
             }
             if (pathCount == 1 && it != list.end())
-                (*it)->AddObjectiveTypeFlags(0x50);
+                (*it)->Objective.Type |= 0x50;
         }
     }
 
@@ -1571,7 +1571,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
                 pub::Reputation::SetAttitude(info.VibeGroupID, playerRep, record.Attitude);
             }
         }
-        m_Solars->AddRecord(new CRmSolarRecord(record));
+        m_Solars->Records.Records.push_back(new CRmSolarRecord(record));
         system->AddMissionObject(record.ObjectID);
         created = true;
     }
@@ -1801,7 +1801,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         op.Value = tuned;
         op.StateGraphID = pub::AI::GetStateGraphID(npc->SpaceObjID);
         pub::AI::SubmitState(npc->SpaceObjID, &op);
-        m_Ships->AddRecord(new CRmShipRecord(*record));
+        m_Ships->Records.Records.push_back(new CRmShipRecord(*record));
     }
 
     // -0.9 is DAT_06fbc2b8, set both ways with every other alive ship of a different
@@ -1901,7 +1901,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
     record.Flags = RM_RECORD_FLAG_TARGET;
     if (inLoot->CriticalLootMode != RM_CRITICAL_LOOT_DESTROY)
         pub::SpaceObj::SetInvincible2(record.ObjectID, false, true, 1.0f);
-    m_Loot->AddRecord(new CRmLootRecord(record));
+    m_Loot->Records.Records.push_back(new CRmLootRecord(record));
     CRmLootMessage message(RM_MSG_CRITICAL_LOOT_SPAWNED, record.ObjectID, 0);
     m_Loot->SendToOwner(&message);
     return true;

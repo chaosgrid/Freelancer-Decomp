@@ -114,7 +114,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     bool cruise = false;
     watched->IsCruiseActive(cruise);
     Vector const velocity = watched->GetVelocity();
-    unsigned char const engaged = thrust.GetCruiseEngaged();           // Handle+0x2c
+    unsigned char const engaged = thrust.CruiseEngaged;           // Handle+0x2c
 
     if (cruise)
     {

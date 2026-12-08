@@ -266,7 +266,7 @@ virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchI
 // 06d8843d FLD float ptr [ESP+0x10] / FSTP float ptr [ECX+0x20].
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) = 0;
     // +0x05c  0x06d88460  ch2 op 0x48  FLPACKET_SERVER_SETCOLLISIONGROUPS (size 0x2c)
-// Server.dll pushes &PlayerData::m_CollisionGroups (06d4f400, slot +0x26c); rpclocal's
+// Server.dll pushes &PlayerData::CollisionGroups (06d4f400, slot +0x26c); rpclocal's
     // receiver passes `LEA EAX,[packet+0x20]`, the list inside the packet; freelancer.exe's
     // LAB_00437530 hands it to FUN_004c3f30 (std::list operator= into DAT_0067296c). Nobody
     // tests it for null. The mirror of ?ReqCollisionGroups@IServerImpl@@ (a reference).
@@ -555,7 +555,7 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     // groupID lands in the exe's retail CShip+0x1b4 (LAB_0053e2b0).
     virtual void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID, unsigned int groupID) = 0;
     // +0x1c8  0x06d8c290  flags 0x0002
-    // Server.dll: PlayerData m_GroupMissionID / m_GroupMissionSetBy (pub::Player::SetMsnID).
+    // Server.dll: PlayerData GroupMissionID / GroupMissionSetBy (pub::Player::SetMsnID).
     virtual void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID, unsigned int missionSetBy) = 0;
     // +0x1cc  0x06d8c430  flags 0x0010
     // The server's message of the day, by reference on every side: Server.dll pushes

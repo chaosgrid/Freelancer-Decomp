@@ -30,7 +30,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 
     InitTextDefaults();
 
-    ClearFlags(WIN3D_ACTIVE);
+    Flags &= ~WIN3D_ACTIVE;
     m_Width = 0.1f;
     m_Height = 0.1f;
     m_DrawBackground = 0;

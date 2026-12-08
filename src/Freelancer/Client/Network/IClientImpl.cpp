@@ -150,7 +150,7 @@ void IClientImpl::SendServerSetHullStatus(unsigned int /*ClientId*/, float hullS
 }
 
 // LAB_00437530 (RET 8): FUN_004c3f30 -- ch2 0x48 SETCOLLISIONGROUPS (Server.dll hands over
-// &PlayerData::m_CollisionGroups).
+// &PlayerData::CollisionGroups).
 void IClientImpl::SendServerSetCollisionGroups(unsigned int /*ClientId*/,
                                                const std::list<CollisionGroupDesc>& groups)
 {

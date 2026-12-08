@@ -613,7 +613,7 @@ void IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance(bool on)
 {
     // 0x062d3d40: tail-jump to 06263bd0 on &Sys->Thrust. 06263bd0 is the ICF-folded byte
     // setter shared with CNudgeEngine::Activate; on this receiver it writes
-    // ThrustManager::m_AutoAvoidance.
+    // ThrustManager::AutoAvoidance.
     m_Sys->Thrust.SetAutoAvoidance(on);
 }
 

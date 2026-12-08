@@ -40,7 +40,7 @@ class IClient;
 // CAccount::CAccount -- retail .text:06d567d0, ordinal 4.
 CAccount::CAccount()
     : Name()
-    , m_DirectoryPath()
+    , DirectoryPath()
     , Characters()
     , Locked(false)
     , NotBanned(true)
@@ -51,7 +51,7 @@ CAccount::CAccount()
 // Retail .text:06ce1620: member-wise copy in declaration order.
 CAccount::CAccount(const CAccount& other)
     : Name(other.Name)
-    , m_DirectoryPath(other.m_DirectoryPath)
+    , DirectoryPath(other.DirectoryPath)
     , Characters(other.Characters)
     , Locked(other.Locked)
     , NotBanned(other.NotBanned)
@@ -66,7 +66,7 @@ CAccount::~CAccount() {
 // assignment handles aliasing, then the scalars are copied unconditionally.
 CAccount& CAccount::operator=(const CAccount& other) {
     Name = other.Name;
-    m_DirectoryPath = other.m_DirectoryPath;
+    DirectoryPath = other.DirectoryPath;
     Characters = other.Characters;
     Locked = other.Locked;
     NotBanned = other.NotBanned;

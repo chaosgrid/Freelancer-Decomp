@@ -120,8 +120,8 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_MinColor = {light->MinColor.r, light->MinColor.g, light->MinColor.b};
     m_BulbSize = light->BulbSize;
     m_GlowSize = light->GlowSize;
-    m_FlareConeOuterCos = light->GetFlareConeCos()[0];
-    m_FlareConeInnerCos = light->GetFlareConeCos()[1];
+    m_FlareConeOuterCos = light->FlareConeCos[0];
+    m_FlareConeInnerCos = light->FlareConeCos[1];
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 

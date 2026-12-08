@@ -1113,7 +1113,7 @@ namespace
             }
 
             // EngineIndex == -1 -> translation += Dt * velocity.
-            if (e->GetEngineIndex() == -1)
+            if (e->EngineIndex == -1)
                 e->ApplyFrozenVelocity(dt);
 
             // Slot +0x14 (update/visibility).
@@ -1128,7 +1128,7 @@ namespace
                 // The inlined FUN_004f7af0 link.
                 e->LinkToTypeList();
                 static_cast<CEffectBase*>(effect)->FreezeToWorld();
-                e->AddEffectFlags(2u);
+                e->EffectFlags |= 2u;
             }
             else
             {

@@ -283,7 +283,7 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
-            SetPosition(&m_Parent->GetPosition());
+            SetPosition(&m_Parent->Placement.translation);
         ShowAndActivate();
         return true;
     }
@@ -402,7 +402,7 @@ void CWinControl::SetOffset(float x, float y, float z)
             childControl->AddAttachOffset(&delta);
     }
     if (m_Parent != nullptr)
-        SetPosition(&m_Parent->GetPosition());
+        SetPosition(&m_Parent->Placement.translation);
     else
         SetPosition(&Placement.translation);
 }
@@ -461,7 +461,7 @@ void CWinControl::RefreshAttachment()
                             : 0;
     }
     if (m_Parent != nullptr)
-        m_Parent->SetPosition(&m_Parent->GetPosition());
+        m_Parent->SetPosition(&m_Parent->Placement.translation);
 }
 
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)

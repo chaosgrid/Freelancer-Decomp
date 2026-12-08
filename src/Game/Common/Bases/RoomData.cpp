@@ -498,7 +498,7 @@ void RoomData::ReadFromINI(char const* relPath)
 void RoomData::Load()
 {
     if (!Loaded)
-        ReadFromINI(m_File);
+        ReadFromINI(FilePath);
     Loaded = true;
 }
 
@@ -511,14 +511,14 @@ void RoomData::SetupCamera()
     Camera.Name = nullptr;
     ResetRoomCamera(Camera);
 
-    if (m_CameraName == nullptr)
+    if (CameraName == nullptr)
     {
         // The defaults are written once more.
         ResetRoomCamera(Camera);
         return;
     }
 
-    if (CallDacomStricmp(m_CameraName, "debug_detailtest") == 0)
+    if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
     {
         Camera.Frame.Pos.x = BitCast<float>(0xbf804189);
         Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
@@ -538,7 +538,7 @@ void RoomData::SetupCamera()
         return;
     }
 
-    if (CallDacomStricmp(m_CameraName, "debug_straight_up") == 0)
+    if (CallDacomStricmp(CameraName, "debug_straight_up") == 0)
     {
         Camera.Frame.Pos.x = 0.0f;
         Camera.Frame.Pos.y = 0.0f;
@@ -558,7 +558,7 @@ void RoomData::SetupCamera()
         return;
     }
 
-    if (CallDacomStricmp(m_CameraName, "debug_anim") == 0)
+    if (CallDacomStricmp(CameraName, "debug_anim") == 0)
     {
         // FUN_06275ee0 builds the 3x3 from three COLUMN vectors.
         Camera.Frame.Pos.x = BitCast<float>(0xc0343958);
@@ -584,7 +584,7 @@ void RoomData::SetupCamera()
     for (index = 0; index < Cameras.size(); ++index)
     {
         RoomCameraInfo const* const candidate = Cameras[index];
-        if (CallDacomStricmp(m_CameraName, candidate->Name) == 0)
+        if (CallDacomStricmp(CameraName, candidate->Name) == 0)
         {
             Camera = *candidate;
             return;
@@ -612,8 +612,8 @@ void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
 {
     BaseID = newBaseID;
     RoomID = newRoomID;
-    MallocStrcpy(&m_Nickname, newNickname);
-    MallocStrcpy(&m_File, newFile);
+    MallocStrcpy(&Nickname, newNickname);
+    MallocStrcpy(&FilePath, newFile);
     Loaded = false;
 }
 
@@ -623,16 +623,16 @@ void RoomData::Clear()
 {
     BaseID = 0;
     RoomID = 0;
-    m_Nickname = nullptr;
-    m_File = nullptr;
+    Nickname = nullptr;
+    FilePath = nullptr;
     int slot = 0;
     for (slot = 0; slot < 0x20; ++slot)
     {
-        m_Animations[slot] = nullptr;
+        Animations[slot] = nullptr;
         AnimationLoop[slot] = false;
     }
     AnimationCount = 0;
-    m_GoodscartScript = nullptr;
+    GoodscartScript = nullptr;
     GoodscartPriorityID = 0;
     CutoffShadowZFlag = false;
     CutoffShadowZ = 0.0f;
@@ -666,7 +666,7 @@ void RoomData::Clear()
     GlareLightColor.x = 0.0f;
     GlareLightColor.y = 0.0f;
     GlareLightColor.z = 0.0f;
-    m_CameraName = nullptr;
+    CameraName = nullptr;
     Camera.Name = nullptr;
     ResetRoomCamera(Camera);
     // The records are kept (leaked unless destroy() purged them first).
@@ -684,15 +684,15 @@ void RoomData::Clear()
 // 062748d0
 void RoomData::Destroy()
 {
-    MallocStrfree(&m_Nickname);
-    MallocStrfree(&m_File);
+    MallocStrfree(&Nickname);
+    MallocStrfree(&FilePath);
     int slot = 0;
     for (slot = 0; slot < AnimationCount; ++slot)
-        MallocStrfree(&m_Animations[slot]);
-    MallocStrfree(&m_GoodscartScript);
+        MallocStrfree(&Animations[slot]);
+    MallocStrfree(&GoodscartScript);
     Music.Clear();
     Ambient.Clear();
-    MallocStrfree(&m_CameraName);
+    MallocStrfree(&CameraName);
     Camera.Destroy();
     PurgeRoomRecords(Cameras);
     PurgeRoomRecords(Lights);
@@ -752,7 +752,7 @@ void RoomData::EnumerateCharacterPlacementINI(
     void(__cdecl* callback)(int, INIReader*, void*), void* context) const
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, m_File, DALib::g_Data);
+    GetFileSysPath(fullPath, FilePath, DALib::g_Data);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
@@ -795,13 +795,13 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         else if (reader->IsValue("animation"))
         {
             // No bound check: a 33rd name runs into the loop-flag array, as in retail.
-            MallocStrcpy(&m_Animations[AnimationCount], reader->GetValueString());
+            MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
             AnimationLoop[AnimationCount] = true;
             ++AnimationCount;
         }
         else if (reader->IsValue("animation_oneshot"))
         {
-            MallocStrcpy(&m_Animations[AnimationCount], reader->GetValueString());
+            MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
             AnimationLoop[AnimationCount] = false;
             ++AnimationCount;
         }
@@ -823,7 +823,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         }
         else if (reader->IsValue("goodscart_script"))
         {
-            MallocStrcpy(&m_GoodscartScript, reader->GetValueString());
+            MallocStrcpy(&GoodscartScript, reader->GetValueString());
             GoodscartPriorityID = 0;
             if (!reader->IsValueEmpty(1))
             {
@@ -957,7 +957,7 @@ void RoomData::ReadCameraBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-            MallocStrcpy(&m_CameraName, reader->GetValueString());
+            MallocStrcpy(&CameraName, reader->GetValueString());
         else if (reader->IsValue("index"))
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
                   g_RoomDataSource, 0x4d7, reader->GetFileName());
@@ -1285,7 +1285,7 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: script %s calls for camera %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x557, scriptName, name, m_File);
+              g_RoomDataSource, 0x557, scriptName, name, FilePath);
     return found;
 }
 
@@ -1309,7 +1309,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
               "exist in room .ini = %s\n",
-              g_RoomDataSource, 0x578, scriptName, generic, m_File);
+              g_RoomDataSource, 0x578, scriptName, generic, FilePath);
     return found;
 }
 
@@ -1327,7 +1327,7 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x5a8, scriptName, name, m_File);
+              g_RoomDataSource, 0x5a8, scriptName, name, FilePath);
     return found;
 }
 
@@ -1351,7 +1351,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              g_RoomDataSource, 0x5c8, scriptName, pattern, m_File);
+              g_RoomDataSource, 0x5c8, scriptName, pattern, FilePath);
     return found;
 }
 

@@ -334,10 +334,10 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         CSpaceCamera* const space = SpaceCameraOf(this);
         const Transform& xform = WatchedObject(this)->GetTransform();
         space->MarkViewDirty();
-        memcpy(&space->GetMutableWorld(), &xform.rotation, 9 * sizeof(float));
-        space->GetMutableWorldPos().x = xform.translation.x;
-        space->GetMutableWorldPos().y = xform.translation.y;
-        space->GetMutableWorldPos().z = xform.translation.z;
+        memcpy(&space->WorldXform.rotation, &xform.rotation, 9 * sizeof(float));
+        space->WorldXform.translation.x = xform.translation.x;
+        space->WorldXform.translation.y = xform.translation.y;
+        space->WorldXform.translation.z = xform.translation.z;
 
         // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, -4) and identity.
         long hardpointHandle = 0;
@@ -381,8 +381,8 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     MakeIdentityView(&view);
     Solve(&view, 0.0f, true);
     CSpaceCamera* const space = SpaceCameraOf(this);
-    space->SetWorld(view.rotation);
-    space->SetWorldPos(view.translation);
+    space->WorldXform.rotation = view.rotation;
+    space->WorldXform.translation = view.translation;
     m_TranslationCache.x = view.translation.x;
     m_TranslationCache.y = view.translation.y;
     m_TranslationCache.z = view.translation.z;
@@ -402,8 +402,8 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         if (Solve(&view, deltaSeconds, false))
         {
             CSpaceCamera* const space = SpaceCameraOf(this);
-            space->SetWorld(view.rotation);
-            space->SetWorldPos(view.translation);
+            space->WorldXform.rotation = view.rotation;
+            space->WorldXform.translation = view.translation;
             space->MarkViewDirty();
         }
         else

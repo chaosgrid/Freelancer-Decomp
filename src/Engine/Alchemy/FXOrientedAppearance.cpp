@@ -421,7 +421,7 @@ namespace AlchemyImpl
                 }
                 indices[corner] = (unsigned short)count;
                 g_OrientedDrawContext.LockedVerts = vertex + 1;
-                g_OrientedDrawContext.StepVertCount();
+                ++g_OrientedDrawContext.VertCount;
             }
             StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }

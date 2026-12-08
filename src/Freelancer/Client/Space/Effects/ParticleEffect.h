@@ -19,7 +19,7 @@ struct CGameLight; // GameLight.h
 class CClientGameobj; // Objects/GameObj.h
 
 // Retail ParticleEffect — RTTI / Effect.cpp. Vtable PTR_FUN_005d9ad4.
-// Same 0x84 footprint as BeamEffect, but +0x04 = m_VisEffect*, +0x6c = IFxEffect*,
+// Same 0x84 footprint as BeamEffect, but +0x04 = VisEffect*, +0x6c = IFxEffect*,
 // +0x70 = FxNode*, +0x7c = Alchemy flags (bit2 created, bit3 ale loaded, bit4 start).
 
 // CParticleEffect::m_ParticleFlags (+0x7c).
@@ -27,7 +27,7 @@ enum ParticleEffectFlag
 {
     PARTICLE_FLAG_VISIBLE = 0x1,   // the result of UpdateVisibility
     PARTICLE_FLAG_FX_CREATED = 0x4, // the alchemy ale.eff exists (FxNode / FxEffect), made by FUN_004f8360
-    PARTICLE_FLAG_ARCH_REF = 0x8,   // holds a reference on the m_VisEffect archetype; the destructor releases it
+    PARTICLE_FLAG_ARCH_REF = 0x8,   // holds a reference on the VisEffect archetype; the destructor releases it
     PARTICLE_FLAG_STARTED = 0x10   // Start succeeded (the effect runs)
 };
 

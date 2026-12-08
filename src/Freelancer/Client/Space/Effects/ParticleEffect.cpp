@@ -136,7 +136,7 @@ void CParticleEffect::CleanupAlchemy()
 
 unsigned char CParticleEffect::CreateAlchemyNodes()
 {
-    // FUN_004f8360. No null tests on `this`, the DALib globals or the m_VisEffect.
+    // FUN_004f8360. No null tests on `this`, the DALib globals or the VisEffect.
     // Already created -> 1; not started (bit 4 clear) -> 0.
     if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         return 1;
@@ -151,18 +151,18 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ParticleEffect::start_effect: couldnt create ale.tree "
               "for %s",
-              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3dc, m_Vis->Nickname);
+              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3dc, Vis->Nickname);
         m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
     }
 
     // FUN_0042e080's answer is not read. Bit 3 records that this effect holds a reference
     // (released by the destructor).
-    m_Vis->AddRef();
+    Vis->AddRef();
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_ARCH_REF);
 
     // The out pointer is the member itself.
-    unsigned long const key = m_Vis->EffectCRC;
+    unsigned long const key = Vis->EffectCRC;
     Genresult const hr = DALib::g_FxEffectLibrary->CreateEffect(
         m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
     if (hr != GR_OK)
@@ -171,15 +171,15 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         {
             // No flag change.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
-                  "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3eb, m_Vis->Nickname,
-                  m_Vis->AlchemyPath);
+                  "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3eb, Vis->Nickname,
+                  Vis->AlchemyPath);
             return 0;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ParticleEffect::start_effect: couldnt create ale.eff "
               "(%s) in file (%s) ... Effect is most likely corrupted",
               "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3f0,
-              m_Vis->Nickname, m_Vis->AlchemyPath);
+              Vis->Nickname, Vis->AlchemyPath);
         m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
     }
@@ -198,7 +198,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 {
     // FUN_004f8160. No null test on `this`. Every failure calls the object's own slot +4
     // (dispatched).
-    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
 
     if (effectArch == nullptr)
@@ -235,9 +235,9 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
         EffectTypeInfoByIndex((int)EffectTypeID);
     if (typeInfo == nullptr)
     {
-        // The name comes from the m_VisEffect already at +0x04, not from the arch.
+        // The name comes from the VisEffect already at +0x04, not from the arch.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", g_EffectCpp,
-              0x395, m_Vis->Nickname);
+              0x395, Vis->Nickname);
         Kill();
         return 0;
     }
@@ -249,16 +249,16 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     if (!(typeInfo->Priority < perf) || !(typeInfo->GenericPriority >= perf) ||
         effectArch->VisGeneric == nullptr)
     {
-        m_Vis = effectArch->GetVisEffect();                 // +0x08
+        Vis = effectArch->VisEffect;                 // +0x08
         Priority = typeInfo->Priority;
     }
     else
     {
-        m_Vis = effectArch->VisGeneric;                // +0x10
+        Vis = effectArch->VisGeneric;                // +0x10
         Priority = typeInfo->GenericPriority;
     }
 
-    if (m_Vis == nullptr)
+    if (Vis == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x3b0,
               "ParticleEffect::start_effect: archetype invalid (no visarch specified)");
@@ -267,7 +267,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     }
 
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
-    RemoveEffectFlags(EFFECT_FLAG_DEACTIVATED);
+    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
     m_RunTime78 = typeInfo->RunTime;                   // +0x18
     m_Radius74 = typeInfo->Radius;                     // +0x10
 
@@ -285,13 +285,13 @@ void CParticleEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
         return;
     }
 
     LinkToTypeList();
 
-    if (GetEngineIndex() != -1)
+    if (EngineIndex != -1)
     {
         if (WatchedObject() == nullptr)
         {
@@ -299,7 +299,7 @@ void CParticleEffect::Kill()
             // no-op by now.)
             LinkToTypeList();
             FreezeToWorld();
-            AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+            EffectFlags |= EFFECT_FLAG_DEACTIVATED;
         }
         else
         {
@@ -474,7 +474,7 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     {
         LinkToTypeList();
         FreezeToWorld();
-        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
+        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
         return 0;
     }
 
@@ -593,8 +593,8 @@ CParticleEffect::~CParticleEffect()
 {
     if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         CleanupAlchemy();
-    if ((m_ParticleFlags & PARTICLE_FLAG_ARCH_REF) != 0 && m_Vis != nullptr)
-        m_Vis->Release();
+    if ((m_ParticleFlags & PARTICLE_FLAG_ARCH_REF) != 0 && Vis != nullptr)
+        Vis->Release();
 }
 
 CParticleEffect* ParticleEffectCreate()
@@ -817,12 +817,12 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
 
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->GetVisEffect() != nullptr &&
-        effectArch->GetVisEffect()->Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->VisEffect != nullptr &&
+        effectArch->VisEffect->Nickname[0] != '\0')
     {
         particle = CreateParticle();
     }
-    if (effectArch->GetSndEffect() != nullptr)
+    if (effectArch->SndEffect != nullptr)
         sound = CreateSound();
     if (effectArch->LgtRadius > 0.0f)
         light = CreateLight();
@@ -846,8 +846,8 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     if (sound != nullptr)
     {
         sound->SetLooping((unsigned char)(effectArch->Flags & 1));
-        if (effectArch->GetSndEffect() == nullptr ||
-            sound->Start(effectArch->GetSndEffect(), 0) == 0)
+        if (effectArch->SndEffect == nullptr ||
+            sound->Start(effectArch->SndEffect, 0) == 0)
         {
             sound->Release();
             sound = nullptr;
@@ -867,7 +867,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
         }
         else if (effectArch->LgtEffectLen != 0)
         {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
             if (anim != nullptr)
                 light->AttachAnim(anim, effectArch->LgtRangeScale,
                                   effectArch->LgtTimeScale, 0.0f);
@@ -940,12 +940,12 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
 
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->GetVisEffect() != nullptr &&
-        effectArch->GetVisEffect()->Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->VisEffect != nullptr &&
+        effectArch->VisEffect->Nickname[0] != '\0')
     {
         particle = CreateParticle();
     }
-    if (effectArch->GetSndEffect() != nullptr)
+    if (effectArch->SndEffect != nullptr)
         sound = CreateSound();
     if (effectArch->LgtRadius > 0.0f)
         light = CreateLight();
@@ -991,8 +991,8 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     if (sound != nullptr)
     {
         sound->SetLooping((unsigned char)(effectArch->Flags & 1));
-        if (effectArch->GetSndEffect() == nullptr ||
-            sound->Start(effectArch->GetSndEffect(), 0) == 0)
+        if (effectArch->SndEffect == nullptr ||
+            sound->Start(effectArch->SndEffect, 0) == 0)
         {
             sound->Release();
             sound = nullptr;
@@ -1012,7 +1012,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
         }
         else if (effectArch->LgtEffectLen != 0)
         {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
             if (anim != nullptr)
                 light->AttachAnim(anim, effectArch->LgtRangeScale,
                                   effectArch->LgtTimeScale, 0.0f);

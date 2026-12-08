@@ -163,10 +163,7 @@ struct COMMON_API EquipDescVector
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
-    EquipDesc* begin() const { return m_Begin; }
-    void SetBegin(EquipDesc* value) { m_Begin = value; }
-    // Steps the end past an element just constructed in place at end().
-    void AdvanceEnd() { ++End; }
+    EquipDesc* begin() const { return Begin; }
 
 private:
     void EnsureCapacity(unsigned extraCount);
@@ -174,9 +171,7 @@ private:
 
 public:
     unsigned AllocPad; // +0x00
-private:
-    EquipDesc* m_Begin;    // +0x04
-public:
+    EquipDesc* Begin;    // +0x04
     EquipDesc* End;      // +0x08
     EquipDesc* Cap;      // +0x0C
 };

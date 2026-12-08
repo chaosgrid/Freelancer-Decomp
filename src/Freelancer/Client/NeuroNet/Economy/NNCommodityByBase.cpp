@@ -551,11 +551,11 @@ void CNNCommodityByBase::RefreshRows()
     if (extra <= 0)
     {
         m_Scroll->Disable();
-        m_Scroll->ClearFlags(WIN3D_VISIBLE);
+        m_Scroll->Flags &= ~WIN3D_VISIBLE;
         return;
     }
     m_Scroll->Enable();
-    m_Scroll->SetFlags(WIN3D_VISIBLE);
+    m_Scroll->Flags |= WIN3D_VISIBLE;
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }
 
@@ -640,11 +640,11 @@ void CNNCommodityByBase::Update()
     Vector local;
     local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                  cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                  cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix orientation;
-    orientation = cam->GetWorld();
+    orientation = cam->WorldXform.rotation;
     if (g_CommodityByBaseMath == nullptr)
         g_CommodityByBaseMath = Acquire3DMathEngine(); // FUN_005b73e0
     Vector world;

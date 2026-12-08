@@ -72,7 +72,7 @@ CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
     , IVP_Collision_Filter_Coll_Group_Ident(0)
     , SystemID(inSystemID)
     , Environment(nullptr)
-    , m_RefCount(0)
+    , RefCount(0)
 {
 }
 
@@ -138,14 +138,14 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
         // collision after its first contact. The body is not tested.
         if (IsObjectClass(objectA, CObject::CLASS_PROJECTILE))
         {
-            objectA->GetBodyPtr()->disable_simulation();
+            objectA->BodyPtr->disable_simulation();
             objectA->EnableCollisionsR(false);
         }
     }
 
     if (objectB != nullptr && IsObjectClass(objectB, CObject::CLASS_PROJECTILE))
     {
-        objectB->GetBodyPtr()->disable_simulation();
+        objectB->BodyPtr->disable_simulation();
         objectB->EnableCollisionsR(false);
     }
 }
@@ -174,7 +174,7 @@ namespace
     {
         IVP_U_Quat bodyQuat;
         IVP_U_Point bodyPos;
-        object->GetBodyPtr()->calc_at_time_AT(&bodyQuat, &bodyPos);
+        object->BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
 
         // The quaternion goes from IVP's (x, y, z, w) to the math engine's (w, x, y, z).
         Vector position;
@@ -215,8 +215,8 @@ namespace
 void CPhysicalSystem::AddRef()
 {
     // The environment is built only on 0 -> 1.
-    int const previousRefCount = m_RefCount;
-    m_RefCount = previousRefCount + 1;
+    int const previousRefCount = RefCount;
+    RefCount = previousRefCount + 1;
     if (previousRefCount != 0)
         return;
 
@@ -263,7 +263,7 @@ void CPhysicalSystem::AddRef()
 
 void CPhysicalSystem::Release()
 {
-    if (--m_RefCount == 0)
+    if (--RefCount == 0)
     {
         IVP_Environment* const env = Environment;
         if (env != nullptr)
@@ -420,7 +420,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         hitPointWs.set(hitPoint.x, hitPoint.y, hitPoint.z);
         hitPointWs.hesse = 0.0f;
         IVP_U_Point surfaceSpeed;
-        client->GetBodyPtr()->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
+        client->BodyPtr->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
 
         const Vector beamVelocity = beam->GetVelocity();
         event.RelativeVelocity.x = (float)((double)(beamVelocity.x) - surfaceSpeed.x);
@@ -522,7 +522,7 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
     {
         CPhysicalSystem& system = it->second;
         system.Release();
-        if (system.GetRefCount() == 0)
+        if (system.RefCount == 0)
             g_PhysicalSystems.erase(it);
     }
 

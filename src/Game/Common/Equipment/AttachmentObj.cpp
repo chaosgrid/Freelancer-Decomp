@@ -33,7 +33,7 @@ namespace
         entry.PartID = partID;
         entry.EngineInstanceID = instanceID;
         entry.ShieldPart = shieldPart ? 1 : 0;
-        owner->AddPartMapEntry(entry);
+        owner->PartMap.push_back(entry);
     }
 
     // Inlined in EnableCollisions(false): the first entry for InstanceId is erased and its
@@ -320,7 +320,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.AngularDamping.x = 0.0f;
         parms.AngularDamping.y = 0.0f;
         parms.AngularDamping.z = 0.0f;
-        parms.SystemID = parentObj->GetPhysicsSystemID();
+        parms.SystemID = parentObj->PhysicsSystemID;
         parms.Type = 2;
         parms.PhysicalUnmoveable = 0;
         parms.EnableCollisions = 1;
@@ -339,7 +339,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         }
         PhySys::BuildIVPReal(debris, parms);
 
-        if (debris->GetBodyPtr() != nullptr)
+        if (debris->BodyPtr != nullptr)
         {
             Vector parentVel = PhySys::GetVelocity(parentObj);
             PhySys::AddToVelocity(debris, parentVel);
@@ -453,7 +453,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
     parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
     parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.SystemID = parentObj->GetPhysicsSystemID();
+    parms.SystemID = parentObj->PhysicsSystemID;
     parms.Type = 2;
     parms.PhysicalUnmoveable = 0;
     parms.EnableCollisions = 0;
@@ -465,7 +465,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     parms.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
-    if (m_EquipObject->GetBodyPtr() != nullptr)
+    if (m_EquipObject->BodyPtr != nullptr)
     {
         PhySys::Attach(parentObj, m_EquipObject);
         m_EquipObject->EnableCollisionsR(true);

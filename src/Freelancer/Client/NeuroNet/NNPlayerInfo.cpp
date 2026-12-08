@@ -110,10 +110,10 @@ namespace
     void BindBarFrame(CWinControl const* bar)
     {
         Transform frame;
-        frame.rotation = bar->GetOrientation();
-        frame.translation.x = bar->Offset.x + bar->GetPosition().x;
-        frame.translation.y = bar->Offset.y + bar->GetPosition().y;
-        frame.translation.z = bar->Offset.z + bar->GetPosition().z;
+        frame.rotation = bar->Placement.rotation;
+        frame.translation.x = bar->Offset.x + bar->Placement.translation.x;
+        frame.translation.y = bar->Offset.y + bar->Placement.translation.y;
+        frame.translation.z = bar->Offset.z + bar->Placement.translation.z;
         Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -213,7 +213,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.01f, 0.172f, 0.0f}; // 0x3c23d70a, 0x3e3020c5
         m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position, true);
-        m_FactionInfoCard->ClearFlags(WIN3D_VISIBLE);
+        m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
     }
     // ids 0x32b "Close the Infocard."
     {
@@ -372,7 +372,7 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // Every statistic shown again (outside single player not the worth and next-level
         // pairs).
-        m_FactionInfoCard->ClearFlags(WIN3D_VISIBLE);
+        m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
         m_CloseInfocardButton->HideAndDeactivate();
         m_CloseInfocardText->HideAndDeactivate();
         for (int stat = 0; stat < 13; ++stat)
@@ -669,7 +669,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
         m_StatValues[stat]->HideAndDeactivate();
         m_StatHeadings[stat]->HideAndDeactivate();
     }
-    m_FactionInfoCard->SetFlags(WIN3D_VISIBLE);
+    m_FactionInfoCard->Flags |= WIN3D_VISIBLE;
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
 

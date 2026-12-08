@@ -634,12 +634,12 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         Vector const attachOffset = {NAV_MAP_PANEL_BASE_A + 0.93f, -0.06f, 0.0f};
         m_InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &attachOffset, true);
     }
-    m_InfoText->ClearFlags(WIN3D_VISIBLE);
+    m_InfoText->Flags &= ~WIN3D_VISIBLE;
     {
         Vector const attachOffset = {0.4f, -0.02f, 0.0f};
         m_InfoCard = CreateRichTextWin("NavMapInfoCard", 0.43f, 0.41f, &attachOffset, true);
     }
-    m_InfoCard->ClearFlags(WIN3D_VISIBLE);
+    m_InfoCard->Flags &= ~WIN3D_VISIBLE;
     {
         Vector const position = {NAV_MAP_PANEL_BASE_A + 0.36f, 0.256f, 0.0f};
         m_InfoTitle = CreateTextControl("NavMapInfoTitle", "Normal", &position, nullptr, 0.32f,
@@ -903,7 +903,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (GetParent() != nullptr)
-            SetPosition(&GetParent()->GetPosition());
+            SetPosition(&GetParent()->Placement.translation);
         InitialShow();
         m_TransitionTime = m_TransitionDuration;
         ShowAndActivate();

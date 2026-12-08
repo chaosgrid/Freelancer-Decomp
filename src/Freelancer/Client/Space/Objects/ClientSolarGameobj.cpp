@@ -64,14 +64,14 @@ CClientSolarGameobj::CClientSolarGameobj()
     BurnColor.g = 1.0f;
     BurnColor.b = 1.0f;
     JumpEffectID.Clear();
-    m_JumpGateEffect = nullptr;
+    GateEffect = nullptr;
 }
 
 CClientSolarGameobj::~CClientSolarGameobj()
 {
-    // FUN_00547680. The m_JumpGateEffect field (dtor FUN_00502e40) is not written back.
-    if (m_JumpGateEffect != nullptr)
-        delete m_JumpGateEffect;
+    // FUN_00547680. The JumpGateEffect field (dtor FUN_00502e40) is not written back.
+    if (GateEffect != nullptr)
+        delete GateEffect;
     // Disconnect from the ObjDB (DAT_00678a2c) and from this INotify; no null test on the
     // narrowed object.
     if (m_Object != nullptr)
@@ -112,8 +112,8 @@ void CClientSolarGameobj::Update(float dt)
 
     CClientEquippedObj::Update(dt);
 
-    if (m_JumpGateEffect != nullptr)
-        m_JumpGateEffect->Update(dt); // FUN_00502f00
+    if (GateEffect != nullptr)
+        GateEffect->Update(dt); // FUN_00502f00
 
     // The star's slot 2 (LAB_00511690).
     if (StarSphere != nullptr)
@@ -389,7 +389,7 @@ namespace
         EffectArch& arch = scoped.Arch;
         IDString const* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
-        arch.SetSndEffect(LookupClientSoundArch(soundID));
+        arch.SndEffect = LookupClientSoundArch(soundID);
 
         Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
         long const engineIndex = go->GetIndex();
@@ -423,8 +423,8 @@ void CClientSolarGameobj::Notify(Event code, void* param)
             SolarDoorSound(this, true);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
-                if (m_JumpGateEffect == nullptr)
-                    m_JumpGateEffect = new (std::nothrow) JumpGateEffect(this);
+                if (GateEffect == nullptr)
+                    GateEffect = new (std::nothrow) JumpGateEffect(this);
             }
         }
         else if (sub == 2)
@@ -433,17 +433,17 @@ void CClientSolarGameobj::Notify(Event code, void* param)
             SolarDoorSound(this, false);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
-                if (m_JumpGateEffect != nullptr)
-                    m_JumpGateEffect->Fire();
+                if (GateEffect != nullptr)
+                    GateEffect->Fire();
             }
         }
         else if (sub == 3)
         {
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
-                if (m_JumpGateEffect != nullptr)
-                    delete m_JumpGateEffect;
-                m_JumpGateEffect = nullptr;
+                if (GateEffect != nullptr)
+                    delete GateEffect;
+                GateEffect = nullptr;
             }
         }
     }

@@ -185,7 +185,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 Vector const zero = {0.0f, 0.0f, 0.0f};
                 m_ShipMeshes[row] = CreateStaticControl(name, shipGood->ItemIcon.Value, &position, nullptr,
                                                       &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0, &zero);
-                m_ShipMeshes[row]->ClearFlags(WIN3D_PICKABLE);
+                m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
                 m_RowMeshPaths[row] = shipGood->ItemIcon.Value; // +0x78
             }
         }
@@ -334,7 +334,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                                           shipGood->ItemIcon.Value, &position, nullptr,
                                                           &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0,
                                                           &zero);
-                    m_CurrentShipMesh->ClearFlags(WIN3D_PICKABLE);
+                    m_CurrentShipMesh->Flags &= ~WIN3D_PICKABLE;
                 }
             }
 

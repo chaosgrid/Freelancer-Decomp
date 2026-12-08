@@ -408,13 +408,13 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     {
         SetpointProperties setpoint;
         setpoint.ExtractFromName(m_Placement->Name);
-        if (_stricmp(setpoint.GetSegment(), "bartender") == 0) // DACOM stricmp
+        if (_stricmp(setpoint.Segment, "bartender") == 0) // DACOM stricmp
             m_Role = CHARACTER_ROLE_BARTENDER;
-        else if (_stricmp(setpoint.GetSegment(), "trader") == 0)
+        else if (_stricmp(setpoint.Segment, "trader") == 0)
             m_Role = CHARACTER_ROLE_TRADER;
-        else if (_stricmp(setpoint.GetSegment(), "shipdealer") == 0)
+        else if (_stricmp(setpoint.Segment, "shipdealer") == 0)
             m_Role = CHARACTER_ROLE_SHIP_DEALER;
-        else if (_stricmp(setpoint.GetSegment(), "equipment") == 0)
+        else if (_stricmp(setpoint.Segment, "equipment") == 0)
             m_Role = CHARACTER_ROLE_EQUIPMENT_DEALER;
     }
 
@@ -487,7 +487,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
         const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_Data,
                                                           nullptr, nullptr, &paths,
-                                                          &m_MaterialEntries, nullptr);
+                                                          &MaterialEntries, nullptr);
         m_AccessoryInstances[index] = reinterpret_cast<long>(instance);
         m_AccessoryHardpoints[index].AnalyzeInstance(m_AccessoryInstances[index]);
         if (m_AccessoryInstances[index] != -1)
@@ -530,13 +530,13 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     if (m_Props.NameIDs != 0)
         MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
     else
-        MallocWstrcpy(&m_DisplayName, m_Props.GetNameWide());
+        MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
 
     // No self-update until the room starts it; the idle script (+0x1ac) becomes the own script
     // unless it already is.
     NoUpdate = 1;
     unsigned char const spatial = desc.ScriptSpatial;
-    char const* const idleScript = m_Props.GetScript();
+    char const* const idleScript = m_Props.Script;
     bool same = false;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
@@ -657,7 +657,7 @@ void CCharacterObject::Update(double deltaSeconds)
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
                            (float)(m_Hotspot->ScreenRect.Top + -0x1e));
     Matrix camOrientation;
-    camOrientation = cam->GetWorld();
+    camOrientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
 
@@ -796,7 +796,7 @@ void CCharacterObject::RestartOwnScript()
         return;
     }
     // The idle script, unless it already is the own one.
-    char const* const idleScript = m_Props.GetScript();
+    char const* const idleScript = m_Props.Script;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
     {
@@ -1253,10 +1253,10 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     int index = 0;
     for (index = 0; index < behavior->StringArray2Count; ++index)
     {
-        char const* const file = behavior->GetStringArray2()[index];
+        char const* const file = behavior->StringArray2[index];
         if (file == nullptr || file[0] == '\0')
             continue;
-        sequence->AddScript(file, (int)behavior->GetStringArray2Dword()[index], &frame,
+        sequence->AddScript(file, (int)behavior->StringArray2Dword[index], &frame,
                             nullptr);
     }
 
@@ -1277,9 +1277,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         bindMode = 2;
         for (index = 0; index < behavior->IDArrayCount; ++index)
         {
-            char const* const name = behavior->GetStringArray()[index];
+            char const* const name = behavior->StringArray[index];
             CCharacterObject* const listed =
-                room->FindCharacterByKey(behavior->GetIDArray()[index]);
+                room->FindCharacterByKey(behavior->IDArray[index]);
             sequence->AddMirror(listed, name);
         }
     }

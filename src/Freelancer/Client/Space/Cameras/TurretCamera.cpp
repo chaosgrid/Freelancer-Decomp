@@ -55,8 +55,8 @@ namespace
     void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
         CSpaceCamera* const space = SpaceCameraOf(cam);
-        space->SetWorld(view->rotation);
-        space->SetWorldPos(view->translation);
+        space->WorldXform.rotation = view->rotation;
+        space->WorldXform.translation = view->translation;
     }
 } // namespace
 

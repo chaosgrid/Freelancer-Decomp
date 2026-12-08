@@ -46,16 +46,9 @@ public:
     // posed; a failed build FDUMPs a notice. Caller: CPageCharacterCreate.
     void SetCostume(char const* name);
 
-    EngineCharacterBody const& GetBody() const { return m_Body; }
-    EngineCharacterBody& GetBody() { return m_Body; }
-    CSpaceCamera const& GetCamera() const { return m_Camera; }
-    CSpaceCamera& GetCamera() { return m_Camera; }
-
     std::string Field_0x7c;       // +0x07c -- constructed and destroyed only
-private:
-    EngineCharacterBody m_Body;    // +0x08c
-    CSpaceCamera m_Camera;          // +0x324
-public:
+    EngineCharacterBody Body;    // +0x08c
+    CSpaceCamera Camera;          // +0x324
     float Width;                  // +0x3e4
     float Height;                 // +0x3e8
     float PoseZ;                  // +0x3ec

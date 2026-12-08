@@ -169,12 +169,12 @@ namespace AlchemyImpl
     // FUN_06235f50: +0x4c / +0x50 / +0x54 one-key FxAnimatedSingleRamps; +0x58 an
     // FxRampSingleRamp whose child ramp runs 1.0 -> 0.001 in mode 3 (ease-out).
     CFXRadialFieldPropertySet::CFXRadialFieldPropertySet()
-        : m_MagnitudeRamp(nullptr), m_ApproachRamp(nullptr), m_RadiusRamp(nullptr), m_FalloffRamp(nullptr)
+        : MagnitudeRamp(nullptr), ApproachRamp(nullptr), RadiusRamp(nullptr), FalloffRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_MagnitudeRamp, &m_ApproachRamp, &m_RadiusRamp, &m_FalloffRamp}, 4};
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &m_MagnitudeRamp);
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &m_ApproachRamp);
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &m_RadiusRamp);
+        CollideRampCleanup cleanup = {{&MagnitudeRamp, &ApproachRamp, &RadiusRamp, &FalloffRamp}, 4};
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &MagnitudeRamp);
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &ApproachRamp);
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &RadiusRamp);
         struct ChildReference
         {
             IDAComponent* Child;
@@ -191,11 +191,11 @@ namespace AlchemyImpl
             MakeRampSingle(1.0f, &child);
             childReference.Child = child;
             ramp->AddKey(0.0f, child);
-            m_FalloffRamp = ramp;
+            FalloffRamp = ramp;
         }
         {
             ChildReference childReference = {nullptr};
-            m_FalloffRamp->GetKeyValue(0, &childReference.Child);
+            FalloffRamp->GetKeyValue(0, &childReference.Child);
             IRampSingle* const child = static_cast<IRampSingle*>(childReference.Child);
             const float endValue = 0.001f;
             child->AddKey(1.0f, &endValue);
@@ -207,10 +207,10 @@ namespace AlchemyImpl
     // FUN_062373c0.
     CFXRadialFieldPropertySet::~CFXRadialFieldPropertySet()
     {
-        ReleaseDescriptorSlot(m_MagnitudeRamp);
-        ReleaseDescriptorSlot(m_ApproachRamp);
-        ReleaseDescriptorSlot(m_RadiusRamp);
-        ReleaseDescriptorSlot(m_FalloffRamp);
+        ReleaseDescriptorSlot(MagnitudeRamp);
+        ReleaseDescriptorSlot(ApproachRamp);
+        ReleaseDescriptorSlot(RadiusRamp);
+        ReleaseDescriptorSlot(FalloffRamp);
     }
 
     // Turbulence create FUN_0623d4b0: +0x4c and +0x50 one-key FxAnimatedSingleRamps.
@@ -471,7 +471,7 @@ namespace AlchemyImpl
     {
         if (hash != RADIAL_FIELD_ATTENUATION_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutFieldRamp(m_FalloffRamp, out);
+        return HandOutFieldRamp(FalloffRamp, out);
     }
 
     // Set getter +0x40 LAB_06236200 (kind 0x202).
@@ -479,11 +479,11 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == RADIAL_FIELD_RADIUS_HASH)
-            return HandOutFieldRamp(m_RadiusRamp, out);
+            return HandOutFieldRamp(RadiusRamp, out);
         if (hash == RADIAL_FIELD_MAGNITUDE_HASH)
-            return HandOutFieldRamp(m_MagnitudeRamp, out);
+            return HandOutFieldRamp(MagnitudeRamp, out);
         if (hash == RADIAL_FIELD_APPROACH_HASH)
-            return HandOutFieldRamp(m_ApproachRamp, out);
+            return HandOutFieldRamp(ApproachRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -507,13 +507,13 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXRadialFieldPropertySet* const set = RadialProps(); // node+0x9c
-        const double radius = set->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        const double radius = set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
         if (radius < 0.001)
             m_DistScale = (float)(1.0 / (double)0.001f);
         else
             m_DistScale = (float)(1.0 / radius);
-        m_Approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_Approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Magnitude = (float)set->MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = dt * m_Approach * 4.0f;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
@@ -555,7 +555,7 @@ namespace AlchemyImpl
             dist = 1.0f;
         // The falloff ramp is not null-checked.
         const double scale =
-            RadialProps()->GetFalloffRamp()->Eval(m_AppearanceOuterTime, dist) * -m_Magnitude;
+            RadialProps()->FalloffRamp->Eval(m_AppearanceOuterTime, dist) * -m_Magnitude;
         // Tx stays in ST0; Ty and Tz are stored as float.
         const double targetX = (double)dx * scale;
         const float targetY = (float)((double)dy * scale);

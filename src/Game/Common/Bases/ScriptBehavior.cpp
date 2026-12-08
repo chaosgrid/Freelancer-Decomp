@@ -53,12 +53,12 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     }
     for (int i = 0; i < 32; ++i)
     {
-        m_StringArray[i] = other.m_StringArray[i];
+        StringArray[i] = other.StringArray[i];
     }
     IDArrayCount = other.IDArrayCount;
     for (int i = 0; i < 32; ++i)
     {
-        m_StringArray2[i] = other.m_StringArray2[i];
+        StringArray2[i] = other.StringArray2[i];
     }
     for (int i = 0; i < 32; ++i)
     {
@@ -95,13 +95,13 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     for (int i = 0; i < IDArrayCount; ++i)
     {
         IDArray[i] = other.IDArray[i];
-        MallocStrcpy(&m_StringArray[i], other.m_StringArray[i]);
+        MallocStrcpy(&StringArray[i], other.StringArray[i]);
     }
 
     StringArray2Count = other.StringArray2Count;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        MallocStrcpy(&m_StringArray2[i], other.m_StringArray2[i]);
+        MallocStrcpy(&StringArray2[i], other.StringArray2[i]);
         StringArray2Dword[i] = other.StringArray2Dword[i];
     }
 
@@ -131,12 +131,12 @@ void ScriptBehavior::Clear()
     for (int i = 0; i < 32; ++i)
     {
         IDArray[i] = 0;
-        m_StringArray[i] = nullptr;
+        StringArray[i] = nullptr;
     }
     IDArrayCount = 0;
     for (int i = 0; i < 32; ++i)
     {
-        m_StringArray2[i] = nullptr;
+        StringArray2[i] = nullptr;
         StringArray2Dword[i] = 0;
     }
     StringArray2Count = 0;
@@ -156,11 +156,11 @@ void ScriptBehavior::Destroy()
 {
     for (int i = 0; i < IDArrayCount; ++i)
     {
-        MallocStrfree(&m_StringArray[i]);
+        MallocStrfree(&StringArray[i]);
     }
     for (int i = 0; i < 32; ++i)
     {
-        MallocStrfree(&m_StringArray2[i]);
+        MallocStrfree(&StringArray2[i]);
     }
     NameFmtStr.Destroy();
     DescFmtStr.Destroy();
@@ -192,13 +192,13 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     for (int i = 0; i < IDArrayCount; ++i)
     {
         IDArray[i] = desc.IDArray[i];
-        MallocStrcpy(&m_StringArray[i], desc.StringArray[i]);
+        MallocStrcpy(&StringArray[i], desc.StringArray[i]);
     }
 
     StringArray2Count = desc.StringArray2Count;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        MallocStrcpy(&m_StringArray2[i], desc.StringArray2[i]);
+        MallocStrcpy(&StringArray2[i], desc.StringArray2[i]);
         StringArray2Dword[i] = desc.StringArray2Dword[i];
     }
 
@@ -225,12 +225,12 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
     for (int i = 0; i < IDArrayCount; ++i)
     {
         buf->PutVoid(&IDArray[i], 4);
-        buf->PutString(m_StringArray[i]);
+        buf->PutString(StringArray[i]);
     }
     buf->PutVoid(&StringArray2Count, 4);
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        buf->PutString(m_StringArray2[i]);
+        buf->PutString(StringArray2[i]);
         buf->PutVoid(&StringArray2Dword[i], 4);
     }
     buf->PutVoid(&DialogType, 4);
@@ -275,7 +275,7 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     {
         buf->GetVoid(&scratch, 4);
         IDArray[i] = scratch;
-        m_StringArray[i] = buf->GetString();
+        StringArray[i] = buf->GetString();
     }
     buf->GetVoid(&scratch, 4);
     StringArray2Count = (int)scratch;
@@ -284,7 +284,7 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
         StringArray2Count = 32;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        m_StringArray2[i] = buf->GetString();
+        StringArray2[i] = buf->GetString();
         buf->GetVoid(&scratch, 4);
         StringArray2Dword[i] = scratch;
     }

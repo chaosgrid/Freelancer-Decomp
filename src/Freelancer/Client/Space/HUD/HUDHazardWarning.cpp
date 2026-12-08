@@ -108,9 +108,9 @@ void HUDHazardWarning::Update(float deltaSeconds)
         shipForScan->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
     {
-        for (int index = 0; index < scanner->GetScans().GetCount(); ++index)
+        for (int index = 0; index < scanner->Scans.GetCount(); ++index)
         {
-            CWatchable const* const watched = scanner->GetScans().GetEntries()[index].Target();
+            CWatchable const* const watched = scanner->Scans.GetEntries()[index].Target();
             if (watched == nullptr)
                 continue;
             IObjRW* const candidate =

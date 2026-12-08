@@ -235,13 +235,10 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        IAnimatedTransform* GetParticleTransform() const { return m_ParticleTransform; }
-
         unsigned long MeshID;
         FXHashedName MeshName;
         unsigned char UseParticleTransform;
-    private:
-        IAnimatedTransform* m_ParticleTransform;
+        IAnimatedTransform* ParticleTransform;
     };
 
     // Owning effect record: its node reference has observable copy/assignment calls.

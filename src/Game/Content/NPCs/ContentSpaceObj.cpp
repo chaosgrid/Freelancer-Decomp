@@ -40,7 +40,7 @@ CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& oth
 // FUN_06eb7190. The attacker loop leaves each slot's padding unwritten.
 CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     : SpaceObjID(0)
-    , m_ReputationHandle(params->ReputationHandle)
+    , ReputationHandle(params->ReputationHandle)
     , Base(params->Base)
     , System(params->System)
     , Nickname(params->Nickname)
@@ -58,7 +58,7 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     }
 }
 
-// FUN_06eb7230. m_ReputationHandle is not released here.
+// FUN_06eb7230. ReputationHandle is not released here.
 CContentSpaceObj::~CContentSpaceObj() = default;
 
 // FUN_06eb6e00. Only the first match is sent and erased.
@@ -82,16 +82,16 @@ void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, u
 // FUN_06eb7070.
 unsigned int CContentSpaceObj::GetAffiliation() const
 {
-    if (m_ReputationHandle != nullptr)
-        return m_ReputationHandle->GetAffiliation();
+    if (ReputationHandle != nullptr)
+        return ReputationHandle->GetAffiliation();
     return 0xffffffff;
 }
 
 // FUN_06eb7080.
 int CContentSpaceObj::GetReputation() const
 {
-    if (m_ReputationHandle != nullptr)
-        return m_ReputationHandle->GetReputation();
+    if (ReputationHandle != nullptr)
+        return ReputationHandle->GetReputation();
     return -1;
 }
 

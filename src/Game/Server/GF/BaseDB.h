@@ -420,30 +420,16 @@ public:
     // Stores the base id, the room id and the room's data (BaseEntry::Load).
     void SetLocation(unsigned int baseID, unsigned int roomID, RoomData* data)
     {
-        m_BaseID = baseID;
-        m_RoomID = roomID;
-        m_Data = data;
+        BaseID = baseID;
+        RoomID = roomID;
+        Data = data;
     }
-    // Unlinks the node from the character list (the record is not deleted).
-    void RemoveCharacterNode(MetaNode<CCharacterRecord>*& node) { Characters.RemoveNode(node); }
-    // RecordList::Remove on the character, behaviour and ambient-script lists.
-    void RemoveCharacter(unsigned int const& key) { Characters.Remove(key); }
-    void RemoveBehavior(unsigned int const& key) { Behaviors.Remove(key); }
-    void RemoveAmbientScript(unsigned int const& key) { AmbientScripts.Remove(key); }
     // The ambient-script list sent to the session for this room.
-    void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, m_RoomID); }
-    void AddSession(unsigned int sessionID) { Sessions.Add(sessionID); }
-    void RemoveSession(unsigned int sessionID) { Sessions.Remove(sessionID); }
+    void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, RoomID); }
 
-    unsigned int GetBaseID() const { return m_BaseID; }
-    unsigned int GetRoomID() const { return m_RoomID; }
-    RoomData* GetData() const { return m_Data; }
-
-private:
-    unsigned int m_BaseID;                      // +0x00  RoomData+0x00
-    unsigned int m_RoomID;                       // +0x04  RoomData+0x04
-    RoomData* m_Data;                            // +0x08
-public:
+    unsigned int BaseID;                      // +0x00  RoomData+0x00
+    unsigned int RoomID;                       // +0x04  RoomData+0x04
+    RoomData* Data;                            // +0x08
     RecordList<CCharacterRecord> Characters;   // +0x0c (list +0x10)
     RecordList<CBehaviorRecord> Behaviors;     // +0x24 (list +0x28)
     AmbientScriptList AmbientScripts;         // +0x3c (list +0x40)
@@ -481,19 +467,9 @@ public:
     // FUN_06d13350.
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
 
-    void AddSession(unsigned int sessionID) { Sessions.Add(sessionID); }
-    void RemoveSession(unsigned int sessionID) { Sessions.Remove(sessionID); }
-    // RecordList::Remove on the mission-vendor and news lists.
-    void RemoveMissionVendor(unsigned int const& key) { MissionVendors.Remove(key); }
-    void RemoveNewsBroadcast(unsigned int const& key) { NewsBroadcasts.Remove(key); }
-
-    RoomEntry* GetRooms() const { return m_Rooms; }
-
     unsigned int BaseID;                              // +0x00
     BaseData* Data;                                    // +0x04
-private:
-    RoomEntry* m_Rooms;                                 // +0x08  new[] with a count prefix
-public:
+    RoomEntry* Rooms;                                 // +0x08  new[] with a count prefix
     int NumRooms;                                      // +0x0c
     RecordList<CMissionComputerRecord> MissionVendors; // +0x10 (list +0x14)
     RecordList<CNewsBroadcastRecord> NewsBroadcasts;   // +0x28 (list +0x2c)

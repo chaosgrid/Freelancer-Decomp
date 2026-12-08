@@ -274,17 +274,17 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
             continue;
         if (m_State == NN_PATH_HEARTBEAT_SEEN || m_State == NN_PATH_ARRIVED)
         {
-            objective->SetObjectiveType(index != 0 ? 9u : 0x3au);
+            objective->Objective.Type = index != 0 ? 9u : 0x3au;
             m_State = NN_PATH_TIMER_RUNNING;
         }
         else if (launched)
         {
-            objective->SetObjectiveType(index != 0 ? 9u : 0x1au);
+            objective->Objective.Type = index != 0 ? 9u : 0x1au;
             m_State = NN_PATH_TIMER_RUNNING;
         }
         else
         {
-            objective->SetObjectiveType(index != 0 ? 9u : 0xau);
+            objective->Objective.Type = index != 0 ? 9u : 0xau;
         }
         sent[(size_t)index].Type = objective->Objective.Type;
         sent[(size_t)index].Description = objective->Objective.Description;
@@ -292,8 +292,8 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
     }
 
     pub::Player::SetMissionObjectives(m_Mission->PlayerID, m_Mission->ControllerID, sent.data(),
-                                      (unsigned int)count, m_Mission->GetMissionTitle(),
-                                      m_Mission->MissionType, m_Mission->GetMissionOffer());
+                                      (unsigned int)count, m_Mission->MissionTitle,
+                                      m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
 // FUN_06f1c990. Retail clears the label twice and does not touch the list's +0x10 Owner.

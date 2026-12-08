@@ -23,7 +23,7 @@ namespace
     // .data:00425420 -> .data:00425424 "SrvLocal-"
     const char* g_LocalServerPrefix = "SrvLocal-";
 
-    // .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / m_ServerDescription.
+    // .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / ServerDescription.
     const wchar_t g_EmptyWide[1] = { 0 };
 } // namespace
 
@@ -40,21 +40,21 @@ bool LoadStringChecked(CString& out, UINT id)
 // .text:00401440 — stores in retail order.
 ServerControl::ServerControl()
 	: ServerPassword()
-	, m_MaxConsoleLines(100000)
-	, m_ConsoleTrimLines(200)
-	, m_ListServerHost()
-	, m_ServerName()
-	, m_ServerDescription()
-	, m_LogFile(nullptr)
+	, MaxConsoleLines(100000)
+	, ConsoleTrimLines(200)
+	, ListServerHost()
+	, ServerName()
+	, ServerDescription()
+	, LogFile(nullptr)
 	, LogCategories()
-	, m_LogLevel(4)
+	, LogLevel(4)
 	, Field_0x794(true)
-	, m_LogOpen(false)
+	, LogOpen(false)
 	, UnmaskFpuExceptions(false)
 	, AutoAcceptConfig(false)
 {
 	memset(INIFileName, 0, sizeof(INIFileName));
-	memset(m_INIPath, 0, sizeof(m_INIPath));
+	memset(INIPath, 0, sizeof(INIPath));
 	memset(Field_0x104, 0, sizeof(Field_0x104));
 	memset(&StartupParams, 0, sizeof(StartupParams));
 	StartupParams.AllowPvp = 0;
@@ -64,17 +64,17 @@ ServerControl::ServerControl()
 	memset(INIDrive, 0, sizeof(INIDrive));
 
 	strcpy(INIFileName, "freelancer.ini");
-	strcpy(m_INIPath, "freelancer.ini");
+	strcpy(INIPath, "freelancer.ini");
 
-	m_UpdatePeriod = 0.05f;
-	memset(m_Title, 0, sizeof(m_Title));
+	UpdatePeriod = 0.05f;
+	memset(Title, 0, sizeof(Title));
 
-	m_ListServerHost.assign("localhost");
+	ListServerHost.assign("localhost");
 	ListServerPort = 0x9988;
-	m_ServerName.assign(g_EmptyWide);
-	m_ServerDescription.assign(g_EmptyWide);
+	ServerName.assign(g_EmptyWide);
+	ServerDescription.assign(g_EmptyWide);
 
-	memset(m_BandwidthLogPath, 0, sizeof(m_BandwidthLogPath));
+	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
 	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
 
 	LogCategories.insert(LogCategories.end(), 1, 0x10000);
@@ -85,15 +85,15 @@ ServerControl::ServerControl()
 // .text:00401730
 ServerControl::~ServerControl()
 {
-	if (!m_LogOpen)
+	if (!LogOpen)
 		return;
 
-	if (m_LogFile != nullptr)
+	if (LogFile != nullptr)
 	{
-		delete m_LogFile;
+		delete LogFile;
 	}
-	m_LogFile = nullptr;
-	m_LogOpen = false;
+	LogFile = nullptr;
+	LogOpen = false;
 }
 
 // .text:004018b0
@@ -108,21 +108,21 @@ bool ServerControl::SetINIPath(const char* path)
 {
 	if (*path == '\0')
 	{
-		strcpy(m_INIPath, INIFileName);
+		strcpy(INIPath, INIFileName);
 		strcpy(LocalServerINIPath, g_LocalServerPrefix);
 		strcat(LocalServerINIPath, INIFileName);
 	}
 	else
 	{
 		_splitpath(path, INIDrive, INIDir, nullptr, nullptr);
-		_makepath(m_INIPath, INIDrive, INIDir, INIFileName, nullptr);
+		_makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
 
 		char localName[0x104];
 		strcpy(localName, g_LocalServerPrefix);
 		strcat(localName, INIFileName);
 		_makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
 	}
-	strcpy(StartupParams.INIPath, m_INIPath);
+	strcpy(StartupParams.INIPath, INIPath);
 	return true;
 }
 
@@ -155,52 +155,52 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 }
 
 // .text:00401a90 — retail stores the new stream even when the open failed (failbit set);
-// m_LogOpen only tracks that the allocation succeeded.
+// LogOpen only tracks that the allocation succeeded.
 bool ServerControl::OpenLog(const char* fileName)
 {
-	if (m_LogOpen)
+	if (LogOpen)
 	{
-		if (m_LogFile != nullptr)
+		if (LogFile != nullptr)
 		{
-			delete m_LogFile;
+			delete LogFile;
 		}
-		m_LogFile = nullptr;
-		m_LogOpen = false;
+		LogFile = nullptr;
+		LogOpen = false;
 	}
-	m_LogOpen = false;
-	m_LogFile = new std::ofstream(fileName, std::ios::out);
-	if (m_LogFile != nullptr)
+	LogOpen = false;
+	LogFile = new std::ofstream(fileName, std::ios::out);
+	if (LogFile != nullptr)
 	{
-		m_LogOpen = true;
+		LogOpen = true;
 	}
-	return m_LogOpen;
+	return LogOpen;
 }
 
 // .text:00401c70
 bool ServerControl::CloseLog()
 {
-	if (!m_LogOpen)
+	if (!LogOpen)
 	{
 		return false;
 	}
-	if (m_LogFile != nullptr)
+	if (LogFile != nullptr)
 	{
-		delete m_LogFile;
+		delete LogFile;
 	}
-	m_LogFile = nullptr;
-	m_LogOpen = false;
+	LogFile = nullptr;
+	LogOpen = false;
 	return true;
 }
 
 // .text:00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {
-	if (!m_LogOpen || m_LogFile == nullptr)
+	if (!LogOpen || LogFile == nullptr)
 	{
 		return false;
 	}
-	m_LogFile->write(data, count);
-	m_LogFile->flush();
+	LogFile->write(data, count);
+	LogFile->flush();
 	return true;
 }
 
@@ -216,7 +216,7 @@ bool ServerControl::SetLogLevel(int level)
 {
 	if (level > 0 && level < 8)
 	{
-		m_LogLevel = level;
+		LogLevel = level;
 		return true;
 	}
 	return false;
@@ -227,7 +227,7 @@ bool ServerControl::SetMaxConsoleLines(unsigned int value)
 {
 	if (value != 0 && value <= 100000)
 	{
-		m_MaxConsoleLines = value;
+		MaxConsoleLines = value;
 		return true;
 	}
 	return false;
@@ -236,9 +236,9 @@ bool ServerControl::SetMaxConsoleLines(unsigned int value)
 // .text:00401f40
 bool ServerControl::SetConsoleTrimLines(unsigned int value)
 {
-	if (value != 0 && value <= m_MaxConsoleLines - 1)
+	if (value != 0 && value <= MaxConsoleLines - 1)
 	{
-		m_ConsoleTrimLines = value;
+		ConsoleTrimLines = value;
 		return true;
 	}
 	return false;
@@ -255,7 +255,7 @@ bool ServerControl::SetUpdateRate(float rate)
 	{
 		return false;
 	}
-	m_UpdatePeriod = (float)(1.0 / (double)rate);
+	UpdatePeriod = (float)(1.0 / (double)rate);
 	return true;
 }
 
@@ -275,11 +275,11 @@ bool ServerControl::SetTitle(const char* prefix)
 	sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
 	if (strlen(buffer) < 0x100)
 	{
-		strcpy(m_Title, buffer);
+		strcpy(Title, buffer);
 	}
 	else
 	{
-		_mbsnbcpy((unsigned char*)m_Title, (const unsigned char*)buffer, 0xff);
+		_mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, 0xff);
 	}
 	return true;
 }
@@ -287,7 +287,7 @@ bool ServerControl::SetTitle(const char* prefix)
 // .text:004020e0
 bool ServerControl::SetListServerHost(const char* hostName)
 {
-	m_ListServerHost.assign(hostName);
+	ListServerHost.assign(hostName);
 	return true;
 }
 
@@ -301,14 +301,14 @@ bool ServerControl::SetListServerPort(int port)
 // .text:004021b0
 bool ServerControl::SetServerName(const wchar_t* name)
 {
-	m_ServerName.assign(name);
+	ServerName.assign(name);
 	return true;
 }
 
 // .text:00402270
 bool ServerControl::SetServerDescription(const wchar_t* text)
 {
-	m_ServerDescription.assign(text);
+	ServerDescription.assign(text);
 	return true;
 }
 
@@ -322,8 +322,8 @@ bool ServerControl::SetServerPort(unsigned int port)
 // .text:00402340
 void ServerControl::SetBandwidthLogPath(const char* path)
 {
-	strncpy(m_BandwidthLogPath, path, 0x104);
-	m_BandwidthLogPath[0x103] = '\0';
+	strncpy(BandwidthLogPath, path, 0x104);
+	BandwidthLogPath[0x103] = '\0';
 }
 
 // .text:00402370

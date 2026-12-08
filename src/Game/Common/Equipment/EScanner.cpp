@@ -222,10 +222,10 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
     this->MissionFlag = missionFlag;
-    m_CargoVecBegin = nullptr;
-    m_CargoVecEnd = nullptr;
+    CargoVecBegin = nullptr;
+    CargoVecEnd = nullptr;
     CargoVecCapacityEnd = nullptr;
-    m_CachedTypeMask = 0;
+    CachedTypeMask = 0;
     CEquip::Activate(true);
 }
 
@@ -233,21 +233,21 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
 CEScanner::CEScanner(CEScanner const& other)
     : CInternalEquip(other)
     , ScanList::CFilter(other)
-    , m_Scans(other.m_Scans)
+    , Scans(other.Scans)
     , MissionFlag(other.MissionFlag)
 {
     // The VC6 vector<EquipDesc> copy: exact-fit, allocated even for an empty source.
-    int srcSize = (other.m_CargoVecBegin == nullptr) ? 0 : (int)(other.m_CargoVecEnd - other.m_CargoVecBegin);
+    int srcSize = (other.CargoVecBegin == nullptr) ? 0 : (int)(other.CargoVecEnd - other.CargoVecBegin);
     if (srcSize < 0)
         srcSize = 0;
-    m_CargoVecBegin = new EquipDesc[(unsigned)srcSize];
-    EquipDesc* dest = m_CargoVecBegin;
-    for (EquipDesc const* src = other.m_CargoVecBegin; src != other.m_CargoVecEnd; ++src, ++dest)
+    CargoVecBegin = new EquipDesc[(unsigned)srcSize];
+    EquipDesc* dest = CargoVecBegin;
+    for (EquipDesc const* src = other.CargoVecBegin; src != other.CargoVecEnd; ++src, ++dest)
         *dest = *src;
-    m_CargoVecEnd = dest;
+    CargoVecEnd = dest;
     CargoVecCapacityEnd = dest;
 
-    m_CachedTypeMask = other.m_CachedTypeMask;
+    CachedTypeMask = other.CachedTypeMask;
 }
 
 // RVA 0x3f590
@@ -255,9 +255,9 @@ CEScanner::~CEScanner()
 {
     CEquip::Destroy();
 
-    delete[] m_CargoVecBegin;
-    m_CargoVecBegin = nullptr;
-    m_CargoVecEnd = nullptr;
+    delete[] CargoVecBegin;
+    CargoVecBegin = nullptr;
+    CargoVecEnd = nullptr;
     CargoVecCapacityEnd = nullptr;
 }
 
@@ -273,7 +273,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
     if (OwnerIsStaticSolar(m_Owner))
         effectiveMask = typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK & ~OBJ_ASTEROID;
 
-    unsigned const newTypes = effectiveMask & ~m_CachedTypeMask;
+    unsigned const newTypes = effectiveMask & ~CachedTypeMask;
 
     // Unrounded until the float range. Even a zero type mask queries Db.
     double const interference = m_Owner->GetScannerInterference();
@@ -281,16 +281,16 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     Vector const& ownerPos = m_Owner->GetPosition();
 
-    m_Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
+    Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
 
-    m_CachedTypeMask |= newTypes;
+    CachedTypeMask |= newTypes;
 }
 
 // FUN_0629f6d0
 void CEScanner::ClearCache()
 {
-    m_Scans.Reset();
-    m_CachedTypeMask = 0;
+    Scans.Reset();
+    CachedTypeMask = 0;
 }
 
 // RVA 0x3f6f0: the scan is redone every tick; Flags & CObject::NO_SCANNER skips it. Retail loads
@@ -299,8 +299,8 @@ void CEScanner::ClearCache()
 // IsFunctioning is tested twice, as in retail.
 bool CEScanner::Update(float dt, unsigned flags)
 {
-    m_Scans.Reset();
-    m_CachedTypeMask = 0;
+    Scans.Reset();
+    CachedTypeMask = 0;
 
     if (!IsFunctioning())
         goto Done;
@@ -319,16 +319,16 @@ bool CEScanner::Update(float dt, unsigned flags)
         if (OwnerIsStaticSolar(m_Owner))
             effectiveMask = 0x157f0000;
 
-        unsigned newTypes = effectiveMask & ~m_CachedTypeMask;
+        unsigned newTypes = effectiveMask & ~CachedTypeMask;
 
         double const interference = m_Owner->GetScannerInterference();
         float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 
         Vector const& ownerPos = m_Owner->GetPosition();
 
-        m_Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
+        Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
 
-        m_CachedTypeMask |= newTypes;
+        CachedTypeMask |= newTypes;
     }
 
 Done:
@@ -380,7 +380,7 @@ float CEScanner::GetCargoScanRange() const
 CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {
     // The previous result is cleared first; capacity is kept even on failure.
-    m_CargoVecEnd = m_CargoVecBegin;
+    CargoVecEnd = CargoVecBegin;
     if (target == nullptr)
         return SCAN_NO_TARGET;
 
@@ -420,24 +420,24 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         }
 
         // The inlined VC6 vector insert at End; growth is size + max(size, 1).
-        if (m_CargoVecEnd == CargoVecCapacityEnd)
+        if (CargoVecEnd == CargoVecCapacityEnd)
         {
-            unsigned const curSize = m_CargoVecBegin == nullptr ? 0 :
-                (unsigned)(m_CargoVecEnd - m_CargoVecBegin);
+            unsigned const curSize = CargoVecBegin == nullptr ? 0 :
+                (unsigned)(CargoVecEnd - CargoVecBegin);
             unsigned const newCapacity = curSize + (curSize > 1 ? curSize : 1);
             EquipDesc* const newBuf = new EquipDesc[newCapacity];
             for (unsigned index = 0; index < curSize; ++index)
-                newBuf[index] = m_CargoVecBegin[index];
+                newBuf[index] = CargoVecBegin[index];
             newBuf[curSize] = desc;
-            delete[] m_CargoVecBegin;
-            m_CargoVecBegin = newBuf;
-            m_CargoVecEnd = newBuf + curSize + 1;
+            delete[] CargoVecBegin;
+            CargoVecBegin = newBuf;
+            CargoVecEnd = newBuf + curSize + 1;
             CargoVecCapacityEnd = newBuf + newCapacity;
         }
         else
         {
-            *m_CargoVecEnd = desc;
-            ++m_CargoVecEnd;
+            *CargoVecEnd = desc;
+            ++CargoVecEnd;
         }
 
         equip = target->GetEquipManager().Traverse(walk);

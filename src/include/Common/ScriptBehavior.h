@@ -135,17 +135,13 @@ public:
     //   ids at +0x18..+0x94 (32 * 4 = 0x80)
     //   strings at +0x98..+0x114 (32 * 4 = 0x80)
     unsigned IDArray[32];         // +0x18
-private:
-    char* m_StringArray[32];        // +0x98
-public:
+    char* StringArray[32];        // +0x98
     int IDArrayCount;             // +0x118
-private:
     // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
     // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); StringArray2 starts at +0x11C.
     // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
-    char* m_StringArray2[32];         // +0x11C
-public:
+    char* StringArray2[32];         // +0x11C
     unsigned StringArray2Dword[32]; // +0x19C  per-entry value paired with StringArray2[i] -- retail
                                      // marshal/unmarshal round-trips this; it must not be dropped.
     int StringArray2Count;        // +0x21C
@@ -155,11 +151,5 @@ public:
     FmtStr NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
     FmtStr DescFmtStr;            // +0x244
     unsigned RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
-
-    const unsigned* GetIDArray() const { return IDArray; }
-    char* const* GetStringArray() const { return m_StringArray; }
-    char* const* GetStringArray2() const { return m_StringArray2; }
-    const unsigned* GetStringArray2Dword() const { return StringArray2Dword; }
-
                                     // own trailing dword right after DescFmtStr).
 };

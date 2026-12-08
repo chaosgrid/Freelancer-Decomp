@@ -54,7 +54,7 @@ namespace
     // The second argument every Font::String scale call (FUN_004145d0) of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
-        return self->Offset.z + self->GetPosition().z;
+        return self->Offset.z + self->Placement.translation.z;
     }
 
     // TEXT_PROP_TRIM carries the two trim values as float bits in its dword arguments.
@@ -264,7 +264,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
     // The parent is re-placed at its own position, which positions this control with it.
     CWin3D* const parentWin = GetParent();
     if (parentWin != nullptr)
-        parentWin->SetPosition(&parentWin->GetPosition());
+        parentWin->SetPosition(&parentWin->Placement.translation);
     return true;
 }
 
@@ -701,13 +701,13 @@ void CNNTextControl::Draw()
                 ((double)cursorX - (double)cam->ScreenCenterX) /
                 (double)cam->XScale * (double)cam->ZNear);
             nearObject.y = (float)(
-                ((double)cursorY - (double)cam->GetScreenCenterY()) /
+                ((double)cursorY - (double)cam->ScreenCenterY) /
                 (double)cam->YScale * (double)cam->ZNear);
             nearObject.z = -cam->ZNear;
             // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
             // normalised inline.
             Matrix camOrientation;
-            camOrientation = cam->GetWorld();
+            camOrientation = cam->WorldXform.rotation;
             Vector dir;
             Win3DTransformByMatrix(dir, camOrientation, nearObject);
             double const inv = 1.0 / sqrt((double)dir.x * dir.x +

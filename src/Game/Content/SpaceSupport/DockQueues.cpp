@@ -452,7 +452,7 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
 
     Vector position;
     ship->GetPosition(&position);
-    int shipRep = ship->GetReputationHandle()->GetReputation();
+    int shipRep = ship->ReputationHandle->GetReputation();
     int response = CheckDockPermission(&ship->GetClassIDs(), &shipRep, shipID, &position,
                                        dockTargetID, dockIndex);
     if (response != DOCK_HOST_RESPONSE_PROCEED)

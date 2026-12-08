@@ -262,7 +262,7 @@ CRmLine::CRmLine()
     , TargetKind(0)
     , Prepared(0)
 {
-    m_Text.Clear();
+    Text.Clear();
 }
 
 // FUN_06f849c0; the base CanPlay (FUN_06ed6710) is called directly.

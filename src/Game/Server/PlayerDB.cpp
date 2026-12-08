@@ -648,7 +648,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
                 if (!characterName.empty()) {
                     // The NAME, not the file name (CAccount::DeleteCharacterFromID,
                     // 0x06d56bd0, hashes each entry back into "<hash>.fl").
-                    account->AddCharacter(characterName);
+                    account->Characters.push_back(characterName);
                 }
             } while (_findnext(fileHandle, &fileFind) == 0);
             _findclose(fileHandle);
@@ -1218,7 +1218,7 @@ unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
 
     PlayerData* current = TraverseActive(nullptr);
     while (current != nullptr) {
-        if (_wcsicmp(current->GetAccountName(), loginName) == 0) {
+        if (_wcsicmp(current->AccountName, loginName) == 0) {
             return LOGIN_ALREADY_LOGGED_IN;
         }
         current = TraverseActive(current);
@@ -1470,7 +1470,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // The NAME, onto the account's list.
-    account->AddCharacter(CaseInsensitiveWString(info.Name));
+    account->Characters.push_back(std::move(CaseInsensitiveWString(info.Name)));
 
     m_CharacterIDMap[charKey] = account;
 
@@ -1497,7 +1497,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    if (slot.GetTradeOffer() != nullptr) {
+    if (slot.TradeOffer != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 }
@@ -1525,7 +1525,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     }
 
     // (4)
-    if (slot.GetTradeOffer() != nullptr) {
+    if (slot.TradeOffer != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -1537,8 +1537,8 @@ void PlayerDB::Logout(unsigned int sessionID) {
     ++g_ServerStats.LogoutCount;
 
     // (7) Tell the player's group, if any (+0x404).
-    if (slot.GetGroup() != nullptr) {
-        slot.GetGroup()->HandleClientLogout(sessionID);
+    if (slot.Group != nullptr) {
+        slot.Group->HandleClientLogout(sessionID);
     }
 
     // (8) Every OTHER occupied session drops this player from its player list
@@ -1554,11 +1554,11 @@ void PlayerDB::Logout(unsigned int sessionID) {
 
     // (9) On an MP server, log the logout. The second field is the account DIRECTORY PATH
     //     (CAccount+0x14, filled at login by FUN_06d48e80).
-    CaseInsensitiveWString logoutName(slot.GetAccountName());
+    CaseInsensitiveWString logoutName(slot.AccountName);
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",
-              slot.GetAccountName(), account->GetDirectoryPath().c_str());
+              slot.AccountName, account->DirectoryPath.c_str());
     }
 
     // (10) The slot teardown; clearing ClientID is what frees the slot for reuse.
@@ -1620,7 +1620,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
 
 unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].GetGroup();
+    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;
     if (groupPtr != nullptr) {
         CPlayerGroup* group = groupPtr;
         return group->GetID();

@@ -113,20 +113,20 @@ void TriMeshGroup::Initialize()
 {
     Type = D3DPT_TRIANGLELIST;
     MaterialCRC = 0;
-    m_Material = nullptr;
+    Material = nullptr;
     MaterialContext = nullptr;
-    m_MinIndex = 0;
-    m_MaxIndex = 0;
-    m_Indices = nullptr;
-    m_IndexCount = 0;
-    m_EdgeIndices = nullptr;
-    m_EdgeAngles = nullptr;
-    m_EdgeCount = 0;
+    MinIndex = 0;
+    MaxIndex = 0;
+    Indices = nullptr;
+    IndexCount = 0;
+    EdgeIndices = nullptr;
+    EdgeAngles = nullptr;
+    EdgeCount = 0;
     Bucket = 4;
-    m_Vertices = nullptr;
-    m_SharedVertices = nullptr;
-    m_ExtraIndexCounts = nullptr;
-    m_ExtraStreams = nullptr;
+    Vertices = nullptr;
+    SharedVertices = nullptr;
+    ExtraIndexCounts = nullptr;
+    ExtraStreams = nullptr;
 }
 
 TriMeshGroup* TriMeshGroupNew()
@@ -140,76 +140,76 @@ TriMeshGroup* TriMeshGroupNew()
 // zeroed 0x50 block of four streams (+0x38).
 void TriMeshGroup::AllocateExtraStreams()
 {
-    if (m_ExtraStreams != nullptr)
+    if (ExtraStreams != nullptr)
         return;
-    m_ExtraIndexCounts = new unsigned long[EXTRA_STREAM_COUNT]{};
-    m_ExtraStreams = new RpVertexStream[EXTRA_STREAM_COUNT]{};
+    ExtraIndexCounts = new unsigned long[EXTRA_STREAM_COUNT]{};
+    ExtraStreams = new RpVertexStream[EXTRA_STREAM_COUNT]{};
 }
 
 // FUN_06c29040 (thiscall).
 void TriMeshGroup::FreeExtraStreams()
 {
-    if (m_ExtraStreams == nullptr)
+    if (ExtraStreams == nullptr)
         return;
-    delete[] m_ExtraIndexCounts;
-    m_ExtraIndexCounts = nullptr;
+    delete[] ExtraIndexCounts;
+    ExtraIndexCounts = nullptr;
     for (unsigned long index = 0; index < EXTRA_STREAM_COUNT; ++index)
-        TriMeshStreamFree(&m_ExtraStreams[index]);
-    delete[] m_ExtraStreams;
-    m_ExtraStreams = nullptr;
+        TriMeshStreamFree(&ExtraStreams[index]);
+    delete[] ExtraStreams;
+    ExtraStreams = nullptr;
 }
 
 void TriMeshGroup::AppendIndex(unsigned short index)
 {
-    m_Indices[m_IndexCount] = index;
-    m_IndexCount += 1;
+    Indices[IndexCount] = index;
+    IndexCount += 1;
 }
 
 // FUN_06c27910 (thiscall): Count ushorts and, with angles, Count / 2 floats.
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
-    delete[] (const unsigned char*)m_EdgeIndices;
-    m_EdgeIndices = nullptr;
-    delete[] (const unsigned char*)m_EdgeAngles;
-    m_EdgeAngles = nullptr;
-    m_EdgeCount = 0;
+    delete[] (const unsigned char*)EdgeIndices;
+    EdgeIndices = nullptr;
+    delete[] (const unsigned char*)EdgeAngles;
+    EdgeAngles = nullptr;
+    EdgeCount = 0;
     if (count == 0)
         return;
-    m_EdgeIndices = (unsigned short*)new unsigned char[count * 2];
-    std::memcpy(m_EdgeIndices, indices, count * 2);
+    EdgeIndices = (unsigned short*)new unsigned char[count * 2];
+    std::memcpy(EdgeIndices, indices, count * 2);
     if (angles != nullptr)
     {
         const unsigned long bytes = (count >> 1) * 4;
-        m_EdgeAngles = (float*)new unsigned char[bytes];
-        std::memcpy(m_EdgeAngles, angles, bytes);
+        EdgeAngles = (float*)new unsigned char[bytes];
+        std::memcpy(EdgeAngles, angles, bytes);
     }
-    m_EdgeCount = count;
+    EdgeCount = count;
 }
 
 // FUN_06c278b0 (thiscall).
 void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
 {
-    delete[] (const unsigned char*)m_Indices;
-    m_Indices = nullptr;
+    delete[] (const unsigned char*)Indices;
+    Indices = nullptr;
     if (count != 0)
     {
-        m_Indices = (unsigned short*)new unsigned char[count * 2];
-        std::memcpy(m_Indices, source, count * 2);
+        Indices = (unsigned short*)new unsigned char[count * 2];
+        std::memcpy(Indices, source, count * 2);
     }
-    m_MinIndex = 0;
-    m_MaxIndex = 0;
-    m_IndexCount = count;
+    MinIndex = 0;
+    MaxIndex = 0;
+    IndexCount = count;
 }
 
 // FUN_06c27a20 (thiscall).
 void TriMeshGroup::Unrebase()
 {
-    if (m_MinIndex == 0)
+    if (MinIndex == 0)
         return;
-    for (unsigned long index = 0; index < m_IndexCount; ++index)
-        m_Indices[index] = (unsigned short)(
-            m_Indices[index] + (unsigned short)m_MinIndex);
-    m_MinIndex = 0;
+    for (unsigned long index = 0; index < IndexCount; ++index)
+        Indices[index] = (unsigned short)(
+            Indices[index] + (unsigned short)MinIndex);
+    MinIndex = 0;
 }
 
 // FUN_06c279a0 (thiscall): FUN_06c27a20, then Min/Max seeded from the first and the last index
@@ -217,88 +217,88 @@ void TriMeshGroup::Unrebase()
 void TriMeshGroup::Rebase()
 {
     Unrebase();
-    unsigned short* indices = this->m_Indices;
-    const unsigned long count = m_IndexCount;
+    unsigned short* indices = this->Indices;
+    const unsigned long count = IndexCount;
     const unsigned short first = indices[0];
     const unsigned short last = indices[count - 1];
-    m_MinIndex = (first < last) ? first : last;
-    m_MaxIndex = (first >= last) ? first : last;
+    MinIndex = (first < last) ? first : last;
+    MaxIndex = (first >= last) ? first : last;
     for (unsigned long index = 0; index < count; ++index)
     {
         const unsigned long value = indices[index];
-        if (value < m_MinIndex)
-            m_MinIndex = value;
-        else if (value > m_MaxIndex)
-            m_MaxIndex = value;
+        if (value < MinIndex)
+            MinIndex = value;
+        else if (value > MaxIndex)
+            MaxIndex = value;
     }
     for (unsigned long index = 0; index < count; ++index)
-        indices[index] = (unsigned short)(indices[index] - (unsigned short)m_MinIndex);
+        indices[index] = (unsigned short)(indices[index] - (unsigned short)MinIndex);
 }
 
 // FUN_06c27720.
 void TriMeshGroup::ReleaseResources()
 {
     SetEdges(0, nullptr, nullptr);
-    if (m_Vertices != m_SharedVertices)
+    if (Vertices != SharedVertices)
     {
-        TriMeshDescFree(m_Vertices);
-        delete m_Vertices;
+        TriMeshDescFree(Vertices);
+        delete Vertices;
     }
-    m_Vertices = nullptr;
-    m_SharedVertices = nullptr;
+    Vertices = nullptr;
+    SharedVertices = nullptr;
     FreeExtraStreams();
-    delete[] (const unsigned char*)m_Indices;
-    if (m_Material != nullptr)
+    delete[] (const unsigned char*)Indices;
+    if (Material != nullptr)
     {
-        m_Material->Release();
-        m_Material = nullptr;
+        Material->Release();
+        Material = nullptr;
     }
 }
 
 // FUN_06c27780.
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
-    SetIndices(source->m_IndexCount, source->m_Indices);
-    SetEdges(source->m_EdgeCount, source->m_EdgeIndices, source->m_EdgeAngles);
+    SetIndices(source->IndexCount, source->Indices);
+    SetEdges(source->EdgeCount, source->EdgeIndices, source->EdgeAngles);
     Type = source->Type;
-    m_MinIndex = source->m_MinIndex;
-    m_MaxIndex = source->m_MaxIndex;
+    MinIndex = source->MinIndex;
+    MaxIndex = source->MaxIndex;
     MaterialCRC = source->MaterialCRC;
-    if (m_Material != nullptr)
+    if (Material != nullptr)
     {
-        m_Material->Release();
-        m_Material = nullptr;
+        Material->Release();
+        Material = nullptr;
     }
-    m_Material = source->m_Material;
-    if (m_Material != nullptr)
-        m_Material->AddRef();
+    Material = source->Material;
+    if (Material != nullptr)
+        Material->AddRef();
     MaterialContext = source->MaterialContext;
-    m_SharedVertices = source->m_SharedVertices;
+    SharedVertices = source->SharedVertices;
     Bucket = source->Bucket;
-    if (source->m_Vertices != source->m_SharedVertices)
+    if (source->Vertices != source->SharedVertices)
     {
-        m_Vertices = TriMeshDescNew();
-        TriMeshDescCopy(source->m_Vertices, m_Vertices);
+        Vertices = TriMeshDescNew();
+        TriMeshDescCopy(source->Vertices, Vertices);
     }
     else
-        m_Vertices = source->m_Vertices;
-    if (source->m_ExtraStreams != nullptr)
+        Vertices = source->Vertices;
+    if (source->ExtraStreams != nullptr)
     {
-        if (m_ExtraStreams != nullptr)
+        if (ExtraStreams != nullptr)
         {
             for (int index = 0; index < 4; ++index)
-                TriMeshStreamFree(&m_ExtraStreams[index]);
+                TriMeshStreamFree(&ExtraStreams[index]);
         }
         else
             AllocateExtraStreams();
         for (int index = 0; index < 4; ++index)
         {
-            m_ExtraIndexCounts[index] = source->m_ExtraIndexCounts[index];
-            TriMeshStreamCopy(&source->m_ExtraStreams[index], &m_ExtraStreams[index],
-                              source->m_ExtraIndexCounts[index]);
+            ExtraIndexCounts[index] = source->ExtraIndexCounts[index];
+            TriMeshStreamCopy(&source->ExtraStreams[index], &ExtraStreams[index],
+                              source->ExtraIndexCounts[index]);
         }
     }
-    else if (m_ExtraStreams != nullptr)
+    else if (ExtraStreams != nullptr)
         FreeExtraStreams();
 }
 
@@ -315,37 +315,37 @@ void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
     Type = source->Type;
     MaterialCRC = source->MaterialCRC;
-    if (m_Material != nullptr)
+    if (Material != nullptr)
     {
-        m_Material->Release();
-        m_Material = nullptr;
+        Material->Release();
+        Material = nullptr;
     }
-    m_Material = source->m_Material;
-    if (m_Material != nullptr)
-        m_Material->AddRef();
+    Material = source->Material;
+    if (Material != nullptr)
+        Material->AddRef();
     MaterialContext = source->MaterialContext;
 }
 
 // FUN_06c28f50 (thiscall).
 bool TriMeshGroup::HasChannels(unsigned long channels) const
 {
-    if ((channels & MESH_CHANNEL_EDGE_INDICES) != 0 && m_EdgeIndices == nullptr)
+    if ((channels & MESH_CHANNEL_EDGE_INDICES) != 0 && EdgeIndices == nullptr)
         return false;
-    if ((channels & MESH_CHANNEL_EDGE_ANGLES) != 0 && m_EdgeAngles == nullptr)
+    if ((channels & MESH_CHANNEL_EDGE_ANGLES) != 0 && EdgeAngles == nullptr)
         return false;
     if ((channels & MESH_CHANNEL_EXTRA0) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[0].IndexArray == nullptr))
+        (ExtraStreams == nullptr || ExtraStreams[0].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA1) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[1].IndexArray == nullptr))
+        (ExtraStreams == nullptr || ExtraStreams[1].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA2) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[2].IndexArray == nullptr))
+        (ExtraStreams == nullptr || ExtraStreams[2].IndexArray == nullptr))
         return false;
     if ((channels & MESH_CHANNEL_EXTRA3) != 0 &&
-        (m_ExtraStreams == nullptr || m_ExtraStreams[3].IndexArray == nullptr))
+        (ExtraStreams == nullptr || ExtraStreams[3].IndexArray == nullptr))
         return false;
-    return TriMeshDescHasIndexArrays(m_Vertices, (unsigned char)channels);
+    return TriMeshDescHasIndexArrays(Vertices, (unsigned char)channels);
 }
 
 // FUN_06c29090 (thiscall): a type-5 strip becomes a type-4 list. Degenerate triangles are
@@ -354,9 +354,9 @@ void TriMeshGroup::ConvertStripToList()
 {
     if (Type != D3DPT_TRIANGLESTRIP)
         return;
-    const unsigned long triangleSlots = m_IndexCount - 2;
+    const unsigned long triangleSlots = IndexCount - 2;
     unsigned short* list = (unsigned short*)new unsigned char[triangleSlots * 3 * 2];
-    const unsigned short* strip = m_Indices;
+    const unsigned short* strip = Indices;
     unsigned long written = 0;
     for (unsigned long index = 0; index < triangleSlots; ++index)
     {
@@ -378,10 +378,10 @@ void TriMeshGroup::ConvertStripToList()
         }
         written += 3;
     }
-    m_IndexCount = written;
-    delete[] (const unsigned char*)m_Indices;
-    m_Indices = (unsigned short*)new unsigned char[written * 2];
-    std::memcpy(m_Indices, list, written * 2);
+    IndexCount = written;
+    delete[] (const unsigned char*)Indices;
+    Indices = (unsigned short*)new unsigned char[written * 2];
+    std::memcpy(Indices, list, written * 2);
     delete[] (const unsigned char*)list;
     Type = D3DPT_TRIANGLELIST;
 }

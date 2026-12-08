@@ -1501,7 +1501,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     // A valid owning player with an open trade (PlayerData+0x3cc) freezes the
     // decay.
     unsigned int const owner = Csimple()->GetOwnerPlayer();
-    if (g_Players.IsValid(owner) && g_Players[owner].GetTradeOffer() != nullptr)
+    if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
         return;
     if (!decayFlag)
         return;

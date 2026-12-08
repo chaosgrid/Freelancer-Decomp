@@ -422,7 +422,7 @@ void __cdecl Update(float dt)
             // passes the root's engine instance id, not the map key.
             DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
-        if (sub.Root->GetBodyPtr() != nullptr)
+        if (sub.Root->BodyPtr != nullptr)
             subs.push_back(&sub);
     }
 
@@ -433,7 +433,7 @@ void __cdecl Update(float dt)
         cur->Channel->Tick(dt);
         // Result discarded; the insert keeps phase C from updating an instance twice.
         InsertUnique(seenIDs, (int)cur->Sub.Root->GetIndex());
-        if (cur->Sub.Root->GetBodyPtr() != nullptr)
+        if (cur->Sub.Root->BodyPtr != nullptr)
             subs.push_back(&cur->Sub);
     }
 
@@ -470,7 +470,7 @@ void __cdecl Update(float dt)
             if (golem == nullptr)
                 continue;
 
-            IVP_Time const now = PhySys::GetCurrentTime(obj->GetPhysicsSystemID());
+            IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
             // Lazily cached singleton (DAT_063fc018), no null test.
             CI3DMathEngine* const golemMath = Acquire3DMathEngine();
@@ -500,9 +500,9 @@ void __cdecl Update(float dt)
         // Retail rotates the dwords by one slot: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        // FUN_06343cc0(0, m_BodyPtr, IvpQuat, &Pos, 0), see FLControllerGolem.cpp. The fifth
+        // FUN_06343cc0(0, BodyPtr, IvpQuat, &Pos, 0), see FLControllerGolem.cpp. The fifth
         // argument is never read by the callee, so the port drops it.
-        PhySys::BeamBodyToWorldPose(nullptr, obj->GetBodyPtr(), &ivpQuat, pos);
+        PhySys::BeamBodyToWorldPose(nullptr, obj->BodyPtr, &ivpQuat, pos);
     }
 
     // ---- Phase F: FUN_0627f190, list::erase(begin, end) ---------------------

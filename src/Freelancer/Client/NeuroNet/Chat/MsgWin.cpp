@@ -133,7 +133,7 @@ void CMsgWin::Update()
         {
             int const ticks = (int)clock();
             int const nowMs = (ticks / 1000) * 1000;
-            if ((unsigned)(nowMs - store->GetLastClockMs()) >
+            if ((unsigned)(nowMs - store->LastClockMs) >
                 (unsigned)store->MaxAgeMs)
                 store->RebuildRecent();
         }

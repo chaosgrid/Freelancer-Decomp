@@ -1582,11 +1582,11 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         return;
     CMissionObjective* first = player->GetObjectives().GetFront();
     unsigned int const savedType = first->Objective.Type;
-    first->SetObjectiveType(savedType | 0x30);
+    first->Objective.Type = savedType | 0x30;
     player->SetForceResendObjectives(true);
     player->SendObjectives();
     player->SetForceResendObjectives(false);
-    first->SetObjectiveType(savedType);
+    first->Objective.Type = savedType;
 }
 
 // FUN_06ebabb0. The player state is not null-tested.
@@ -1603,8 +1603,8 @@ void CMissionScript::SaveMissionState(FILE* file)
                                                   : "hostile_clamp = false \n");
     fprintf(file, SpacePopGetPopulationEnabled() != 0 ? "random_pop = true\n"
                                                        : "random_pop = false\n");
-    fprintf(file, "msn_offer = %d\n", m_MissionOffer.GetMadLibID());
-    fprintf(file, "msn_title = %d\n", m_MissionTitle.GetMadLibID());
+    fprintf(file, "msn_offer = %d\n", MissionOffer.GetMadLibID());
+    fprintf(file, "msn_title = %d\n", MissionTitle.GetMadLibID());
     if (m_NNPath.IsActive())
         m_NNPath.Save(file);
     if (TriggerSavePending != 0)
@@ -1739,12 +1739,12 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 if (reader->IsValue("msn_offer"))
                 {
                     if (reader->GetValueInt(0) != 0)
-                        madLib = &m_MissionOffer;
+                        madLib = &MissionOffer;
                 }
                 else if (reader->IsValue("msn_title"))
                 {
                     if (reader->GetValueInt(0) != 0)
-                        madLib = &m_MissionTitle;
+                        madLib = &MissionTitle;
                 }
                 else if (reader->IsValue("nnpath"))
                 {

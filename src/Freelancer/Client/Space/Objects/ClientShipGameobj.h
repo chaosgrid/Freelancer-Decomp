@@ -166,8 +166,6 @@ public:
     void PlayCargoJettisonSound();
 
     int GetJumpState() const { return m_JumpState; }
-    void StopTradeLaneShipCompanion() { TradeLaneShipCompanion.StopAndClear(); }
-    void StopTradeLaneTunnelCompanion() { TradeLaneTunnelCompanion.StopAndClear(); }
     // Clears the whole trade lane flag dword (both flag bytes and the two unused ones).
     void ResetTradeLaneFlags() { m_TradeLaneFlags = 0; }
     unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneShipFlags; }

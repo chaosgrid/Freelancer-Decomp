@@ -162,8 +162,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // the whole transform: twelve dwords into the world rotation + position.
         Transform const& objectXform = inspect->GetTransform();
         space->MarkViewDirty();
-        space->SetWorld(objectXform.rotation);
-        space->SetWorldPos(objectXform.translation);
+        space->WorldXform.rotation = objectXform.rotation;
+        space->WorldXform.translation = objectXform.translation;
 
         long handle = 0;
         HardpointInfo info;
@@ -192,7 +192,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // The head's base orientation in world space; kept in a second stack copy.
         Matrix product;
-        math->MulMatrix(product, space->GetWorld(), m_CockpitHPOrientation);
+        math->MulMatrix(product, space->WorldXform.rotation, m_CockpitHPOrientation);
         Matrix const head = product;
 
         Vector const& objectPosition = static_cast<IObjInspect*>(again)->GetPosition();
@@ -200,7 +200,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // + world rotation x hardpoint position.
         Vector offset;
-        FirstPersonMathEngine()->TransformMatrix(offset, space->GetWorld(),
+        FirstPersonMathEngine()->TransformMatrix(offset, space->WorldXform.rotation,
                                                  m_CockpitHPPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
@@ -215,8 +215,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // retail +0x160 keeps the eye point; world = {head orientation, eye point}.
         m_EyePosition = position;
         space->MarkViewDirty();
-        space->SetWorld(head);
-        space->SetWorldPos(position);
+        space->WorldXform.rotation = head;
+        space->WorldXform.translation = position;
     }
 
     m_JustAttached = 1;
@@ -393,8 +393,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         ApplyShake(&final);
 
-        space->SetWorld(final);
-        space->SetWorldPos(m_EyePosition);
+        space->WorldXform.rotation = final;
+        space->WorldXform.translation = m_EyePosition;
         space->MarkViewDirty();
     }
 

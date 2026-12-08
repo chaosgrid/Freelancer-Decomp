@@ -752,8 +752,8 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
     if (effectArch == nullptr)
         return;
 
-    // No m_VisEffect -> straight to the sound.
-    if (effectArch->GetVisEffect() != nullptr)
+    // No VisEffect -> straight to the sound.
+    if (effectArch->VisEffect != nullptr)
     {
         // No null test on the allocation.
         CParticleEffect* const effect = ParticleEffectCreate();
@@ -808,8 +808,8 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         }
     }
 
-    if (effectArch->GetSndEffect() != nullptr)
-        PlayHitSound(sourceID, effectArch->GetSndEffect(), pos);
+    if (effectArch->SndEffect != nullptr)
+        PlayHitSound(sourceID, effectArch->SndEffect, pos);
 }
 
 void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,

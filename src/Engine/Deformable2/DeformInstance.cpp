@@ -313,7 +313,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     partIndex = 0;
     while (partIndex < PartCount)
     {
-        FLODHolder* lod = PartArray[partIndex].GetLOD();
+        FLODHolder* lod = PartArray[partIndex].LOD;
         int bone = 1;
         while (bone < lod->GetBindCursor())
         {
@@ -377,7 +377,7 @@ void CDeformInstance::Teardown()
 
     if (PartArray != nullptr)
     {
-        InstanceIndex root = PartArray[0].GetLOD()->GetBoneSlots()[0].Instance;
+        InstanceIndex root = PartArray[0].LOD->GetBoneSlots()[0].Instance;
         if (root != INVALID_INSTANCE_INDEX)
             g_Engine->DestroyInstance(root);
         int* header = (int*)PartArray - 1;
@@ -398,7 +398,7 @@ InstanceIndex FirstBoneInstance(CDeformInstance* instance)
 {
     if (instance->PartArray == nullptr)
         return INVALID_INSTANCE_INDEX;
-    return instance->PartArray[0].GetLOD()->GetBoneSlots()[0].Instance;
+    return instance->PartArray[0].LOD->GetBoneSlots()[0].Instance;
 }
 
 
@@ -476,7 +476,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     int boneHandle = -1;
     if (PartArray != nullptr)
         boneHandle = (int)(
-            (ptrdiff_t)(PartArray[0].GetLOD()->GetBoneSlots()[0].Instance));
+            (ptrdiff_t)(PartArray[0].LOD->GetBoneSlots()[0].Instance));
     void* script = scriptOrNull;
     if (script == nullptr)
         script = DefaultScript;
@@ -486,7 +486,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     if (handle == -1)
         return -1;
 
-    CBoneRuntime* bone = PartArray[0].GetLOD()->GetBoneSlots();
+    CBoneRuntime* bone = PartArray[0].LOD->GetBoneSlots();
     const Vector* bonePos =
         &bone->LocalTransform.translation;
     Vector vec = {0.0f, 0.0f, 0.0f};
@@ -711,7 +711,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
         index -= 1;
     }
 
-    const float* const bonePos = &PartArray[0].GetLOD()->GetBoneSlots()[0].LocalTransform.translation.x;
+    const float* const bonePos = &PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.x;
     const float diffZ = (float)((double)startPos[2] - bonePos[2]);
     Vector delta;
     delta.x = (float)((double)startPos[0] - bonePos[0] -
@@ -812,7 +812,7 @@ void CDeformInstance::SweepExpiredList()
     }
     if (ListCount == 0)
     {
-        RootHeightOffset = PartArray[0].GetLOD()->GetBoneSlots()[0].LocalTransform.translation.y - BaseHeight;
+        RootHeightOffset = PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y - BaseHeight;
     }
 }
 
@@ -955,7 +955,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     const DeformAimDesc* const aim = reinterpret_cast<const DeformAimDesc*>(desc);
     int bindB = -1;
     if (PartArray != nullptr)
-        bindB = (int)((ptrdiff_t)(PartArray[0].GetLOD()->GetBoneSlots()[0].Instance));
+        bindB = (int)((ptrdiff_t)(PartArray[0].LOD->GetBoneSlots()[0].Instance));
 
     std::vector<int> chain;
     unsigned char sphereAxis = 0;
@@ -1157,7 +1157,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     int partIndex = 0;
     while (partIndex < PartCount)
     {
-        FLODHolder* lod = PartArray[partIndex].GetLOD();
+        FLODHolder* lod = PartArray[partIndex].LOD;
         int bone = 0;
         while (bone < lod->GetBindCursor())
         {

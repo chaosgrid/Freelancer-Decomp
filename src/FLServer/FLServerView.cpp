@@ -156,7 +156,7 @@ bool CFLServerView::TrimLines()
 {
 	CRichEditCtrl& ctrl = GetRichEditCtrl();
 	int chars = 0;
-	for (unsigned int line = 0; line < g_App->GetServerControl().GetConsoleTrimLines(); ++line)
+	for (unsigned int line = 0; line < g_App->GetServerControl().ConsoleTrimLines; ++line)
 	{
 		chars += ctrl.LineLength(chars + 1) + 1;
 	}
@@ -180,7 +180,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 
 	ServerControl& control = g_App->GetServerControl();
 	int level = ((int)(code.Value << 28)) >> 28;
-	if (level > control.GetLogLevel())
+	if (level > control.LogLevel)
 	{
 		ReleaseMutex(g_LogMutex);
 		return 0;
@@ -231,11 +231,11 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	SendMessageA(g_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)g_LogBuffer);
 
 	g_LogView->CountLine();
-	if (g_LogView->GetLineCount() > control.GetMaxConsoleLines() && g_LogView->TrimLines())
+	if (g_LogView->GetLineCount() > control.MaxConsoleLines && g_LogView->TrimLines())
 	{
-		g_LogView->SubtractLineCount(control.GetConsoleTrimLines());
+		g_LogView->SubtractLineCount(control.ConsoleTrimLines);
 	}
-	if (control.IsLogOpen())
+	if (control.LogOpen)
 	{
 		control.WriteLog(g_LogBuffer, (int)length);
 	}

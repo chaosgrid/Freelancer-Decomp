@@ -590,9 +590,9 @@ namespace
         if (scanner == nullptr)
             return false;
 
-        for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
+        for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW const* const target = WatchedObject(scanner->GetScans().GetEntries()[i]);
+            IObjRW const* const target = WatchedObject(scanner->Scans.GetEntries()[i]);
             if (target == nullptr)
                 continue;
             // FUN_0045a490(player, target): the target's attitude towards the player.

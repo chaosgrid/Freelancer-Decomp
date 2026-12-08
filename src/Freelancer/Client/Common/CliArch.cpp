@@ -2714,11 +2714,11 @@ namespace Archetype
         ActivationStart = 600.0f;
         SpinAccel = 25.0f;
         SpinMax = 50.0f;
-        m_EffectRefCount = 0;
+        EffectRefCount = 0;
         unsigned index = 0;
         while (index < 5)
         {
-            m_Effects[index] = nullptr;
+            Effects[index] = nullptr;
             index += 1;
         }
     }
@@ -2869,9 +2869,9 @@ namespace Archetype
         ActivationEnd = src->ActivationEnd;
         SpinAccel = src->SpinAccel;
         SpinMax = src->SpinMax;
-        m_EffectRefCount = src->m_EffectRefCount;
+        EffectRefCount = src->EffectRefCount;
         for (int i = 0; i < 5; ++i)
-            m_Effects[i] = src->m_Effects[i];
+            Effects[i] = src->Effects[i];
         m_RefCount = savedRef;
     }
 
@@ -2880,7 +2880,7 @@ namespace Archetype
     // takes a FUN_0040e960(0) reference on each one found; every call bumps +0xb0.
     void CCliTradeLaneArchetype::AddEffectRef()
     {
-        if (m_EffectRefCount == 0)
+        if (EffectRefCount == 0)
         {
             static IDString CCliTradeLaneArchetype::* const playerIDs[5] = {
                 &CCliTradeLaneArchetype::PlayerEnter, &CCliTradeLaneArchetype::PlayerTravel,
@@ -2896,39 +2896,39 @@ namespace Archetype
             while (slot < 5)
             {
                 EffectArch* fx = FindEffectArch(&(this->*(playerIDs[slot])).ID);
-                m_Effects[slot] = fx;
+                Effects[slot] = fx;
                 if (fx == nullptr)
                 {
                     fx = FindEffectArch(&(this->*(shipIDs[slot])).ID);
-                    m_Effects[slot] = fx;
+                    Effects[slot] = fx;
                 }
-                if (m_Effects[slot] != nullptr)
-                    m_Effects[slot]->AddRef(0);
+                if (Effects[slot] != nullptr)
+                    Effects[slot]->AddRef(0);
                 slot += 1;
             }
         }
-        m_EffectRefCount += 1;
+        EffectRefCount += 1;
     }
 
     // FUN_0040c7d0: --(+0xb0); at zero each non-null effect is released (FUN_0040e990) and
     // its slot cleared. Returns the remaining count.
     int CCliTradeLaneArchetype::ReleaseEffectRef()
     {
-        m_EffectRefCount -= 1;
-        if (m_EffectRefCount != 0)
-            return m_EffectRefCount;
+        EffectRefCount -= 1;
+        if (EffectRefCount != 0)
+            return EffectRefCount;
 
         unsigned slot = 0;
         while (slot < 5)
         {
-            if (m_Effects[slot] != nullptr)
+            if (Effects[slot] != nullptr)
             {
-                m_Effects[slot]->Release();
-                m_Effects[slot] = nullptr;
+                Effects[slot]->Release();
+                Effects[slot] = nullptr;
             }
             slot += 1;
         }
-        return m_EffectRefCount;
+        return EffectRefCount;
     }
 
     // FUN_0040ca50 (DAT_006164a0 vtable slot 0). TypeID is the record's AClassType, which the

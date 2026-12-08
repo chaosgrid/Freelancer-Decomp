@@ -22,7 +22,7 @@
 void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue, float farValue,
                             float cruiseRatio)
 {
-    BaseWatcher* const w = &m_Watcher;
+    BaseWatcher* const w = &TargetWatcher;
     NearDistance = nearValue;
     FarDistance = farValue;
     IObjRW* const targetObj = static_cast<IObjRW*>(target);
@@ -57,7 +57,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue
 // FUN_062c2af0.
 void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(m_Watcher);
+    IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 
@@ -82,11 +82,11 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         ZoneFlags = PROX_ZONE_OVERLAP;
 
     // Retail re-reads the watcher before each of the next two calls and re-guards neither.
-    IObjRW* const clearanceObj = WatchedObject(m_Watcher);
+    IObjRW* const clearanceObj = WatchedObject(TargetWatcher);
     // Rounded to float (stored into the RefPoint argument's home slot).
     float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj); // FUN_062e4bb0
 
-    IObjRW* const cruiseObj = WatchedObject(m_Watcher);
+    IObjRW* const cruiseObj = WatchedObject(TargetWatcher);
     bool cruiseActive = false;
     cruiseObj->IsCruiseActive(cruiseActive);
 
@@ -124,7 +124,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
 double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector,
                                          float selectorValue)
 {
-    IObjRW* const obj = WatchedObject(m_Watcher);
+    IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return 0.0f;
 
@@ -143,7 +143,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         // Retail has two identical arms (one re-reads the watcher, one passes a null
         // receiver); collapsed, since Behavior_GetSpeed returns 0.0f on null.
         zoneSpeed = Behavior_GetSpeed(
-            WatchedObject(m_Watcher), 1.0f, thrustType);
+            WatchedObject(TargetWatcher), 1.0f, thrustType);
     }
     else if ((flags & PROX_ZONE_FAR) == 0)
     {
@@ -163,7 +163,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         // Retail really multiplies by Blend twice (a square), unrounded until the caller's
         // store.
         float const fullSpeed = Behavior_GetSpeed(
-            WatchedObject(m_Watcher), 1.0f, thrustType);
+            WatchedObject(TargetWatcher), 1.0f, thrustType);
         zoneSpeed = ((double)fullSpeed * blend) * blend;
 
         // DAT_0639e884 = 10.0f; unordered keeps the value.
@@ -179,7 +179,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
 void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
                                         Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(m_Watcher);
+    IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 

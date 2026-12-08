@@ -831,7 +831,7 @@ void CHUDTarget::UpdateLabels()
         label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->SetOffsetY((float)((double)label->Offset.y - 0.004));
+            label->Offset.y = (float)((double)label->Offset.y - 0.004);
         }
         label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->Offset), 0);
     }
@@ -2152,7 +2152,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     {
         // Off screen: the camera's screen centre (+0x68 / +0x6c).
         outScreen->x = m_ViewCamera.ScreenCenterX;
-        outScreen->y = m_ViewCamera.GetScreenCenterY();
+        outScreen->y = m_ViewCamera.ScreenCenterY;
         return;
     }
     int const* const viewport = camera->GetViewport();
@@ -2205,7 +2205,7 @@ void CHUDTarget::DrawScanSweep()
     Win3DColor4Ubv(red);
     Win3DBegin(WIN3D_LINES);
 
-    int const* const viewport = m_ViewCamera.GetStoredViewport();
+    int const* const viewport = m_ViewCamera.Viewport;
     float const height = (float)(viewport[3] - viewport[1] + 1);
     float const width = (float)(viewport[2] - viewport[0] + 1);
     Win3DVertex3f(x, 0.0f, 0.0f);

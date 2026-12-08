@@ -119,7 +119,6 @@ public:
     // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = Param3.
     void SetTarget(unsigned int const* targetID, float range, float param3);
 
-    void SetOpPriority(uint32_t priority) { Op.Priority = priority; }
     int GetFailTextID() const { return m_FailTextID; }
 
 private:
@@ -380,8 +379,6 @@ public:
     int GetType() override;                          // 06f250a0: 0x13
     // FUN_06f276f0 (callers TU37, TU53).
     void SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID);
-
-    void SetOpPriority(uint32_t priority) { Op.Priority = priority; }
 
     pub::AI::CDirectiveDockOp Op;                     // +0x10c
 private:

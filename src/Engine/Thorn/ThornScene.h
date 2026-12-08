@@ -254,6 +254,8 @@ private:
 public:
     // Entity vtable +0x04 in retail: the descriptor's type.
     int GetType() const { return Snap.Type; }
+    // IScriptEngine slots 8 / 9 hand the descriptor out by pointer; retail entity vtable +0x1c.
+    ThornEntitySnap& GetMutableSnap() { return Snap; }
     const ThornUserProps& GetUserProps() const { return *m_UserProps; }
     const Vector& GetLoadPos() const { return m_LoadPos; }
     const Matrix& GetLoadOrient() const { return m_LoadOrient; }
@@ -271,6 +273,8 @@ public:
     IScriptControl* GetScriptControl() const { return m_ScriptControl; }
     // Fov, near, far, aspect.
     const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
+    // FUN_06f40f90 in retail takes const float*.
+    void SetFloorHeight(float height) { FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
     // Eight words.
     const float* GetAudio() const { return m_Audio; }

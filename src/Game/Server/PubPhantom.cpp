@@ -77,8 +77,6 @@ public:
     {
         PhySys::CreatePhantom(parms, radius, PhyHandle);
     }
-    void ClearEntered() { Entered.clear(); }
-    void ClearLeft() { Left.clear(); }
 
 
     std::list<unsigned int> Entered;  // +0x04 .. +0x0f
@@ -136,7 +134,7 @@ void Server_PumpPhantomEvents()
             event.SystemID = ph->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
-        ph->ClearEntered();
+        ph->Entered.clear();
         for (std::list<unsigned int>::const_iterator id = ph->Left.begin();
              id != ph->Left.end(); ++id) {
             pub::Controller::PhantomMessage event;
@@ -145,7 +143,7 @@ void Server_PumpPhantomEvents()
             event.SystemID = ph->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
         }
-        ph->ClearLeft();
+        ph->Left.clear();
     }
     g_PhantomPumpBusy = false;
 }

@@ -120,11 +120,11 @@ namespace
         Vector local;
         local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
                                      cam->XScale * cam->ZNear);
-        local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
                                      cam->YScale * cam->ZNear);
         local.z = -cam->ZNear;
         Matrix camOrientation;
-        camOrientation = cam->GetWorld(); // DAT_0067dbfc
+        camOrientation = cam->WorldXform.rotation; // DAT_0067dbfc
         Vector world;
         Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
         double const inv =
@@ -149,7 +149,7 @@ namespace
         cam->ScreenToNearPlane(local, (float)cursorX,
                                (float)cursorY);
         Matrix camOrientation;
-        camOrientation = cam->GetWorld();
+        camOrientation = cam->WorldXform.rotation;
         Vector world;
         ButtonMathEngine()->TransformMatrix(world, camOrientation, local);
         double const inv =
@@ -201,9 +201,9 @@ namespace
         }
         else
         {
-            where.x = button->Offset.x + button->GetPosition().x;
-            where.y = button->GetPosition().y + button->Offset.y;
-            where.z = button->GetPosition().z + button->Offset.z;
+            where.x = button->Offset.x + button->Placement.translation.x;
+            where.y = button->Placement.translation.y + button->Offset.y;
+            where.z = button->Placement.translation.z + button->Offset.z;
         }
 
         if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f)) // FUN_00559900
@@ -478,7 +478,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
     // The parent is re-placed at its own position (slot 5), which positions this
     // control with it.
     if (m_Parent != nullptr)
-        m_Parent->SetPosition(&m_Parent->GetPosition());
+        m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 
