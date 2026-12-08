@@ -612,19 +612,19 @@ namespace
         if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
         {
             SaveLightKey(buf, prefix, "diffuse");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Diffuse);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->D3d.Diffuse);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
         {
             SaveLightKey(buf, prefix, "specular");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Specular);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->D3d.Specular);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
         {
             SaveLightKey(buf, prefix, "ambient");
-            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->Ambient);
+            buf->AppendVector("{ %.6f, %.6f, %.6f }, ", props->D3d.Ambient);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
@@ -636,25 +636,25 @@ namespace
         if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
         {
             SaveLightKey(buf, prefix, "range");
-            buf->AppendRawFloat("%.6f, ", &props->Range);
+            buf->AppendRawFloat("%.6f, ", &props->D3d.Range);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
         {
             SaveLightKey(buf, prefix, "cutoff");
-            SaveLightAngle(buf, &props->Cutoff);
+            SaveLightAngle(buf, &props->D3d.Phi);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_TYPE) != 0)
         {
             SaveLightKey(buf, prefix, "type");
-            buf->AppendStringValue("%s, ", LightTypeName(props->Type));
+            buf->AppendStringValue("%s, ", LightTypeName(props->D3d.Type));
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_THETA) != 0)
         {
             SaveLightKey(buf, prefix, "theta");
-            SaveLightAngle(buf, &props->Theta);
+            SaveLightAngle(buf, &props->D3d.Theta);
             buf->AppendStringValue("%s", suffix);
         }
         if ((mask & THORN_LIGHT_BIT_ATTEN) == 0)
@@ -662,7 +662,7 @@ namespace
 
         // Copied before the prefix append.
         float atten[3];
-        const float* source = props->Atten;
+        const float* source = props->D3d.Attenuation;
         atten[0] = source[0];
         atten[1] = source[1];
         atten[2] = source[2];

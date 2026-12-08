@@ -449,8 +449,8 @@ RoomLightInfo::RoomLightInfo()
     Direction.x = 0.0f;
     Direction.y = 0.0f;
     Direction.z = -1.0f;
-    // Retail leaves +0x3C..+0xA3 (Mode, Color, opaque4C) uninitialized; not zero-filled on
-    // purpose. add_set_script_light overwrites the whole range before use.
+    // Retail leaves D3d uninitialized; not zero-filled on purpose. add_set_script_light
+    // overwrites it before use.
 }
 
 RoomLightInfo::~RoomLightInfo()
@@ -460,7 +460,7 @@ RoomLightInfo::~RoomLightInfo()
 
 void RoomLightInfo::Clear()
 {
-    // RVA 0x13490: as the constructor, leaving Mode/Color/opaque4C untouched.
+    // RVA 0x13490: as the constructor, leaving D3d untouched.
     Frame.SetIdentity();
     Direction.x = 0.0f;
     Direction.y = 0.0f;
@@ -475,11 +475,7 @@ RoomLightInfo& RoomLightInfo::operator=(RoomLightInfo const& other)
     Direction.x = other.Direction.x;
     Direction.y = other.Direction.y;
     Direction.z = other.Direction.z;
-    Mode = other.Mode;
-    Color[0] = other.Color[0];
-    Color[1] = other.Color[1];
-    Color[2] = other.Color[2];
-    memcpy(Opaque4C, other.Opaque4C, sizeof(Opaque4C));
+    D3d = other.D3d;
     Type = other.Type;
     return *this;
 }

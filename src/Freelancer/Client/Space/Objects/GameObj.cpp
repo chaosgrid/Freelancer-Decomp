@@ -501,11 +501,11 @@ void CClientGameobj::PreSubmitDraw()
     // LAB_00401e90: empty.
 }
 
-unsigned CClientGameobj::GetNebula(float* outB)
+CNebulaEffect* CClientGameobj::GetNebula(float* outB)
 {
     // LAB_00524e50
     *outB = m_NebulaFogFactor;
-    return (unsigned)reinterpret_cast<uintptr_t>(m_CurrentNebula);
+    return m_CurrentNebula;
 }
 
 void CClientGameobj::ResetNebula()
@@ -625,11 +625,11 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
     // Retail never writes +0x0e; zero here.
     SPObjCollisionInfo info;
-    info.TargetObjectID = GetID();
-    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    info.SourceID = GetID();
+    info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
     info.Pad_0x06 = 0;
-    info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.TargetID = other->GetID();
+    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0;
     info.DamageBits = BitCast<unsigned>(damage);
     // IServer slot 55 (+0xdc), no null test.

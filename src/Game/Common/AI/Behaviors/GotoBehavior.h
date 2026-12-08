@@ -158,8 +158,8 @@ public:
     // 10 LAB_062fe670 (RET 4): applies a pub::AI::DirectiveGotoOp (0x70 bytes, copied into
     // m_GotoOp) and dispatches on its m_GotoKind.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // FUN_062fe940 (thiscall, RET 4), not virtual: `REP MOVSD` of 0x1c dwords from m_GotoOp into
-    // *Out, then `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
+    // FUN_062fe940 (thiscall, RET 4), not virtual: assigns m_GotoOp to *Out and returns
+    // `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
     bool AllowUserSteering() override { return true; }                            // 11 0627a710 `MOV AL,1; RET`
     void SetDirection(Vector const& dir) override;                    // 12 FUN_062fe970 (RET 4)

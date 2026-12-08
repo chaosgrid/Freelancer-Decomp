@@ -25,6 +25,7 @@
 
 struct IMaterial;
 struct CSpaceCamera;
+struct CNebulaEffect;
 struct CliAsteroidCube;    // CliAsteroidMed.h
 struct CliDynamicAsteroid; // below
 
@@ -265,7 +266,7 @@ private:
     unsigned char m_AmbientIncrease1;
     unsigned char m_AmbientIncrease2;
     unsigned char m_ContainsFogZone;                    // +0xD3  contains_fog_zone
-    unsigned m_FogNebula;                                // +0xD4  the nebula the lighting pass fogs with
+    CNebulaEffect* m_FogNebula;                          // +0xD4  the nebula the lighting pass fogs with
     float m_ExclusionSortTimer;                          // +0xD8
     Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr; // +0xDC
     unsigned char m_ShapeDBStorage[0x18];                // +0xE0  the field's ShapeDB (ShapeDB in place)

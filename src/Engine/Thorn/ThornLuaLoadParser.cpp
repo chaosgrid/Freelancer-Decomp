@@ -855,22 +855,22 @@ namespace
         lua_Object diffuse = GetFieldOrNil(light, "diffuse");
         if (lua_isnil(diffuse) == 0)
         {
-            ReadLightInlineVector(diffuse, props->Diffuse, false);
-            props->Diffuse[3] = 1.0f;
+            ReadLightInlineVector(diffuse, props->D3d.Diffuse, false);
+            props->D3d.Diffuse[3] = 1.0f;
             loadedMask = loadedMask | THORN_LIGHT_BIT_DIFFUSE;
         }
         lua_Object spec = GetFieldOrNil(light, "specular");
         if (lua_isnil(spec) == 0)
         {
-            ReadLightInlineVector(spec, props->Specular, true);
-            props->Specular[3] = 1.0f;
+            ReadLightInlineVector(spec, props->D3d.Specular, true);
+            props->D3d.Specular[3] = 1.0f;
             loadedMask = loadedMask | THORN_LIGHT_BIT_SPECULAR;
         }
         lua_Object amb = GetFieldOrNil(light, "ambient");
         if (lua_isnil(amb) == 0)
         {
-            ReadLightInlineVector(amb, props->Ambient, true);
-            props->Ambient[3] = 1.0f;
+            ReadLightInlineVector(amb, props->D3d.Ambient, true);
+            props->D3d.Ambient[3] = 1.0f;
             loadedMask = loadedMask | THORN_LIGHT_BIT_AMBIENT;
         }
         lua_Object dir = GetFieldOrNil(light, "direction");
@@ -884,14 +884,14 @@ namespace
         {
             float coordinates[3];
             ReadVec3Complete(atten, coordinates);
-            std::memcpy(props->Atten, coordinates, sizeof(coordinates));
+            std::memcpy(props->D3d.Attenuation, coordinates, sizeof(coordinates));
             loadedMask = loadedMask | THORN_LIGHT_BIT_ATTEN;
         }
         // Retail FUN_06f2e140 ("type" field): same FUN_06f4b410 nil gate as
         // on/infinite -- not lua_isnumber. A present, non-nil value is still
         // read via FUN_06f4b540/ftol (LuaNumberToInt) and sets the mask
         // bit even when it is not actually numeric.
-        if (ReadIntField(light, "type", &props->Type))
+        if (ReadIntField(light, "type", &props->D3d.Type))
         {
             loadedMask = loadedMask | THORN_LIGHT_BIT_TYPE;
         }
@@ -901,17 +901,17 @@ namespace
         // non-numeric value to 0.0) and still sets the mask bit.
         if (ReadFloatField(light, "range", &props->ScriptRange))
         {
-            props->Range = props->ScriptRange;
+            props->D3d.Range = props->ScriptRange;
             loadedMask = loadedMask | THORN_LIGHT_BIT_RANGE;
         }
         if (ReadFloatField(light, "cutoff", &props->ScriptCutoff))
         {
-            ScaleLightAngle(&props->ScriptCutoff, &props->Cutoff);
+            ScaleLightAngle(&props->ScriptCutoff, &props->D3d.Phi);
             loadedMask = loadedMask | THORN_LIGHT_BIT_CUTOFF;
         }
-        if (ReadFloatField(light, "theta", &props->Theta))
+        if (ReadFloatField(light, "theta", &props->D3d.Theta))
         {
-            ScaleLightAngle(&props->Theta, &props->Theta);
+            ScaleLightAngle(&props->D3d.Theta, &props->D3d.Theta);
             loadedMask = loadedMask | THORN_LIGHT_BIT_THETA;
         }
         if (mask != nullptr)
@@ -926,7 +926,7 @@ namespace
         {
             const float COLOR_SCALE = 1.0f / 255.0f; // 0x3b808081
             const int* colors = props->Color;
-            float* diffuse = props->Diffuse;
+            float* diffuse = props->D3d.Diffuse;
             // Each integer is widened to double, so it enters the product unrounded as with FILD.
             const float red = (float)(colors[0] * (double)COLOR_SCALE);
             const float green = (float)(colors[1] * (double)COLOR_SCALE);
@@ -940,17 +940,17 @@ namespace
         const int infiniteMask = *mask;
         if ((infiniteMask & THORN_LIGHT_BIT_INFINITE) != 0)
         {
-            props->Type = (props->Infinite == 0) ? 2 : 3;
+            props->D3d.Type = (props->Infinite == 0) ? 2 : 3;
             *mask = (infiniteMask & ~THORN_LIGHT_BIT_INFINITE) | THORN_LIGHT_BIT_TYPE;
         }
         // Only an ordered cutoff < 0 takes this branch; greater, equal and unordered skip it.
         const int cutoffMask = *mask;
-        if (!((cutoffMask & THORN_LIGHT_BIT_CUTOFF) != 0 && props->Cutoff < 0.0f))
+        if (!((cutoffMask & THORN_LIGHT_BIT_CUTOFF) != 0 && props->D3d.Phi < 0.0f))
             return;
 
-        props->Type = 1;
-        props->Cutoff = 0.0f;
-        props->Theta = 0.0f;
+        props->D3d.Type = 1;
+        props->D3d.Phi = 0.0f;
+        props->D3d.Theta = 0.0f;
         *mask = cutoffMask | THORN_LIGHT_BIT_TYPE;
     }
 

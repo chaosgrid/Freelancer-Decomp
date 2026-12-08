@@ -101,6 +101,9 @@ private:
     void ResetPlayState();
 };
 
+// The invalid channel handle as a channel pointer.
+CTypedChannel* const INVALID_TYPED_CHANNEL = reinterpret_cast<CTypedChannel*>((ptrdiff_t)-1);
+
 // Type 1, operator new 0x44, table 066291a4: one float sampled at +0x3C.
 struct CScalarTypedChannel : CTypedChannel
 {

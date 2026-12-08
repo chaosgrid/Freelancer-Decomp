@@ -254,34 +254,9 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
     math->MatrixToQuaternion(destination, matrixInput);
 }
 
-float ReadBlobFloat(const unsigned char* blob, unsigned int offset)
-{
-    float value = 0.0f;
-    std::memcpy(&value, blob + offset, sizeof(value));
-    return value;
-}
-
-int ReadBlobInt(const unsigned char* blob, unsigned int offset)
-{
-    int value = 0;
-    std::memcpy(&value, blob + offset, sizeof(value));
-    return value;
-}
-
-void WriteBlobFloat(unsigned char* blob, unsigned int offset, float value)
-{
-    std::memcpy(blob + offset, &value, sizeof(value));
-}
-
-void WriteBlobInt(unsigned char* blob, unsigned int offset, int value)
-{
-    std::memcpy(blob + offset, &value, sizeof(value));
-}
-
-// FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
-// record (+0x00..+0x64). ThornLightProps is a port-side normalized record,
-// so its adapter is kept separate from this raw-layout code.
-void ConvertCompactLightBytes(const unsigned char* source, unsigned char* target)
+// FUN_06f2eb20: the script fields of a light (Color .. Infinite) to its D3DLIGHT8. Position,
+// Direction and, for a directional light, Theta and Phi are not written.
+void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
 {
     const float LIGHT_PI = 3.14159274101257324f;             // 0x40490fdb
     const double LIGHT_PI_DOUBLE = 3.1415927410125732421875; // 0x400921fb60000000
@@ -291,87 +266,85 @@ void ConvertCompactLightBytes(const unsigned char* source, unsigned char* target
     const double MINIMUM_RANGE = 0.0001;                     // 0x3f1a36e2eb1c432d
     const double FLOAT_MAXIMUM = FLT_MAX;                    // 0x47efffffe0000000
     const float MINIMUM_ATTENUATION = 0.0001f;               // 0x38d1b717
-    // Type 3 leaves +0x60/+0x64 untouched; type 1 is an ordered negative cutoff.
-    if (ReadBlobInt(source, 0x24) != 0)
-        WriteBlobInt(target, 0x00, 3);
+    // Type 3 leaves Theta and Phi untouched; type 1 is an ordered negative cutoff.
+    if (source->Infinite != 0)
+        target->Type = 3;
     else
     {
-        const float cutoff = ReadBlobFloat(source, 0x1c);
+        const float cutoff = source->ScriptCutoff;
         if (cutoff < 0.0f)
         {
-            WriteBlobInt(target, 0x00, 1);
-            WriteBlobFloat(target, 0x60, LIGHT_PI);
-            WriteBlobFloat(target, 0x64, LIGHT_PI);
+            target->Type = 1;
+            target->Theta = LIGHT_PI;
+            target->Phi = LIGHT_PI;
         }
         else
         {
-            WriteBlobInt(target, 0x00, 2);
+            target->Type = 2;
             // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
             // first), so the local holds the x87 value. NaN takes the clamp.
             double theta = cutoff * static_cast<double>(DEGREES_TO_RADIANS);
             if (!(theta < LIGHT_PI_DOUBLE))
                 theta = LIGHT_PI_DOUBLE;
-            WriteBlobFloat(target, 0x60, static_cast<float>(theta));
+            target->Theta = static_cast<float>(theta);
             const float phi = theta * CUTOFF_WIDEN < LIGHT_PI
                 ? static_cast<float>(theta * CUTOFF_WIDEN) : LIGHT_PI;
-            WriteBlobFloat(target, 0x64, phi);
+            target->Phi = phi;
         }
     }
     // Each integer is widened to double, so it enters the product unrounded as with FILD.
-    const float red = static_cast<float>(ReadBlobInt(source, 0x00) * static_cast<double>(COLOR_SCALE));
-    const float green = static_cast<float>(ReadBlobInt(source, 0x04) * static_cast<double>(COLOR_SCALE));
-    const float blue = static_cast<float>(ReadBlobInt(source, 0x08) * static_cast<double>(COLOR_SCALE));
-    WriteBlobFloat(target, 0x04, red);
-    WriteBlobFloat(target, 0x08, green);
-    WriteBlobFloat(target, 0x0c, blue);
-    WriteBlobFloat(target, 0x10, 1.0f);
-    std::memset(target + 0x14, 0, 0x10);
-    std::memset(target + 0x24, 0, 0x10);
-    WriteBlobFloat(target, 0x50, 1.0f);
+    const float red = static_cast<float>(source->Color[0] * static_cast<double>(COLOR_SCALE));
+    const float green = static_cast<float>(source->Color[1] * static_cast<double>(COLOR_SCALE));
+    const float blue = static_cast<float>(source->Color[2] * static_cast<double>(COLOR_SCALE));
+    target->Diffuse[0] = red;
+    target->Diffuse[1] = green;
+    target->Diffuse[2] = blue;
+    target->Diffuse[3] = 1.0f;
+    std::memset(target->Specular, 0, sizeof(target->Specular));
+    std::memset(target->Ambient, 0, sizeof(target->Ambient));
+    target->Falloff = 1.0f;
     // Below 0.0001 (strictly less; NaN takes the second branch).
-    const float range = ReadBlobFloat(source, 0x18);
+    const float range = source->ScriptRange;
     if (range < MINIMUM_RANGE)
     {
-        WriteBlobFloat(target, 0x58, MINIMUM_ATTENUATION);
-        WriteBlobFloat(target, 0x54, 0.0f);
-        WriteBlobFloat(target, 0x5c, 0.0f);
-        WriteBlobFloat(target, 0x4c, static_cast<float>(std::sqrt(FLOAT_MAXIMUM)));
+        target->Attenuation[1] = MINIMUM_ATTENUATION;
+        target->Attenuation[0] = 0.0f;
+        target->Attenuation[2] = 0.0f;
+        target->Range = static_cast<float>(std::sqrt(FLOAT_MAXIMUM));
     }
     else
     {
-        WriteBlobFloat(target, 0x54, 1.0f);
-        WriteBlobFloat(target, 0x58, 0.0f);
-        WriteBlobFloat(target, 0x5c, static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25)));
-        WriteBlobFloat(target, 0x4c, static_cast<float>(static_cast<double>(range) + range));
+        target->Attenuation[0] = 1.0f;
+        target->Attenuation[1] = 0.0f;
+        target->Attenuation[2] = static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25));
+        target->Range = static_cast<float>(static_cast<double>(range) + range);
     }
 }
 
 void ConvertCompactLight(ThornLightProps* blob)
 {
-    unsigned char source[0x28];
-    std::memcpy(source, blob, sizeof(source));
-    ThornLightTarget target;
-    ConvertCompactLightBytes(source, target.Bytes);
-    blob->Type = ReadBlobInt(target.Bytes, 0x00);
+    D3DLight8 converted;
+    ConvertCompactLightToD3d(blob, &converted);
+    blob->D3d.Type = converted.Type;
     for (int index = 0; index < 4; ++index)
-        blob->Diffuse[index] = ReadBlobFloat(target.Bytes, (unsigned int)(0x04 + index * 4));
-    blob->Range = ReadBlobFloat(target.Bytes, 0x4c);
+        blob->D3d.Diffuse[index] = converted.Diffuse[index];
+    blob->D3d.Range = converted.Range;
     for (int index = 0; index < 3; ++index)
-        blob->Atten[index] = ReadBlobFloat(target.Bytes, (unsigned int)(0x54 + index * 4));
-    // Type3 leaves these two output words untouched in retail.
-    if (ReadBlobInt(source, 0x24) == 0)
+        blob->D3d.Attenuation[index] = converted.Attenuation[index];
+    // A directional light leaves Theta and Phi untouched.
+    if (blob->Infinite == 0)
     {
-        std::memcpy(&blob->Theta, target.Bytes + 0x60, sizeof(blob->Theta));
-        std::memcpy(&blob->Cutoff, target.Bytes + 0x64, sizeof(blob->Cutoff));
+        blob->D3d.Theta = converted.Theta;
+        blob->D3d.Phi = converted.Phi;
     }
-    blob->Specular[0] = 0.0f;
-    blob->Specular[1] = 0.0f;
-    blob->Specular[2] = 0.0f;
-    blob->Specular[3] = 0.0f;
-    blob->Ambient[0] = 0.0f;
-    blob->Ambient[1] = 0.0f;
-    blob->Ambient[2] = 0.0f;
-    blob->Ambient[3] = 0.0f;
+    blob->D3d.Specular[0] = 0.0f;
+    blob->D3d.Specular[1] = 0.0f;
+    blob->D3d.Specular[2] = 0.0f;
+    blob->D3d.Specular[3] = 0.0f;
+    blob->D3d.Ambient[0] = 0.0f;
+    blob->D3d.Ambient[1] = 0.0f;
+    blob->D3d.Ambient[2] = 0.0f;
+    blob->D3d.Ambient[3] = 0.0f;
 }
 
 void CThornEntity::UnpackLightProps(const ThornLightProps* in)
@@ -387,18 +360,18 @@ void CThornEntity::UnpackLightProps(const ThornLightProps* in)
     }
     m_LightOn = in->On;
     m_LightInfinite = in->Infinite;
-    m_LightType = in->Type;
+    m_LightType = in->D3d.Type;
     m_LightColor[0] = (float)in->Color[0];
     m_LightColor[1] = (float)in->Color[1];
     m_LightColor[2] = (float)in->Color[2];
     Copy3(&m_LightDirection, &in->Direction);
-    m_LightRange = in->Range;
-    m_LightCutoff = in->Cutoff;
-    m_LightTheta = in->Theta;
-    Copy3(m_LightDiffuse, in->Diffuse);
-    Copy3(m_LightSpecular, in->Specular);
-    Copy3(m_LightAmbient, in->Ambient);
-    Copy3(m_LightAtten, in->Atten);
+    m_LightRange = in->D3d.Range;
+    m_LightCutoff = in->D3d.Phi;
+    m_LightTheta = in->D3d.Theta;
+    Copy3(m_LightDiffuse, in->D3d.Diffuse);
+    Copy3(m_LightSpecular, in->D3d.Specular);
+    Copy3(m_LightAmbient, in->D3d.Ambient);
+    Copy3(m_LightAtten, in->D3d.Attenuation);
 }
 
 int LightColorToInteger(const float* value)
@@ -428,23 +401,23 @@ void CThornEntity::ApplyLightProps(const ThornLightProps* props)
     {
         d3DLight->SetOn(live.On);
         m_D3DLightControl->SetDirection(&live.Direction);
-        m_D3DLightControl->SetLight(&live.Type);
+        m_D3DLightControl->SetLight(&live.D3d);
     }
     ILightControl* light = m_LightControl;
     if (light == nullptr)
         return;
 
     int color[3];
-    color[0] = LightColorToInteger(&live.Diffuse[0]);
-    color[1] = LightColorToInteger(&live.Diffuse[1]);
-    color[2] = LightColorToInteger(&live.Diffuse[2]);
+    color[0] = LightColorToInteger(&live.D3d.Diffuse[0]);
+    color[1] = LightColorToInteger(&live.D3d.Diffuse[1]);
+    color[2] = LightColorToInteger(&live.D3d.Diffuse[2]);
     light->SetColor(color);
     m_LightControl->SetDirection(&live.Direction);
-    m_LightControl->SetRange(live.Range);
-    if (live.Type == THORN_LIGHT_POINT)
+    m_LightControl->SetRange(live.D3d.Range);
+    if (live.D3d.Type == THORN_LIGHT_POINT)
         m_LightControl->SetCutoff(-1.0f);
     else
-        m_LightControl->SetCutoff(live.Cutoff * piOver180);
-    m_LightControl->SetInfinite((live.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
+        m_LightControl->SetCutoff(live.D3d.Phi * piOver180);
+    m_LightControl->SetInfinite((live.D3d.Type == THORN_LIGHT_DIRECT) ? 1 : 0);
     m_LightControl->SetOn(live.On);
 }

@@ -1467,7 +1467,7 @@ static_assert(sizeof(PayloadClientInfoRequest) == 0x08, "REQUEST*INFO payload 0x
 
 // ch3 0x0c FLPACKET_CLIENT_OBJCOLLISION, size 0x34 -> payload 0x14.
 // Sender IServerImpl::SPObjCollision 0x06d8d7b0, receiver caseD_c.
-// The sender swaps the two halves of SSPObjCollisionInfo, so the object's own id leads on
+// The sender swaps the two halves of SSPObjCollisionInfo, so the target's id leads on
 // the wire; the receiver swaps them back.
 struct PayloadClientObjCollision {
     unsigned int ObjectID;          // +0x00  <- SSPObjCollisionInfo+0x08

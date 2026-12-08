@@ -97,24 +97,8 @@ Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a,
 void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source);
 
 
-// Retail size 0x68.
-struct ThornLightTarget
-{
-    unsigned char Bytes[0x68];
-};
-
-float ReadBlobFloat(const unsigned char* blob, unsigned int offset);
-
-int ReadBlobInt(const unsigned char* blob, unsigned int offset);
-
-void WriteBlobFloat(unsigned char* blob, unsigned int offset, float value);
-
-void WriteBlobInt(unsigned char* blob, unsigned int offset, int value);
-
-// FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
-// record (+0x00..+0x64). ThornLightProps is a port-side normalized record,
-// so its adapter is kept separate from this raw-layout code.
-void ConvertCompactLightBytes(const unsigned char* source, unsigned char* target);
+// The script fields of a light (Color .. Infinite) to its D3DLIGHT8.
+void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target);
 
 void ConvertCompactLight(ThornLightProps* blob);
 

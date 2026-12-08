@@ -169,7 +169,6 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
 void ThornInitLightEntityDefaults(ThornLightProps* props)
 {
     // FUN_06f41840: the light entity defaults; every other word is zero.
-    static const unsigned int ONE_BITS = 0x3f800000;
     if (props == nullptr)
         return;
 
@@ -182,18 +181,18 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->ScriptCutoff = 180.0f;
     props->On = 1;
     props->Infinite = 0;
-    props->Type = 2;
-    props->Diffuse[0] = 1.0f;
-    props->Diffuse[1] = 1.0f;
-    props->Diffuse[2] = 1.0f;
-    props->Diffuse[3] = 1.0f;
-    props->Range = 1000.0f;
-    props->Unused1e = (int)ONE_BITS;
-    props->Atten[0] = 0.0f;
-    props->Atten[1] = 0.0f;
-    props->Atten[2] = 0.0001f;
-    props->Theta = BitCast<float>(0x4020d97cu);  // 0.8 pi
-    props->Cutoff = BitCast<float>(0x40490fdbu); // pi
+    props->D3d.Type = 2;
+    props->D3d.Diffuse[0] = 1.0f;
+    props->D3d.Diffuse[1] = 1.0f;
+    props->D3d.Diffuse[2] = 1.0f;
+    props->D3d.Diffuse[3] = 1.0f;
+    props->D3d.Range = 1000.0f;
+    props->D3d.Falloff = 1.0f;
+    props->D3d.Attenuation[0] = 0.0f;
+    props->D3d.Attenuation[1] = 0.0f;
+    props->D3d.Attenuation[2] = 0.0001f;
+    props->D3d.Theta = BitCast<float>(0x4020d97cu);  // 0.8 pi
+    props->D3d.Phi = BitCast<float>(0x40490fdbu); // pi
 }
 
 void ThornConvertCompactLight(ThornLightProps* blob)

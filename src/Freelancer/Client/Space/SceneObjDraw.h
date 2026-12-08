@@ -32,7 +32,7 @@ double SpaceEffectPerfOneMinus();
 // FUN_005554d0 -- the StarSys per-object lighting: ambient (with the containing nebula's lerp
 // and fog), then the nearby lights. Callers: the cockpit pass, the asteroid ambient and
 // FUN_00539b40.
-void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, unsigned nebulaBits,
+void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, unsigned char flag);
 
 // FUN_00533880 / FUN_00533930 -- DALib::g_Engine QI for IFLAppearance, then Slot3 (InstId,

@@ -18,7 +18,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062cf230. Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (PubAI.h).
@@ -137,9 +136,8 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
     m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];
-    // Whole-object copies (0x1c and 9 dwords), vptr included.
-    std::memcpy(static_cast<void*>(&m_GotoOp), &op->GotoParams, sizeof(m_GotoOp));
-    std::memcpy(static_cast<void*>(&m_FollowOp), &op->FollowParams, sizeof(m_FollowOp));
+    m_GotoOp = op->GotoParams;
+    m_FollowOp = op->FollowParams;
     bool result = true;
     // m_DestinationWatcher = the object the copied m_GotoOp's TargetId names (FUN_062e74a0).
     IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(

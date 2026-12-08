@@ -1125,7 +1125,7 @@ CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
 {
     Owner = newOwner;
     BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+    BindOut.Instance = INVALID_INSTANCE;
     BindOut.Sink = nullptr;
     BindOut.SinkContext = nullptr;
     Archetype = nullptr;
@@ -1137,7 +1137,7 @@ CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
 {
     Owner = nullptr;
     BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+    BindOut.Instance = INVALID_INSTANCE;
     BindOut.Sink = nullptr;
     BindOut.SinkContext = nullptr;
     Archetype = newArchetype;

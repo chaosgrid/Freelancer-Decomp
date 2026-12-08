@@ -311,17 +311,17 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInst
     EngineInstance* instA = reinterpret_cast<EngineInstance*>(inInstA);
     EngineInstance* instB = reinterpret_cast<EngineInstance*>(inInstB);
     IEngine* engine = this->m_Engine;
-    ArchetypeIndex handleB = (ArchetypeIndex)g_InvalidArchetype;
+    ArchetypeIndex handleB = (ArchetypeIndex)INVALID_ARCHETYPE;
     unsigned long status = 1;
     HardpointInfo hardpointA;
     HardpointInfo hardpointB;
 
     ArchetypeIndex handleA = engine->GetInstanceArchetype((InstanceIndex)instA);
-    if (handleA != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleA, nameA, &hardpointA) != 0)
+    if (handleA != (ArchetypeIndex)INVALID_ARCHETYPE && GetHardpoint(handleA, nameA, &hardpointA) != 0)
     {
         status = 2;
         handleB = engine->GetInstanceArchetype((InstanceIndex)instB);
-        if (handleB != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleB, nameB, &hardpointB) != 0)
+        if (handleB != (ArchetypeIndex)INVALID_ARCHETYPE && GetHardpoint(handleB, nameB, &hardpointB) != 0)
         {
             EngineJointBlock block = {};
             status = 3;

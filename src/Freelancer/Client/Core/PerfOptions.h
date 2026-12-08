@@ -21,13 +21,7 @@
 //   if (!ok) { FUN_004a9380(); ApplyChangedPerfOptions(); }
 //   SavePerfOptions("PerfOptions.ini")
 
-struct PerfDisplaySettings
-{
-    int Width;      // retail display struct +0x08
-    int Height;     // +0x0c
-    int ColorBpp;   // +0x10
-    int DepthBpp;   // +0x14
-};
+struct RenderMode;
 
 // Retail option record is 0x1c bytes: vtable, name, IDS name, IDS info, value, applied,
 // callback. The port drops the vtable: retail's generic class (vtable 005d6d50) forwards
@@ -68,9 +62,9 @@ float GetPerfOptionSlot(int index);
 void ApplyChangedPerfOptions();
 
 // FUN_005b38d0 / FUN_005b3ec0. FileName is a bare name; both prepend GetUserDataPath().
-// Save takes only the name and always writes [Display] from the options object g_Display
-// (+0x08..+0x14).
-bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display);
+// Load reads [Display] size, color_bpp and depth_bpp into the mode. Save takes only the name and
+// always writes [Display] from the options object g_Display.
+bool LoadPerfOptions(char const* fileName, RenderMode* display);
 void SavePerfOptions(char const* fileName);
 
 // The first-run seed FUN_004a9380 is CNNPreferences::SeedGraphicsDefaults (NNPreferences.h):

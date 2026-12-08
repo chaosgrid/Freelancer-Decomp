@@ -200,7 +200,7 @@ void ApplyMipFilterControlOption(float value)
 
 // FUN_004249c0 (cdecl): create the device buffers for
 // a mode and bring everything that depends on the surface size up to date.
-bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySettings* out)
+bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 {
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
     if (pipeline == nullptr)
@@ -208,8 +208,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
     if (mode->Width == 0 || mode->Height == 0)
         return false;
 
-    DisplaySettings local;
-    memcpy(&local, mode, offsetof(DisplaySettings, Options));
+    RenderMode local = *mode;
     g_RenderPostCreate = false; // DAT_00610864
 
     if (local.Fullscreen == 0)
@@ -229,7 +228,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
     }
 
     local.DepthBpp = -1;
-    local.ModeField00 = -1;
+    local.ModeIndex = -1;
     bool laidOut = false;
     if (local.Fullscreen != 0)
     {
@@ -238,7 +237,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
         laidOut = true;
     }
 
-    if (pipeline->CreateBuffers(hwnd, reinterpret_cast<int*>(&local), reinterpret_cast<int*>(out)) !=
+    if (pipeline->CreateBuffers(hwnd, &local, out) !=
         0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
@@ -324,8 +323,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
     {
         if (g_Display.Width != 0 && g_Display.Height != 0 && g_Display.Fullscreen != 0)
         {
-            DisplaySettings windowed;
-            memcpy(&windowed, &g_Display, offsetof(DisplaySettings, Options));
+            RenderMode windowed = g_Display;
             windowed.Fullscreen = 0;
             SetRenderModeWithFallback(hwnd, &windowed);
         }
@@ -434,10 +432,9 @@ bool RenderMgrFrameReadyToDraw()
 // FUN_00424ce0 (cdecl): try the mode; a windowed mode
 // with a non-zero options size then retries with Format 32/24/16 (WantedZ any); after that
 // the options object itself; failing all of it, lay the window out at 640x480 windowed.
-bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
+bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
-    DisplaySettings local;
-    memcpy(&local, mode, offsetof(DisplaySettings, Options));
+    RenderMode local = *mode;
     bool ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
     if (ok)
         return true;
@@ -473,22 +470,22 @@ bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
 // the ladder is {mode size and Format, 800x600 at that Format, 800x600x16}; without one the
 // first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
 // memory (QueryDeviceAbility 3, >> 20) and ability 4. WantedZ is always "any".
-bool SelectInitialRenderMode(HWND hwnd, const DisplaySettings* mode, char fullscreen)
+bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
-    DisplaySettings local;
-    local.ModeField00 = -1;
+    RenderMode local;
+    local.ModeIndex = -1;
     local.RefreshRate = 0x3c;
     local.StencilBpp = 0;
     local.Interval = 1;
     local.BufferCount = 2;
-    local.Border = 1;
+    local.SwapFlip = 1;
 
     unsigned width;
     unsigned height;
     int format;
     if (mode->Width != 0 && mode->Height != 0)
     {
-        memcpy(&local, mode, offsetof(DisplaySettings, Options));
+        local = *mode;
         width = (unsigned)local.Width;
         height = (unsigned)local.Height;
         format = local.ColorBpp;

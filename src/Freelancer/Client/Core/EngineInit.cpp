@@ -368,7 +368,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     // The local render mode PerfOptions.ini's [Display] may overwrite.
     DisplaySettings mode;
-    mode.ModeField00 = -1;
+    mode.ModeIndex = -1;
     mode.RefreshRate = 0x3c;
     mode.Width = 0;
     mode.Height = 0;
@@ -377,14 +377,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     mode.StencilBpp = 0;
     mode.Interval = 1;
     mode.BufferCount = 2;
-    mode.Border = 1;
+    mode.SwapFlip = 1;
     mode.Fullscreen = 1;
-    static_assert(offsetof(DisplaySettings, Height) == offsetof(DisplaySettings, Width) + 4 &&
-                      offsetof(DisplaySettings, ColorBpp) == offsetof(DisplaySettings, Width) + 8 &&
-                      offsetof(DisplaySettings, DepthBpp) == offsetof(DisplaySettings, Width) + 12,
-                  "FPerfDisplaySettings mirrors mode +0x08..+0x14");
-    const bool perfOptionsCurrent =
-        LoadPerfOptions("PerfOptions.ini", reinterpret_cast<PerfDisplaySettings*>(&mode.Width));
+    const bool perfOptionsCurrent = LoadPerfOptions("PerfOptions.ini", &mode);
 
     // The low-machine warning. With text: show the cursor until visible (counting the extra
     // calls), run dialog 0x82, hide it extra + 1 times, free the text (not zeroed); anything

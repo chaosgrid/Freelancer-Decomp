@@ -354,9 +354,9 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         CNebulaEffect* const field = GetSpaceFieldController();
         if (field != nullptr)
         {
-            float drawStateB = 0.0f;
-            unsigned const drawStateA = watched->GetNebula(&drawStateB);
-            if (drawStateA == 0)
+            float fogFactor = 0.0f;
+            CNebulaEffect* const nebula = watched->GetNebula(&fogFactor);
+            if (nebula == nullptr)
             {
                 // Outside every field while the camera is fully inside one.
                 if (GetSpaceFieldEnclosure() == FIELD_ENCLOSURE_INSIDE)
@@ -365,7 +365,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
             else
             {
                 // Inside another field than the camera's.
-                if (drawStateA != (unsigned)reinterpret_cast<uintptr_t>(field))
+                if (nebula != field)
                     return 0;
 
                 Transform world;

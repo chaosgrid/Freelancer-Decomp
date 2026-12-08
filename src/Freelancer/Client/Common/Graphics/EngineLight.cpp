@@ -75,7 +75,7 @@ void CEngineLight::StoreType(int lightType, bool alsoD3DType)
     case LIGHT_SPOT:
     case LIGHT_DIRECTIONAL:
         if (alsoD3DType)
-            m_D3d.Type = (unsigned long)lightType;
+            m_D3d.Type = lightType;
         m_Type = lightType;
         break;
     case LIGHT_AMBIENT:
@@ -218,7 +218,7 @@ CEngineLight::CEngineLight(int lightType)
     m_Color.r = 1.f;
     m_Color.g = 1.f;
     m_Color.b = 1.f;
-    m_D3d.Attenuation1 = 1.f;
+    m_D3d.Attenuation[1] = 1.f;
     m_AmbientCurve = nullptr;
     m_ZoneCurve = nullptr;
     m_ColorCurve = nullptr;
@@ -234,7 +234,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     {
         // Not registered yet: the incoming type still gets to set both fields.
         m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
-        StoreType((int)source->Type, true);
+        StoreType(source->Type, true);
     }
 
     memcpy(m_D3d.Diffuse, source->Diffuse, sizeof(m_D3d.Diffuse));
@@ -243,9 +243,9 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     // Position / Direction are skipped — FUN_00410ef0 and FUN_00410f60 own them.
     m_D3d.Range = source->Range;
     m_D3d.Falloff = source->Falloff;
-    m_D3d.Attenuation0 = source->Attenuation0;
-    m_D3d.Attenuation1 = source->Attenuation1;
-    m_D3d.Attenuation2 = source->Attenuation2;
+    m_D3d.Attenuation[0] = source->Attenuation[0];
+    m_D3d.Attenuation[1] = source->Attenuation[1];
+    m_D3d.Attenuation[2] = source->Attenuation[2];
     m_D3d.Theta = source->Theta;
     m_D3d.Phi = source->Phi;
 
@@ -264,12 +264,12 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         }
         // Retail quirk: the warning fires when all three are <= 0 (ordered), not only when all
         // three are exactly zero.
-        if (m_D3d.Attenuation0 <= 0.f && m_D3d.Attenuation1 <= 0.f &&
-            m_D3d.Attenuation2 <= 0.f)
+        if (m_D3d.Attenuation[0] <= 0.f && m_D3d.Attenuation[1] <= 0.f &&
+            m_D3d.Attenuation[2] <= 0.f)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x241,
                   "invalid light detected: atten all zero");
-            m_D3d.Attenuation0 = 0.1f;
+            m_D3d.Attenuation[0] = 0.1f;
         }
     }
 
@@ -363,7 +363,7 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
 // The two address computations FUN_00452fa0 inlines; no test.
 D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 {
-    return reinterpret_cast<D3DLight8 const*>(&props->Type); // +0x28
+    return &props->D3d;
 }
 
 Vector const* ThornLightPropsTarget(ThornLightProps const* props)
@@ -430,10 +430,10 @@ void CEngineLight::SetRadius(float radius)
     // FUN_00411300 (thiscall, RET 4). r*r stays on the x87 stack (double here), one float
     // store at the end. No null test.
     m_D3d.Range = radius;
-    m_D3d.Attenuation0 = 1.f;
-    m_D3d.Attenuation1 = 0.f;
+    m_D3d.Attenuation[0] = 1.f;
+    m_D3d.Attenuation[1] = 0.f;
     double const radiusSq = (double)radius * (double)radius;
-    m_D3d.Attenuation2 = (float)(16.0 / radiusSq);
+    m_D3d.Attenuation[2] = (float)(16.0 / radiusSq);
     PushLightUpdate();
 }
 
@@ -707,9 +707,9 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     {
         float const atten2 = (float)ValueNum(value, 2);
         float const atten1 = (float)ValueNum(value, 1);
-        m_D3d.Attenuation0 = (float)ValueNum(value, 0);
-        m_D3d.Attenuation1 = atten1;
-        m_D3d.Attenuation2 = atten2;
+        m_D3d.Attenuation[0] = (float)ValueNum(value, 0);
+        m_D3d.Attenuation[1] = atten1;
+        m_D3d.Attenuation[2] = atten2;
         return true;
     }
 

@@ -373,7 +373,7 @@ CliAsteroid::CliAsteroid()
     m_MeshVerts = nullptr;
     m_MeshIndices = nullptr;
     m_MeshIndexCount = 0;
-    m_FogNebula = 0;
+    m_FogNebula = nullptr;
     m_ExclusionSortTimer = 100.0f;
 
     // Retail also clears the (empty) band and dynamic vectors here.
@@ -910,8 +910,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     // into +0xd4. The flag is cleared either way.
     if (m_NebulaLookupPending != 0 && Zone != nullptr)
     {
-        m_FogNebula = (unsigned)reinterpret_cast<uintptr_t>(
-            StarSysFindNebula(&Zone->GetPos(), nullptr, nullptr));
+        m_FogNebula = StarSysFindNebula(&Zone->GetPos(), nullptr, nullptr);
     }
     m_NebulaLookupPending = 0;
 
@@ -1166,12 +1165,12 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
         CNebulaEffect* const controller = GetSpaceFieldController();
         if (controller != nullptr && GetSpaceFieldEnclosure() != FIELD_ENCLOSURE_NONE)
         {
-            m_FogNebula = (unsigned)reinterpret_cast<uintptr_t>(controller);
+            m_FogNebula = controller;
             fogFactor = controller->GetInsideFade();
         }
         else
         {
-            m_FogNebula = 0;
+            m_FogNebula = nullptr;
         }
     }
 

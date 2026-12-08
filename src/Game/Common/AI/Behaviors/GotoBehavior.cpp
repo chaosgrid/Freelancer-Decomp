@@ -16,7 +16,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstring> // std::memcpy -- the m_GotoOp copy in OnApplyDirective (LAB_062fe670)
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
@@ -597,9 +596,8 @@ int CGotoBehavior::Update()
 bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-    // The whole op (0x1c dwords, vptr included).
-    std::memcpy(static_cast<void*>(&m_GotoOp), directiveOp, sizeof(m_GotoOp));
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
+    m_GotoOp = op;
     SystemManagerTimerTable const* const objDB = &m_SysMgr->Timers;
     m_GotoKind = op.GotoKind;
 
@@ -683,11 +681,11 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return true;
 }
 
-// FUN_062fe940: copies the 0x70-byte op back out (the inverse of OnApplyDirective's copy),
-// vptr included, and returns StateFlags bit 0x2.
+// FUN_062fe940: copies the goto op back out (the inverse of OnApplyDirective's copy) and
+// returns StateFlags bit 0x2.
 bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 {
-    std::memcpy(static_cast<void*>(out), static_cast<void const*>(&m_GotoOp), sizeof(m_GotoOp));
+    *out = m_GotoOp;
     return ((m_StateFlags >> 1) & 1) != 0;
 }
 

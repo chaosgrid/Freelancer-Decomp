@@ -461,7 +461,7 @@ int GetMaxSubmittedSounds()
 float GetPerfSpaceDustDetail() { return g_SpaceDustDetail; }
 float GetPerfGenericEffectPerf() { return g_GenericEffectPerf; }
 
-bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display)
+bool LoadPerfOptions(char const* fileName, RenderMode* display)
 {
     // FUN_005b38d0. GetUserDataPath's result is not tested.
     char userPath[MAX_PATH];

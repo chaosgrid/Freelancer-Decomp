@@ -8,6 +8,7 @@
 
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
+#include "Render/D3DLight8.h"
 
 // 8-slot IMotionPath (SplinePath.cpp CSplinePath). T is the path parameter.
 struct IMotionPath : IDAComponent
@@ -100,19 +101,13 @@ struct ThornLightProps
     float ScriptCutoff;
     int On;
     int Infinite;
-    int Type;
-    float Diffuse[4];
-    float Specular[4];
-    float Ambient[4];
-    int Unused17[6];
-    float Range;
-    int Unused1e;
-    float Atten[3];
-    float Theta;
-    float Cutoff;
+    // The light handed to the light control. Its Position and Direction are not used; Phi
+    // holds the cutoff angle.
+    D3DLight8 D3d;
 };
 
 static_assert(sizeof(ThornLightProps) == 0x90, "FUN_06f27fe0 lightprops is 0x24 dwords");
+static_assert(offsetof(ThornLightProps, D3d) == 0x28, "ThornLightProps D3DLIGHT8 at +0x28");
 
 // IPersistString facet retained by MOTION_PATH descriptors. RET includes the interface receiver.
 struct IPersistString : IDAComponent

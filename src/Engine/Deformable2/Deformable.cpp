@@ -884,7 +884,7 @@ Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned c
 
     IkListNode* node = deformInstance->AllocAimEvent(aimDesc, blendDuration);
     *out = node;
-    if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
+    if (node == INVALID_AIM_NODE)
         return GR_GENERIC;
     return GR_OK;
 }

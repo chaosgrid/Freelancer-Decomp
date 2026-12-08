@@ -193,6 +193,10 @@ public:
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
+// The invalid archetype and instance handles as record pointers.
+ArchetypeHandle* const INVALID_ARCHETYPE = reinterpret_cast<ArchetypeHandle*>(INVALID_ARCHETYPE_INDEX);
+EngineInstance* const INVALID_INSTANCE = reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
+
 // Engine component lists, archetype map and root-instance cache.
 struct CEngineObject : IEngine
 {

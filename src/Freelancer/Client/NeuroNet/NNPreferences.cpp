@@ -1428,7 +1428,7 @@ void CNNPreferences::HideVideoConfirmDialog()
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 }
 
-bool CNNPreferences::FindVideoMode(DisplaySettings* out, int width, int height, int bpp) const
+bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int bpp) const
 {
     // FUN_004af120 (RET 0x10; this unused): the first device mode matching the non-zero
     // Width / Height and Bpp (Bpp <= 0: Out->ColorBpp) lands in Out->width / height.
@@ -2215,11 +2215,10 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
 
 bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
 {
-    // FUN_004b1c00 (RET 8): the first 0x28 bytes of DAT_00679bc0 on the stack. The original takes
-    // the width and the 32-bit flag and switches to the listed mode of that width; the port also
-    // takes the height, since its list can hold two modes of one width.
-    DisplaySettings mode;
-    memcpy(&mode, &g_Display, offsetof(DisplaySettings, Options));
+    // FUN_004b1c00 (RET 8): a copy of the render mode of DAT_00679bc0 on the stack. The original
+    // takes the width and the 32-bit flag and switches to the listed mode of that width; the port
+    // also takes the height, since its list can hold two modes of one width.
+    RenderMode mode = g_Display;
     m_CurWidth = mode.Width;
     m_CurHeight = mode.Height;
     m_CurColor32 = (unsigned char)(mode.ColorBpp == 32);
@@ -2398,8 +2397,7 @@ void CNNPreferences::ShowRowTip(int row)
 void CNNPreferences::ProbeModes(int)
 {
     // FUN_004b2440 (RET 4; the argument is not read).
-    DisplaySettings mode;
-    memcpy(&mode, &g_Display, offsetof(DisplaySettings, Options));
+    RenderMode mode = g_Display;
     mode.Width = 0;
     mode.Height = 0;
     unsigned long videoMemory = 0;

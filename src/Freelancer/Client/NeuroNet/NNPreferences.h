@@ -289,7 +289,7 @@ private:
     // FUN_004aee30
     void GotoRequestedPage();
     // FUN_004af120 (RET 0x10; this unused)
-    bool FindVideoMode(struct DisplaySettings* out, int width, int height, int bpp) const;
+    bool FindVideoMode(struct RenderMode* out, int width, int height, int bpp) const;
     // FUN_004af230 (RET 4)
     void LoadKeyList(char const* path);
     // FUN_004af5c0 (RET 8)

@@ -245,7 +245,7 @@ public:
     virtual unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                               void* extra);
     // 99 +0x18c LAB_00524e50: *OutB = m_NebulaFogFactor; return m_CurrentNebula.
-    virtual unsigned GetNebula(float* outB);
+    virtual CNebulaEffect* GetNebula(float* outB);
     // 100 +0x190 LAB_00524e60: m_CurrentNebula = m_NebulaFogFactor = 0, m_NebulaUpdateTimer = 10.0f.
     virtual void ResetNebula();
     // 101 +0x194 FUN_00539c90: the collision pair -- Other->OnSurfaceCollisionHit(A, D, this, B),

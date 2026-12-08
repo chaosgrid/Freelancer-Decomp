@@ -11,6 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h" // Transform
 #include "SDK/D3D8Min.h"
+#include "Render/RenderMode.h"
 
 #include <cstddef>
 
@@ -49,11 +50,11 @@ struct IRenderPipeline : IDAComponent
     // slot 10 FUN_06d084f2
     virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) = 0;
     // slot 11 FUN_06d0869d
-    virtual Genresult DACOM_API SelectMode(int* mode, unsigned int* outIndex) = 0;
+    virtual Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) = 0;
     // slot 12 FUN_06d08811
-    virtual Genresult DACOM_API CreateBuffers(HWND hwnd, int* mode, int* outMode) = 0;
+    virtual Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) = 0;
     // slot 13 LAB_06d098f3
-    virtual Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, void* outMode10Dwords) = 0;
+    virtual Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, RenderMode* outMode) = 0;
     // slot 14 FUN_06d09982
     virtual Genresult DACOM_API DestroyGPUResources() = 0;
     // slot 15 FUN_06d09b4c RET 0xC

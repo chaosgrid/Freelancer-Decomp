@@ -573,17 +573,14 @@ void CEngineObject::Destruct()
     this->~CEngineObject();
 }
 
-ArchetypeHandle* const g_InvalidArchetype =
-    reinterpret_cast<ArchetypeHandle*>(INVALID_ARCHETYPE_INDEX);
-
 // FUN_0661f8b0: find(Crc) in the map at +0x30 (lower_bound FUN_0661a260).
 ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 {
     if (name->CRC == 0)
-        return g_InvalidArchetype;
+        return INVALID_ARCHETYPE;
     ArchetypeMap::iterator it = m_Archetypes.find(name->CRC);
     if (it == m_Archetypes.end())
-        return g_InvalidArchetype;
+        return INVALID_ARCHETYPE;
     return it->second;
 }
 
@@ -940,7 +937,7 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
         {
             wsprintfA(anonymous, g_AnonymousFormat, g_AnonymousIndex++);
             local.CRC = DACOM_CRC::GetCRC32(anonymous);
-        } while (LookupArchetype(&local) != g_InvalidArchetype);
+        } while (LookupArchetype(&local) != INVALID_ARCHETYPE);
         local.CRC = DACOM_CRC::GetCRC32(anonymous);
     }
 
@@ -1032,7 +1029,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     nested.Name = fileName;
     nested.CRC = DACOM_CRC::GetCRC32(fileName);
     ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs); // +0x30
-    if (partHandle == (ArchetypeIndex)g_InvalidArchetype)
+    if (partHandle == (ArchetypeIndex)INVALID_ARCHETYPE)
     {
         if (fileFs != nullptr)
             fileFs->Release();
@@ -1212,7 +1209,7 @@ namespace
 Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs,
                                             IFileSystem* parentFs)
 {
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return GR_E_FAIL;
 
     std::size_t count = handle->Children.size();
@@ -1263,20 +1260,20 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
     desc.Init(g_NameCmpnd, g_NameFileSystem);
     IFileSystem* cmpndFs = nullptr;
     if (name->CRC == 0)
-        return (ArchetypeIndex)g_InvalidArchetype;
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
 
     ArchetypeHandle* existing = LookupArchetype(name);
-    if (existing != g_InvalidArchetype)
+    if (existing != INVALID_ARCHETYPE)
     {
         AddRefHandle((ArchetypeIndex)existing); // +0x38
         return (ArchetypeIndex)existing;
     }
     if (fileSystem == nullptr)
-        return (ArchetypeIndex)g_InvalidArchetype;
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
 
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name)); // +0x2C
-    if (handle == g_InvalidArchetype)
-        return (ArchetypeIndex)g_InvalidArchetype;
+    if (handle == INVALID_ARCHETYPE)
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
 
     if (fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&cmpndFs) < 0 ||
         ParseCmpndChildren(handle, cmpndFs, fileSystem) < 0)
@@ -1300,25 +1297,25 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
 {
     ArchetypeHandle* archIn = reinterpret_cast<ArchetypeHandle*>(inArchIn);
     ArchetypeName* name = inName;
-    if (archIn == g_InvalidArchetype)
-        return (ArchetypeIndex)g_InvalidArchetype;
+    if (archIn == INVALID_ARCHETYPE)
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42A,
                 "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
-        return (ArchetypeIndex)g_InvalidArchetype;
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
-    if (LookupArchetype(name) != g_InvalidArchetype)
+    if (LookupArchetype(name) != INVALID_ARCHETYPE)
     {
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42F,
                 "Engine: duplicate_archetype: archetype name already exists in duplicate_archetype().");
-        return (ArchetypeIndex)g_InvalidArchetype;
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
 
     ArchetypeHandle* newHandle =
         reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name)); // vtable +0x2C
-    if (newHandle == g_InvalidArchetype)
-        return (ArchetypeIndex)g_InvalidArchetype;
+    if (newHandle == INVALID_ARCHETYPE)
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
     FanoutDuplicateArchetype(newHandle, archIn);
     return (ArchetypeIndex)newHandle;
 }
@@ -1328,7 +1325,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
 unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return 0;
     return handle->AddRef(this);
 }
@@ -1337,7 +1334,7 @@ unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return 0;
     const unsigned long count = handle->Release(this);
     if (count != 0)
@@ -1365,7 +1362,7 @@ ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* inName)
 {
     ArchetypeName* name = inName;
     ArchetypeHandle* handle = LookupArchetype(name);
-    if (handle != g_InvalidArchetype)
+    if (handle != INVALID_ARCHETYPE)
         AddRefHandle((ArchetypeIndex)handle);
     return (ArchetypeIndex)handle;
 }
@@ -1390,21 +1387,14 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     return (Genresult)(-1);
 }
 
-// Constants local to this file.
-namespace
-{
-    EngineInstance* const g_InvalidInstance =
-        reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
-} // namespace
-
 // LAB_066215d0 (IEngine+0x58): slot 12, slot 23, slot 15.
 InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, IFileSystem* fileSystem,
                                                       IEngineInstance* transform)
 {
     ArchetypeName* name = inName;
     ArchetypeIndex handle = CreateArchetypeHandle(name, fileSystem);
-    if (handle == (ArchetypeIndex)g_InvalidArchetype)
-        return (InstanceIndex)g_InvalidInstance;
+    if (handle == (ArchetypeIndex)INVALID_ARCHETYPE)
+        return (InstanceIndex)INVALID_INSTANCE;
     InstanceIndex instance = CreateInstance(handle, transform);
     ReleaseHandle(handle);
     return instance;
@@ -1429,12 +1419,12 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
 InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, IEngineInstance* transform)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
-        return (InstanceIndex)g_InvalidInstance;
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+        return (InstanceIndex)INVALID_INSTANCE;
     if (handle->Children.size() != 0)
     {
         EngineInstance* root = CreateInstanceTree(handle, transform);
-        if (root == g_InvalidInstance)
+        if (root == INVALID_INSTANCE)
             return (InstanceIndex)root;
         root->Callbacks->CreateInstance((long)root);
         return (InstanceIndex)root;
@@ -1468,7 +1458,7 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == g_InvalidInstance || instance == nullptr)
+    if (instance == INVALID_INSTANCE || instance == nullptr)
         return (Genresult)((intptr_t)instance);
     DestroyInstanceBody(instance);
     return GR_OK;
@@ -1478,7 +1468,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
     {
         out->Name = nullptr;
         out->CRC = DACOM_CRC::GetCRC32(nullptr);
@@ -1494,8 +1484,8 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == g_InvalidInstance || instance == nullptr)
-        return (ArchetypeIndex)g_InvalidArchetype;
+    if (instance == INVALID_INSTANCE || instance == nullptr)
+        return (ArchetypeIndex)INVALID_ARCHETYPE;
     AddRefHandle((ArchetypeIndex)instance->Archetype);
     return (ArchetypeIndex)instance->Archetype;
 }
@@ -1523,7 +1513,7 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     IEngineInstance* newTransform = transform;
-    if (instance == g_InvalidInstance || instance == nullptr)
+    if (instance == INVALID_INSTANCE || instance == nullptr)
         return GR_OK;
     const unsigned long oldFlags = instance->Flags;
     IEngineInstance* old = instance->Callbacks;
@@ -1560,7 +1550,7 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inIn
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     IEngineInstance** out = static_cast<IEngineInstance**>(inOut);
     *out = nullptr;
-    if (instance != g_InvalidInstance)
+    if (instance != INVALID_INSTANCE)
         *out = instance->Callbacks;
     return GR_OK;
 }
@@ -1571,7 +1561,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     *out = nullptr;
-    if (instance == g_InvalidInstance || iid == nullptr)
+    if (instance == INVALID_INSTANCE || iid == nullptr)
         return GR_INVALID_PARMS;
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
@@ -1588,7 +1578,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance, void* value)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance != g_InvalidInstance && instance != nullptr)
+    if (instance != INVALID_INSTANCE && instance != nullptr)
         instance->UserData = value;
     return GR_OK;
 }
@@ -1597,7 +1587,7 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance,
 void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == g_InvalidInstance || instance == nullptr)
+    if (instance == INVALID_INSTANCE || instance == nullptr)
         return nullptr;
     return instance->UserData;
 }
@@ -1608,7 +1598,7 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, u
                                                       const Vector* center)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == g_InvalidInstance || instance == nullptr)
+    if (instance == INVALID_INSTANCE || instance == nullptr)
         return GR_OK;
     instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & 1));
     return GR_OK;
@@ -1619,7 +1609,7 @@ namespace
 {
     bool IsValidInstance(EngineInstance* instance)
     {
-        return instance != g_InvalidInstance && instance != nullptr;
+        return instance != INVALID_INSTANCE && instance != nullptr;
     }
 } // namespace
 
@@ -1822,9 +1812,9 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
 {
     EngineInstance* parent = reinterpret_cast<EngineInstance*>(inParent);
     EngineInstance* child = reinterpret_cast<EngineInstance*>(inChild);
-    if (parent == g_InvalidInstance || parent == nullptr)
+    if (parent == INVALID_INSTANCE || parent == nullptr)
         return 0;
-    if (child == g_InvalidInstance || child == nullptr)
+    if (child == INVALID_INSTANCE || child == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x741,
@@ -1858,7 +1848,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
 {
     EngineInstance* parent = reinterpret_cast<EngineInstance*>(inParent);
     EngineInstance* child = reinterpret_cast<EngineInstance*>(inChild);
-    if (child == g_InvalidInstance || child == nullptr)
+    if (child == INVALID_INSTANCE || child == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x763,
@@ -1909,10 +1899,10 @@ namespace
 InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == g_InvalidInstance)
+    if (instance == INVALID_INSTANCE)
     {
         if (m_Instances.empty())
-            return (InstanceIndex)g_InvalidInstance;
+            return (InstanceIndex)INVALID_INSTANCE;
         return m_Instances.begin()->first;
     }
     const long key = EngineInstanceKey(instance);
@@ -1933,10 +1923,10 @@ InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex inInstan
         }
     }
     if (it == m_Instances.end())
-        return (InstanceIndex)g_InvalidInstance;
+        return (InstanceIndex)INVALID_INSTANCE;
     ++it;
     if (it == m_Instances.end())
-        return (InstanceIndex)g_InvalidInstance;
+        return (InstanceIndex)INVALID_INSTANCE;
     return it->first;
 }
 
@@ -1945,7 +1935,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     ArchetypeIndex inHandle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, void*, void*), void* context)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype)
+    if (handle == INVALID_ARCHETYPE)
         return (Genresult)(-1);
     ConstraintRecord* record = handle->Constraints.data();
     ConstraintRecord* const end = record + handle->Constraints.size();
@@ -1965,7 +1955,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     ArchetypeIndex inHandle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*), void* context)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype)
+    if (handle == INVALID_ARCHETYPE)
         return (Genresult)(-1);
     ArchetypeChild* child = handle->Children.data();
     ArchetypeChild* const end = child + handle->Children.size();
@@ -1983,7 +1973,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
 unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return 0;
     return handle->Children.size() != 0 ? 1 : 0;
 }
@@ -1993,7 +1983,7 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex inHandle, Arche
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     ArchetypeHandle* childHandle = reinterpret_cast<ArchetypeHandle*>(inChildHandle);
-    if (handle == g_InvalidArchetype || handle == nullptr)
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return nullptr;
     ArchetypeChild* child = handle->Children.data();          // end read once
     ArchetypeChild* const end = child + handle->Children.size();
@@ -2011,7 +2001,7 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
-        return (InstanceIndex)g_InvalidInstance;
+        return (InstanceIndex)INVALID_INSTANCE;
     while (instance->Parent != nullptr)
         instance = instance->Parent;
     return (InstanceIndex)instance;
@@ -2022,7 +2012,7 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex inInstanc
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance) || instance->Parent == nullptr)
-        return (InstanceIndex)g_InvalidInstance;
+        return (InstanceIndex)INVALID_INSTANCE;
     return (InstanceIndex)instance->Parent;
 }
 
@@ -2034,11 +2024,11 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
     EngineInstance* root = IsValidInstance(from) ? from : nullptr;
     EngineInstance* node = IsValidInstance(cursor) ? cursor : nullptr;
     if (root == nullptr)
-        return (InstanceIndex)g_InvalidInstance;
+        return (InstanceIndex)INVALID_INSTANCE;
     if (node == nullptr)
-        return (InstanceIndex)(root->FirstChild != nullptr ? root->FirstChild : g_InvalidInstance);
+        return (InstanceIndex)(root->FirstChild != nullptr ? root->FirstChild : INVALID_INSTANCE);
     if ((flags & 1) != 0)
-        return (InstanceIndex)(node->NextSibling != nullptr ? node->NextSibling : g_InvalidInstance);
+        return (InstanceIndex)(node->NextSibling != nullptr ? node->NextSibling : INVALID_INSTANCE);
     if (node->FirstChild != nullptr)
         return (InstanceIndex)node->FirstChild;
     while (node != nullptr)
@@ -2049,7 +2039,7 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
         if (node == root)
             break;
     }
-    return (InstanceIndex)g_InvalidInstance;
+    return (InstanceIndex)INVALID_INSTANCE;
 }
 
 // LAB_06622530 (IEngine+0x68): Text is the part child (+0xE8, whose name leads the record),
@@ -2200,8 +2190,8 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
 EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                                                    IEngineInstance* callbacks)
 {
-    if (handle == g_InvalidArchetype || handle == nullptr)
-        return g_InvalidInstance;
+    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+        return INVALID_INSTANCE;
 
     std::map<unsigned long, EngineInstance*> parts; // FUN_06623730
 
@@ -2214,7 +2204,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
         // No filtering: slot 23 itself answers -1 for a -1/null handle.
         EngineInstance* childInst =
             reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->Handle, childTransform));
-        if (childInst != g_InvalidInstance)
+        if (childInst != INVALID_INSTANCE)
         {
             childInst->ParentArchetype = handle; // +0xC
             childInst->PartChild = child;        // +0xE8
@@ -2287,7 +2277,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     {
         // No constraint connected anything: the part with the lowest CRC.
         if (parts.empty())
-            return g_InvalidInstance;
+            return INVALID_INSTANCE;
         root = parts.begin()->second;
     }
 

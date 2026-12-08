@@ -52,6 +52,7 @@
   <ItemGroup>
     <ClInclude Include="ThornInternal.h" />
     <ClInclude Include="..\..\include\Thorn\Thorn.h" />
+    <ClInclude Include="..\..\include\Render\D3DLight8.h" />
     <ClInclude Include="ThornScene.h" />
     <ClInclude Include="ThornSceneInternal.h" />
     <ClInclude Include="ControlCalls.h" />

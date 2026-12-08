@@ -715,7 +715,7 @@ CDirectX9::CDirectX9()
     m_DisplayPfIndex = PfIndex(0);
     m_BbPfIndex = PfIndex(0);
     memset(m_MgsdbPath, 0, sizeof(m_MgsdbPath));
-    m_Mode = Rp9Mode();
+    m_Mode = RenderMode();
     // The pipeline-state slots of ids 0..0xD = {0, 0, 0} (RP8 also starts BltNotFlip_,
     // Field3F4_ and Field3F8_ -- slot 0xD -- at 0; its calloc zeroes the rest).
     memset(m_PipelineStates, 0, sizeof(m_PipelineStates));
@@ -2242,12 +2242,12 @@ Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
 }
 
 // RP8: FDirectX8::SelectMode
-Genresult DACOM_API CDirectX9::SelectMode(int* mode, unsigned int* outIndex)
+Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* outIndex)
 {
     const Genresult ready = NeedStartup("select_mode() called outside of startup/shutdown", 1906);
     if (ready != GR_OK)
         return ready;
-    Rp9Mode* desc = reinterpret_cast<Rp9Mode*>(mode);
+    const RenderMode* desc = mode;
     const UINT count = AdapterModeCount(m_AdapterIndex);
     int found = -1;
     UINT index = 0;
@@ -2262,7 +2262,7 @@ Genresult DACOM_API CDirectX9::SelectMode(int* mode, unsigned int* outIndex)
         if ((int)(display.Width) != desc->Width ||
             (int)(display.Height) != desc->Height)
             continue;
-        if ((int)(PixelFormatBitsPerPixel(pfID)) != desc->Format)
+        if ((int)(PixelFormatBitsPerPixel(pfID)) != desc->ColorBpp)
             continue;
         if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && display.Width >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
             continue;
@@ -2276,14 +2276,14 @@ Genresult DACOM_API CDirectX9::SelectMode(int* mode, unsigned int* outIndex)
 }
 
 // RP8: FDirectX8::CreateBuffers
-Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
+Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode)
 {
     // FUN_06d08811.
     const Genresult ready =
         NeedStartup("create_buffers() called outside of startup/shutdown", 1991);
     if (ready != GR_OK)
         return ready;
-    Rp9Mode* desc = reinterpret_cast<Rp9Mode*>(mode);
+    const RenderMode* desc = mode;
     // A live device whose TestCooperativeLevel is D3DERR_DEVICELOST -> -1.
     if (m_Device != nullptr &&
         m_Device->TestCooperativeLevel() == D3DERR_DEVICELOST)
@@ -2308,11 +2308,11 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
         modeIndex = desc->ModeIndex;
         if (modeIndex < 0)
         {
-            Rp9Mode wanted = *desc;
-            if (desc->Format == -1)
-                wanted.Format = (int)(PixelFormatBitsPerPixel(PfIndex(
+            RenderMode wanted = *desc;
+            if (desc->ColorBpp == -1)
+                wanted.ColorBpp = (int)(PixelFormatBitsPerPixel(PfIndex(
                     (unsigned int)(display.Format))));
-            hr = (HRESULT)(SelectMode((int*)(&wanted),
+            hr = (HRESULT)(SelectMode(&wanted,
                                                  (unsigned int*)(&modeIndex)));
             if (hr < 0)
             {
@@ -2343,14 +2343,14 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     const unsigned int displayPf = PfIndex((unsigned int)(display.Format));
     if (backBuffer == D3DFMT_UNKNOWN)
     {
-        if (desc->Format == -1 || desc->Format == (int)(PixelFormatBitsPerPixel(displayPf)))
+        if (desc->ColorBpp == -1 || desc->ColorBpp == (int)(PixelFormatBitsPerPixel(displayPf)))
             backBuffer = display.Format;
         else
         {
             for (int pf = 0; pf < 9; ++pf)
             {
                 if ((int)(PixelFormatBitsPerPixel((unsigned int)(pf))) !=
-                    desc->Format)
+                    desc->ColorBpp)
                     continue;
                 const D3DFORMAT candidate =
                     (D3DFORMAT)(PfToD3d((unsigned int)(pf)));
@@ -2368,10 +2368,10 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
         return GR_GENERIC;
     // Depth bits wanted = mode[5] (-1 -> the back buffer's colour bits), stencil =
     // mode[6] as given; FUN_06d159ff picks the depth format; none -> -1.
-    int wantedZ = desc->WantedZ;
+    int wantedZ = desc->DepthBpp;
     if (wantedZ == -1)
         wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)(backBuffer))));
-    int wantedS = desc->WantedStencil;
+    int wantedS = desc->StencilBpp;
     const D3DFORMAT depth = PickDepthFormat(display.Format, backBuffer, &wantedZ, &wantedS);
     if (depth == D3DFMT_UNKNOWN)
         return GR_GENERIC;
@@ -2385,7 +2385,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
     if (desc->Fullscreen == 0)
     {
-        if (desc->SwapExtra != 0 && bltNotFlip == 0 && desc->Interval != 0)
+        if (desc->SwapFlip != 0 && bltNotFlip == 0 && desc->Interval != 0)
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
         else
             swapEffect = D3DSWAPEFFECT_COPY;
@@ -2393,7 +2393,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     else
     {
         windowed = FALSE;
-        if (desc->SwapExtra != 0 && bltNotFlip == 0)
+        if (desc->SwapFlip != 0 && bltNotFlip == 0)
         {
             backBufferCount = (UINT)(desc->BufferCount - 1);
             swapEffect = D3DSWAPEFFECT_FLIP;
@@ -2528,21 +2528,21 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     m_Mode.ModeIndex = modeIndex;
     m_Mode.Width = (int)(present.BackBufferWidth);
     m_Mode.Height = (int)(present.BackBufferHeight);
-    m_Mode.Format = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
-    m_Mode.WantedZ = DepthFormatZBits(present.AutoDepthStencilFormat);
-    m_Mode.WantedStencil = DepthFormatStencilBits(present.AutoDepthStencilFormat);
+    m_Mode.ColorBpp = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
+    m_Mode.DepthBpp = DepthFormatZBits(present.AutoDepthStencilFormat);
+    m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
     m_Mode.Interval = desc->Interval;
     m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
     // RP8 tests bit 1 of its D3D8 swap effect (FLIP 2 / COPY 3 set it, COPY_VSYNC 4 does not);
     // the D3D8 value is the one tested here too.
-    m_Mode.SwapExtra = (swapEffect & 2) != 0 ? 1 : 0;
+    m_Mode.SwapFlip = (swapEffect & 2) != 0 ? 1 : 0;
     m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
     // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
     // render states (ZBIAS among them) are applied below.
-    m_RenderStates.SetDepthBiasZBits(m_Mode.WantedZ);
-    // Out mode (if given) = the 10 dwords of the mode.
+    m_RenderStates.SetDepthBiasZBits(m_Mode.DepthBpp);
+    // Out mode (if given) = the mode.
     if (outMode != nullptr)
-        memcpy(outMode, &m_Mode, sizeof(m_Mode));
+        *outMode = m_Mode;
     ApplyPostDeviceHelpers();
     return (Genresult)(hr);
 }
@@ -2642,8 +2642,7 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     {
         hr = m_Device->TestCooperativeLevel();
         if (hr == D3DERR_DEVICELOST)
-            // IRenderPipeline::CreateBuffers takes the mode as its ten dwords.
-    hr = (HRESULT)(CreateBuffers(m_Hwnd, reinterpret_cast<int*>(&m_Mode), nullptr));
+    hr =(HRESULT)(CreateBuffers(m_Hwnd, &m_Mode, nullptr));
     }
     return (Genresult)(hr);
 }
@@ -2713,7 +2712,7 @@ Genresult DACOM_API CDirectX9::VBMgrInit(void* /*A*/, void* /*B*/, void* /*C*/, 
 }
 
 // RP8: FDirectX8::GetModeBlob
-Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, void* outMode)
+Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode* outMode)
 {
     // LAB_06d098f3 (no C++ name in RP8). Retail's success path has no return statement: EAX
     // still holds m_AdapterIndex, reproduced.
@@ -2722,7 +2721,7 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, void* outM
     if (ready != GR_OK)
         return ready;
     *(unsigned long*)(outAdapter) = m_AdapterIndex;
-    memcpy(outMode, &m_Mode, sizeof(m_Mode));
+    *outMode = m_Mode;
     return (Genresult)(m_AdapterIndex);
 }
 

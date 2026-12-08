@@ -76,6 +76,9 @@ protected:
     ~CAnimScript() = default;
 };
 
+// The invalid script handle as a script pointer.
+CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff_t)-1);
+
 // Bind descriptor: kind, sink, context token and target instance.
 struct AnimBindOut
 {
@@ -282,7 +285,7 @@ struct AnimPlayback
     void Init()
     {
         Name = nullptr;
-        Root = reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
+        Root = INVALID_INSTANCE;
         LongestTyped = nullptr;
         Script = nullptr;
     }

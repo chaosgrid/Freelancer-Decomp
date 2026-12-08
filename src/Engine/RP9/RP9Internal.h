@@ -33,24 +33,6 @@ static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 // RP8's default INI section, shared.
 static const char* const g_Rp9DefaultSection = g_Rp8DefaultSection;
 
-// The 10-dword mode descriptor callers pass to select_mode / create_buffers (external shape).
-struct Rp9Mode
-{
-    int ModeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
-    int RefreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
-    int Width;
-    int Height;
-    int Format;
-    int WantedZ;
-    int WantedStencil;
-    int Interval;
-    int BufferCount;
-    unsigned char SwapExtra;
-    unsigned char Fullscreen;
-};
-
-static_assert(sizeof(Rp9Mode) == 0x28, "mode 10 dword");
-
 // Profile property metadata and the value read at startup.
 struct Rp9Property
 {
@@ -131,6 +113,11 @@ struct Rp9IB
     unsigned long Cursor;
     unsigned long Capacity;
 };
+
+// The buffer handle -1 names a buffer of the renderer instead of a created one: the scratch
+// index buffer, and for vertex buffers the pooled buffer of the format or the selected one.
+Rp9IB* const SCRATCH_IB = reinterpret_cast<Rp9IB*>((INT_PTR)-1);
+Rp9VB* const SHARED_VB = reinterpret_cast<Rp9VB*>((INT_PTR)-1);
 
 // The intrusive lists of create_vb / create_ib nodes (RP8 object +0x22E4 / +0x22F0).
 struct Rp9VBList
@@ -365,9 +352,9 @@ public:
     Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) override;
     Genresult DACOM_API GetDisplayModeCount(unsigned int* out) override;
     Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) override;
-    Genresult DACOM_API SelectMode(int* mode, unsigned int* outIndex) override;
-    Genresult DACOM_API CreateBuffers(HWND hwnd, int* mode, int* outMode) override;
-    Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, void* outMode10Dwords) override;
+    Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) override;
+    Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) override;
+    Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, RenderMode* outMode) override;
     Genresult DACOM_API DestroyGPUResources() override;
     Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) override;
     Genresult DACOM_API SwapBuffers() override;
@@ -613,7 +600,7 @@ private:
     unsigned long m_BbPfIndex;
     // The mode the buffers were created with; format holds the colour bits, swapExtra whether the
     // swap effect is flip or copy.
-    Rp9Mode m_Mode;
+    RenderMode m_Mode;
     HWND m_Hwnd;
     int m_WindowX;
     int m_WindowY;

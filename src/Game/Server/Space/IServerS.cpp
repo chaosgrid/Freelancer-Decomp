@@ -28,6 +28,7 @@
 #include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
+#include "Port/BitCast.h"
 #include <windows.h>
 #include <vector>
 #include <map>
@@ -385,27 +386,23 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
 }
 
 // SPObjCollision -- retail .text:06cf0750; no session test (session_id is not read).
-// StarSystem::CollisionDamage is FUN_06d0d730. SSPObjCollisionInfo IS the 0x14-byte
-// CollisionDamageInfo record GameObject::OnCollision builds (+8 target id is the object
-// looked up here); the static_asserts pin the two layouts together and the pointer is
-// passed on unchanged, as retail does.
+// StarSystem::CollisionDamage is FUN_06d0d730. Looks up the target and hands the collision on
+// as the CollisionDamageInfo record GameObject::OnCollision builds on the server side.
 void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) {
-    static_assert(sizeof(SPObjCollisionInfo) == sizeof(CollisionDamageInfo),
-                  "SSPObjCollisionInfo is the CollisionDamageInfo record");
-    static_assert(offsetof(SPObjCollisionInfo, ObjectID) == offsetof(CollisionDamageInfo, TargetID),
-                  "+8 is the target FUN_06d006c0 resolves");
-    static_assert(offsetof(SPObjCollisionInfo, SubObjID) == offsetof(CollisionDamageInfo, TargetSubObjID),
-                  "+0xc is the target's sub-object");
-    static_assert(offsetof(SPObjCollisionInfo, DamageBits) == offsetof(CollisionDamageInfo, Damage),
-                  "+0x10 is the damage");
     (void)sessionID;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    if (!Server_FindObject(info.ObjectID, obj, sys))
+    if (!Server_FindObject(info.TargetID, obj, sys))
         return;
     if (sys == nullptr)
         return;
-    sys->CollisionDamage(reinterpret_cast<CollisionDamageInfo const&>(info), obj);
+    CollisionDamageInfo record;
+    record.SourceID = info.SourceID;
+    record.SourceSubObjID = info.SourceSubObjID;
+    record.TargetID = info.TargetID;
+    record.TargetSubObjID = info.TargetSubObjID;
+    record.Damage = BitCast<float>(info.DamageBits);
+    sys->CollisionDamage(record, obj);
 }
 
 // SPBadLandsObjCollision -- retail .text:06cf0790; no session test (session_id is not

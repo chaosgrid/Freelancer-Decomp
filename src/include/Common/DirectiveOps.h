@@ -19,15 +19,14 @@ namespace pub { namespace AI {
 
 // Retail exports only the OP_TYPE ctor (.text:062a8740), the copy ctor (.text:062a8760)
 // and the vftable (.rdata:0639e0d0), whose single slot is _purecall: validate() is pure and
-// there is no virtual destructor. operator= is deleted so the compiler does not emit and
-// export one (retail has none).
+// there is no virtual destructor. The assignment is protected: only the assignments of the ops
+// that are copied whole (goto, follow, dock) use it.
 // Retail size 0xc.
 class COMMON_API CBaseOp  // retail: BaseOp
 {
 public:
     CBaseOp(OpType type);
     CBaseOp(CBaseOp const& other);
-    CBaseOp& operator=(CBaseOp const& other) = delete;
 
     virtual bool Validate() = 0;   // vftable slot 0 (+0x00)
 
@@ -38,6 +37,9 @@ public:
     // and Content's [ObjList] directives default a 0 to the ship's own priority.
     // A raw dword because every producer stores plain numbers.
     uint32_t Priority;
+
+protected:
+    CBaseOp& operator=(CBaseOp const& other) = default;
 };
 
 // ============================================================================
@@ -57,8 +59,8 @@ public:
 // float stored in an integer field (0 = derive it from the two ships' speeds).
 //
 // Retail exports per op: default ctor, copy ctor, vftable and the virtual validate(). The
-// Directive* ops are classes, the three Set*Params structs. No operator= or destructor is
-// exported, so operator= is deleted (see BaseOp).
+// Directive* ops are classes, the three Set*Params structs. The goto, follow and dock ops,
+// which behaviours keep and copy whole, have a defaulted operator=; the others delete it.
 
 class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 {
@@ -104,7 +106,7 @@ public:
 
     CDirectiveGotoOp();
     CDirectiveGotoOp(CDirectiveGotoOp const& other);
-    CDirectiveGotoOp& operator=(CDirectiveGotoOp const& other) = delete;
+    CDirectiveGotoOp& operator=(CDirectiveGotoOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };
@@ -130,7 +132,7 @@ public:
 
     CDirectiveFollowOp();
     CDirectiveFollowOp(CDirectiveFollowOp const& other);
-    CDirectiveFollowOp& operator=(CDirectiveFollowOp const& other) = delete;
+    CDirectiveFollowOp& operator=(CDirectiveFollowOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };
@@ -287,7 +289,7 @@ public:
 
     CDirectiveDockOp();
     CDirectiveDockOp(CDirectiveDockOp const& other);
-    CDirectiveDockOp& operator=(CDirectiveDockOp const& other) = delete;
+    CDirectiveDockOp& operator=(CDirectiveDockOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };

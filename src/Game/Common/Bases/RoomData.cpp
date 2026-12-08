@@ -306,11 +306,11 @@ void RoomData::ReadSetScript(char const* relPath)
             blobDirection.x = blob.Direction.x;
             blobDirection.y = blob.Direction.y;
             blobDirection.z = blob.Direction.z;
-            int const lightType = blob.Type;
+            int const lightType = blob.D3d.Type;
             Vector blobColor;
-            blobColor.x = blob.Diffuse[0];
-            blobColor.y = blob.Diffuse[1];
-            blobColor.z = blob.Diffuse[2];
+            blobColor.x = blob.D3d.Diffuse[0];
+            blobColor.y = blob.D3d.Diffuse[1];
+            blobColor.z = blob.D3d.Diffuse[2];
             if (CallDacomStricmp(name, "LtShadowSource") == 0)
             {
                 ShadowLight = true;
@@ -1209,10 +1209,7 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
     RoomLightInfo* const light = AppendRoomRecord(Lights);
     light->Frame = frame;
     light->Direction = props->Direction;
-    // The blob from its +0x28 (Type) to its end: the 0x1a dwords of the D3DLIGHT8.
-    static_assert(sizeof(ThornLightProps) - offsetof(ThornLightProps, Type) == 0x1a * sizeof(unsigned),
-                  "the light blob's D3DLIGHT8 tail is 0x1a dwords");
-    memcpy(&light->Mode, &props->Type, 0x1a * sizeof(unsigned));
+    light->D3d = props->D3d;
     light->Type = type;
 }
 

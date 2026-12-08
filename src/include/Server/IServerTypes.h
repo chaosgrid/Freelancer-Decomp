@@ -248,13 +248,14 @@ struct SPMunitionCollisionInfo {  // retail: SSPMunitionCollisionInfo
     unsigned int HitPosZ;          // +0x18  hit position z (float bits)
 };
 
-// SSPObjCollisionInfo — 0x14 bytes. Slot 55.
+// SSPObjCollisionInfo — 0x14 bytes. Slot 55. The client object that collided sends it about
+// itself (source) and its partner (target); Server.dll damages the target.
 struct SPObjCollisionInfo {  // retail: SSPObjCollisionInfo
-    unsigned int TargetObjectID;    // +0x00
-    unsigned short TargetSubObjID;  // +0x04
+    unsigned int SourceID;          // +0x00  the sending object
+    unsigned short SourceSubObjID;  // +0x04  the sub-object it was hit on
     unsigned short Pad_0x06;        // +0x06
-    unsigned int ObjectID;          // +0x08  Server.dll looks the object up by THIS field
-    unsigned short SubObjID;        // +0x0c
+    unsigned int TargetID;          // +0x08  the partner; Server.dll looks the object up by this field
+    unsigned short TargetSubObjID;  // +0x0c  the partner's sub-object
     unsigned short Pad_0x0e;        // +0x0e
     unsigned int DamageBits;        // +0x10  collision damage float bits (CollisionDamageInfo::Damage; packet+0x30)
 };

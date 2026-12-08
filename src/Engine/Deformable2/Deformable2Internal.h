@@ -574,6 +574,10 @@ struct IkListNode
     IkListNode* Next; // +0x10
 };
 
+// The invalid aim handle, and the Event value of an animation node with no playback.
+IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
+CIkEvent* const NO_IK_PLAYBACK = reinterpret_cast<CIkEvent*>((ptrdiff_t)-1);
+
 // CIkEvent::StateFlags.
 enum IkStateFlag
 {

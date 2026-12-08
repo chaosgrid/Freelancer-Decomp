@@ -321,11 +321,11 @@ namespace
                 {
                     const CObjectCollisionPacket* wire = static_cast<const CObjectCollisionPacket*>(packet);
                     SPObjCollisionInfo info;
-                    info.TargetObjectID = wire->TargetObjectID;
-                    info.TargetSubObjID = wire->TargetSubObjID;
+                    info.SourceID = wire->TargetObjectID;
+                    info.SourceSubObjID = wire->TargetSubObjID;
                     info.Pad_0x06 = 0;
-                    info.ObjectID = wire->ObjectID;
-                    info.SubObjID = wire->SubObjID;
+                    info.TargetID = wire->ObjectID;
+                    info.TargetSubObjID = wire->SubObjID;
                     info.DamageBits = BitCast<unsigned int>(wire->Damage);
                     server->SPObjCollision(info, clientID);
                 }

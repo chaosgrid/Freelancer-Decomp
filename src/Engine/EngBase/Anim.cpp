@@ -25,8 +25,6 @@ namespace
     // FUN_06611190: From itself, then its descendants through IEngine GetRelatedInstance.
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
-        EngineInstance* const invalid =
-            reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
         ArchetypeName out;
         const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->Name;
         if (text == nullptr)
@@ -34,8 +32,8 @@ namespace
         if (std::strcmp(text, name) == 0)
             return from;
         EngineInstance* cursor =
-            reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)invalid));
-        while (cursor != invalid)
+            reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)INVALID_INSTANCE));
+        while (cursor != INVALID_INSTANCE)
         {
             text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->Name;
             if (text == nullptr)
@@ -44,7 +42,7 @@ namespace
                 return cursor;
             cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)cursor));
         }
-        return invalid;
+        return INVALID_INSTANCE;
     }
 
     // FUN_06611290 (thiscall on the track, which it does not use). No checks.
@@ -383,10 +381,8 @@ namespace
     unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
                                  void* sink, void* sinkContext, unsigned char* already)
     {
-        EngineInstance* const invalid =
-            reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
         *already = 0;
-        if (root == invalid && sink == nullptr)
+        if (root == INVALID_INSTANCE && sink == nullptr)
         {
             out->Kind = 0;
             out->Sink = nullptr;
@@ -399,14 +395,14 @@ namespace
         {
             const char* childName = TextOrEmpty(track->ChildName);
             EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
-            if (inst == invalid)
+            if (inst == INVALID_INSTANCE)
                 return 0;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
             *already = mapped ? 1 : 0;
             if (mapped)
                 return 0;
             EngineInstance* parent = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetInstanceParent((InstanceIndex)inst));
-            if (parent == invalid)
+            if (parent == INVALID_INSTANCE)
                 return 0;
             ArchetypeName nameOut;
             if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->CRC)
@@ -420,7 +416,7 @@ namespace
         {
             const char* parentName = TextOrEmpty(track->ParentName);
             EngineInstance* inst = AnimEngineFindInstanceByName(root, parentName);
-            if (inst == invalid)
+            if (inst == INVALID_INSTANCE)
                 inst = root;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
             *already = mapped ? 1 : 0;
@@ -456,7 +452,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         bind.Kind = BIND_KIND_ROOT;
         bind.Sink = nullptr;
         bind.SinkContext = nullptr;
-        bind.Instance = reinterpret_cast<EngineInstance*>((ptrdiff_t)-1);
+        bind.Instance = INVALID_INSTANCE;
         unsigned char already = 0;
         unsigned char bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
         if (bound != 0)
@@ -643,7 +639,7 @@ CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
         }
         index += 1;
     }
-    return reinterpret_cast<CTypedChannel*>((ptrdiff_t)(-1));
+    return INVALID_TYPED_CHANNEL;
 }
 
 // FUN_066129c0.

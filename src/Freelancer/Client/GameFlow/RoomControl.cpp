@@ -1672,7 +1672,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     {
         RoomLightInfo* light = room->Lights[lightIndex];
         runtime->m_RoomLights[lightIndex] = GFLightWrapperCreate(
-            &light->Frame, reinterpret_cast<D3DLight8 const*>(&light->Mode),
+            &light->Frame, &light->D3d,
             &light->Direction, light->Type);
     }
     runtime->m_RoomLightCount = (int)room->Lights.size();

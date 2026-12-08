@@ -264,9 +264,6 @@ bool FindAnimHandle(unsigned long key);
 unsigned long RegisterAnimHandle(unsigned long key);
 void UnregisterAnimHandle(unsigned long key);
 
-// EngineObject.cpp
-extern ArchetypeHandle* const g_InvalidArchetype;
-
 // ---- Shared with Mixer.cpp -------------------------------------------------------------
 
 // DAT_0662acec: the IEngine the Animation component QIs in LAB_06616d40.

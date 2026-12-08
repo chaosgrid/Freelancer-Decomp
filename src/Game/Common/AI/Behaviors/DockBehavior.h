@@ -143,8 +143,7 @@ public:
     void OnEvent(BehaviorManagerEvent const* event) override { OnWatchedObjectDestroyed(event); } // 22 LAB_062c54b0
 
     // FUN_062c3590, `RET 4`, sole caller FleeBehavior::Perform (.text:062c7403):
-    // `REP MOVSD` of 0xb dwords from this+0x2f4 (m_DockOp) into *Out, then
-    // `(StateFlags >> 1) & 1`.
+    // assigns m_DockOp to *Out and returns `(StateFlags >> 1) & 1`.
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
     // 24 / 26: both LAB_062c2fe0 -- m_TargetWatcher's object (target - 8) or null.
     IObjRW const* GetTarget() override { return GetWatchedRawBlock(); }

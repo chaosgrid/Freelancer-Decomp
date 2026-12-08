@@ -57,9 +57,9 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     Height = 768;
     Interval = 1;
     BufferCount = 2;
-    Border = 1;
+    SwapFlip = 1;
     RefreshRate = 0x3c;
-    ModeField00 = -1;
+    ModeIndex = -1;
     Fullscreen = 1;
 
     // The movie_file counter is kept across every [Startup] section in the file.
@@ -211,7 +211,7 @@ bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine
         {
         case 'B':
             found = true;
-            Border = plus ? 0 : 1;
+            SwapFlip = plus ? 0 : 1;
             break;
         case 'F':
             found = true;

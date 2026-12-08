@@ -458,9 +458,9 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
             unsigned char flag = 1;
             if (SpaceEffectPerfOneMinus() < 0.999)
                 flag = 0;
-            float drawStateB = 0.0f;
-            const unsigned drawStateA = ship->GetNebula(&drawStateB);
-            SpaceApplyObjectLighting(&center, radius, space, drawStateA, drawStateB, flag);
+            float fogFactor = 0.0f;
+            CNebulaEffect* const nebula = ship->GetNebula(&fogFactor);
+            SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, flag);
         }
 
         // The cockpit draws in depth range [0.75, 1], the world in [0, 0.75].

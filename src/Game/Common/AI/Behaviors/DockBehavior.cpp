@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>   // rand -- EnterState(DOCK_STATE_APPROACH)'s spread
-#include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // Retail pushes float parameters to the MoveIdea/FaceIdea setters as raw dword
@@ -188,11 +187,10 @@ int CDockBehavior::Update()
     return UpdateApproachTail();   // FUN_062c4900
 }
 
-// FUN_062c3590. A raw 11-dword copy (REP MOVSD), vptr included; DirectiveDockOp's operator=
-// is deleted.
+// FUN_062c3590. Copies the dock op out and returns StateFlags bit 0x2.
 bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 {
-    std::memcpy(static_cast<void*>(out), static_cast<void const*>(&m_DockOp), sizeof(pub::AI::CDirectiveDockOp));
+    *out = m_DockOp;
     return ((m_StateFlags >> 1) & 1) != 0;
 }
 
@@ -1462,8 +1460,7 @@ float CDockBehavior::QueryHandleRange(void* handleField, int mode)
 bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     SystemManagerTimerTable* const objDB = &m_SysMgr->Timers;
-    // REP MOVSD of the whole op, vptr included.
-    std::memcpy(static_cast<void*>(&m_DockOp), directiveOp, sizeof(m_DockOp));
+    m_DockOp = *static_cast<pub::AI::CDirectiveDockOp const*>(directiveOp);
     m_DockState = DOCK_STATE_IDLE;
     m_TargetType = 0;
     IObjRW* const dock = static_cast<IObjRW*>(

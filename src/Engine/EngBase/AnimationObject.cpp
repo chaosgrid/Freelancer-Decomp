@@ -34,9 +34,6 @@ namespace
     {
         return new (std::nothrow) CAnimScript();
     }
-
-    CAnimScript* const g_InvalidAnimScript =
-        reinterpret_cast<CAnimScript*>((ptrdiff_t)(-1));
 } // namespace
 
 void* DACOM_API CAnimationObject::OpenScript(IFileSystem* fileSystem)
@@ -45,7 +42,7 @@ void* DACOM_API CAnimationObject::OpenScript(IFileSystem* fileSystem)
     if (fileSystem->OpenNode(g_NameAnimation) == 0)
     {
         script->Release();
-        return g_InvalidAnimScript;
+        return INVALID_ANIM_SCRIPT;
     }
     LoadAnimScriptNames(script, fileSystem);
     fileSystem->OpenNode(g_NameParentDot);
@@ -63,7 +60,7 @@ namespace
 {
     bool IsValidAnimScript(CAnimScript* script)
     {
-        return script != g_InvalidAnimScript && script != nullptr;
+        return script != INVALID_ANIM_SCRIPT && script != nullptr;
     }
 } // namespace
 

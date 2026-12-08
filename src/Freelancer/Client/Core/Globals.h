@@ -11,6 +11,8 @@
 
 #include <windows.h>
 
+#include "Render/RenderMode.h"
+
 // Recovered from WinMain (FUN_005b2f50).
 
 // FUN_00417c50 -- the exe's bounded string copy: copies min(strlen(Src), Capacity - 1) chars and
@@ -33,24 +35,12 @@ struct ClientPathString
 
 struct ClientCommandLine;
 
-// The options object at DAT_00679bc0 (this of FUN_005621a0). Its first 0x28 bytes are the
-// ten-dword render mode FUN_004249c0 hands to RP8 create_buffers as the out-blob (RP8 FRp8Mode:
-// Field00, Field04, Width, Height, Format, WantedZ, WantedStencil, Interval, BufferCount,
-// SwapExtra, Fullscreen); the rest is FUN_005621a0's freelancer.ini state. Field defaults are
-// FUN_005621a0's stores.
-struct DisplaySettings
+// The options object at DAT_00679bc0 (this of FUN_005621a0). Its base is the render mode
+// FUN_004249c0 hands to the pipeline's CreateBuffers as the out mode; the rest is
+// FUN_005621a0's freelancer.ini state. FUN_005621a0 sets the mode to -1, 60, 1024 x 768, -1, -1,
+// 0, interval 1, 2 buffers, SwapFlip 1 (cleared by "+B"), full screen ("F"/"W").
+struct DisplaySettings : RenderMode
 {
-    int ModeField00;   // +0x000  -1
-    int RefreshRate;   // +0x004  0x3c
-    int Width;          // +0x008  0x400
-    int Height;         // +0x00c  0x300
-    int ColorBpp;      // +0x010  -1   (RP8 Format)
-    int DepthBpp;      // +0x014  -1   (RP8 WantedZ)
-    int StencilBpp;    // +0x018  0    (RP8 WantedStencil)
-    int Interval;       // +0x01c  1
-    int BufferCount;   // +0x020  2
-    char Border;        // +0x024  1    (FUN_004242e0 "B")
-    char Fullscreen;    // +0x025  1    (FUN_004242e0 "F"/"W"; read as DAT_00679be5)
     // +0x028 .. +0x140: the debug option table FUN_005792b0 reads (DAT_00679be8); written only
     // by the scatter loop at 0x005621c0. See GameOptions.h.
     int Options[0x46];
@@ -69,8 +59,7 @@ struct DisplaySettings
     // FUN_005621a0 -- thiscall on the options object at DAT_00679bc0, argument WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);
 
-    // FUN_004242e0 -- thiscall on a render mode block (the first 0x28 bytes of the DisplaySettings
-    // layout): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
+    // FUN_004242e0 -- thiscall on the render mode (the RenderMode base): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
     bool ApplyCmdlineOverrides(const ClientCommandLine* commandLine);
 };
 static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x879");

@@ -545,10 +545,10 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     CObjectCollisionPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_OBJCOLLISION, &packet) != 0)
         return;
-    packet->TargetObjectID = info.TargetObjectID;
-    packet->TargetSubObjID = info.TargetSubObjID;
-    packet->ObjectID = info.ObjectID;
-    packet->SubObjID = info.SubObjID;
+    packet->TargetObjectID = info.SourceID;
+    packet->TargetSubObjID = info.SourceSubObjID;
+    packet->ObjectID = info.TargetID;
+    packet->SubObjID = info.TargetSubObjID;
     std::memcpy(&packet->Damage, &info.DamageBits, sizeof(packet->Damage));
     PushToServer(packet);
 }

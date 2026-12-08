@@ -398,11 +398,11 @@ namespace
                              const unsigned int* args, unsigned int argCount) {
         const SPObjCollisionInfo* info = reinterpret_cast<const SPObjCollisionInfo*>(args[0]);
         PayloadClientObjCollision wire;
-        wire.ObjectID = info->ObjectID;
-        wire.SubObjID = info->SubObjID;
+        wire.ObjectID = info->TargetID;
+        wire.SubObjID = info->TargetSubObjID;
         wire.Pad_0x06 = 0;
-        wire.TargetObjectID = info->TargetObjectID;
-        wire.TargetSubObjID = info->TargetSubObjID;
+        wire.TargetObjectID = info->SourceID;
+        wire.TargetSubObjID = info->SourceSubObjID;
         wire.Pad_0x0e = 0;
         wire.DamageBits = info->DamageBits;
         return RPCPayloadWrite(packet.Wire, wire);
@@ -412,11 +412,11 @@ namespace
                              unsigned int sessionID) {
         const PayloadClientObjCollision& wire = packet.Wire;
         SPObjCollisionInfo info;
-        info.TargetObjectID = wire.TargetObjectID;
-        info.TargetSubObjID = wire.TargetSubObjID;
+        info.SourceID = wire.TargetObjectID;
+        info.SourceSubObjID = wire.TargetSubObjID;
         info.Pad_0x06 = 0;
-        info.ObjectID = wire.ObjectID;
-        info.SubObjID = wire.SubObjID;
+        info.TargetID = wire.ObjectID;
+        info.TargetSubObjID = wire.SubObjID;
         info.Pad_0x0e = 0;
         info.DamageBits = wire.DamageBits;
         server->SPObjCollision(info, sessionID);

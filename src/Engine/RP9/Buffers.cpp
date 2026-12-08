@@ -129,7 +129,7 @@ HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
 // the inline scratch node).
 Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
 {
-    if (handle == (void*)((intptr_t)(-1)))
+    if (handle == SCRATCH_IB)
         return &m_ScratchIB;
     return static_cast<Rp9IB*>(handle);
 }
@@ -191,7 +191,7 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
         return GR_GENERIC;
     }
     // *H is cleared before the null test.
-    if (*handle == (void*)((intptr_t)-1))
+    if (*handle == SCRATCH_IB)
         return GR_GENERIC;
     Rp9IB* wrapper = static_cast<Rp9IB*>(*handle);
     *handle = nullptr;
@@ -226,7 +226,7 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* a, unsigned int count)
         Rp9Fdump(FDUMP_WARNING, 4401, "WARNING", "resize() called outside of device lifetime");
         return GR_GENERIC;
     }
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9IB*>((intptr_t)-1))
+    if (wrapper == nullptr || wrapper == SCRATCH_IB)
         return (Genresult)E_FAIL;
     if (wrapper->GPU != nullptr && count == wrapper->Capacity)
         return GR_OK;
@@ -450,7 +450,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
         return GR_GENERIC;
     }
     // *H == -1 -> 0 with the handle untouched.
-    if (*handle == (void*)((intptr_t)-1))
+    if (*handle == SHARED_VB)
         return GR_OK;
     Rp9VB* wrapper = static_cast<Rp9VB*>(*handle);
     *handle = nullptr;
@@ -488,7 +488,7 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
         return GR_GENERIC;
     }
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == reinterpret_cast<Rp9VB*>((intptr_t)-1) || wrapper == nullptr)
+    if (wrapper == SHARED_VB || wrapper == nullptr)
         return GR_OK;
     wrapper->ReleaseGPU();
     wrapper->Fvf = fvf;
@@ -526,7 +526,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
 
     // node -1 -> the pooled buffer for the source descriptor's FVF ([desc+0x68], read
     // unguarded): find-or-insert, the grow (FUN_06d1b650), FUN_06d1c770 on the stream cache.
-    if (wrapper == reinterpret_cast<Rp9VB*>((intptr_t)-1))
+    if (wrapper == SHARED_VB)
     {
         const unsigned int fvf = src->SrcFvf;
         wrapper = FindOrInsertPoolVB(fvf);
@@ -581,7 +581,7 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     // A null or -1 node returns E_FAIL with no text.
     HRESULT hr = E_FAIL;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9VB*>((INT_PTR)-1))
+    if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)hr;
     // The caller's offset is taken as a BYTE offset (it is not scaled); on success the vertex
     // index is written back.
@@ -654,7 +654,7 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
     }
     // FUN_06d12a8b. The buffer pointer is not tested.
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9VB*>((INT_PTR)-1))
+    if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)E_FAIL;
     wrapper->Locked = 0;
     return (Genresult)(wrapper->GPU->Unlock());
@@ -694,7 +694,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
     // -1 -> the node already selected. The device is not called here -- FUN_06d04138 binds the
     // stream at the next draw.
     Rp9VB* wrapper = nullptr;
-    if (handle == (void*)((INT_PTR)-1))
+    if (handle == SHARED_VB)
         wrapper = cache.VertexBuffer;
     else
         wrapper = static_cast<Rp9VB*>(handle);
@@ -715,7 +715,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
 // RP8: FDirectX8::GetVBInfo
 Genresult DACOM_API CDirectX9::GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount)
 {
-    if (handle == nullptr || handle == (void*)((intptr_t)(-1)))
+    if (handle == nullptr || handle == SHARED_VB)
         return (Genresult)E_FAIL;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper->GPU == nullptr)
@@ -739,7 +739,7 @@ Genresult DACOM_API CDirectX9::IsVBValid(void* a)
 {
     if (a == nullptr)
         return GR_OK;
-    if (a == (void*)((intptr_t)(-1)))
+    if (a == SHARED_VB)
         return 1;
     Rp9VB* wrapper = static_cast<Rp9VB*>(a);
     return (wrapper->GPU != nullptr) ? (Genresult)(1) : GR_OK;

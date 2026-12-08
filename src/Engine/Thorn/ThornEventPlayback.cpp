@@ -450,32 +450,32 @@ namespace
     {
         int mask = *maskOwner;
         if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
-            FogLerpFloat(&capture->Range, &target->Range, u, &out->Range);
+            FogLerpFloat(&capture->D3d.Range, &target->D3d.Range, u, &out->D3d.Range);
         if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
-            FogLerpFloat(&capture->Cutoff, &target->Cutoff, u, &out->Cutoff);
+            FogLerpFloat(&capture->D3d.Phi, &target->D3d.Phi, u, &out->D3d.Phi);
         if ((mask & THORN_LIGHT_BIT_TYPE) != 0 && IsLightInterpolationComplete(u))
-            out->Type = target->Type;
+            out->D3d.Type = target->D3d.Type;
         if ((mask & THORN_LIGHT_BIT_THETA) != 0)
-            FogLerpFloat(&capture->Theta, &target->Theta, u, &out->Theta);
+            FogLerpFloat(&capture->D3d.Theta, &target->D3d.Theta, u, &out->D3d.Theta);
         if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->Specular + index, target->Specular + index, u, out->Specular + index);
+                FogLerpFloat(capture->D3d.Specular + index, target->D3d.Specular + index, u, out->D3d.Specular + index);
         }
         if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->Ambient + index, target->Ambient + index, u, out->Ambient + index);
+                FogLerpFloat(capture->D3d.Ambient + index, target->D3d.Ambient + index, u, out->D3d.Ambient + index);
         }
         if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->Diffuse + index, target->Diffuse + index, u, out->Diffuse + index);
+                FogLerpFloat(capture->D3d.Diffuse + index, target->D3d.Diffuse + index, u, out->D3d.Diffuse + index);
         }
         if ((mask & THORN_LIGHT_BIT_ATTEN) != 0)
         {
             for (int index = 0; index < 3; ++index)
-                FogLerpFloat(capture->Atten + index, target->Atten + index, u, out->Atten + index);
+                FogLerpFloat(capture->D3d.Attenuation + index, target->D3d.Attenuation + index, u, out->D3d.Attenuation + index);
         }
         if ((mask & THORN_LIGHT_BIT_COLOR) != 0)
         {
@@ -1008,20 +1008,20 @@ void CThornEntity::PackLightProps(ThornLightProps* out) const
     out->Color[2] = (int)m_LightColor[2];
     Copy3(&out->Direction, &m_LightDirection);
     out->ScriptRange = m_LightRange;
-    out->Range = m_LightRange;
+    out->D3d.Range = m_LightRange;
     out->ScriptCutoff = m_LightCutoff;
-    out->Cutoff = m_LightCutoff;
+    out->D3d.Phi = m_LightCutoff;
     out->On = m_LightOn;
     out->Infinite = m_LightInfinite;
-    out->Type = m_LightType;
-    Copy3(out->Diffuse, m_LightDiffuse);
-    out->Diffuse[3] = 1.0f;
-    Copy3(out->Specular, m_LightSpecular);
-    out->Specular[3] = 1.0f;
-    Copy3(out->Ambient, m_LightAmbient);
-    out->Ambient[3] = 1.0f;
-    Copy3(out->Atten, m_LightAtten);
-    out->Theta = m_LightTheta;
+    out->D3d.Type = m_LightType;
+    Copy3(out->D3d.Diffuse, m_LightDiffuse);
+    out->D3d.Diffuse[3] = 1.0f;
+    Copy3(out->D3d.Specular, m_LightSpecular);
+    out->D3d.Specular[3] = 1.0f;
+    Copy3(out->D3d.Ambient, m_LightAmbient);
+    out->D3d.Ambient[3] = 1.0f;
+    Copy3(out->D3d.Attenuation, m_LightAtten);
+    out->D3d.Theta = m_LightTheta;
 }
 
 // LAB_06f456e0 / LAB_06f45890 GET into the 0x24-dword blob, then copy.
@@ -1034,12 +1034,11 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         // Retail GETs in place into the entity's persistent +0x160 blob and
         // copies all 0x24 dwords out; with no control bound the blob is
         // copied untouched. Seeding from m_LightEntityDescriptor keeps the
-        // rangeTemp/cutoffTemp/Unused words that have no normalized field.
+        // rangeTemp/cutoffTemp and D3d Position/Direction/Falloff words that have no normalized field.
         *out = m_LightEntityDescriptor;
         if (m_D3DLightControl != nullptr)
         {
-            // The D3DLIGHT8 that starts at Type (+0x28).
-            m_D3DLightControl->GetLight(&out->Type);
+            m_D3DLightControl->GetLight(&out->D3d);
             m_D3DLightControl->GetOn(&out->On);
             m_D3DLightControl->GetDirection(&out->Direction);
         }
@@ -1090,7 +1089,7 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
     if (m_D3DLightControl != nullptr)
     {
         // The control is reread before each call.
-        m_D3DLightControl->GetLight(&live.Type);
+        m_D3DLightControl->GetLight(&live.D3d);
         m_D3DLightControl->GetOn(&live.On);
         m_D3DLightControl->GetDirection(&live.Direction);
     }
@@ -1102,8 +1101,7 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
         m_LightControl->GetCutoff(&live.ScriptCutoff);
         m_LightControl->GetInfinite(&live.Infinite);
         m_LightControl->GetOn(&live.On);
-        ConvertCompactLightBytes(reinterpret_cast<const unsigned char*>(&live),
-                                  reinterpret_cast<unsigned char*>(&live.Type));
+        ConvertCompactLightToD3d(&live, &live.D3d);
     }
     return live;
 }

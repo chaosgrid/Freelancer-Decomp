@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Common/FLIDMaker.h"
+#include "Render/D3DLight8.h" // RoomLightInfo::D3d
 
 #include "Exports.h"
 #include "Csys.h"
@@ -231,21 +232,9 @@ struct COMMON_API RoomLightInfo
     // and normalizes it into RoomData's Shadow/GlareLightDirection; the ctor/clear default is
     // (0, 0, -1.0f).
     Vector Direction;
-    // +0x3C -- ThornLightProperties+0x28. Retail's named-light branch compares exactly this
-    // dword against 3 (06274eb1 `CMP [ESP+0xd4],EBX` with EBX=3, set at 06274dd3) and takes
-    // the rotate-the-direction path when it matches, versus copying the entity's own position
-    // for every other value. So 3 selects directional-light semantics; the meaning of the
-    // other values is not established by any call site in this module, hence the neutral name.
-    int Mode;
-    // +0x40 -- ThornLightProperties+0x2C/+0x30/+0x34. The RGB colour: the same
-    // named-light branch stores this triple verbatim into RoomData::ShadowLightColor /
-    // GlareLightColor (06274f9d / 062750cb) on both the mode==3 and mode!=3 paths, i.e. it is
-    // the one field that survives unchanged regardless of the geometry interpretation.
-    float Color[3];
-    // +0x4C, 0x58 bytes -- the undecoded tail of ThornLightProperties (+0x38..+0x90); nothing
-    // in Common.dll reads past +0x34. Left uninitialized by the ctor/clear() (0x13410 /
-    // 0x13490 skip from +0x38 to +0xa4). Its layout is not decoded.
-    unsigned char Opaque4C[0x58];
+    // +0x3C -- the Thorn light's D3DLIGHT8 (ThornLightProperties::D3d), which the client
+    // hands to its light wrapper. Left uninitialized by the ctor and Clear().
+    D3DLight8 D3d;
     // +0xA4 -- add_set_script_light's 4th parameter; read_set_script passes the Thorn
     // entity's +0x40 byte (0627510a). The ctor/clear() zero it; no reader in common.dll.
     unsigned char Type;
@@ -254,9 +243,7 @@ struct COMMON_API RoomLightInfo
 
 static_assert(sizeof(RoomLightInfo) == 0xA8, "RoomLightInfo sizeof 0xA8");
 static_assert(offsetof(RoomLightInfo, Direction) == 0x30, "RoomLightInfo+0x30 direction");
-static_assert(offsetof(RoomLightInfo, Mode) == 0x3C, "RoomLightInfo+0x3C mode");
-static_assert(offsetof(RoomLightInfo, Color) == 0x40, "RoomLightInfo+0x40 colour");
-static_assert(offsetof(RoomLightInfo, Opaque4C) == 0x4C, "RoomLightInfo+0x4C opaque tail");
+static_assert(offsetof(RoomLightInfo, D3d) == 0x3C, "RoomLightInfo+0x3C D3DLIGHT8");
 static_assert(offsetof(RoomLightInfo, Type) == 0xA4, "RoomLightInfo+0xA4 type byte");
 
 // RoomPropInfo — furniture/prop from Thorn type 1 (COMPOUND).

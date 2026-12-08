@@ -364,7 +364,7 @@ void CDeformInstance::Teardown()
         else
         {
             g_Animation->DestroyScript(node->Event);
-            node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+            node->Event = NO_IK_PLAYBACK;
         }
         node = node->Next;
     }
@@ -747,7 +747,7 @@ namespace
             return;
         }
         g_Animation->DestroyScript(node->Event);
-        node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+        node->Event = NO_IK_PLAYBACK;
     }
 } // namespace
 
@@ -980,7 +980,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
                     }
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0x44D,
                           g_StartAimBlocked);
-                    return reinterpret_cast<IkListNode*>(((ptrdiff_t)-1));
+                    return INVALID_AIM_NODE;
                 }
                 g_Animation->RegisterHandle((unsigned long)cursor);
             }
@@ -1010,7 +1010,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
     IkListNode* node = new IkListNode;
     std::memset(node, 0, sizeof(IkListNode));
     node->Active = 0;
-    node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
+    node->Event = NO_IK_PLAYBACK;
     LinkListNode(node);
     node->Active = 1;
 
@@ -1041,7 +1041,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
     if (!event->SetJointCount((unsigned int)count))
     {
         StopAimNode(node);
-        return reinterpret_cast<IkListNode*>(((ptrdiff_t)-1));
+        return INVALID_AIM_NODE;
     }
 
     IkPlayHeader playHeader;
@@ -1107,7 +1107,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
 // FUN_065f5950 (thiscall; the instance in ECX is never read).
 void CDeformInstance::StopAimNode(IkListNode* node)
 {
-    if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
+    if (node == INVALID_AIM_NODE)
         return;
     node->Event->m_StateFlags = (unsigned char)(node->Event->m_StateFlags | 1);
     if (g_Animation == nullptr)

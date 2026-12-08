@@ -612,10 +612,10 @@ namespace
     // FUN_00422440 is FogApplyColorAndRange (NebulaEffect.cpp) and FUN_004102c0 is
     // EngineLightApplyList (EngineLight.cpp).
 
-    // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), fogFactor the float
+    // FUN_005554d0: nebula is the containing nebula (Gameobj +0x38), fogFactor the float
     // lerp factor (Gameobj +0x3c); Camera is handed on to FUN_004104e0.
     void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
-                                    unsigned nebulaBits, float fogFactor,
+                                    CNebulaEffect* nebula, float fogFactor,
                                     unsigned char flag)
     {
         Win3DDisable(WIN3D_FOG); // FUN_00421ed0(0xb60)
@@ -639,7 +639,6 @@ namespace
 
         // No nebula -> straight to the tail.
         unsigned char const* ambientPtr = g_AmbientWorkRGB;
-        CNebulaEffect* const nebula = reinterpret_cast<CNebulaEffect*>((uintptr_t)nebulaBits);
         if (nebula != nullptr)
         {
 
@@ -772,7 +771,7 @@ namespace
 
             // vt+0x18c (the nebula) must be 0.
             float fogFactor = 0.0f;
-            if (go->GetNebula(&fogFactor) != 0)
+            if (go->GetNebula(&fogFactor) != nullptr)
                 return;
 
             PushNode(2, go, distSq, lod); // DAT_00675310, bucket 2
@@ -802,10 +801,10 @@ namespace
         if (g_FieldController != nullptr)
         {
             float enclose = 0.0f;
-            const unsigned nebulaBits = go->GetNebula(&enclose);
+            CNebulaEffect* const nebula = go->GetNebula(&enclose);
 
             float e;
-            if (reinterpret_cast<void*>(static_cast<uintptr_t>(nebulaBits)) != g_FieldController)
+            if (nebula != g_FieldController)
             {
                 // Another nebula -- above 0.25 (double 0x005cbf58) is dropped.
                 if ((double)enclose > 0.25)
@@ -1691,9 +1690,7 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
         flag = 0;
 
     Vector const& pos = GetPosition();
-    StarSysApplyObjectLighting(&pos, radius, camera,
-                               (unsigned)reinterpret_cast<uintptr_t>(m_CurrentNebula),
-                               m_NebulaFogFactor, flag);
+    StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor, flag);
 }
 
 double SpaceEffectPerfOneMinus()
@@ -1702,11 +1699,11 @@ double SpaceEffectPerfOneMinus()
     return EffectPerfOneMinus();
 }
 
-void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, unsigned nebulaBits,
+void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, unsigned char flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(pos3, radius, camera, nebulaBits, fogFactor, flag);
+    StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, flag);
 }
 
 // Helpers local to this file.
