@@ -5,7 +5,7 @@
 
 #include "IntroConnect.h"
 
-#include "Core/Player.h" // GetPlayerBaseIDRetail (FUN_004c4810's DAT_00673358)
+#include "Core/Player.h" // GetPlayerBaseID (FUN_004c4810's DAT_00673358)
 #include "ConnectFlow.h"
 #include "Core/Globals.h"
 #include "Core/ClientState.h"
@@ -54,7 +54,7 @@ int ComputeInitialEnvironment()
             g_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
         {
             // FUN_004c4810: the player's base (DAT_00673358) is set.
-            result = (GetPlayerBaseIDRetail() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE
+            result = (GetPlayerBaseID() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE
                                                                   : CLIENT_STATE_SPACE;
         }
         if (result == CLIENT_STATE_QUIT)

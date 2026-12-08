@@ -6,9 +6,9 @@
 #include "NNPlayerInfo.h"
 #include "Common/EqObjArchetype.h"
 
-#include "Core/Player.h" // GetPlayerRepVibeRetail (FUN_004c4670, the player's
-                                    // vibe DAT_0061226c), GetPlayerVisitFlagsRetail
-                                    // (FUN_004c4da0), SetPlayerVisitFlagsRetail (FUN_004c4e00)
+#include "Core/Player.h" // GetPlayerRepVibe (FUN_004c4670, the player's
+                                    // vibe DAT_0061226c), GetPlayerVisitFlags
+                                    // (FUN_004c4da0), SetPlayerVisitFlags (FUN_004c4e00)
 #include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Space/HUD/HUDTarget.h"             // HUDReputationBand (FUN_0045a6e0)
@@ -99,7 +99,7 @@ namespace
         unsigned affiliation = NO_AFFILIATION;
         if (!SinglePlayer())
         {
-            int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670
+            int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670
             Reputation::Vibe::GetAffiliation(playerVibe, affiliation, false);
         }
         return affiliation;
@@ -167,7 +167,7 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
     // The "li_p_grp" group gets visit flags 0x41, told to the server.
     FixedString<16> groupName;
     groupName = "li_p_grp"; // 0x005d4848
-    SetPlayerVisitFlagsRetail(Reputation::GetID(groupName), 0x41, true); // FUN_004c4e00
+    SetPlayerVisitFlags(Reputation::GetID(groupName), 0x41, true); // FUN_004c4e00
 
     g_NNPlayerInfo = this;
 }
@@ -634,7 +634,7 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     {
         PlayerStatsRepEntry const& rep = reputations[entry];
         unsigned char visitFlags = 0;
-        if (!GetPlayerVisitFlagsRetail(rep.GroupID, &visitFlags, 0, 1))
+        if (!GetPlayerVisitFlags(rep.GroupID, &visitFlags, 0, 1))
             continue;
         if ((visitFlags & 1) == 0)
             continue;

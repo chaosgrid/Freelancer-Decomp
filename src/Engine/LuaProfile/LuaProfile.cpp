@@ -45,7 +45,7 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(AggDesc14* desc);
+    void BindOuter(AggregatedComponentDesc* desc);
     void OpenLuaVm();
     void CloseLuaVm();
 
@@ -290,7 +290,7 @@ void CFLuaObject::CloseLuaVm()
 
 // LAB_06801950: +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
 // *Desc->InnerOut = &inner (no null test on innerOut).
-void CFLuaObject::BindOuter(AggDesc14* desc)
+void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
 {
     m_Controlling = desc->Outer;
     if (desc->Outer == nullptr)
@@ -573,7 +573,7 @@ CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
 
 Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggDesc14* luaDesc = reinterpret_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* luaDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
     if (luaDesc->Size != AGG_DESC_SIZE || !ExactMatch(luaDesc->InterfaceName, Name))
     {
         *instance = nullptr;

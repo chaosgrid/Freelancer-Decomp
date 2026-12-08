@@ -8,7 +8,7 @@
 #include "GameCam.h"
 #include "Common/Geometry.h"       // Geometry::Sphere
 
-#include "Core/Player.h" // Get/SetPlayerVisitFlagsRetail, GetPlayerStarSystemIDRetail
+#include "Core/Player.h" // Get/SetPlayerVisitFlags, GetPlayerStarSystemID
 #include "Space/Effects/CliLauncher.h"  // CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
 #include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, CClientGameobj::m_ManagerKind (+0x1c)
@@ -520,7 +520,7 @@ namespace
 
                     // Strictly inside: the object id marked with the visit byte | 1, server told.
                     if (gap < range)
-                        SetPlayerVisitFlagsRetail(solar->GetID(),
+                        SetPlayerVisitFlags(solar->GetID(),
                                                   (unsigned char)(visit | 0x01u), true);
                 }
             }
@@ -530,7 +530,7 @@ namespace
         // 7500.
         {
             Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemIDRetail());
+                Universe::GetSystem(GetPlayerStarSystemID());
             ISpatialPartition* const zones = system->GetZoneTree();
             if (zones != nullptr)
             {
@@ -553,7 +553,7 @@ namespace
                             continue;
                         if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
                             continue;
-                        SetPlayerVisitFlagsRetail(zone->GetID(),
+                        SetPlayerVisitFlags(zone->GetID(),
                                                   (unsigned char)(visit | 0x29u), true);
                     }
                 }
@@ -605,10 +605,10 @@ namespace
             // The faction's visit byte (zero when absent); unless bit 0 is set, stored as
             // byte | 0x41 and sent.
             unsigned char flags = 0;
-            GetPlayerVisitFlagsRetail(affiliation, &flags, 0, 1);
+            GetPlayerVisitFlags(affiliation, &flags, 0, 1);
             if ((flags & 0x01) != 0)
                 continue;
-            SetPlayerVisitFlagsRetail(affiliation, (unsigned char)(flags | 0x41u), true);
+            SetPlayerVisitFlags(affiliation, (unsigned char)(flags | 0x41u), true);
         }
     }
 } // namespace

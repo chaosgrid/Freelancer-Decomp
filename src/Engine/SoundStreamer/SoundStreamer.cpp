@@ -173,7 +173,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** 
 {
     // LAB_06ef3bf0. No null checks on Desc, its name or Instance.
     *instance = nullptr;
-    AggDesc14* streamDesc = static_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* streamDesc = static_cast<AggregatedComponentDesc*>(desc);
     if (streamDesc->Size != AGG_DESC_SIZE || strcmp(streamDesc->InterfaceName, Name) != 0)
         return GR_INTERFACE_UNSUPPORTED;
 
@@ -224,7 +224,7 @@ CSoundStreamer::~CSoundStreamer()
     DeleteCriticalSection(&m_Lock);
 }
 
-void CSoundStreamer::BindOuter(AggDesc14* desc)
+void CSoundStreamer::BindOuter(AggregatedComponentDesc* desc)
 {
     // Inline in LAB_06ef3bf0; innerOut is written unchecked when there is an outer.
     m_Inner.Init(this);

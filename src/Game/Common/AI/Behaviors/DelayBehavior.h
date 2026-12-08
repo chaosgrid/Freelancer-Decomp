@@ -46,9 +46,9 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062d0a70. The binder FUN_062d2090; on success
-    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, Param2), then zeroes
+    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager), then zeroes
     // m_DelayDuration and m_DelayElapsed.
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, FUN_062d0ac0: FUN_062d20d0 (Behavior::OnEngage), then m_DelayElapsed = 0.
     void ResetTickState();

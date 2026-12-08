@@ -1126,8 +1126,8 @@ void MouseFrameUpdate()
 void MouseInitCursors()
 {
     // FUN_0041e5c0.
-    g_MouseShapeDB.Load("mouse.ini", DALib::g_Data); // FUN_00425b30
-    MouseCursor::LoadCursors("mouse.ini", DALib::g_Data);         // FUN_0041df30
+    g_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem); // FUN_00425b30
+    MouseCursor::LoadCursors("mouse.ini", DALib::g_DataFileSystem);         // FUN_0041df30
     g_CursorsReady = true;
     MouseSetCursor("DEFAULT", false);
 }

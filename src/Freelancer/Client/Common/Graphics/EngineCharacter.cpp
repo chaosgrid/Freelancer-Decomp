@@ -15,7 +15,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
-#include "ReadFile/ReadFile.h" // IFileSystem : IComponentFactory (DALib::g_Data into DeformLODDesc)
+#include "ReadFile/ReadFile.h" // IFileSystem : IComponentFactory (DALib::g_DataFileSystem into DeformLODDesc)
 #include "Port/BitCast.h"
 
 #include <stdint.h>
@@ -158,7 +158,7 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     // FUN_004ca220.
     EngineCharacterPartPath& record = m_Part[index];
     record.Path = path; // null -> "", else <= 0x7f chars
-    record.Source.FileSystem = DALib::g_Data;
+    record.Source.FileSystem = DALib::g_DataFileSystem;
     record.Source.Name = record.Path.Data;
     DeformPartDesc& slot = m_Entry[index];
     slot.LODs = &record.Source;
@@ -244,7 +244,7 @@ EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
     // FUN_004c9e20.
-    const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_Data, nullptr, nullptr,
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_DataFileSystem, nullptr, nullptr,
                                                       &MaterialPaths, nullptr, nullptr);
     long hardpoint = -1;
     bool failed = true;

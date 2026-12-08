@@ -736,7 +736,7 @@ namespace SpaceObj {
                                         float duration);
     // Content calls (id, false, true, 1.0f) for a critical loot.
     SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible,
-                                         unsigned char param3, float duration);
+                                         unsigned char fromPlayers, float duration);
     // 06cf88a0: writes the two raw getter bytes into its output references.
     SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
                                          unsigned char& outProtect, float& outMaxHPLoss);

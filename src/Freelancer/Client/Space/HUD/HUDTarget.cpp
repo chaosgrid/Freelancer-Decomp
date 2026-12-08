@@ -8,7 +8,7 @@
 
 #include "HUDTarget.h"
 
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
 #include "NeuroNet/Chat/ChatInit.h"              // ChatFindPlayerName (FUN_0046b400), ChatAcquireEntry, ...
 #include "Interface/Controls/NNButtonControl.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj
@@ -1071,7 +1071,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     return 1;
 
                 // Evaluated in retail's order: the system id first.
-                unsigned const systemID = GetPlayerStarSystemIDRetail();
+                unsigned const systemID = GetPlayerStarSystemID();
                 unsigned const viewID = view->GetID();
                 unsigned const playerID = player->GetID();
                 g_Server->Hail(playerID, viewID, systemID);

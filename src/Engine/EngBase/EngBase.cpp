@@ -17,7 +17,7 @@
 
 #pragma comment(lib, "dacom.lib")
 
-static_assert(sizeof(AggDesc18) == 0x18, "AGGDESC 0x18");
+static_assert(sizeof(EngineComponentDesc) == 0x18, "AGGDESC 0x18");
 
 // FUN_0661d700: always 0; factories destroy the object if nonzero.
 int DACOM_API EngBaseAggregationHook(void* desc)

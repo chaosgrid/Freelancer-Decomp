@@ -82,7 +82,7 @@ Genresult DACOM_API CFLibraryAggregate::Initialize()
     return m_Owner->InitializeBase(m_Owner->m_Outer);
 }
 
-Genresult CMaterialLibrary::InitializeFromDescriptor(const AggDesc14* desc)
+Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
     // FUN_06ecbfb0: mandatory descriptor, copy +8 outer into library +40.
     m_Outer = desc->Outer;
@@ -956,7 +956,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
         RemapType(nameCopy, typeCopy, (void*)0x104, selectedType) < 0)
         std::strcpy(selectedType, typeCopy);
 
-    AggDesc14 desc = {};
+    AggregatedComponentDesc desc = {};
     IDAComponent* inner;
     desc.Size = sizeof(desc);
     desc.InterfaceName = selectedType;
@@ -1032,7 +1032,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     if (!wrap)
         return CreateGenericRecord(nameCopy, selectedType, 0, aggregateOuter);
 
-    AggDesc14 desc = {};
+    AggregatedComponentDesc desc = {};
     IDAComponent* inner;
     desc.Size = sizeof(desc);
     desc.InterfaceName = "BatchedMaterial";

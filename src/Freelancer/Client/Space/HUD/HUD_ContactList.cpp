@@ -8,7 +8,7 @@
 #include "HUD_ContactList.h"
 
 #include "NeuroNet/Missions/BestPath.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
-#include "Core/Player.h"  // GetPlayerStarSystemIDRetail (FUN_004c4830), character name
+#include "Core/Player.h"  // GetPlayerStarSystemID (FUN_004c4830), character name
 #include "Space/Objects/GameObj.h"          // CClientGameobj, GameobjWatchList (DAT_0066d33c)
 #include "Common/Geometry.h"            // Geometry::Sphere
 #include "Common/Solar.h"
@@ -237,11 +237,11 @@ namespace
         if (entry->Kind == CONTACT_PLAYER_WAYPOINT)
         {
             int const index = entry->Index;
-            if (index >= GetPlayerWaypointCountRetail())          // FUN_004c4690, JGE
+            if (index >= GetPlayerWaypointCount())          // FUN_004c4690, JGE
             {
                 return false;
             }
-            PlayerWaypointRecord* const record = GetPlayerWaypointRetail(index); // FUN_004c46a0
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(index); // FUN_004c46a0
             if (GetHUDWaypoint()->IsWaypointAt(&record->Pos))     // FUN_004f4b90
             {
                 return true;
@@ -413,13 +413,13 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
     else if (Kind == CONTACT_PLAYER_WAYPOINT)
     {
         // A player waypoint.
-        if (Index >= GetPlayerWaypointCountRetail())
+        if (Index >= GetPlayerWaypointCount())
         {
             Distance = 0.0f;
         }
         else
         {
-            PlayerWaypointRecord* const record = GetPlayerWaypointRetail(Index);
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(Index);
             double const dx = (double)record->Pos.x - g_ContactPlayerPos.x;
             double const dy = (double)record->Pos.y - g_ContactPlayerPos.y;
             double const dz = (double)record->Pos.z - g_ContactPlayerPos.z;
@@ -465,7 +465,7 @@ HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsi
                 Distance = 0.0f;
                 return;
             }
-            if (system != Universe::GetSystem(GetPlayerStarSystemIDRetail())->GetID())
+            if (system != Universe::GetSystem(GetPlayerStarSystemID())->GetID())
             {
                 Distance = 0.0f;
                 return;
@@ -1622,11 +1622,11 @@ void CHUD_ContactList::AddWaypointContacts()
     if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL)
     {
         // The first player waypoint in the current system.
-        int const waypointCount = GetPlayerWaypointCountRetail();
+        int const waypointCount = GetPlayerWaypointCount();
         for (int waypoint = 0; waypoint < waypointCount; ++waypoint)
         {
-            PlayerWaypointRecord* const record = GetPlayerWaypointRetail(waypoint);
-            if (record != nullptr && record->SystemID == GetPlayerStarSystemIDRetail())
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(waypoint);
+            if (record != nullptr && record->SystemID == GetPlayerStarSystemID())
             {
                 m_Contacts.push_back(HUDContactEntry(CONTACT_PLAYER_WAYPOINT, nullptr, 0.0f, 0, waypoint));
                 break;
@@ -1639,7 +1639,7 @@ void CHUD_ContactList::AddWaypointContacts()
             pathCount = 1;
         }
         Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemIDRetail());
+            Universe::GetSystem(GetPlayerStarSystemID());
         for (int point = 0; point < pathCount; ++point)
         {
             BestPathWaypoint* const waypoint = BestPathGetWaypoint(point);
@@ -2116,9 +2116,9 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         if (entry.Kind == CONTACT_PLAYER_WAYPOINT)
         {
             // "waypoint N" (ids 0x444 as the format), or ids 0x442.
-            if (entry.Index < GetPlayerWaypointCountRetail())
+            if (entry.Index < GetPlayerWaypointCount())
             {
-                PlayerWaypointRecord* const record = GetPlayerWaypointRetail(entry.Index);
+                PlayerWaypointRecord* const record = GetPlayerWaypoint(entry.Index);
                 wchar_t format[0x40];
                 GetIDsStringWWithRawFallback(IDS_CONTACT_PLAYER_WAYPOINT_N, format, 0x40);
                 swprintf(name, 0x100, format, record->AutoID);
@@ -2238,7 +2238,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 }
                 if (player != nullptr && entry.ID == player->GetID())
                 {
-                    wcscat(name, GetPlayerCharacterNameRetail());   // DAT_006732f0
+                    wcscat(name, GetPlayerCharacterName());   // DAT_006732f0
                     ownPlayer = true;
                 }
                 else

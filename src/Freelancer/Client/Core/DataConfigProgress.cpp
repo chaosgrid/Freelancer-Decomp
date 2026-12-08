@@ -62,9 +62,9 @@ namespace
     {
         INIReader reader;
         // The argument -- already resolved by the caller -- goes through GetFileSysPath against
-        // DALib::g_Data a second time.
+        // DALib::g_DataFileSystem a second time.
         char resolvedPath[MAX_PATH];
-        GetFileSysPath(resolvedPath, introINIPath, DALib::g_Data);
+        GetFileSysPath(resolvedPath, introINIPath, DALib::g_DataFileSystem);
         if (!reader.Open(resolvedPath, false))
             return;
 
@@ -106,17 +106,17 @@ namespace
 
     // One [Data] value of FUN_005b0c30: an is_value chain in retail order. Every key but fonts /
     // rich_fonts / intro resolves the value with GetFileSysPath(path, value, 0) first; intro
-    // resolves against DALib::g_Data into a second buffer. Loader results are dropped.
+    // resolves against DALib::g_DataFileSystem into a second buffer. Loader results are dropped.
     void LoadClientDataValue(INIReader& reader)
     {
         char path[MAX_PATH];
         if (reader.IsValue("fonts"))
         {
-            LoadFonts(reader.GetValueString(), DALib::g_Data); // FUN_00417800
+            LoadFonts(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_00417800
         }
         else if (reader.IsValue("rich_fonts"))
         {
-            LoadRichFontsFromINI(reader.GetValueString(), DALib::g_Data); // FUN_0057e310
+            LoadRichFontsFromINI(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_0057e310
         }
         else if (reader.IsValue("sounds"))
         {
@@ -147,7 +147,7 @@ namespace
         else if (reader.IsValue("intro"))
         {
             char introPath[MAX_PATH];
-            GetFileSysPath(introPath, reader.GetValueString(), DALib::g_Data);
+            GetFileSysPath(introPath, reader.GetValueString(), DALib::g_DataFileSystem);
             LoadIntroConfigFromINI(introPath);
         }
         else if (reader.IsValue("HUD"))

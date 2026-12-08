@@ -5,8 +5,8 @@
 
 #include "NNShipTrader.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeIDRetail, GetPlayerCreditsRetail,
-                                    // GetPlayerEquipDescListRetail, GetPlayerRankLevelRetail
+#include "Core/Player.h" // GetPlayerShipArchetypeID, GetPlayerCredits,
+                                    // GetPlayerEquipDescList, GetPlayerRankLevel
 #include "BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510) and the market
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
 #include "Common/Fonts/IDsRdl.h"                // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
@@ -296,7 +296,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         m_PlayerCash = CreateTextControl("PlayerCash", "Normal", &position, nullptr, 0.413f, 0.03f,
                                        1.6f, 0, FONT_ALIGN_CENTER, 0, 0);
         wchar_t cashText[0x100];
-        FormatGroupedNumber(cashText, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR); // FUN_004c4ce0
+        FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR); // FUN_004c4ce0
         m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(cashText), 0);
     }
 
@@ -310,7 +310,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     // The player's current ship.
     m_CurrentShipButton = nullptr;
     m_CurrentShipFrame = nullptr;
-    unsigned const playerShipArchID = GetPlayerShipArchetypeIDRetail(); // FUN_004c3e10
+    unsigned const playerShipArchID = GetPlayerShipArchetypeID(); // FUN_004c3e10
     if (playerShipArchID != 0)
     {
         {
@@ -443,9 +443,9 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     }
 
     // What the player is worth: cash, loadout and ship at this market.
-    m_PlayerWorth = (int)GetPlayerCreditsRetail();
-    m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescListRetail(), nullptr, nullptr); // FUN_004c6f70
-    m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeIDRetail(), true);              // FUN_004c6e90
+    m_PlayerWorth = (int)GetPlayerCredits();
+    m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescList(), nullptr, nullptr); // FUN_004c6f70
+    m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeID(), true);              // FUN_004c6e90
 
     DrawLayer = 100;
     SetOffset(-0.64f, 0.33f, -1.288f);
@@ -464,7 +464,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 void CNNShipTrader::RefreshRows()
 {
     // FUN_004b93f0.
-    int const level = GetPlayerRankLevelRetail(); // FUN_004c55d0
+    int const level = GetPlayerRankLevel(); // FUN_004c55d0
     m_RankLevel = level;
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
@@ -557,7 +557,7 @@ void CNNShipTrader::Update()
 {
     // FUN_004b93d0: the children (FUN_005a17b0), then a refresh when the rank level moved.
     CWin3D::Update();
-    if (GetPlayerRankLevelRetail() != m_RankLevel) // FUN_004c55d0
+    if (GetPlayerRankLevel() != m_RankLevel) // FUN_004c55d0
         RefreshRows();
 }
 
@@ -790,9 +790,9 @@ void CNNShipTrader::SelectRow(int row)
     }
     else
     {
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
+        Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
         m_ShipView->LoadShip(&ship->Nickname, true, false);
-        m_ShipView->LoadEquipment(&GetPlayerEquipDescListRetail()); // FUN_004c4060
+        m_ShipView->LoadEquipment(&GetPlayerEquipDescList()); // FUN_004c4060
         m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
         m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_CurrentShipClass],
                                0);

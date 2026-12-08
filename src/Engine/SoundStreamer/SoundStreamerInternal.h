@@ -224,7 +224,7 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(AggDesc14* desc);
+    void BindOuter(AggregatedComponentDesc* desc);
     void ShutdownDevice();
     unsigned long PumpStreams();
     void MovePendingActive();

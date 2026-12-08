@@ -50,8 +50,8 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cd590: BindContext (FUN_062d2090); on success
-    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, Param2).
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager).
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, LAB_062cd5d0: Behavior::OnEngage.
     void ResetTickState();

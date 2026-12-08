@@ -206,8 +206,8 @@ GFScriptSequence::~GFScriptSequence()
     // server's answer to a group offer (a room change, the end of the sequence); the answer
     // (IClient slot 114, 0x0053e37e) then runs FUN_004557d0 on the freed sequence. The port
     // clears the pointer here when it names this sequence.
-    if (GetMissionOfferSequenceRetail() == this)
-        SetMissionOfferSequenceRetail(nullptr);
+    if (GetMissionOfferSequence() == this)
+        SetMissionOfferSequence(nullptr);
     if (m_Stopped == 0)
         StopPlayback(1);
     delete[] m_Entries;
@@ -563,7 +563,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
 // FUN_004557d0. Caller: IClient slot 114 (LAB_0053e370) on DAT_00673350.
 void GFScriptSequence::OnMissionOfferAnswered()
 {
-    SetMissionOfferSequenceRetail(nullptr); // DAT_00673350
+    SetMissionOfferSequence(nullptr); // DAT_00673350
     if (m_OfferShown == 0)
         return;
     if (m_OfferDialog != nullptr)
@@ -634,10 +634,10 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         {
             seq->m_OfferAnswered = 1;
             seq->m_OfferAccepted = 1;
-            if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || GetMissionOfferAnsweredRetail() == 0)
+            if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || GetMissionOfferAnswered() == 0)
             {
                 if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION)
-                    SetMissionOfferSequenceRetail(seq);
+                    SetMissionOfferSequence(seq);
                 g_Server->MissionResponse((unsigned)seq->m_OfferID,
                                           (unsigned long)seq->m_OfferKind,
                                           seq->m_OfferAccepted != 0, GetPlayerConnectionID());
@@ -645,7 +645,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         }
         // A multiplayer group offer the server has not answered yet stays open (FUN_004557d0
         // closes it later).
-        if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnsweredRetail() == 0)
+        if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
             return;
     }
     else if (answer == 1)
@@ -796,9 +796,9 @@ int GFScriptSequence::NextEntryIndex() const
                 // (DAT_0067334c) and the taken-offer branch otherwise.
                 if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
                 {
-                    if (GetMissionOfferAnsweredRetail() != 0)
+                    if (GetMissionOfferAnswered() != 0)
                     {
-                        if (GetMissionOfferAcceptorIDRetail() == GetPlayerConnectionID())
+                        if (GetMissionOfferAcceptorID() == GetPlayerConnectionID())
                         {
                             int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
                             step = FindNextOfKinds(kinds, 3);

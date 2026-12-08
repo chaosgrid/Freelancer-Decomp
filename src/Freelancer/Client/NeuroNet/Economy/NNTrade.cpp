@@ -8,9 +8,9 @@
 
 #include "Interface/Controls/CargoBarControl.h"      // CTradeEquipListLine::HealthBar
 #include "NeuroNet/Chat/ChatInit.h"              // ChatPlaceMsgWinForTrade (FUN_0046b450)
-#include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
-                                    // FindPlayerNonMissionEquipRetail (FUN_004c45d0),
-                                    // GetPlayerCharacterNameRetail (DAT_006732f0)
+#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060),
+                                    // FindPlayerNonMissionEquip (FUN_004c45d0),
+                                    // GetPlayerCharacterName (DAT_006732f0)
 #include "Space/Objects/GameObj.h"         // CClientGameobj -> IObjRW
 #include "Common/Graphics/MeshHolder.h"       // CMeshHolder::HasInstance (FUN_00420d60)
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
@@ -27,7 +27,7 @@
 #include "Interface/Controls/NNTextControl.h"
 #include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344),
-                                    // GetPlayerShipHoldSizeRetail (FUN_004c4610)
+                                    // GetPlayerShipHoldSize (FUN_004c4610)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ScrollControl.h"
 #include "Interface/Controls/ShipViewControl.h"
@@ -360,8 +360,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         return false;
 
     // What the player carries of nanobots and shield batteries.
-    EquipDesc* const nanobots = FindPlayerNonMissionEquipRetail(g_NanobotArchID);    // FUN_004c45d0
-    EquipDesc* const batteries = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+    EquipDesc* const nanobots = FindPlayerNonMissionEquip(g_NanobotArchID);    // FUN_004c45d0
+    EquipDesc* const batteries = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
     if (nanobots != nullptr)
         m_PlayerNanobots = nanobots->Count;
     if (batteries != nullptr)
@@ -380,7 +380,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
             m_PlayerNanobotLimit = UNLIMITED_AMMO;
     }
     m_PlayerShip = ship;
-    m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied(); // FUN_004c4640
+    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied(); // FUN_004c4640
 
     Offset = {g_NNTradeOffsetX, g_NNTradeOffsetY, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -406,7 +406,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TargetName");
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
                                    0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
-    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterNameRetail()), 0); // DAT_006732f0
+    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0); // DAT_006732f0
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_TargetNamePlaceholder), 0);
 
     // The two "accepted" texts start as red "not accepted" (ids 0x75a).
@@ -668,7 +668,7 @@ void CNNTrade::Draw()
     // The player's bar, shaded right of the used share of the hold.
     if (m_PlayerCargoFull != nullptr)
     {
-        double const hold = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
+        double const hold = GetPlayerShipHoldSize(); // FUN_004c4610
         double ratio;
         if (m_PlayerCargoUsed > 1e-5) // DAT_005cbfb0
         {
@@ -1010,7 +1010,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
 
         double const playerOffer = m_CenterList->CargoVolume;
         double const targetOffer = m_TargetList->CargoVolume;
-        m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
+        m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
                           targetOffer; // FUN_004c4640
     }
 
@@ -1044,7 +1044,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         }
         double const playerOffer = m_CenterList->CargoVolume;
         double const targetOffer = m_TargetList->CargoVolume;
-        m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
+        m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
                           targetOffer;
 
         // The entry shown on the other player's card changed: close the card and drop the
@@ -1415,7 +1415,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     }
                     double const playerOffer = m_CenterList->CargoVolume;
                     double const targetOffer = m_TargetList->CargoVolume;
-                    m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
+                    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() -
                                       playerOffer + targetOffer;
                 }
             }
@@ -1459,7 +1459,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 }
                 double const playerOffer = m_CenterList->CargoVolume;
                 double const targetOffer = m_TargetList->CargoVolume;
-                m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
+                m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() -
                                   playerOffer + targetOffer;
             }
         }

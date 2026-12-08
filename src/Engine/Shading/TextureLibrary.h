@@ -98,7 +98,7 @@ public:
     CTextureLibrary();
     ~CTextureLibrary();
 
-    Genresult InitializeFromDescriptor(const AggDesc14* desc);
+    Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

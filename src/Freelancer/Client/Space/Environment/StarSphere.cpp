@@ -2513,7 +2513,7 @@ void LoadSolarStarArchINI()
     // FUN_00510f90 — GetFileSysPath + Pipeline state-4 sandwich around FUN_00425b30 on the
     // star sphere's ShapeDB (DAT_006750a0), with no base filesystem.
     char fullPath[260];
-    GetFileSysPath(fullPath, "solar\\StarArch.ini", DALib::g_Data);
+    GetFileSysPath(fullPath, "solar\\StarArch.ini", DALib::g_DataFileSystem);
     if (DALib::g_Pipeline == nullptr)
         return;
     IRenderPipeline* const pipe = DALib::g_Pipeline;

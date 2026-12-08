@@ -84,7 +84,7 @@ namespace
     // at PC24/round-down: tangent {-0, min-subnormal, -min-subnormal}
     // produces matrix X 0x3f7fffff instead of 0x3f800000 in Release.
     // Debug also adds denormal-operand status through extra reloads.
-    void BuildSlot5MatrixRetail(const Vector& tangent, Matrix* mat9)
+    void BuildTangentMatrix(const Vector& tangent, Matrix* mat9)
     {
         float scratch[27];
         std::memcpy(scratch + 3, &tangent, sizeof(tangent));
@@ -347,7 +347,7 @@ namespace
     // FUN_06f22030 22122..22176 keeps chord differences/norm extended.
     // C++ double spills and sqrt calls gave actual Debug/Release differences.
     // Publish the row directly: reloading a returned subnormal float adds DE.
-    void AccumulateSegmentSampleRetail(Vector& prev, const Vector& cur,
+    void AccumulateSegmentSample(Vector& prev, const Vector& cur,
                                        const float& globalOffset, float& segmentLength,
                                        float& sampleTime)
     {
@@ -396,7 +396,7 @@ namespace
     }
 
     // FUN_06f222d0 22360..22397: the reciprocal of Total is not rounded before the 17 products.
-    void NormalizeSegmentSamplesRetail(float* table, float total)
+    void NormalizeSegmentSamples(float* table, float total)
     {
         const float one = 1.0f;
         for (int index = 0; index < SAMPLES_PER_SEGMENT; ++index)
@@ -548,14 +548,14 @@ namespace
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
                 return (Genresult)(-1);
-            return GetPointRetail(index, outPoint);
+            return GetKeyPoint(index, outPoint);
         }
 
         Genresult DACOM_API GetPointTime(unsigned int index, float* outValue) override
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
                 return (Genresult)(-1);
-            return GetTimeRetail(index, outValue);
+            return GetKeyTime(index, outValue);
         }
         // LAB_06f347a0: forward the requested open/closed byte to the inner
         // path, repair its ghost points and rebuild normalized arc lengths.
@@ -604,7 +604,7 @@ namespace
                 return (Genresult)(-7);
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
                 return (Genresult)(-1);
-            return GetOrientationRetail(index, outOrientation);
+            return GetKeyOrientation(index, outOrientation);
         }
         // Slot 13. Position-only LAB_06f347f0 (vtable PTR_LAB_06f5aa78) returns -7. The
         // orientation variant LAB_06f35270 (vtable PTR_LAB_06f5aaf0) converts the 3x3 matrix at
@@ -676,8 +676,8 @@ namespace
             Quaternion quat;
             Vector position;
             // Both getter results are discarded and their outputs consumed.
-            GetOrientationRetail(index, &quat.w);
-            GetPointRetail(index, &position.x);
+            GetKeyOrientation(index, &quat.w);
+            GetKeyPoint(index, &position.x);
             std::memcpy(outTransform + 9, &position, sizeof(position));
 
             CI3DMathEngine* math = AcquireSplineMathEngine();
@@ -709,7 +709,7 @@ namespace
         // accessors used by the path vtable.  Keep their bounds and error
         // values here even though the public interface uses higher-level
         // evaluation methods.
-        Genresult GetPointRetail(unsigned int index, float* out) const
+        Genresult GetKeyPoint(unsigned int index, float* out) const
         {
             if (index >= (unsigned int)m_PointCount)
                 return (Genresult)(-2);
@@ -721,7 +721,7 @@ namespace
             return GR_OK;
         }
 
-        Genresult GetTimeRetail(unsigned int index, float* out) const
+        Genresult GetKeyTime(unsigned int index, float* out) const
         {
             if (index >= (unsigned int)m_PointCount)
                 return (Genresult)(-2);
@@ -729,7 +729,7 @@ namespace
             return GR_OK;
         }
 
-        Genresult GetOrientationRetail(unsigned int index, float* out) const
+        Genresult GetKeyOrientation(unsigned int index, float* out) const
         {
             if (!m_OrientationReady)
                 return (Genresult)(-8);
@@ -857,7 +857,7 @@ namespace
             if (!EvalTangent(t, &tangent.x))
                 return (Genresult)(-1);
             Matrix mat9;
-            BuildSlot5MatrixRetail(tangent, &mat9);
+            BuildTangentMatrix(tangent, &mat9);
             CI3DMathEngine* math = AcquireSplineMathEngine();
             Matrix matrixInput;
             matrixInput = mat9;
@@ -996,7 +996,7 @@ namespace
             while (written < savedCount)
             {
                 Vector point;
-                GetPointRetail(written, &point.x);
+                GetKeyPoint(written, &point.x);
                 volatile double pointZ = (double)point.z;
                 volatile double pointY = (double)point.y;
                 volatile double pointX = (double)point.x;
@@ -1008,7 +1008,7 @@ namespace
                 if (m_Orientation)
                 {
                     Quaternion quat;
-                    GetOrientationRetail(written, &quat.w);
+                    GetKeyOrientation(written, &quat.w);
                     volatile double quatZ = (double)quat.z;
                     volatile double quatY = (double)quat.y;
                     volatile double quatX = (double)quat.x;
@@ -1261,7 +1261,7 @@ namespace
                     {
                         Vector cur;
                         CatmullRomVec3(p0, p1, p2, p3, (float)sample * CR_STEP, cur);
-                        AccumulateSegmentSampleRetail(prev, cur, incomingTotal, segmentLength, table[sample]);
+                        AccumulateSegmentSample(prev, cur, incomingTotal, segmentLength, table[sample]);
                     }
                     m_CoreStorage->SampleRows[rowIndex] = segmentSamples;
                 }
@@ -1272,7 +1272,7 @@ namespace
             for (unsigned int index = 1; index < rowIndex; ++index)
             {
                 float* table = SegmentTable((int)index);
-                NormalizeSegmentSamplesRetail(table, m_TotalLength);
+                NormalizeSegmentSamples(table, m_TotalLength);
             }
             // 22726/2272c/22735 run after every row normalizer.
             m_Times[1] = 0.0f;

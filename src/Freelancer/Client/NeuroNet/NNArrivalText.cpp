@@ -9,7 +9,7 @@
 #include "NNArrivalText.h"
 #include "NNModal.h"
 
-#include "Core/Player.h" // GetPlayerBaseIDRetail (DAT_00673358), GetPlayerStarSystemIDRetail
+#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
 #include "NeuroNet/Economy/BaseMarket.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
 #include "Space/HUD/HUDComm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
@@ -68,7 +68,7 @@ namespace
     int PlayerSystemStridName()
     {
         Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemIDRetail());
+            Universe::GetSystem(GetPlayerStarSystemID());
         if (system == nullptr)
             return 0;
         return system->GetStridName();
@@ -191,7 +191,7 @@ void CNNArrivalText::Update()
 void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
     // FUN_0045ae90 (RET 4).
-    if (!IsPlayerDockedRetail())
+    if (!IsPlayerDocked())
         return;
     m_WaitForLetterbox = 0;
 

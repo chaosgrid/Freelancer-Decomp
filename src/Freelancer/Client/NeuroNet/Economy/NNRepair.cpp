@@ -6,9 +6,9 @@
 #include "NNRepair.h"
 
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerCreditsRetail, GetPlayerHealthScaleRetail, the
+#include "Core/Player.h" // GetPlayerCredits, GetPlayerHealthScale, the
                                     // revisions, the collision-group and equipment lists,
-                                    // GetPlayerShipArchetypeIDRetail
+                                    // GetPlayerShipArchetypeID
 #include "BaseMarket.h"     // ClientMarketGetPrice (FUN_00438060),
 #include "Interface/Controls/NNButtonControl.h"
                                     // GetClientLocationBaseMarket (FUN_0043a510),
@@ -126,7 +126,7 @@ void CNNRepair::ShowTotalCost()
 void CNNRepair::ShowPlayerCash()
 {
     wchar_t buffer[0x100];
-    FormatGroupedNumber(buffer, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR);
+    FormatGroupedNumber(buffer, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
     m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
@@ -391,10 +391,10 @@ void CNNRepair::PopulateList()
     // precision; the port's double product truncates the same way for every realistic
     // hit-point and scale value.
     float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
-    float const health = GetPlayerHealthScaleRetail();
+    float const health = GetPlayerHealthScale();
     Archetype::CShipArchetype const* ship = nullptr;
     int hullCost = 0;
-    unsigned const shipArchID = GetPlayerShipArchetypeIDRetail();
+    unsigned const shipArchID = GetPlayerShipArchetypeID();
     if (shipArchID != 0)
     {
         ship = Archetype::GetShip(shipArchID);
@@ -440,7 +440,7 @@ void CNNRepair::PopulateList()
 
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
     // archetype does not have is left out (retail reads it through null).
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         CollisionGroupDesc const& desc = *it;
@@ -479,7 +479,7 @@ void CNNRepair::PopulateList()
     }
 
     // A copy of the player's equipment, priced at the market of the base the player is in.
-    EquipDescList const equipment(GetPlayerEquipDescListRetail());
+    EquipDescList const equipment(GetPlayerEquipDescList());
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
@@ -617,12 +617,12 @@ void CNNRepair::DoRepair()
 {
     // FUN_004b40d0. Signed compare.
     int const total = SelectedTotal();
-    if ((int)GetPlayerCreditsRetail() < total)
+    if ((int)GetPlayerCredits() < total)
         return;
 
-    ReqPlayerSpendCashRetail(total); // FUN_004c4d50
-    std::list<CollisionGroupDesc> groups(GetPlayerCollisionGroupListRetail());
-    EquipDescList equipment(GetPlayerEquipDescListRetail());
+    ReqPlayerSpendCash(total); // FUN_004c4d50
+    std::list<CollisionGroupDesc> groups(GetPlayerCollisionGroupList());
+    EquipDescList equipment(GetPlayerEquipDescList());
 
     // The hull goes through the server at once; every group / item of the item's id is set to
     // 1.0 in the copies (no break).
@@ -636,7 +636,7 @@ void CNNRepair::DoRepair()
         switch (item.Kind)
         {
         case REPAIR_ITEM_HULL:
-            ReqPlayerHullStatusRetail(1.0f); // FUN_004c4f50
+            ReqPlayerHullStatus(1.0f); // FUN_004c4f50
             break;
         case REPAIR_ITEM_COLLISION_GROUP:
             for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
@@ -665,9 +665,9 @@ void CNNRepair::DoRepair()
     }
 
     if (groupsChanged)
-        ReqPlayerCollisionGroupsRetail(&groups); // FUN_004c3f10
+        ReqPlayerCollisionGroups(&groups); // FUN_004c3f10
     if (equipmentChanged)
-        ReqPlayerEquipmentRetail(&equipment);    // FUN_004c4040
+        ReqPlayerEquipment(&equipment);    // FUN_004c4040
     ShowPlayerCash();
 }
 
@@ -688,7 +688,7 @@ void CNNRepair::Draw()
     }
     else
     {
-        bool const over = total > (int)GetPlayerCreditsRetail();
+        bool const over = total > (int)GetPlayerCredits();
         m_NotEnoughCash->SetProperty(WIN_PROP_HIDE, over ? 0u : 1u, 0);
         m_OkButton->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
         m_RepairText->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
@@ -715,10 +715,10 @@ void CNNRepair::Draw()
 bool CNNRepair::PlayerNeedsRepair()
 {
     // FUN_004b4510.
-    if (GetPlayerHealthScaleRetail() != 1.0f)
+    if (GetPlayerHealthScale() != 1.0f)
         return true;
 
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
@@ -727,7 +727,7 @@ bool CNNRepair::PlayerNeedsRepair()
     }
 
     // In a copy of the equipment, a damaged item of any hp class but 1.
-    EquipDescList const equipment(GetPlayerEquipDescListRetail());
+    EquipDescList const equipment(GetPlayerEquipDescList());
     for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
     {
@@ -753,14 +753,14 @@ void CNNRepair::Update()
 
     // Rebuild only when the equipment / collision revisions or the hull health changed.
     CWin3D::Update(); // FUN_005a17b0
-    if (m_EquipRevision == GetPlayerEquipRevisionRetail() &&
-        m_CollisionRevision == GetPlayerCollisionRevisionRetail() &&
-        GetPlayerHealthScaleRetail() == m_HealthScale)
+    if (m_EquipRevision == GetPlayerEquipRevision() &&
+        m_CollisionRevision == GetPlayerCollisionRevision() &&
+        GetPlayerHealthScale() == m_HealthScale)
         return;
 
-    m_EquipRevision = GetPlayerEquipRevisionRetail();
-    m_CollisionRevision = GetPlayerCollisionRevisionRetail();
-    m_HealthScale = GetPlayerHealthScaleRetail();
+    m_EquipRevision = GetPlayerEquipRevision();
+    m_CollisionRevision = GetPlayerCollisionRevision();
+    m_HealthScale = GetPlayerHealthScale();
     PopulateList();
     RefreshRows();
     ShowTotalCost();

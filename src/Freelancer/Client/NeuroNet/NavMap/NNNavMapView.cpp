@@ -5,7 +5,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
 #include "DALib/DALib.h"                  // DALib::g_Engine
 #include "EngBase/EngBase.h"         // IEngine
 #include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
@@ -399,7 +399,7 @@ void CNNNavMap::EnterUniverseView()
 
     // The player marker onto the player's system's star (no null test of
     // m_PlayerItem or of the star's system, as in retail).
-    unsigned const playerSystem = GetPlayerStarSystemIDRetail();
+    unsigned const playerSystem = GetPlayerStarSystemID();
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         NavMapItem* const item = *it;

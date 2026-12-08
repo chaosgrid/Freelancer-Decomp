@@ -6,7 +6,7 @@
 
 #include "ObjectShip.h"
 
-#include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060) & co.
+#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060) & co.
 #include "Common/CliArch.h"          // CliObjMaterialPaths, CliEngine*, CliObjRecomputeLODPickExplicit
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
 #include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
@@ -359,7 +359,7 @@ void CObjectShip::RebuildModel()
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const companion = m_Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, DALib::g_Data, nullptr, nullptr,
+    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
                                           Archetype::CliObjMaterialPaths(companion),
                                           &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
@@ -495,7 +495,7 @@ void CObjectShip::DrawEffects(ICamera* camera)
 void CObjectShip::StartEngineEffects()
 {
     // FUN_00447d70. Only the first engine in the player's list is used.
-    EquipDescList& list = GetPlayerEquipDescListRetail();
+    EquipDescList& list = GetPlayerEquipDescList();
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
@@ -542,7 +542,7 @@ void CObjectShip::StartEngineSound()
 {
     // FUN_00447f90. Unlike StartEngineEffects, every engine of the player's list is walked; a
     // later engine overwrites the sources of an earlier one without releasing them (retail).
-    EquipDescList& list = GetPlayerEquipDescListRetail();
+    EquipDescList& list = GetPlayerEquipDescList();
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
@@ -777,7 +777,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const companion = desc.Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, DALib::g_Data, nullptr,
+    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
                                           nullptr, Archetype::CliObjMaterialPaths(companion),
                                           &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
@@ -829,8 +829,8 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 {
     // FUN_004482b0. Always the player's ship archetype and collision groups.
     long const instance = instancePtr;
-    Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
-    std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupListRetail();
+    Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+    std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
     int partCount = 0;
     long* parts = nullptr;
     CompoundInstanceList(instance, &partCount, &parts);
@@ -881,7 +881,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             char const* const hpName = dmg->Hardpoint.Value;
             Archetype::CRootArchetype* const arch = Archetype::GetSimple(dmg->Arch.ID);
             const InstanceIndex child = MiscUtilLoadEngineInstance(
-                arch->DAArchetype.Value, DALib::g_Data, nullptr, nullptr,
+                arch->DAArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
                 Archetype::CliObjMaterialPaths(arch->Companion), nullptr, nullptr);
             NameKey childKey;
             childKey.Name = "DpConnect";

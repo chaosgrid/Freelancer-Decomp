@@ -351,8 +351,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         {
             if (TradelaneObj()->IsPlayer())
             {
-                // IObjAffect slot 27, unnamed (see IObjInspectImpl.h).
-                TradelaneObj()->Slot6C(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
+                TradelaneObj()->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
             }
 
             m_ExitFlag = 1;

@@ -1008,7 +1008,7 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     pub::Controller::PlayerManeuverMessage msgData;
     msgData.PlayerID = sessionID;
     msgData.TargetID = info.ObjectID;
-    msgData.BehaviorID = info.Flag;
+    msgData.BehaviorID = info.ManeuverID;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
 }
 

@@ -391,7 +391,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                      bool fastExit, float speed) override;
     int StopTradelane() override;
-    int Slot6C(int argA, int argB) override;
+    int PlayShipVoice(int argA, int argB) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 

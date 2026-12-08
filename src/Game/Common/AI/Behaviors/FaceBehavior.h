@@ -68,10 +68,10 @@ public:
     // FUN_062d2080.
     ~CFaceBehavior() override;
 
-    // Slot 1, LAB_062c8ac0. The binder; on success SetContext(Param1, Param3, Param2) on
+    // Slot 1, LAB_062c8ac0. The binder; on success SetContext(owner, sys, manager) on
     // Face and Afterburner (not Move), then
     // Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f) (FUN_062e5b20), whose result is unused.
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3) override;
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
     // Slot 3, FUN_062c9320: Behavior::OnEngage (FUN_062d20d0), zeroes
     // m_LockedOn/m_EngineKillStateElapsed/m_FaceAxisSet/m_FaceAxisX/Y/Z/m_AfterburnerElapsed,

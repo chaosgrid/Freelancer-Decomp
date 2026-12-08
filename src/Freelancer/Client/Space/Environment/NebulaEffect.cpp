@@ -621,7 +621,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 
     INIReader reader;
     char fullPath[MAX_PATH];
-    GetFileSysPath(fullPath, filePath, DALib::g_Data);
+    GetFileSysPath(fullPath, filePath, DALib::g_DataFileSystem);
     if (!reader.Open(fullPath, false))
     {
         // An error, then the rebuild and the light as usual.

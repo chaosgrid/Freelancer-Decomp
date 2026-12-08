@@ -45,7 +45,7 @@ namespace
     // Profile numbers accept a narrower syntax than general C integer parsing.
     char g_ProfileValue[0x401]; // DAT_06ed5860 shared profile scratch.
 
-    unsigned long ParseRetailProfileInteger(char* value)
+    unsigned long ParseProfileInteger(char* value)
     {
         const size_t span = std::strspn(value, "0123456789truefalsynoxTRUEFALSYNOX+-");
         if (span != 0)
@@ -82,7 +82,7 @@ namespace
         if (section != nullptr)
         {
             if (parser->GetString(section, key, g_ProfileValue, 0x400) != 0)
-                *value = ParseRetailProfileInteger(g_ProfileValue);
+                *value = ParseProfileInteger(g_ProfileValue);
             parser->CloseSection(section);
         }
         const unsigned long result = *value;
@@ -606,7 +606,7 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
             if (section != nullptr)
             {
                 if (localParser->GetString(section, "TEXTURE_LOD_LOAD", g_ProfileValue, 0x400) != 0)
-                    value = ParseRetailProfileInteger(g_ProfileValue);
+                    value = ParseProfileInteger(g_ProfileValue);
                 localParser->CloseSection(section);
             }
         }
@@ -717,7 +717,7 @@ CTextureLibrary::~CTextureLibrary()
     m_GroupRecords.clear();
 }
 
-Genresult CTextureLibrary::InitializeFromDescriptor(const AggDesc14* desc)
+Genresult CTextureLibrary::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
     // FUN_06ec0bc0: no QI, allocation or aggregate Initialize call.
     m_AggregateOwner = desc->Outer;

@@ -73,8 +73,8 @@ enum RequestEventType
     REQUEST_EVENT_TRADELANE = 2,
 };
 
-// The ArgA of IObjAffect::Slot6C: the client plays the player's ship voice line for it
-// (FClientShipGameobj::Slot6C, FUN_00547250); the other values it is called with (2, 3, 4)
+// The ArgA of IObjAffect::PlayShipVoice: the client plays the player's ship voice line for it
+// (FClientShipGameobj::PlayShipVoice, FUN_00547250); the other values it is called with (2, 3, 4)
 // are ignored there.
 enum ShipVoiceNotice
 {
@@ -209,7 +209,7 @@ struct IObjAffect
     // .text:06ce70b0: activates / deactivates one equipment (the byte is read as BL).
     // Caller pub::SpaceObj::ActivateEquipment (.text:06cf9526) pushes (&id, EQInfo byte, 0).
 
-    virtual int ToggleCruise(bool engage, bool arg2, int sourceClient) = 0;  // 20 +0x50
+    virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;  // 20 +0x50
     // Ship .text:06d02410: CEEngine::EngageCruise(bEngage, bArg2) (?EngageCruise@CEEngine@@
     // QAE_N_N0@Z) on the ship's engine. pub::SpaceObj::ActivateEquipment case 0 pushes
     // (1, 1, 0) at .text:06cf9464.
@@ -243,7 +243,7 @@ struct IObjAffect
     // Ship .text:06d02880 (RET): CShip::stop_tradelane (IAT 06d645f0), then notifies the
     // system with the entrance / exit rings.
 
-    virtual int Slot6C(int argA, int argB) = 0;  // 27 +0x6C
+    virtual int PlayShipVoice(int argA, int argB) = 0;  // 27 +0x6C
     // No Server.dll wrapper overrides it: all thirteen tables keep GameObject's
     // .text:06cef350 (`MOV EAX,-3; RET 8`). Common calls it (4, 0), (1, 0) and (0, 0).
 

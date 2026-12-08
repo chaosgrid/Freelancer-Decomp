@@ -11,7 +11,7 @@
 #include "EquippedObj.h"  // CClientEquippedObj
 #include "Common/Solar.h"  // CSolar
 #include "GameObjInternal.h"  // CreateOpenConnect, FindAndConnect
-#include "DALib/DALib.h"  // DALib::g_Data, DALib::g_Engine
+#include "DALib/DALib.h"  // DALib::g_DataFileSystem, DALib::g_Engine
 #include "Common/CliArch.h"  // Archetype::CliSolarDoorSound
 #include "Common/Fuse.h"  // std::vector<unsigned short> (Common.dll's instance, extern template)
 #include "ClientObjDB.h"  // GetClientObjDB
@@ -358,7 +358,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             // FUN_0050c630 (a listed star).
             StarSphere = StarSphereCreateListed(this);
             char path[0x104];
-            GetFileSysPath(path, "solar\\stararch.ini", DALib::g_Data);
+            GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
             StarSphere->Load(path, reader.GetValueString());
         }
     }

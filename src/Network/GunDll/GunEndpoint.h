@@ -39,17 +39,17 @@ public:
     // chooses the send priority (0x10033fed), +0x0c nonzero drops DPNSEND_GUARANTEED
     // (0x10034012), +0x10 and +0x14 are passed to the send (0x10034028, 0x1003401c).
     // +0x18 0x10033f30 / +0x1c 0x10033d90
-    virtual void __stdcall SetField_0x08(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetField_0x08() = 0;
+    virtual void __stdcall SetPriority(unsigned long value) = 0;
+    virtual unsigned long __stdcall GetPriority() = 0;
     // +0x20 0x10033f40 / +0x24 0x10033da0
-    virtual void __stdcall SetField_0x0c(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetField_0x0c() = 0;
+    virtual void __stdcall SetNoGuarantee(unsigned long value) = 0;
+    virtual unsigned long __stdcall GetNoGuarantee() = 0;
     // +0x28 0x10033f50 / +0x2c 0x10033db0
-    virtual void __stdcall SetField_0x10(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetField_0x10() = 0;
+    virtual void __stdcall SetTimeout(unsigned long value) = 0;
+    virtual unsigned long __stdcall GetTimeout() = 0;
     // +0x30 0x10033dc0 / +0x34 0x10033dd0
-    virtual void __stdcall SetField_0x14(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetField_0x14() = 0;
+    virtual void __stdcall SetHeaderWord(unsigned long value) = 0;
+    virtual unsigned long __stdcall GetHeaderWord() = 0;
     // +0x38 0x10033f60: sends what the buffer holds; S_OK (0) when it is empty.
     virtual HRESULT __stdcall Flush() = 0;
     // +0x3c 0x10033f90: frees the buffer unsent. S_OK.
@@ -132,14 +132,14 @@ public:
     unsigned long __stdcall GetCapacity() override;
     unsigned long __stdcall GetUsed() override;
     unsigned long __stdcall GetFree() override;
-    void __stdcall SetField_0x08(unsigned long value) override;
-    unsigned long __stdcall GetField_0x08() override;
-    void __stdcall SetField_0x0c(unsigned long value) override;
-    unsigned long __stdcall GetField_0x0c() override;
-    void __stdcall SetField_0x10(unsigned long value) override;
-    unsigned long __stdcall GetField_0x10() override;
-    void __stdcall SetField_0x14(unsigned long value) override;
-    unsigned long __stdcall GetField_0x14() override;
+    void __stdcall SetPriority(unsigned long value) override;
+    unsigned long __stdcall GetPriority() override;
+    void __stdcall SetNoGuarantee(unsigned long value) override;
+    unsigned long __stdcall GetNoGuarantee() override;
+    void __stdcall SetTimeout(unsigned long value) override;
+    unsigned long __stdcall GetTimeout() override;
+    void __stdcall SetHeaderWord(unsigned long value) override;
+    unsigned long __stdcall GetHeaderWord() override;
     HRESULT __stdcall Flush() override;
     HRESULT __stdcall Discard() override;
     void __stdcall SetAutoFlush(unsigned long value) override;

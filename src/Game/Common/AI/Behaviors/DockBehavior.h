@@ -109,7 +109,7 @@ public:
     IObjRW* GetWatchedRawBlock() const;
 
     // Slot 7, LAB_062c3b70 (RET 0): early outs 2/3, the player-owner docking-target
-    // health latch (m_LaneDisruptedNotified, IObjAffect Slot6C), release of both Ideas while the target
+    // health latch (m_LaneDisruptedNotified, IObjAffect PlayShipVoice), release of both Ideas while the target
     // moves faster than sqrt(0.3), else the +0x450 proximity watcher (FUN_062c2af0 /
     // FUN_062c2d90) and UpdateApproachTail.
     int Update();
@@ -152,14 +152,14 @@ public:
 
     // IObjAffect::RequestCB override, the secondary vtable's only slot (LAB_062c53f0);
     // reaches EnterState and FUN_062c50e0 with this-0x2c.
-    bool OnResult(int param1, int param2, int param3) override;
+    bool OnResult(int requestEvent, int param2, int dockPortIndex) override;
 
     // Slot 1, LAB_062c31c0. The binder FUN_062d2090 (false when m_P1 or m_P3 is null) gates the
     // rest: resets m_InTradeLane/m_LaneDisruptedNotified, SetContext on Move/B/C with
-    // (m_OwnerContext, m_SysMgr, raw Param2), zeroes Opaque444 (+0x444..+0x44c) and
+    // (m_OwnerContext, m_SysMgr, raw manager), zeroes Opaque444 (+0x444..+0x44c) and
     // StateFlags bit 0x2, and when the "hpmount" hardpoint lookup fails rebuilds
     // m_DestOrient from the m_SysMgr's own target. Returns the binder's result.
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3) override;
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager) override;
 
     // Slot 3, LAB_062c3720. Early-outs to `EnterState(DOCK_STATE_FAILED)` if
     // m_TargetWatcher's watched block is gone; otherwise resets several per-tick
@@ -181,9 +181,9 @@ public:
     //     else reset m_TerminalType/m_RequestedDockPortIndex/m_ApproachCleared and cancel
     //     the owner's request.
     //   * Otherwise lock_maneuvers(false) and release navPilotPtr, then by m_TargetType's
-    //     sign bit: set -> Move.SetField44(2) (FUN_062d88b0), the m_InTradeLane/m_TradeLaneExited
+    //     sign bit: set -> Move.SetStopStyle(2) (FUN_062d88b0), the m_InTradeLane/m_TradeLaneExited
     //     gated CShip::request_exit_tradelane and the m_RequestPending gated cancel; clear ->
-    //     SetField44(2 when the owner is the player in DOCK_STATE_GOTO, else 0) and,
+    //     SetStopStyle(2 when the owner is the player in DOCK_STATE_GOTO, else 0) and,
     //     unless StateFlags bit 0, the resets.
     //   * Shared tail LAB_062c3a9e: clear m_RequestPending/m_InTradeLane, m_GotoDirective vtbl+0x10,
     //     Face.Commit(), Move.Commit(), SetAvoidanceAllowed(1,3),
@@ -239,9 +239,9 @@ private:
     //   FUN_062d5840 MoveIdea::SetPosition, FUN_062d5a80 MoveIdea::m_Offset,
     //   FUN_062d7560 FaceIdea::SetPosition, FUN_062d7590 FaceIdea::SetDirection,
     //   FUN_062d75c0 FaceIdea::SetBasis, FUN_062d5980 MoveIdea::SetMode,
-    //   .text:062a66b0 MoveIdea::SetRange3c, .text:063275f0 MoveIdea::SetAngle38,
-    //   FUN_062d5a70 MoveIdea::SetField59 (+0x59; 062d5a10 writes the unread +0x58),
-    //   FUN_062d88b0 MoveIdea::SetField44 (all eleven callers pass Move).
+    //   .text:062a66b0 MoveIdea::SetArrivalRange, .text:063275f0 MoveIdea::SetMaxThrustBearing,
+    //   FUN_062d5a70 MoveIdea::SetKillEngineOffBearing (+0x59; 062d5a10 writes the unread +0x58),
+    //   FUN_062d88b0 MoveIdea::SetStopStyle (all eleven callers pass Move).
     static float QueryHandleRange(void* handleField, int mode);            // FUN_062c2ad0
 
 
@@ -249,7 +249,7 @@ private:
     void CancelOwnerRequest(int requestType);
     // FUN_062c50e0, thiscall, RET 0: re-reads the dock hardpoints of m_TargetWatcher's
     // object for m_DockPortIndex into the approach fields and sets m_StraightApproach / m_ApproachDirection.
-    // Called from RecomputeApproach() and OnResult()'s Param1==0 path.
+    // Called from RecomputeApproach() and OnResult()'s requestEvent==0 path.
     void RefreshApproachState();
 
 public:

@@ -272,9 +272,9 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
 }
 
 // SpaceObj::SetInvincible2 -- retail .text:06cf87f0 (ordinal 418, cdecl). As SetInvincible
-// but with no branch and param3 not inverted. Pad bytes zeroed by the port (never written
+// but with no branch and fromPlayers not inverted. Pad bytes zeroed by the port (never written
 // in retail).
-SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char param3, float duration) {
+SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char fromPlayers, float duration) {
     if (objID == 0) return -4;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -284,7 +284,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
     Invincibility cmd;
     cmd.Type = INVINCIBILITY_SCRIPT;
     cmd.Protect = invincible;
-    cmd.FromPlayers = param3;
+    cmd.FromPlayers = fromPlayers;
     cmd.MaxHPLoss = duration;
     obj->SetInvincible(cmd);
     return 0;

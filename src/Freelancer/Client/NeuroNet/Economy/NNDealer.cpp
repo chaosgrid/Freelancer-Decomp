@@ -9,9 +9,9 @@
 #include "Interface/Controls/NNButtonControl.h"
                                     // queries FUN_00438060 / 00438160 / 004381c0 / 00438220
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830),
-                                    // GetPlayerBaseIDRetail (DAT_00673358 via FUN_004c4900),
-                                    // GetPlayerRepVibeRetail (FUN_004c4670)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830),
+                                    // GetPlayerBaseID (DAT_00673358 via FUN_004c4900),
+                                    // GetPlayerRepVibe (FUN_004c4670)
 #include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
 #include "Space/HUD/WeaponGroups.h"      // g_WeaponGroups (DAT_00674c0c)
 #include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
@@ -306,7 +306,7 @@ void CNNDealer::CreateControls()
     {
         if (GetIDsStringWWithRawFallback(IDS_CARGO_TRANSFER, title, 0x40) == 0)
             title[0] = 0;
-        helpIDs = GetPlayerShipArchetypeIDRetail() != 0 ? 0x489 : 0x499; // FUN_004c3e10
+        helpIDs = GetPlayerShipArchetypeID() != 0 ? 0x489 : 0x499; // FUN_004c3e10
     }
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
     {
@@ -548,7 +548,7 @@ void CNNDealer::CreateControls()
     }
 
     // The rest only when the player owns a ship.
-    if (GetPlayerShipArchetypeIDRetail() == 0) // FUN_004c3e10
+    if (GetPlayerShipArchetypeID() == 0) // FUN_004c3e10
         return;
 
     // "m_BackToShipDealer" (FUN_005a0c90) -> +0x9ec.
@@ -741,7 +741,7 @@ void CNNDealer::Update()
                         // The good's required rank, the
                         // player's rank, the good's required feeling ([ESP+0x24]).
                         rankRequired = ClientMarketGetMinLevel(market, goodID); // FUN_00438160
-                        int const rank = GetPlayerRankLevelRetail();            // FUN_004c55d0
+                        int const rank = GetPlayerRankLevel();            // FUN_004c55d0
                         float const feelingRequired = ClientMarketGetMinRep(market, goodID); // FUN_004381c0
 
                         // In single player, a rank in 0..0x3e6 below the requirement (x87:
@@ -935,11 +935,11 @@ void CNNDealer::Update()
         m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
 
         int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
-        if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCreditsRetail()) // JLE
+        if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits()) // JLE
         {
             m_ContinueButton->Hide();
             m_ContinueText->Hide();
-            FormatGroupedNumber(m_ToolTipText, cost - (int)GetPlayerCreditsRetail(), -1);
+            FormatGroupedNumber(m_ToolTipText, cost - (int)GetPlayerCredits(), -1);
             GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
             swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_ToolTipText);
             m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -1109,7 +1109,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (control == m_ContinueButton && Inventory != nullptr) // +0x9e0
         {
-            if (GetPlayerShipArchetypeIDRetail() == 0) // FUN_004c3e10
+            if (GetPlayerShipArchetypeID() == 0) // FUN_004c3e10
             {
                 NNMainButtonOnModalOpen();
                 return 1;
@@ -1304,7 +1304,7 @@ void CNNDealer::BuyShip()
     int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
                                                    &Inventory->GetSavedLoadout());
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
-    if ((int)GetPlayerCreditsRetail() < cost) // FUN_004c4ce0, signed (JGE)
+    if ((int)GetPlayerCredits() < cost) // FUN_004c4ce0, signed (JGE)
     {
         // FUN_00489e80(DAT_00671c74, 0) -- the "not_enough_money" voice.
         NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, 0);
@@ -1326,19 +1326,19 @@ void CNNDealer::BuyShip()
 
     // The player's collision groups, every one at full health.
     std::list<CollisionGroupDesc> groups;
-    std::list<CollisionGroupDesc> const& playerGroups = GetPlayerCollisionGroupListRetail(); // FUN_004c3f00
+    std::list<CollisionGroupDesc> const& playerGroups = GetPlayerCollisionGroupList(); // FUN_004c3f00
     groups.insert(groups.begin(), playerGroups.begin(), playerGroups.end());
     for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
         it->Health = 1.0f; // +0xc of the node
-    ReqPlayerCollisionGroupsRetail(&groups); // FUN_004c3f10
+    ReqPlayerCollisionGroups(&groups); // FUN_004c3f10
 
     m_Ship.Clear();             // FUN_004c6250
     Inventory->GetShip().Clear();
 
-    ReqPlayerCashRetail((int)GetPlayerCreditsRetail() - cost); // FUN_004c4cc0
-    ReqPlayerEquipmentRetail(&newLoadout);  // FUN_004c4040
-    ReqPlayerShipArchRetail(shipArchID);    // FUN_004c3df0
-    ReqPlayerHullStatusRetail(1.0f);        // FUN_004c4f50
+    ReqPlayerCash((int)GetPlayerCredits() - cost); // FUN_004c4cc0
+    ReqPlayerEquipment(&newLoadout);  // FUN_004c4040
+    ReqPlayerShipArch(shipArchID);    // FUN_004c3df0
+    ReqPlayerHullStatus(1.0f);        // FUN_004c4f50
 
     // FUN_004427e0(1) -- the NavBar's repair tab disabled (the new ship
     // is undamaged).
@@ -1480,7 +1480,7 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     // x87 goes on when the requirement is below or equal (or unordered); above the base's
     // feeling -- false.
     float const rankRequired = ClientMarketGetMinLevel(market, goodID); // FUN_00438160
-    int const rank = GetPlayerRankLevelRetail();                        // FUN_004c55d0
+    int const rank = GetPlayerRankLevel();                        // FUN_004c55d0
     float const feelingRequired = ClientMarketGetMinRep(market, goodID); // FUN_004381c0
     if ((double)feelingRequired > (double)m_BaseFeeling)
         return false;
@@ -1715,7 +1715,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
 {
     // FUN_004837a0. Caller: Update.
     *outReason = BUY_REASON_NONE;
-    if (GetPlayerShipArchetypeIDRetail() == 0) // FUN_004c3e10
+    if (GetPlayerShipArchetypeID() == 0) // FUN_004c3e10
     {
         *outReason = BUY_REASON_NO_SHIP;
         return 0;
@@ -1737,7 +1737,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     unsigned const packagePrice =
         (unsigned)GetMarketPackagePrice(entry->Info.GoodID); // FUN_0047f040
     int count = packagePrice != 0
-                    ? (int)(GetPlayerCreditsRetail() / packagePrice) // FUN_004c4ce0
+                    ? (int)(GetPlayerCredits() / packagePrice) // FUN_004c4ce0
                     : INT_MAX;
     if (count <= 0)
     {
@@ -1782,9 +1782,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
         if (equip != nullptr && (double)equip->Volume != 0.0)
         {
-            float const holdSize = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
+            float const holdSize = GetPlayerShipHoldSize(); // FUN_004c4610
             float const used =
-                GetPlayerEquipDescListRetail().GetCargoSpaceOccupied(); // FUN_004c4640
+                GetPlayerEquipDescList().GetCargoSpaceOccupied(); // FUN_004c4640
             holdValue = ((double)holdSize - (double)used) /
                         (double)equip->Volume;
         }
@@ -1816,7 +1816,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         if (packedGood)
         {
             Archetype::CShipArchetype const* const playerShipArch =
-                Archetype::GetShip(GetPlayerShipArchetypeIDRetail()); // FUN_004c3e10
+                Archetype::GetShip(GetPlayerShipArchetypeID()); // FUN_004c3e10
             if (playerShipArch != nullptr)
             {
                 if (archID == g_NanobotArchID)
@@ -1984,12 +1984,12 @@ float CNNDealer::GetBaseFactionFeeling()
 {
     // FUN_00483df0 (cdecl).
     Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemIDRetail()); // FUN_004c4830
+        Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
     if (system == nullptr)
         return 1.0f; // DAT_005c75dc
 
     // The system object the player's base docks with.
-    unsigned const baseID = GetPlayerBaseIDRetail(); // *FUN_004c4900 = DAT_00673358
+    unsigned const baseID = GetPlayerBaseID(); // *FUN_004c4900 = DAT_00673358
     Universe::SystemObject object;
     unsigned const count = (unsigned)system->GetObjectCount(); // vt+0x3c
     for (unsigned index = 0; index < count; ++index)
@@ -2001,7 +2001,7 @@ float CNNDealer::GetBaseFactionFeeling()
 
         // The feeling of the player's group towards the object's
         // reputation group; a non-zero result means none, 1.0.
-        int const playerGroup = GetPlayerRepVibeRetail(); // FUN_004c4670, DAT_0061226c
+        int const playerGroup = GetPlayerRepVibe(); // FUN_004c4670, DAT_0061226c
         FixedString<16> groupName;
         groupName = object.Reputation.Data;
         unsigned const group = Reputation::GetID(groupName);
@@ -2020,13 +2020,13 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
     if (dealer == nullptr)
         return;
     Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemIDRetail()); // FUN_004c4830
+        Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
     if (system == nullptr)
         return;
 
     // The first system object whose dock_with (+0x80) is the player's base; an index Slot16
     // refuses is passed over. The count is unsigned.
-    unsigned const baseID = GetPlayerBaseIDRetail(); // *FUN_004c4900
+    unsigned const baseID = GetPlayerBaseID(); // *FUN_004c4900
     Universe::SystemObject object;
     unsigned const objectCount = (unsigned)system->GetObjectCount(); // vt+0x3c
     unsigned index = 0;

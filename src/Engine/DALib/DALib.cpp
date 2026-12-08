@@ -67,7 +67,7 @@ IRenderPipeline* DALib::g_Pipeline = nullptr;
 IRPDraw* DALib::g_RPDraw = nullptr;
 IRPIndexBuffer* DALib::g_RPIndexBuffer = nullptr;
 IRPVertexBuffer* DALib::g_RPVertexBuffer = nullptr;
-IFileSystem* DALib::g_Data = nullptr;
+IFileSystem* DALib::g_DataFileSystem = nullptr;
 ISoundManager* DALib::g_Sound = nullptr;
 IStreamer2* DALib::g_Streamer = nullptr;
 ITextureLibrary2* DALib::g_TextureLib = nullptr;
@@ -138,7 +138,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     bool result = true;
     ISystemContainer* container = nullptr;
     {
-        AggDesc14 desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
         IDAComponent* system = nullptr;
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&system)) ==
             GR_OK)
@@ -216,7 +216,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // container is NULL here when the SystemContainer failed.
     {
-        AggDesc14 desc = {8, "Engine", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {8, "Engine", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Engine)) ==
             GR_OK)
         {
@@ -232,7 +232,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
-        AggDesc14 desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                   (void**)(&g_FxEffectLibrary)) == GR_OK)
         {
@@ -247,22 +247,22 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 }
 
 // Retail .text:065c1610 DALib::OpenData -- 0x34-byte "FileSystem"/"DOS" descriptor, result
-// written straight into DALib::g_Data; neither g_Dacom nor the result is checked.
+// written straight into DALib::g_DataFileSystem; neither g_Dacom nor the result is checked.
 void __cdecl DALib::OpenData(const char* dataPath)
 {
     FileSystemDesc desc;
     desc.Init(dataPath, "FileSystem");
     desc.Implementation = "DOS";
-    g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Data));
+    g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_DataFileSystem));
 }
 
 // Retail .text:065c1690 DALib::CloseData.
 void __cdecl DALib::CloseData()
 {
-    ReleaseGlobal(g_Data);
+    ReleaseGlobal(g_DataFileSystem);
 }
 
-// Retail .text:065c16b0 DALib::Shutdown. DALib::g_Data is not touched (CloseData is the host's
+// Retail .text:065c16b0 DALib::Shutdown. DALib::g_DataFileSystem is not touched (CloseData is the host's
 // job); g_MatAnimLibrary and g_VMeshLibrary are neither released nor cleared.
 void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 {

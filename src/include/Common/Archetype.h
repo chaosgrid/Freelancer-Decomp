@@ -310,8 +310,8 @@ namespace Archetype
     {
         virtual void AddRef() = 0;                          // 0 +0x00  FUN_00406b50
         virtual void Release() = 0;                         // 1 +0x04  FUN_00406b60
-        virtual bool ReadUnknown(INIReader* reader) = 0;   // 2 +0x08
-        virtual void LOD(INIReader* reader) = 0;           // 3 +0x0C
+        virtual bool Read(INIReader* reader) = 0;   // 2 +0x08
+        virtual void ReadLODSection(INIReader* reader) = 0;           // 3 +0x0C
         virtual void Redefine(ICliObj* donor) = 0;          // 4 +0x10
         virtual void Bind(CRootArchetype* record) = 0;                // 5 +0x14
         virtual void FreeResources() = 0;                   // 6 +0x18  thunk → Slot11

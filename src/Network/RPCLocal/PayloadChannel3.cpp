@@ -718,7 +718,7 @@ namespace
         PayloadClientDwordTriple wire;
         wire.Field_0x00 = info->ShipFrom;
         wire.Field_0x04 = info->ObjectID;
-        wire.Field_0x08 = info->Flag;
+        wire.Field_0x08 = info->ManeuverID;
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
@@ -728,7 +728,7 @@ namespace
         SetManeuverInfo info;
         info.ShipFrom = wire.Field_0x00;
         info.ObjectID = wire.Field_0x04;
-        info.Flag = wire.Field_0x08;
+        info.ManeuverID = wire.Field_0x08;
         server->SetManeuver(sessionID, info);
         return true;
     }

@@ -61,15 +61,15 @@ CFaceBehavior::~CFaceBehavior()
 }
 
 // Slot 1, LAB_062c8ac0.
-bool CFaceBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(param1, param2, param3))   // FUN_062d2090
+    if (!BindContext(owner, manager, sys))   // FUN_062d2090
         return false;
 
     // Unlike DockBehavior, retail does not call Move's slot 0 here.
-    m_Face.SetContext(param1, param3, param2);
+    m_Face.SetContext(owner, sys, manager);
 
-    m_Afterburner.SetContext(param1, param3, param2);
+    m_Afterburner.SetContext(owner, sys, manager);
 
     // FUN_062e5b20. Result unused; the call queries the owner's turn rate through a virtual call.
     Behavior_GetAngularSpeedXY(m_OwnerContext, 0.0f, 1.0f);

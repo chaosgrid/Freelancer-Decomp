@@ -102,7 +102,7 @@ void CGotoBehavior::OnEngage()
     m_Move.SetMode((m_Cruising != 0 && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);    // FUN_062d5980
     m_CruiseRangePending = 1;
     m_WaitForFace = 1;
-    m_Move.SetAngle38(3.14159274f);                             // 0x40490fdb
+    m_Move.SetMaxThrustBearing(3.14159274f);                             // 0x40490fdb
     m_UserThrottle = m_MaxThrottle;
     m_SteerAxisSet = 0;
     m_BrakeReverse = 0;
@@ -118,7 +118,7 @@ void CGotoBehavior::OnDisengage()
     m_Face.Commit();
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer() && m_GotoKind == GOTO_KIND_OBJECT)
-        m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                   // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                   // FUN_062d88b0
     m_Move.Commit();
     m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE); // FUN_062e9030(+0x18, 0)
     CBehavior::OnDisengage();
@@ -284,7 +284,7 @@ int CGotoBehavior::Update()
             else
                 m_Face.SetPosition(ahead);
 
-            m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
+            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_Move.SetDirection(dir);
 
             // m_FlyThrough is stored between the load and the compare.
@@ -320,7 +320,7 @@ int CGotoBehavior::Update()
             m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
             if (elem->Iface->IsPlayer())
-                ObjAffectOf(m_OwnerContext)->Slot6C(3, 0);
+                ObjAffectOf(m_OwnerContext)->PlayShipVoice(3, 0);
 
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
             m_Cruising = 0;
@@ -338,7 +338,7 @@ int CGotoBehavior::Update()
             Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
             if (LengthSquaredXyz(velocity) > 25.0)
             {
-                ObjAffectOf(m_OwnerContext)->Slot6C(2, 0);
+                ObjAffectOf(m_OwnerContext)->PlayShipVoice(2, 0);
                 m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
                 m_Cruising = 0;
                 OnDisengage();
@@ -425,7 +425,7 @@ int CGotoBehavior::Update()
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT || m_GotoKind == GOTO_KIND_POINT)
     {
-        m_Move.SetField44(m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
+        m_Move.SetStopStyle(m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
 
         // Once per goto (m_CruiseRangePending); unordered gives 0.
         if (m_CruiseRangePending != 0)
@@ -460,10 +460,10 @@ int CGotoBehavior::Update()
         FormationFollowerEnvelope envelope{};
         if (sys->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
         {
-            m_Move.SetAngle38(3.14159274f);
+            m_Move.SetMaxThrustBearing(3.14159274f);
             if (envelope.Throttle < throttle)
                 throttle = envelope.Throttle;
-            m_Move.SetScale40(throttle);
+            m_Move.SetThrottle(throttle);
 
             // A clear envelope flag cancels cruise.
             m_Face.SetThrottleScale(envelope.AngularSpeed);
@@ -472,7 +472,7 @@ int CGotoBehavior::Update()
         }
         else
         {
-            m_Face.SetScale94(1.0f);                            // FUN_062d9490
+            m_Face.SetTurnThrottle(1.0f);                            // FUN_062d9490
         }
 
         unsigned char targetCruise = 0;
@@ -500,8 +500,8 @@ int CGotoBehavior::Update()
             }
             else
             {
-                // SetRange3c is the DeviceTRC::bind_to_dc ICF fold.
-                m_Move.SetRange3c(m_ArrivalRange);
+                // SetArrivalRange is the DeviceTRC::bind_to_dc ICF fold.
+                m_Move.SetArrivalRange(m_ArrivalRange);
                 m_Move.SetMode(MOVE_MODE_ENGINE);
                 m_Cruising = 0;
             }
@@ -540,7 +540,7 @@ int CGotoBehavior::Update()
         }
         if (runMove)
         {
-            m_Move.SetScale40(throttle);
+            m_Move.SetThrottle(throttle);
             index = (unsigned int)m_Move.Update(m_DeltaTime);
         }
 
@@ -611,7 +611,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         IObjRW* const dest = static_cast<IObjRW*>(
             objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID)));
         m_DestinationWatcher.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
-        m_Move.SetRange3c(m_ArrivalRange);
+        m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
         m_Move.SetWatchObject(watched);
         m_Face.SetWatchObject(watched);
@@ -647,7 +647,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 
     m_ArrivalRange = op.ArrivalRange;
-    m_Move.SetRange3c(m_ArrivalRange);
+    m_Move.SetArrivalRange(m_ArrivalRange);
     m_MaxSpeed = op.MaxSpeed;
     // DAT_0639f418 = 1.0e-5 (double); greater or unordered takes the projected throttle.
     if (!(static_cast<double>(op.MaxSpeed) <= 1.0e-5))
@@ -656,7 +656,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     else
         m_MaxThrottle = 1.0f;
     m_FlyThrough = op.FlyThrough;
-    m_Move.SetField44(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
+    m_Move.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400
     SetAvoidanceAllowed(op.DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoCruise = op.GotoCruise;

@@ -318,11 +318,11 @@ enum class FLConnection : int {  // retail: EFLConnection
 };
 
 // XSetManeuver — 0x0c bytes. HUD_Maneuvers::RequestManeuver fills
-// {shipFrom (watched player ship), ObjectId (target), Flag (behavior id)}.
+// {shipFrom (watched player ship), ObjectId (target), ManeuverID (behavior id)}.
 struct SetManeuverInfo {  // retail: XSetManeuver
     unsigned int ShipFrom;    // +0x00  player ship id (packet+0x20)
     unsigned int ObjectID;    // +0x04  target object id (FUN_06d006c0)
-    unsigned int Flag;        // +0x08  behavior/maneuver id (packet+0x28)
+    unsigned int ManeuverID;        // +0x08  behavior/maneuver id (packet+0x28)
 };
 
 // ---------------------------------------------------------------------------

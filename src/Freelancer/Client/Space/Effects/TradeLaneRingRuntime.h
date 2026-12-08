@@ -106,7 +106,7 @@ public:
     // FUN_00514750 -- the travel effect, once.
     void Oneshot14750(CClientGameobj* ship);
     // FUN_00514f20 -- leaving the lane early: the exit or the disrupt effect.
-    void LeaveOneshot14F20(CClientGameobj* ship);
+    void PlayLeaveEffects(CClientGameobj* ship);
     // FUN_005142e0 -- puts the ship on this node.
     void AssignShipToRing(CClientGameobj* ship);
     // FUN_005163e0 -- one pass over the node's ships; the nearest ship not riding the lane.
@@ -124,7 +124,7 @@ private:
     // FUN_00514960 -- the splash ahead of the next ring, once.
     void Oneshot14960(CClientGameobj* ship);
     // FUN_00514bf0 -- the exit effect, once.
-    void Oneshot14Bf0(CClientGameobj* ship, bool announce);
+    void PlayExitEffects(CClientGameobj* ship, bool announce);
     // FUN_00514260 -- the next ring of the lane in the node's direction, or null.
     CClientGameobj* NextRingGameobj();
 };

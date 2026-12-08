@@ -71,13 +71,13 @@ namespace
     static GFScriptSequence* g_MissionOfferSequence = nullptr; // DAT_00673350
 } // namespace
 
-int GetPlayerWaypointCountRetail()
+int GetPlayerWaypointCount()
 {
     // FUN_004c4690
     return g_PlayerWaypointCount;
 }
 
-PlayerWaypointRecord* GetPlayerWaypointRetail(int index)
+PlayerWaypointRecord* GetPlayerWaypoint(int index)
 {
     // FUN_004c46a0 (signed compares).
     if (index < 0 || index >= g_PlayerWaypointCount)
@@ -85,7 +85,7 @@ PlayerWaypointRecord* GetPlayerWaypointRetail(int index)
     return &g_PlayerWaypoints[index];
 }
 
-void ResetPlayerWaypointsRetail()
+void ResetPlayerWaypoints()
 {
     // FUN_004c46c0: only a positive count is cleared and notified (FUN_004f4cd0).
     if (g_PlayerWaypointCount > 0)
@@ -95,7 +95,7 @@ void ResetPlayerWaypointsRetail()
     }
 }
 
-void RemovePlayerWaypointRetail(int index)
+void RemovePlayerWaypoint(int index)
 {
     // FUN_004c46e0
     if (index < 0 || index >= g_PlayerWaypointCount)
@@ -105,7 +105,7 @@ void RemovePlayerWaypointRetail(int index)
         g_PlayerWaypoints[slot] = g_PlayerWaypoints[slot + 1];
 }
 
-int GetPlayerWaypointMaxIDRetail()
+int GetPlayerWaypointMaxID()
 {
     // FUN_004c4750 (signed compares).
     int maxID = 0;
@@ -117,13 +117,13 @@ int GetPlayerWaypointMaxIDRetail()
     return maxID;
 }
 
-unsigned GetPlayerWaypointTailTagRetail()
+unsigned GetPlayerWaypointTailTag()
 {
     // FUN_004c4ea0
     return g_PlayerWaypointTailTag;
 }
 
-void RequestBestPathRetail(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
+void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
     // FUN_004c4eb0: the 0x34-byte request through IServer slot 72. Port deviation: the
     // untouched bytes (+0x09..+0x0b) are stack garbage in retail; the port zeroes them.
@@ -133,9 +133,9 @@ void RequestBestPathRetail(Vector const& from, Vector const& to, unsigned tag, u
     g_PlayerWaypointTailTag = tag;
     unsigned char request[0x34];
     memset(request, 0, sizeof(request));
-    unsigned const clientCookie = (unsigned)GetPlayerRepVibeRetail(); // DAT_0061226c
+    unsigned const clientCookie = (unsigned)GetPlayerRepVibe(); // DAT_0061226c
     unsigned const field04 = 2;
-    unsigned const fromSystemID = GetPlayerStarSystemIDRetail(); // DAT_00673354
+    unsigned const fromSystemID = GetPlayerStarSystemID(); // DAT_00673354
     memcpy(request + 0x00, &clientCookie, sizeof(clientCookie));
     memcpy(request + 0x04, &field04, sizeof(field04));
     memcpy(request + 0x0c, &from, sizeof(from));
@@ -145,7 +145,7 @@ void RequestBestPathRetail(Vector const& from, Vector const& to, unsigned tag, u
     g_Server->RequestBestPath(GetPlayerConnectionID(), request, 0x34);
 }
 
-void ResetMissionOfferAnswerRetail()
+void ResetMissionOfferAnswer()
 {
     // FUN_004c55b0
     g_MissionOfferAnswered = 0;
@@ -153,39 +153,39 @@ void ResetMissionOfferAnswerRetail()
     g_MissionOfferSequence = nullptr;
 }
 
-void SetMissionOfferAnswerRetail(unsigned answered, unsigned acceptorID)
+void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID)
 {
     // IClient slot 114 (inline in retail).
     g_MissionOfferAcceptorID = acceptorID;
     g_MissionOfferAnswered = answered;
 }
 
-unsigned GetMissionOfferAnsweredRetail()
+unsigned GetMissionOfferAnswered()
 {
     return g_MissionOfferAnswered;
 }
 
-unsigned GetMissionOfferAcceptorIDRetail()
+unsigned GetMissionOfferAcceptorID()
 {
     return g_MissionOfferAcceptorID;
 }
 
-GFScriptSequence* GetMissionOfferSequenceRetail()
+GFScriptSequence* GetMissionOfferSequence()
 {
     return g_MissionOfferSequence;
 }
 
-void SetMissionOfferSequenceRetail(GFScriptSequence* sequence)
+void SetMissionOfferSequence(GFScriptSequence* sequence)
 {
     g_MissionOfferSequence = sequence;
 }
 
-bool AddPlayerWaypointRetail(Vector const& pos, unsigned systemID, unsigned objectID)
+bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 {
     // FUN_004c4780: refused at 0x63 records or once the largest autoID reaches 0x63.
     if (g_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
         return false;
-    int const maxID = GetPlayerWaypointMaxIDRetail();
+    int const maxID = GetPlayerWaypointMaxID();
     if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
     PlayerWaypointRecord& record = g_PlayerWaypoints[g_PlayerWaypointCount];
@@ -199,12 +199,12 @@ bool AddPlayerWaypointRetail(Vector const& pos, unsigned systemID, unsigned obje
 
 // FUN_004c4610 -- the player ship archetype's holdSize (+0x100); used with
 // get_cargo_space_occupied (FUN_004c4640) to compute remaining cargo space.
-float GetPlayerShipHoldSizeRetail()
+float GetPlayerShipHoldSize()
 {
     // 0.0 (DAT_005c7474) without a ship archetype id; GetShip is not null-tested.
-    if (GetPlayerShipArchetypeIDRetail() == 0)
+    if (GetPlayerShipArchetypeID() == 0)
         return 0.0f;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;
 }
 
@@ -295,7 +295,7 @@ CClientShipGameobj* SpawnPlayerShip()
     CClientShipGameobj* const go = new CClientShipGameobj();
 
     // Retail tests neither the archetype nor the gameobj.
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     shipArch->Load();
     go->Create(shipArch);
     shipArch->Release();
@@ -306,7 +306,7 @@ CClientShipGameobj* SpawnPlayerShip()
     // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume; value-initialisation
     // covers the rest of retail's stores.
     CShip::CreateParms parms{};
-    InitCreateParmsScratchRetail(&parms);
+    InitCreateParmsScratch(&parms);
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
 
@@ -315,28 +315,28 @@ CClientShipGameobj* SpawnPlayerShip()
     parms.OwnerPlayer = g_PlayerConnectionID;
 
     // FUN_004c4670: the player's reputation vibe (DAT_0061226c).
-    parms.VibeID = (unsigned)GetPlayerRepVibeRetail();
+    parms.VibeID = (unsigned)GetPlayerRepVibe();
 
     // The costume from FUN_004c3de0 (DAT_006728e4).
-    unsigned const* const comParts = GetPlayerComCostumePartsRetail();
+    unsigned const* const comParts = GetPlayerComCostumeParts();
     parms.SpaceCostume.PartIDs[0] = comParts[0];
     parms.SpaceCostume.PartIDs[1] = comParts[1];
     parms.SpaceCostume.PartIDs[2] = comParts[2];
     parms.SpaceCostume.PartIDs[3] = comParts[3];
-    parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCountRetail();
-    unsigned const* const comAccessories = GetPlayerComCostumeAccessoriesRetail();
+    parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCount();
+    unsigned const* const comAccessories = GetPlayerComCostumeAccessories();
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = comAccessories[index];
 
-    parms.VoiceID = GetPlayerVoiceIDRetail(); // FUN_004c4650 (DAT_00673360)
+    parms.VoiceID = GetPlayerVoiceID(); // FUN_004c4650 (DAT_00673360)
     // FUN_004c4f70 (DAT_00673380) is a health fraction.
-    parms.HitPts = GetPlayerHealthScaleRetail() * shipArch->HitPts;
+    parms.HitPts = GetPlayerHealthScale() * shipArch->HitPts;
 
-    parms.Equipment = EquipDescVector(GetPlayerEquipDescListRetail());
-    parms.ArchGroupDescs = GetPlayerCollisionGroupListRetail();
+    parms.Equipment = EquipDescVector(GetPlayerEquipDescList());
+    parms.ArchGroupDescs = GetPlayerCollisionGroupList();
 
     // GetRank's return value is ignored (it writes the out value on every path).
-    int const vibeID = GetPlayerRepVibeRetail();
+    int const vibeID = GetPlayerRepVibe();
     unsigned rank = 0;
     Reputation::Vibe::GetRank(vibeID, rank);
     parms.Rank = rank;

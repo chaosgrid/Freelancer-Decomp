@@ -49,14 +49,14 @@ public:
     unsigned long DACOM_API Release() override;
 
     int DACOM_API Initialize() override;
-    int DACOM_API CreateArchetype(ArchetypeIndex arg1, IFileSystem* arg2) override;
-    int DACOM_API DuplicateArchetype(ArchetypeIndex arg1, ArchetypeIndex arg2) override;
-    int DACOM_API DestroyArchetype(ArchetypeIndex arg1) override;
-    int DACOM_API QueryArchetype(ArchetypeIndex arg1, const char* iid, void** out) override;
-    int DACOM_API CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2) override;
-    int DACOM_API DestroyInstance(InstanceIndex arg1) override;
-    int DACOM_API UpdateInstance(InstanceIndex arg1, void* arg2) override;
-    int DACOM_API QueryInstance(InstanceIndex arg1, const char* iid, void** out) override;
+    int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
+    int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override;
+    int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override;
+    int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
+    int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
+    int DACOM_API DestroyInstance(InstanceIndex instance) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg2) override;
+    int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(void* arg1) override;
 
     int DACOM_API QueryGeometry(ArchetypeIndex a, float lod, void* c, void* d, void* e, int* f, void* g) override;
@@ -128,7 +128,7 @@ public:
     int WalkPlugins(int id, IFileSystem* file);
     int LoadPlugins();
     int UnloadPlugins();
-    int SetParentFromDesc(AggDesc18* desc);
+    int SetParentFromDesc(EngineComponentDesc* desc);
 };
 
 // FUN_06c31f30: drop both arrays, then currentLOD = 0 and LodCount = Count; a non-zero Count
@@ -165,7 +165,7 @@ void FLODSet::Assign(const FLODSet& src)
         }
         LODRanges[index] = src.LODRanges[index];
     }
-    Flag = src.Flag;
+    RootLODSelection = src.RootLODSelection;
 }
 
 // FUN_06c32040: Distance < 0 (ordered) -> none. Otherwise the first LOD whose upper switch value
@@ -553,28 +553,28 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
 
 // LAB_06c32520 (IEngineComponent slot 4: Id, File). MultiLevel, then the single-LOD plugin
 // walk; when both fail the entry is erased again.
-int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex arg1, IFileSystem* arg2)
+int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
-    const int id = ArchetypeKey(arg1);
+    const int id = ArchetypeKey(archetype);
     std::pair<ArchetypeMap::iterator, bool> inserted =
         m_Archetypes.insert(ArchetypeMap::value_type(id, FLODSet()));
     if (!inserted.second)
         return 0;
-    if (MultiLevel(id, arg2) >= 0)
+    if (MultiLevel(id, fileSystem) >= 0)
         return 1;
-    if (WalkPlugins(id, arg2) >= 0)
+    if (WalkPlugins(id, fileSystem) >= 0)
         return 1;
     m_Archetypes.erase(id);
     return 0;
 }
 
-int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex arg1, ArchetypeIndex arg2)
+int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
-    ArchetypeMap::iterator source = m_Archetypes.find(ArchetypeKey(arg2));
+    ArchetypeMap::iterator source = m_Archetypes.find(ArchetypeKey(oldArchetype));
     if (source == m_Archetypes.end())
         return 0;
     std::pair<ArchetypeMap::iterator, bool> inserted =
-        m_Archetypes.insert(ArchetypeMap::value_type(ArchetypeKey(arg1), FLODSet()));
+        m_Archetypes.insert(ArchetypeMap::value_type(ArchetypeKey(newArchetype), FLODSet()));
     if (!inserted.second)
         return 0;
     FLODSet& dest = inserted.first->second;
@@ -591,9 +591,9 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex arg1, ArchetypeI
 
 // LAB_06c327a0 (IEngineComponent slot 6). Retail returns EAX as left by the erase helper; the
 // port returns 0.
-int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex arg1)
+int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
 {
-    ArchetypeMap::iterator found = m_Archetypes.find(ArchetypeKey(arg1));
+    ArchetypeMap::iterator found = m_Archetypes.find(ArchetypeKey(archetype));
     if (found == m_Archetypes.end())
         return 0;
     FLODSet& set = found->second;
@@ -604,9 +604,9 @@ int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex arg1)
     return 0;
 }
 
-int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex arg1, const char* iid, void** out)
+int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
-    FLODSet* set = FindSet(ArchetypeKey(arg1));
+    FLODSet* set = FindSet(ArchetypeKey(archetype));
     if (set == nullptr)
         return -1;
     if (set->CurrentLOD == set->LODCount)
@@ -618,26 +618,26 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex arg1, const char* ii
     return entry.Plugin->QueryHandle(entry.Handle, iid, out);
 }
 
-int DACOM_API CRenderManager::CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2)
+int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    FLODSet* set = FindSet(ArchetypeKey(arg2));
+    FLODSet* set = FindSet(ArchetypeKey(archetype));
     if (set == nullptr)
         return 0;
     const int count = set->LODCount;
     for (int index = 0; index < count; ++index)
     {
-        if (set->Entries[index].Plugin->CreateMeshInstance(arg1, set->Entries[index].Handle) != 0)
+        if (set->Entries[index].Plugin->CreateMeshInstance(instance, set->Entries[index].Handle) != 0)
             continue;
         for (int undo = index - 1; undo >= 0; --undo)
-            set->Entries[undo].Plugin->DestroyMeshInstance(arg1, set->Entries[undo].Handle);
+            set->Entries[undo].Plugin->DestroyMeshInstance(instance, set->Entries[undo].Handle);
         return 0;
     }
     return 1;
 }
 
-int DACOM_API CRenderManager::DestroyInstance(InstanceIndex arg1)
+int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(arg1);
+    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(instance);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
     g_Engine->ReleaseHandle(arch);
@@ -646,21 +646,21 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex arg1)
         return 0;
     const int count = set->LODCount;
     for (int index = 0; index < count; ++index)
-        set->Entries[index].Plugin->DestroyMeshInstance(arg1, set->Entries[index].Handle);
+        set->Entries[index].Plugin->DestroyMeshInstance(instance, set->Entries[index].Handle);
     return 0;
 }
 
 // LAB_06c32a40 (IEngineComponent slot 10).
-int DACOM_API CRenderManager::UpdateInstance(InstanceIndex arg1, void* arg2)
+int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* arg2)
 {
     for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
-        walk->Plugin->UpdateMeshInstance(arg1, arg2);
+        walk->Plugin->UpdateMeshInstance(instance, arg2);
     return 0;
 }
 
-int DACOM_API CRenderManager::QueryInstance(InstanceIndex arg1, const char* iid, void** out)
+int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
-    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(arg1);
+    ArchetypeIndex arch = g_Engine->GetInstanceArchetype(instance);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
     g_Engine->ReleaseHandle(arch);
@@ -673,7 +673,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex arg1, const char* iid,
         return (int)0xFFFFFFF8;
     }
     FLODEntry& entry = set->Entries[set->CurrentLOD];
-    return entry.Plugin->QueryMeshInstance(arg1, entry.Handle, iid, out);
+    return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
 // LAB_06c324f0 (IEngineComponent slot 12).
@@ -830,7 +830,7 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
                 }
                 else
                 {
-                    if (set->Flag != 0)
+                    if (set->RootLODSelection != 0)
                         g_Engine->GetInstanceRoot(inst);
                     camera->GetHalfFovXDeg();
                     const int* viewport = camera->GetViewport();
@@ -1014,7 +1014,7 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
     FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return -1;
-    set->Flag = (unsigned char)((flags & 1) != 0 ? 1 : 0);
+    set->RootLODSelection = (unsigned char)((flags & 1) != 0 ? 1 : 0);
     return 0;
 }
 
@@ -1035,7 +1035,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
     FLODSet* set = FindSet(ArchetypeKey(key));
     if (set == nullptr)
         return -1;
-    if (set->Flag != 0)
+    if (set->RootLODSelection != 0)
         *out |= 1;
     return 0;
 }
@@ -1051,7 +1051,7 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
 }
 
 // FUN_06c32350: the system container from AGGDESC+0x14, AddRef'd; none -> -2.
-int CRenderManager::SetParentFromDesc(AggDesc18* desc)
+int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 {
     if (desc == nullptr || desc->SystemContainer == nullptr)
         return GR_INVALID_PARMS;
@@ -1063,7 +1063,7 @@ int CRenderManager::SetParentFromDesc(AggDesc18* desc)
 // FUN_06c34b90 (factory table 06c367e8 slot 3).
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
+    EngineComponentDesc* extended = reinterpret_cast<EngineComponentDesc*>(desc);
     if (extended->Size != 0x18 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;

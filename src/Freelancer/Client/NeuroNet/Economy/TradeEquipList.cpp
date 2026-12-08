@@ -8,7 +8,7 @@
 #include "Common/GoodList.h"
 
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060), credits (FUN_004c4ce0)
+#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060), credits (FUN_004c4ce0)
 #include "Interface/Controls/ScrollControl.h"
 #include "Common/CliArch.h"          // Archetype::CliObjMaterialPaths (companion +0x20)
 #include "Interface/Controls/NNButtonControl.h"
@@ -491,12 +491,12 @@ int CTradeEquipList::SetMoney(int count)
 void CTradeEquipList::Rebuild()
 {
     // FUN_004bf720.
-    EquipDescList& playerList = GetPlayerEquipDescListRetail(); // FUN_004c4060
+    EquipDescList& playerList = GetPlayerEquipDescList(); // FUN_004c4060
     Items.Clear(); // list::erase(begin, end)
 
-    if (GetPlayerCreditsRetail() != 0) // FUN_004c4ce0
+    if (GetPlayerCredits() != 0) // FUN_004c4ce0
     {
-        CreditsTemplate.SetCount((int)GetPlayerCreditsRetail());
+        CreditsTemplate.SetCount((int)GetPlayerCredits());
         Items.Add(CreditsTemplate); // list::insert(end, template)
     }
 

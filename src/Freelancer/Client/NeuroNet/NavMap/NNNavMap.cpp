@@ -6,7 +6,7 @@
 #include "NNNavMap.h"
 #include "NeuroNet/Missions/BestPath.h"               // BestPathGetWaypointCount (FUN_004c4fb0)
 #include "Interface/Controls/NNButtonControl.h"
-#include "Core/Player.h"  // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
+#include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
 #include "Common/Fonts/FontString.h"             // FontString (the item label's dtor)
 #include "GameFlow/GF.h"                // IsMissionBriefingNavMapUp / RequestMissionBriefingContinue
 #include "Interface/EventHandler.h"    // HUDPostCommand (FUN_005763b0)
@@ -16,7 +16,7 @@
 #include "Interface/Controls/NNTextControl.h"         // CNNTextControl (+0x334 Font::String)
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/Controls/UIPulse.h"             // palette colours DAT_00679ba4 / DAT_00679bb0
-#include "Space/PlayerSpawn.h"            // GetPlayerConnectionID, GetPlayerWaypointCountRetail
+#include "Space/PlayerSpawn.h"            // GetPlayerConnectionID, GetPlayerWaypointCount
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                   // CWin3D::Reparent, CWin3D::DeleteTree
@@ -31,7 +31,7 @@
 #include "Common/CmnMisc.h"             // SinglePlayer, GetFileSysPath
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
-#include "DALib/DALib.h"                   // DALib::g_Engine / g_Pipeline / g_Data
+#include "DALib/DALib.h"                   // DALib::g_Engine / g_Pipeline / g_DataFileSystem
 #include "EngBase/EngBase.h"          // IEngine
 #include "Render/IRenderPipeline.h" // IRPVertexBuffer / IRPIndexBuffer / IRPDraw
 #include "Resources/StringIDs.h"
@@ -862,7 +862,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
 
     // "Clear all waypoints" is hidden with no waypoints or in best-path mode.
-    unsigned char hideClearAll = GetPlayerWaypointCountRetail() == 0 ? 1 : 0;
+    unsigned char hideClearAll = GetPlayerWaypointCount() == 0 ? 1 : 0;
     if (m_BestPathObjectives != 0)
         hideClearAll = 1;
     m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hideClearAll, 0);
@@ -1017,7 +1017,7 @@ void CNNNavMap::LoadMapResources()
     engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, nullptr);
 
     // The shapes (the inline ShapeDB.h:0xf2 find, "cmn\shapedb.h").
-    m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_Data);
+    m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
     for (int index = 0; index < 9; ++index)
         m_TerrainShapes[index] = m_Shapes.Find(g_NavMapTerrainShapeNames[index], g_ShapeDBHeaderLower);
     m_WaypathShape = m_Shapes.Find("nav_waypathtexture", g_ShapeDBHeaderLower);
@@ -1049,7 +1049,7 @@ void CNNNavMap::InitialShow()
         }
         else
         {
-            m_CurrentSystem = Universe::GetSystem(GetPlayerStarSystemIDRetail());
+            m_CurrentSystem = Universe::GetSystem(GetPlayerStarSystemID());
         }
         m_DrawnOnce = 0;
         m_SystemViewPending = 1;
@@ -1174,7 +1174,7 @@ void CNNNavMap::BuildUniverseItems()
             continue;
 
         unsigned char visitFlags = 0;
-        GetPlayerVisitFlagsRetail(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
         item->Visit = (unsigned char)(item->Visit | visitFlags);
         item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
@@ -1212,7 +1212,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     strcat(path, ".3db");
 
     char fullPath[0x104];
-    GetFileSysPath(fullPath, path, DALib::g_Data);
+    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
     if (_access(fullPath, 0) == -1)
     {
         delete item;

@@ -35,7 +35,7 @@
 #include "PageCharacterSelectSingle.h" // PageCharacterSelectSingle (DAT_0067ae10)
 #include "PageServerSelect.h"  // PageServerSelect (DAT_0067ab20)
 #include "PageOptions.h"
-#include "Space/PlayerSpawn.h" // ResetMissionOfferAnswerRetail (FUN_004c55b0)
+#include "Space/PlayerSpawn.h" // ResetMissionOfferAnswer (FUN_004c55b0)
 #include "GameFlow/RoomCamera.h"  // CRoomCamera (FUN_0041a140's receiver)
 #include "GameFlow/RoomControl.h" // GetRoomObjectList (FUN_005593c0), CRoomObject
 #include "Network/ServerConnect.h"
@@ -132,8 +132,8 @@ namespace
     {
         LeaveClientLocationBase();
         g_GFScriptManager.Shutdown();
-        SetPlayerBaseIDRetail(0);
-        SetPlayerLocationIDRetail(0);
+        SetPlayerBaseID(0);
+        SetPlayerLocationID(0);
         SetFadeImmediate(1.0f);
         SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
         SetClientLocationNoServerNotify(false);
@@ -237,7 +237,7 @@ void MenuNavState::EnterState(int state)
     case MENU_STATE_MULTIPLAYER:
         // Multiplayer.
         ShutdownServerConnection();
-        ResetMissionOfferAnswerRetail();
+        ResetMissionOfferAnswer();
         g_LoginMgr.Reset();
         SetMultiPlayer(true);
         FromMultiplayer = 1;
@@ -404,7 +404,7 @@ void MenuNavState::EnterMainMenu()
         // Back from multiplayer: restart the single-player session (retail inlines
         // MenuNavState::StartSinglePlayer here).
         ShutdownServerConnection();
-        ResetMissionOfferAnswerRetail();
+        ResetMissionOfferAnswer();
         g_LoginMgr.Reset();
         if (!StartSinglePlayer())
             CurrentState = MENU_STATE_QUIT;
@@ -594,7 +594,7 @@ void MenuNavState::ReturnFromGame()
     // Retail faults inside FindCharacterByName when the character is no longer in the
     // list; the port shows the character list then, as the branch above does.
     CharacterSet::CharacterInfo* const character =
-        g_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
+        g_LoginMgr.FindCharacterByName(GetPlayerCharacterName());
     if (character == nullptr)
     {
         CurrentState = MENU_STATE_CHARACTER_SELECT;
@@ -769,7 +769,7 @@ int MenuNavState::Update(float deltaSeconds)
     case 9:
         // State 20: into the game -- 3 when the player has a base (DAT_00673358), else 2.
         transitionCode =
-            (GetPlayerBaseIDRetail() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
+            (GetPlayerBaseID() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
         break;
     default:
         break;
@@ -959,7 +959,7 @@ namespace
             // FUN_00573860 (RET 4). Param is not read.
             (void)param;
             ShutdownServerConnection();      // FUN_005a8260
-            ResetMissionOfferAnswerRetail(); // FUN_004c55b0
+            ResetMissionOfferAnswer(); // FUN_004c55b0
             g_LoginMgr.Reset();              // FUN_005a9300
             m_Nav.PickedCharacterValid = 0;
             m_Nav.PrevState = MENU_STATE_NONE;

@@ -35,8 +35,8 @@ namespace
 
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            AggDesc14* materialDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (materialDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* materialDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (materialDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(materialDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -72,8 +72,8 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
-            AggDesc14* batchedDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (batchedDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* batchedDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (batchedDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(batchedDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -109,8 +109,8 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
-            AggDesc14* textureDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (textureDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* textureDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (textureDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(textureDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -146,8 +146,8 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_06ec6d40.
-            AggDesc14* animationDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (animationDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* animationDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (animationDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(animationDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -174,8 +174,8 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
-            AggDesc14* batcherDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (batcherDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* batcherDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (batcherDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(batcherDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -212,8 +212,8 @@ namespace
         {
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.
-            AggDesc14* libraryDesc = reinterpret_cast<AggDesc14*>(desc);
-            if (libraryDesc->Size != sizeof(AggDesc14) ||
+            AggregatedComponentDesc* libraryDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            if (libraryDesc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(libraryDesc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;

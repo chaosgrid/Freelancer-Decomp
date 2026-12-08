@@ -564,7 +564,7 @@ namespace
                 SetManeuverInfo info;
                 info.ShipFrom = wire->ShipFrom;
                 info.ObjectID = wire->ObjectID;
-                info.Flag = wire->Flag;
+                info.ManeuverID = wire->ManeuverID;
                 server->SetManeuver(clientID, info);
                 break;
             }

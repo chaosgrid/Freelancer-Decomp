@@ -990,7 +990,7 @@ CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(g_Componen
 Genresult DACOM_API CSoundManagerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
     // FUN_06ee8310. No null checks on Desc, its name or Instance.
-    AggDesc14* soundDesc = reinterpret_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* soundDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
     if (soundDesc->Size != AGG_DESC_SIZE || strcmp(soundDesc->InterfaceName, Name) != 0)
     {
         *instance = nullptr;
@@ -1059,7 +1059,7 @@ CSoundManager::~CSoundManager()
     ReleaseCom();
 }
 
-void CSoundManager::BindOuter(AggDesc14* desc)
+void CSoundManager::BindOuter(AggregatedComponentDesc* desc)
 {
     // Inner unknown at retail +0x140 (vtable 06ee95c0), controlling unknown at retail +0x13C. With an outer,
     // *desc+0xC = inner is written unconditionally.

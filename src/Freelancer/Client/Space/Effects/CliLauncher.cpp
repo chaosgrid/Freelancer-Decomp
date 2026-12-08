@@ -130,12 +130,12 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
                 launch->ProjectileArch();
             if (munition->RequiresAmmo)
             {
-                EquipDesc* const item = FindPlayerNonMissionEquipRetail(munition->GetID());
+                EquipDesc* const item = FindPlayerNonMissionEquip(munition->GetID());
                 if (item != nullptr)
                 {
                     int const perFire = (int)launch->GetProjectilesPerFire();
                     unsigned char const moreThanOneShot = (item->GetCount() > perFire) ? 1 : 0;
-                    RemovePlayerEquipRetail(moreThanOneShot, item->GetID(), perFire);
+                    RemovePlayerEquip(moreThanOneShot, item->GetID(), perFire);
                 }
             }
         }

@@ -1871,7 +1871,7 @@ namespace
             return 1;
         unsigned long const mode = IsLooping() != 0 ? 2u : 0u;
         char const* const name = soundArch->GetFileName();
-        m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_Data, mode);
+        m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
         if (!IsStreamHandle(m_StreamHandle))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to start streamer sound %s", g_SoundCpp,
@@ -2011,11 +2011,11 @@ namespace
             *outFs = nullptr;
         // Both candidates are IFileSystem, which derives from IComponentFactory -- slot 3
         // (+0x0C) is plain CreateInstance, the same one DALib::OpenData goes through.
-        // Only caller is CreateSoundArchWav, which has already required DALib::g_Data; RelPath
+        // Only caller is CreateSoundArchWav, which has already required DALib::g_DataFileSystem; RelPath
         // goes in untested.
         IComponentFactory* const factory = parentFs != nullptr
             ? static_cast<IComponentFactory*>(parentFs)
-            : static_cast<IComponentFactory*>(DALib::g_Data);
+            : static_cast<IComponentFactory*>(DALib::g_DataFileSystem);
 
         FileSystemDesc desc;
         desc.Init(relPath, "FileSystem");
@@ -3266,13 +3266,13 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
 {
     // FUN_0042b5e0 (cdecl). One function for both archetype kinds: the SoundImpl (FUN_0042b840)
     // and the VoiceMsg (FUN_00431220) differ only in what their slots 1/10/13 return.
-    if (DALib::g_Sound == nullptr || DALib::g_Data == nullptr)
+    if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
         return -1;
 
     char const* const relPath = arch->GetFileName();
 
     // The wav is opened as its own IFileSystem ("FileSystem", UTF inside ParentFs or DOS
-    // through DALib::g_Data) and that component, not a path, goes to ISoundManager slot 33. This
+    // through DALib::g_DataFileSystem) and that component, not a path, goes to ISoundManager slot 33. This
     // is what lets a VoiceMsg read its wav out of the profile .utf.
     void* childFs = nullptr;
     int smID = -1;

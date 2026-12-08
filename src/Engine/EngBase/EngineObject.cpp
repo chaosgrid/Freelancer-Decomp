@@ -693,7 +693,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
         IDAComponent* componentInner = nullptr;
         void* created = nullptr;
-        AggDesc18 desc;
+        EngineComponentDesc desc;
         desc.Size = AGG_DESC_SIZE_ANIMATION;
         desc.InterfaceName = name;
         desc.Outer = this;

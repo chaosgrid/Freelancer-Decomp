@@ -5,7 +5,7 @@
 
 #include "NNNavMap.h"
 #include "Common/EqObjArchetype.h"
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
+#include "Core/Player.h" // GetPlayerStarSystemID, GetPlayerVisitFlags
 #include "Common/CliArch.h"          // Archetype::CliSolarShapeName (companion +0x60)
 #include "Interface/Controls/UIPulse.h"            // g_NNPaletteAmber
 #include "Common/Archetype.h"       // Archetype::GetSolar, Solar
@@ -164,7 +164,7 @@ void CNNNavMap::AddPlayerMarker()
                          0x219a, 0, heading, 0, 0);
     // No null test, as in retail.
     m_PlayerItem->PulsePhase = -1.0f;
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemIDRetail())
+    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = 0;
 
     // The ten waypoint markers, tinted with the pulse palette
@@ -316,7 +316,7 @@ bool CNNNavMap::HasVisitedContent()
         if (arch != nullptr && (arch->ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
             continue;
         unsigned char visit = 0;
-        GetPlayerVisitFlagsRetail(CreateID(object.Nickname.Data), &visit, 0, 0);
+        GetPlayerVisitFlags(CreateID(object.Nickname.Data), &visit, 0, 0);
         if (((visit | object.Visit) & VISIT_SHOWN) != 0)
             return true;
     }
@@ -327,7 +327,7 @@ bool CNNNavMap::HasVisitedContent()
     {
         Universe::IZone const* const zone = m_MapZones[index];
         unsigned char visit = 0;
-        GetPlayerVisitFlagsRetail(zone->GetID(), &visit, 1, 0);
+        GetPlayerVisitFlags(zone->GetID(), &visit, 1, 0);
         if (((visit | zone->GetVisit()) & VISIT_SHOWN) != 0)
             return true;
     }

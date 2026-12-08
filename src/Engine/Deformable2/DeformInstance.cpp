@@ -1134,7 +1134,7 @@ namespace
 {
     // LAB_065f59b0 (cdecl): calls UserFn(bone instance, name, user data). The first argument is the
     // hardpoint's NAME, not a blob (HardpointEnumProc).
-    void __cdecl HardpointWalkThunk(char const* name, void* context)
+    void __cdecl HardpointWalkCallback(char const* name, void* context)
     {
         HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);
         ctx->UserFn(ctx->BoneInst, name, ctx->UserData);
@@ -1166,7 +1166,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
             ctx.UserData = userData;
             ctx.BoneInst = lod->GetBoneSlots()[bone].Instance;
             hardpoint->EnumerateHardpoints(
-                &HardpointWalkThunk,
+                &HardpointWalkCallback,
                 (ptrdiff_t)(lod->GetSkeleton()->Bones[bone].Parent),
                 &ctx);
             bone += 1;

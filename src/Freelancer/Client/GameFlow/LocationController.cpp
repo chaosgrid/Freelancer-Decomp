@@ -12,7 +12,7 @@
 #include "MirrorPropertyBucket.h" // FLocationBaseRuntime::missionOffers (+0x00)
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
-#include "Core/Player.h" // SetPlayerBaseIDRetail / SetPlayerLocationIDRetail
+#include "Core/Player.h" // SetPlayerBaseID / SetPlayerLocationID
 #include "GF.h"               // SetGameflowLocationBase (FUN_0043d590)
 #include "Network/LoginMgr.h"              // WaitForServerResponse (FUN_005a89b0), g_ServerDisconnected
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
@@ -489,7 +489,7 @@ namespace
         if (GetLocalServerInterface() != nullptr)
         {
             Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemIDRetail());
+                Universe::GetSystem(GetPlayerStarSystemID());
             Universe::SystemObject object;
             object.Nickname.Length = 0;
             object.Nickname.Data[0] = '\0';
@@ -518,9 +518,9 @@ namespace
         if (solarID != 0)
         {
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlagsRetail(solarID, &visitFlags, 0, 0);
+            GetPlayerVisitFlags(solarID, &visitFlags, 0, 0);
             visitFlags = (unsigned char)(visitFlags | VISIT_EXTRA_INFO | VISIT_COMMODITIES | VISIT_EQUIPMENT | VISIT_SHIPS);
-            SetPlayerVisitFlagsRetail(solarID, visitFlags, true);
+            SetPlayerVisitFlags(solarID, visitFlags, true);
         }
 
         StoryStarForgetLastObjective();
@@ -1020,8 +1020,8 @@ void ChangeClientLocation(unsigned location)
         if (newEntry->RefCount == 0)
             LoadLocationBase(newEntry, newBase);
         newEntry->RefCount += 1;
-        SetPlayerBaseIDRetail(newBase);
-        SetPlayerLocationIDRetail(location);
+        SetPlayerBaseID(newBase);
+        SetPlayerLocationID(location);
         SetGameflowLocationBase(newBase);
     }
     else if ((g_LocationCurrentRoom & 0x3fffffff) != 0)

@@ -494,21 +494,21 @@ void CMoveIdea::SetMode(int newMode)
 // Folded at .text:063275f0, whose other (real, correctly-named) owner is
 // TextRenderContext::set_origin_h -- `MOV EAX,[ESP+4]; MOV [ECX+0x38],EAX;
 // RET 4`.
-void CMoveIdea::SetAngle38(float value)
+void CMoveIdea::SetMaxThrustBearing(float value)
 {
     m_MaxThrustBearing = value;
 }
 
 // Folded at .text:062a66b0, shared with DeviceTRC::bind_to_dc AND
 // CAsteroidField::set_system -- `MOV [ECX+0x3c],EAX; RET 4`.
-void CMoveIdea::SetRange3c(float value)
+void CMoveIdea::SetArrivalRange(float value)
 {
     m_ArrivalRange = value;
 }
 
 // Folded at .text:062a33e0, shared with CmnAsteroid::CAsteroidCube::set_state
 // -- `MOV [ECX+0x40],EAX; RET 4`.
-void CMoveIdea::SetScale40(float value)
+void CMoveIdea::SetThrottle(float value)
 {
     m_Throttle = value;
 }
@@ -538,14 +538,14 @@ void CMoveIdea::SetThrottleScale(float value)
 
 // Folded at .text:062d88b0 -- `MOV [ECX+0x44],EAX; RET 4`. Takes an int: every
 // observed argument is 0 or 2 and Commit() reads the field back as a signed int.
-void CMoveIdea::SetField44(int value)
+void CMoveIdea::SetStopStyle(int value)
 {
     m_StopStyle = value;
 }
 
 // .text:062d5a70 -- `MOV byte [ECX+0x59],AL; RET 4`. Single call site
 // .text:062c43f4, receiver DockBehavior+0x30.
-void CMoveIdea::SetField59(unsigned char value)
+void CMoveIdea::SetKillEngineOffBearing(unsigned char value)
 {
     m_KillEngineOffBearing = value;
 }

@@ -29,7 +29,7 @@ enum MoveTargetKind
     MOVE_TARGET_DIRECTION = 3,   // SetDirection / SetDirectionFrom
 };
 
-// MoveIdea::m_StopStyle (+0x44, SetField44), the stopping-speed lookahead Update uses once the
+// MoveIdea::m_StopStyle (+0x44, SetStopStyle), the stopping-speed lookahead Update uses once the
 // target is within reach (see m_StopStyle below). GotoBehavior stores `m_FlyThrough ? 2 : 0`.
 enum MoveStopStyle
 {
@@ -123,16 +123,16 @@ public:
     // Folded at .text:063275f0 (= TextRenderContext::set_origin_h).
     // m_MaxThrustBearing = Value. Most call sites pass 0x40490fdb (pi, the ctor
     // default); DockBehavior passes 0x3eb2b8c3 at .text:062c4400.
-    void SetAngle38(float value);
+    void SetMaxThrustBearing(float value);
 
     // Folded at .text:062a66b0 (= DeviceTRC::bind_to_dc). m_ArrivalRange =
     // Value. Retail passes a dword straight through, so callers holding the
     // value as raw bits must reinterpret rather than convert.
-    void SetRange3c(float value);
+    void SetArrivalRange(float value);
 
     // Folded at .text:062a33e0 (= CmnAsteroid::CAsteroidCube::set_state).
     // Throttle = Value.
-    void SetScale40(float value);
+    void SetThrottle(float value);
 
     // FUN_062d5a20, RET 4. Throttle = Object->get_projected_throttle(Value, T)
     // (vt+0xd4 via FUN_062e5b70), T chosen by Mode: 0 -> 1 (Engine), 1 -> 3
@@ -141,11 +141,11 @@ public:
     void SetThrottleScale(float value);
 
     // Folded at .text:062d88b0. m_StopStyle = Value (callers pass 0 and 2).
-    void SetField44(int value);
+    void SetStopStyle(int value);
 
     // .text:062d5a70: m_KillEngineOffBearing = the raw byte. One call site,
     // .text:062c43f4, on DockBehavior's MoveIdea (EDI = ESI+0x30 at .text:062c4380).
-    void SetField59(unsigned char value);
+    void SetKillEngineOffBearing(unsigned char value);
 
     void SetOffset(Vector const& value) { m_Offset = value; }
 
@@ -171,22 +171,22 @@ private:
     int m_Mode;                         // +0x34. Ctor-zeroed. SetMode()'s 0/1/2
                                        // transition state; Commit() compares it
                                        // against 1.
-    // +0x38. Ctor default PI (0x40490fdb); SetAngle38().
+    // +0x38. Ctor default PI (0x40490fdb); SetMaxThrustBearing().
     // Update() FCOMPs BearingAngleToPoint(Object, Goal) against it (062d5422,
     // 062d55fe): strictly below -> thrust toward Goal (SetThrottle at 062d543a /
     // 062d5667); otherwise cruise is dropped (062d544e) or the throttle is cut to 0
     // and the engine switched per m_KillEngineOffBearing (062d5683-062d569f).
     float m_MaxThrustBearing;
-    // +0x3c. Ctor default 200.0f; SetRange3c(). Update()
+    // +0x3c. Ctor default 200.0f; SetArrivalRange(). Update()
     // commits and returns 1 when the squared target distance is below its square
     // (062d50b4-062d50dc), and adds it to the stopping lookahead at 062d5340.
     float m_ArrivalRange;
-    // +0x40. Ctor default 1.0f; SetScale40(), and
+    // +0x40. Ctor default 1.0f; SetThrottle(), and
     // SetThrottleScale() stores get_projected_throttle into it. Update() passes it as
     // ThrustManager::SetThrottle's throttle (062d5435-062d543a cruise, 062d560b the
     // cap of the engine throttle) and scales the nudge direction by it (062d5511).
     float m_Throttle;
-    // +0x44. Ctor-zeroed; SetField44(). How Update() slows down
+    // +0x44. Ctor-zeroed; SetStopStyle(). How Update() slows down
     // once the stopping lookahead reaches the target while still moving:
     // 0 = throttle cut (SetThrottle(0), lookahead FUN_062e5ab0), 1 = m_EmbeddedStop
     // (StopIdea) Update, lookahead FUN_062e58f0; 2 (any other) = no
@@ -202,7 +202,7 @@ private:
                                                    // .text:062d5023) and adds it to
                                                    // the cached nav centre.
     // The original has a byte here (+0x58) that the constructor zeroes and a setter sets from GotoBehavior and three other behaviors; nothing reads it.
-    // +0x59. Ctor default 1; SetField59(). Read only at 062d5692:
+    // +0x59. Ctor default 1; SetKillEngineOffBearing(). Read only at 062d5692:
     // when the bearing is not below m_MaxThrustBearing, Update() calls
     // ThrustManager::SetEngineActive(m_KillEngineOffBearing == 0).
     unsigned char m_KillEngineOffBearing;

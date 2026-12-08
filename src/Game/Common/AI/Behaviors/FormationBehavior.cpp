@@ -36,12 +36,12 @@ CFormationBehavior::CFormationBehavior(int inTypeID)
 void CFormationBehavior::OnEngage()
 {
     CBaseFollowerBehavior::OnEngage();
-    (void)m_OwnerContext->GetFormationOffset(m_Offset290);
+    (void)m_OwnerContext->GetFormationOffset(m_FollowOffset);
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
         m_KeepThrottleOnCommit = 1;
         m_MatchThrottle.SetKeepThrottleOnCommit(true);
-        m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                         // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                         // FUN_062d88b0
     }
     m_DirectionSet = 0;
 }
@@ -237,7 +237,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     GetIfacePositionOrZero(&leaderPos, leader);
 
     // No null test.
-    (void)m_OwnerContext->GetFormationOffset(m_Offset290);
+    (void)m_OwnerContext->GetFormationOffset(m_FollowOffset);
 
     // The leader's own formation offset; retail re-unwraps the watcher for it.
     Vector leaderFormationOffset{ 0.0f, 0.0f, 0.0f };
@@ -255,7 +255,7 @@ void CFormationBehavior::UpdateFollowerSteering()
 
     // Slot = Anchor + Rot(LeaderBasis, OwnOffset).
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
-    math->TransformMatrix(ownOffsetWorld, leaderBasis, m_Offset290);
+    math->TransformMatrix(ownOffsetWorld, leaderBasis, m_FollowOffset);
     Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
                             ownOffsetWorld.y + anchor.y,
                             ownOffsetWorld.z + anchor.z };
@@ -303,9 +303,9 @@ void CFormationBehavior::UpdateFollowerSteering()
     }
 
     // Pull the formation slot back along the leader's local Z by the unrounded Clearance.
-    Vector const adjustedOffset{ m_Offset290.x,
-                                 m_Offset290.y,
-                                 (float)((double)m_Offset290.z - clearance) };
+    Vector const adjustedOffset{ m_FollowOffset.x,
+                                 m_FollowOffset.y,
+                                 (float)((double)m_FollowOffset.z - clearance) };
     Vector adjustedWorld{ 0.0f, 0.0f, 0.0f };
     math->TransformMatrix(adjustedWorld, leaderBasis, adjustedOffset);
     Vector const targetPoint{ adjustedWorld.x + anchor.x,
@@ -336,7 +336,7 @@ void CFormationBehavior::UpdateFollowerSteering()
 // (.text:062cbc2d) feeds the result to FUN_062c50c0, which copies it to NestedPtr278 + 0x444.
 // Returned by value through a hidden buffer (`RET 0x4`).
 // Like FollowBehavior::GetRotatedOffset, but the offset transformed is a fresh local filled
-// by get_formation_offset, not the m_Offset290 member.
+// by get_formation_offset, not the m_FollowOffset member.
 Vector CFormationBehavior::GetRotatedOffset()
 {
     Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };

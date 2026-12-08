@@ -49,7 +49,7 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cf3e0: the binder FUN_062d2090 (Behavior::BindContext).
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, FUN_062ce380: FUN_062d20d0 (Behavior::OnEngage), then
     // ThrustManager::engage_cruise(m_SysMgr+0x18, true).

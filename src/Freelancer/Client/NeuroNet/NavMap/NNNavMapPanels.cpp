@@ -6,14 +6,14 @@
 #include "NNNavMap.h"
 #include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY
 #include "NeuroNet/Missions/BestPath.h"               // BestPathGetWaypointCount / BestPathGetWaypoint / First
-#include "Core/Player.h"  // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
+#include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
 #include "Space/HUD/HUDTarget.h"              // NavMapSectorName (FUN_0048dc10)
 #include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/MiscUtil.h"
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/Controls/UIPulse.h"             // g_NNPaletteCyan
-#include "Space/PlayerSpawn.h"            // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
+#include "Space/PlayerSpawn.h"            // GetPlayerWaypointCount / GetPlayerWaypoint
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Universe.h"
@@ -60,7 +60,7 @@ void CNNNavMap::BuildJumpLinks()
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlagsRetail(connection.ObjectID, &visitFlags, 0, 0); // FUN_004c4da0
+            GetPlayerVisitFlags(connection.ObjectID, &visitFlags, 0, 0); // FUN_004c4da0
             unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & 1) == 0)
                 continue;
@@ -105,7 +105,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 
     // Both ends on the best path (a best-path waypoint's system, or the
     // player's own system) -> kind 2.
-    bool fromOnPath = GetPlayerStarSystemIDRetail() == from->System->GetID();
+    bool fromOnPath = GetPlayerStarSystemID() == from->System->GetID();
     if (!fromOnPath)
     {
         int const count = BestPathGetWaypointCount();
@@ -121,7 +121,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     bool kindSet = false;
     if (fromOnPath)
     {
-        bool toOnPath = GetPlayerStarSystemIDRetail() == to->System->GetID();
+        bool toOnPath = GetPlayerStarSystemID() == to->System->GetID();
         if (!toOnPath)
         {
             int const count = BestPathGetWaypointCount();
@@ -145,13 +145,13 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     // the system, or the player's own system) -> kind 1.
     if (!kindSet)
     {
-        bool fromOnRoute = GetPlayerStarSystemIDRetail() == from->System->GetID();
+        bool fromOnRoute = GetPlayerStarSystemID() == from->System->GetID();
         if (!fromOnRoute)
         {
-            int const count = GetPlayerWaypointCountRetail();
+            int const count = GetPlayerWaypointCount();
             for (int index = 0; index < count; ++index)
             {
-                PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index);
+                PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
                 if (record->SystemID == from->System->GetID())
                 {
                     fromOnRoute = true;
@@ -161,13 +161,13 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
         }
         if (fromOnRoute)
         {
-            bool toOnRoute = GetPlayerStarSystemIDRetail() == to->System->GetID();
+            bool toOnRoute = GetPlayerStarSystemID() == to->System->GetID();
             if (!toOnRoute)
             {
-                int const count = GetPlayerWaypointCountRetail();
+                int const count = GetPlayerWaypointCount();
                 for (int index = 0; index < count; ++index)
                 {
-                    PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index);
+                    PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
                     if (record->SystemID == to->System->GetID())
                     {
                         toOnRoute = true;
@@ -305,7 +305,7 @@ void CNNNavMap::RefreshObjectives()
     {
         // The player's waypoints -- the scroll range, and the first row
         // back to 0 when it ran past the end.
-        int const count = GetPlayerWaypointCountRetail();
+        int const count = GetPlayerWaypointCount();
         int firstScroll = count - 3;
         if (firstScroll < 0)
             firstScroll = 0;
@@ -321,7 +321,7 @@ void CNNNavMap::RefreshObjectives()
         for (int index = m_ObjectiveFirstRow; index < count; ++index)
         {
             g_NNTextScratchB[0] = L'\0';
-            PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index);
+            PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
             if (record != nullptr)
             {
                 // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system

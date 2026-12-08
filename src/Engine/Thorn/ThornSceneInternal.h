@@ -98,18 +98,18 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
 
 
 // Retail size 0x68.
-struct ThornRetailLightTarget
+struct ThornLightTarget
 {
     unsigned char Bytes[0x68];
 };
 
-float ReadRetailFloat(const unsigned char* blob, unsigned int offset);
+float ReadBlobFloat(const unsigned char* blob, unsigned int offset);
 
-int ReadRetailInt(const unsigned char* blob, unsigned int offset);
+int ReadBlobInt(const unsigned char* blob, unsigned int offset);
 
-void WriteRetailFloat(unsigned char* blob, unsigned int offset, float value);
+void WriteBlobFloat(unsigned char* blob, unsigned int offset, float value);
 
-void WriteRetailInt(unsigned char* blob, unsigned int offset, int value);
+void WriteBlobInt(unsigned char* blob, unsigned int offset, int value);
 
 // FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
 // record (+0x00..+0x64). ThornLightProps is a port-side normalized record,

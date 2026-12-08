@@ -1058,7 +1058,7 @@ const char* __thiscall CBackdropMaterial::ClassName()
 
 Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
-    const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
+    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
     m_Backdrop = std::strcmp(agg->InterfaceName, g_NameBackdropMaterial) == 0 ? 1 : 0;
     m_BackdropNameMatchCopy = m_Backdrop; // Retail stores the same predicate twice.
     return GR_OK;
@@ -1811,7 +1811,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
     // Both accumulators are reset before the required name lookup.
     m_NomadElapsed = 0.0f;
     m_NomadBendElapsed = 0.0f;
-    const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
+    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
     m_NomadRegular = std::strcmp(agg->InterfaceName, g_NameNomadNoBendy) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;

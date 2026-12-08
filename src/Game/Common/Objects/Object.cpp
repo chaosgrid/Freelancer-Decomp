@@ -1,7 +1,7 @@
 // CObject: the base of every game object.
 //
 // Owns the per-class object heaps and the allocation, lookup and enumeration of objects
-// (Alloc, Find, FindFirst / FindNext, Count, ReleaseAll). Also the engine-instance and physics
+// (Alloc, Find, FindFirst / FindNext, Count, ShrinkHeaps). Also the engine-instance and physics
 // accessors (radius, velocity, mass, impulses, controllers) and the CmnCobject helpers shared
 // with the other object files.
 //
@@ -447,9 +447,9 @@ CObject* __cdecl CObject::FindNext()
     return obj;
 }
 
-void __cdecl CObject::ReleaseAll()
+void __cdecl CObject::ShrinkHeaps()
 {
-    // FUN_062af260. Despite the name, no live object is released: retail frees its cached STL
+    // FUN_062af260. No live object is released: retail frees its cached STL
     // list nodes (DAT_063fc420/DAT_063fc42c, no counterpart with std::list) and shrinks the six
     // size pools, in this order.
     g_ObjectHeap9c.Shrink();

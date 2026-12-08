@@ -84,7 +84,7 @@ public:
     int RemoveFormationFollower(IObjRW* follower) override;                // 005471c0
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override; // 005467e0
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override; // 005468e0
-    int ToggleCruise(bool engage, bool arg2, int sourceClient) override;        // 00546a10
+    int ToggleCruise(bool engage, bool instant, int sourceClient) override;        // 00546a10
     int ToggleThrusters(bool activate, int sourceClient) override;                  // 00546b50
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;                   // 00546df0
@@ -92,7 +92,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                      bool fastExit, float speed) override;                  // 00546e90
     int StopTradelane() override;                                           // 00546f80
-    int Slot6C(int argA, int argB) override;                                // 00547250
+    int PlayShipVoice(int argA, int argB) override;                                // 00547250
     int LaunchComplete(unsigned baseObjID) override;                        // 005471f0
     int JumpInComplete(unsigned systemID) override;                         // 00547220
 

@@ -661,7 +661,7 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
         return;
     packet->ShipFrom = info.ShipFrom;
     packet->ObjectID = info.ObjectID;
-    packet->Flag = info.Flag;
+    packet->ManeuverID = info.ManeuverID;
     PushToServer(packet);
 }
 

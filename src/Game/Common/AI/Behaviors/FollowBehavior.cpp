@@ -30,9 +30,9 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
 {
     m_InTradeLane = 0;
     m_LeftTradeLane = 0;
-    m_Offset290.x = 0.0f;
-    m_Offset290.y = 0.0f;
-    m_Offset290.z = 0.0f;
+    m_FollowOffset.x = 0.0f;
+    m_FollowOffset.y = 0.0f;
+    m_FollowOffset.z = 0.0f;
     m_LeaderLeftSystem = 0;
 }
 
@@ -109,17 +109,17 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
         if (WatchedObject(m_LeadWatcher) != nullptr)
         {
-            m_Offset290.x = op->FollowOffsetX;
-            m_Offset290.y = op->FollowOffsetY;
-            m_Offset290.z = op->FollowOffsetZ;
+            m_FollowOffset.x = op->FollowOffsetX;
+            m_FollowOffset.y = op->FollowOffsetY;
+            m_FollowOffset.z = op->FollowOffsetZ;
             // x87: summed and square-rooted in double, rounded to float once.
             m_OffsetDistance = (float)std::sqrt(
-                ((double)m_Offset290.x * m_Offset290.x
-                 + (double)m_Offset290.y * m_Offset290.y)
-                + (double)m_Offset290.z * m_Offset290.z);
+                ((double)m_FollowOffset.x * m_FollowOffset.x
+                 + (double)m_FollowOffset.y * m_FollowOffset.y)
+                + (double)m_FollowOffset.z * m_FollowOffset.z);
             m_FollowDistance = op->FollowDistance;
 
-            (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_Offset290); // no null test
+            (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_FollowOffset); // no null test
 
             m_SysMgr->FormationLeaders.SetFollowLeader(
                 WatchedObject(m_LeadWatcher));
@@ -199,9 +199,9 @@ void CFollowBehavior::UpdateFollowerSteering()
     // Per component (DAT_06399408 = 0.0f): the offset counts as present unless every square
     // compares <= 0, so unordered counts as present. The squares stay double on the x87 stack;
     // a float square of a tiny component would underflow to 0.
-    double const offX = m_Offset290.x;
-    double const offY = m_Offset290.y;
-    double const offZ = m_Offset290.z;
+    double const offX = m_FollowOffset.x;
+    double const offY = m_FollowOffset.y;
+    double const offZ = m_FollowOffset.z;
     bool const hasOffset = !(offX * offX <= 0.0) || !(offY * offY <= 0.0) || !(offZ * offZ <= 0.0);
 
     Vector targetPoint;
@@ -225,7 +225,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         // Retail has two identical copies (062cce8e zero offset, 062ccefd offset present)
         // that differ only in the block flag.
         Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, leaderBasis, m_Offset290);
+        Acquire3DMathEngine()->TransformMatrix(rotated, leaderBasis, m_FollowOffset);
         targetPoint.x = rotated.x + leaderPos.x;
         targetPoint.y = rotated.y + leaderPos.y;
         targetPoint.z = rotated.z + leaderPos.z;
@@ -320,6 +320,6 @@ Vector CFollowBehavior::GetRotatedOffset()
     Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
 
     // No null tests in retail.
-    Acquire3DMathEngine()->TransformMatrix(out, leaderXform->rotation, m_Offset290);
+    Acquire3DMathEngine()->TransformMatrix(out, leaderXform->rotation, m_FollowOffset);
     return out;
 }

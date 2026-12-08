@@ -384,7 +384,7 @@ void RoomData::ReadSetScript(char const* relPath)
 void RoomData::ReadFromINI(char const* relPath)
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, relPath, DALib::g_Data);
+    GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
@@ -752,7 +752,7 @@ void RoomData::EnumerateCharacterPlacementINI(
     void(__cdecl* callback)(int, INIReader*, void*), void* context) const
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, FilePath, DALib::g_Data);
+    GetFileSysPath(fullPath, FilePath, DALib::g_DataFileSystem);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))

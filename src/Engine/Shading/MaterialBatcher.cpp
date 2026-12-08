@@ -217,10 +217,10 @@ void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch
              item != group->second.end(); ++item)
         {
             dispatch->MaterialFlags = materialFlags;
-            dispatch->Record = &item->Retail;
+            dispatch->Record = &item->Record;
             dispatch->Batched = batched;
             dispatch->Material = material;
-            dispatch->Key = ComputeBatchDepth(item->Retail);
+            dispatch->Key = ComputeBatchDepth(item->Record);
             ++dispatch;
         }
         if (batched != nullptr)
@@ -338,7 +338,7 @@ unsigned long DACOM_API CMaterialBatcher::Release()
     return m_ControllingUnknown->Release();
 }
 
-Genresult CMaterialBatcher::InitializeFromDescriptor(const AggDesc14* desc)
+Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
     // FUN_06ec85a0: initialize the embedded library before the batcher outer.
     if (m_Library.InitializeFromDescriptor(desc) < 0)
@@ -829,7 +829,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     std::list<BatchQueuedRecord>& records = m_SelectedBin->Queue[material];
     records.emplace_back();
     BatchQueuedRecord& queued = records.back();
-    BatchRecord& record = queued.Retail;
+    BatchRecord& record = queued.Record;
     // Construct in place: all subobject pointers remain valid for the queue lifetime.
     const MaterialSubmitContext* source = context;
     record.PrimType = primType;

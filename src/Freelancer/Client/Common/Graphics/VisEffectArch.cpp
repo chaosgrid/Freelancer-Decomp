@@ -985,7 +985,7 @@ int ALELibLoad(char const* aleName)
     desc.Init(aleName, "FileSystem");
 
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_Data)
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
         IFileSystem* const filesys = fsOut;

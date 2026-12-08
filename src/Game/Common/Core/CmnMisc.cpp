@@ -11,7 +11,7 @@
 #include "X86Math/X86Math.h" // CI3DMathEngine
 #include "Common/Reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
 #include "ReadFile/ReadFile.h"      // IFileSystem, FileSystemDesc (DAEngine_create_filesystem)
-#include "DALib/DALib.h"         // DALib::g_Data for filesystem ops
+#include "DALib/DALib.h"         // DALib::g_DataFileSystem for filesystem ops
 #include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"         // FDUMP
 #include "Math/X87Trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
@@ -845,7 +845,7 @@ void __cdecl CleanUpDatabases()
 void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys)
 {
     // FUN_06302df0. An absolute path ('\\' first, or ':' second) is copied as is; otherwise it
-    // is joined to the file system's root (Filesys, else DALib::g_Data).
+    // is joined to the file system's root (Filesys, else DALib::g_DataFileSystem).
     if (relOrAbs == nullptr)
     {
         *dest = '\0';
@@ -871,7 +871,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
 
     IFileSystem* resolved = filesys;
     if (resolved == nullptr)
-        resolved = DALib::g_Data;
+        resolved = DALib::g_DataFileSystem;
     if (resolved == nullptr)
     {
         *dest = '\0';
@@ -885,8 +885,8 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
 
 char const* __cdecl GetFullFilename(char const* relOrAbs)
 {
-    // FUN_06302ea0. No absolute-path short-circuit and no null check of DALib::g_Data.
-    IFileSystem* filesys = DALib::g_Data;
+    // FUN_06302ea0. No absolute-path short-circuit and no null check of DALib::g_DataFileSystem.
+    IFileSystem* filesys = DALib::g_DataFileSystem;
     char rootDir[PATH_CHARS];
     char joined[PATH_CHARS];
     CallIfsGetRootPath(filesys, rootDir, PATH_CHARS);
@@ -924,7 +924,7 @@ bool __cdecl GetScreenShotPath(char* const dest)
 void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation)
 {
-    // FUN_06303140. No null checks of Out or DALib::g_Data, and no retry: a "FileSystem" path
+    // FUN_06303140. No null checks of Out or DALib::g_DataFileSystem, and no retry: a "FileSystem" path
     // that is a UTF file is resolved by the DOS file system itself (ReadFile re-enters
     // ICOManager with Parent = the DOS object), not here.
     *out = nullptr;
@@ -934,7 +934,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
         return;
     }
 
-    IFileSystem* filesys = DALib::g_Data;
+    IFileSystem* filesys = DALib::g_DataFileSystem;
     FileSystemDesc desc;
     desc.Init(path, "FileSystem");
     desc.Implementation = implementation;

@@ -221,8 +221,8 @@ public:
     static CObject* __cdecl Find(unsigned const& id, Class objectClass);
     static CObject* __cdecl FindFirst(Class objectClass);
     static CObject* __cdecl FindNext();
-    // Listing 0x4ef00. Retail never releases or deletes a live CObject here; see the .cpp.
-    static void __cdecl ReleaseAll();
+    // Listing 0x4ef00.
+    static void __cdecl ShrinkHeaps();  // retail: ReleaseAll
 
     virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
     void EnableCollisionsR(bool enable);  // retail: enable_collisions_r

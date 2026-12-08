@@ -64,8 +64,8 @@ public:
     void SetThrottle(float value) { m_Throttle = value; }
     void SetDodgeStyle(int value) { m_DodgeStyle = value; }
     void SetSlideThrottle(float value) { m_SlideThrottle = value; }
-    void SetVectorCcX(float value) { m_VectorCc.x = value; }
-    void SetVectorCcZ(float value) { m_VectorCc.z = value; }
+    void SetVectorCcX(float value) { m_CorkscrewThrottle.x = value; }
+    void SetVectorCcZ(float value) { m_CorkscrewThrottle.z = value; }
     void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
 
     // The picker's watcher, weights and watched object.
@@ -145,9 +145,9 @@ private:
     // +0xcc, ends +0xd8. Ctor default {0.1f, 0.0f, 1.0f}; Update transforms it by the own
     // orientation as one Vector. .x is evadeDodgeCorkscrewTurnThrottle (FUN_062d8940),
     // .z is evadeDodgeCorkscrewRollThrottle / buzzHeadTowardRollThrottle (FUN_062d8950).
-    Vector m_VectorCc;
+    Vector m_CorkscrewThrottle;
     unsigned char m_RollFlipDirection;  // +0xd8. Ctor-zeroed. Set: each style-3 reroll
-                                       // negates m_VectorCc.z (062d8160). evadeDodgeCorkscrewRollFlipDirection /
+                                       // negates m_CorkscrewThrottle.z (062d8160). evadeDodgeCorkscrewRollFlipDirection /
                                        // buzzHeadTowardRollFlipDirection (FUN_062d8960).
     // +0xd9. Ctor-zeroed; no other access
     unsigned char m_FlagD9;

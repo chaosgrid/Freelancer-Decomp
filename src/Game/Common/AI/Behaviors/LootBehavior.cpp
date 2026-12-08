@@ -402,7 +402,7 @@ int CLootBehavior::OnUpdate()
 
     // Fly within tractor reach, then face the loot and tractor it in.
     m_Move.SetWatchObject(loot);                                      // FUN_062d5760
-    m_Move.SetRange3c(m_TractorReach);                               // ICF fold 062a66b0
+    m_Move.SetArrivalRange(m_TractorReach);                               // ICF fold 062a66b0
     if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
     {
         m_Move.Commit();

@@ -5,7 +5,7 @@
 
 #include "MsgWin.h"
 
-#include "Core/Player.h"         // GetPlayerRepVibeRetail (FUN_004c4670)
+#include "Core/Player.h"         // GetPlayerRepVibe (FUN_004c4670)
 #include "Common/Fonts/IDsStrings.h"  // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Space/PlayerSpawn.h"        // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/WinFactory.h"     // CWinfactory, WinFactoryCreate (FUN_0059db20)
@@ -105,7 +105,7 @@ void CMsgWin::Update()
             // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
             unsigned const lost = it->second;
             unsigned current = 0xffffffff;
-            int const playerVibe = GetPlayerRepVibeRetail();   // FUN_004c4670
+            int const playerVibe = GetPlayerRepVibe();   // FUN_004c4670
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
             if (lost != 0xffffffff)
             {

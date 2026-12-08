@@ -43,7 +43,7 @@ static const char* const g_NameFLAppearance = "FLAppearance";
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message);
 
-Genresult FlmCreateAppearanceInstance(AggDesc18* desc, void** instance);
+Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance);
 
 // VisibleCounter slot 10 / IFLAppearance slot 13 (DAT_067045B4 / B8 / BC).
 extern unsigned long g_VisibleCounterA;
@@ -536,7 +536,7 @@ public:
 
     // Inlined into every retail CreateInstance (066f52cb in EngineGlow's): the controller is
     // installed before Slot22.
-    void ConfigureAggregation(AggDesc14* desc)
+    void ConfigureAggregation(AggregatedComponentDesc* desc)
     {
         m_ControllingOuter = desc->Outer;
         if (m_ControllingOuter == nullptr)

@@ -259,9 +259,9 @@ int CStrafeBehavior::OnUpdate()
         // unordered take the far value).
         double const bearing = BearingAngleToIface(m_OwnerContext, target);
         if (bearing < 0.39269909262657166)
-            m_Move.SetScale40(m_AttackThrottle);
+            m_Move.SetThrottle(m_AttackThrottle);
         else
-            m_Move.SetScale40(m_TurnThrottle);
+            m_Move.SetThrottle(m_TurnThrottle);
 
         // Ahead = Transform * (0, 0, m_ForwardExtent * 1.2). Retail fetches the transform
         // through slot 4 (get_orientation), ICF-folded with slot 3 get_transform, and
@@ -405,7 +405,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         sys->SelfTarget.RefreshPos();
 
         // Radius times the double 5.0 (DAT_0639fa58).
-        m_Move.SetRange3c((float)((double)sys->SelfTarget.CachedRadius * 5.0));
+        m_Move.SetArrivalRange((float)((double)sys->SelfTarget.CachedRadius * 5.0));
 
         m_StrafeMode = mode;
         return;
@@ -454,8 +454,8 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
             }
         }
 
-        m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                // FUN_062d88b0
-        m_Move.SetRange3c(1.0f);             // ICF fold 062a66b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                // FUN_062d88b0
+        m_Move.SetArrivalRange(1.0f);             // ICF fold 062a66b0
         m_Move.SetPosition(m_StrafePoint);
         m_Face.SetPosition(m_StrafePoint);
     }

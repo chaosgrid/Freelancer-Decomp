@@ -66,11 +66,11 @@ public:
     // Ideas' watchers at +0xb8 / +0x40, then FUN_062d2080.
 
     // Slot 1, LAB_062cd790 (45 instructions): BindContext (FUN_062d2090); false -> false.
-    // Otherwise Move.SetContext(m_OwnerContext, SysMgr, Param2) (Param2 is
+    // Otherwise Move.SetContext(m_OwnerContext, SysMgr, manager) (manager is
     // kept in a register across the bind), FUN_062d5980(&Move, 0), the same SetContext
     // on Face, and m_LaunchTimeout = NestedNavQuery0xbc() ? 15.0f : 60.0f
     // (0x41700000 / 0x42700000).
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, FUN_062cd830: Behavior::OnEngage (FUN_062d20d0); m_SystemID =
     // FetchSystemID(); m_TargetType = GetObjectTypeOrZero (FUN_062e6200) of m_TargetWatcher's
@@ -147,7 +147,7 @@ private:
     // m_FlipHeadingOnExit, pi rotation of the three bases). Returns retail's AL (false only when the
     // watcher target is gone); the only caller ignores it.
     bool StartLaunchSequence();
-    // MoveIdea::SetRange3c on Move (fold address .text:062a66b0, ICF-labelled
+    // MoveIdea::SetArrivalRange on Move (fold address .text:062a66b0, ICF-labelled
     // DeviceTRC::bind_to_dc).
     void SetApproachSpeedParam(float value);
     // FUN_062d5980(Move, Flag) = MoveIdea::SetMode (.text:062cdc6a / 062cdcc9).

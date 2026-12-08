@@ -96,11 +96,11 @@ public:
     void SetUpVector(Vector const& up);
 
     // .text:062d93c0: m_FacingTolerance = Value. Possible ICF fold (see above).
-    void SetAngleWeight8c(float value);
+    void SetFacingTolerance(float value);
 
     // .text:062d9490: m_TurnThrottle = Value. Receiver proved FaceIdea at
     // .text:062fe34f; same fold caveat.
-    void SetScale94(float value);
+    void SetTurnThrottle(float value);
 
     float GetRemainingAngle() const { return m_RemainingAngle; }
 
@@ -146,11 +146,11 @@ private:
     // writes it.
     Matrix m_UpBasis;
     // +0x8c. Ctor default 0.098175f (0x3dc90fdb);
-    // SetAngleWeight8c(). Update() returns 1 (facing reached) when m_RemainingAngle is
+    // SetFacingTolerance(). Update() returns 1 (facing reached) when m_RemainingAngle is
     // below it, 0 otherwise (062d7483-062d7499).
     float m_FacingTolerance;
     // The original has a float here (+0x90) that the constructor zeroes and SetThrottleScale() sets to its argument; nothing reads it.
-    // +0x94. Ctor default 1.0f; SetScale94(), and
+    // +0x94. Ctor default 1.0f; SetTurnThrottle(), and
     // SetThrottleScale() stores get_projected_axis_throttle_XY into it. Update() caps
     // the length of the axis-throttle vector it hands to ThrustManager::
     // SetAxisThrottle at this value (062d7385-062d7406).

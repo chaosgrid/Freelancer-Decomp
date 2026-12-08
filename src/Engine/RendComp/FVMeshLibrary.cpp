@@ -432,7 +432,7 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
 // LAB_06c2ed50 (factory table 06c364ac slot 3).
 Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* extended = reinterpret_cast<AggregatedComponentDesc*>(desc);
     if (extended->Size != 0x14 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;

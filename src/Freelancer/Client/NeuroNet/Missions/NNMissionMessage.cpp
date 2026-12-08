@@ -5,8 +5,8 @@
 
 #include "NNMissionMessage.h"
 
-#include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
-                                    // FindPlayerNonMissionEquipRetail (FUN_004c45d0)
+#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060),
+                                    // FindPlayerNonMissionEquip (FUN_004c45d0)
 #include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
@@ -89,7 +89,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     int count = 0;
 
     // Retail searches a copy of the player's equipment list, kept to the end of the function.
-    std::list<EquipDesc> const cargo(GetPlayerEquipDescListRetail().GetItems()); // FUN_004c4060
+    std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems()); // FUN_004c4060
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
         if (Arch2Good(it->ArchID) == goodID)
@@ -179,7 +179,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
     if (m_Kind == KIND_POP_UP)
     {
-        if (!IsPlayerDockedRetail()) // FUN_004c4810
+        if (!IsPlayerDocked()) // FUN_004c4810
         {
             m_SavedCursorDrawFlag = NNModalPauseGame(); // FUN_004a7670
             m_PausedGame = 1;
@@ -412,7 +412,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         unsigned const arch = Good2Arch(g_NNMissionMessageGood);
         if (arch != 0)
         {
-            EquipDesc* const desc = FindPlayerNonMissionEquipRetail(arch); // FUN_004c45d0
+            EquipDesc* const desc = FindPlayerNonMissionEquip(arch); // FUN_004c45d0
             IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {

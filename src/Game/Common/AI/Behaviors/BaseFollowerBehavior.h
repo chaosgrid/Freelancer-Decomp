@@ -131,6 +131,6 @@ protected:
                                          // FollowBehavior's forced Commit
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);
     // FollowBehavior: the follow offset its slot 10 copies from the directive op.
-    Vector m_Offset290;               // +0x290
+    Vector m_FollowOffset;               // +0x290
     // The original has an int here (+0x29c) that OnDisengage() zeroes; nothing reads it.
 };

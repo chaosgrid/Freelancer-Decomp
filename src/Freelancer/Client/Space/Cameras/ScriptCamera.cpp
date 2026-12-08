@@ -374,13 +374,13 @@ bool CScriptCamera::IsFinished()
 bool CScriptCamera::Activate(int const* viewRect4)
 {
     // 0x0051e4c0. Retail's descriptor is 0x14 bytes, not the 8-byte AGGDESC head: DACOM.h's
-    // AggDesc14 (the same shape ThornScriptLoad uses).
-    static_assert(sizeof(AggDesc14) == 0x14, "retail descriptor is 0x14 bytes");
+    // AggregatedComponentDesc (the same shape ThornScriptLoad uses).
+    static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
 
     // No null test on DALib::g_Dacom.
     ICOManager* const manager = DALib::g_Dacom;
 
-    AggDesc14 desc;
+    AggregatedComponentDesc desc;
     desc.Size = 0x14;
     desc.InterfaceName = g_ScriptEngineFactory;
     desc.Outer = nullptr;

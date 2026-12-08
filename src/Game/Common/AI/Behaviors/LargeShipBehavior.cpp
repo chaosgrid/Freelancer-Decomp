@@ -56,7 +56,7 @@ void CLargeShipBehavior::OnEngage()
 
     // Retail calls the ICF fold named TextRenderContext::set_origin_h with pi (0x40490fdb),
     // restoring MoveIdea's ctor default.
-    m_Move.SetAngle38(3.14159274f);
+    m_Move.SetMaxThrustBearing(3.14159274f);
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
 
@@ -145,9 +145,9 @@ int CLargeShipBehavior::Update()
         scratch.RefreshPos();
         Vector const threatPos = scratch.CachedPos;
 
-        m_Move.SetRange3c(500.0f);  // DAT_0639f55c
+        m_Move.SetArrivalRange(500.0f);  // DAT_0639f55c
         m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Move.SetScale40(0.6f);    // DAT_0639f554
+        m_Move.SetThrottle(0.6f);    // DAT_0639f554
         m_Face.SetPosition(threatPos);
         m_Move.SetPosition(threatPos);
 
@@ -400,9 +400,9 @@ int CLargeShipBehavior::Update()
                 // directly when the candidate list is empty.
                 if (!blocked)
                 {
-                    m_Move.SetRange3c(250.0f);  // DAT_0639f558
+                    m_Move.SetArrivalRange(250.0f);  // DAT_0639f558
                     m_Move.SetMode(MOVE_MODE_ENGINE);
-                    m_Move.SetScale40(0.6f);    // DAT_0639f554
+                    m_Move.SetThrottle(0.6f);    // DAT_0639f554
                     m_Face.SetPosition(m_AvoidanceGoalPos);
                     m_Move.SetPosition(m_AvoidanceGoalPos);
                     m_ThreatCooldown = 30.0f;               // DAT_0639f550

@@ -17,7 +17,7 @@
 #include "GameFlow/LocationController.h"    // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/NavBar.h"               // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
-#include "Core/Player.h"                     // IsPlayerDockedRetail (FUN_004c4810)
+#include "Core/Player.h"                     // IsPlayerDocked (FUN_004c4810)
 #include "NNModal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen
 #include "Interface/Controls/NNRolloverControl.h"           // NNRolloverHideGlobal (FUN_004b65a0)
 #include "Interface/Controls/NNTextControl.h"
@@ -360,7 +360,7 @@ void NNPauseOpen()
         return;
     if (GetClientMouseCursorDrawFlag() != 0)
     {
-        if (!IsPlayerDockedRetail() && GetPlayerObjRW() == nullptr)
+        if (!IsPlayerDocked() && GetPlayerObjRW() == nullptr)
             return;
     }
     if (Win3DFindByClassName("NN_Pause") != nullptr)

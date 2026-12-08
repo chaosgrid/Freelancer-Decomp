@@ -8,7 +8,7 @@
 
 #include "HUDTargetBase.h"
 
-#include "Core/Player.h" // GetPlayerBaseIDRetail (DAT_00673358)
+#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358)
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, SHIP_FLAG_TRADE_REQUEST
 #include "Common/Loot.h"
 #include "Common/Solar.h"
@@ -434,7 +434,7 @@ bool HUDIsMousePickBlocked()
         return true;
     }
     // Docked (FUN_004c4810).
-    if ((GetPlayerBaseIDRetail() & 0x3fffffff) != 0)
+    if ((GetPlayerBaseID() & 0x3fffffff) != 0)
     {
         return false;
     }
@@ -598,7 +598,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     // FUN_004c4da0 leaves the pre-cleared byte alone); bit 0 means visited.
     unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
     unsigned char mapFlags = 0;
-    GetPlayerVisitFlagsRetail(object->GetID(), &mapFlags, 0, 0);
+    GetPlayerVisitFlags(object->GetID(), &mapFlags, 0, 0);
     return ((mapFlags | ownVisit) & 1) == 0;
 }
 
@@ -612,7 +612,7 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
     CSolar const* const solar = static_cast<CSolar const*>(object);
     unsigned char const ownVisit = solar->GetVisitValue();
     unsigned char mapFlags = 0;
-    GetPlayerVisitFlagsRetail(solar->GetID(), &mapFlags, 0, 0);
+    GetPlayerVisitFlags(solar->GetID(), &mapFlags, 0, 0);
     return (unsigned char)(mapFlags | ownVisit);
 }
 
@@ -669,7 +669,7 @@ namespace
     void HUDCaptionAppendLocation(CSimple const* object)
     {
         Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemIDRetail()); // FUN_004c4830
+            Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
         if (system != nullptr)
         {
             GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
@@ -788,7 +788,7 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     // FUN_0048dc10.
     float scale = 1.0f;
     Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemIDRetail()); // FUN_004c4830
+        Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
     if (system != nullptr)
     {
         scale = system->GetNavMapScale();

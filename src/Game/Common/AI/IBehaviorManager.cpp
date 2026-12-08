@@ -656,7 +656,7 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
     }
 
     // Fallback through the watched owner, IObjAffect slot 0x6c(4, 0); no null test.
-    ObjAffectOf(OwnerObject())->Slot6C(4, 0);
+    ObjAffectOf(OwnerObject())->PlayShipVoice(4, 0);
 }
 
 void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
@@ -1006,10 +1006,10 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
         [[fallthrough]];
     case FORMATION_NOTIFY_CLEAR_ATTACK:
         // FUN_062ecc50 on Sys+0x1364: the record's +0xc3 byte.
-        mgr->m_Sys->FormationLeaders.SetFlagC3(0);
+        mgr->m_Sys->FormationLeaders.SetForceAttackFormation(0);
         break;
     case FORMATION_NOTIFY_SET_ATTACK:
-        mgr->m_Sys->FormationLeaders.SetFlagC3(1);
+        mgr->m_Sys->FormationLeaders.SetForceAttackFormation(1);
         break;
     case FORMATION_NOTIFY_RELAY_CLEAR:
         {
@@ -1710,12 +1710,12 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_SET_MANEUVER:
     {
-        // A maneuver directive whose target is the maneuver's Flag is completed.
+        // A maneuver directive whose target is the maneuver's ManeuverID is completed.
         SetManeuverInfo const* const maneuver = static_cast<SetManeuverInfo const*>(data);
         if (m_DirectiveStorage.Kind != DIRECTIVE_INFO_MANEUVER)
             return;
         int const oldTarget = (int)m_DirectiveStorage.BehaviorID;
-        if ((int)maneuver->Flag != oldTarget)
+        if ((int)maneuver->ManeuverID != oldTarget)
             return;
         m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
         m_DirectiveStorage.BehaviorID = (unsigned)-1;

@@ -11,7 +11,7 @@
 #include "Core/GameOptions.h"      // GetGameOption (FUN_005792b0)
 #include "GameFlow/Thorn/Script.h"  // g_GFScriptManager (DAT_0066d2d0), GFScriptSequence
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Core/Player.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail
+#include "Core/Player.h" // GetPlayerVisitFlags / SetPlayerVisitFlags
 #include "Common/Mouse.h"     // MouseSetCursor (FUN_0041dde0)
 #include "LocationController.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
 #include "MirrorPropertyBucket.h"
@@ -485,7 +485,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
             Archetype::PushMaterialPathPair(&paths, name.Value, 0xffffffff);
         }
 
-        const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_Data,
+        const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_DataFileSystem,
                                                           nullptr, nullptr, &paths,
                                                           &MaterialEntries, nullptr);
         m_AccessoryInstances[index] = reinterpret_cast<long>(instance);
@@ -987,9 +987,9 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     if (faction != 0xffffffff)
     {
         unsigned char flags = 0;
-        GetPlayerVisitFlagsRetail(faction, &flags, 0, 0);
+        GetPlayerVisitFlags(faction, &flags, 0, 0);
         if ((flags & 1) == 0)
-            SetPlayerVisitFlagsRetail(faction, (unsigned char)(flags | 0x41), true);
+            SetPlayerVisitFlags(faction, (unsigned char)(flags | 0x41), true);
     }
 
     // The NavBar may take the click; a character under a script's control does nothing.
@@ -1253,7 +1253,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     int index = 0;
     for (index = 0; index < behavior->StringArray2Count; ++index)
     {
-        char const* const file = behavior->StringArray2[index];
+        char const* const file = behavior->ScriptFiles[index];
         if (file == nullptr || file[0] == '\0')
             continue;
         sequence->AddScript(file, (int)behavior->StringArray2Dword[index], &frame,

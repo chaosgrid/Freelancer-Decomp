@@ -6,7 +6,7 @@
 #include "NNNavMap.h"
 #include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY / TEXT_STYLE_CARD_TITLE
 #include "NeuroNet/Missions/BestPath.h"               // g_BestPaths (DAT_00672950), BestPathGetFirst / HasText
-#include "Core/Player.h"  // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
+#include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
 #include "NeuroNet/Economy/NNCommodityByBase.h"       // IsCommodityByBaseListedName (FUN_004a2310)
 #include "GameFlow/GF.h"                // RequestMissionBriefingContinue (FUN_0043d580)
 #include "Space/HUD/HUD_Waypoint.h"            // HUDWaypointSelectPlayerWaypoint / BestPath
@@ -23,7 +23,7 @@
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/Controls/NNToolTipControl.h"              // NNToolTipHideGlobal (FUN_004be390)
 #include "Space/PlayerBehavior.h"         // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"            // the player's waypoints, RequestBestPathRetail
+#include "Space/PlayerSpawn.h"            // the player's waypoints, RequestPlayerBestPath
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Object.h"          // CObject::beam_object
@@ -75,7 +75,7 @@ bool CNNNavMap::ShowZoneInfoCard()
     if (zone == nullptr)
         return false;
     unsigned char visit = 0;
-    GetPlayerVisitFlagsRetail(zone->GetID(), &visit, 1, 0);
+    GetPlayerVisitFlags(zone->GetID(), &visit, 1, 0);
     visit = (unsigned char)(visit | zone->GetVisit());
     // The arguments are built right to left: 0, the visit bits, slot 0x88 (ids_info), then
     // slot 0x84 (ids_name).
@@ -93,7 +93,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
     if (item->ID != 0)
     {
         unsigned char flags = 0;
-        GetPlayerVisitFlagsRetail(item->ID, &flags, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(item->ID, &flags, 0, 0); // FUN_004c4da0
         item->Visit = (unsigned char)(item->Visit | flags);
         item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
@@ -102,7 +102,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
     int const idsName = item->StridName;
     int const idsInfo = item->IDsInfo;
     unsigned char visit = 0;
-    GetPlayerVisitFlagsRetail(item->ID, &visit, 0, 0);
+    GetPlayerVisitFlags(item->ID, &visit, 0, 0);
     visit = (unsigned char)(visit | item->Visit);
     ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID)); // FUN_004978c0
 }
@@ -112,7 +112,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 // objectives follow the best path, then the objectives and the jump links again.
 void CNNNavMap::RefreshWaypointButtons()
 {
-    uintptr_t hide = GetPlayerWaypointCountRetail() == 0 ? 1 : 0; // FUN_004c4690
+    uintptr_t hide = GetPlayerWaypointCount() == 0 ? 1 : 0; // FUN_004c4690
     if (m_BestPathObjectives != 0)
         hide = 1;
     m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -241,7 +241,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         pos.x = (float)((double)m_ClickMapPos.x * invScale);
         pos.y = (float)((double)m_ClickMapPos.y * invScale);
         pos.z = (float)((double)m_ClickMapPos.z * invScale);
-        AddPlayerWaypointRetail(pos, m_CurrentSystem->GetID(), 0); // FUN_004c4780
+        AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), 0); // FUN_004c4780
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
         HideObjectTools(); // FUN_0049f0e0
         if (m_BestPathObjectives != 0)
@@ -266,7 +266,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         float const savedScale = m_SystemScale;
         m_SystemScale = 1.0f;
         Universe::ISystem const* const playerSystem =
-            Universe::GetSystem(GetPlayerStarSystemIDRetail()); // FUN_004c4830
+            Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
         if (playerSystem != nullptr)
             m_SystemScale = playerSystem->GetNavMapScale();
         float const playerScale = m_SystemScale;
@@ -284,7 +284,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         from.x = (float)((double)playerPos.x * invPlayer);
         from.y = (float)((double)playerPos.y * invPlayer);
         from.z = (float)((double)playerPos.z * invPlayer);
-        RequestBestPathRetail(from, to, targetID, m_CurrentSystem->GetID()); // FUN_004c4eb0
+        RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID()); // FUN_004c4eb0
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
         HideObjectTools();
         RefreshWaypointButtons();
@@ -296,20 +296,20 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         NavMapItem* const item = ItemAt(&m_ClickMapPos, 0);
         if (item != nullptr && item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
-            int const count = GetPlayerWaypointCountRetail();
+            int const count = GetPlayerWaypointCount();
             for (int index = 0; index < count; ++index)
             {
                 if (m_WaypointItems[index] != item)
                     continue;
                 if (index <= m_ObjectiveFirstRow)
                     m_ObjectiveFirstRow = 0;
-                RemovePlayerWaypointRetail(index); // FUN_004c46e0
+                RemovePlayerWaypoint(index); // FUN_004c46e0
                 PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
                 break;
             }
         }
         HideObjectTools();
-        if (GetPlayerWaypointCountRetail() == 0)
+        if (GetPlayerWaypointCount() == 0)
             m_BestPathObjectives = 1;
         RefreshWaypointButtons();
         return 1;
@@ -317,7 +317,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (a == reinterpret_cast<uintptr_t>(m_ClearAllWaypointsButton))
     {
         m_BestPathObjectives = 1;
-        ResetPlayerWaypointsRetail(); // FUN_004c46c0
+        ResetPlayerWaypoints(); // FUN_004c46c0
         RefreshWaypointButtons();
         return 0;
     }
@@ -335,7 +335,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (a == reinterpret_cast<uintptr_t>(m_ShipButton))
     {
         // The player's system, not null-tested.
-        m_PendingSystem = Universe::GetSystem(GetPlayerStarSystemIDRetail());
+        m_PendingSystem = Universe::GetSystem(GetPlayerStarSystemID());
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_BaseListFilter))
@@ -443,7 +443,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
             PlayerWaypointRecord const* const record =
-                GetPlayerWaypointRetail(item->Ordinal - 1); // FUN_004c46a0
+                GetPlayerWaypoint(item->Ordinal - 1); // FUN_004c46a0
             if (record != nullptr && record->ObjectID != 0)
             {
                 for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end();
@@ -532,9 +532,9 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 1;
         }
         int const waypoint = m_ObjectiveFirstRow + row;
-        if (waypoint >= 0 && waypoint < GetPlayerWaypointCountRetail())
+        if (waypoint >= 0 && waypoint < GetPlayerWaypointCount())
         {
-            m_PendingSystem = Universe::GetSystem(GetPlayerWaypointRetail(waypoint)->SystemID);
+            m_PendingSystem = Universe::GetSystem(GetPlayerWaypoint(waypoint)->SystemID);
         }
         return 1;
     }
@@ -652,7 +652,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     }
 
     // The debug beam -- the player ship to the cursor's point.
-    if (IsPlayerDockedRetail()) // FUN_004c4810
+    if (IsPlayerDocked()) // FUN_004c4810
         return true;
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE) // retail's own test
         return true;
@@ -784,12 +784,12 @@ void CNNNavMap::ShowObjectTools()
             // smallest / largest autoID marks the route's ends; its record's target object
             // (ObjectId, +0x10), when shown and a star, allows the jump.
             waypointMarker = 1;
-            int const count = GetPlayerWaypointCountRetail(); // FUN_004c4690
+            int const count = GetPlayerWaypointCount(); // FUN_004c4690
             int maxID = -1;
             int minID = 0x7fffffff;
             for (int index = 0; index < count; ++index)
             {
-                int const id = GetPlayerWaypointRetail(index)->AutoID; // FUN_004c46a0
+                int const id = GetPlayerWaypoint(index)->AutoID; // FUN_004c46a0
                 if (id > maxID)
                     maxID = id;
                 if (id < minID)
@@ -797,7 +797,7 @@ void CNNNavMap::ShowObjectTools()
             }
             if (item->Variant == maxID || item->Variant == minID)
                 waypointEnd = 1;
-            PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(item->Ordinal - 1);
+            PlayerWaypointRecord const* const record = GetPlayerWaypoint(item->Ordinal - 1);
             if (record != nullptr && record->ObjectID != 0)
             {
                 for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end();
@@ -877,7 +877,7 @@ void CNNNavMap::ShowObjectTools()
     zoomButton->SetProperty(WIN_PROP_HIDE, jump, 0);
 
     // No more waypoints past autoID 99.
-    unsigned char const waypointsFull = GetPlayerWaypointMaxIDRetail() >= 0x63 ? 1 : 0;
+    unsigned char const waypointsFull = GetPlayerWaypointMaxID() >= 0x63 ? 1 : 0;
 
     // Select (in the player's system, undocked; in the unzoomed
     // system view only markers of scaled size >= 700; a route end only when it is waypoint 1)
@@ -887,9 +887,9 @@ void CNNNavMap::ShowObjectTools()
     if (info != 0 || waypointEnd != 0)
     {
         select = 1;
-        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || IsPlayerDockedRetail())
+        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || IsPlayerDocked())
             select = 0;
-        if (m_CurrentSystem->GetID() != GetPlayerStarSystemIDRetail())
+        if (m_CurrentSystem->GetID() != GetPlayerStarSystemID())
             select = 0;
         if (waypointEnd != 0)
         {
@@ -1129,7 +1129,7 @@ void CNNNavMap::BuildBaseList()
     {
         // Visited systems only (the visit map | the system's own).
         unsigned char systemVisit = 0;
-        GetPlayerVisitFlagsRetail(system->GetID(), &systemVisit, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(system->GetID(), &systemVisit, 0, 0); // FUN_004c4da0
         systemVisit = (unsigned char)(systemVisit | system->GetVisit());
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;
@@ -1148,7 +1148,7 @@ void CNNNavMap::BuildBaseList()
             if (!system->GetSystemObject(index, &object) || object.BaseID == 0)
                 continue;
             unsigned char objectVisit = 0;
-            GetPlayerVisitFlagsRetail(CreateID(object.Nickname.Data), &objectVisit, 0, 0);
+            GetPlayerVisitFlags(CreateID(object.Nickname.Data), &objectVisit, 0, 0);
             objectVisit = (unsigned char)(objectVisit | object.Visit);
             if ((objectVisit & VISIT_SHOWN) == 0)
                 continue;

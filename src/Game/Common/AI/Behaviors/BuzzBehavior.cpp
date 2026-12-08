@@ -69,33 +69,33 @@ CBuzzBehavior::~CBuzzBehavior()
 // ----------------------------------------------------------------------------
 // Slot 1, LAB_062c5cf0.
 // ----------------------------------------------------------------------------
-bool CBuzzBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(param1, param2, param3))   // FUN_062d2090
+    if (!BindContext(owner, manager, sys))   // FUN_062d2090
         return false;
 
     // MoveIdea::SetContext (LAB_062d4f20).
-    m_Move.SetContext(m_OwnerContext, m_SysMgr, param2);
+    m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // Four ICF-folded one-store setters on Move; retail calls them by borrowed names:
     // FUN_062d88b0 (+0x44), TextRenderContext::set_origin_h (.text:063275f0, +0x38),
     // FUN_062d5980 (MoveIdea::SetMode), DeviceTRC::bind_to_dc (.text:062a66b0, +0x3c).
-    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
-    m_Move.SetAngle38(3.14159274f);  // 0x40490fdb, MoveIdea's own ctor default
+    m_Move.SetMaxThrustBearing(3.14159274f);  // 0x40490fdb, MoveIdea's own ctor default
 
     m_Move.SetMode(MOVE_MODE_ENGINE);
 
-    m_Move.SetRange3c(0.0f);   // raw dword 0
+    m_Move.SetArrivalRange(0.0f);   // raw dword 0
 
     // FaceIdea slot 0 (LAB_062d6820).
-    m_Face.SetContext(m_OwnerContext, m_SysMgr, param2);
+    m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // AfterburnerIdea, DodgeIdea and BreakAwayIdea inherit BaseIdea's slot 0 (LAB_062d7920).
-    m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, param2);
+    m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    m_Dodge.SetContext(m_OwnerContext, m_SysMgr, param2);
-    m_BreakAway.SetContext(m_OwnerContext, m_SysMgr, param2);
+    m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
+    m_BreakAway.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     return true;
 }
@@ -182,7 +182,7 @@ void CBuzzBehavior::RecomputeApproach()
     // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::WeightLeft/Right/Up/Down.
     m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
                              head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
-    // FUN_062d8950 writes +0xd4, which is m_VectorCc.z, not a field of its own.
+    // FUN_062d8950 writes +0xd4, which is m_CorkscrewThrottle.z, not a field of its own.
     m_Dodge.SetVectorCcZ(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
     // The only byte-sized copy in the chain.
     m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
@@ -252,7 +252,7 @@ void CBuzzBehavior::AcquireLockEffects()
     IObjRW* const target = sys->Targeting.GetTarget();
 
     m_Face.PublishTargetID(target->GetID());   // FUN_062d4e50
-    m_Face.SetScale94(m_HeadTowardTurnThrottle);   // FUN_062d9490
+    m_Face.SetTurnThrottle(m_HeadTowardTurnThrottle);   // FUN_062d9490
     m_Face.SetWatchObject(target);   // FUN_062d7510
 
     // FUN_062e8840 gates FUN_062d7640.
@@ -264,7 +264,7 @@ void CBuzzBehavior::AcquireLockEffects()
 
     m_Face.Update(m_DeltaTime);
 
-    // FUN_062e5190. MoveIdea::SetScale40 is the .text:062a33e0 fold.
+    // FUN_062e5190. MoveIdea::SetThrottle is the .text:062a33e0 fold.
     float scale40;
     if (IsAlignedAndOutsideHeadingCone(&sys->SelfTarget, target, 0.0f))
     {
@@ -276,7 +276,7 @@ void CBuzzBehavior::AcquireLockEffects()
         m_Afterburner.Commit();
         scale40 = m_HeadTowardEngineThrottle;
     }
-    m_Move.SetScale40(scale40);
+    m_Move.SetThrottle(scale40);
 
     // get_id() is re-read, not reused.
     m_Move.PublishTargetID(target->GetID());
@@ -358,9 +358,9 @@ int CBuzzBehavior::Update()
                 m_Face.SetBasis(basis);   // FUN_062d75c0
 
                 // FUN_062d93c0; pi/8, wider than the pi/32 ctor default.
-                m_Face.SetAngleWeight8c(0.3926991f);  // 0x3ec90fdb
+                m_Face.SetFacingTolerance(0.3926991f);  // 0x3ec90fdb
 
-                m_Face.SetScale94(1.0f);   // FUN_062d9490
+                m_Face.SetTurnThrottle(1.0f);   // FUN_062d9490
 
                 // The return value is used here (CMP EAX,1).
                 int const faceTick = m_Face.Update(m_DeltaTime);
@@ -381,7 +381,7 @@ int CBuzzBehavior::Update()
                 m_Move.SetDirectionFrom(&basis);   // FUN_062d58f0
 
                 // CAsteroidCube::set_state, the .text:062a33e0 fold.
-                m_Move.SetScale40(1.0f);
+                m_Move.SetThrottle(1.0f);
 
                 m_Move.Update(m_DeltaTime);
             }
@@ -439,7 +439,7 @@ int CBuzzBehavior::Update()
                     }
                     else
                     {
-                        m_Move.SetScale40(1.0f);
+                        m_Move.SetThrottle(1.0f);
 
                         // SysMgr[+0x14fc][+0x84]->vtbl[0xc](); retail inlines the negated
                         // z column instead of calling MoveIdea::SetDirectionFrom.
@@ -465,7 +465,7 @@ int CBuzzBehavior::Update()
                             navRecord->CachedPos.z - candidatePos.z };
                         m_Face.SetDirection(leadMinusCandidate);
 
-                        m_Face.SetScale94(1.0f);   // FUN_062d9490
+                        m_Face.SetTurnThrottle(1.0f);   // FUN_062d9490
 
                         // FUN_062e8840 gates FUN_062d7640 (FaceIdea::SetUpVector).
                         if (CheckNavHelperFlagA(m_SysMgr))
@@ -693,7 +693,7 @@ int CBuzzBehavior::Update()
                     m_Face.Update(m_DeltaTime);
 
                     m_Move.PublishTargetID(0);   // FUN_062d4e50
-                    m_Move.SetScale40(1.0f);
+                    m_Move.SetThrottle(1.0f);
                     {
                         // Same inlined negated-z-column sequence as the first switch's case 0.
                         Matrix const& basis = FetchNavCandidateBasis(m_SysMgr);
@@ -713,7 +713,7 @@ int CBuzzBehavior::Update()
 
                         m_Face.SetWatchObject(handle);   // FUN_062d7510; Handle is non-null here
 
-                        m_Face.SetScale94(1.0f);
+                        m_Face.SetTurnThrottle(1.0f);
                         m_Face.Update(m_DeltaTime);
                     }
                     break;

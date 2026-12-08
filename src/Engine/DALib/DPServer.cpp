@@ -440,7 +440,7 @@ void CDPServer::DispatchMsgs()
 
     CDPMsgList working;
     working.Lock();
-    working.CopyList(m_IncomingMsgs);
+    working.MoveList(m_IncomingMsgs);
     for (CDPMessage* msg = working.GetNextMsg(); msg != nullptr; msg = working.GetNextMsg())
     {
         CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->Owner);

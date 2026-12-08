@@ -6,7 +6,7 @@
 
 #include "NNModal.h"
 
-#include "Core/Player.h" // GetPlayerBaseIDRetail (DAT_00673358), GetPlayerStarSystemIDRetail
+#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
 #include "NeuroNet/Economy/BaseMarket.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
 #include "Space/HUD/HUDComm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
@@ -145,7 +145,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
         return;
 
     // FUN_004c4810 inlined. In space the message goes to FUN_004c80f0 (0x0045a424).
-    if ((GetPlayerBaseIDRetail() & 0x3fffffff) == 0)
+    if ((GetPlayerBaseID() & 0x3fffffff) == 0)
     {
         OnMouseFlightRawMessage(msg);
         return;

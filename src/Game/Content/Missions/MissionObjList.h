@@ -116,8 +116,8 @@ public:
     void Parse(INIReader* reader) override;         // 06f26190
     int GetType() override;                          // 06f5e540: 3
     // FUN_06f26150 (callers TU31, TU37): m_GotoKind = 0 (target
-    // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = Param3.
-    void SetTarget(unsigned int const* targetID, float range, float param3);
+    // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = maxSpeed.
+    void SetTarget(unsigned int const* targetID, float range, float maxSpeed);
 
     int GetFailTextID() const { return m_FailTextID; }
 

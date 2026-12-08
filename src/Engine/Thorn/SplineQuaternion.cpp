@@ -35,14 +35,14 @@ namespace
     }
 
     // Inlined FUN_06f21770 inverse: unrounded ((X^2+Y^2)+Z^2)+W^2, reciprocal, one float store.
-    void QuatInverseScaleRetail(const Quaternion& q, float& scale)
+    void QuatInverseScale(const Quaternion& q, float& scale)
     {
         const float one = 1.0f;
         scale = one / (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
     }
 
     // 2t(1-t) with the product unrounded before the doubling.
-    float SquadBlendRetail(const float* t)
+    float SquadBlend(const float* t)
     {
         const float one = 1.0f;
         const float blend = (one - *t) * *t * 2.0f;
@@ -515,7 +515,7 @@ namespace
         CoreQuatSlerp(slerpQ, q1, q2, t);
         // The math cache is acquired BEFORE T is read for Blend.
         CI3DMathEngine* math = AcquireSplineCoreMathEngine();
-        const float blend = SquadBlendRetail(t);
+        const float blend = SquadBlend(t);
         CoreQuatSlerpWithMath(math, dst, slerpQ, slerpAb, &blend);
     }
 } // namespace
@@ -525,12 +525,12 @@ bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quatern
 {
     // Both center inverses precede the first callback-capable math call.
     float scaleA;
-    QuatInverseScaleRetail(q1, scaleA);
+    QuatInverseScale(q1, scaleA);
     Quaternion inverseA;
     QuatConjugate(inverseA, q1);
     QuatScale(inverseA, inverseA, scaleA);
     float scaleB;
-    QuatInverseScaleRetail(q2, scaleB);
+    QuatInverseScale(q2, scaleB);
     Quaternion inverseB;
     QuatConjugate(inverseB, q2);
     QuatScale(inverseB, inverseB, scaleB);

@@ -48,7 +48,7 @@ CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
     , m_GotoDelegateActive(0)
     , m_LeaderLeftSystem(0)
     , m_KeepThrottleOnCommit(0)
-    , m_Offset290{ 0.0f, 0.0f, 0.0f }
+    , m_FollowOffset{ 0.0f, 0.0f, 0.0f }
 {
 }
 
@@ -415,7 +415,7 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
                            sys->SelfTarget.CachedPos.y - leaderPos.y,
                            sys->SelfTarget.CachedPos.z - leaderPos.z };
         m_Face.SetDirection(away);                            // FUN_062d7590
-        m_Face.SetScale94(params.FormationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
+        m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
         (void)m_Face.Update(delta);
         // Move along minus the own forward column.
         Matrix const& ownBasis = sys->SelfTarget.Iface->GetTransform().rotation;
@@ -584,5 +584,5 @@ void CBaseFollowerBehavior::KeepThrottleAndFlyThrough()
 {
     m_KeepThrottleOnCommit = 1;
     m_MatchThrottle.SetKeepThrottleOnCommit(true);
-    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 }

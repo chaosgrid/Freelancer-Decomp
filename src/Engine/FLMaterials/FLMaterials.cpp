@@ -61,12 +61,12 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // Validate size and name, construct the object and its controller, then Slot22.
-            if (desc->Size != sizeof(AggDesc14))
+            if (desc->Size != sizeof(AggregatedComponentDesc))
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            AggDesc14* agg = reinterpret_cast<AggDesc14*>(desc);
+            AggregatedComponentDesc* agg = reinterpret_cast<AggregatedComponentDesc*>(desc);
             if (std::strcmp(agg->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
@@ -103,12 +103,12 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_066fd830: descriptor and result pointer are mandatory.
-            if (desc->Size != sizeof(AggDesc18))
+            if (desc->Size != sizeof(EngineComponentDesc))
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
+            EngineComponentDesc* agg = reinterpret_cast<EngineComponentDesc*>(desc);
             if (std::strcmp(agg->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;

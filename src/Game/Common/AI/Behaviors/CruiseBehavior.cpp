@@ -23,9 +23,9 @@ CCruiseBehavior::~CCruiseBehavior()
 }
 
 // Slot 1, LAB_062cf3e0: a bare `JMP FUN_062d2090` (Behavior::BindContext).
-bool CCruiseBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    return BindContext(param1, param2, param3);
+    return BindContext(owner, manager, sys);
 }
 
 // Slot 3, FUN_062ce380.

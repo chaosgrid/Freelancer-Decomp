@@ -462,7 +462,7 @@ namespace
         Genresult DACOM_API DrawFixedShadows(void* a, void* b, void* c, void* d) override;
         Genresult DACOM_API CountVisibleGeometry(void* a, InstanceIndex b, void* c) override;
 
-        Genresult FinishCreate(AggDesc18* desc, void** instance);
+        Genresult FinishCreate(EngineComponentDesc* desc, void** instance);
         Genresult EngineInitialize();
 
         IDAComponent* GetOuter() const { return m_Outer; }
@@ -590,7 +590,7 @@ namespace
         return next;
     }
 
-    Genresult CFLAppearanceBase::FinishCreate(AggDesc18* desc, void** instance)
+    Genresult CFLAppearanceBase::FinishCreate(EngineComponentDesc* desc, void** instance)
     {
         if (desc->Outer != nullptr)
         {
@@ -1217,7 +1217,7 @@ bool FlmLookupIDValue(int id, void** out)
     return true;
 }
 
-Genresult FlmCreateAppearanceInstance(AggDesc18* desc, void** instance)
+Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance)
 {
     CFLAppearance* appearance = new (std::nothrow) CFLAppearance();
     if (appearance == nullptr)

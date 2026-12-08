@@ -577,7 +577,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     }
 
     m_WorkingMsgs.Lock();
-    m_WorkingMsgs.CopyList(m_IncomingMsgs);
+    m_WorkingMsgs.MoveList(m_IncomingMsgs);
     for (CDPMessage* msg = m_WorkingMsgs.GetNextMsg(); msg != nullptr; msg = m_WorkingMsgs.GetNextMsg())
     {
         switch (msg->Type)

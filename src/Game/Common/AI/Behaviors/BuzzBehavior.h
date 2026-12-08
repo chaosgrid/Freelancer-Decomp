@@ -54,8 +54,8 @@
 //   .text:062d9490  `MOV [ECX+0x94],EAX; RET 4`  FUN_062d9490
 //   .text:062d93c0  `MOV [ECX+0x8c],EAX; RET 4`  FUN_062d93c0
 //
-// On Move (MoveIdea) the first three and FUN_062d88b0 are SetScale40 / SetRange3c /
-// SetAngle38 / SetField44; on Face (FaceIdea) FUN_062d9490 / FUN_062d93c0 are
+// On Move (MoveIdea) the first three and FUN_062d88b0 are SetThrottle / SetArrivalRange /
+// SetMaxThrustBearing / SetStopStyle; on Face (FaceIdea) FUN_062d9490 / FUN_062d93c0 are
 // ScaleDefault1_94 / AngleWeight8c. On Dodge/m_BreakAway see the setter map below the
 // private helpers. The port reproduces each effect on the correct receiver.
 // ----------------------------------------------------------------------------
@@ -107,9 +107,9 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062c5cf0. The binder, then SetContext on all five Ideas, interleaved with
-    // Move's configuration (SetField44(2) / SetAngle38(PI) / SetMode(0) /
-    // SetRange3c(0.0f)).
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    // Move's configuration (SetStopStyle(2) / SetMaxThrustBearing(PI) / SetMode(0) /
+    // SetArrivalRange(0.0f)).
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, LAB_062c5dd0. Resets Behavior's tick state (FUN_062d20d0), re-rolls
     // Move/B/C/D/E's per-tick tunables from SysMgr's large tunable
@@ -199,7 +199,7 @@ private:
     // ----   FUN_062d88b0    [+0x44]  -> DodgeIdea::m_WaggleAxisConeAngle
     // ----   .text:062a33c0  [+0x48]  -> DodgeIdea::m_RollAngle
     // ----   FUN_062d8910    [+0x90]  -> DodgeIdea::m_TurnThrottle
-    // ----   FUN_062d8950    [+0xd4]  -> DodgeIdea::m_VectorCc.z   (0xcc + 8)
+    // ----   FUN_062d8950    [+0xd4]  -> DodgeIdea::m_CorkscrewThrottle.z   (0xcc + 8)
     // ----   FUN_062d8960    [+0xd8]  -> DodgeIdea::m_RollFlipDirection (the byte)
     // ----   FUN_062d8930    [+0xc8]  -> DodgeIdea::m_SlideThrottle
     // ----   .text:062d8920  [+0xb4]  -> DodgeIdea::m_DodgeStyle
@@ -287,7 +287,7 @@ private:
     float m_PassByRollThrottle;        // +0x348. Ctor 0; buzzPassByRollThrottle (the
                                      // z of FaceIdea::SetAxis in m_PassByStyle 1).
     float m_HeadTowardEngineThrottle;  // +0x34c. Ctor 1.0f; buzzHeadTowardEngineThrottle
-                                     // (MoveIdea::SetScale40 in AcquireLockEffects()).
+                                     // (MoveIdea::SetThrottle in AcquireLockEffects()).
     float m_HeadTowardTurnThrottle;    // +0x350. Ctor 1.0f; buzzHeadTowardTurnThrottle
-                                     // (FaceIdea::SetScale94 in AcquireLockEffects()).
+                                     // (FaceIdea::SetTurnThrottle in AcquireLockEffects()).
 };

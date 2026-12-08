@@ -84,18 +84,18 @@ CLaunchBehavior::~CLaunchBehavior()
 }
 
 // Slot 1, LAB_062cd790.
-bool CLaunchBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(param1, param2, param3))                     // FUN_062d2090
+    if (!BindContext(owner, manager, sys))                     // FUN_062d2090
         return false;
 
-    // Both ideas get the raw incoming Param2 as the manager argument.
-    m_Move.SetContext(m_OwnerContext, m_SysMgr, param2);
+    // Both ideas get the raw incoming manager as the manager argument.
+    m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // FUN_062d5980(&Move, 0), MoveIdea::SetMode(0).
     ReleaseApproachStep(MOVE_MODE_ENGINE);
 
-    m_Face.SetContext(m_OwnerContext, m_SysMgr, param2);
+    m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // A player-flown ship gets a 15-second launch timeout, an NPC 60.
     m_LaunchTimeout = NestedNavQuery0xbc() ? 15.0f : 60.0f;
@@ -543,12 +543,12 @@ bool CLaunchBehavior::StartLaunchSequence()
     }
 }
 
-// MoveIdea::SetRange3c through the ICF fold 062a66b0 (shared with CAsteroidCube::set_size /
+// MoveIdea::SetArrivalRange through the ICF fold 062a66b0 (shared with CAsteroidCube::set_size /
 // DeviceTRC::bind_to_dc). The value is an approach range in metres (25 / 5 / 15), not a
 // speed, despite the method name.
 void CLaunchBehavior::SetApproachSpeedParam(float value)
 {
-    m_Move.SetRange3c(value);
+    m_Move.SetArrivalRange(value);
 }
 
 // FUN_062d5980, MoveIdea::SetMode.
@@ -580,7 +580,7 @@ void CLaunchBehavior::SetApproachThrottleScale(float scale)
 // FUN_062d88b0: MoveIdea+0x44 (m_StopStyle).
 void CLaunchBehavior::SetApproachMode(int mode)
 {
-    m_Move.SetField44(mode);
+    m_Move.SetStopStyle(mode);
 }
 
 // BaseIdea slot 1 (Update) / slot 4 (Commit).
@@ -590,7 +590,7 @@ void CLaunchBehavior::ReleaseSubObject(CBaseIdea* subObject) { subObject->Commit
 // FUN_062d93c0: FaceIdea+0x8c (m_FacingTolerance).
 void CLaunchBehavior::SetHardpointCone(float angle)
 {
-    m_Face.SetAngleWeight8c(angle);
+    m_Face.SetFacingTolerance(angle);
 }
 
 // FUN_062e89a0, ThrustManager::SetThrottle.

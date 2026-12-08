@@ -407,7 +407,7 @@ namespace
     // RP8's FUN_06d5cc70(id)+4 (Render/PixelFormat.h's descriptors): per-pfenum-id bpp in BITS (not
     // bytes), used by check_texture_format's capability gate. Ids above 14 clamp to id 0 (bpp 0);
     // the compare is unsigned, so a negative id does too.
-    unsigned int RetailPfBppBits(unsigned int pfID)
+    unsigned int PixelFormatBitsPerPixel(unsigned int pfID)
     {
         return (unsigned int)PixelFormatGetDesc(pfID <= 14 ? (int)pfID : 0)->Bpp;
     }
@@ -656,7 +656,7 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
 {
     Genresult result = GR_OK;
     CDirectX9* object = nullptr;
-    AggDesc14* ext = reinterpret_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* ext = reinterpret_cast<AggregatedComponentDesc*>(desc);
     if (ext->Size != 0x14 || std::strcmp(ext->InterfaceName, m_Name) != 0)
     {
         result = GR_INTERFACE_UNSUPPORTED;
@@ -810,7 +810,7 @@ unsigned long DACOM_API CDirectX9::Release()
 // FUN_06d01a06 (CreateInstance's last step): a non-empty AGGDESC+0x10 is strcpy'd into the
 // 0x80-byte name buffer +0x24 (unbounded, as in retail), else "RenderPipeline".
 // RP8: FDirectX8::ApplySectionName
-Genresult CDirectX9::ApplySectionName(const AggDesc14* desc)
+Genresult CDirectX9::ApplySectionName(const AggregatedComponentDesc* desc)
 {
     if (desc->Value != nullptr && desc->Value[0] != '\0')
         strcpy(m_SectionName, desc->Value);
@@ -1247,12 +1247,12 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == 1)
         return false;
     // Unconditional check, not gated by any capability flag.
-    if (format != 1 && RetailPfBppBits(format) < 0x10 && FormatClassKeyFromPfID(format) == 0)
+    if (format != 1 && PixelFormatBitsPerPixel(format) < 0x10 && FormatClassKeyFromPfID(format) == 0)
         return false;
     // this+0x384 gate: TEXTURE_ALLOW_32BIT (default enabled)
     // blocks any format whose bpp is >= 32 once hardware is flagged "Bad8888".
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].Value == 0 &&
-        RetailPfBppBits(format) > 0x1F)
+        PixelFormatBitsPerPixel(format) > 0x1F)
         return false;
     // this+0x390 gate: TEXTURE_ALLOW_DXT (default enabled) blocks the
     // compressed pfenum range [10..14] (DXT1..DXT5) once hardware is flagged "FL_BAD_DXTN".
@@ -2262,7 +2262,7 @@ Genresult DACOM_API CDirectX9::SelectMode(int* mode, unsigned int* outIndex)
         if ((int)(display.Width) != desc->Width ||
             (int)(display.Height) != desc->Height)
             continue;
-        if ((int)(RetailPfBppBits(pfID)) != desc->Format)
+        if ((int)(PixelFormatBitsPerPixel(pfID)) != desc->Format)
             continue;
         if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && display.Width >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
             continue;
@@ -2310,7 +2310,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
         {
             Rp9Mode wanted = *desc;
             if (desc->Format == -1)
-                wanted.Format = (int)(RetailPfBppBits(PfIndex(
+                wanted.Format = (int)(PixelFormatBitsPerPixel(PfIndex(
                     (unsigned int)(display.Format))));
             hr = (HRESULT)(SelectMode((int*)(&wanted),
                                                  (unsigned int*)(&modeIndex)));
@@ -2343,13 +2343,13 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     const unsigned int displayPf = PfIndex((unsigned int)(display.Format));
     if (backBuffer == D3DFMT_UNKNOWN)
     {
-        if (desc->Format == -1 || desc->Format == (int)(RetailPfBppBits(displayPf)))
+        if (desc->Format == -1 || desc->Format == (int)(PixelFormatBitsPerPixel(displayPf)))
             backBuffer = display.Format;
         else
         {
             for (int pf = 0; pf < 9; ++pf)
             {
-                if ((int)(RetailPfBppBits((unsigned int)(pf))) !=
+                if ((int)(PixelFormatBitsPerPixel((unsigned int)(pf))) !=
                     desc->Format)
                     continue;
                 const D3DFORMAT candidate =
@@ -2370,7 +2370,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     // mode[6] as given; FUN_06d159ff picks the depth format; none -> -1.
     int wantedZ = desc->WantedZ;
     if (wantedZ == -1)
-        wantedZ = (int)(RetailPfBppBits(PfIndex((unsigned int)(backBuffer))));
+        wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)(backBuffer))));
     int wantedS = desc->WantedStencil;
     const D3DFORMAT depth = PickDepthFormat(display.Format, backBuffer, &wantedZ, &wantedS);
     if (depth == D3DFMT_UNKNOWN)
@@ -2528,7 +2528,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     m_Mode.ModeIndex = modeIndex;
     m_Mode.Width = (int)(present.BackBufferWidth);
     m_Mode.Height = (int)(present.BackBufferHeight);
-    m_Mode.Format = (int)(RetailPfBppBits(m_BbPfIndex));
+    m_Mode.Format = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
     m_Mode.WantedZ = DepthFormatZBits(present.AutoDepthStencilFormat);
     m_Mode.WantedStencil = DepthFormatStencilBits(present.AutoDepthStencilFormat);
     m_Mode.Interval = desc->Interval;

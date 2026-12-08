@@ -114,8 +114,8 @@ namespace Archetype
 
         void AddRef() override;
         void Release() override;
-        bool ReadUnknown(INIReader* reader) override;
-        void LOD(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
+        void ReadLODSection(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Bind(CRootArchetype* record) override;
         void FreeResources() override;
@@ -183,7 +183,7 @@ namespace Archetype
     public:
         CCliShipArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -217,7 +217,7 @@ namespace Archetype
     public:
         CCliSolarArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;   // FUN_0040a0e0
         void Inherit(ICliObj* donor) override;
 
@@ -247,13 +247,13 @@ namespace Archetype
 
     // Retail Archetype::CliProj (RTTI .?AUCliProj@Archetype@@, vtable 005c79a8), sizeof 0x60.
     // Factory types 0x20 (Mine) / 0x21 (CounterMeasure) at 0040cc44 / 0040cc92, and the
-    // base of CliMunition. Slots: ReadUnknown 00407e60, Redefine 00407f00, Inherit 00407fc0.
+    // base of CliMunition. Slots: Read 00407e60, Redefine 00407f00, Inherit 00407fc0.
     class CCliProjArchetype : public CCliObjArchetype
     {
     public:
         CCliProjArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -268,13 +268,13 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQAttachedFX (vtable 005c7fe0), sizeof 0x5C, factory type 0x17 at
-    // 0040cfda. Slots: ReadUnknown 0040b6d0, Redefine 0040b740, Inherit 0040b7f0.
+    // 0040cfda. Slots: Read 0040b6d0, Redefine 0040b740, Inherit 0040b7f0.
     class CCliEQAttachedFXArchetype : public CCliObjArchetype
     {
     public:
         CCliEQAttachedFXArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -287,7 +287,7 @@ namespace Archetype
     };
 
     // Retail Archetype::CliAsteroid (vtable 005c7a3c), sizeof 0x54, factory type 4 at 0040ccc2.
-    // ReadUnknown 00408ac0 only forwards to FUN_00406dc0 (the base parser, so no override);
+    // Read 00408ac0 only forwards to FUN_00406dc0 (the base parser, so no override);
     // Inherit 00408ae0 is CliRoot::operator= without the base Inherit's FUN_00402500 step.
     class CCliAsteroidArchetype : public CCliObjArchetype
     {
@@ -296,13 +296,13 @@ namespace Archetype
     };
 
     // Retail Archetype::CliDynamicAsteroid (vtable 005c7a78), sizeof 0x5C, factory type 5 at
-    // 0040ccf8. Slots: ReadUnknown 00408cd0, Inherit 00408d20 (Redefine is the base 00407050).
+    // 0040ccf8. Slots: Read 00408cd0, Inherit 00408d20 (Redefine is the base 00407050).
     class CCliDynamicAsteroidArchetype : public CCliObjArchetype
     {
     public:
         CCliDynamicAsteroidArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
         IDString const& GetParticleEffect() const { return m_ParticleEffect; }
@@ -314,13 +314,13 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQTractor (vtable 005c7f78), sizeof 0x60, factory type 0x16 at
-    // 0040cf7c. Slots: ReadUnknown 0040b320, Redefine 0040b3f0, Inherit 0040b4c0.
+    // 0040cf7c. Slots: Read 0040b320, Redefine 0040b3f0, Inherit 0040b4c0.
     class CCliTractorArchetype : public CCliObjArchetype
     {
     public:
         CCliTractorArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -334,14 +334,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQThruster (vtable 005c7d98), sizeof 0x5C, factory type 0xF at
-    // 0040cf27. Slots: ReadUnknown 0040a060, Redefine 0040a0e0 (shared with CliSolar),
+    // 0040cf27. Slots: Read 0040a060, Redefine 0040a0e0 (shared with CliSolar),
     // Inherit 0040a190.
     class CCliEQThrusterArchetype : public CCliObjArchetype
     {
     public:
         CCliEQThrusterArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -354,13 +354,13 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQInternalFX (vtable 005c802c), sizeof 0x64, factory type 0x18 at
-    // 0040d029. Slots: ReadUnknown 0040b9f0, Redefine 0040bab0, Inherit 0040bb90.
+    // 0040d029. Slots: Read 0040b9f0, Redefine 0040bab0, Inherit 0040bb90.
     class CCliInternalFXArchetype : public CCliObjArchetype
     {
     public:
         CCliInternalFXArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -374,14 +374,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQLight (vtable 005c7eb8), sizeof 0x98, factory type 0x15 at
-    // 0040cef8 (ctor FUN_0040a9e0). Slots: ReadUnknown 0040ab30, Redefine 0040ae70, Inherit
+    // 0040cef8 (ctor FUN_0040a9e0). Slots: Read 0040ab30, Redefine 0040ae70, Inherit
     // 0040b0a0. FlashLight.cpp reads the fields by these offsets.
     class CCliEQLightArchetype : public CCliObjArchetype
     {
     public:
         CCliEQLightArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -398,7 +398,7 @@ namespace Archetype
     };
 
     // Retail Archetype::CliMunition : CliProj (vtable 005c8420), sizeof 0x84, factory type
-    // 0x1F at 0040cbbd. Slots: ReadUnknown 004083a0, Redefine 004084b0, Inherit 00408520,
+    // 0x1F at 0040cbbd. Slots: Read 004083a0, Redefine 004084b0, Inherit 00408520,
     // Load 004081c0, scalar dtor 0040d1c0 (body 0040d1e0), Slot11 004089a0.
     // Hit-effect CreateID list at +0x64; live EffectArch* at +0x74.
     class CCliMunitionArchetype : public CCliProjArchetype
@@ -407,7 +407,7 @@ namespace Archetype
         CCliMunitionArchetype();
         ~CCliMunitionArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
@@ -441,14 +441,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQRepairDroid (vtable 005c83a8), sizeof 0x58, factory type 0x19 at
-    // 0040d0ab. Slots: ReadUnknown 0040c810, Redefine 00409bd0 (shared with
+    // 0040d0ab. Slots: Read 0040c810, Redefine 00409bd0 (shared with
     // CliEQShieldGenerator), Inherit 0040c860.
     class CCliRepairDroidArchetype : public CCliObjArchetype
     {
     public:
         CCliRepairDroidArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -459,7 +459,7 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQShieldGenerator (vtable 005c7cfc), sizeof 0x70, factory type 0xE
-    // at 0040cdba. Slots: ReadUnknown 004098b0, Redefine 00409bd0, Inherit 00409c80, scalar
+    // at 0040cdba. Slots: Read 004098b0, Redefine 00409bd0, Inherit 00409c80, scalar
     // dtor 00409780 (body 004097a0), Slot12 00409fb0, Slot13 0040a010. The +0x60 vector holds
     // the same 0x24-byte records as CliRoot's surface_hit_effects list at +0x40.
     class CCliShieldGeneratorArchetype : public CCliObjArchetype
@@ -468,7 +468,7 @@ namespace Archetype
         CCliShieldGeneratorArchetype();
         ~CCliShieldGeneratorArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
         void LoadHitEffects(unsigned arg) override;
@@ -493,14 +493,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQLauncher (vtable 005c7df0), sizeof 0x84, factory types 0x12 / 0x13
-    // (MineDropper / CounterMeasureDropper) at 0040ce88. Slots: ReadUnknown 0040a4d0, Redefine
+    // (MineDropper / CounterMeasureDropper) at 0040ce88. Slots: Read 0040a4d0, Redefine
     // 0040a5e0, Inherit 0040a720, Load 0040a3b0.
     class CCliLauncherArchetype : public CCliObjArchetype
     {
     public:
         CCliLauncherArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
@@ -521,14 +521,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQGun : CliEQLauncher (vtable 005c7e6c), sizeof 0x88, factory type
-    // 0x11 at 0040ce1a. Slots: ReadUnknown 0040a850 (chains to 0040a4d0 first), Redefine
+    // 0x11 at 0040ce1a. Slots: Read 0040a850 (chains to 0040a4d0 first), Redefine
     // 0040a5e0 and Load 0040a3b0 inherited, Inherit 0040a8a0.
     class CCliGunArchetype : public CCliLauncherArchetype
     {
     public:
         CCliGunArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
         IDString const& GetTurretSound() const { return m_TurretSound; }
@@ -538,14 +538,14 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQEngine (vtable 005c7ac4), sizeof 0xAC, factory type 0xC at
-    // 0040cd4d (ctor FUN_00408f20). Slots: ReadUnknown 00408ff0, Redefine 004093e0, Inherit
+    // 0040cd4d (ctor FUN_00408f20). Slots: Read 00408ff0, Redefine 004093e0, Inherit
     // 004094e0.
     class CCliEngineArchetype : public CCliObjArchetype
     {
     public:
         CCliEngineArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
@@ -588,7 +588,7 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQTradeLane (vtable 005c8074), sizeof 0xC8, factory type 0x1D at
-    // 0040d083 (ctor FUN_0040bd90). Slots: ReadUnknown 0040be90, Redefine 0040c290, Inherit
+    // 0040d083 (ctor FUN_0040bd90). Slots: Read 0040be90, Redefine 0040c290, Inherit
     // 0040c4d0. Non-virtual: FUN_0040c690 (effect AddRef, caller 0x00516cb0) and FUN_0040c7d0
     // (effect Release, caller 0x00516be4).
     class CCliTradeLaneArchetype : public CCliObjArchetype
@@ -596,7 +596,7 @@ namespace Archetype
     public:
         CCliTradeLaneArchetype();
 
-        bool ReadUnknown(INIReader* reader) override;
+        bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 

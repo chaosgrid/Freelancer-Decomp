@@ -6,7 +6,7 @@
 #include "Common/Geometry.h"           // Geometry::Sphere
 #include "NeuroNet/Missions/BestPath.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)
 #include "Interface/Controls/CargoBarControl.h"      // ToolTipHoverInit / SetCaption
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail / BaseId / LastPosition
+#include "Core/Player.h" // GetPlayerStarSystemID / BaseId / LastPosition
 #include "Common/Graphics/MeshHolder.h"       // CClientMeshHolder::LoadFromPath (FUN_0059ec80)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Space/HUD/HUD.h"       // HUDVectorAngle (FUN_0053eb10)
@@ -30,7 +30,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer
 #include "Common/Universe.h"
-#include "DALib/DALib.h"                  // DALib::g_Engine / g_Data
+#include "DALib/DALib.h"                  // DALib::g_Engine / g_DataFileSystem
 #include "EngBase/EngBase.h"         // IEngine
 
 #include <io.h>                     // _access
@@ -126,7 +126,7 @@ namespace
         strcat(path, name);
         strcat(path, ".3db");
         char fullPath[0x104];
-        GetFileSysPath(fullPath, path, DALib::g_Data);
+        GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
         if (_access(fullPath, 0) == -1)
             return;
         item->Mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
@@ -296,7 +296,7 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
         for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {
-            if (system->GetID() != GetPlayerStarSystemIDRetail())
+            if (system->GetID() != GetPlayerStarSystemID())
                 continue;
             Vector const* const pos = system->GetPos();
             *outPos = *pos;
@@ -315,19 +315,19 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
     }
 
     // The system view -- the player's last position.
-    float const* const lastPos = GetPlayerLastPositionRetail();
+    float const* const lastPos = GetPlayerLastPosition();
     *outPos = {lastPos[0], lastPos[1], lastPos[2]};
     *outHeading = 0.0f;
 
-    if (IsPlayerDockedRetail())
+    if (IsPlayerDocked())
     {
         // Docked -- the base's solar (FUN_00491e10). The base is read
         // through IBase slot 0 (its nickname id).
-        Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseIDRetail());
+        Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
         if (base != nullptr)
         {
             Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemIDRetail());
+                Universe::GetSystem(GetPlayerStarSystemID());
             Vector pos;
             Vector const* const result = CachedBasePosition(&pos, base->NicknameID, system);
             *outPos = *result;
@@ -337,7 +337,7 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
     {
         // In space -- the heading from the orientation's third column
         // (m[0][2], m[2][2]) normalised, in degrees, wrapped into [0, 360).
-        float const* const orientation = GetPlayerLastOrientationRetail();
+        float const* const orientation = GetPlayerLastOrientation();
         double const a = (double)orientation[2];
         double const b = (double)orientation[8];
         double const invLength = 1.0 / sqrt(b * b + a * a);
@@ -638,7 +638,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
         {
             // The visit map's flags | the zone's own visit byte.
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlagsRetail(zone->GetID(), &visitFlags, 1, 0); // FUN_004c4da0
+            GetPlayerVisitFlags(zone->GetID(), &visitFlags, 1, 0); // FUN_004c4da0
             unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;
@@ -914,7 +914,7 @@ bool CNNNavMap::RefreshWaypointItems()
     unsigned char moved = 0;
 
     // One marker per player waypoint (created on first use).
-    int const waypointCount = GetPlayerWaypointCountRetail(); // FUN_004c4690
+    int const waypointCount = GetPlayerWaypointCount(); // FUN_004c4690
     for (int index = 0; index < waypointCount; ++index)
     {
         if (m_WaypointItems[index] == nullptr)
@@ -933,7 +933,7 @@ bool CNNNavMap::RefreshWaypointItems()
         }
 
         NavMapItem* const item = m_WaypointItems[index];
-        PlayerWaypointRecord const* const record = GetPlayerWaypointRetail(index); // FUN_004c46a0
+        PlayerWaypointRecord const* const record = GetPlayerWaypoint(index); // FUN_004c46a0
         // The record's +0x0c is compared with the current system's id.
         if (record == nullptr || record->SystemID != m_CurrentSystem->GetID())
         {
@@ -1043,9 +1043,9 @@ bool CNNNavMap::RefreshWaypointItems()
 
     // The objectives follow the waypoints while there are some and no best
     // path with a text, else the best path.
-    if (GetPlayerWaypointCountRetail() == 0 || !BestPathHasText())
+    if (GetPlayerWaypointCount() == 0 || !BestPathHasText())
     {
-        if (GetPlayerWaypointCountRetail() != 0 && m_BestPathObjectives != 0)
+        if (GetPlayerWaypointCount() != 0 && m_BestPathObjectives != 0)
         {
             m_BestPathObjectives = 0;
             RefreshObjectives(); // FUN_0049f7a0
@@ -1064,12 +1064,12 @@ bool CNNNavMap::RefreshWaypointItems()
     }
 
     // The clear-all button with the waypoint count.
-    if (GetPlayerWaypointCountRetail() == m_LastWaypointCount)
+    if (GetPlayerWaypointCount() == m_LastWaypointCount)
         return moved != 0;
 
-    m_LastWaypointCount = GetPlayerWaypointCountRetail();
+    m_LastWaypointCount = GetPlayerWaypointCount();
     unsigned const hide =
-        (GetPlayerWaypointCountRetail() == 0 || m_BestPathObjectives != 0) ? 1u : 0u;
+        (GetPlayerWaypointCount() == 0 || m_BestPathObjectives != 0) ? 1u : 0u;
     m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
     RefreshObjectives();
@@ -1255,7 +1255,7 @@ void CNNNavMap::PlaceItems()
             continue;
 
         unsigned char visitFlags = 0;
-        GetPlayerVisitFlagsRetail(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
         item->Visit = (unsigned char)(item->Visit | visitFlags);
         item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
@@ -1318,7 +1318,7 @@ void CNNNavMap::Update()
     // bit.
     unsigned const shownSystem = m_CurrentSystem->GetID();
     unsigned char shipButton = 1;
-    if (shownSystem == GetPlayerStarSystemIDRetail() && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
+    if (shownSystem == GetPlayerStarSystemID() && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         shipButton = 0;
     if (m_Transition != 0)
         shipButton = 0;

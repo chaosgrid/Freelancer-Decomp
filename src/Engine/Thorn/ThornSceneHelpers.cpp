@@ -254,26 +254,26 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
     math->MatrixToQuaternion(destination, matrixInput);
 }
 
-float ReadRetailFloat(const unsigned char* blob, unsigned int offset)
+float ReadBlobFloat(const unsigned char* blob, unsigned int offset)
 {
     float value = 0.0f;
     std::memcpy(&value, blob + offset, sizeof(value));
     return value;
 }
 
-int ReadRetailInt(const unsigned char* blob, unsigned int offset)
+int ReadBlobInt(const unsigned char* blob, unsigned int offset)
 {
     int value = 0;
     std::memcpy(&value, blob + offset, sizeof(value));
     return value;
 }
 
-void WriteRetailFloat(unsigned char* blob, unsigned int offset, float value)
+void WriteBlobFloat(unsigned char* blob, unsigned int offset, float value)
 {
     std::memcpy(blob + offset, &value, sizeof(value));
 }
 
-void WriteRetailInt(unsigned char* blob, unsigned int offset, int value)
+void WriteBlobInt(unsigned char* blob, unsigned int offset, int value)
 {
     std::memcpy(blob + offset, &value, sizeof(value));
 }
@@ -292,57 +292,57 @@ void ConvertCompactLightRetail(const unsigned char* source, unsigned char* targe
     const double FLOAT_MAXIMUM = FLT_MAX;                    // 0x47efffffe0000000
     const float MINIMUM_ATTENUATION = 0.0001f;               // 0x38d1b717
     // Type 3 leaves +0x60/+0x64 untouched; type 1 is an ordered negative cutoff.
-    if (ReadRetailInt(source, 0x24) != 0)
-        WriteRetailInt(target, 0x00, 3);
+    if (ReadBlobInt(source, 0x24) != 0)
+        WriteBlobInt(target, 0x00, 3);
     else
     {
-        const float cutoff = ReadRetailFloat(source, 0x1c);
+        const float cutoff = ReadBlobFloat(source, 0x1c);
         if (cutoff < 0.0f)
         {
-            WriteRetailInt(target, 0x00, 1);
-            WriteRetailFloat(target, 0x60, LIGHT_PI);
-            WriteRetailFloat(target, 0x64, LIGHT_PI);
+            WriteBlobInt(target, 0x00, 1);
+            WriteBlobFloat(target, 0x60, LIGHT_PI);
+            WriteBlobFloat(target, 0x64, LIGHT_PI);
         }
         else
         {
-            WriteRetailInt(target, 0x00, 2);
+            WriteBlobInt(target, 0x00, 2);
             // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
             // first), so the local holds the x87 value. NaN takes the clamp.
             double theta = cutoff * static_cast<double>(DEGREES_TO_RADIANS);
             if (!(theta < LIGHT_PI_DOUBLE))
                 theta = LIGHT_PI_DOUBLE;
-            WriteRetailFloat(target, 0x60, static_cast<float>(theta));
+            WriteBlobFloat(target, 0x60, static_cast<float>(theta));
             const float phi = theta * CUTOFF_WIDEN < LIGHT_PI
                 ? static_cast<float>(theta * CUTOFF_WIDEN) : LIGHT_PI;
-            WriteRetailFloat(target, 0x64, phi);
+            WriteBlobFloat(target, 0x64, phi);
         }
     }
     // Each integer is widened to double, so it enters the product unrounded as with FILD.
-    const float red = static_cast<float>(ReadRetailInt(source, 0x00) * static_cast<double>(COLOR_SCALE));
-    const float green = static_cast<float>(ReadRetailInt(source, 0x04) * static_cast<double>(COLOR_SCALE));
-    const float blue = static_cast<float>(ReadRetailInt(source, 0x08) * static_cast<double>(COLOR_SCALE));
-    WriteRetailFloat(target, 0x04, red);
-    WriteRetailFloat(target, 0x08, green);
-    WriteRetailFloat(target, 0x0c, blue);
-    WriteRetailFloat(target, 0x10, 1.0f);
+    const float red = static_cast<float>(ReadBlobInt(source, 0x00) * static_cast<double>(COLOR_SCALE));
+    const float green = static_cast<float>(ReadBlobInt(source, 0x04) * static_cast<double>(COLOR_SCALE));
+    const float blue = static_cast<float>(ReadBlobInt(source, 0x08) * static_cast<double>(COLOR_SCALE));
+    WriteBlobFloat(target, 0x04, red);
+    WriteBlobFloat(target, 0x08, green);
+    WriteBlobFloat(target, 0x0c, blue);
+    WriteBlobFloat(target, 0x10, 1.0f);
     std::memset(target + 0x14, 0, 0x10);
     std::memset(target + 0x24, 0, 0x10);
-    WriteRetailFloat(target, 0x50, 1.0f);
+    WriteBlobFloat(target, 0x50, 1.0f);
     // Below 0.0001 (strictly less; NaN takes the second branch).
-    const float range = ReadRetailFloat(source, 0x18);
+    const float range = ReadBlobFloat(source, 0x18);
     if (range < MINIMUM_RANGE)
     {
-        WriteRetailFloat(target, 0x58, MINIMUM_ATTENUATION);
-        WriteRetailFloat(target, 0x54, 0.0f);
-        WriteRetailFloat(target, 0x5c, 0.0f);
-        WriteRetailFloat(target, 0x4c, static_cast<float>(std::sqrt(FLOAT_MAXIMUM)));
+        WriteBlobFloat(target, 0x58, MINIMUM_ATTENUATION);
+        WriteBlobFloat(target, 0x54, 0.0f);
+        WriteBlobFloat(target, 0x5c, 0.0f);
+        WriteBlobFloat(target, 0x4c, static_cast<float>(std::sqrt(FLOAT_MAXIMUM)));
     }
     else
     {
-        WriteRetailFloat(target, 0x54, 1.0f);
-        WriteRetailFloat(target, 0x58, 0.0f);
-        WriteRetailFloat(target, 0x5c, static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25)));
-        WriteRetailFloat(target, 0x4c, static_cast<float>(static_cast<double>(range) + range));
+        WriteBlobFloat(target, 0x54, 1.0f);
+        WriteBlobFloat(target, 0x58, 0.0f);
+        WriteBlobFloat(target, 0x5c, static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25)));
+        WriteBlobFloat(target, 0x4c, static_cast<float>(static_cast<double>(range) + range));
     }
 }
 
@@ -350,16 +350,16 @@ void ConvertCompactLight(ThornLightProps* blob)
 {
     unsigned char source[0x28];
     std::memcpy(source, blob, sizeof(source));
-    ThornRetailLightTarget target;
+    ThornLightTarget target;
     ConvertCompactLightRetail(source, target.Bytes);
-    blob->Type = ReadRetailInt(target.Bytes, 0x00);
+    blob->Type = ReadBlobInt(target.Bytes, 0x00);
     for (int index = 0; index < 4; ++index)
-        blob->Diffuse[index] = ReadRetailFloat(target.Bytes, (unsigned int)(0x04 + index * 4));
-    blob->Range = ReadRetailFloat(target.Bytes, 0x4c);
+        blob->Diffuse[index] = ReadBlobFloat(target.Bytes, (unsigned int)(0x04 + index * 4));
+    blob->Range = ReadBlobFloat(target.Bytes, 0x4c);
     for (int index = 0; index < 3; ++index)
-        blob->Atten[index] = ReadRetailFloat(target.Bytes, (unsigned int)(0x54 + index * 4));
+        blob->Atten[index] = ReadBlobFloat(target.Bytes, (unsigned int)(0x54 + index * 4));
     // Type3 leaves these two output words untouched in retail.
-    if (ReadRetailInt(source, 0x24) == 0)
+    if (ReadBlobInt(source, 0x24) == 0)
     {
         std::memcpy(&blob->Theta, target.Bytes + 0x60, sizeof(blob->Theta));
         std::memcpy(&blob->Cutoff, target.Bytes + 0x64, sizeof(blob->Cutoff));

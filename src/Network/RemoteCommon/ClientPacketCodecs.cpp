@@ -452,7 +452,7 @@ CMineAsteroidPacket::CMineAsteroidPacket()
     : CDAPacket(FLPACKET_CLIENT_MINEASTEROID), Position{0.0f, 0.0f, 0.0f} {}
 
 CSetManeuverPacket::CSetManeuverPacket()
-    : CDAPacket(FLPACKET_CLIENT_SETMANEUVER), ShipFrom(0), ObjectID(0), Flag(0) {}
+    : CDAPacket(FLPACKET_CLIENT_SETMANEUVER), ShipFrom(0), ObjectID(0), ManeuverID(0) {}
 
 CRequestEventPacket::CRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT) {}
 CRequestCancelPacket::CRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL) {}
@@ -531,13 +531,13 @@ unsigned int CMineAsteroidPacket::Decode(const unsigned char* buffer,
 
 unsigned int CSetManeuverPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
-    const unsigned int* fields[3] = { &ShipFrom, &ObjectID, &Flag };
+    const unsigned int* fields[3] = { &ShipFrom, &ObjectID, &ManeuverID };
     return RPCWireEncodeDwords(*this, fields, 3, bufferHolder, capacity, outLength);
 }
 
 unsigned int CSetManeuverPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
-    unsigned int* fields[3] = { &ShipFrom, &ObjectID, &Flag };
+    unsigned int* fields[3] = { &ShipFrom, &ObjectID, &ManeuverID };
     return RPCWireDecodeDwords(*this, fields, 3, buffer, size, outLength);
 }
 

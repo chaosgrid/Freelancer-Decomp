@@ -64,7 +64,7 @@ namespace DALib
     DALIB_API extern IRPDraw* g_RPDraw;  // retail: RPDraw
     DALIB_API extern IRPIndexBuffer* g_RPIndexBuffer;  // retail: g_RPIndexBuffer
     DALIB_API extern IRPVertexBuffer* g_RPVertexBuffer;  // retail: g_RPVertexBuffer
-    DALIB_API extern IFileSystem* g_Data;  // retail: Data
+    DALIB_API extern IFileSystem* g_DataFileSystem;  // retail: Data
     DALIB_API extern ISoundManager* g_Sound;  // retail: Sound
     DALIB_API extern IStreamer2* g_Streamer;  // retail: Streamer
     DALIB_API extern ITextureLibrary2* g_TextureLib;  // retail: TextureLib

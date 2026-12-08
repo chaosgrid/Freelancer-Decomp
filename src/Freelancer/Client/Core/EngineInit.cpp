@@ -310,7 +310,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PumpInitMessages())
         return false;
 
-    if (DALib::g_Data == nullptr)
+    if (DALib::g_DataFileSystem == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", g_MainCppPath,
               0x2f8, g_Display.DataPath.Text);

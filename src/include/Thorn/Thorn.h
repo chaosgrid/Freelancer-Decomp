@@ -96,8 +96,8 @@ struct ThornLightProps
 {
     int Color[3];
     Vector Direction;
-    float RangeTemp;
-    float CutoffTemp;
+    float ScriptRange;
+    float ScriptCutoff;
     int On;
     int Infinite;
     int Type;

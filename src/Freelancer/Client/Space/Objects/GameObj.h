@@ -360,7 +360,7 @@ public:
                 int sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
-    int ToggleCruise(bool engage, bool arg2, int sourceClient) override;
+    int ToggleCruise(bool engage, bool instant, int sourceClient) override;
     int ToggleThrusters(bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
@@ -369,7 +369,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                      bool fastExit, float speed) override;
     int StopTradelane() override;
-    int Slot6C(int argA, int argB) override;
+    int PlayShipVoice(int argA, int argB) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 

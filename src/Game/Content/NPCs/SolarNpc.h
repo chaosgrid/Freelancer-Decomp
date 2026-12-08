@@ -52,7 +52,7 @@ public:
     virtual bool IsInCombat();
 
     // ContentCallback +0x1c, 06ed5a00.
-    void CombatStateNotification(CSNType type, Uint param1, Uint param2) override;
+    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
 
     // FUN_06ed5940.
     void DeleteReputationHandle();

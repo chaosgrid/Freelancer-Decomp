@@ -99,7 +99,7 @@ CParticleEffect::CParticleEffect(unsigned typeID) : CEffectBase(typeID)
     m_FXEffect = nullptr;
     m_FXNode = nullptr;
     m_ParticleFlags = 0;
-    m_RunTime78 = -1.0f;
+    m_RunTime = -1.0f;
     m_LOD = 1.0f;
 }
 
@@ -268,7 +268,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
     EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
-    m_RunTime78 = typeInfo->RunTime;                   // +0x18
+    m_RunTime = typeInfo->RunTime;                   // +0x18
     m_Radius74 = typeInfo->Radius;                     // +0x10
 
     // FUN_004f7af0 inlined (where the one RefCount increment happens).
@@ -309,8 +309,8 @@ void CParticleEffect::Kill()
     }
 
     // The remaining run time outside [0, 1] is pinned to 1.0; a NaN is left alone.
-    if (m_RunTime78 < 0.0f || m_RunTime78 > 1.0f)
-        m_RunTime78 = 1.0f;
+    if (m_RunTime < 0.0f || m_RunTime > 1.0f)
+        m_RunTime = 1.0f;
 
     // Stop emitting, let the live particles finish.
     m_FXEffect->DestroyNodes(reinterpret_cast<void*>(1));
@@ -458,10 +458,10 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
         finished = false;
         // A run time above zero counts down by Dt; the unrounded result at or below zero
         // finishes the effect.
-        if (m_RunTime78 > 0.0f)
+        if (m_RunTime > 0.0f)
         {
-            double const left = (double)m_RunTime78 - dt;
-            m_RunTime78 = (float)left;
+            double const left = (double)m_RunTime - dt;
+            m_RunTime = (float)left;
             if (left <= 0.0)
                 finished = true;
         }

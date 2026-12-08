@@ -291,7 +291,7 @@ public:
     Genresult DACOM_API GetInstanceStatus(int index, void* out) override;
     Genresult DACOM_API BindParser() override;
 
-    void BindOuter(AggDesc14* desc);
+    void BindOuter(AggregatedComponentDesc* desc);
     Genresult CreateDirectSound(); // FUN_06ee5730
     void DumpDeviceNotices();      // FUN_06ee5b20
     void ApplyListener();          // FUN_06ee6d50

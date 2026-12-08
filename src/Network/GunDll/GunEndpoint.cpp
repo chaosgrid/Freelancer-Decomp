@@ -270,49 +270,49 @@ unsigned long __stdcall CGunClientEndpoint::GetFree()
 }
 
 // 0x10033f30
-void __stdcall CGunClientEndpoint::SetField_0x08(unsigned long value)
+void __stdcall CGunClientEndpoint::SetPriority(unsigned long value)
 {
     m_Priority = value;
 }
 
 // 0x10033d90
-unsigned long __stdcall CGunClientEndpoint::GetField_0x08()
+unsigned long __stdcall CGunClientEndpoint::GetPriority()
 {
     return m_Priority;
 }
 
 // 0x10033f40
-void __stdcall CGunClientEndpoint::SetField_0x0c(unsigned long value)
+void __stdcall CGunClientEndpoint::SetNoGuarantee(unsigned long value)
 {
     m_NoGuarantee = value;
 }
 
 // 0x10033da0
-unsigned long __stdcall CGunClientEndpoint::GetField_0x0c()
+unsigned long __stdcall CGunClientEndpoint::GetNoGuarantee()
 {
     return m_NoGuarantee;
 }
 
 // 0x10033f50
-void __stdcall CGunClientEndpoint::SetField_0x10(unsigned long value)
+void __stdcall CGunClientEndpoint::SetTimeout(unsigned long value)
 {
     m_Timeout = value;
 }
 
 // 0x10033db0
-unsigned long __stdcall CGunClientEndpoint::GetField_0x10()
+unsigned long __stdcall CGunClientEndpoint::GetTimeout()
 {
     return m_Timeout;
 }
 
 // 0x10033dc0
-void __stdcall CGunClientEndpoint::SetField_0x14(unsigned long value)
+void __stdcall CGunClientEndpoint::SetHeaderWord(unsigned long value)
 {
     m_HeaderWord = value;
 }
 
 // 0x10033dd0
-unsigned long __stdcall CGunClientEndpoint::GetField_0x14()
+unsigned long __stdcall CGunClientEndpoint::GetHeaderWord()
 {
     return m_HeaderWord;
 }

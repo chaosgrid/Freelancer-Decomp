@@ -1462,8 +1462,8 @@ namespace
 Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     // LAB_065fe070. The desc is {0x14, name, outer, inner-out}.
-    AggDesc14* const aggregate = reinterpret_cast<AggDesc14*>(desc);
-    if (aggregate->Size != sizeof(AggDesc14) || std::strcmp(aggregate->InterfaceName, Name) != 0)
+    AggregatedComponentDesc* const aggregate = reinterpret_cast<AggregatedComponentDesc*>(desc);
+    if (aggregate->Size != sizeof(AggregatedComponentDesc) || std::strcmp(aggregate->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

@@ -9,7 +9,7 @@
 
 #include "Alchemy/Alchemy.h"
 #include "AnimScriptSet.h"
-#include "Core/Player.h" // GetPlayerShipArchetypeIDRetail / GetPlayerEquipDescListRetail
+#include "Core/Player.h" // GetPlayerShipArchetypeID / GetPlayerEquipDescList
 #include "NeuroNet/Economy/BaseMarket.h"     // ClientMarket, GetClientLocationBaseMarket (FUN_0043a510)
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
 #include "Space/Effects/FlashLight.h"
@@ -1425,8 +1425,8 @@ void RoomShipPad::CreatePlayerShip()
     desc.Shadow = 1;
     desc.FloorHeight = Place->Frame.Pos.y; // +0x3c, the pad's y
     MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript);
-    desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeIDRetail()); // FUN_004c3e10
-    desc.Equipment = &GetPlayerEquipDescListRetail();                  // FUN_004c4060
+    desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID()); // FUN_004c3e10
+    desc.Equipment = &GetPlayerEquipDescList();                  // FUN_004c4060
     Ship = new CObjectShip(Room, desc); // operator new(0xb0), FUN_00446ef0
 }
 
@@ -1506,7 +1506,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
     }
     PlayerPad = found;
 
-    if (PlayerPad != -1 && GetPlayerShipArchetypeIDRetail() != 0 &&
+    if (PlayerPad != -1 && GetPlayerShipArchetypeID() != 0 &&
         RtcSlider::IsEnabled("player_ship"))
     {
         Pads[PlayerPad].CreatePlayerShip();

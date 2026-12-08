@@ -534,7 +534,7 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
     // Inner unknown {table 06629838 (installed by CHardpointObject::Construct's placement new), 1, object}.
     object->m_Inner.Init(object);
 
-    AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
+    EngineComponentDesc* agg = reinterpret_cast<EngineComponentDesc*>(desc);
     IDAComponent* const innerUnknown = &object->m_Inner;
     object->m_Controller = agg->Outer;
     if (agg->Outer == nullptr)

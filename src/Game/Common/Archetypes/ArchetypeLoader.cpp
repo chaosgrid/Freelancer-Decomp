@@ -433,7 +433,7 @@ namespace
     {
         if (current == nullptr || current->Companion == nullptr)
             return;
-        current->Companion->LOD(&reader);
+        current->Companion->ReadLODSection(&reader);
     }
 } // namespace
 

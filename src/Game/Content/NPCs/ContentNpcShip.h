@@ -126,7 +126,7 @@ public:
                                   Vector& outPosition, Uint& outParam,
                                   float& outFloat) override;                   // 06f34ce0
     void ScanStateChange(bool scanning) override;                           // 06f34ad0
-    void CombatStateNotification(CSNType type, Uint param1, Uint param2) override; // 06f34090
+    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override; // 06f34090
     void CombatDriftEvent() override;                                        // 06f34050
     CreationType GetCreationType() override;                                 // 06f34cb0
 

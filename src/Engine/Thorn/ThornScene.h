@@ -193,9 +193,9 @@ public:
     // Port-side normalized light fields from a ThornLightProps.
     void UnpackLightProps(const ThornLightProps* in);
     // FUN_06f409a0: position relative to the parent Csys.
-    void GetRetailRelativePosition(Vector* position);
+    void GetRelativePosition(Vector* position);
     // FUN_06f40b30: orientation relative to the parent Csys.
-    void GetRetailRelativeOrientation(Matrix* orientation);
+    void GetRelativeOrientation(Matrix* orientation);
     // FUN_06f415f0: append Other unless already linked; returns 1 if added.
     unsigned char AddMonitorLink(CThornEntity* other);
     // FUN_06f41660: erase the first link to Other.

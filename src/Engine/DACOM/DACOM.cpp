@@ -259,8 +259,8 @@ namespace
 
         // {0x14, "ProfileParser2", outer = this, &this+0x2c, 0}: the parser is aggregated, its
         // IProfileParser* lands in +0x28 and its inner unknown in +0x2c.
-        AggDesc14 desc = {};
-        desc.Size = sizeof(AggDesc14);
+        AggregatedComponentDesc desc = {};
+        desc.Size = sizeof(AggregatedComponentDesc);
         desc.InterfaceName = "ProfileParser2";
         desc.Outer = static_cast<ICOManager*>(this);
         desc.InnerOut = &m_ParserInner;

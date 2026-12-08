@@ -1026,7 +1026,7 @@ namespace Universe
             ReleaseUniverseDirFs();
 
             char fullPath[PATH_CHARS];
-            GetFileSysPath(fullPath, relPath, DALib::g_Data);
+            GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
             char drive[PATH_CHARS];
             char dir[PATH_CHARS];

@@ -332,12 +332,12 @@ namespace Archetype
             { "BULLET", OBJ_BULLET },
         };
 
-        bool CliObjReadUnknown(ICliObj* companion, INIReader& reader)
+        bool CliObjRead(ICliObj* companion, INIReader& reader)
         {
             if (companion == nullptr)
                 return false;
 
-            return companion->ReadUnknown(&reader);
+            return companion->Read(&reader);
         }
 
         void CliObjRedefineCompanion(ICliObj* companion, ICliObj* donor)
@@ -516,7 +516,7 @@ namespace Archetype
         if (reader.IsValue("mission_property"))
             return true;
 
-        return CliObjReadUnknown(Companion, reader);
+        return CliObjRead(Companion, reader);
     }
 
     void CRootArchetype::Redefine(CRootArchetype const& other)
@@ -628,7 +628,7 @@ namespace Archetype
         desc.Init(path, "FileSystem");
 
         IFileSystem* filesys = nullptr;
-        if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)
+        if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: failed to open archetype (%s) file system\n",

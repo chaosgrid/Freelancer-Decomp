@@ -140,13 +140,13 @@ void IClientImpl::DisconnectClient(unsigned int /*ClientId*/)
 // LAB_00437510 (RET 8): FUN_004c3e20(ShipArchId) -- ch2 0x23 SETSHIPARCH.
 void IClientImpl::SendServerSetShipArch(unsigned int /*ClientId*/, unsigned int shipArchID)
 {
-    SetPlayerShipArchetypeIDRetail(shipArchID);
+    SetPlayerShipArchetypeID(shipArchID);
 }
 
 // LAB_00437520 (RET 8): FUN_004c4f80(HullStatus) -- ch2 0x49 SETHULLSTATUS.
 void IClientImpl::SendServerSetHullStatus(unsigned int /*ClientId*/, float hullStatus)
 {
-    SetPlayerHealthScaleRetail(hullStatus);
+    SetPlayerHealthScale(hullStatus);
 }
 
 // LAB_00437530 (RET 8): FUN_004c3f30 -- ch2 0x48 SETCOLLISIONGROUPS (Server.dll hands over
@@ -154,21 +154,21 @@ void IClientImpl::SendServerSetHullStatus(unsigned int /*ClientId*/, float hullS
 void IClientImpl::SendServerSetCollisionGroups(unsigned int /*ClientId*/,
                                                const std::list<CollisionGroupDesc>& groups)
 {
-    SyncPlayerCollisionGroupListRetail(groups);
+    SyncPlayerCollisionGroupList(groups);
 }
 
 // FUN_00437540 (RET 8) -- ch2 0x24 SETEQUIPMENT: FUN_004c4070 on a temporary EquipDescList.
 void IClientImpl::SendServerSetEquipment(unsigned int /*ClientId*/, const EquipDescVector& equipment)
 {
     EquipDescList const received(equipment);
-    SyncPlayerEquipDescListRetail(received);
+    SyncPlayerEquipDescList(received);
 }
 
 // LAB_004375e0 (RET 0xc): FUN_004c4170(AddResult, &Item) -- ch2 0x2e SETADDITEM; the callee
 // reads only the EquipDesc.
 void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int addResult, const EquipDesc& item)
 {
-    AddPlayerEquipRetail((unsigned char)addResult, &item);
+    AddPlayerEquip((unsigned char)addResult, &item);
 }
 
 // LAB_00437600 (RET 0x10): FUN_004c4320(RemoveResult, ItemId, Count) -- ch2 0x2f SETREMOVEITEM.
@@ -176,7 +176,7 @@ void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int addResult,
 void IClientImpl::SendServerSetRemoveItem(unsigned int /*ClientId*/, int removeResult, unsigned short itemID,
                                           int count)
 {
-    RemovePlayerEquipRetail((unsigned char)removeResult, itemID, count);
+    RemovePlayerEquip((unsigned char)removeResult, itemID, count);
 }
 
 // LAB_00437620 (RET 0xc): LocationController FUN_0043a5a0(BaseId, RoomId) -- ch2 0x0d
@@ -374,7 +374,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
 // own +0x00, hence the int view of that unsigned field.
 void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& info)
 {
-    int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
+    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 -> DAT_0061226c
     Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.VibeHandle), playerVibe,
                                      info.Attitude);
 }
@@ -449,25 +449,25 @@ void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*Clien
 // LAB_005a5f70 (RET 8): FUN_004c4cf0(Cash, 0) -- ch2 0x30 SETCASH.
 void IClientImpl::SendServerSetCash(const unsigned int& /*ClientId*/, int cash)
 {
-    SetPlayerCreditsRetail((unsigned)cash, 0);
+    SetPlayerCredits((unsigned)cash, 0);
 }
 
 // LAB_005a5f90 (RET 8): FUN_004c4d70(NumKills) -- ch2 0x3e SETNUMKILLS.
 void IClientImpl::SendServerSetNumKills(const unsigned int& /*ClientId*/, int numKills)
 {
-    SetPlayerNumKillsRetail((unsigned)numKills);
+    SetPlayerNumKills((unsigned)numKills);
 }
 
 // LAB_005a5fa0 (RET 8): FUN_004c4d80(NumSuccesses) -- ch2 0x3f SETMISSIONSUCCESSES.
 void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*ClientId*/, int numSuccesses)
 {
-    SetPlayerMissionSuccessesRetail((unsigned)numSuccesses);
+    SetPlayerMissionSuccesses((unsigned)numSuccesses);
 }
 
 // LAB_005a5fb0 (RET 8): FUN_004c4d90(NumFailures) -- ch2 0x40 SETMISSIONFAILURES.
 void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/, int numFailures)
 {
-    SetPlayerMissionFailuresRetail((unsigned)numFailures);
+    SetPlayerMissionFailures((unsigned)numFailures);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -502,7 +502,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/,
                 CClientGameobj* const ship = (found->GetManagerKind() == ClientGameobjKind::SHIP) ? found : nullptr;
                 CObject* const obj = ship->GetObject();
                 CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
-                eq->SyncCargo(GetPlayerEquipDescListRetail());
+                eq->SyncCargo(GetPlayerEquipDescList());
             }
         }
         g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);

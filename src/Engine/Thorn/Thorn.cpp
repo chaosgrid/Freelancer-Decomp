@@ -70,7 +70,7 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+            AggregatedComponentDesc* extended = reinterpret_cast<AggregatedComponentDesc*>(desc);
             if (std::strcmp(extended->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;

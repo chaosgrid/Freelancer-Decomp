@@ -24,12 +24,12 @@ CDelayBehavior::~CDelayBehavior()
 }
 
 // Slot 1, LAB_062d0a70.
-bool CDelayBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CDelayBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(param1, param2, param3);   // FUN_062d2090
+    bool const ok = BindContext(owner, manager, sys);   // FUN_062d2090
     if (ok)
     {
-        m_Idle.SetContext(m_OwnerContext, m_SysMgr, param2);
+        m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager);
         m_DelayDuration = 0.0f;
         m_DelayElapsed = 0.0f;
     }

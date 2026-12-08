@@ -104,22 +104,22 @@ struct Aggdesc
 
 // 0x14: an aggregated component. The outer component controls identity (null when the component
 // is not aggregated); innerOut receives the component's inner unknown.
-struct AggDesc14 : Aggdesc
+struct AggregatedComponentDesc : Aggdesc
 {
     IDAComponent* Outer;      // +0x08
     IDAComponent** InnerOut;  // +0x0C
     const char* Value;        // +0x10 a text for the component (a profile value or section), or null
 };
-static_assert(sizeof(AggDesc14) == 0x14, "aggregate descriptor is 0x14 bytes");
+static_assert(sizeof(AggregatedComponentDesc) == 0x14, "aggregate descriptor is 0x14 bytes");
 
 // 0x18: an engine component. EngBase's load_engine_components (LAB_0661f930) builds it on the
 // stack for every engine component it creates from a profile line, with the line's value text in
 // `value`; the component factories check size == 0x18 and the name.
-struct AggDesc18 : AggDesc14
+struct EngineComponentDesc : AggregatedComponentDesc
 {
     IDAComponent* SystemContainer;  // +0x14
 };
-static_assert(sizeof(AggDesc18) == 0x18, "engine aggregate descriptor is 0x18 bytes");
+static_assert(sizeof(EngineComponentDesc) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
 // ICOManager::EnumerateComponents callback. Retail 065b24e0 calls it cdecl as
 // (factory, registration name, priority, context); a zero return stops the walk.

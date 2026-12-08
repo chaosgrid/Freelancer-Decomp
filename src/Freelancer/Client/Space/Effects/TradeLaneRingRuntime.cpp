@@ -504,7 +504,7 @@ void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
 // through NN_ArrivalText (FUN_0045b340); the tunnel companion stopped and cleared (0x40
 // dropped). A live lane companion leaves the ship's effect list. Then tl_player_exit in camera
 // space for the player when it names one, else tl_ship_exit at the ship on DAT_00674c60.
-void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
+void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if ((shipGameobj->GetTradeLaneOneshotFlags() & 4) != 0)
@@ -551,7 +551,7 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
 // +0x1f0 set (no ship is using the lane, FUN_00516910) it is a normal exit: FUN_00514bf0 with
 // no announcement. Otherwise the disrupt effect: tl_player_disrupt in camera space for the
 // player when it names one, else tl_ship_disrupt at the ship. +0x185 |= 5 either way.
-void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
+void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if ((shipGameobj->GetTradeLaneOneshotFlags() & 4) != 0)
@@ -576,7 +576,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
         static_cast<CClientSolarGameobj const*>(shipGameobj->TradeLaneRing->GetRingGameobj());
     if (shipRingGo->TradeLaneIdle != 0)
     {
-        Oneshot14Bf0(ship, false);
+        PlayExitEffects(ship, false);
     }
     else if (ship == TlPlayerGameobj() &&
              !companion->PlayerDisrupt.IsEmpty())
@@ -600,7 +600,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
 namespace
 {
 
-    void TlBadThings()
+    void ReportShipNotOnRingList()
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_TradeLaneCpp, 0x367, "bad things (tm)");
     }
@@ -627,12 +627,12 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
         TlShipListNode* const node = old->FindShipNode(ship->GetID());
         if (node == nullptr)
         {
-            TlBadThings();
+            ReportShipNotOnRingList();
         }
         else
         {
             if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                old->LeaveOneshot14F20(ship);
+                old->PlayLeaveEffects(ship);
             old->ShipLeaveRingEffects(ship);
             old->EraseShipNode(node);
         }
@@ -725,7 +725,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         }
         else if (ratio < companion->SecsBeforeExit)
         {
-            Oneshot14Bf0(ship, true);
+            PlayExitEffects(ship, true);
         }
 
         bool ringSide = true;
@@ -890,11 +890,11 @@ namespace
         TlShipListNode* const node = ring->FindShipNode(ship->GetID());
         if (node == nullptr)
         {
-            TlBadThings();
+            ReportShipNotOnRingList();
             return;
         }
         if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0 && (shipGameobj->GetTradeLaneOneshotFlags() & 4) == 0)
-            ring->LeaveOneshot14F20(ship);
+            ring->PlayLeaveEffects(ship);
         ring->ShipLeaveRingEffects(ship);
         ring->EraseShipNode(node);
     }
@@ -1061,13 +1061,13 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
             TlShipListNode* const node = old->FindShipNode(ship->GetID());
             if (node == nullptr)
             {
-                TlBadThings();
+                ReportShipNotOnRingList();
             }
             else
             {
                 // The FUN_005139d0 body is inlined in retail.
                 if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                    old->LeaveOneshot14F20(ship);
+                    old->PlayLeaveEffects(ship);
                 old->ShipLeaveRingEffects(ship);
                 old->EraseShipNode(node);
             }
@@ -1137,12 +1137,12 @@ void TradeLaneDetachTick(float dt)
                 TlShipListNode* const node = ring->FindShipNode(player->GetID());
                 if (node == nullptr)
                 {
-                    TlBadThings();
+                    ReportShipNotOnRingList();
                 }
                 else
                 {
                     if ((player->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                        ring->LeaveOneshot14F20(player);
+                        ring->PlayLeaveEffects(player);
                     ring->ShipLeaveRingEffects(player);
                     ring->EraseShipNode(node);
                 }
@@ -1234,11 +1234,11 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
         TlShipListNode* const node = ring->FindShipNode(ship->GetID());
         if (node == nullptr)
         {
-            TlBadThings();
+            ReportShipNotOnRingList();
             return;
         }
         if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-            ring->LeaveOneshot14F20(ship);
+            ring->PlayLeaveEffects(ship);
         ring->ShipLeaveRingEffects(ship);
         ring->EraseShipNode(node);
         if (ring->GetRingGameobj() == nullptr)
@@ -1258,12 +1258,12 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
             TlShipListNode* const node = old->FindShipNode(ship->GetID());
             if (node == nullptr)
             {
-                TlBadThings();
+                ReportShipNotOnRingList();
             }
             else
             {
                 if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                    old->LeaveOneshot14F20(ship);
+                    old->PlayLeaveEffects(ship);
                 old->ShipLeaveRingEffects(ship);
                 old->EraseShipNode(node);
                 old->KeepAlive(0.0f); // the answer is not used

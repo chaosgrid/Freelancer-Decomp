@@ -124,7 +124,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
     // LAB_00431590 — same AGGDESC as DALib::OpenData, backend "UTF". The only test is the
-    // string's length; DALib::g_Data is called untested.
+    // string's length; DALib::g_DataFileSystem is called untested.
     if (m_UTFPath.empty())
         return nullptr;
 
@@ -134,7 +134,7 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 
     IFileSystem* out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
-    if (static_cast<IFileSystem*>(DALib::g_Data)
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&out)) != 0)
         return nullptr;
     return out;
@@ -154,7 +154,7 @@ void CVoiceProfile::ResolveScriptFile()
     // FUN_004312e0 — DATA\AUDIO\<nickname>.utf.
     char audioDir[MAX_PATH];
     audioDir[0] = '\0';
-    GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_Data));
+    GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_DataFileSystem));
 
     char fullPath[MAX_PATH];
     fullPath[0] = '\0';

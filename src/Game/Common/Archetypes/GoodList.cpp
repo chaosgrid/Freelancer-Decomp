@@ -532,7 +532,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 void GoodInfoList::Load(char const* relPath)
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, relPath, DALib::g_Data);
+    GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))

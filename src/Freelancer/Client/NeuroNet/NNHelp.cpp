@@ -7,9 +7,9 @@
 
 #include "NeuroNet/Chat/ChatInit.h"                // TEXT_STYLE_BODY / TEXT_STYLE_CARD_TITLE
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypoint (FUN_004c4ff0), BestPathWaypoint
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830),
-                                    // GetPlayerBaseIDRetail (*FUN_004c4900),
-                                    // GetPlayerVisitFlagsRetail (FUN_004c4da0)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830),
+                                    // GetPlayerBaseID (*FUN_004c4900),
+                                    // GetPlayerVisitFlags (FUN_004c4da0)
 #include "NeuroNet/Economy/BaseMarket.h"     // ClientMarketFill (FUN_00437de0),
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
@@ -325,7 +325,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 {
     // FUN_00474b90. In space, the id of the ship's target is
     // kept for the text below (the player's gameobj -> +0xc CBase -> +4 CObject, a CShip).
-    if (g_NNHelpPendingTarget == 0 && !IsPlayerDockedRetail())
+    if (g_NNHelpPendingTarget == 0 && !IsPlayerDocked())
     {
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
         if (player != nullptr)
@@ -382,14 +382,14 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     {
         // The strid_name of the player's system (ISystem slot 3).
         int systemName = 0; // [ESP+0x24]
-        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemIDRetail());
+        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
             systemName = system->GetStridName();
 
         RenderDisplayList card; // [ESP+0x18]
         AppendStyle(card, TEXT_STYLE_BODY);
 
-        if (IsPlayerDockedRetail())
+        if (IsPlayerDocked())
         {
             // The base's strid_name; nothing more without it or the
             // system's.
@@ -410,7 +410,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
                 // The system object that is the player's base.
                 unsigned char visitFlags = 0; // [ESP+0x12]
-                unsigned const baseID = GetPlayerBaseIDRetail(); // [ESP+0x24], *FUN_004c4900
+                unsigned const baseID = GetPlayerBaseID(); // [ESP+0x24], *FUN_004c4900
                 int idsInfo = 0;                                 // ESI
                 bool show = false;
                 Universe::SystemObject object; // [ESP+0x40], shared by both passes
@@ -426,7 +426,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     visitFlags = match.Visit; // +0x114
                     idsInfo = match.IDsInfo;  // +0x58
                     unsigned char mapFlags = 0;
-                    GetPlayerVisitFlagsRetail(CreateID(match.Nickname.Data), &mapFlags, 0, 0);
+                    GetPlayerVisitFlags(CreateID(match.Nickname.Data), &mapFlags, 0, 0);
                     visitFlags = (unsigned char)(visitFlags | mapFlags);
                     return idsInfo != 0;
                 };

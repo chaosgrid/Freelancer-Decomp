@@ -50,7 +50,7 @@ struct ServerFilterDialogRow
 
     CWinControl* Check = nullptr;      // +0x0 -- ToggleButtonControl
     CRichTextWin* Label = nullptr;     // +0x4
-    CRichTextEditWin* Data = nullptr;  // +0x8 -- null unless the row description has one
+    CRichTextEditWin* Edit = nullptr;  // +0x8 -- null unless the row description has one
 };
 
 class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog

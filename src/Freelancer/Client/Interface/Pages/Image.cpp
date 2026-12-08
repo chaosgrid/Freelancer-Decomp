@@ -337,11 +337,11 @@ bool CUIImage::LoadTGA(char const* path)
     if (m_BigImage != nullptr)
         return true;
 
-    // A "FileSystem" rooted at tgaPath under DALib::g_Data.
+    // A "FileSystem" rooted at tgaPath under DALib::g_DataFileSystem.
     FileSystemDesc desc;
     desc.Init(GetIntroConfigState()->TGAPath.Text, "FileSystem");
     IFileSystem* subFs = nullptr;
-    if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+    if (DALib::g_DataFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                     reinterpret_cast<void**>(&subFs)) != 0)
     {
         // FUN_00526a20 on the holder.

@@ -821,8 +821,8 @@ namespace
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
 Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggDesc14* aggregate = static_cast<AggDesc14*>(desc);
-    if (aggregate->Size != sizeof(AggDesc14) || std::strcmp(aggregate->InterfaceName, m_Name) != 0)
+    AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);
+    if (aggregate->Size != sizeof(AggregatedComponentDesc) || std::strcmp(aggregate->InterfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

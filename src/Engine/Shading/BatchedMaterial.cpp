@@ -56,7 +56,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
         owner->m_InnerController->Release();
         owner->m_InnerController = nullptr;
     }
-    AggDesc14 desc = {};
+    AggregatedComponentDesc desc = {};
     desc.Size = sizeof(desc);
     desc.InterfaceName = (const char*)name;
     desc.Outer = this;
@@ -197,7 +197,7 @@ unsigned long DACOM_API CBatchedController::Release()
     return remaining;
 }
 
-Genresult CBatchedMaterial::InitializeFromDescriptor(AggDesc14* desc)
+Genresult CBatchedMaterial::InitializeFromDescriptor(AggregatedComponentDesc* desc)
 {
     // FUN_06eb3e80; the factory (06eb4530) calls it after publishing the controller.
     m_InnerController = nullptr;
@@ -206,7 +206,7 @@ Genresult CBatchedMaterial::InitializeFromDescriptor(AggDesc14* desc)
     return GR_OK;
 }
 
-void CBatchedMaterial::ConfigureAggregation(AggDesc14* desc)
+void CBatchedMaterial::ConfigureAggregation(AggregatedComponentDesc* desc)
 {
     m_Outer = desc->Outer;
     if (m_Outer != nullptr)

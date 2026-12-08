@@ -6,7 +6,7 @@
 
 #include "NavBar.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeIDRetail (FUN_004c3e10), visit flags
+#include "Core/Player.h" // GetPlayerShipArchetypeID (FUN_004c3e10), visit flags
 #include "NeuroNet/Economy/BaseMarket.h"     // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeTarget (FUN_00412050), GetFadeDuration (DAT_0061650c)
 #include "GF.h"               // RequestGameflowMissionBriefing (FUN_00558a30)
@@ -202,7 +202,7 @@ namespace
         bool engine = false;
         bool power = false;
         bool scanner = false;
-        std::list<EquipDesc> const items = GetPlayerEquipDescListRetail().GetItems();
+        std::list<EquipDesc> const items = GetPlayerEquipDescList().GetItems();
         std::list<EquipDesc>::const_iterator it;
         for (it = items.begin(); it != items.end(); ++it)
         {
@@ -995,7 +995,7 @@ void CNavBar::Rebuild()
         if (m_VirtualRoom.size() == 0 || strcmp(m_VirtualRoom.c_str(), "Deck") == 0 ||
             strcmp(m_VirtualRoom.c_str(), "Planetscape") == 0)
         {
-            if (GetPlayerShipArchetypeIDRetail() != 0)
+            if (GetPlayerShipArchetypeID() != 0)
                 AddButton(4, 0, 0, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
         }
     }
@@ -1377,9 +1377,9 @@ void CNavBar::OnScaleFinished()
             if (solar != 0)
             {
                 unsigned char flags = 0;
-                GetPlayerVisitFlagsRetail(solar, &flags, 0, 0);
+                GetPlayerVisitFlags(solar, &flags, 0, 0);
                 flags |= 0x10;
-                SetPlayerVisitFlagsRetail(solar, flags, true);
+                SetPlayerVisitFlags(solar, flags, true);
             }
             WinFactoryCreate("NN_ShipTrader", "NN_ShipTrader", nullptr, nullptr);
             ToggleDealerTabs(true);
@@ -1503,7 +1503,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
         // (or straight to the mission briefing), then the bar and its controls destroyed.
         if (!CheckLaunchEquipment())
             return;
-        if (GetPlayerShipArchetypeIDRetail() == 0)
+        if (GetPlayerShipArchetypeID() == 0)
             return;
         CObjectShip* const ship = GFObjectShip();
         if (ship != nullptr)
@@ -1533,9 +1533,9 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
         if (solar != 0)
         {
             unsigned char flags = 0;
-            GetPlayerVisitFlagsRetail(solar, &flags, 0, 0);
+            GetPlayerVisitFlags(solar, &flags, 0, 0);
             flags |= type == HOTSPOT_START_DEALER ? 4 : 8;
-            SetPlayerVisitFlagsRetail(solar, flags, true);
+            SetPlayerVisitFlags(solar, flags, true);
         }
         // FUN_00477ab0(1 or 3, 0, 0, 0).
         NNInventoryOpenDealer(type == HOTSPOT_START_DEALER ? TRADE_MODE_COMMODITY : TRADE_MODE_EQUIPMENT,

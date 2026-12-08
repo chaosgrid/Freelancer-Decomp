@@ -27,10 +27,10 @@
 #include "Network/ConnectFlow.h"
 #include "GameFlow/GF.h"
 #include "Space/SpaceApp.h"
-#include "Player.h" // GetPlayerBaseIDRetail (FUN_004c4810's DAT_00673358)
+#include "Player.h" // GetPlayerBaseID (FUN_004c4810's DAT_00673358)
 #include "MainCommandHandler.h"   // SetClientQuitRequested (DAT_0067ecbd)
 #include "NeuroNet/NNModal.h"               // g_NNScreenUp (DAT_0067dcc8)
-#include "Space/PlayerSpawn.h"           // ResetMissionOfferAnswerRetail (FUN_004c55b0)
+#include "Space/PlayerSpawn.h"           // ResetMissionOfferAnswer (FUN_004c55b0)
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
 #include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0)
 #include "GameFlow/LocationController.h"     // ResetClientLocationController / EnterClientLocationBase
@@ -166,7 +166,7 @@ namespace
         }
 
         // FUN_004c4810: the player's base is set.
-        if ((GetPlayerBaseIDRetail() & 0x3fffffff) != 0)
+        if ((GetPlayerBaseID() & 0x3fffffff) != 0)
         {
             IEnvironment* const gameflow = GetGameflowState();
             if (!gameflow->Init(1))

@@ -42,7 +42,7 @@ void LoadButtonMontage()
         return;
     g_ButtonMontageLoaded = true;
 
-    g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_Data); // FUN_00425b30
+    g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem); // FUN_00425b30
 
     // Four inlined ShapeDB finds (cmn\shapedb.h:0xf2 on a miss; the last one through
     // FUN_00512660, the same cached find).
@@ -53,7 +53,7 @@ void LoadButtonMontage()
     g_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", g_ShapeDBHeaderLower);
 
     char path[0x100];
-    GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_Data);
+    GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_DataFileSystem);
     INIReader reader;
     if (!reader.Open(path, false) || !reader.ReadHeader())
         return;

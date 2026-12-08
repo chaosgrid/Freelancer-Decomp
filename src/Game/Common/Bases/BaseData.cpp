@@ -209,7 +209,7 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
     BaseID = newBaseID;
 
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, relPath, DALib::g_Data);
+    GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
     INIReader reader;
     if (reader.Open(fullPath, false))
@@ -343,7 +343,7 @@ void BaseDataList::Load()
 void BaseDataList::LoadMarketData(char const* relPath)
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, relPath, DALib::g_Data);
+    GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))

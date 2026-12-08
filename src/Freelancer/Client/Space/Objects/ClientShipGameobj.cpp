@@ -1538,7 +1538,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     return 0;
 }
 
-int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
+int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
     // LAB_00546a10 (IObjAffect slot 20) -- cruise.
     bool const local =
@@ -1559,7 +1559,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
         if (engage && local)
             static_cast<IObjAffect*>(this)->ToggleThrusters(false,
                                                     (int)GetPlayerConnectionID());
-        engine->EngageCruise(engage, arg2);
+        engine->EngageCruise(engage, instant);
     }
 
     if (!changed || !local)
@@ -1567,7 +1567,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
 
     ActivateCruiseInfo info;
     info.ObjectID = GetID();
-    info.DisruptCruise = (unsigned char)arg2;
+    info.DisruptCruise = (unsigned char)instant;
     info.Activate = engage;
     GetLocalServerInterface()->ActivateCruise(GetPlayerConnectionID(), info);
     return 0;
@@ -1708,7 +1708,7 @@ int CClientShipGameobj::StopTradelane()
     return 0;
 }
 
-int CClientShipGameobj::Slot6C(int argA, int argB)
+int CClientShipGameobj::PlayShipVoice(int argA, int argB)
 {
     // FUN_00547250 (IObjAffect slot 27; ArgB is not read). The player's ship only: the voice
     // line for ArgA.

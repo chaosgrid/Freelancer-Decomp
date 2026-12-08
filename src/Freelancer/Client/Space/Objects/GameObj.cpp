@@ -777,9 +777,9 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
                     chosen = index;
                     break;
                 }
-                if (slot->GetRunTime78() < best)
+                if (slot->GetRunTime() < best)
                 {
-                    best = slot->GetRunTime78();
+                    best = slot->GetRunTime();
                     chosen = index;
                 }
             }
@@ -932,7 +932,7 @@ int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRe
 int CClientGameobj::RequestCancel(int, unsigned const*, int) { return -3; }                    // 0053a910
 int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 0053a920
 int CClientGameobj::StopTradelane() { return -3; }                                      // 0053a930
-int CClientGameobj::Slot6C(int, int) { return -3; }                                     // 0053a940
+int CClientGameobj::PlayShipVoice(int, int) { return -3; }                                     // 0053a940
 int CClientGameobj::LaunchComplete(unsigned) { return -3; }                             // 0053a950
 int CClientGameobj::JumpInComplete(unsigned) { return -3; }                            // 0053a950
 

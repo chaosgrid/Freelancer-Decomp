@@ -213,7 +213,7 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 {
     if (text != nullptr && text[0] != '\0')
     {
-        StringArray2[StringArray2Count] = text;
+        ScriptFiles[StringArray2Count] = text;
         StringArray2Dword[StringArray2Count] = value;
         ++StringArray2Count;
     }

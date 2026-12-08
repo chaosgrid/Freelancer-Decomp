@@ -125,11 +125,11 @@ namespace
     // The steps FUN_004c4a80 and FUN_004c4bc0 share, in retail order.
     void ClearPlayerConnectLists()
     {
-        GetPlayerCollisionGroupListRetail().clear(); // DAT_0067296c
+        GetPlayerCollisionGroupList().clear(); // DAT_0067296c
         // DAT_00672960; neither revision counter is touched.
-        GetPlayerEquipDescListRetail().Clear();
+        GetPlayerEquipDescList().Clear();
         g_BestPaths.clear();                         // DAT_0067294c (FUN_004c5a80)
-        ClearPlayerVisitMapRetail();                 // DAT_00673320
+        ClearPlayerVisitMap();                 // DAT_00673320
         StoryStarReset();
         StoryStarSetRankUp(0);
     }
@@ -138,8 +138,8 @@ namespace
 void PreConnectReset()
 {
     // FUN_004c4a80.
-    ClearPlayerShipArchAndHealthRetail(); // DAT_0067337c, DAT_00673380
-    ResetPlayerWaypointsRetail();         // FUN_004c46c0 inlined
+    ClearPlayerShipArchAndHealth(); // DAT_0067337c, DAT_00673380
+    ResetPlayerWaypoints();         // FUN_004c46c0 inlined
     ClearPlayerConnectLists();
 }
 

@@ -27,7 +27,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
-#include "DALib/DALib.h"           // DALib::g_Data (FUN_06d44ca0)
+#include "DALib/DALib.h"           // DALib::g_DataFileSystem (FUN_06d44ca0)
 #include "ReadFile/ReadFile.h"        // IFileSystem::GetFileSysPath (+0x84)
 #include "Common/PhySys.h"
 #include "Common/AsteroidSystem.h"   // CmnAsteroid::Update
@@ -163,7 +163,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
 void IServerImpl::Shutdown() {
     g_Players.LogoutAll();
     Server_CleanupPhysics();
-    CObject::ReleaseAll();
+    CObject::ShrinkHeaps();
     Server_SubsystemShutdown();
     Server_ControllerCleanup();
     DataConfig::Shutdown();
@@ -737,7 +737,7 @@ namespace
         // modern CRT's _makepath may pre-fill its output in debug builds, so the
         // dir half gets its own buffer. The resulting string is the same.
         char dataPath[0x104];
-        DALib::g_Data->GetFileSysPath(dataPath, 0x104);
+        DALib::g_DataFileSystem->GetFileSysPath(dataPath, 0x104);
         char worldPath[0x104];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 

@@ -465,7 +465,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     INIReader reader;
 
     char fieldINIPath[MAX_PATH] = {};
-    GetFileSysPath(fieldINIPath, fieldINIRel, DALib::g_Data);
+    GetFileSysPath(fieldINIPath, fieldINIRel, DALib::g_DataFileSystem);
 
     m_CubeSize = 0xfa;
     m_EmptyCubeFreq = 0.0f;

@@ -139,7 +139,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
     desc.Init(path, "FileSystem");
 
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_Data)
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
         if (path != nullptr)
@@ -297,7 +297,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     FileSystemDesc desc;
     desc.Init(relPath, "FileSystem");
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_Data)
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
         // FUN_00420f30: the mesh's own material entry and the material library's.
@@ -362,7 +362,7 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
     FileSystemDesc desc;
     desc.Init(path, "FileSystem");
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_Data)
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
         IFileSystem* const filesys = fsOut;

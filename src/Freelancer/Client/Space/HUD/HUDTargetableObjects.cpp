@@ -21,7 +21,7 @@
 #include "NeuroNet/NNMessaging.h"     // NNVoiceEnqueue (FUN_00489e80)
 #include "Interface/Controls/NNToolTipControl.h"       // NNToolTipWasFedThisFrame (FUN_004be2d0)
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
 #include "Space/Objects/GameObj.h"   // CClientGameobj::IsDead (player slot +0x158)
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"     // GetClientObjDB (DAT_00678a2c)
@@ -54,7 +54,7 @@
 #include "Interface/Controls/NNTextControl.h"  // CNNTextControl (+0x334 Font::String, FUN_0058a5d0 / FUN_0058a5e0)
 #include "Interface/Controls/UIPulse.h"      // g_NNPaletteRed
 #include "Space/PlayerBehavior.h"  // GetPlayerObjRW, IsMouseFlightHoldThresholdReached, IsMouseFlightLocked
-#include "Space/PlayerSpawn.h"     // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
+#include "Space/PlayerSpawn.h"     // GetPlayerWaypointCount / GetPlayerWaypoint
 #include "Space/Cameras/SpaceCamera.h"     // CSpaceCamera, AsCamera
 #include "Space/Letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
 #include "Space/Environment/StarSys.h"         // StarSysGetActiveSystemID (FUN_00554e90), GetAttitudeClass
@@ -552,10 +552,10 @@ void CHUDTargetableObjects::RebuildContacts()
     m_WaypointRecord.OnScreen = 0;
     m_WaypointRecord.Valid = 0;
     m_WaypointRecord.ObjectID = 0;
-    if (GetPlayerWaypointCountRetail() > 0)   // FUN_004c4690
+    if (GetPlayerWaypointCount() > 0)   // FUN_004c4690
     {
-        PlayerWaypointRecord const* const waypoint = GetPlayerWaypointRetail(0);   // FUN_004c46a0
-        if (waypoint != nullptr && waypoint->SystemID == GetPlayerStarSystemIDRetail())
+        PlayerWaypointRecord const* const waypoint = GetPlayerWaypoint(0);   // FUN_004c46a0
+        if (waypoint != nullptr && waypoint->SystemID == GetPlayerStarSystemID())
         {
             Vector pos = waypoint->Pos;
             float radius = 40.0f;
@@ -594,7 +594,7 @@ void CHUDTargetableObjects::RebuildContacts()
             Vector pos;
             unsigned system = 0;
             if (waypoint->ResolvePosition(&pos, &system) &&   // FUN_004c52d0
-                system == GetPlayerStarSystemIDRetail())
+                system == GetPlayerStarSystemID())
             {
                 m_BestPathRecord.World = pos;
                 m_BestPathRecord.Valid = 1;
@@ -2568,9 +2568,9 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
 bool HUDIsWaypointObjectID(unsigned objectID)
 {
     // FUN_004d4220. GetHUDWaypoint() (DAT_00674bc8) is not null-tested, as retail.
-    if (GetPlayerWaypointCountRetail() > 0)
+    if (GetPlayerWaypointCount() > 0)
     {
-        PlayerWaypointRecord* const waypoint = GetPlayerWaypointRetail(0);
+        PlayerWaypointRecord* const waypoint = GetPlayerWaypoint(0);
         if (GetHUDWaypoint()->IsWaypointAt(&waypoint->Pos))
             return true;
         if (waypoint->ObjectID != 0 && waypoint->ObjectID == objectID)

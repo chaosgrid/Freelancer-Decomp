@@ -88,14 +88,14 @@ namespace
     }
 
     // The product is truncated to a 64-bit integer; the result is its low 32 bits.
-    int LuaMillisecondsToRetailInt(lua_Object object)
+    int LuaSecondsToMilliseconds(lua_Object object)
     {
         const double number = lua_getnumber(object);
         return (int)(unsigned int)(long long)(number * 1000.0);
     }
 
     // Truncated to a 64-bit integer; the result is its low 32 bits.
-    int LuaNumberToRetailInt(lua_Object object)
+    int LuaNumberToInt(lua_Object object)
     {
         const double number = lua_getnumber(object);
         return (int)(unsigned int)(long long)number;
@@ -138,17 +138,17 @@ namespace
     }
 
     // FUN_06f2e140: table/key lookup, cached fallback, nil gate, _ftol.
-    bool ReadRetailIntField(lua_Object table, const char* key, int* outValue)
+    bool ReadIntField(lua_Object table, const char* key, int* outValue)
     {
         const lua_Object value = GetFieldOrNil(table, key);
         if (lua_isnil(value) != 0)
             return false;
-        *outValue = LuaNumberToRetailInt(value);
+        *outValue = LuaNumberToInt(value);
         return true;
     }
 
     // FUN_06f2e060: the float store happens before caller-side conversion.
-    bool ReadRetailFloatField(lua_Object table, const char* key, float* outValue)
+    bool ReadFloatField(lua_Object table, const char* key, float* outValue)
     {
         const lua_Object value = GetFieldOrNil(table, key);
         if (lua_isnil(value) != 0)
@@ -182,7 +182,7 @@ namespace
 
         char message[8192];
         const char* const diagnosticSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
-        AggDesc14 desc;
+        AggregatedComponentDesc desc;
         desc.Size = AGG_DESC_SIZE_THORN;
         desc.InterfaceName = lua_getstring(clsidObj);
         desc.Outer = nullptr;
@@ -419,7 +419,7 @@ namespace
         const bool explicitType = lua_isnil(typeObject) == 0;
         const char* factoryName = explicitType ? lua_getstring(typeObject) : "CV_CRSplinePath";
         descriptor->MotionPath.PathType = factoryName;
-        AggDesc14 creation;
+        AggregatedComponentDesc creation;
         creation.Size = AGG_DESC_SIZE_THORN;
         creation.InterfaceName = factoryName;
         creation.Outer = nullptr;
@@ -563,7 +563,7 @@ namespace
         const lua_Object fogMode = GetFieldOrNil(fog, "fogmode");
         if (lua_isnil(fogMode) == 0)
         {
-            target->Mode = LuaNumberToRetailInt(fogMode);
+            target->Mode = LuaNumberToInt(fogMode);
             loadedMask |= THORN_FOG_BIT_MODE;
         }
         const lua_Object fogStart = GetFieldOrNil(fog, "fogstart");
@@ -739,7 +739,7 @@ namespace
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_AXIS_ROT;
             StoreLuaNumberFloat(GetIndexOrNil(axisRot, 1.0), &descriptor->AxisRotAngle);
-            descriptor->AxisRotAxis = LuaNumberToRetailInt(GetIndexOrNil(axisRot, 2.0));
+            descriptor->AxisRotAxis = LuaNumberToInt(GetIndexOrNil(axisRot, 2.0));
         }
         const lua_Object position = GetFieldOrNil(spatial, "pos");
         if (lua_isnil(position) == 0)
@@ -791,7 +791,7 @@ namespace
         }
         const lua_Object targetType = GetFieldOrNil(props, "target_type");
         if (lua_isnil(targetType) == 0)
-            descriptor->TargetType = LuaNumberToRetailInt(targetType);
+            descriptor->TargetType = LuaNumberToInt(targetType);
     }
 
     // The five inline vectors in 27fe0 instead store all three numeric results
@@ -827,18 +827,18 @@ namespace
         int loadedMask = 0;
         // Retail FUN_06f27fe0 (on/infinite fields): the gate is FUN_06f4b410
         // (lua_isnil, tag -6), not lua_isnumber -- any present, non-nil value
-        // is read via FUN_06f4b540/ftol (LuaNumberToRetailInt) and still sets
+        // is read via FUN_06f4b540/ftol (LuaNumberToInt) and still sets
         // the mask bit even when it is not actually numeric.
         lua_Object on = GetFieldOrNil(light, "on");
         if (lua_isnil(on) == 0)
         {
-            props->On = LuaNumberToRetailInt(on);
+            props->On = LuaNumberToInt(on);
             loadedMask = loadedMask | THORN_LIGHT_BIT_ON;
         }
         lua_Object infinite = GetFieldOrNil(light, "infinite");
         if (lua_isnil(infinite) == 0)
         {
-            props->Infinite = LuaNumberToRetailInt(infinite);
+            props->Infinite = LuaNumberToInt(infinite);
             loadedMask = loadedMask | THORN_LIGHT_BIT_INFINITE;
         }
         lua_Object color = GetFieldOrNil(light, "color");
@@ -889,9 +889,9 @@ namespace
         }
         // Retail FUN_06f2e140 ("type" field): same FUN_06f4b410 nil gate as
         // on/infinite -- not lua_isnumber. A present, non-nil value is still
-        // read via FUN_06f4b540/ftol (LuaNumberToRetailInt) and sets the mask
+        // read via FUN_06f4b540/ftol (LuaNumberToInt) and sets the mask
         // bit even when it is not actually numeric.
-        if (ReadRetailIntField(light, "type", &props->Type))
+        if (ReadIntField(light, "type", &props->Type))
         {
             loadedMask = loadedMask | THORN_LIGHT_BIT_TYPE;
         }
@@ -899,17 +899,17 @@ namespace
         // FUN_06f4b410 (lua_isnil, tag -6), not lua_isnumber -- any present,
         // non-nil value is read via lua_getnumber (which itself defaults a
         // non-numeric value to 0.0) and still sets the mask bit.
-        if (ReadRetailFloatField(light, "range", &props->RangeTemp))
+        if (ReadFloatField(light, "range", &props->ScriptRange))
         {
-            props->Range = props->RangeTemp;
+            props->Range = props->ScriptRange;
             loadedMask = loadedMask | THORN_LIGHT_BIT_RANGE;
         }
-        if (ReadRetailFloatField(light, "cutoff", &props->CutoffTemp))
+        if (ReadFloatField(light, "cutoff", &props->ScriptCutoff))
         {
-            ScaleLightAngle(&props->CutoffTemp, &props->Cutoff);
+            ScaleLightAngle(&props->ScriptCutoff, &props->Cutoff);
             loadedMask = loadedMask | THORN_LIGHT_BIT_CUTOFF;
         }
-        if (ReadRetailFloatField(light, "theta", &props->Theta))
+        if (ReadFloatField(light, "theta", &props->Theta))
         {
             ScaleLightAngle(&props->Theta, &props->Theta);
             loadedMask = loadedMask | THORN_LIGHT_BIT_THETA;
@@ -962,7 +962,7 @@ namespace
         const lua_Object environment = GetFieldOrNil(reverb, "env");
         if (lua_isnil(environment) == 0)
         {
-            const int value = LuaNumberToRetailInt(environment);
+            const int value = LuaNumberToInt(environment);
             target->Environment = (unsigned int)value;
             loadedMask = THORN_REVERB_BIT_ENVIRONMENT;
         }
@@ -1007,18 +1007,18 @@ namespace
             destination->TargetPart = lua_getstring(value);
         value = GetFieldOrNil(props, "target_type");
         if (lua_isnil(value) == 0)
-            destination->TargetType = LuaNumberToRetailInt(value);
+            destination->TargetType = LuaNumberToInt(value);
         value = GetFieldOrNil(props, "ik_id");
         if (lua_isnil(value) == 0)
         {
             // The parser's transient ID occupies the key field. The factory
             // replaces it with the new event's own key; this is never dereferenced.
-            const unsigned int idBits = (unsigned int)LuaNumberToRetailInt(value);
+            const unsigned int idBits = (unsigned int)LuaNumberToInt(value);
             destination->Key = reinterpret_cast<const void*>((std::uintptr_t)idBits);
         }
         value = GetFieldOrNil(props, "count_to_root");
         if (lua_isnil(value) == 0)
-            destination->CountToRoot = LuaNumberToRetailInt(value);
+            destination->CountToRoot = LuaNumberToInt(value);
         value = GetFieldOrNil(props, "damping");
         if (lua_isnil(value) == 0)
             StoreLuaNumberFloat(value, &destination->Damping);
@@ -1026,12 +1026,12 @@ namespace
         int up = destination->LookAtUpAxis;
         value = GetFieldOrNil(props, "up");
         if (lua_isnil(value) == 0)
-            up = LuaNumberToRetailInt(value);
+            up = LuaNumberToInt(value);
         destination->LookAtUpAxis = up;
         int front = destination->LookAtFrontAxis;
         value = GetFieldOrNil(props, "front");
         if (lua_isnil(value) == 0)
-            front = LuaNumberToRetailInt(value);
+            front = LuaNumberToInt(value);
         destination->LookAtFrontAxis = front;
 
         value = GetFieldOrNil(props, "point_at");
@@ -1073,7 +1073,7 @@ namespace
 
             if (index == 4 || index == 5)
             {
-                const int bits = LuaNumberToRetailInt(value);
+                const int bits = LuaNumberToInt(value);
                 // Integer bits in a float slot, written to the scene file as %u: copied as bits,
                 // never through the x87 stack.
                 std::memcpy(&descriptor->Audio[index], &bits, sizeof(bits));
@@ -1148,10 +1148,10 @@ namespace
         }
         const lua_Object up = GetFieldOrNil(table, "up");
         if (lua_isnil(up) == 0)
-            descriptor->SceneBlob[5] = (unsigned int)LuaNumberToRetailInt(up);
+            descriptor->SceneBlob[5] = (unsigned int)LuaNumberToInt(up);
         const lua_Object front = GetFieldOrNil(table, "front");
         if (lua_isnil(front) == 0)
-            descriptor->SceneBlob[6] = (unsigned int)LuaNumberToRetailInt(front);
+            descriptor->SceneBlob[6] = (unsigned int)LuaNumberToInt(front);
         LoadFogKeys(table, &fogTarget, nullptr);
         // A genuine typed fog object supplies its raw packet words.
         std::memcpy(&descriptor->SceneBlob[7], &fogTarget, sizeof(fogTarget));
@@ -1211,8 +1211,8 @@ namespace
         const unsigned int identity[9] = {
             0x3f800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0, 0x3f800000u};
         const unsigned int positionBits[3] = {0, 0, 0};
-        const int type = LuaNumberToRetailInt(typeObject);
-        const int flags = LuaNumberToRetailInt(GetFieldOrNil(table, "flags"));
+        const int type = LuaNumberToInt(typeObject);
+        const int flags = LuaNumberToInt(GetFieldOrNil(table, "flags"));
         const lua_Object nameObject = GetFieldOrNil(table, "entity_name");
         char* name = lua_getstring(lua_isstring(nameObject) != 0 ? nameObject : fallbackName);
         char* templateName = nullptr;
@@ -1228,13 +1228,13 @@ namespace
         unsigned char userFlags = 0;
         const lua_Object lt = GetFieldOrNil(table, "lt_grp");
         if (lua_isnil(lt) == 0)
-            ltGroup = (unsigned char)LuaNumberToRetailInt(lt);
+            ltGroup = (unsigned char)LuaNumberToInt(lt);
         const lua_Object sort = GetFieldOrNil(table, "srt_grp");
         if (lua_isnil(sort) == 0)
-            sortGroup = (unsigned char)LuaNumberToRetailInt(sort);
+            sortGroup = (unsigned char)LuaNumberToInt(sort);
         const lua_Object user = GetFieldOrNil(table, "usr_flg");
         if (lua_isnil(user) == 0)
-            userFlags = (unsigned char)LuaNumberToRetailInt(user);
+            userFlags = (unsigned char)LuaNumberToInt(user);
 
         {
             ParsedEntityPersistOwner persist;
@@ -1338,19 +1338,19 @@ namespace
         if (lua_isnil(duration) != 0)
             common.Flags |= THORN_FLAG_USE_SCRIPT_DURATION;
         else
-            common.DurationMs = LuaMillisecondsToRetailInt(duration);
+            common.DurationMs = LuaSecondsToMilliseconds(duration);
         const lua_Object flags = GetFieldOrNil(props, "flags");
         if (lua_isnil(flags) == 0)
-            common.Flags = LuaNumberToRetailInt(flags);
+            common.Flags = LuaNumberToInt(flags);
         const lua_Object eventFlags = GetFieldOrNil(props, "event_flags");
         if (lua_isnil(eventFlags) == 0)
-            common.EventFlags = LuaNumberToRetailInt(eventFlags);
+            common.EventFlags = LuaNumberToInt(eventFlags);
         const lua_Object curve = GetFieldOrNil(props, "param_curve");
         if (lua_isnil(curve) == 0 && lua_istable(curve) != 0)
             CreateCurveFromLua(&common.ParamCurve, curve);
         const lua_Object period = GetFieldOrNil(props, "pcurve_period");
         if (lua_isnil(period) == 0)
-            common.ParamCurvePeriod = LuaNumberToRetailInt(period);
+            common.ParamCurvePeriod = LuaNumberToInt(period);
         return props;
     }
 } // namespace
@@ -1466,13 +1466,13 @@ void CThornEvent::ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
         if (lua_isnil(ain) == 0)
         {
             temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AIN);
-            temporary->m_AudioTarget.Ain = LuaNumberToRetailInt(ain);
+            temporary->m_AudioTarget.Ain = LuaNumberToInt(ain);
         }
         const lua_Object aout = GetFieldOrNil(audio, "aout");
         if (lua_isnil(aout) == 0)
         {
             temporary->AddAudioMaskBits(THORN_AUDIO_BIT_AOUT);
-            temporary->m_AudioTarget.Aout = LuaNumberToRetailInt(aout);
+            temporary->m_AudioTarget.Aout = LuaNumberToInt(aout);
         }
         const lua_Object atout = GetFieldOrNil(audio, "atout");
         if (lua_isnil(atout) == 0)
@@ -1571,7 +1571,7 @@ void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common
     }
     const lua_Object targetType = GetFieldOrNil(props, "target_type");
     if (lua_isnil(targetType) == 0)
-        temporary->SetTargetType(LuaNumberToRetailInt(targetType));
+        temporary->SetTargetType(LuaNumberToInt(targetType));
 
     ThornEventDesc* descriptor = &temporary->m_FloorDesc.Common;
     RegisterParsedEvent(temporary, descriptor, common);
@@ -1629,19 +1629,19 @@ namespace
             }
             else
                 descriptor->LockedBone = nullptr;
-            ReadRetailFloatField(props, "start_time", &descriptor->StartTime);
-            ReadRetailFloatField(props, "trans_time", &descriptor->TransTime);
-            ReadRetailFloatField(props, "time_scale", &descriptor->TimeScale);
-            ReadRetailFloatField(props, "weight", &descriptor->Weight);
+            ReadFloatField(props, "start_time", &descriptor->StartTime);
+            ReadFloatField(props, "trans_time", &descriptor->TransTime);
+            ReadFloatField(props, "time_scale", &descriptor->TimeScale);
+            ReadFloatField(props, "weight", &descriptor->Weight);
             const lua_Object loop = GetFieldOrNil(props, "loop");
             // 25dba FCOMP 0; TEST AH,41h/JNZ skips not-greater, fallthrough sets bit2.
             if (lua_isnil(loop) == 0 && lua_getnumber(loop) > 0.0)
                 descriptor->Common.Flags |= THORN_FLAG_MOTION_LOOP;
             // The primary type is read after all preceding property callbacks.
             if (primaryDesc->Type == THORN_ENTITY_COMPOUND)
-                ReadRetailFloatField(props, "trans_scale", &descriptor->TransScale);
+                ReadFloatField(props, "trans_scale", &descriptor->TransScale);
             else
-                ReadRetailFloatField(props, "heading", &descriptor->Heading);
+                ReadFloatField(props, "heading", &descriptor->Heading);
         }
         RegisterParsedEvent(temporary, descriptor, common);
     }
@@ -1652,7 +1652,7 @@ namespace
         ThornSoundEventDesc* descriptor = static_cast<ThornSoundEventDesc*>(temporary->GetDesc());
         descriptor->SoundStartTime = 0; // 25ebd, after the typed constructor.
         if (lua_istable(props) != 0)
-            ReadRetailIntField(props, "start_time", &descriptor->SoundStartTime);
+            ReadIntField(props, "start_time", &descriptor->SoundStartTime);
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1665,7 +1665,7 @@ namespace
         {
             const lua_Object strid = GetFieldOrNil(props, "strid");
             if (lua_isnil(strid) == 0)
-                descriptor->Strid = (unsigned int)LuaNumberToRetailInt(strid);
+                descriptor->Strid = (unsigned int)LuaNumberToInt(strid);
         }
         RegisterParsedEvent(temporary, descriptor, common);
     }
@@ -1677,15 +1677,15 @@ namespace
         if (lua_istable(props) != 0)
         {
             // Both aliases are always probed, and overwrite the first value when present.
-            ReadRetailFloatField(props, "start_percent", &descriptor->StartPercent);
-            ReadRetailFloatField(props, "percent1", &descriptor->StartPercent);
-            ReadRetailFloatField(props, "stop_percent", &descriptor->StopPercent);
-            ReadRetailFloatField(props, "percent2", &descriptor->StopPercent);
+            ReadFloatField(props, "start_percent", &descriptor->StartPercent);
+            ReadFloatField(props, "percent1", &descriptor->StartPercent);
+            ReadFloatField(props, "stop_percent", &descriptor->StopPercent);
+            ReadFloatField(props, "percent2", &descriptor->StopPercent);
             int upAxis = descriptor->LookAtUpAxis;
-            ReadRetailIntField(props, "up", &upAxis);
+            ReadIntField(props, "up", &upAxis);
             descriptor->LookAtUpAxis = upAxis;
             int frontAxis = descriptor->LookAtFrontAxis;
-            ReadRetailIntField(props, "front", &frontAxis);
+            ReadIntField(props, "front", &frontAxis);
             descriptor->LookAtFrontAxis = frontAxis;
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
@@ -1708,12 +1708,12 @@ namespace
             {
                 descriptor->TargetPart = temporary->PublishAttachTargetPart(lua_getstring(part));
             }
-            ReadRetailIntField(props, "target_type", &descriptor->TargetType);
+            ReadIntField(props, "target_type", &descriptor->TargetType);
             int upAxis = descriptor->UpAxis;
-            ReadRetailIntField(props, "up", &upAxis);
+            ReadIntField(props, "up", &upAxis);
             descriptor->UpAxis = upAxis;
             int frontAxis = descriptor->FrontAxis;
-            ReadRetailIntField(props, "front", &frontAxis);
+            ReadIntField(props, "front", &frontAxis);
             descriptor->FrontAxis = frontAxis;
         }
         RegisterParsedEvent(temporary, descriptor, common);
@@ -1754,7 +1754,7 @@ namespace
         ThornSubSceneEventDesc* descriptor = static_cast<ThornSubSceneEventDesc*>(temporary->GetDesc());
         descriptor->StartTime = 0.0f; // 2734c, after the constructor.
         if (lua_istable(props) != 0)
-            ReadRetailFloatField(props, "start_time", &descriptor->StartTime);
+            ReadFloatField(props, "start_time", &descriptor->StartTime);
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1775,9 +1775,9 @@ namespace
             lua_endblock();
             return;
         }
-        int type = LuaNumberToRetailInt(GetIndexOrNil(table, 2.0));
+        int type = LuaNumberToInt(GetIndexOrNil(table, 2.0));
         ThornEventDesc common = {};
-        common.StartMs = LuaMillisecondsToRetailInt(GetIndexOrNil(table, 1.0));
+        common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1.0));
         common.UniqueID = -1;
         common.PrimaryIndex = -1;
         common.SecondaryIndex = -1;
@@ -1993,7 +1993,7 @@ namespace
             lua_callfunction(lua_getglobal("foreach"));
         }
         m_EventCount = g_TableEntryCount;
-        m_DurationMs = (unsigned int)LuaMillisecondsToRetailInt(lua_getglobal("duration"));
+        m_DurationMs = (unsigned int)LuaSecondsToMilliseconds(lua_getglobal("duration"));
         g_LoadDurationMs = m_DurationMs;
         lua_endblock();
         return GR_OK;

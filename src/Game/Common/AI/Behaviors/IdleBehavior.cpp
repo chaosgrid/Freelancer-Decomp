@@ -20,11 +20,11 @@ CIdleBehavior::~CIdleBehavior()
 }
 
 // Slot 1, LAB_062cd590. The idea is bound only when BindContext (FUN_062d2090) succeeds.
-bool CIdleBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(param1, param2, param3);
+    bool const ok = BindContext(owner, manager, sys);
     if (ok)
-        m_Idle.SetContext(m_OwnerContext, m_SysMgr, param2);
+        m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager);
     return ok;
 }
 

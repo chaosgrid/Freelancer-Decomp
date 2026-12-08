@@ -471,7 +471,7 @@ SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname) {
 
 // pub::GetDataPath -- retail 0x7e880 (ordinal 177).
 SERVER_API IFileSystem* __cdecl GetDataPath() {
-    return DALib::g_Data;
+    return DALib::g_DataFileSystem;
 }
 
 SERVER_API int __cdecl GetTime(double& outTime) {
@@ -577,7 +577,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     if (base == nullptr)
         return -2;
     char dataDir[0x104];
-    DALib::g_Data->GetFileSysPath(dataDir, 0x104);
+    DALib::g_DataFileSystem->GetFileSysPath(dataDir, 0x104);
     char path[0x104];
     _makepath(path, nullptr, dataDir, base->File, nullptr);
     if (reader.Open(path, false))

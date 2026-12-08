@@ -558,7 +558,7 @@ public:
     unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
 
     // Inlined into every retail CreateInstance (06ebced5 in g_NullMaterial's).
-    void ConfigureAggregation(AggDesc14* desc)
+    void ConfigureAggregation(AggregatedComponentDesc* desc)
     {
         m_Outer = desc->Outer;
         if (m_Outer == nullptr)
@@ -651,8 +651,8 @@ public:
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
-    void ConfigureAggregation(AggDesc14* desc);
-    Genresult InitializeFromDescriptor(AggDesc14* desc);
+    void ConfigureAggregation(AggregatedComponentDesc* desc);
+    Genresult InitializeFromDescriptor(AggregatedComponentDesc* desc);
 
 private:
     // The batched face and the non-delegating unknown work on the material's own state.

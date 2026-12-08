@@ -87,7 +87,7 @@ namespace
     }
 
     // FUN_06f40120: unsigned-time insertion sort, including the front shift.
-    void SortRetailNodesByKey(CThornEvent** nodes, int count)
+    void SortNodesByKey(CThornEvent** nodes, int count)
     {
         if (count == 0)
             return;
@@ -120,7 +120,7 @@ namespace
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
     // and null fallbacks follow retail.
-    CThornEvent* SelectRetailMedianNode(CThornEvent* first, CThornEvent* second, CThornEvent* third)
+    CThornEvent* SelectMedianNode(CThornEvent* first, CThornEvent* second, CThornEvent* third)
     {
         if (first != nullptr)
         {
@@ -156,7 +156,7 @@ namespace
 
     // FUN_06f40230: Hoare partition over [Begin, End) on the unsigned +0x08
     // key, with retail's null-stop branches.
-    CThornEvent** PartitionRetailNodes(CThornEvent** begin, CThornEvent** end, CThornEvent* pivot)
+    CThornEvent** PartitionNodes(CThornEvent** begin, CThornEvent** end, CThornEvent* pivot)
     {
         CThornEvent** left = begin;
         CThornEvent** right = end;
@@ -194,8 +194,8 @@ namespace
         while (end - begin > 16)
         {
             const int count = (int)(end - begin);
-            CThornEvent* pivot = SelectRetailMedianNode(begin[0], begin[count / 2], end[-1]);
-            CThornEvent** middle = PartitionRetailNodes(begin, end, pivot);
+            CThornEvent* pivot = SelectMedianNode(begin[0], begin[count / 2], end[-1]);
+            CThornEvent** middle = PartitionNodes(begin, end, pivot);
             if (end - middle <= middle - begin)
             {
                 SortMasterPartitions(middle, end);
@@ -215,11 +215,11 @@ namespace
     {
         if (count <= 16)
         {
-            SortRetailNodesByKey(events, count);
+            SortNodesByKey(events, count);
             return;
         }
         SortMasterPartitions(events, events + count);
-        SortRetailNodesByKey(events, 16);
+        SortNodesByKey(events, 16);
         for (int index = 16; index < count; ++index)
             InsertMasterEvent(events + index, events[index]);
     }

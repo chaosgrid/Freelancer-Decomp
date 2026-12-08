@@ -66,7 +66,7 @@ public:
     // Slot 1, LAB_062cee70, RET 0xc (.text:062ceea2): BindContext (FUN_062d2090) with all
     // three parameters; on success (`CMP AL,CL; JZ` skips otherwise) clears the cached lane
     // state. Returns BindContext's bool.
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 3, FUN_062cef10: with a target, SetAvoidanceAllowed(0, 3).
     void TurnOff();

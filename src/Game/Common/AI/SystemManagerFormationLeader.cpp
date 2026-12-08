@@ -584,7 +584,7 @@ void FormationLeaderState::SyncFormationLeader()
             if (formationLeader->IsDying())
             {
                 IObjRW* const ship = m_Owner->OwnerObject();
-                static_cast<IObjAffect*>(ship)->Slot6C(SHIP_VOICE_FORMATION_LOST, 0); // +0x6C
+                static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST, 0); // +0x6C
                 SetFormationLeader(nullptr);
                 m_ReleaseRequested = 0;
                 return;
@@ -597,7 +597,7 @@ void FormationLeaderState::SyncFormationLeader()
         m_LeaderExitGateIDValid == 0)
     {
         IObjRW* const ship = m_Owner->OwnerObject();
-        static_cast<IObjAffect*>(ship)->Slot6C(SHIP_VOICE_FORMATION_LOST, 0);
+        static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST, 0);
     }
 
     SetFormationLeader(nullptr);
@@ -627,14 +627,14 @@ unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) 
 }
 
 // FUN_062ec5d0, RET 0x14. Sole call site: IBehaviorManager::OnEvent case 4.
-void FormationLeaderState::SetDirectiveOrder(unsigned char p1, unsigned int p2, unsigned int p3,
-                                                  unsigned char p4, unsigned int p5)
+void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID,
+                                                  unsigned char orderCommitDirectly, unsigned int orderLaneParam)
 {
-    m_OrderPending = p1;
-    m_OrderObjectID = p2;
-    m_OrderSecondObjectID = p3;
-    m_OrderCommitDirectly = p4;
-    m_OrderLaneParam = p5;
+    m_OrderPending = orderPending;
+    m_OrderObjectID = orderObjectID;
+    m_OrderSecondObjectID = orderSecondObjectID;
+    m_OrderCommitDirectly = orderCommitDirectly;
+    m_OrderLaneParam = orderLaneParam;
 }
 
 // FUN_062ec610: packs the order into the caller's 0x10-byte block. Sole call site:
@@ -761,7 +761,7 @@ void FormationLeaderState::NotifyFormationLeader2()
 }
 
 // FUN_062ecc50, RET 4.
-void FormationLeaderState::SetFlagC3(unsigned char value)
+void FormationLeaderState::SetForceAttackFormation(unsigned char value)
 {
     m_ForceAttackFormation = value;   // +0xc3
 }

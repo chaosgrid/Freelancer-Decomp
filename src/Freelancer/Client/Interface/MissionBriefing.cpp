@@ -7,7 +7,7 @@
 #include "MissionBriefing.h"
 
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount, g_BestPaths
-#include "Core/Player.h" // SetPlayerBaseIDRetail, GetPlayerStarSystemIDRetail
+#include "Core/Player.h" // SetPlayerBaseID, GetPlayerStarSystemID
 #include "Core/ClientState.h"    // CLIENT_STATE_*
 #include "NeuroNet/Chat/ChatInit.h"              // ChatIsInputOpen
 #include "Core/RenderMgr.h"   // the frame bracket
@@ -86,7 +86,7 @@ namespace
         m_FirstFramePending = 1;
         g_MissionBriefingContinue = 0;
         m_ParentWindow->HideAndDeactivate();
-        SetPlayerBaseIDRetail(0);
+        SetPlayerBaseID(0);
         NNSystemShutdown();
     }
 
@@ -269,7 +269,7 @@ namespace
             state->m_FirstFramePending = 0;
             NNSystemInit(false);
             state->m_ParentWindow->ShowAndActivate();
-            SetPlayerBaseIDRetail(GetGameflowLocationBase());
+            SetPlayerBaseID(GetGameflowLocationBase());
             // The nav map's Create reads the "being built" flag. No null test on the create.
             g_MissionBriefingNavMapUp = 1;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
@@ -281,7 +281,7 @@ namespace
             SetClientMouseCursorDrawFlag(1);
             // The player's system's space music; no system, no music change.
             Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemIDRetail());
+                Universe::GetSystem(GetPlayerStarSystemID());
             if (system != nullptr)
                 SetClientBackgroundMusic(system->GetSpaceMusic(), 1, -1.0f);
         }

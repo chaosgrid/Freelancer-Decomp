@@ -178,8 +178,8 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->Color[1] = 0xff;
     props->Color[2] = 0xff;
     props->Direction = {0.0f, 0.0f, 1.0f};
-    props->RangeTemp = 1000.0f;
-    props->CutoffTemp = 180.0f;
+    props->ScriptRange = 1000.0f;
+    props->ScriptCutoff = 180.0f;
     props->On = 1;
     props->Infinite = 0;
     props->Type = 2;
@@ -638,13 +638,13 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 
 const Vector* CThornEntity::InnerGetPos()
 {
-    GetRetailRelativePosition(&m_Snap.Pos);
+    GetRelativePosition(&m_Snap.Pos);
     return &m_Snap.Pos;
 }
 
 const Matrix* CThornEntity::InnerGetOrient()
 {
-    GetRetailRelativeOrientation(&m_Snap.Orient);
+    GetRelativeOrientation(&m_Snap.Orient);
     return &m_Snap.Orient;
 }
 
@@ -1042,7 +1042,7 @@ void CThornEntity::ApplySceneBlob(const void* blob15, unsigned char mask)
 
 // FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and
 // TransformXform through the DAT_06f61e20 math engine.
-void CThornEntity::GetRetailRelativePosition(Vector* position)
+void CThornEntity::GetRelativePosition(Vector* position)
 {
     if (m_GeoControl == nullptr)
         return;
@@ -1062,7 +1062,7 @@ void CThornEntity::GetRetailRelativePosition(Vector* position)
 // FUN_06f40b30: m_GeoControl GetOrientation, then the inline parent inverse
 // and MulMatrix through DAT_06f61e20. Retail still computes the inverse
 // translation although only the rotation is used. The Genresult is not tested.
-void CThornEntity::GetRetailRelativeOrientation(Matrix* orientation)
+void CThornEntity::GetRelativeOrientation(Matrix* orientation)
 {
     if (m_GeoControl == nullptr)
         return;

@@ -119,11 +119,11 @@ void CSplineMoveIdea::SetWideMode(unsigned char value)
 // FUN_062da380, RET 4.
 void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 {
-    m_Move.SetRange3c(m_ExtrapolateBase);
+    m_Move.SetArrivalRange(m_ExtrapolateBase);
 
     m_Spline = newSpline;
-    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
-    m_Move.SetField59(0);
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetKillEngineOffBearing(0);
 
     // FUN_062e5af0: get_speed at full engine throttle.
     m_MaxSpeed = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
@@ -155,7 +155,7 @@ int CSplineMoveIdea::Update(float dt)
     envelope.AngularSpeed = 0.0f;
     envelope.AngularThrottle = 0.0f;
     if (m_Handle->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
-        m_Move.SetScale40(envelope.Throttle);
+        m_Move.SetThrottle(envelope.Throttle);
 
     AITarget* const elem = &m_Handle->SelfTarget;
 
@@ -239,8 +239,8 @@ int CSplineMoveIdea::Update(float dt)
         bankBlend = m_BankBlendCap;
 
     // Move's bearing default back to pi (0x40490fdb).
-    m_Move.SetScale40((float)bankBlend);
-    m_Move.SetAngle38(BitCast<float>(0x40490fdbu));
+    m_Move.SetThrottle((float)bankBlend);
+    m_Move.SetMaxThrustBearing(BitCast<float>(0x40490fdbu));
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
     m_Move.MoveToPoint(m_Spline->P2);
@@ -284,7 +284,7 @@ int CSplineMoveIdea::Update(float dt)
         return IDEA_RESULT_RUNNING;
 
     // Commit() is a virtual call through this object's slot 4.
-    m_Move.SetField44(m_StopStyle);
+    m_Move.SetStopStyle(m_StopStyle);
     Commit();
     return IDEA_RESULT_DONE;
 }

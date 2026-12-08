@@ -342,7 +342,7 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     {
         return 0;
     }
-    unsigned const shipID = GetPlayerShipArchetypeIDRetail();
+    unsigned const shipID = GetPlayerShipArchetypeID();
     if (shipID == 0)
     {
         return 0;
@@ -1223,7 +1223,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     // FUN_004de2f0: the count of the first non-mission entry (FUN_004c45d0), 0 without one,
     // capped at 999 (signed).
     wchar_t text[0x20];
-    EquipDesc const* const repair = FindPlayerNonMissionEquipRetail(g_NanobotArchID);
+    EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
     int repairCount = 0;
     if (repair != nullptr)
     {
@@ -1236,7 +1236,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     swprintf(text, 0x20, L"%d", repairCount);
     m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 
-    EquipDesc const* const battery = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+    EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
     int batteryCount = 0;
     if (battery != nullptr)
     {
@@ -1739,7 +1739,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     {
         // Nanobots -- used (UI sound 0x28) unless there are none or the hull is exactly whole
         // (NaN uses them); else UI sound 0x2a.
-        EquipDesc const* const repair = FindPlayerNonMissionEquipRetail(g_NanobotArchID);
+        EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
         if (repair != nullptr && !(ship->GetRelativeHealth() == 1.0f))
         {
             static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
@@ -1755,7 +1755,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     {
         // Shield batteries -- used (UI sound 0x29) on the first shield whose relative health is
         // below 1 and whose max hit points are above 0; else UI sound 0x2b.
-        EquipDesc const* const battery = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+        EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
         if (battery != nullptr)
         {
             EquipTraverser walk(EQUIP_TYPE_SHIELD);

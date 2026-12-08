@@ -765,7 +765,7 @@ namespace
         return (hr == GR_OK) ? 1 : 0;
     }
 
-    unsigned char RetailStillRunningPredicate(int timeMs, int endTimeMs)
+    unsigned char IsStillRunning(int timeMs, int endTimeMs)
     {
         // LAB_06f483a0 / LAB_06f485e0: unsigned compare (JC), then a negative
         // end time means unbounded. A signed compare differs for a negative
@@ -1007,9 +1007,9 @@ void CThornEntity::PackLightProps(ThornLightProps* out) const
     out->Color[1] = (int)m_LightColor[1];
     out->Color[2] = (int)m_LightColor[2];
     Copy3(&out->Direction, &m_LightDirection);
-    out->RangeTemp = m_LightRange;
+    out->ScriptRange = m_LightRange;
     out->Range = m_LightRange;
-    out->CutoffTemp = m_LightCutoff;
+    out->ScriptCutoff = m_LightCutoff;
     out->Cutoff = m_LightCutoff;
     out->On = m_LightOn;
     out->Infinite = m_LightInfinite;
@@ -1047,8 +1047,8 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         {
             m_LightControl->GetColor(out->Color);
             m_LightControl->GetDirection(&out->Direction);
-            m_LightControl->GetRange(&out->RangeTemp);
-            m_LightControl->GetCutoff(&out->CutoffTemp);
+            m_LightControl->GetRange(&out->ScriptRange);
+            m_LightControl->GetCutoff(&out->ScriptCutoff);
             m_LightControl->GetInfinite(&out->Infinite);
             m_LightControl->GetOn(&out->On);
             ConvertCompactLight(out);
@@ -1098,8 +1098,8 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
     {
         m_LightControl->GetColor(live.Color);
         m_LightControl->GetDirection(&live.Direction);
-        m_LightControl->GetRange(&live.RangeTemp);
-        m_LightControl->GetCutoff(&live.CutoffTemp);
+        m_LightControl->GetRange(&live.ScriptRange);
+        m_LightControl->GetCutoff(&live.ScriptCutoff);
         m_LightControl->GetInfinite(&live.Infinite);
         m_LightControl->GetOn(&live.On);
         ConvertCompactLightRetail(reinterpret_cast<const unsigned char*>(&live),
@@ -1568,7 +1568,7 @@ unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
             }
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::StartPsysPropAnim(ThornScene* scene)
@@ -1645,7 +1645,7 @@ unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
             }
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
@@ -1722,7 +1722,7 @@ unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
             primary->ApplyAudioProps(outWords);
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
@@ -2107,7 +2107,7 @@ unsigned char CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
             primary->ApplyCameraProps(resultValues);
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
@@ -2145,14 +2145,14 @@ unsigned char CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
             }
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
 {
     // LAB_06f45890: a zero mask skips all lookups and the curve.
     if (m_LightMask == 0)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
 
     ThornLightProps target;
     target = m_LightTarget;
@@ -2205,7 +2205,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             (*primaryEntry)->ApplySceneBlob(sceneSnapshot, 0xff);
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
@@ -2213,7 +2213,7 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
     // LAB_06f46a40: a zero mask skips the progress call and lookups. SPATIAL's
     // progress slot (LAB_06f47110) does not follow Type.
     if (m_SpatialMask == 0)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     ThornExtendedProgress progress;
     EvaluateProgressExtended(timeMs, &progress, false);
     float u;
@@ -2296,7 +2296,7 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
             (*primaryEntry)->InnerSetOrient(&orient);
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
@@ -2304,10 +2304,10 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     // LAB_06f47c30: no progress/curve call on this tick.
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     CThornEntity** secondaryEntry = scene->FindEntityEntry(m_SecondaryIndex);
     if (secondaryEntry == nullptr)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
 
     Transform child;
     TransformSetIdentity(child);
@@ -2392,7 +2392,7 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             }
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 // LAB_06f451a0: the secondary is captured before the progress call; the
@@ -2401,13 +2401,13 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
 {
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     CThornEntity** secondaryEntry = scene->FindEntityEntry(m_SecondaryIndex);
     if (secondaryEntry == nullptr)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     CThornEntity* secondary = *secondaryEntry;
     if (secondary->GetMotionPath() == nullptr)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
 
     // PATH's progress slot is FUN_06f454f0; its extended result is stored once.
     const float percent = EvaluateControlBackedCurve(m_PercentDelta, timeMs);
@@ -2473,7 +2473,7 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
     }
     (*primaryEntry)->InnerSetOrient(&orientation);
     (*primaryEntry)->InnerSetPos(&position);
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
@@ -2532,7 +2532,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
             primary->SetFloorHeight(height);
         }
     }
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
@@ -2555,17 +2555,17 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
                 primary->GetIkControl()->UpdateIk(&m_IkDesc.Common, &pos, &orient);
             }
         }
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     }
     // These tick slots only test the end time (LAB_06f43d50 etc.): no lookup,
     // no curve call.
     if (eventType == THORN_TYPE_START_MOTION || eventType == THORN_TYPE_START_SOUND ||
         eventType == THORN_TYPE_CONNECT_HARDPOINTS || eventType == THORN_TYPE_START_SUB_SCENE ||
         eventType == THORN_TYPE_START_PSYS || eventType == THORN_TYPE_SUBTITLE)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     // LAB_06f44d30: USER_EVENT's tick only tests the end time.
     if (m_UserDescriptorOwner)
-        return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+        return IsStillRunning(timeMs, m_EndTimeMs);
     // LAB_06f44fb0: SET MONITOR is one-shot; its tick returns 0.
     if (&m_Desc == &m_MonitorCameraDesc)
         return 0;
@@ -2637,5 +2637,5 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
 
     }
 
-    return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
+    return IsStillRunning(timeMs, m_EndTimeMs);
 }

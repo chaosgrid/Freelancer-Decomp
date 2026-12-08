@@ -46,7 +46,7 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1: returns true, touches nothing (no BindContext call).
-    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
     // Slot 7: returns 2.
     int Update();

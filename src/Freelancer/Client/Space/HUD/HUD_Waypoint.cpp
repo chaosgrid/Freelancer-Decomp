@@ -9,7 +9,7 @@
 #include "Common/Solar.h"
 
 #include "NeuroNet/Missions/BestPath.h"
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
 #include "Space/Objects/ClientSolarGameobj.h" // CClientSolarGameobj (FUN_005475b0)
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
@@ -198,10 +198,10 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             if (m_User != 0)
             {
                 // The entry with our id is still in the player's list.
-                int const count = GetPlayerWaypointCountRetail();
+                int const count = GetPlayerWaypointCount();
                 for (int i = 0; i < count; ++i)
                 {
-                    if (GetPlayerWaypointRetail(i)->AutoID == m_ID)   // no null test
+                    if (GetPlayerWaypoint(i)->AutoID == m_ID)   // no null test
                     {
                         found = true;
                         break;
@@ -221,7 +221,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                     unsigned recordSystem = 0;
                     if (!record->ResolvePosition(&recordPos, &recordSystem))
                         continue;
-                    if (GetPlayerStarSystemIDRetail() != recordSystem)
+                    if (GetPlayerStarSystemID() != recordSystem)
                         continue;
                     // Float differences (FUN_00422b80), then dy^2 + dz^2 + dx^2 strictly below
                     // 16.
@@ -271,11 +271,11 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                     if (m_Index >= 0)
                     {
                         for (int left = m_Index + 1; left != 0; --left)
-                            RemovePlayerWaypointRetail(m_Index);
+                            RemovePlayerWaypoint(m_Index);
                     }
                     ReleaseWaypointObject(m_Waypoint);
                     // The entry now at Index becomes the waypoint.
-                    PlayerWaypointRecord* const next = GetPlayerWaypointRetail(m_Index);
+                    PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
                     if (next != nullptr)
                         SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
                 }
@@ -286,10 +286,10 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     {
         // No live waypoint -- the first player waypoint within 300 m counts as reached, and it
         // and every entry before it are removed.
-        int const count = GetPlayerWaypointCountRetail();
+        int const count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
-            PlayerWaypointRecord* const record = GetPlayerWaypointRetail(i);
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
             if (record == nullptr)
                 continue;
             if (!(Distance(player->GetPosition(), record->Pos) < USER_PICK_DISTANCE))
@@ -297,7 +297,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
             for (int remove = i; remove >= 0; --remove)
-                RemovePlayerWaypointRetail(remove);
+                RemovePlayerWaypoint(remove);
             break;
         }
     }
@@ -572,9 +572,9 @@ void HUDWaypointSelectBestPath(int pointIndex)
 void HUDWaypointSelectPlayerWaypoint(int index)
 {
     // FUN_004ceeb0 (cdecl).
-    if (index >= GetPlayerWaypointCountRetail())                   // signed
+    if (index >= GetPlayerWaypointCount())                   // signed
         return;
-    PlayerWaypointRecord* const record = GetPlayerWaypointRetail(index);
+    PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
 
     // A waypoint on an object -- target it.
     if (record->ObjectID != 0)

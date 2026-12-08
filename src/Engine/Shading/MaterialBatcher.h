@@ -41,7 +41,7 @@ static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, I
 
 struct BatchQueuedRecord
 {
-    BatchRecord Retail;
+    BatchRecord Record;
     std::vector<unsigned short> OwnedIndices;
 };
 
@@ -133,7 +133,7 @@ private:
     IDAComponent* m_ControllingUnknown; // retail +90, distinct from initialized Outer+50
 
 public:
-    Genresult InitializeFromDescriptor(const AggDesc14* desc);
+    Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
     Genresult StartupFromOuter();
     void ResetScratch();
     void InitializeScratch(unsigned long size);

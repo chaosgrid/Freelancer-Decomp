@@ -58,7 +58,7 @@ struct CharacterBehaviorDescription
     {
         for (int index = 0; index < 32; ++index)
         {
-            StringArray2[index] = nullptr;
+            ScriptFiles[index] = nullptr;
             StringArray2Dword[index] = 0;
         }
     }
@@ -80,7 +80,7 @@ struct CharacterBehaviorDescription
     unsigned IDArray[32];         // +0x14 .. +0x93
     char const* StringArray[32];  // +0x94 .. +0x113
     int IDArrayCount;             // +0x114
-    char const* StringArray2[32]; // +0x118 .. +0x197
+    char const* ScriptFiles[32]; // +0x118 .. +0x197
     unsigned StringArray2Dword[32]; // +0x198 .. +0x217
     int StringArray2Count;        // +0x218
     unsigned DialogType;          // +0x21C
@@ -138,11 +138,11 @@ public:
     char* StringArray[32];        // +0x98
     int IDArrayCount;             // +0x118
     // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
-    // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); StringArray2 starts at +0x11C.
+    // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); ScriptFiles starts at +0x11C.
     // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
-    char* StringArray2[32];         // +0x11C
-    unsigned StringArray2Dword[32]; // +0x19C  per-entry value paired with StringArray2[i] -- retail
+    char* ScriptFiles[32];         // +0x11C
+    unsigned StringArray2Dword[32]; // +0x19C  per-entry value paired with ScriptFiles[i] -- retail
                                      // marshal/unmarshal round-trips this; it must not be dropped.
     int StringArray2Count;        // +0x21C
     unsigned DialogType;          // +0x220

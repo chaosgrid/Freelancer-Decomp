@@ -8,8 +8,8 @@
 #include "NNInventory.h"        // NNItemFilterMode (FUN_0047e460), NN_FILTER_*,
                                                   // NNListHasLauncherFor (FUN_00482d80)
 #include "BaseMarket.h"  // GetClientLocationBaseMarket (FUN_0043a510)
-#include "Core/Player.h"                    // GetPlayerHealthScaleRetail (FUN_004c4f70),
-                                                  // GetPlayerCollisionGroupListRetail (FUN_004c3f00)
+#include "Core/Player.h"                    // GetPlayerHealthScale (FUN_004c4f70),
+                                                  // GetPlayerCollisionGroupList (FUN_004c3f00)
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "GameFlow/LocationController.h"         // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Interface/Controls/ShipViewControl.h"          // CShipViewControl, ShipViewEquipDescHPClass
@@ -101,7 +101,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     if (DamageBar == nullptr)
         return;
 
-    int const health = (int)((double)GetPlayerHealthScaleRetail() *
+    int const health = (int)((double)GetPlayerHealthScale() *
                                         100.0); // FUN_004c4f70, DAT_005ca230
     DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
     DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
@@ -564,8 +564,8 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 
     // Hull scale (FUN_004c4f70) and the mean collision-group health (FUN_004c3f00), 1.0
     // without any.
-    double const hullScale = (double)GetPlayerHealthScaleRetail();
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    double const hullScale = (double)GetPlayerHealthScale();
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     double mean = 0.0;
     int count = 0;
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end();

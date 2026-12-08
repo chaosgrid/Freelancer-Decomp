@@ -2317,21 +2317,21 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
 namespace
 {
     // The inline block templates of FUN_06f9c100 / FUN_06f9c410.
-    void ResetRmShipBlock(RmShipBlock* block, unsigned char field00, unsigned char field01,
-                          unsigned char field02, unsigned char field03, unsigned char field04,
-                          int field18, int field1c)
+    void ResetRmShipBlock(RmShipBlock* block, unsigned char required, unsigned char hasTargetShip,
+                          unsigned char killAllShips, unsigned char clearPriorTargets, unsigned char dropsCriticalLoot,
+                          int spawnTriggerMode, int spawnTriggerParam)
     {
-        block->Required = field00;
-        block->HasTargetShip = field01;
-        block->KillAllShips = field02;
-        block->ClearPriorTargets = field03;
-        block->DropsCriticalLoot = field04;
+        block->Required = required;
+        block->HasTargetShip = hasTargetShip;
+        block->KillAllShips = killAllShips;
+        block->ClearPriorTargets = clearPriorTargets;
+        block->DropsCriticalLoot = dropsCriticalLoot;
         block->Size.Difficulty = 0.0f;
         block->Size.Level = 0;
         block->Size.Count = 0;
         block->CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-        block->SpawnTriggerMode = field18;
-        block->SpawnTriggerParam = field1c;
+        block->SpawnTriggerMode = spawnTriggerMode;
+        block->SpawnTriggerParam = spawnTriggerParam;
     }
 
     // The friendly block fix of FUN_06f9c410 (as FUN_06f9a700).

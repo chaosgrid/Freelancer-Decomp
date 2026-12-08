@@ -507,7 +507,7 @@ public:
 
     Genresult QueryLocal(const char* iid, void** out);
     void FlushDrawState(IDirect3DDevice9* device);
-    Genresult ApplySectionName(const AggDesc14* desc);
+    Genresult ApplySectionName(const AggregatedComponentDesc* desc);
     // RP8 FUN_06d020ab (startup and create_buffers call it with the device caps, in D3D8 shape).
     // The flag part runs only after the MGSDB database loaded; the ability-map overrides run on
     // every path.

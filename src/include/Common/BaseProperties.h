@@ -157,10 +157,10 @@ public:
     FmtStr Title;               // +0x14  sizeof 0x18 (6 DWORDs)
     FmtStr Description;         // +0x2C
     FmtStr Briefing;            // +0x44
-    // +0x5C. The name is a guess nothing confirms: freelancer.exe's NN_MissionVendor reads it
-    // as the reward in credits (0x0048ca94..0x0048cab7: nonzero -> FmtStr mad-lib 0x732 +
-    // append_int(value), zero -> mad-lib 0x741). The icon comes from +0x10 instead.
-    unsigned IconTextureID;
+    // +0x5C. freelancer.exe's NN_MissionVendor reads it as the reward in credits
+    // (0x0048ca94..0x0048cab7: nonzero -> FmtStr mad-lib 0x732 + append_int(value), zero ->
+    // mad-lib 0x741).
+    unsigned Reward;
 };
 
 // 0x14 header + three FmtStr at 0x18 each = 0x5C, plus the icon id.

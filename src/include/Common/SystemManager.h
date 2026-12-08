@@ -944,7 +944,7 @@ private:
     unsigned char m_BreakingFormation;     // +0xC0 drives m_BreakFormationTimer
     unsigned char m_LeaderIdleFormation;   // +0xC1 SyncFormationLeader: the leader's directive is {1, 0}
     unsigned char m_OrderCommitDirectly;   // +0xC2
-    unsigned char m_ForceAttackFormation;  // +0xC3 SetFlagC3; jobParams.bForceAttackFormation copies
+    unsigned char m_ForceAttackFormation;  // +0xC3 SetForceAttackFormation; jobParams.bForceAttackFormation copies
     unsigned char m_BreakApartNotified;    // +0xC4 Update's one-shot leader notification latch
     unsigned char m_LeaderSuppressed;      // +0xC5 SuppressCurrentLeader; hides both leaders
     unsigned char m_ReleaseRequested;      // +0xC6 RequestRelease
@@ -981,10 +981,10 @@ public:
     // FUN_062ec5b0: when +0xBF is set, *Out = +0xB4; returns +0xBF.
     unsigned char TryGetLeaderDockTargetID(unsigned int* out) const;
 
-    // FUN_062ec5d0: +0xBD = P1, +0xA8 = P2, +0xAC = P3,
-    // +0xC2 = P4, +0xB8 = P5 -- the order block GetDirectiveOrder copies out.
-    void SetDirectiveOrder(unsigned char p1, unsigned int p2, unsigned int p3, unsigned char p4,
-                           unsigned int p5);
+    // FUN_062ec5d0: +0xBD = orderPending, +0xA8 = orderObjectID, +0xAC = orderSecondObjectID,
+    // +0xC2 = orderCommitDirectly, +0xB8 = orderLaneParam -- the order block GetDirectiveOrder copies out.
+    void SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID, unsigned char orderCommitDirectly,
+                           unsigned int orderLaneParam);
 
     // FUN_062ec610: copies +0xA8 / +0xAC / +0xBD / +0xC2 / +0xB8 to
     // Out +0x00 / +0x04 / +0x08 / +0x09 / +0x0C (a 0x10-byte block).
@@ -1008,7 +1008,7 @@ public:
     bool FollowerDirectiveGateB() const;
 
     // FUN_062ecc50: +0xC3 = Value.
-    void SetFlagC3(unsigned char value);
+    void SetForceAttackFormation(unsigned char value);
 
     // FUN_062ecc60 / FUN_062ecce0: the owning ship's formation leader, when there is one, gets
     // QueueNotification(Leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0) and then (Leader,

@@ -477,7 +477,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // LoadOptList pads every section to at least 15 rows, so 14 rows are always there.
             for (int index = 0; index < 14; ++index)
             {
-                if (m_OptionsA[index].ID == 0x536)
+                if (m_InterfaceOptions[index].ID == 0x536)
                     ShowRowTip(index);
             }
         }
@@ -625,9 +625,9 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (source == m_KeyScroll)
                 FillKeyRows((int)b);
             return 0;
-        case PREF_PAGE_INTERFACE: options = &m_OptionsA; break;
-        case PREF_PAGE_VIDEO: options = &m_OptionsC; break;
-        case PREF_PAGE_AUDIO: options = &m_OptionsB; break;
+        case PREF_PAGE_INTERFACE: options = &m_InterfaceOptions; break;
+        case PREF_PAGE_VIDEO: options = &m_VideoOptions; break;
+        case PREF_PAGE_AUDIO: options = &m_AudioOptions; break;
         default: return 0;
         }
         // Every section holds at least 15 rows (LoadOptList pads).
@@ -642,7 +642,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int row = -1;
         for (int index = 0; index < 14; ++index)
         {
-            if (row == -1 && m_OptionsA[index].ID == 0x536)
+            if (row == -1 && m_InterfaceOptions[index].ID == 0x536)
                 row = index;
         }
         SetSliderOption(0x536, (int)b, row);
@@ -658,11 +658,11 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (source != m_OptScroll[index])
                 continue;
-            if (m_OptionsB[index].ID == 0x581)
+            if (m_AudioOptions[index].ID == 0x581)
                 StopUISoundSlot(UI_SOUND_VOICE_TEST);
-            if (m_OptionsB[index].ID == 0x538)
+            if (m_AudioOptions[index].ID == 0x538)
                 StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-            if (m_OptionsB[index].ID == 0x539)
+            if (m_AudioOptions[index].ID == 0x539)
                 StopUISoundSlot(UI_SOUND_MUSIC_TEST);
         }
         return 0;
@@ -715,7 +715,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case PREF_PAGE_VIDEO:
     case PREF_PAGE_AUDIO:
     {
-        std::vector<PrefOption>& options = m_CurPage == PREF_PAGE_INTERFACE ? m_OptionsA : (m_CurPage == PREF_PAGE_VIDEO ? m_OptionsC : m_OptionsB);
+        std::vector<PrefOption>& options = m_CurPage == PREF_PAGE_INTERFACE ? m_InterfaceOptions : (m_CurPage == PREF_PAGE_VIDEO ? m_VideoOptions : m_AudioOptions);
         if (source == m_CancelButton)
         {
             Revert(true);
@@ -791,7 +791,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 int row = -1;
                 for (int index = 0; index < 14; ++index)
                 {
-                    if (row == -1 && m_OptionsA[index].ID == 0x536)
+                    if (row == -1 && m_InterfaceOptions[index].ID == 0x536)
                         row = index;
                 }
                 if (row >= 0)
@@ -1784,11 +1784,11 @@ bool CNNPreferences::LoadOptList(char const* path)
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Interface"))
-            ReadOptSection(reader, m_OptionsA, m_SeedMode != 0);
+            ReadOptSection(reader, m_InterfaceOptions, m_SeedMode != 0);
         if (reader.IsHeader("Audio"))
-            ReadOptSection(reader, m_OptionsB, m_SeedMode != 0);
+            ReadOptSection(reader, m_AudioOptions, m_SeedMode != 0);
         if (reader.IsHeader("Video"))
-            ReadOptSection(reader, m_OptionsC, m_SeedMode != 0);
+            ReadOptSection(reader, m_VideoOptions, m_SeedMode != 0);
     }
     reader.Close();
     if (m_SeedMode != 0)
@@ -1807,11 +1807,11 @@ void CNNPreferences::TakeSnapshot()
     for (int index = 0; index < 14; ++index)
     {
         if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_OptionsA[index];
+            row = m_InterfaceOptions[index];
         else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_OptionsC[index];
+            row = m_VideoOptions[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_OptionsB[index];
+            row = m_AudioOptions[index];
         if (row.Header != 0)
         {
             m_Snapshot[index] = -1.0f;
@@ -1949,9 +1949,9 @@ void CNNPreferences::ApplyPercent(int percent)
     // FUN_004b0370 (RET 4): every row with a default (+0x08 != -1) of the three sections, in
     // the order retail +0x504, +0x524, +0x544, gets it -- sliders through FUN_004b1450, toggles through
     // FUN_004b1d20, both with row -1. The size is re-read every pass.
-    for (unsigned index = 0; index < m_OptionsA.size(); ++index)
+    for (unsigned index = 0; index < m_InterfaceOptions.size(); ++index)
     {
-        PrefOption const entry = m_OptionsA[index];
+        PrefOption const entry = m_InterfaceOptions[index];
         if (entry.DefaultValue == -1)
             continue;
         if (entry.Slider != 0)
@@ -1959,9 +1959,9 @@ void CNNPreferences::ApplyPercent(int percent)
         else
             SetToggleOption(entry.ID, entry.DefaultValue, -1);
     }
-    for (unsigned index = 0; index < m_OptionsB.size(); ++index)
+    for (unsigned index = 0; index < m_AudioOptions.size(); ++index)
     {
-        PrefOption const entry = m_OptionsB[index];
+        PrefOption const entry = m_AudioOptions[index];
         if (entry.DefaultValue == -1)
             continue;
         if (entry.Slider != 0)
@@ -1969,9 +1969,9 @@ void CNNPreferences::ApplyPercent(int percent)
         else
             SetToggleOption(entry.ID, entry.DefaultValue, -1);
     }
-    for (unsigned index = 0; index < m_OptionsC.size(); ++index)
+    for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
     {
-        PrefOption const entry = m_OptionsC[index];
+        PrefOption const entry = m_VideoOptions[index];
         if (entry.DefaultValue == -1)
             continue;
         if (entry.Slider != 0)
@@ -2069,9 +2069,9 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         else if (id == 0x767)
         {
             // The graphics preset drives every video row that has a range.
-            for (unsigned index = 0; index < m_OptionsC.size(); ++index)
+            for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
             {
-                PrefOption const entry = m_OptionsC[index];
+                PrefOption const entry = m_VideoOptions[index];
                 if (entry.Minimum == -1 || entry.ID == 0x767)
                     continue;
                 if (entry.Slider != 0)
@@ -2306,11 +2306,11 @@ void CNNPreferences::UpdateDirty(int id, float value)
     for (int index = 0; index < 14 && !found; ++index)
     {
         if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_OptionsA[index];
+            row = m_InterfaceOptions[index];
         else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_OptionsC[index];
+            row = m_VideoOptions[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_OptionsB[index];
+            row = m_AudioOptions[index];
         if (row.Header != 0)
             continue;
         if (row.Slider != 0)
@@ -2383,11 +2383,11 @@ void CNNPreferences::ShowRowTip(int row)
     }
     PrefOption entry;
     if (m_CurPage == PREF_PAGE_INTERFACE)
-        entry = m_OptionsA[row];
+        entry = m_InterfaceOptions[row];
     else if (m_CurPage == PREF_PAGE_VIDEO)
-        entry = m_OptionsC[row];
+        entry = m_VideoOptions[row];
     else if (m_CurPage == PREF_PAGE_AUDIO)
-        entry = m_OptionsB[row];
+        entry = m_AudioOptions[row];
     else
         return;
     if (entry.InfoIDs <= 0 || m_KeyCapture != 0 || m_VideoConfirm != 0)
@@ -2435,11 +2435,11 @@ void CNNPreferences::Revert(bool apply)
     for (int index = 0; index < 14; ++index)
     {
         if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_OptionsA[index];
+            row = m_InterfaceOptions[index];
         else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_OptionsC[index];
+            row = m_VideoOptions[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_OptionsB[index];
+            row = m_AudioOptions[index];
         if (row.Header != 0)
             continue;
         if (row.Slider != 0)
@@ -2562,11 +2562,11 @@ void CNNPreferences::RefreshRows(int id)
         if (m_CurPage == PREF_PAGE_INTERFACE || m_CurPage == PREF_PAGE_VIDEO || m_CurPage == PREF_PAGE_AUDIO)
         {
             if (m_CurPage == PREF_PAGE_INTERFACE)
-                row = m_OptionsA[index];
+                row = m_InterfaceOptions[index];
             else if (m_CurPage == PREF_PAGE_VIDEO)
-                row = m_OptionsC[index];
+                row = m_VideoOptions[index];
             else
-                row = m_OptionsB[index];
+                row = m_AudioOptions[index];
             if (row.ID == 0x534 || row.ID == 0x657)
             {
                 unsigned long ability = 0;

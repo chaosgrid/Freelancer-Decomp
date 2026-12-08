@@ -147,7 +147,7 @@ public:
     // Moves every queued message whose senderID == id from this list into dest.
     void ExtractMsgs(unsigned long id, CDPMsgList& dest);
     // Moves every message from other into this list, then clears other and resets its event.
-    void CopyList(CDPMsgList& other);
+    void MoveList(CDPMsgList& other);  // retail: CopyList
     void WaitForMsg(unsigned long timeoutMs);
     void SetEmptyEvent();
 

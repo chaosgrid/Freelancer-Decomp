@@ -447,7 +447,7 @@ void LoadHUDElementsFromINI()
                 {
                     if (reader.IsValue("shapes"))
                     {
-                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_Data); // FUN_00425b30
+                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_00425b30
                     }
                     else if (reader.IsValue("static_txm"))
                     {

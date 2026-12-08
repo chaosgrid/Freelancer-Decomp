@@ -981,7 +981,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
     SetManeuverInfo maneuver;
     maneuver.ShipFrom = WatchedObject(CHUDItem::m_Target)->GetID();
     maneuver.ObjectID = target->GetID();
-    maneuver.Flag = (unsigned)behaviorID;
+    maneuver.ManeuverID = (unsigned)behaviorID;
     g_Server->SetManeuver(GetPlayerConnectionID(), maneuver);
     return result;
 }

@@ -346,14 +346,14 @@ struct CDeformable : IDeformable, IEngineComponent
     Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) override;
     Genresult DACOM_API GetBoundSphere(void* instance, float* outRadius, Vector* outCenter) override;
     int DACOM_API Initialize() override;
-    int DACOM_API CreateArchetype(ArchetypeIndex arg1, IFileSystem* arg2) override;
-    int DACOM_API DuplicateArchetype(ArchetypeIndex arg1, ArchetypeIndex arg2) override;
-    int DACOM_API DestroyArchetype(ArchetypeIndex arg1) override;
-    int DACOM_API QueryArchetype(ArchetypeIndex arg1, const char* iid, void** out) override;
-    int DACOM_API CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2) override;
-    int DACOM_API DestroyInstance(InstanceIndex arg1) override;
-    int DACOM_API UpdateInstance(InstanceIndex arg1, void* arg2) override;
-    int DACOM_API QueryInstance(InstanceIndex arg1, const char* iid, void** out) override;
+    int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
+    int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override;
+    int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override;
+    int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
+    int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
+    int DACOM_API DestroyInstance(InstanceIndex instance) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg2) override;
+    int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(void* arg1) override;
 };
 
@@ -397,7 +397,7 @@ public:
     unsigned long DACOM_API Release() override;
 
     // FUN_065f1900 (thiscall). Defined in Deformable.cpp.
-    Genresult ApplyCreateInstanceInit(AggDesc18* desc);
+    Genresult ApplyCreateInstanceInit(EngineComponentDesc* desc);
 };
 
 // FUN_065f36c0 ctor: 150 * 0x34 + header. FUN_065f13e0 identity at bone+4.

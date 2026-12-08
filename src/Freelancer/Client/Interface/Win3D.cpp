@@ -1166,12 +1166,12 @@ void Win3DStartupManager(int width, int height)
     MouseInitCursors();
     Win3DImmedBatchCreateAll();
 
-    // A "FileSystem" for interface\interface.generic.vms under DALib::g_Data, the description
+    // A "FileSystem" for interface\interface.generic.vms under DALib::g_DataFileSystem, the description
     // filled like every other client call site.
     FileSystemDesc desc;
     desc.Init("interface\\interface.generic.vms", "FileSystem");
     IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                                                reinterpret_cast<void**>(&fsOut)) >= 0)
     {
         g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(

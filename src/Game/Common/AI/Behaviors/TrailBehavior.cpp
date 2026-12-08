@@ -174,7 +174,7 @@ void CTrailBehavior::OnEngage()
     m_BreakRollThrottle = p.TrailBreakRollThrottle;
     m_BreakAfterburner = p.TrailBreakAfterburner;
     m_MaxTurnThrottle = p.TrailMaxTurnThrottle;
-    m_Face.SetScale94(p.TrailMaxTurnThrottle);                        // FUN_062d9490
+    m_Face.SetTurnThrottle(p.TrailMaxTurnThrottle);                        // FUN_062d9490
     m_AxisArmed = 0;
     m_MatchThrottleDriving = 0;
 }
@@ -403,9 +403,9 @@ int CTrailBehavior::OnUpdate()
                 m_Afterburner.Update(m_DeltaTime);
             m_Face.Update(m_DeltaTime);
             m_Move.SetMode(MOVE_MODE_ENGINE);                                        // FUN_062d5980
-            m_Move.SetScale40(1.0f);                                  // ICF fold 062a33e0
+            m_Move.SetThrottle(1.0f);                                  // ICF fold 062a33e0
             m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);   // FUN_062d58f0
-            m_Move.SetAngle38(3.14159274f);                           // ICF fold 063275f0
+            m_Move.SetMaxThrustBearing(3.14159274f);                           // ICF fold 063275f0
             m_Move.Update(m_DeltaTime);
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -482,10 +482,10 @@ int CTrailBehavior::OnUpdate()
     else
     {
         m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Move.SetScale40(1.0f);
+        m_Move.SetThrottle(1.0f);
         m_Move.SetWatchObject(leader);                                // FUN_062d5760
-        m_Move.SetAngle38(3.14159274f);
-        m_Move.SetRange3c(m_TrailDistance);                          // ICF fold 062a66b0
+        m_Move.SetMaxThrustBearing(3.14159274f);
+        m_Move.SetArrivalRange(m_TrailDistance);                          // ICF fold 062a66b0
         driver = &m_Move;
     }
     driver->Update(m_DeltaTime);

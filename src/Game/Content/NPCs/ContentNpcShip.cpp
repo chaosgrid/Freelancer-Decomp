@@ -607,12 +607,12 @@ void CContentNpcShip::ScanStateChange(bool scanning)
 }
 
 // LAB_06f34090. The message goes to controller 0.
-void CContentNpcShip::CombatStateNotification(CSNType type, Uint param1, Uint param2)
+void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
     pub::Controller::CombatStateMessage msg;
     msg.Type = (unsigned int)type;
-    msg.ObjectID = param1;
-    msg.TargetID = param2;
+    msg.ObjectID = objectID;
+    msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE) ? 1 : 0;
     unsigned int controller = 0;

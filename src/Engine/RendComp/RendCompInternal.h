@@ -137,10 +137,10 @@ struct FLODSet
     std::vector<FLODEntry> Entries; // +0x00
     int LODCount;                   // +0x04
     int CurrentLOD;                 // +0x08
-    unsigned char Flag;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
+    unsigned char RootLODSelection;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
     std::vector<float> LODRanges;      // +0x10 Get/SetArchetypeLODRange, FUN_06c32040
 
-    FLODSet() : LODCount(0), CurrentLOD(0), Flag(0) {}
+    FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(0) {}
 
     void Resize(int count);
     void Assign(const FLODSet& src);

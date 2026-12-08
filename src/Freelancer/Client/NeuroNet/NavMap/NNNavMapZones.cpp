@@ -12,7 +12,7 @@
 #include "NNNavMap.h"
 #include "NNNavMapInternal.h"
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830), visit flags
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830), visit flags
 #include "Common/Graphics/MeshHolder.h"       // CClientMeshHolder::LoadFromPath, CMeshHolder::Render / Position
 #include "Common/Fonts/FontAtlas.h"             // FontAtlasSetDrawColor (FUN_00417780)
 #include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
@@ -27,7 +27,7 @@
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchB (DAT_0066fc60)
 #include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB, NNReputationColorARGB, the palette
 #include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCountRetail (FUN_004c4690)
+#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCount (FUN_004c4690)
 #include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
 #include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera, AsCamera
 #include "Interface/Controls/TextWin.h"               // TextWinProjectExtent / TextWinProjectPoint
@@ -285,7 +285,7 @@ namespace
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
         unsigned char flags = 0;
-        GetPlayerVisitFlagsRetail(zone->GetID(), &flags, 1, 0); // FUN_004c4da0(id, &flags, 1, 0)
+        GetPlayerVisitFlags(zone->GetID(), &flags, 1, 0); // FUN_004c4da0(id, &flags, 1, 0)
         unsigned char const own = zone->GetVisit();
         return ((flags | own) & bit) != 0;
     }
@@ -473,7 +473,7 @@ bool CNNNavMap::BuildZoneShading()
     m_ShadeVertexCount = 0;
     m_ShadeIndexCount = 0;
     NavMapFrame const frame = MakeZoneFrame(this);
-    int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 (DAT_0061226c)
+    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 (DAT_0061226c)
 
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {

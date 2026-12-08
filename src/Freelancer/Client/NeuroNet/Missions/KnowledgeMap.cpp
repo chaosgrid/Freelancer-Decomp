@@ -5,7 +5,7 @@
 
 #include "KnowledgeMap.h"
 
-#include "Core/Player.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail (FUN_004c4da0 / FUN_004c4e00)
+#include "Core/Player.h" // GetPlayerVisitFlags / SetPlayerVisitFlags (FUN_004c4da0 / FUN_004c4e00)
 #include "Core/Globals.h"                // CopyBoundedString (FUN_00417c50)
 
 #include "Common/FLIDMaker.h"         // CreateID
@@ -38,16 +38,16 @@ namespace
     void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
         unsigned char known = 0;
-        if (GetPlayerVisitFlagsRetail(id, &known, 0, 0))
+        if (GetPlayerVisitFlags(id, &known, 0, 0))
         {
             if ((unsigned char)(flags & known) == flags)
             {
                 return;
             }
-            SetPlayerVisitFlagsRetail(id, (unsigned char)(known | flags), true);
+            SetPlayerVisitFlags(id, (unsigned char)(known | flags), true);
             return;
         }
-        SetPlayerVisitFlagsRetail(id, flags, true);
+        SetPlayerVisitFlags(id, flags, true);
     }
 } // namespace
 

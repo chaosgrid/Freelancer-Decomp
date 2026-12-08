@@ -116,7 +116,7 @@ private:
 public:
     Genresult ClearRuntime();
     Genresult InitializeBase(IDAComponent* inOuter);
-    Genresult InitializeFromDescriptor(const AggDesc14* desc);
+    Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
     Genresult ParseMaterialMap();
     CRCSlot* FindByCRC(unsigned long crc);
     MaterialGroup* FindGroup(unsigned long id);

@@ -574,7 +574,7 @@ int CSrvGameObject::GetFormationFollowerCount() { return 0; }                   
 
 int CSrvGameObject::ToggleThrusters(bool, int) { return -3; }                                    // 06cef350
 
-int CSrvGameObject::Slot6C(int, int) { return -3; }                                     // 06cef350
+int CSrvGameObject::PlayShipVoice(int, int) { return -3; }                                     // 06cef350
 
 int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }  // 06cef360
 

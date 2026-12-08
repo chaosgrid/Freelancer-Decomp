@@ -167,7 +167,7 @@ public:
     // TODO: semantic names of the neutral native fields are not yet proven.
     unsigned int ShipFrom;
     unsigned int ObjectID;
-    unsigned int Flag;
+    unsigned int ManeuverID;
 };
 
 class CRequestEventPacket : public CDAPacket {

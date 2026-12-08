@@ -189,7 +189,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
                 glue->m_Sink->AttachTransport(endpoint, static_cast<CGunDP8Transport*>(client));
             if (endpoint != nullptr)
             {
-                endpoint->SetField_0x0c(0);
+                endpoint->SetNoGuarantee(0);
                 endpoint->SetAutoFlush(1);
             }
             glue->m_Queue = queue;

@@ -136,15 +136,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06220020 (this, Param1, Key, Out):
+    // FUN_06220020 (this, rootParent, Key, Out):
     //   operator_new(0x24) and the effect constructor inline (count +0x20 = 1) come FIRST;
     //   this->+0x2C FindByHash(Key as a raw dword, &Archetype); non-zero -> Release the
     //   archetype if one came back, return -8 -- the new effect is not released (retail
     //   leaks it on this path).
-    //   Otherwise Desc = {8, "FxEffect" (0x06256054), Archetype, Param1}; Result = effect
+    //   Otherwise Desc = {8, "FxEffect" (0x06256054), Archetype, rootParent}; Result = effect
     //   +0x48 Initialize(&Desc); if Out != 0, *Out = effect -- whatever Result is; the
     //   archetype reference is released; return Result.
-    Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* param1, void* key, IFxEffect** out)
+    Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
     {
         CFXEffectObject* const effect = new CFXEffectObject();
         IFxEffectArchetype* archetype = nullptr;
@@ -160,7 +160,7 @@ namespace AlchemyImpl
         desc.Size = 8;
         desc.NameAt4 = "FxEffect";
         desc.Archetype = archetype;
-        desc.RootParent = param1;
+        desc.RootParent = rootParent;
         const Genresult result = effect->Initialize(reinterpret_cast<Aggdesc*>(&desc));
         if (out != nullptr)
             *out = effect;

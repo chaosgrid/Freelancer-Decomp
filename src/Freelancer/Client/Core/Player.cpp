@@ -130,32 +130,32 @@ namespace
     // (+0x1cc) and m_CharacterInfoArrived (+0x1d4).
 } // namespace
 
-unsigned GetPlayerShipArchetypeIDRetail()
+unsigned GetPlayerShipArchetypeID()
 {
     return g_PlayerShipArchetypeID;
 }
 
-EquipDescList& GetPlayerEquipDescListRetail()
+EquipDescList& GetPlayerEquipDescList()
 {
     return g_PlayerEquipDescList;
 }
 
-unsigned GetPlayerEquipRevisionRetail()
+unsigned GetPlayerEquipRevision()
 {
     // FUN_004c4f90.
     return g_EquipListGeneration;
 }
 
-unsigned GetPlayerCollisionRevisionRetail()
+unsigned GetPlayerCollisionRevision()
 {
     // FUN_004c4fa0.
     return g_CollisionListGeneration;
 }
 
-bool ModifyPlayerEquipRetail(unsigned short id, CacheString const* hardpoint, int count,
+bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped)
 {
-    // FUN_004c43d0 (cdecl). Caller: FUN_004c4540 (ReqModifyPlayerEquipRetail, below).
+    // FUN_004c43d0 (cdecl). Caller: FUN_004c4540 (ReqModifyPlayerEquip, below).
     EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
@@ -191,7 +191,7 @@ bool ModifyPlayerEquipRetail(unsigned short id, CacheString const* hardpoint, in
     return true;
 }
 
-EquipDesc* FindPlayerNonMissionEquipRetail(unsigned archID)
+EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 {
     // FUN_004c45d0.
     EquipDesc* desc = g_PlayerEquipDescList.TraverseEquipmentType(archID, nullptr);
@@ -206,7 +206,7 @@ EquipDesc* FindPlayerNonMissionEquipRetail(unsigned archID)
     return nullptr;
 }
 
-void AddPlayerEquipRetail(unsigned char unusedFlag, EquipDesc const* desc)
+void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc)
 {
     // FUN_004c4170 (cdecl). The first argument is never read.
     (void)unusedFlag;
@@ -223,7 +223,7 @@ void AddPlayerEquipRetail(unsigned char unusedFlag, EquipDesc const* desc)
     }
 }
 
-bool RemovePlayerEquipRetail(unsigned char unusedFlag, unsigned short id, int count)
+bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 {
     // FUN_004c4320 (cdecl). The first argument is never read.
     (void)unusedFlag;
@@ -249,78 +249,78 @@ bool RemovePlayerEquipRetail(unsigned char unusedFlag, unsigned short id, int co
 // The player's loadout requests to the server (0x004c3df0..0x004c4f50)
 // ---------------------------------------------------------------------------------------------
 
-bool IsPlayerDockedRetail()
+bool IsPlayerDocked()
 {
     // FUN_004c4810.
-    return (GetPlayerBaseIDRetail() & 0x3fffffff) != 0;
+    return (GetPlayerBaseID() & 0x3fffffff) != 0;
 }
 
-void ReqPlayerEquipmentRetail(EquipDescList const* list)
+void ReqPlayerEquipment(EquipDescList const* list)
 {
     // FUN_004c4040 (cdecl): g_Server slot 28 (+0x70); g_Server is not null-tested.
     g_Server->ReqEquipment(*list, GetPlayerConnectionID());
 }
 
-bool ReqModifyPlayerEquipRetail(unsigned short id, CacheString const* hardpoint, int count,
+bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                                 float health, unsigned char equipped)
 {
     // FUN_004c4540 (cdecl): g_Server slot 32 (+0x80), then the local copy.
     g_Server->ReqModifyItem(id, hardpoint->Value, count, health, equipped,
                             GetPlayerConnectionID());
-    return ModifyPlayerEquipRetail(id, hardpoint, count, health, equipped);
+    return ModifyPlayerEquip(id, hardpoint, count, health, equipped);
 }
 
-void ReqPlayerShipArchRetail(unsigned archID)
+void ReqPlayerShipArch(unsigned archID)
 {
     // FUN_004c3df0 (cdecl): g_Server slot 25 (+0x64); g_Server is not null-tested.
     g_Server->ReqShipArch(archID, GetPlayerConnectionID());
 }
 
-void ReqPlayerHullStatusRetail(float health)
+void ReqPlayerHullStatus(float health)
 {
     // FUN_004c4f50 (cdecl): g_Server slot 26 (+0x68); the float goes through as a dword.
     g_Server->ReqHullStatus(health, GetPlayerConnectionID());
 }
 
-void ReqPlayerCollisionGroupsRetail(std::list<CollisionGroupDesc> const* groups)
+void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups)
 {
     // FUN_004c3f10 (cdecl): g_Server slot 27 (+0x6c) with the list by reference.
     g_Server->ReqCollisionGroups(*groups, GetPlayerConnectionID());
 }
 
-void ReqPlayerCashRetail(int cash)
+void ReqPlayerCash(int cash)
 {
     // FUN_004c4cc0 (cdecl): g_Server slot 33 (+0x84).
     g_Server->ReqSetCash(cash, GetPlayerConnectionID());
 }
 
-void ReqPlayerSpendCashRetail(int amount)
+void ReqPlayerSpendCash(int amount)
 {
     // FUN_004c4d50 (cdecl): g_Server slot 34 (+0x88) with the amount negated.
     g_Server->ReqChangeCash(-amount, GetPlayerConnectionID());
 }
 
-void ReqPlayerGainCashRetail(int amount)
+void ReqPlayerGainCash(int amount)
 {
     // FUN_004c4d30 (cdecl): g_Server slot 34 (+0x88) with the amount as given.
     g_Server->ReqChangeCash(amount, GetPlayerConnectionID());
 }
 
-void ReqAddPlayerItemOnHardpointRetail(unsigned archID, CacheString const* hardpoint, float health)
+void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health)
 {
     // FUN_004c41d0 (cdecl): g_Server slot 30 (+0x78) -- (ArchId, *Hardpoint, 1, Health, 1,
     // DAT_00673344).
     g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
 }
 
-void ReqAddPlayerMountedCargoRetail(unsigned archID, float health)
+void ReqAddPlayerMountedCargo(unsigned archID, float health)
 {
     // FUN_004c4200 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, 1, Health, 1, DAT_00673344).
     g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
                          GetPlayerConnectionID());
 }
 
-void ReqAddPlayerCargoRetail(unsigned archID, int count, float health)
+void ReqAddPlayerCargo(unsigned archID, int count, float health)
 {
     // FUN_004c4230 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, Count, Health, 0,
     // DAT_00673344).
@@ -328,57 +328,57 @@ void ReqAddPlayerCargoRetail(unsigned archID, int count, float health)
                          GetPlayerConnectionID());
 }
 
-bool ReqRemovePlayerEquipRetail(unsigned short id, int count)
+bool ReqRemovePlayerEquip(unsigned short id, int count)
 {
     // FUN_004c4260 (cdecl): g_Server slot 31 (+0x7c).
     g_Server->ReqRemoveItem(id, count, GetPlayerConnectionID());
     // FUN_004c4320's body, inlined in retail.
-    return RemovePlayerEquipRetail(0, id, count);
+    return RemovePlayerEquip(0, id, count);
 }
 
-std::list<CollisionGroupDesc>& GetPlayerCollisionGroupListRetail()
+std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
 {
     return g_PlayerCollisionGroups;
 }
 
-unsigned const* GetPlayerComCostumePartsRetail()
+unsigned const* GetPlayerComCostumeParts()
 {
     // FUN_004c3de0 hands out &DAT_006728e4 itself.
     return g_PlayerCostumes.Com.PartIDs;
 }
 
-int GetPlayerComCostumeAccessoryCountRetail()
+int GetPlayerComCostumeAccessoryCount()
 {
     return (int)g_PlayerCostumes.Com.AccessoryCount;
 }
 
-unsigned const* GetPlayerComCostumeAccessoriesRetail()
+unsigned const* GetPlayerComCostumeAccessories()
 {
     return g_PlayerCostumes.Com.AccessoryIDs;
 }
 
-unsigned GetPlayerVoiceIDRetail()
+unsigned GetPlayerVoiceID()
 {
     return g_PlayerVoiceID;
 }
 
-int GetPlayerRepVibeRetail()
+int GetPlayerRepVibe()
 {
     return g_PlayerRepVibe;
 }
 
-float GetPlayerHealthScaleRetail()
+float GetPlayerHealthScale()
 {
     return g_PlayerHealthScale;
 }
 
-int GetPlayerRankLevelRetail()
+int GetPlayerRankLevel()
 {
     // FUN_004c55d0.
     return g_PlayerRankLevel;
 }
 
-void SetPlayerRankLevelRetail(int level)
+void SetPlayerRankLevel(int level)
 {
     // FUN_004c55e0 (cdecl).
     g_PlayerRankLevel = level;
@@ -389,32 +389,32 @@ void SetPlayerRankLevelRetail(int level)
 void HUDMessageQueueRequestRankRefresh()
 {
     // No null test on g_Server.
-    SetPlayerRankLevelRetail(-1);
+    SetPlayerRankLevel(-1);
     unsigned char data[4] = {0, 0, 0, 0};
     g_Server->RequestRankLevel(GetPlayerConnectionID(), data, 4);
 }
 
-unsigned GetPlayerCreditsRetail()
+unsigned GetPlayerCredits()
 {
     return g_PlayerCredits;
 }
 
-unsigned GetPlayerStarSystemIDRetail()
+unsigned GetPlayerStarSystemID()
 {
     return g_PlayerStarSystemID;
 }
 
-unsigned GetPlayerBaseIDRetail()
+unsigned GetPlayerBaseID()
 {
     return g_PlayerBaseID;
 }
 
-unsigned GetPlayerLocationIDRetail()
+unsigned GetPlayerLocationID()
 {
     return g_PlayerLocationID;
 }
 
-void SetPlayerShipArchetypeIDRetail(unsigned shipArchID)
+void SetPlayerShipArchetypeID(unsigned shipArchID)
 {
     // FUN_004c3e20 (cdecl).
     if (g_PlayerShipArchetypeID == shipArchID)
@@ -450,7 +450,7 @@ void SetPlayerShipArchetypeIDRetail(unsigned shipArchID)
     ship->RebuildModel();                             // FUN_00447210 (tail jump)
 }
 
-void SyncPlayerEquipDescListRetail(EquipDescList const& source)
+void SyncPlayerEquipDescList(EquipDescList const& source)
 {
     // FUN_004c4070 — the singleton list is emptied first, unconditionally (an inlined erase
     // loop; there is no EquipDescList::clear export), and only then assigned from Source when
@@ -461,7 +461,7 @@ void SyncPlayerEquipDescListRetail(EquipDescList const& source)
     ++g_EquipListGeneration;
 }
 
-void SyncPlayerCollisionGroupListRetail(std::list<CollisionGroupDesc> const& source)
+void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 {
     // FUN_004c3f30 (cdecl), with VC6 std::list::operator= inlined.
     if (&source != &g_PlayerCollisionGroups)
@@ -473,34 +473,34 @@ void SyncPlayerCollisionGroupListRetail(std::list<CollisionGroupDesc> const& sou
         ship->RebuildModel();
 }
 
-void SetPlayerBaseCostumeRetail(Costume const& source)
+void SetPlayerBaseCostume(Costume const& source)
 {
     // FUN_004c3d20.
     CopyCostume(g_PlayerCostumes.Base, source);
 }
 
-void SetPlayerComCostumeRetail(Costume const& source)
+void SetPlayerComCostume(Costume const& source)
 {
     // FUN_004c3d80.
     CopyCostume(g_PlayerCostumes.Com, source);
 }
 
-void SetPlayerVoiceIDRetail(unsigned voiceID)
+void SetPlayerVoiceID(unsigned voiceID)
 {
     g_PlayerVoiceID = voiceID;
 }
 
-void SetPlayerRepVibeRetail(int vibe)
+void SetPlayerRepVibe(int vibe)
 {
     g_PlayerRepVibe = vibe;
 }
 
-void SetPlayerHealthScaleRetail(float scale)
+void SetPlayerHealthScale(float scale)
 {
     g_PlayerHealthScale = scale;
 }
 
-void SetPlayerCreditsRetail(unsigned credits, int fromCharacterSelect)
+void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
 {
     // FUN_004c4cf0 (cdecl). Only the low byte of bFromCharacterSelect is tested. Otherwise
     // (IClient SETCASH) UI sound slot 0x26 plays only when the new amount is greater than the
@@ -511,19 +511,19 @@ void SetPlayerCreditsRetail(unsigned credits, int fromCharacterSelect)
     g_PlayerCredits = credits;
 }
 
-void SetPlayerNumKillsRetail(unsigned kills)
+void SetPlayerNumKills(unsigned kills)
 {
     // FUN_004c4d70.
     g_PlayerNumKills = kills;
 }
 
-void SetPlayerMissionSuccessesRetail(unsigned successes)
+void SetPlayerMissionSuccesses(unsigned successes)
 {
     // FUN_004c4d80.
     g_PlayerMissionSuccesses = successes;
 }
 
-void SetPlayerMissionFailuresRetail(unsigned failures)
+void SetPlayerMissionFailures(unsigned failures)
 {
     // FUN_004c4d90.
     g_PlayerMissionFailures = failures;
@@ -544,18 +544,18 @@ namespace
         if ((flags & 0x81) != 0)
             return;
         flags = (unsigned char)(flags | VISIT_SHOWN);
-        SetPlayerVisitFlagsRetail(g_PlayerStarSystemID, flags, true);
+        SetPlayerVisitFlags(g_PlayerStarSystemID, flags, true);
     }
 } // namespace
 
-void SetPlayerStarSystemIDRetail(unsigned systemID)
+void SetPlayerStarSystemID(unsigned systemID)
 {
     // FUN_004c4840.
     g_PlayerStarSystemID = systemID;
     MarkPlayerSystemVisited(systemID);
 }
 
-void SetPlayerBaseIDRetail(unsigned baseID)
+void SetPlayerBaseID(unsigned baseID)
 {
     // FUN_004c4910 (retail takes the id through a pointer). The base's system is IBase vt+0x10;
     // neither lookup is null-tested, as retail.
@@ -567,7 +567,7 @@ void SetPlayerBaseIDRetail(unsigned baseID)
     MarkPlayerSystemVisited(g_PlayerStarSystemID);
 }
 
-bool GetPlayerVisitFlagsRetail(unsigned id, unsigned char* outFlags, unsigned arg3,
+bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
                                unsigned arg4)
 {
     // FUN_004c4da0: lower_bound (FUN_0052c7a0), then the key test. The third and fourth
@@ -581,7 +581,7 @@ bool GetPlayerVisitFlagsRetail(unsigned id, unsigned char* outFlags, unsigned ar
     return true;
 }
 
-void SetPlayerVisitFlagsRetail(unsigned id, unsigned char flags, bool notifyServer)
+void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
     // FUN_004c4e00. The find is FUN_00432240.
     std::map<unsigned, unsigned char>::iterator const found = g_PlayerVisitMap.find(id);
@@ -605,20 +605,20 @@ void SetPlayerVisitFlagsRetail(unsigned id, unsigned char flags, bool notifyServ
     g_Server->SetVisitedState(GetPlayerConnectionID(), record, 9);
 }
 
-void ClearPlayerVisitMapRetail()
+void ClearPlayerVisitMap()
 {
     // The map clear FUN_004c4a80 and FUN_004c4bc0 inline.
     g_PlayerVisitMap.clear();
 }
 
-void ClearPlayerShipArchAndHealthRetail()
+void ClearPlayerShipArchAndHealth()
 {
     // FUN_004c4a80 only: two plain stores, not the setters.
     g_PlayerShipArchetypeID = 0;   // DAT_0067337c
     g_PlayerHealthScale = 0.0f;    // DAT_00673380
 }
 
-void SetPlayerCollisionGroupHealthRetail(unsigned short id, float health)
+void SetPlayerCollisionGroupHealth(unsigned short id, float health)
 {
     // FUN_004c4000 (cdecl). The counter is bumped whether or not one matched.
     for (std::list<CollisionGroupDesc>::iterator it = g_PlayerCollisionGroups.begin();
@@ -633,37 +633,37 @@ void SetPlayerCollisionGroupHealthRetail(unsigned short id, float health)
     ++g_CollisionListGeneration;
 }
 
-void SetPlayerLocationIDRetail(unsigned locationID)
+void SetPlayerLocationID(unsigned locationID)
 {
     g_PlayerLocationID = locationID;
 }
 
-float const* GetPlayerLastPositionRetail()
+float const* GetPlayerLastPosition()
 {
     // FUN_004c4a20.
     return &g_PlayerLastPosition.x;
 }
 
-void SetPlayerLastPositionRetail(float const* position)
+void SetPlayerLastPosition(float const* position)
 {
     // FUN_004c4a30.
     g_PlayerLastPosition = {position[0], position[1], position[2]};
 }
 
-float const* GetPlayerLastOrientationRetail()
+float const* GetPlayerLastOrientation()
 {
     // FUN_004c4a50.
     return g_PlayerLastOrientation;
 }
 
-void SetPlayerLastOrientationRetail(float const* orientation)
+void SetPlayerLastOrientation(float const* orientation)
 {
     // FUN_004c4a60.
     for (int index = 0; index < 9; ++index)
         g_PlayerLastOrientation[index] = orientation[index];
 }
 
-void InitCreateParmsScratchRetail(void* parmsBytes)
+void InitCreateParmsScratch(void* parmsBytes)
 {
     // FUN_0052e0a0 (thiscall, returns this) -- the exe's compiled CSimple::CreateParms default
     // constructor: +0x00..+0x58 zero except HitPts +0x0c = -1.0f and the matrix diagonal
@@ -684,33 +684,33 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     if (charInfo == nullptr)
         return false;
 
-    SetPlayerVoiceIDRetail(charInfo->VoiceID);                     // +0x26c FUN_004c4660
-    SetPlayerHealthScaleRetail(charInfo->HullStatus);              // +0x244 FUN_004c4f80
-    SetPlayerShipArchetypeIDRetail(charInfo->ShipArchetype);       // +0x230 FUN_004c3e20
+    SetPlayerVoiceID(charInfo->VoiceID);                     // +0x26c FUN_004c4660
+    SetPlayerHealthScale(charInfo->HullStatus);              // +0x244 FUN_004c4f80
+    SetPlayerShipArchetypeID(charInfo->ShipArchetype);       // +0x230 FUN_004c3e20
 
     // +0x254 FUN_004c3f30, then +0x248 FUN_004c4070: the record's own EquipDescList is
     // list-assigned into the client singleton.
-    SyncPlayerCollisionGroupListRetail(charInfo->CollisionGroups);
-    SyncPlayerEquipDescListRetail(charInfo->Equipment);
+    SyncPlayerCollisionGroupList(charInfo->CollisionGroups);
+    SyncPlayerEquipDescList(charInfo->Equipment);
 
-    SetPlayerCreditsRetail((unsigned)charInfo->Money, 1);    // +0x234 FUN_004c4cf0
+    SetPlayerCredits((unsigned)charInfo->Money, 1);    // +0x234 FUN_004c4cf0
 
-    SetPlayerBaseCostumeRetail(charInfo->BaseCostume);             // +0x2a8 FUN_004c3d20
-    SetPlayerComCostumeRetail(charInfo->ComCostume);               // +0x274 FUN_004c3d80
+    SetPlayerBaseCostume(charInfo->BaseCostume);             // +0x2a8 FUN_004c3d20
+    SetPlayerComCostume(charInfo->ComCostume);               // +0x274 FUN_004c3d80
 
     unsigned baseID = charInfo->BaseID;                            // +0x264
     if ((baseID & 0x3fffffff) != 0)
     {
-        SetPlayerStarSystemIDRetail(0);
-        SetPlayerBaseIDRetail(baseID);
+        SetPlayerStarSystemID(0);
+        SetPlayerBaseID(baseID);
     }
     else
     {
-        SetPlayerBaseIDRetail(0);
-        SetPlayerStarSystemIDRetail(charInfo->SystemID);           // +0x260
+        SetPlayerBaseID(0);
+        SetPlayerStarSystemID(charInfo->SystemID);           // +0x260
     }
 
-    SetPlayerLocationIDRetail(charInfo->LocationID);               // +0x268 FUN_004c4a10
+    SetPlayerLocationID(charInfo->LocationID);               // +0x268 FUN_004c4a10
 
     // An empty name is the _Nullstr, i.e. L"". Retail copies it with an unbounded wcscpy into the
     // 24 wchars (005ab364); the port cuts a longer name at 23 characters.
@@ -792,7 +792,7 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
     g_LoginMgr.SaveFailureCount = set.SaveFailureCount;
 }
 
-wchar_t* GetPlayerCharacterNameRetail()
+wchar_t* GetPlayerCharacterName()
 {
     return g_PlayerCharacterName;
 }
@@ -801,7 +801,7 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
     // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by
     // CLoginMgr::OnCharacterSelectResponse). The response is read without a null test.
-    SetPlayerRepVibeRetail(response.VibeHandle); // FUN_004c4680
+    SetPlayerRepVibe(response.VibeHandle); // FUN_004c4680
 
     if (!SinglePlayer())
     {

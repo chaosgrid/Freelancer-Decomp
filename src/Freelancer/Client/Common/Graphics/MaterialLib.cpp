@@ -179,7 +179,7 @@ namespace Archetype
             desc.Init(path, "FileSystem");
 
             IFileSystem* fsOut = nullptr;
-            Genresult const openResult = static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(
+            Genresult const openResult = static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(
                 reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut));
             if (openResult < 0)
             {
@@ -300,7 +300,7 @@ namespace Archetype
         {
             if (count >= maximum)
                 break;
-            out[count] = ResolveMaterialEntry(pair->Path, true, pair->Arg);
+            out[count] = ResolveMaterialEntry(pair->Path, true, pair->LibraryID);
             ++count;
         }
         return count;

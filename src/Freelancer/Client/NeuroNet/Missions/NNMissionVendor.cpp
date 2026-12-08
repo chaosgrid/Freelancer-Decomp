@@ -5,7 +5,7 @@
 
 #include "NNMissionVendor.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeIDRetail (FUN_004c3e10)
+#include "Core/Player.h" // GetPlayerShipArchetypeID (FUN_004c3e10)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
 #include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), RdlAppendNode
@@ -85,10 +85,10 @@ namespace
     void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
     {
         FmtStr reward;
-        if (offer.IconTextureID != 0)
+        if (offer.Reward != 0)
         {
             reward.BeginMadLib(0x732);
-            reward.AppendInt(offer.IconTextureID);
+            reward.AppendInt(offer.Reward);
         }
         else
         {
@@ -222,7 +222,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         // Why there is nothing to offer.
         m_NoMissions = 1;
         unsigned ids = 0;
-        if (GetPlayerShipArchetypeIDRetail() == 0)
+        if (GetPlayerShipArchetypeID() == 0)
         {
             ids = 0x3b0;
         }

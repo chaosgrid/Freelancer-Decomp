@@ -6,7 +6,7 @@
 
 #include "NNCommodityByBase.h"
 
-#include "Core/Player.h" // GetPlayerVisitFlagsRetail (FUN_004c4da0)
+#include "Core/Player.h" // GetPlayerVisitFlags (FUN_004c4da0)
 #include "Core/FrameTimer.h"             // IsClientServerTickPaused (FUN_0042d730)
 #include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
 #include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
@@ -78,7 +78,7 @@ namespace
     // server tick, the letterbox, or the software cursor hidden.
     bool CommodityByBaseMustClose()
     {
-        if (IsPlayerDockedRetail()) // FUN_004c4810
+        if (IsPlayerDocked()) // FUN_004c4810
         {
             if (NavBarHasServiceWindow()) // FUN_00442720
                 return true;
@@ -160,7 +160,7 @@ void BuildCommodityByBaseRows(unsigned archID)
         // The player's visit flags (nothing written on a miss) OR the object's own visit byte;
         // bit 4 (known) is required.
         unsigned char visitFlags = 0;
-        GetPlayerVisitFlagsRetail(spaceObjectID, &visitFlags, 0, 0);
+        GetPlayerVisitFlags(spaceObjectID, &visitFlags, 0, 0);
         visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;

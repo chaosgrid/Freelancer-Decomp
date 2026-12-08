@@ -189,7 +189,7 @@ int Skeleton::Release()
 namespace
 {
     // LAB_065f1450 (cdecl): forwards to the thiscall FUN_065f14f0 with the holder as this.
-    bool __cdecl BoneLinkCallbackThunk(InstanceIndex boneInst, int parent, FLODHolder* holder)
+    bool __cdecl LinkBoneCallback(InstanceIndex boneInst, int parent, FLODHolder* holder)
     {
         return holder->LinkBoneByParent(boneInst, parent);
     }
@@ -299,7 +299,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
         index += 1;
     }
     m_BoneSlots = slots;
-    RegisterBoneLinkCallback(&BoneLinkCallbackThunk, this);
+    RegisterBoneLinkCallback(&LinkBoneCallback, this);
     InstanceIndex rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
     RegisterBoneLinkCallback(nullptr, nullptr);
     if (rootInst == INVALID_INSTANCE_INDEX)
@@ -671,7 +671,7 @@ namespace
 } // namespace
 
 // FUN_065f1900 (thiscall on the component: Desc).
-Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
+Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 {
     g_System = desc->SystemContainer;
     if (g_System == nullptr)
@@ -789,11 +789,11 @@ int DACOM_API CDeformable::Initialize()
 
 // LAB_065f1dc0 (IEngineComponent slot 8): calls DAT_06603150 (cdecl) with DAT_06603154 as the
 // third argument.
-int DACOM_API CDeformable::CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2)
+int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
     if (g_BoneLinkFn == nullptr)
         return GR_OK;
-    return g_BoneLinkFn(arg1, arg2, g_BoneLinkHolder);
+    return g_BoneLinkFn(instance, archetype, g_BoneLinkHolder);
 }
 
 // Helpers local to this file.
@@ -1293,8 +1293,8 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
 {
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
-    AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->Size != sizeof(AggDesc18) || std::strcmp(extended->InterfaceName, Name) != 0)
+    EngineComponentDesc* extended = reinterpret_cast<EngineComponentDesc*>(desc);
+    if (extended->Size != sizeof(EngineComponentDesc) || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

@@ -205,7 +205,7 @@ void CObjectProp::Load(PropData const& data)
             Archetype::ICliObj* companion = arch->Companion;
             EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
             long handle = -1;
-            m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_Data, &m_Scripts,
+            m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),
                                                   &MaterialEntries, &handle);
             RecomputeCompanionLOD(companion, handle);
@@ -250,7 +250,7 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
     }
 
     char const* mesh = record->Mesh.c_str();
-    m_Instance = MiscUtilLoadEngineInstance(mesh, DALib::g_Data, &m_Scripts, nullptr, &extras,
+    m_Instance = MiscUtilLoadEngineInstance(mesh, DALib::g_DataFileSystem, &m_Scripts, nullptr, &extras,
                                           &MaterialEntries, nullptr);
     delete[] extras.Begin;
 }
@@ -342,7 +342,7 @@ void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summar
     if (!arch->IsAttached())
         return;
 
-    InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_Data, nullptr,
+    InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
                                              nullptr, Archetype::CliObjMaterialPaths(companion),
                                              &MaterialEntries, nullptr);
     m_Attached.push_back(child);

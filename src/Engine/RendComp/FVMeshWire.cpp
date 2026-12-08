@@ -388,7 +388,7 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
 // when set the inner goes to *(AGGDESC+0xC), otherwise the object is its own outer.
 Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
+    EngineComponentDesc* extended = reinterpret_cast<EngineComponentDesc*>(desc);
     if (extended->Size != 0x18 || std::strcmp(extended->InterfaceName, Name) != 0)
     {
         *out = nullptr;

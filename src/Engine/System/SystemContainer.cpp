@@ -32,7 +32,7 @@ namespace
     const char g_StatusFailed[] = "[FAILED]";           // s_[FAILED]_06f13148
     const char g_EmptyExtra[] = "";                     // DAT_06f13190 (zero dword)
     const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
-    const char g_RetailSource[] =
+    const char g_SourcePath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
     const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
     const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
@@ -85,7 +85,7 @@ public:
     Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) override;
     Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) override;
 
-    Genresult BindOuter(AggDesc14* desc);
+    Genresult BindOuter(AggregatedComponentDesc* desc);
     // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
     Genresult NonDelegatingQueryInterface(const char* iid, void** out);
     void DestroyFromInner();
@@ -292,8 +292,8 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 if (*name == ';' || *name == '\0')
                     continue;
 
-                AggDesc14 desc;
-                desc.Size = sizeof(AggDesc14);
+                AggregatedComponentDesc desc;
+                desc.Size = sizeof(AggregatedComponentDesc);
                 desc.InterfaceName = nullptr;
                 desc.Outer = nullptr;
                 desc.InnerOut = nullptr;
@@ -342,7 +342,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 }
 
                 char scratch[FDUMP_SCRATCH_SIZE];
-                g_Fdump((int)(FDUMP_NOTICE), g_FdumpPrefix, g_RetailSource, LOAD_COMPONENTS_LINE,
+                g_Fdump((int)(FDUMP_NOTICE), g_FdumpPrefix, g_SourcePath, LOAD_COMPONENTS_LINE,
                       FormatFdumpText(scratch, g_LoadFormat, desc.InterfaceName,
                                    desc.Value != nullptr ? desc.Value : g_EmptyExtra, status));
             }
@@ -381,7 +381,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
     if (desc == nullptr)
         return GR_INVALID_PARMS;
 
-    AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
+    AggregatedComponentDesc* systemDesc = static_cast<AggregatedComponentDesc*>(desc);
     IDAComponent* savedOuter = systemDesc->Outer;
     IDAComponent** savedInnerOut = systemDesc->InnerOut;
 
@@ -465,7 +465,7 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
 
 // FUN_06f110e0: refuse an Extra of exactly "SystemContainer" (16-byte compare, NUL
 // included), else adopt the outer unknown when one is given.
-Genresult CSystemContainer::BindOuter(AggDesc14* desc)
+Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
 {
     if (desc->Value != nullptr && strcmp(desc->Value, g_ComponentName) == 0)
         return GR_GENERIC;
@@ -484,8 +484,8 @@ CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_Co
 // LAB_06f118a0.
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
-    if (systemDesc->Size != sizeof(AggDesc14) || strcmp(systemDesc->InterfaceName, Name) != 0)
+    AggregatedComponentDesc* systemDesc = static_cast<AggregatedComponentDesc*>(desc);
+    if (systemDesc->Size != sizeof(AggregatedComponentDesc) || strcmp(systemDesc->InterfaceName, Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

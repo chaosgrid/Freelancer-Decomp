@@ -17,10 +17,10 @@
 // ScriptBehavior
 // ============================================================================
 
-// The string slots (StringArray[i] / StringArray2[i]) own _strdup / MarshalBuffer::get_string
+// The string slots (StringArray[i] / ScriptFiles[i]) own _strdup / MarshalBuffer::get_string
 // heap copies that malloc_strfree releases. Only the first IdArrayCount entries of StringArray
 // are ever freed (destroy, dtor, operator=, init all loop `i < [this+0x118]`), while all 32
-// StringArray2 entries are freed unconditionally. Neither count is clamped to 32 in retail; the
+// ScriptFiles entries are freed unconditionally. Neither count is clamped to 32 in retail; the
 // port clamps them in unmarshal, the only reader of peer data, and every other producer keeps
 // them <= 32.
 
@@ -58,7 +58,7 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     IDArrayCount = other.IDArrayCount;
     for (int i = 0; i < 32; ++i)
     {
-        StringArray2[i] = other.StringArray2[i];
+        ScriptFiles[i] = other.ScriptFiles[i];
     }
     for (int i = 0; i < 32; ++i)
     {
@@ -101,7 +101,7 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     StringArray2Count = other.StringArray2Count;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        MallocStrcpy(&StringArray2[i], other.StringArray2[i]);
+        MallocStrcpy(&ScriptFiles[i], other.ScriptFiles[i]);
         StringArray2Dword[i] = other.StringArray2Dword[i];
     }
 
@@ -136,7 +136,7 @@ void ScriptBehavior::Clear()
     IDArrayCount = 0;
     for (int i = 0; i < 32; ++i)
     {
-        StringArray2[i] = nullptr;
+        ScriptFiles[i] = nullptr;
         StringArray2Dword[i] = 0;
     }
     StringArray2Count = 0;
@@ -160,7 +160,7 @@ void ScriptBehavior::Destroy()
     }
     for (int i = 0; i < 32; ++i)
     {
-        MallocStrfree(&StringArray2[i]);
+        MallocStrfree(&ScriptFiles[i]);
     }
     NameFmtStr.Destroy();
     DescFmtStr.Destroy();
@@ -198,7 +198,7 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     StringArray2Count = desc.StringArray2Count;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        MallocStrcpy(&StringArray2[i], desc.StringArray2[i]);
+        MallocStrcpy(&ScriptFiles[i], desc.ScriptFiles[i]);
         StringArray2Dword[i] = desc.StringArray2Dword[i];
     }
 
@@ -230,7 +230,7 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&StringArray2Count, 4);
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        buf->PutString(StringArray2[i]);
+        buf->PutString(ScriptFiles[i]);
         buf->PutVoid(&StringArray2Dword[i], 4);
     }
     buf->PutVoid(&DialogType, 4);
@@ -284,7 +284,7 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
         StringArray2Count = 32;
     for (int i = 0; i < StringArray2Count; ++i)
     {
-        StringArray2[i] = buf->GetString();
+        ScriptFiles[i] = buf->GetString();
         buf->GetVoid(&scratch, 4);
         StringArray2Dword[i] = scratch;
     }

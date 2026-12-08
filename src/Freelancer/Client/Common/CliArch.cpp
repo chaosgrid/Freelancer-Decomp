@@ -31,7 +31,7 @@
 #include <windows.h>
 
 // The turn-angle clamp of the camera block of a ship archetype's ini loader (the ini value handler
-// 0x0040763f, CCliShipArchetype::ReadUnknown below; the third-person camera's attach FUN_00518af0
+// 0x0040763f, CCliShipArchetype::Read below; the third-person camera's attach FUN_00518af0
 // reads the block back). camera_angular_acceleration lands in CamAngularAccel (+0x6c) while
 // camera_angular_slerp_multiplier, which retail tests FIRST, lands in CamAngularSlerp (+0x70),
 // and the three turn angles are clamped before the degrees-to-radians conversion, not after.
@@ -509,7 +509,7 @@ namespace Archetype
             }
 
             vec->End->Path = path;
-            vec->End->Arg = arg;
+            vec->End->LibraryID = arg;
             vec->End += 1;
         }
 
@@ -614,8 +614,8 @@ namespace Archetype
         }
     }
 
-    // FUN_00406dc0 — vtable slot 2 ReadUnknown.
-    bool CCliObjArchetype::ReadUnknown(INIReader* reader)
+    // FUN_00406dc0 — vtable slot 2 Read.
+    bool CCliObjArchetype::Read(INIReader* reader)
     {
         // Retail does not test Reader for null.
         if (reader->IsValue("material_library"))
@@ -663,7 +663,7 @@ namespace Archetype
 
     }
 
-    void CCliObjArchetype::LOD(INIReader* reader)
+    void CCliObjArchetype::ReadLODSection(INIReader* reader)
     {
         // FUN_00407030: a straight forward to FUN_004023f0, no test of Reader.
         ApplyLODSection(&m_LODHead, reader);
@@ -840,7 +840,7 @@ namespace Archetype
             while (pair != pairEnd)
             {
                 CliMaterialEntry* entry =
-                    ResolveMaterialEntry(pair->Path, forceApply, pair->Arg);
+                    ResolveMaterialEntry(pair->Path, forceApply, pair->LibraryID);
                 if (entry != nullptr)
                     PushResolvedEntry(entry);
                 pair += 1;
@@ -1067,9 +1067,9 @@ namespace Archetype
     // LAB_00407560. The three turn angles go through
     // ShipCameraClampTurnAngle (above): below 0.0 -> 0.0, above 90.0 ->
     // 90.0, NaN kept, then times DAT_005c77f4.
-    bool CCliShipArchetype::ReadUnknown(INIReader* reader)
+    bool CCliShipArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("bay_doors_open_snd"))
@@ -1229,9 +1229,9 @@ namespace Archetype
     }
 
     // retail FUN_00407bd0.
-    bool CCliSolarArchetype::ReadUnknown(INIReader* reader)
+    bool CCliSolarArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("shape_name"))
@@ -1360,9 +1360,9 @@ namespace Archetype
     }
 
     // LAB_00407e60.
-    bool CCliProjArchetype::ReadUnknown(INIReader* reader)
+    bool CCliProjArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("const_effect_delay"))
@@ -1422,9 +1422,9 @@ namespace Archetype
     }
 
     // LAB_0040b6d0.
-    bool CCliEQAttachedFXArchetype::ReadUnknown(INIReader* reader)
+    bool CCliEQAttachedFXArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("particles"))
@@ -1488,9 +1488,9 @@ namespace Archetype
     }
 
     // FUN_00408cd0.
-    bool CCliDynamicAsteroidArchetype::ReadUnknown(INIReader* reader)
+    bool CCliDynamicAsteroidArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("particle_effect"))
@@ -1526,9 +1526,9 @@ namespace Archetype
     }
 
     // LAB_0040b320 (inside FUN_0040b0a0's address range).
-    bool CCliTractorArchetype::ReadUnknown(INIReader* reader)
+    bool CCliTractorArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         // ftol, low byte stored.
@@ -1592,9 +1592,9 @@ namespace Archetype
     }
 
     // LAB_0040a060.
-    bool CCliEQThrusterArchetype::ReadUnknown(INIReader* reader)
+    bool CCliEQThrusterArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("particles"))
@@ -1674,9 +1674,9 @@ namespace Archetype
     }
 
     // LAB_0040ab30 -- CliEQLight companion keys (FlashLight.cpp consumers).
-    bool CCliEQLightArchetype::ReadUnknown(INIReader* reader)
+    bool CCliEQLightArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         static float const COLOR_SCALE = 1.0f / 255.0f; // DAT_005c7f68
@@ -1860,9 +1860,9 @@ namespace Archetype
     }
 
     // LAB_0040b9f0.
-    bool CCliInternalFXArchetype::ReadUnknown(INIReader* reader)
+    bool CCliInternalFXArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("use_sound"))
@@ -1923,11 +1923,11 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // LAB_004083a0. Calls FUN_00406dc0 (CliRoot's ReadUnknown) directly, not CliProj's
+    // LAB_004083a0. Calls FUN_00406dc0 (CliRoot's Read) directly, not CliProj's
     // 00407e60, and repeats the three CliProj keys itself.
-    bool CCliMunitionArchetype::ReadUnknown(INIReader* reader)
+    bool CCliMunitionArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("const_effect_delay"))
@@ -2137,9 +2137,9 @@ namespace Archetype
     }
 
     // FUN_0040c810.
-    bool CCliRepairDroidArchetype::ReadUnknown(INIReader* reader)
+    bool CCliRepairDroidArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("active_effect"))
@@ -2204,9 +2204,9 @@ namespace Archetype
     }
 
     // LAB_004098b0.
-    bool CCliShieldGeneratorArchetype::ReadUnknown(INIReader* reader)
+    bool CCliShieldGeneratorArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("shield_collapse_particle"))
@@ -2324,9 +2324,9 @@ namespace Archetype
     }
 
     // FUN_0040a4d0.
-    bool CCliLauncherArchetype::ReadUnknown(INIReader* reader)
+    bool CCliLauncherArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("flash_radius"))
@@ -2418,9 +2418,9 @@ namespace Archetype
     }
 
     // FUN_0040a850: FUN_0040a4d0 first, then "turret_sound" -> CreateID -> +0x84.
-    bool CCliGunArchetype::ReadUnknown(INIReader* reader)
+    bool CCliGunArchetype::Read(INIReader* reader)
     {
-        if (CCliLauncherArchetype::ReadUnknown(reader))
+        if (CCliLauncherArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("turret_sound"))
@@ -2447,7 +2447,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Companion sound cue CreateIDs (CCliEngineArchetype::ReadUnknown).
+    // Companion sound cue CreateIDs (CCliEngineArchetype::Read).
     IDString CCliEngineArchetype::* const CCliEngineArchetype::SOUND_CUES[] = {
         &CCliEngineArchetype::m_RumbleSound,         // rumble_sound
         &CCliEngineArchetype::m_CharacterStartSound, // character_start_sound
@@ -2505,9 +2505,9 @@ namespace Archetype
     } // namespace
 
     // LAB_00408ff0.
-    bool CCliEngineArchetype::ReadUnknown(INIReader* reader)
+    bool CCliEngineArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         if (reader->IsValue("flame_effect"))
@@ -2724,9 +2724,9 @@ namespace Archetype
     }
 
     // LAB_0040be90.
-    bool CCliTradeLaneArchetype::ReadUnknown(INIReader* reader)
+    bool CCliTradeLaneArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::ReadUnknown(reader))
+        if (CCliObjArchetype::Read(reader))
             return true;
 
         struct IDKey

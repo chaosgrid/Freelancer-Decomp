@@ -191,7 +191,7 @@ namespace AlchemyImpl
         if (m_Spec.Kind == KIND_ALCHEMY)
         {
             CAlchemy* alchemy = static_cast<CAlchemy*>(object);
-            AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+            AggregatedComponentDesc* aggregate = reinterpret_cast<AggregatedComponentDesc*>(desc);
             alchemy->SetController(aggregate->Outer);
             if (aggregate->Outer != nullptr)
                 *aggregate->InnerOut = alchemy->InnerUnknown();
@@ -208,7 +208,7 @@ namespace AlchemyImpl
         else if (m_Spec.Kind == KIND_FX_RUNTIME)
         {
             CFXRuntime* runtime = static_cast<CFXRuntime*>(object);
-            AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+            AggregatedComponentDesc* aggregate = reinterpret_cast<AggregatedComponentDesc*>(desc);
             runtime->SetController(aggregate->Outer);
             if (aggregate->Outer != nullptr)
                 *aggregate->InnerOut = runtime->InnerUnknown();
@@ -317,7 +317,7 @@ namespace AlchemyImpl
             // Non-aggregation private descriptors retain their separate
             // initialization contract; Alchemy/Runtime inner outputs are
             // handled before Initialize above.
-            AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+            AggregatedComponentDesc* extended = reinterpret_cast<AggregatedComponentDesc*>(desc);
             if (extended->InnerOut != nullptr)
                 *extended->InnerOut = object;
         }

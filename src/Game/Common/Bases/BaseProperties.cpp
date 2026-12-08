@@ -53,7 +53,7 @@ MissionVendorProperties::MissionVendorProperties(MissionVendorProperties const& 
     , Title(other.Title)
     , Description(other.Description)
     , Briefing(other.Briefing)
-    , IconTextureID(other.IconTextureID)
+    , Reward(other.Reward)
 {
 }
 
@@ -75,7 +75,7 @@ MissionVendorProperties& MissionVendorProperties::operator=(MissionVendorPropert
     Title = other.Title;
     Description = other.Description;
     Briefing = other.Briefing;
-    IconTextureID = other.IconTextureID;
+    Reward = other.Reward;
     return *this;
 }
 
@@ -90,7 +90,7 @@ void MissionVendorProperties::Clear()
     DestroyAndZero(Title);
     DestroyAndZero(Description);
     DestroyAndZero(Briefing);
-    IconTextureID = 0;
+    Reward = 0;
 }
 
 // .text:0631a9d0. clear() releases the texts again, a no-op on an empty chain.
@@ -134,7 +134,7 @@ void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
     Title = desc.Title;
     Description = desc.Description;
     Briefing = desc.Briefing;
-    IconTextureID = desc.IconTextureID;
+    Reward = desc.IconTextureID;
 }
 
 // .text:0631aa50
@@ -148,7 +148,7 @@ void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
     buf->PutFmtStr(Title);
     buf->PutFmtStr(Description);
     buf->PutFmtStr(Briefing);
-    buf->PutVoid(&IconTextureID, 4);
+    buf->PutVoid(&Reward, 4);
 }
 
 // .text:0631ab00. Every dword before the texts goes through retail's own parameter stack cell
@@ -173,7 +173,7 @@ void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
     Briefing = buf->GetFmtStr();
     unsigned int trailingScratch = 0;
     buf->GetVoid(&trailingScratch, 4);
-    IconTextureID = trailingScratch;
+    Reward = trailingScratch;
 }
 
 // ---------------------------------------------------------------------------

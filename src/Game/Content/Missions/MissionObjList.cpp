@@ -387,13 +387,13 @@ int CObjListGotoShip::GetType()
 }
 
 // FUN_06f26150.
-void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float param3)
+void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float maxSpeed)
 {
     Op.GotoKind = GOTO_KIND_OBJECT;
     Op.TargetID = (int32_t)(*targetID);
     Op.FlyThrough = 0;
     Op.ArrivalRange = range;
-    Op.MaxSpeed = param3;
+    Op.MaxSpeed = maxSpeed;
 }
 
 // Inlined in factory case 4.

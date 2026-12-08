@@ -5,7 +5,7 @@
 
 #include "BestPath.h"
 
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830 -> DAT_00673354)
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830 -> DAT_00673354)
 #include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_GetKindHead / ClientObjDB_FindEqObjByVibeID
 #include "Common/Object.h"         // CObject
@@ -17,7 +17,7 @@
 #include "Space/HUD/HUD_ContactList.h"       // g_HUDContactListRefreshRequested (DAT_0067494c)
 #include "NeuroNet/NavMap/NNNavMap.h"              // g_NavMapRouteChanged (DAT_006720c9)
 #include "NNStoryStar.h"          // StoryStarReset / StoryStarAddHistory / StoryStarPushPending
-#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCountRetail / ResetPlayerWaypointsRetail
+#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCount / ResetPlayerWaypoints
 #include "RPC/IClientArgs.h"       // the slot 71 / 72 / 73 argument records
 
 #include <cstring>
@@ -80,12 +80,12 @@ namespace
             if (base != nullptr)
             {
                 g_BestPathBaseSystem = base->SystemID;
-                if (g_BestPathBaseSystem != GetPlayerStarSystemIDRetail())
+                if (g_BestPathBaseSystem != GetPlayerStarSystemID())
                     return WatchedObject(g_BestPathBaseWatcher);
                 SearchBaseSolar();
             }
         }
-        if (g_BestPathBaseSystem == GetPlayerStarSystemIDRetail() && g_BestPathBaseSearched == 0)
+        if (g_BestPathBaseSystem == GetPlayerStarSystemID() && g_BestPathBaseSearched == 0)
             SearchBaseSolar();
         return WatchedObject(g_BestPathBaseWatcher);
     }
@@ -207,7 +207,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
         IObjRW* const object = ResolveObjectToken(objectToken);
         if (object != nullptr)
         {
-            *outSystem = GetPlayerStarSystemIDRetail();
+            *outSystem = GetPlayerStarSystemID();
             *outPos = object->GetPosition();
             return true;
         }
@@ -235,7 +235,7 @@ void BestPathObjectivesChanged()
     if (g_BestPaths.empty())
         return;
 
-    ResetPlayerWaypointsRetail(); // FUN_004c46c0
+    ResetPlayerWaypoints(); // FUN_004c46c0
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -275,7 +275,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
     // once -- without FUN_004bcbf0.
     unsigned const titleMadLib = info->TextA.GetMadLibID();
-    if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCountRetail() > 0 &&
+    if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
         (info->MissionType == 7 || info->MissionType == 8))
         return;
 

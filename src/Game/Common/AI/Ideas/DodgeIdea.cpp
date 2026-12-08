@@ -56,7 +56,7 @@ CDodgeIdea::CDodgeIdea()
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
     , m_VectorB8{}
     , m_SlideThrottle(1.0f)
-    , m_VectorCc{ BitCast<float>(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
+    , m_CorkscrewThrottle{ BitCast<float>(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
     , m_RollFlipDirection(0)
     , m_FlagD9(0)
     , m_DamageAfterburner(0)
@@ -291,7 +291,7 @@ int CDodgeIdea::Update(float deltaTime)
 
             case DODGE_STYLE_CORKSCREW:
                 if (m_RollFlipDirection != 0)
-                    m_VectorCc.z = -m_VectorCc.z;
+                    m_CorkscrewThrottle.z = -m_CorkscrewThrottle.z;
                 break;
 
             default:
@@ -444,7 +444,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     case DODGE_STYLE_CORKSCREW:
     {
-        Vector transformed = TransformVectorByMatrix(*IfaceOrientation(sys), m_VectorCc);
+        Vector transformed = TransformVectorByMatrix(*IfaceOrientation(sys), m_CorkscrewThrottle);
         sys->Thrust.SetAxisThrottle(transformed);
         return IDEA_RESULT_RUNNING;
     }

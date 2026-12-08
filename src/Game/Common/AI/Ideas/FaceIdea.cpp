@@ -150,14 +150,14 @@ void CFaceIdea::SetUpVector(Vector const& up)
 
 // .text:062d93c0: `MOV [ECX+0x8c],EAX; RET 4`. Possible ICF fold with DodgeIdea's /
 // BreakAwayIdea's own +0x8c setter -- see the declaration.
-void CFaceIdea::SetAngleWeight8c(float value)
+void CFaceIdea::SetFacingTolerance(float value)
 {
     m_FacingTolerance = value;
 }
 
 // .text:062d9490: `MOV [ECX+0x94],EAX; RET 4`. Receiver is FaceIdea per
 // .text:062fe34f (GotoBehavior's this+0xa4); same fold caveat.
-void CFaceIdea::SetScale94(float value)
+void CFaceIdea::SetTurnThrottle(float value)
 {
     m_TurnThrottle = value;
 }

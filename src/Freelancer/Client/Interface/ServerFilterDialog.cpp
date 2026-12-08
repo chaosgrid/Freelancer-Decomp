@@ -127,13 +127,13 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 
     if (desc.HasData == 0)
     {
-        Data = nullptr;
+        Edit = nullptr;
     }
     else
     {
         // The edit box: fixed style 0x9ca4, no IME, a centred one-space prefix, four characters.
         _snprintf(name, 0x2000, "FilterData%d", g_ServerFilterRowCounter);
-        Data = static_cast<CRichTextEditWin*>(
+        Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = {
             (float)((double)desc.DataX +
@@ -142,27 +142,27 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
                                (double)dialogOffset->y),
             (float)((double)desc.z +
                                (double)dialogOffset->z)};
-        Data->SetAttachOffset(&dataOffset);
-        Data->SetNormSize(0.100000001f, 0.0299999993f);
-        Data->SetFixedStyle(true);
-        Data->SetIMEEnabled(false);
+        Edit->SetAttachOffset(&dataOffset);
+        Edit->SetNormSize(0.100000001f, 0.0299999993f);
+        Edit->SetFixedStyle(true);
+        Edit->SetIMEEnabled(false);
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(Data->GetFixedStyle(), style);
+            RdlAppendClone(Edit->GetFixedStyle(), style);
         }
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(Data->GetPrefix(), justify);
+            RdlAppendClone(Edit->GetPrefix(), justify);
         }
         {
             CTextNode const space(L" ", -1);                   // DAT_005cef90
-            RdlAppendClone(Data->GetPrefix(), space);
+            RdlAppendClone(Edit->GetPrefix(), space);
         }
-        Data->SetMaxLength(4);
-        Data->SetDrawFrame(true);
-        Data->SetFrameColor(
+        Edit->SetMaxLength(4);
+        Edit->SetDrawFrame(true);
+        Edit->SetFrameColor(
             reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
-        Data->SetAlignMode(RICH_ALIGN_MIDDLE);
+        Edit->SetAlignMode(RICH_ALIGN_MIDDLE);
     }
 
     g_ServerFilterRowCounter = g_ServerFilterRowCounter + 1;
@@ -189,7 +189,7 @@ void CServerFilterDialog::ReadControls()
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
-    m_Rows[0].Data->GetText(text, 0x10);
+    m_Rows[0].Edit->GetText(text, 0x10);
     m_Target->PingMax = (unsigned)MsvcrtWtoi(text);
     m_Target->PingMin = 0;
 }
@@ -207,7 +207,7 @@ void CServerFilterDialog::WriteControls()
 
     wchar_t text[0x10];
     _ultow(m_Target->PingMax, text, 10);
-    m_Rows[0].Data->SetText(text, nullptr);
+    m_Rows[0].Edit->SetText(text, nullptr);
 }
 
 void CServerFilterDialog::Close()
@@ -270,8 +270,8 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 
     WriteControls();
     CaptureMouse();
-    if (m_Rows[0].Data != nullptr)
-        m_Rows[0].Data->Activate();
+    if (m_Rows[0].Edit != nullptr)
+        m_Rows[0].Edit->Activate();
     return true;
 }
 
@@ -287,7 +287,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
     {
         if (focused)
             continue;
-        CRichTextEditWin* const data = m_Rows[index].Data;
+        CRichTextEditWin* const data = m_Rows[index].Edit;
         if (data == nullptr)
             continue;
         data->Deactivate(false);
@@ -318,7 +318,7 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_ENTER)
     {
         // The ping box finished.
-        CRichTextEditWin* const data = m_Rows[0].Data;
+        CRichTextEditWin* const data = m_Rows[0].Edit;
         if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)a)
         {
             if (data != nullptr)

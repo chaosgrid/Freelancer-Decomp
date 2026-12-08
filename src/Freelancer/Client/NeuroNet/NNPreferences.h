@@ -21,8 +21,8 @@
 // Openers: NN_Pause::DoAction action 4 (payload 0 -> in-game) and PageOptions::Create
 // (payload 1 -> main menu); PageOptions polls m_Closed (+0x32c).
 //
-// Pages (+0x7f4 m_CurPage / +0x7f8 m_ReqPage): 0 key map, 1 "interface" (m_OptionsA, the video mode
-// cycle lives here), 2 "video" (m_OptionsC), 3 "audio" (m_OptionsB), 4 credits, 5 close, 6 escape.
+// Pages (+0x7f4 m_CurPage / +0x7f8 m_ReqPage): 0 key map, 1 "interface" (m_InterfaceOptions, the video mode
+// cycle lives here), 2 "video" (m_VideoOptions), 3 "audio" (m_AudioOptions), 4 credits, 5 close, 6 escape.
 //
 // Retail std::vector is 16 bytes (allocator byte + three pointers); the port's is not, so the
 // layout is retail's only up to +0x504. Retail offsets past it are in the comments.
@@ -46,9 +46,9 @@ class INIReader;
 enum PrefPage
 {
     PREF_PAGE_KEY_MAP = 0,
-    PREF_PAGE_INTERFACE = 1,  // m_OptionsA
-    PREF_PAGE_VIDEO = 2,      // m_OptionsC
-    PREF_PAGE_AUDIO = 3,      // m_OptionsB
+    PREF_PAGE_INTERFACE = 1,  // m_InterfaceOptions
+    PREF_PAGE_VIDEO = 2,      // m_VideoOptions
+    PREF_PAGE_AUDIO = 3,      // m_AudioOptions
     PREF_PAGE_CREDITS = 4,
     PREF_PAGE_CLOSE = 5,
     PREF_PAGE_ESCAPE = 6
@@ -182,11 +182,11 @@ private:
     CWireButtonControl* m_OverwriteButton; // +0x4ec (retail +0x4f4)
     CWireButtonControl* m_DialogCancelButton; // +0x4f0 (retail +0x4f8)
     CNNTextControl* m_DialogButtonText[2]; // +0x4f4 (retail +0x4fc)
-    std::vector<PrefOption> m_OptionsA;  // +0x4fc (retail +0x504) page 1
+    std::vector<PrefOption> m_InterfaceOptions;  // +0x4fc (retail +0x504) page 1
     std::vector<PrefOption> m_UnusedA;   // +0x50c (retail +0x514)
-    std::vector<PrefOption> m_OptionsB;  // +0x51c (retail +0x524) page 3
+    std::vector<PrefOption> m_AudioOptions;  // +0x51c (retail +0x524) page 3
     std::vector<PrefOption> m_UnusedB;   // +0x52c (retail +0x534)
-    std::vector<PrefOption> m_OptionsC;  // +0x53c (retail +0x544) page 2
+    std::vector<PrefOption> m_VideoOptions;  // +0x53c (retail +0x544) page 2
     std::vector<PrefOption> m_UnusedC;   // +0x54c (retail +0x554)
     CUIScroll* m_VideoModeCycle;       // +0x55c (retail +0x564) "video_mode_cycle"
     CWireStaticControl* m_VideoBox;    // +0x560 (retail +0x568)

@@ -109,10 +109,10 @@ void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
     LeaveCriticalSection(&dest.m_Cs);
 }
 
-// Retail DALib.dll.c CDPMsgList::CopyList(CDPMsgList&) @ 0x44e0: despite the name, this moves
+// Retail DALib.dll.c CDPMsgList::CopyList(CDPMsgList&) @ 0x44e0: moves
 // every message from other into this list (not a copy), then clears other and resets its event.
 // Retail locks other first then this.
-void CDPMsgList::CopyList(CDPMsgList& other)
+void CDPMsgList::MoveList(CDPMsgList& other)
 {
     EnterCriticalSection(&other.m_Cs);
     EnterCriticalSection(&m_Cs);

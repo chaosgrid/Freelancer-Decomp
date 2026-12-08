@@ -23,7 +23,7 @@ namespace Archetype
     struct CliMaterialPathPair
     {
         char const* Path;
-        unsigned Arg;
+        unsigned LibraryID;
     };
 
     // FUN_0041aa50 (cdecl) — find-or-load the MaterialLib cache entry for Path, ++RefCount.

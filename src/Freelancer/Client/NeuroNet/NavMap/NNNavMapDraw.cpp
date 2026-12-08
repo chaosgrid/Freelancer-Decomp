@@ -12,7 +12,7 @@
 #include "NNNavMap.h"
 #include "NNNavMapInternal.h"
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
-#include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830), visit flags
+#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830), visit flags
 #include "Common/Graphics/MeshHolder.h"       // CClientMeshHolder::LoadFromPath, CMeshHolder::Render / Position
 #include "Common/Fonts/FontAtlas.h"             // FontAtlasSetDrawColor (FUN_00417780)
 #include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
@@ -27,7 +27,7 @@
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchB (DAT_0066fc60)
 #include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB, NNReputationColorARGB, the palette
 #include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCountRetail (FUN_004c4690)
+#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCount (FUN_004c4690)
 #include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
 #include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera, AsCamera
 #include "Interface/Controls/TextWin.h"               // TextWinProjectExtent / TextWinProjectPoint
@@ -390,7 +390,7 @@ void CNNNavMap::Draw()
 
         // The player ship's target (its id), unless docked.
         unsigned targetID = 0;
-        if (!IsPlayerDockedRetail()) // FUN_004c4810
+        if (!IsPlayerDocked()) // FUN_004c4810
         {
             IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
             if (player != nullptr)
@@ -775,7 +775,7 @@ void CNNNavMap::DrawRouteLines()
     // The player's waypoints, from the player's marker to the first
     // (index -1, only when the first is shown and the map shows the player's system), then
     // between neighbours when both exist and are shown.
-    int const waypointLast = GetPlayerWaypointCountRetail() - 1; // FUN_004c4690
+    int const waypointLast = GetPlayerWaypointCount() - 1; // FUN_004c4690
     for (int index = -1; index < waypointLast; ++index)
     {
         NavMapItem* from = nullptr;
@@ -785,7 +785,7 @@ void CNNNavMap::DrawRouteLines()
             if (m_WaypointItems[0]->Shown == 0)
                 continue;
             unsigned const systemID = m_CurrentSystem->GetID();
-            if (GetPlayerStarSystemIDRetail() != systemID) // FUN_004c4830
+            if (GetPlayerStarSystemID() != systemID) // FUN_004c4830
                 continue;
             from = m_PlayerItem;
             to = m_WaypointItems[0];

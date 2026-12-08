@@ -47,7 +47,7 @@ struct CParticleEffect : CEffectBase
     ~CParticleEffect() override;
     virtual void SetLOD(float lod);
 
-    float GetRunTime78() const { return m_RunTime78; }
+    float GetRunTime() const { return m_RunTime; }
 
 protected:
     IFxEffect* m_FXEffect;           // +0x6C
@@ -59,7 +59,7 @@ protected:
     float m_Radius74;                // +0x74  from EffectTypeInfo.Radius
 
 private:
-    float m_RunTime78;               // +0x78  from EffectTypeInfo.runTime
+    float m_RunTime;               // +0x78  from EffectTypeInfo.runTime
 
 protected:
     unsigned char m_ParticleFlags;   // // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start

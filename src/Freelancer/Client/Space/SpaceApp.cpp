@@ -635,8 +635,8 @@ void SetPendingLandBase(unsigned const* baseID)
 void EnterBaseFromDock(unsigned const* baseID)
 {
     // FUN_0054bc60
-    SetPlayerBaseIDRetail(*baseID);
-    SetPlayerLocationIDRetail(0);
+    SetPlayerBaseID(*baseID);
+    SetPlayerLocationID(0);
     g_SpaceNextState = CLIENT_STATE_DOCKED;
 }
 
@@ -716,7 +716,7 @@ namespace
             // recorded (FUN_004c4840) and entered.
             object->UnmakePhysical();
             StarSysLeave(playerRW);
-            SetPlayerStarSystemIDRetail(g_PendingJumpSystem);
+            SetPlayerStarSystemID(g_PendingJumpSystem);
             StarSysEnter(g_PendingJumpSystem);
 
             // Back into the physics in the new system, radius 0.
@@ -736,8 +736,8 @@ namespace
         if (g_PendingLandBase == 0)
             return;
 
-        SetPlayerBaseIDRetail(g_PendingLandBase);
-        SetPlayerLocationIDRetail(0);
+        SetPlayerBaseID(g_PendingLandBase);
+        SetPlayerLocationID(0);
         g_SpaceNextState = CLIENT_STATE_BASE;
         g_PendingLandBase = 0;
     }
@@ -821,7 +821,7 @@ bool CSpaceApp::Init(int param)
     // Retail goes on to SpawnPlayerShip (FUN_0054b520), which loads the player's ship archetype
     // with no test; without a ship the client can resolve (none, or one the server made up) it
     // faults there. The port leaves space as for a server that did not answer.
-    if (Archetype::GetShip(GetPlayerShipArchetypeIDRetail()) == nullptr)
+    if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
     {
         if (SinglePlayer())
             SetClientQuitRequested(true);
@@ -854,7 +854,7 @@ bool CSpaceApp::Init(int param)
     PreloadClientSoundArchesByCategory(1);
 
     RefreshLoadingProgress();
-    StarSysEnter(GetPlayerStarSystemIDRetail());
+    StarSysEnter(GetPlayerStarSystemID());
     RefreshLoadingProgress();
 
     // FUN_0054b520, the result dropped.
@@ -1038,9 +1038,9 @@ int CSpaceApp::Update(float deltaSeconds)
         IObjRW* const player = GetPlayerObjRW();
         if (player != nullptr)
         {
-            SetPlayerLastPositionRetail(&player->GetPosition().x);
+            SetPlayerLastPosition(&player->GetPosition().x);
             IObjRW* const again = GetPlayerObjRW();
-            SetPlayerLastOrientationRetail(&again->GetTransform().rotation.e[0][0]);
+            SetPlayerLastOrientation(&again->GetTransform().rotation.e[0][0]);
         }
     }
 
@@ -1129,7 +1129,7 @@ void CSpaceApp::Destroy()
 
     MouseSetCursor("Arrow", true); // FUN_0041dde0
 
-    CObject::ReleaseAll();
+    CObject::ShrinkHeaps();
 
     // FUN_0051fbc0 -- the ZItem heaps and draw queues released.
     SpaceDrawQueueRelease();
@@ -1172,7 +1172,7 @@ void CSpaceApp::Shutdown()
     // Slot 13 (FUN_0054aec0). Retail calls it even when the atexit teardown already ran slot 13
     // on the current state.
     Destroy();
-    CObject::ReleaseAll();
+    CObject::ShrinkHeaps();
     // FUN_0051fbc0 (tail jump).
     SpaceDrawQueueRelease();
 }

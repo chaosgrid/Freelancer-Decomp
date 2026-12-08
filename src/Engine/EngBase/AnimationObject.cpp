@@ -917,7 +917,7 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
     // Inner unknown {table 0662946c (installed by the placement new above), 1, object}.
     object->m_Inner.Init(object);
 
-    AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
+    EngineComponentDesc* agg = reinterpret_cast<EngineComponentDesc*>(desc);
     IDAComponent* const innerUnknown = &object->m_Inner;
     object->m_Controller = agg->Outer;
     if (agg->Outer != nullptr)

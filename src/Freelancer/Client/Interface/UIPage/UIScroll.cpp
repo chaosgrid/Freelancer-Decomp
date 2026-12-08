@@ -153,7 +153,7 @@ CUIScroll::CUIScroll()
     if (!g_ScrollShapesLoaded)
     {
         g_ScrollShapesLoaded = true;
-        g_UIShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_Data);
+        g_UIShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_DataFileSystem);
         g_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
         g_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
         g_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");

@@ -86,14 +86,14 @@ namespace
                                         D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     // DAT_00675018 — TexturePanels piece vertex batcher (embedded object, not a pointer).
-    struct PanelVert20
+    struct PanelVertex
     {
         float x, y, z;           // +0
         unsigned char b, g, r, a; // +0xc
         float u, v;              // +0x10
         float u1, v1;            // +0x18
     };
-    static_assert(sizeof(PanelVert20) == 0x20, "panel batcher vert 0x20");
+    static_assert(sizeof(PanelVertex) == 0x20, "panel batcher vert 0x20");
 
     // FUN_00405840's object: a render-state saver built in place; the destructor FUN_00405840
     // puts Old back.
@@ -124,7 +124,7 @@ namespace
     struct PanelVertexBatcher
     {
         unsigned long PrimitiveType; // +0x00  ctor 1, DrawPiece writes 5 (triangle strip)
-        PanelVert20* Verts;       // +0x04
+        PanelVertex* Verts;       // +0x04
         int VertCount;             // +0x08
         unsigned long Fvf;         // +0x0c  ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
         unsigned short* Indices;   // +0x10
@@ -197,13 +197,13 @@ namespace
             return;
         int const grow = VertGrow;
         unsigned const newCap = VertCap + (unsigned)grow;
-        PanelVert20* const neu =
-            static_cast<PanelVert20*>(operator new(newCap * sizeof(PanelVert20)));
+        PanelVertex* const neu =
+            static_cast<PanelVertex*>(operator new(newCap * sizeof(PanelVertex)));
         if (neu == nullptr)
             return;
         if (Verts != nullptr)
         {
-            memcpy(neu, Verts, VertCap * sizeof(PanelVert20));
+            memcpy(neu, Verts, VertCap * sizeof(PanelVertex));
             operator delete(Verts);
         }
         Verts = neu;
@@ -253,7 +253,7 @@ namespace
             }
             QuadCounter += 1;
         }
-        PanelVert20* const v = &Verts[VertCount];
+        PanelVertex* const v = &Verts[VertCount];
         v->b = ColorB;
         v->g = ColorG;
         v->r = ColorR;
@@ -900,7 +900,7 @@ void CTexturePanels::Load(char const* iniPath,
     // A failed open or an empty file skips the parse but NOT the rest.
     INIReader reader;
     char fullPath[0x104];
-    GetFileSysPath(fullPath, iniPath, DALib::g_Data);
+    GetFileSysPath(fullPath, iniPath, DALib::g_DataFileSystem);
     if (reader.Open(fullPath, false) && reader.ReadHeader())
     {
         do

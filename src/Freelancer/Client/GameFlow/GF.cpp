@@ -8,7 +8,7 @@
 
 #include "CharacterInfoDB.h"         // LoadCharacterInfo / PreloadCharacterScripts / ...
 #include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
-#include "Core/Player.h" // GetPlayerBaseIDRetail / SetPlayerBaseIDRetail / ...
+#include "Core/Player.h" // GetPlayerBaseID / SetPlayerBaseID / ...
 #include "Common/CliArch.h"          // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
 #include "Core/FrameTick.h"      // FUN_0041b2e0
 #include "Core/RenderMgr.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140
@@ -526,8 +526,8 @@ namespace
             NNSystemInit(true);
             RefreshLoadingProgress();
 
-            unsigned const base = GetPlayerBaseIDRetail();        // *FUN_004c4900()
-            unsigned location = GetPlayerLocationIDRetail();  // FUN_004c4a00
+            unsigned const base = GetPlayerBaseID();        // *FUN_004c4900()
+            unsigned location = GetPlayerLocationID();  // FUN_004c4a00
             if (!SinglePlayer() && location != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
@@ -650,8 +650,8 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     ResetClientLocationController();         // FUN_00439200 on DAT_00668708
     SetClientLocationInTransition();          // DAT_00668761 (controller +0x59) = 1
     g_GameflowArrivalDelayMs = 0;             // DAT_006799e4
-    SetPlayerBaseIDRetail(baseID);            // FUN_004c4910(&BaseId)
-    SetPlayerLocationIDRetail(locationID); // FUN_004c4a10(LocationId)
+    SetPlayerBaseID(baseID);            // FUN_004c4910(&BaseId)
+    SetPlayerLocationID(locationID); // FUN_004c4a10(LocationId)
     SetGameflowLocationBase(baseID);          // FUN_0043d590
     LoadFlashlightTextures();                 // FUN_00557550
     PreloadClientSoundArchesByCategory(2);    // FUN_0042acb0
@@ -727,8 +727,8 @@ void LeaveGameflowBase()
     UnloadClientSoundArchesByCategory(2);     // FUN_0042ad30
     ReleaseFlashlightTextures();              // FUN_005575e0
     ResetEngineInstanceCache();               // FUN_004348b0 on DAT_00667e50
-    SetPlayerBaseIDRetail(0);                 // FUN_004c4910(&0)
-    SetPlayerLocationIDRetail(0);         // FUN_004c4a10(0)
+    SetPlayerBaseID(0);                 // FUN_004c4910(&0)
+    SetPlayerLocationID(0);         // FUN_004c4a10(0)
 }
 
 void SetGameflowArrivalDelayMs(unsigned delayMs)

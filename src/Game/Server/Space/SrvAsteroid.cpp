@@ -15,7 +15,7 @@
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
 #include "Common/IObjDB.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
-#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "DALib/DALib.h"          // DALib::g_DataFileSystem (SrvAsteroid's GetFileSysPath calls)
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
 #include <windows.h>
@@ -223,7 +223,7 @@ unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* s
 void SrvAsteroidSystem::Load(const char* path) {
     INIReader reader;
     char fullPath[0x100];
-    GetFileSysPath(fullPath, path, DALib::g_Data);
+    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
     if (!reader.Open(fullPath, false))
         return;
 
@@ -338,7 +338,7 @@ void SrvAsteroidField::Load(char const* path) {
     int emptyFreq = 0;
     INIReader reader;
     char fullPath[0x100];
-    GetFileSysPath(fullPath, path, DALib::g_Data);
+    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
     if (!reader.Open(fullPath, false))
         return;
 

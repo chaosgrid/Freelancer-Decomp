@@ -136,7 +136,7 @@ void SystemManager::NotifyPersonalityChanged()
     // makes the same copy.
     SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        FormationLeaders.SetFlagC3(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
+        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }
 
 // ============================================================================
@@ -268,5 +268,5 @@ void SystemManager::Update(float dt)
     // The same copy SystemManager::NotifyPersonalityChanged makes.
     SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        FormationLeaders.SetFlagC3(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
+        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }

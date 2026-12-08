@@ -312,7 +312,7 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const Jetti
     }
     if (IsPlayerShipID(info.ObjectID))
     {
-        RemovePlayerEquipRetail(0, info.ItemID, (int)info.Count);
+        RemovePlayerEquip(0, info.ItemID, (int)info.Count);
     }
 }
 
@@ -517,7 +517,7 @@ namespace
         // retail leaves +0x74..+0x90 and +0xb8..+0xe7 as they lie; value-initialisation zeroes
         // them, and CShip::init reads neither.
         CShip::CreateParms parms{};
-        InitCreateParmsScratchRetail(&parms);
+        InitCreateParmsScratch(&parms);
         parms.DockingBaseID = 0;
         parms.VibeID = 0xffffffff;
         parms.SpaceCostume.PartIDs[0] = 0;
@@ -1005,7 +1005,7 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
     {
         if (destroyType == DESTROY_FUSE)
         {
-            ReqPlayerHullStatusRetail(0.0f);
+            ReqPlayerHullStatus(0.0f);
         }
         CSpaceApp::ArmDeathCamera();
     }
@@ -1134,7 +1134,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
 // 0053d744) and narrows the dock to a CSolar with no test (0053d75b..0053d782; Action_Land
 // FUN_00542b70 does the same for any ship). The port takes the ship from the ship bucket, drops
 // a LAND whose dock is not a solar, and drops one that would take the player's ship into a base
-// the universe does not have (SetPlayerBaseIDRetail, FUN_004c4910, reads its system through the
+// the universe does not have (SetPlayerBaseID, FUN_004c4910, reads its system through the
 // null base).
 void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo& info)
 {
@@ -1310,19 +1310,19 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
         {
             if (it->Fate != DamageEntry::SubObjFate::NONE)
             {
-                RemovePlayerEquipRetail(0, id, -1);
+                RemovePlayerEquip(0, id, -1);
                 continue;
             }
             CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
-                RemovePlayerEquipRetail(0, id, -1);
+                RemovePlayerEquip(0, id, -1);
                 continue;
             }
             EquipDesc desc;
             if (equip->GetEquipDesc(desc))
             {
-                ModifyPlayerEquipRetail(desc.ID, &desc.GetHardpoint(), desc.Count, desc.Health,
+                ModifyPlayerEquip(desc.ID, &desc.GetHardpoint(), desc.Count, desc.Health,
                                         desc.Equipped);
             }
         }
@@ -1331,12 +1331,12 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
             ArchGroup* const group = eq->GetArchGroups().FindByID(id);
             if (group != nullptr)
             {
-                SetPlayerCollisionGroupHealthRetail(id, group->GetRelativeHealth());
+                SetPlayerCollisionGroupHealth(id, group->GetRelativeHealth());
             }
         }
         else if (id == SUBOBJ_ID_ROOT)
         {
-            SetPlayerHealthScaleRetail(eq->GetRelativeHealth());
+            SetPlayerHealthScale(eq->GetRelativeHealth());
         }
     }
 }
@@ -1399,7 +1399,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
     {
         return;
     }
-    EquipDesc* const desc = GetPlayerEquipDescListRetail().FindEquipmentItem(info.EquipID);
+    EquipDesc* const desc = GetPlayerEquipDescList().FindEquipmentItem(info.EquipID);
     if (desc == nullptr)
     {
         return;
@@ -1407,10 +1407,10 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
     int const count = (int)info.Count;
     if (desc->Count > count)
     {
-        RemovePlayerEquipRetail(1, desc->ID, count);
+        RemovePlayerEquip(1, desc->ID, count);
         return;
     }
-    RemovePlayerEquipRetail(0, desc->ID, count);
+    RemovePlayerEquip(0, desc->ID, count);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1536,17 +1536,17 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
     {
         return;
     }
-    if (GetPlayerEquipDescListRetail().FindEquipmentItem(desc->ID) == nullptr)
+    if (GetPlayerEquipDescList().FindEquipmentItem(desc->ID) == nullptr)
     {
-        AddPlayerEquipRetail(0, desc);
+        AddPlayerEquip(0, desc);
         return;
     }
     if (desc->Count > 0)
     {
-        ModifyPlayerEquipRetail(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
+        ModifyPlayerEquip(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
         return;
     }
-    RemovePlayerEquipRetail(0, desc->ID, -1);
+    RemovePlayerEquip(0, desc->ID, -1);
 }
 
 // FUN_0053e090 -- ch2 BURNFUSE: retail uses the gameobj as an EquippedObj with no class test
@@ -1621,7 +1621,7 @@ void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned 
     {
         unsigned id = 0;
         memcpy(&id, record, sizeof(id));
-        SetPlayerVisitFlagsRetail(id, record[4], false);
+        SetPlayerVisitFlags(id, record[4], false);
         record += 5;
     }
 }
@@ -1646,7 +1646,7 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
         return;
     }
     g_NavMapNoBestPath = info[8];
-    ResetPlayerWaypointsRetail();
+    ResetPlayerWaypoints();
     unsigned char const* record = info + 0xc;
     for (int index = 0;; ++index)
     {
@@ -1665,11 +1665,11 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
         memcpy(&systemID, record + 0x10, sizeof(systemID));
         if (index == count - 1)
         {
-            AddPlayerWaypointRetail(pos, systemID, GetPlayerWaypointTailTagRetail());
+            AddPlayerWaypoint(pos, systemID, GetPlayerWaypointTailTag());
         }
         else
         {
-            AddPlayerWaypointRetail(pos, systemID, objectID);
+            AddPlayerWaypoint(pos, systemID, objectID);
         }
         record += 0x14;
     }
@@ -1743,7 +1743,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned
     {
         return;
     }
-    SetPlayerRankLevelRetail(*reinterpret_cast<int const*>(data));
+    SetPlayerRankLevel(*reinterpret_cast<int const*>(data));
 }
 
 // FUN_0053db60 -- ch2 SETDIRECTIVE on the player's ship (no null test on the narrowed CEqObj or
@@ -1883,8 +1883,8 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, 
 void IClientImpl::SendServerMiscObjUpdateMission(unsigned int /*ClientId*/, unsigned int missionID,
                                                  unsigned int missionSetBy)
 {
-    SetMissionOfferAnswerRetail(missionID, missionSetBy);
-    GFScriptSequence* const sequence = GetMissionOfferSequenceRetail();
+    SetMissionOfferAnswer(missionID, missionSetBy);
+    GFScriptSequence* const sequence = GetMissionOfferSequence();
     if (sequence != nullptr)
         sequence->OnMissionOfferAnswered();
 }
@@ -1918,7 +1918,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
     {
         return;
     }
-    int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
+    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 -> DAT_0061226c
     Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
 }
 
@@ -1928,7 +1928,7 @@ void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
     ChatSetPlayerRank(playerID, (unsigned)rank); // FUN_0046add0
     if (clientID == playerID)
     {
-        int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670
+        int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670
         Reputation::Vibe::SetRank(playerVibe, (unsigned)rank);
     }
     if (SinglePlayer())

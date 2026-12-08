@@ -33,9 +33,9 @@ CInstantTradeLaneBehavior::~CInstantTradeLaneBehavior()
 }
 
 // Slot 1, LAB_062cee70. The fields are cleared only when BindContext (FUN_062d2090) succeeds.
-bool CInstantTradeLaneBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
+bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const installed = BindContext(param1, param2, param3);
+    bool const installed = BindContext(owner, manager, sys);
 
     if (!installed)
         return installed;
