@@ -299,11 +299,11 @@ struct CDeformable : IDeformable, IEngineComponent
     CDeformable();  // FUN_065f1810
     ~CDeformable(); // FUN_065f18d0
 
-    Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* arg3, void* arg4,
+    Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
                                 void* arg5) override;
     Genresult DACOM_API CreateUnused(void* a, void* b, void* c, void* d, void* e, void* f,
                                        void* g) override;
-    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* arg3, void* arg4,
+    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
                                       void* arg5) override;
     Genresult DACOM_API Destroy(void* instance) override;
     Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* argC,
@@ -315,7 +315,7 @@ struct CDeformable : IDeformable, IEngineComponent
     Genresult DACOM_API DestroyAll(void* instance) override;
     Genresult DACOM_API DestroyHandle(void* instance, int handle) override;
     Genresult DACOM_API StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                  void* arg3) override;
+                                  void* blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
     Genresult DACOM_API Unused13(void* a) override;
     Genresult DACOM_API Unused14(void* a) override;
@@ -604,9 +604,9 @@ private:
     int m_EndJoint;            // +0x14
     void** m_Channels;         // +0x18
     Quaternion* m_Quats;       // +0x1C count * 0x10
-    Vector* m_TargetA;         // +0x20 desc+0x10
-    Matrix* m_TargetB;         // +0x24 desc+0x14
-    // +0x28 desc+0x0C: bit 0 m_TargetA is a point (else a direction), 0x20 / 0x40 position /
+    Vector* m_TargetPosition;         // +0x20 desc+0x10
+    Matrix* m_TargetOrientation;         // +0x24 desc+0x14
+    // +0x28 desc+0x0C: bit 0 m_TargetPosition is a point (else a direction), 0x20 / 0x40 position /
     // orientation target, 0x80 no rest pull and no joint-limit clamp.
     unsigned long m_AimFlags;
     unsigned char* m_LockBytes;// +0x2C
@@ -718,8 +718,8 @@ struct CDeformInstance : IChannelSink
     IkListNode* ListHead;          // +0x0C
     IkListNode* ListTail;          // +0x10
     int ListCount;           // +0x14
-    IChannelSink* ForwardSink;  // +0x18 Create arg3: the sink the notifications go on to
-    void* DefaultScript;        // +0x1C Create arg4: the script of a Play without one
+    IChannelSink* ForwardSink;  // +0x18 Create's forwardSink: the sink the notifications go on to
+    void* DefaultScript;        // +0x1C Create's defaultScript: the script of a Play without one
     float BaseHeight;           // +0x20 SetHeight (FUN_065f50b0); added to the pose Y
     float RootHeightOffset;     // +0x24 FUN_065f4de0: root bone Y (bone+0x34) - BaseHeight
     float RateCookie;        // +0x28 DAT_0660314c / rand phase
@@ -751,13 +751,13 @@ public:
     void SweepExpiredList();
 
     // FUN_065f5400. Defined in DeformInstance.cpp.
-    IkListNode* AllocAimEvent(const unsigned char* desc, void* playExtra);
+    IkListNode* AllocAimEvent(const unsigned char* desc, void* blendDuration);
 
     // FUN_065f3650. Defined in DeformInstance.cpp.
     void ConstructBody();
 
     // FUN_065f36c0. Defined in DeformInstance.cpp.
-    bool ConnectParts(DeformPartTable* parts, void* arg3, void* arg4);
+    bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript);
 
     // FUN_065f3ed0. Defined in DeformInstance.cpp.
     void Teardown();

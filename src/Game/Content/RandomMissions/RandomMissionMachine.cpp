@@ -19,7 +19,7 @@
 #include "Encounters/Formations.h"             // FindFormation
 #include "Comms/Gcs.h"                    // MakeVoiceLineName
 #include "Guides/Guides.h"                 // CGuideDesc
-#include "Missions/MissionObject.h"          // CreateMissionObjective, CNNObjectiveType7
+#include "Missions/MissionObject.h"          // CreateMissionObjective, CNNObjectiveText
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListStayInRange, CObjListGotoVec
 #include "NPCs/ContentSpaceObj.h"                // CContentSpaceObj::GetPosition
 #include "NPCs/NpcNames.h"               // NpcNameRequest, BuildNpcName, Create*Reputation
@@ -64,12 +64,12 @@ CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* inMissio
                                                         CRmRuntimeMachine* machine)
 {
     CMissionObjective* created = nullptr;
-    ::CreateMissionObjective(NNOBJ_TYPE7, inMission, &created);
+    ::CreateMissionObjective(NNOBJ_TEXT, inMission, &created);
     created->Objective.Type = (unsigned int)m_ObjectiveType;
     IRmTextParamSource* source = nullptr;
     if (machine != nullptr)
         source = machine;
-    static_cast<CNNObjectiveType7*>(created)->SetText(*Build(source));
+    static_cast<CNNObjectiveText*>(created)->SetText(*Build(source));
     created->Hidden = 0;
     return created;
 }
@@ -92,11 +92,11 @@ bool CRmObjective::GetSystemID(unsigned int* /*Out*/)
 }
 
 // =======================================================================================
-// CRmObjectiveType2 (vtable 06fbc710)
+// CRmObjectiveNavMarker (vtable 06fbc710)
 // =======================================================================================
 
 // FUN_06f855f0; the VC6 vector operator= is inlined.
-CRmObjectiveType2::CRmObjectiveType2(CRmParamText const* source)
+CRmObjectiveNavMarker::CRmObjectiveNavMarker(CRmParamText const* source)
 {
     StrID = source->StrID;
     if (&m_Params != &source->GetParams())
@@ -104,7 +104,7 @@ CRmObjectiveType2::CRmObjectiveType2(CRmParamText const* source)
 }
 
 // LAB_06f860a0.
-FmtStr* CRmObjectiveType2::Build(IRmTextParamSource* source)
+FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
 {
     if (m_Text.GetMadLibID() == 0)
     {
@@ -122,39 +122,39 @@ FmtStr* CRmObjectiveType2::Build(IRmTextParamSource* source)
 }
 
 // FUN_06f85790: operator new(0x5c); null when new fails.
-CRmObjective* CRmObjectiveType2::Clone() const
+CRmObjective* CRmObjectiveNavMarker::Clone() const
 {
-    return new CRmObjectiveType2(*this);
+    return new CRmObjectiveNavMarker(*this);
 }
 
 // LAB_06ee9660 (ICF).
-int CRmObjectiveType2::GetType() const
+int CRmObjectiveNavMarker::GetType() const
 {
     return 2;
 }
 
 // LAB_06f86060.
-bool CRmObjectiveType2::GetPosition(Vector* out)
+bool CRmObjectiveNavMarker::GetPosition(Vector* out)
 {
     *out = m_MarkerPosition;
     return true;
 }
 
 // LAB_06f86080.
-void CRmObjectiveType2::SetPosition(Vector inPosition)
+void CRmObjectiveNavMarker::SetPosition(Vector inPosition)
 {
     m_MarkerPosition = inPosition;
 }
 
 // LAB_06f858b0.
-bool CRmObjectiveType2::GetSystemID(unsigned int* out)
+bool CRmObjectiveNavMarker::GetSystemID(unsigned int* out)
 {
     *out = m_MarkerSystemID;
     return true;
 }
 
 // LAB_06f86030.
-void CRmObjectiveType2::SetMarker(unsigned int inSystemID, int inValue, Vector inPosition)
+void CRmObjectiveNavMarker::SetMarker(unsigned int inSystemID, int inValue, Vector inPosition)
 {
     m_MarkerSystemID = inSystemID;
     m_MarkerValue = inValue;
@@ -162,11 +162,11 @@ void CRmObjectiveType2::SetMarker(unsigned int inSystemID, int inValue, Vector i
 }
 
 // =======================================================================================
-// CRmObjectiveType3 (vtable 06fbc73c)
+// CRmObjectiveTargets (vtable 06fbc73c)
 // =======================================================================================
 
 // FUN_06f858c0; the base part is inline.
-CRmObjectiveType3::CRmObjectiveType3(CRmParamText const* source)
+CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
 {
     StrID = source->StrID;
     if (&m_Params != &source->GetParams())
@@ -174,7 +174,7 @@ CRmObjectiveType3::CRmObjectiveType3(CRmParamText const* source)
 }
 
 // FUN_06f85f60. Players is not null-tested.
-CRmObjectiveType3::~CRmObjectiveType3()
+CRmObjectiveTargets::~CRmObjectiveTargets()
 {
     for (std::vector<unsigned int>::iterator id = m_IDs.begin(); id != m_IDs.end(); ++id)
     {
@@ -185,19 +185,19 @@ CRmObjectiveType3::~CRmObjectiveType3()
 }
 
 // FUN_06f85aa0: operator new(0x70).
-CRmObjective* CRmObjectiveType3::Clone() const
+CRmObjective* CRmObjectiveTargets::Clone() const
 {
-    return new CRmObjectiveType3(*this);
+    return new CRmObjectiveTargets(*this);
 }
 
 // LAB_06f5e540 (ICF).
-int CRmObjectiveType3::GetType() const
+int CRmObjectiveTargets::GetType() const
 {
     return 3;
 }
 
 // LAB_06f85d90. The text is reset so the next Build rebuilds it.
-void CRmObjectiveType3::SetTargets(std::vector<unsigned int> const* inIDs,
+void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const* inIDs,
                                    std::vector<CContentPlayerState*>* inPlayers,
                                    unsigned int inSystemID, Vector inPosition)
 {
@@ -224,7 +224,7 @@ void CRmObjectiveType3::SetTargets(std::vector<unsigned int> const* inIDs,
 }
 
 // LAB_06f85c40.
-void CRmObjectiveType3::SetTargetRecords(CRmRecordList* records,
+void CRmObjectiveTargets::SetTargetRecords(CRmRecordList* records,
                                          std::vector<CContentPlayerState*>* inPlayers,
                                          unsigned int mask, unsigned int inSystemID,
                                          Vector inPosition)
@@ -242,7 +242,7 @@ void CRmObjectiveType3::SetTargetRecords(CRmRecordList* records,
 }
 
 // =======================================================================================
-// CRmObjectiveType4 (vtable 06fbc770)
+// CRmObjectiveCountdown (vtable 06fbc770)
 // =======================================================================================
 
 // Helpers local to this file.
@@ -260,7 +260,7 @@ namespace
 } // namespace
 
 // LAB_06f86230.
-FmtStr* CRmObjectiveType4::Build(IRmTextParamSource* source)
+FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
 {
     if (m_Text.GetMadLibID() != 0)
         return &m_Text;
@@ -282,13 +282,13 @@ FmtStr* CRmObjectiveType4::Build(IRmTextParamSource* source)
 }
 
 // LAB_06f25080 (ICF).
-int CRmObjectiveType4::GetType() const
+int CRmObjectiveCountdown::GetType() const
 {
     return 4;
 }
 
 // LAB_06f861c0.
-bool CRmObjectiveType4::GetPosition(Vector* out)
+bool CRmObjectiveCountdown::GetPosition(Vector* out)
 {
     if (!RmIsAwayFromOrigin(m_MarkerPosition))
         return false;
@@ -297,7 +297,7 @@ bool CRmObjectiveType4::GetPosition(Vector* out)
 }
 
 // LAB_06f86120.
-void CRmObjectiveType4::SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
+void CRmObjectiveCountdown::SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
                                      Vector inPosition)
 {
     m_Text.Destroy();
@@ -925,7 +925,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x27, a ship docked: the critical loot its player holds.
-    if (IsRmControllerEvent(event, Message::Msg0x27))
+    if (IsRmControllerEvent(event, Message::DOCK_EVENT))
     {
         pub::Controller::DockEventMessage const* const dock =
             static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr);
@@ -1011,11 +1011,11 @@ bool CRmRuntimeMachine::OnStateEvent(CSMEventData const* event, int const& state
     if (state < 0)
         return false;
     if (state == 0)
-        OnState0(event, state);
+        OnIdle(event, state);
     else if (state == 1)
-        OnState1(event, state);
+        OnWaitStart(event, state);
     else if (state == 2)
-        OnState2(event, state);
+        OnStarted(event, state);
     return false;
 }
 
@@ -1192,7 +1192,7 @@ bool CRmRuntimeMachine::CanSave()
 }
 
 // LAB_06f71100 (ICF with CRmTrigger::OnIdle).
-bool CRmRuntimeMachine::OnState0(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
 {
     if (state == RM_STATE_IDLE && RmIsEnterEvent(event))
     {
@@ -1203,7 +1203,7 @@ bool CRmRuntimeMachine::OnState0(CSMEventData const* event, int const& state)
 }
 
 // LAB_06f8a610.
-bool CRmRuntimeMachine::OnState1(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnWaitStart(CSMEventData const* event, int const& state)
 {
     if (state != RM_STATE_WAIT_START || !IsRmMessage(this, event, RM_MSG_START_MACHINE))
         return false;
@@ -1212,7 +1212,7 @@ bool CRmRuntimeMachine::OnState1(CSMEventData const* event, int const& state)
 }
 
 // LAB_06f8a670.
-bool CRmRuntimeMachine::OnState2(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnStarted(CSMEventData const* event, int const& state)
 {
     if (state == RM_STATE_STARTED && RmIsEnterEvent(event))
     {
@@ -1262,11 +1262,11 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     // std::list forbids ++end(), so the port stays at end().
     if (player->PlayerState->GetShipObject() == nullptr && first != list.end())
         ++first;
-    while (first != list.end() && (*first)->GetType() == NNOBJ_TYPE5)
+    while (first != list.end() && (*first)->GetType() == NNOBJ_PATH)
         ++first;
     std::list<CMissionObjective*>::iterator last = first;
-    while (last != list.end() && (*last)->GetType() != NNOBJ_TYPE8 &&
-           (*last)->GetType() != NNOBJ_TYPE5)
+    while (last != list.end() && (*last)->GetType() != NNOBJ_COUNT &&
+           (*last)->GetType() != NNOBJ_PATH)
         ++last;
 
     // The run is replaced by clones of the machine's objectives unless it already matches
@@ -1309,11 +1309,11 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
             if (!list.empty())
             {
                 CMissionObjective* front = player->GetObjectives().GetFront();
-                if (front->GetType() == NNOBJ_TYPE5)
+                if (front->GetType() == NNOBJ_PATH)
                 {
                     Vector now;
                     state->GetPosition(&now);
-                    CNNObjectiveType5 const* leg = static_cast<CNNObjectiveType5 const*>(front);
+                    CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
                     Vector const legPoint = leg->GetMarker().Position;
                     Vector delta;
                     Vec3Assign(&delta, now.x - legPoint.x, now.y - legPoint.y,
@@ -1339,7 +1339,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
         {
             std::list<CMissionObjective*>::iterator it = list.begin();
             int pathCount = 0;
-            while (it != list.end() && (*it)->GetType() == NNOBJ_TYPE5)
+            while (it != list.end() && (*it)->GetType() == NNOBJ_PATH)
             {
                 ++it;
                 ++pathCount;
@@ -1423,9 +1423,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
     if (list->IsEmpty())
         return *changed;
 
-    if (list->GetFrontType() == NNOBJ_TYPE5)
+    if (list->GetFrontType() == NNOBJ_PATH)
         *changed = true;
-    while (!list->IsEmpty() && list->GetFrontType() == NNOBJ_TYPE5)
+    while (!list->IsEmpty() && list->GetFrontType() == NNOBJ_PATH)
         list->PopFront();
     return *changed;
 }
@@ -1440,7 +1440,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int inPlayerID)
         CRmObjective* const objective = m_ActiveObjectives[index];
         if (objective->GetType() != 3)
             continue;
-        CRmObjectiveType3* const targets = static_cast<CRmObjectiveType3*>(objective);
+        CRmObjectiveTargets* const targets = static_cast<CRmObjectiveTargets*>(objective);
         unsigned int systemID = 0;
         targets->GetSystemID(&systemID);
         Vector where;
@@ -1939,7 +1939,7 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
     for (std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
          it != m_Objectives.GetObjectives().end(); ++it)
     {
-        if ((*it)->GetType() == NNOBJ_TYPE5)
+        if ((*it)->GetType() == NNOBJ_PATH)
         {
             offset = 1;
             break;

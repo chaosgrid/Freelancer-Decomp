@@ -150,7 +150,7 @@ namespace
 
 // The type 5 objective fields slot 11 writes: +0x38 reputation, +0x3c the connection's
 // system, marker +0x40 the current system, +0x44 = 1, +0x48 the point.
-void CNNObjectiveType5::FillPath(int repInstance, unsigned int gotoSystemID,
+void CNNObjectivePath::FillPath(int repInstance, unsigned int gotoSystemID,
                                  unsigned int currentSystemID, Vector const& point)
 {
     m_RepInstance = repInstance;
@@ -174,7 +174,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
     std::list<CMissionObjective*>::iterator first = nodes.begin();
     for (; first != nodes.end(); ++first)
     {
-        if ((*first)->GetType() == NNOBJ_TYPE5)
+        if ((*first)->GetType() == NNOBJ_PATH)
             break;
     }
 
@@ -183,25 +183,25 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
         if (first == nodes.end())
             return false;
         std::list<CMissionObjective*>::iterator runEnd = first;
-        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_TYPE5)
+        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_PATH)
             ++runEnd;
         list->EraseRange(first, runEnd);
         return true;
     }
 
-    if (first != nodes.end() && (*first)->GetType() == NNOBJ_TYPE5)
+    if (first != nodes.end() && (*first)->GetType() == NNOBJ_PATH)
     {
         NNPathLeg const& firstLeg = legs->front();
         Vector const& point = firstLeg.Kind == NN_PATH_LEG_FLIGHT ? firstLeg.PointB : firstLeg.PointA;
         Vector const markerPosition =
-            GetMarkerPosition(static_cast<CNNObjectiveType5*>(*first)->GetMarker());
+            GetMarkerPosition(static_cast<CNNObjectivePath*>(*first)->GetMarker());
         if (IsAxisClose(point.x, markerPosition.x) && IsAxisClose(point.y, markerPosition.y) &&
             IsAxisClose(point.z, markerPosition.z))
         {
             return false;
         }
         std::list<CMissionObjective*>::iterator runEnd = first;
-        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_TYPE5)
+        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_PATH)
             ++runEnd;
         list->EraseRange(first, runEnd);
     }
@@ -219,9 +219,9 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
     for (; legIt != legs->end(); ++legIt)
     {
         CMissionObjective* created = nullptr;
-        if (CreateMissionObjective(NNOBJ_TYPE5, this, &created))
+        if (CreateMissionObjective(NNOBJ_PATH, this, &created))
             nodes.insert(ins, created);
-        CNNObjectiveType5* objective = static_cast<CNNObjectiveType5*>(created);
+        CNNObjectivePath* objective = static_cast<CNNObjectivePath*>(created);
 
         if (legIt->Kind == NN_PATH_LEG_TRADE_LANE)
         {
@@ -242,9 +242,9 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             int repB = -1;
             pub::SpaceObj::GetRep(legIt->ObjectB, repB);
             CMissionObjective* createdB = nullptr;
-            if (CreateMissionObjective(NNOBJ_TYPE5, this, &createdB))
+            if (CreateMissionObjective(NNOBJ_PATH, this, &createdB))
                 nodes.insert(ins, createdB);
-            CNNObjectiveType5* objectiveB = static_cast<CNNObjectiveType5*>(createdB);
+            CNNObjectivePath* objectiveB = static_cast<CNNObjectivePath*>(createdB);
             objectiveB->Objective.Type = (unsigned int)legType;
             objectiveB->IDs = legIDs;
             objectiveB->FillPath(repB, gotoSystemID, system->GetSystemID(), legIt->PointB);
@@ -663,7 +663,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             JumpTimer = 0.0f;
         break;
 
-    case Message::Msg0x27:
+    case Message::DOCK_EVENT:
     {
         // The player whose ship docked (FUN_06f49bc0, for a landing and for a mooring alike) is
         // listed as docked: the ship leaves space without the player losing it.

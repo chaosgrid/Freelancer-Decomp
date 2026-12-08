@@ -213,9 +213,9 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 {
     if (text != nullptr && text[0] != '\0')
     {
-        ScriptFiles[StringArray2Count] = text;
-        StringArray2Dword[StringArray2Count] = value;
-        ++StringArray2Count;
+        ScriptFiles[ScriptCount] = text;
+        ScriptKinds[ScriptCount] = value;
+        ++ScriptCount;
     }
 }
 
@@ -559,7 +559,7 @@ namespace
                                     CharacterBehaviorDescription const* behavior)
     {
         (void)unused;
-        if (behavior->StringArray2Count == 0)
+        if (behavior->ScriptCount == 0)
             return 0xffffffff;
         return pub::GF::CharacterBehaviorCreate(*behavior);
     }

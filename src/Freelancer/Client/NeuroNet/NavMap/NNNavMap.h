@@ -309,7 +309,7 @@ public:
     void BuildUniverseItems();
     // FUN_00491f90 (RET 0x30) -- create an item and push it on Items; null when the mesh file
     // does not exist.
-    NavMapItem* AddItem(int kind, int type, float x, float y, float z, float arg6,
+    NavMapItem* AddItem(int kind, int type, float x, float y, float z, float size,
                          char const* meshName, int stridName, int idsInfo, float heading,
                          unsigned id, unsigned char visit);
     // FUN_004975a0 -- universe view only: rebuild m_JumpLinks from every shown system's
@@ -464,7 +464,7 @@ public:
 private:
     // --- Members (retail offsets) ---
     CClientMeshHolder m_ZoomedMapMesh;    // +0x350 zoomedmap_liberty.3db, rotation * 1.5
-    CClientMeshHolder m_ZoomedMapMesh2;   // +0x378 zoomedmap_liberty.3db
+    CClientMeshHolder m_ZoomedViewMapMesh;   // +0x378 zoomedmap_liberty.3db
     CClientMeshHolder m_PrettyMapMesh;    // +0x3a0 NAV_prettymap.3db, [0] * 1.175, [4] * 1.5
     Vector m_MapLabelOrigin;            // +0x3c8 SetPosition: position + (0.2, -0.25, 0); [2] is label depth
     Matrix m_MapRotation;                 // +0x3d4 ctor 3x3 identity rotation for BindMapModelview
@@ -537,7 +537,7 @@ private:
                                         //        the port's show handler stores
                                         //        [Developer] nav_map_teleport
     Vector m_MeshPosition;              // +0x81c ctor {0, 0, -0.71}: the three map meshes
-    Vector m_ZoomedMeshPosition;        // +0x828 ctor {0, 0, -0.55}: m_ZoomedMapMesh2 origin in zoomed view
+    Vector m_ZoomedMeshPosition;        // +0x828 ctor {0, 0, -0.55}: m_ZoomedViewMapMesh origin in zoomed view
     unsigned char m_ResourcesLoaded;     // +0x834 FUN_00490cd0's latch
     unsigned m_CachedObjectID;            // +0x838 ctor -1; FUN_00491e10's cache key
     Vector m_CachedObjectPosition;      // +0x83c FUN_00491e10's cached position

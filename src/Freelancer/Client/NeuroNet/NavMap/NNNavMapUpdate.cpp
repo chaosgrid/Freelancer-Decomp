@@ -1784,10 +1784,10 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
         m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(4, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(0, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(1, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(2, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(4, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(0, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(1, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(2, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(4, 1.0f);
     }
 
     // Ease = 1 - (cos(pi t / T) + 1) / 2.

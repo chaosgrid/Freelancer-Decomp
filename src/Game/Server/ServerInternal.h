@@ -57,8 +57,8 @@ void Server_SaveSinglePlayerState(ISave* writer);
 // Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
 // core, is declared in Controller.h.
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);
-extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int param1,
-                                                 unsigned int param2, float timeout);
+extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
+                                                 unsigned int userData, float timeout);
 // FUN_06d43820: is this flid a live or pending controller.
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void* parms,

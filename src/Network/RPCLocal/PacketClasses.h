@@ -355,20 +355,20 @@ public:
 class CCommonPopUpDialogPacket : public CDAPacket {
 public:
     CCommonPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {
-        Wire.SizeA = 0;                         // +0x20
-        Wire.BufferA = nullptr;                 // +0x24
-        Wire.SizeB = 0;                         // +0x28
-        Wire.BufferB = nullptr;                 // +0x2c
+        Wire.TitleSize = 0;                         // +0x20
+        Wire.TitleData = nullptr;                 // +0x24
+        Wire.TextSize = 0;                         // +0x28
+        Wire.TextData = nullptr;                 // +0x2c
         Wire.Buttons = 0;                       // +0x30
     }
     // FUN_06d9b3f0
     ~CCommonPopUpDialogPacket() override {
         // Retail frees +0x2c FIRST and +0x24 second.
-        if (Wire.BufferB != nullptr) {   // 06d9b3f9..06d9b403
-            ::operator delete(Wire.BufferB);
+        if (Wire.TextData != nullptr) {   // 06d9b3f9..06d9b403
+            ::operator delete(Wire.TextData);
         }
-        if (Wire.BufferA != nullptr) {   // 06d9b409..06d9b413
-            ::operator delete(Wire.BufferA);
+        if (Wire.TitleData != nullptr) {   // 06d9b409..06d9b413
+            ::operator delete(Wire.TitleData);
         }
     }
     PayloadCommonPopUpDialog Wire;   // +0x20

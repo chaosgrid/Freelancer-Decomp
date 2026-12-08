@@ -577,18 +577,18 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // FUN_06f72980.
-void CSystemInfo::SendPendingComms(unsigned int arg1, unsigned int unused2, unsigned int key)
+void CSystemInfo::SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key)
 {
     (void)unused2;
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
-        (*it)->SendPendingComm(arg1, key, 1);                              // FUN_06eb6e00
+        (*it)->SendPendingComm(speakerID, key, 1);                              // FUN_06eb6e00
     for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
-        npc->SendPendingComm(arg1, key, 1);
+        npc->SendPendingComm(speakerID, key, 1);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship != nullptr)
-            ship->SendPendingComm(arg1, key, 1);
+            ship->SendPendingComm(speakerID, key, 1);
     }
 }
 

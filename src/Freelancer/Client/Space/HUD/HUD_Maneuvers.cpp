@@ -517,19 +517,19 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     }
 }
 
-bool CHUD_Maneuvers::OnResult(int param1, int param2, int param3)
+bool CHUD_Maneuvers::OnResult(int requestType, int response, int arg3)
 {
     // LAB_004d9410 (this = the RequestCB face at +0x368).
-    (void)param3;
-    if (param1 != 1)
+    (void)arg3;
+    if (requestType != 1)
         return false;
-    if (param2 == 0)
+    if (response == 0)
     {
         m_FormationState = FORMATION_STATE_ANSWERED;
         RequestManeuver(BEHAVIOR_FORMATION, true);
         return false;
     }
-    if (param2 == -1)
+    if (response == -1)
     {
         m_FormationState = FORMATION_STATE_ANSWERED;
         return false;

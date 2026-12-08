@@ -152,7 +152,7 @@ public:
 
     // IObjAffect::RequestCB override, the secondary vtable's only slot (LAB_062c53f0);
     // reaches EnterState and FUN_062c50e0 with this-0x2c.
-    bool OnResult(int requestEvent, int param2, int dockPortIndex) override;
+    bool OnResult(int requestEvent, int response, int dockPortIndex) override;
 
     // Slot 1, LAB_062c31c0. The binder FUN_062d2090 (false when m_P1 or m_P3 is null) gates the
     // rest: resets m_InTradeLane/m_LaneDisruptedNotified, SetContext on Move/B/C with

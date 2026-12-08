@@ -382,12 +382,12 @@ int DACOM_API CFileSystemBase::SetFileTimes(unsigned long, unsigned long, unsign
     return 0;
 }
 
-int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long a2, unsigned long a3, unsigned long a4,
-                     unsigned long a5, unsigned long a6)
+int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
+                     unsigned long maxSizeLow, unsigned long name)
 {
     if (m_NestedChild != nullptr)
     {
-        const int result = m_NestedChild->CreateMapping(NestedHandle(fileKey), a2, a3, a4, a5, a6);
+        const int result = m_NestedChild->CreateMapping(NestedHandle(fileKey), security, protect, maxSizeHigh, maxSizeLow, name);
         if (result == 0)
             m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
         return result;
@@ -409,12 +409,12 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
     return (int)(token);
 }
 
-int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long a3,
+int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
                      unsigned long offLow, unsigned long byteCount)
 {
     if (m_NestedChild != nullptr)
     {
-        const int result = m_NestedChild->MapFileView(token, access, a3, offLow, byteCount);
+        const int result = m_NestedChild->MapFileView(token, access, offHigh, offLow, byteCount);
         if (result == 0)
             CopyNestedLastError();
         return result;

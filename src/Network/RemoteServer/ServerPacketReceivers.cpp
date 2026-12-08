@@ -751,8 +751,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // FmtStr::unflatten (Common 0630e010) ignores the block size; a packet whose
                 // blocks do not hold the FmtStrs they start is dropped here (retail reads on past
                 // them).
-                if (!RPCFlatFmtStrFits(typed->TextA.Data, typed->TextA.Size) ||
-                    !RPCFlatFmtStrFits(typed->TextB.Data, typed->TextB.Size))
+                if (!RPCFlatFmtStrFits(typed->Title.Data, typed->Title.Size) ||
+                    !RPCFlatFmtStrFits(typed->Description.Data, typed->Description.Size))
                     break;
                 bool textsFit = true;
                 for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it =
@@ -765,8 +765,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 ServerSetMissionObjectivesInfo info;
                 info.MissionID = typed->MissionID;
                 info.Entries = nullptr;
-                info.TextA.Unflatten(typed->TextA.Data, typed->TextA.Size);
-                info.TextB.Unflatten(typed->TextB.Data, typed->TextB.Size);
+                info.Title.Unflatten(typed->Title.Data, typed->Title.Size);
+                info.Description.Unflatten(typed->Description.Data, typed->Description.Size);
                 info.MissionType = (unsigned char)typed->MissionType;
                 info.Pad_0x3d[0] = 0;
                 info.Pad_0x3d[1] = 0;
@@ -1406,11 +1406,11 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 if (!RPCFlatFmtStrFits(wire->TitleData, wire->TitleSize) ||
                     !RPCFlatFmtStrFits(wire->TextData, wire->TextSize))
                     break;
-                FmtStr textA;
-                FmtStr textB;
-                textA.Unflatten(wire->TitleData, wire->TitleSize);
-                textB.Unflatten(wire->TextData, wire->TextSize);
-                client->SendCommonPopUpDialog(1, textA, textB, wire->Buttons);
+                FmtStr title;
+                FmtStr text;
+                title.Unflatten(wire->TitleData, wire->TitleSize);
+                text.Unflatten(wire->TextData, wire->TextSize);
+                client->SendCommonPopUpDialog(1, title, text, wire->Buttons);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):

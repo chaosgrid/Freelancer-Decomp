@@ -302,8 +302,8 @@ struct RPCServerMissionObjectiveRecord {
 // 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES: RC factory 06b4b880 / ctor 06b4b8c0 / dtor
 // 06b44d20, RS 06be63a0 / 06be63e0 / 06bdaad0 (retail size 0x48). The ctor zeroes the two
 // blocks and count and builds the record list; the dtor frees every record's data and
-// the record, then the members go: the list, textB, textA (block RAII). Wire: missionID, count,
-// missionType, textA block, textB block, then, only when count is non-zero, every list
+// the record, then the members go: the list, Description, Title (block RAII). Wire: missionID,
+// count, missionType, Title block, Description block, then, only when count is non-zero, every list
 // record as byte state, dword size, size bytes. Retail keeps a VC6 std::list<record*> inline (+0x3c
 // allocator byte, +0x40 head, +0x44 size); the port keeps this toolchain's std::list of
 // the same record pointers, so sizeof differs from retail (not a cross-module type).
@@ -328,8 +328,8 @@ public:
     RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
     unsigned int MissionID;  // +0x20 mission id (argument +0x00)
     unsigned int MissionType;       // +0x24 argument byte +0x3c, zero-extended
-    RPCServerFlatTextBlock TextA; // +0x28 flattened argument +0x0c FmtStr
-    RPCServerFlatTextBlock TextB; // +0x30 flattened argument +0x24 FmtStr
+    RPCServerFlatTextBlock Title; // +0x28 flattened argument +0x0c FmtStr
+    RPCServerFlatTextBlock Description; // +0x30 flattened argument +0x24 FmtStr
     unsigned int Count;       // +0x38
     std::list<RPCServerMissionObjectiveRecord*> Objectives; // retail +0x3c..+0x44
 };

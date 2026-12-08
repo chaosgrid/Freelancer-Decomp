@@ -652,7 +652,7 @@ void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short 
 }
 
 // FUN_06d0e580; only caller Ship slot_50.
-void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool arg2,
+void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                                int const& sourceClient)
 {
     SystemPlayerNode* const head = m_PlayerListHead;
@@ -665,7 +665,7 @@ void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool arg2
         ActivateCruiseInfo record = {};
         record.ObjectID = objID;
         record.Activate = engage;
-        record.DisruptCruise = arg2 ? 1u : 0u;
+        record.DisruptCruise = instant ? 1u : 0u;
         g_ClientInterface->SendCommonActivateCruise(node->View.GetPlayerID(), record);
     }
 }

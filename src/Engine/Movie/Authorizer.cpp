@@ -165,13 +165,13 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 // Helpers local to this file.
 namespace
 {
-    long ForwardInnerAuthorizer(IWMAuthorizer* authorizer, int slot, void* arg0, void* arg1)
+    long ForwardInnerAuthorizer(IWMAuthorizer* authorizer, int slot, void* countOrIndex, void* certOut)
     {
     	if (slot == 3)
     	{
-    		return authorizer->GetCertCount((unsigned long*)arg0);
+    		return authorizer->GetCertCount((unsigned long*)countOrIndex);
     	}
-    	return authorizer->GetCert((unsigned long)(ULONG_PTR)arg0, (unsigned char**)arg1);
+    	return authorizer->GetCert((unsigned long)(ULONG_PTR)countOrIndex, (unsigned char**)certOut);
     }
 } // namespace
 

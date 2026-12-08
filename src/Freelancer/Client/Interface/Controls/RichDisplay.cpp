@@ -613,7 +613,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     payload.RangeMax = (float)range;
     payload.Page = (float)m_PixelHeight;
     payload.Step = (float)(m_PixelHeight / 10);
-    payload.Flag = 0;
+    payload.Horizontal = 0;
 
     char name[0x2000];
     int const serial = g_ScrollVSerial;

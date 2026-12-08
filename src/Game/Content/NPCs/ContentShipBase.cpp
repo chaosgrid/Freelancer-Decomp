@@ -189,10 +189,10 @@ void CContentShipBase::SetFormation(unsigned int inFormationID, unsigned int inF
 }
 
 // FUN_06f576f0.
-void CContentShipBase::SetTradeLaneRings(unsigned int const* value120, unsigned int const* value124)
+void CContentShipBase::SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing)
 {
-    m_TradeLaneEntryRing = *value120;
-    m_TradeLaneEndRing = *value124;
+    m_TradeLaneEntryRing = *entryRing;
+    m_TradeLaneEndRing = *endRing;
 }
 
 // FUN_06f57710.
@@ -202,10 +202,10 @@ bool CContentShipBase::IsInTradeLane() const
 }
 
 // FUN_06f57720.
-void CContentShipBase::GetTradeLaneRings(unsigned int* out120, unsigned int* out124) const
+void CContentShipBase::GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const
 {
-    *out120 = m_TradeLaneEntryRing;
-    *out124 = m_TradeLaneEndRing;
+    *entryRing = m_TradeLaneEntryRing;
+    *endRing = m_TradeLaneEndRing;
 }
 
 // FUN_06f57740. No null check on the released directives.

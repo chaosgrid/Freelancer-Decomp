@@ -53,13 +53,13 @@ namespace AlchemyImpl
         g_AlchemySinCos(angle, output);
     }
 
-    __declspec(noinline) Genresult ForwardEmitterPad46(
+    __declspec(noinline) Genresult ForwardTestParticleSpawn(
         IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
     {
         return appearance->TestParticleSpawn(six, ageOffset, lifeSpan);
     }
 
-    __declspec(noinline) Genresult ForwardEmitterPad47(
+    __declspec(noinline) Genresult ForwardSpawnParticle(
         IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
     {
         return appearance->SpawnParticle(six, ageOffset, lifeSpan);

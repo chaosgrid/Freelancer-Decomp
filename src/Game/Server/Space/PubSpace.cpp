@@ -249,7 +249,7 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
 // SpaceObj::SetInvincible -- retail .text:06cf8700 (ordinal 419, cdecl). obj_id is tested
 // against 0 as a whole dword, not masked. An in-transit object (null system) returns -2.
 // Deviation: retail never writes the two pad bytes (+6/+7); the port zeroes them.
-SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool param3, float duration) {
+SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage, float duration) {
     if (objID == 0) return -4;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -260,7 +260,7 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     cmd.Type = INVINCIBILITY_SCRIPT;
     if (invincible) {
         cmd.Protect = true;
-        cmd.FromPlayers = !param3;
+        cmd.FromPlayers = !playerCanDamage;
         cmd.MaxHPLoss = duration;
     } else {
         cmd.Protect = false;
@@ -807,7 +807,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
 // SpaceObj::GetTerminalInfo -- retail .text:06cf9900 (cdecl). A zero id returns -2, not
 // -4. The archetype (+0x88) is not null-tested. Retail's null-begin and index tests on the
 // docking-sphere vector collapse to one size test. Name is the sphere's hardpoint string
-// (+0x04), Value its type (+0x0c).
+// (+0x04), Type its type (+0x0c).
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo) {
     if ((objIDRef & 0x3fffffff) == 0) return -2;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
@@ -819,7 +819,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     if ((unsigned int)index >= arch->DockingSpheres.size()) return -3;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->DockingSpheres[index];
     SafeStrcpy(outInfo.Name, 0x20, sphere.HardpointName.c_str());
-    outInfo.Value = sphere.Type;
+    outInfo.Type = sphere.Type;
     return 0;
 }
 

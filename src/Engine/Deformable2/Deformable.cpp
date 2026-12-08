@@ -496,7 +496,7 @@ unsigned long DACOM_API CDeformableObject::Release()
 }
 
 // LAB_065f1e50 (IDeformable slot 3).
-Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* arg3, void* arg4,
+Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
                                         void* /*Arg5*/)
 {
     // An empty parts table is rejected before an instance is built (retail).
@@ -507,7 +507,7 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
     // EngBase calls it back as the playback's script); CDeformInstance::ConstructBody does the rest.
     CDeformInstance* instance = new CDeformInstance;
     instance->ConstructBody();
-    if (instance->ConnectParts(parts, arg3, arg4))
+    if (instance->ConnectParts(parts, forwardSink, defaultScript))
     {
         *outInstance = instance;
         return GR_OK;
@@ -518,11 +518,11 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
     return GR_GENERIC;
 }
 
-Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* arg3,
-                                                   void* arg4, void* arg5)
+Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
+                                                   void* defaultScript, void* arg5)
 {
     // LAB_065f1860: tail-jumps to vtable+0x0C, slot 3 Create.
-    return Create(outInstance, parts, arg3, arg4, arg5);
+    return Create(outInstance, parts, forwardSink, defaultScript, arg5);
 }
 
 Genresult DACOM_API CDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
@@ -875,14 +875,14 @@ Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
 }
 
 Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                                 void* arg3)
+                                                 void* blendDuration)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1fe0 -> FUN_065f5400 start_aim. Only DeformInstance is tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
 
-    IkListNode* node = deformInstance->AllocAimEvent(aimDesc, arg3);
+    IkListNode* node = deformInstance->AllocAimEvent(aimDesc, blendDuration);
     *out = node;
     if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
         return GR_GENERIC;

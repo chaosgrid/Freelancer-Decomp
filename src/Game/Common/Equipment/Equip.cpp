@@ -130,8 +130,8 @@ CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
     m_Destroyed = 0;
     m_Mission = missionFlag ? 1 : 0;
     m_Type = typeBits;
-    m_NotifyA = nullptr;
-    m_NotifyB = nullptr;
+    m_ServerNotify = nullptr;
+    m_ClientNotify = nullptr;
 }
 
 CEquip::CEquip()
@@ -143,8 +143,8 @@ CEquip::CEquip()
     m_Active = 0;
     m_Mission = 0;
     m_Type = 0;
-    m_NotifyA = nullptr;
-    m_NotifyB = nullptr;
+    m_ServerNotify = nullptr;
+    m_ClientNotify = nullptr;
 }
 
 CEquip::~CEquip()
@@ -166,34 +166,34 @@ void CEquip::operator delete(void* block)
 // RVA 0x3afd0 (ICF-shared).
 void CEquip::ConnectServerEquip(INotify* notifyParam)
 {
-    m_NotifyA = notifyParam;
+    m_ServerNotify = notifyParam;
 }
 
 // RVA 0xbd950 (ICF-shared).
 void CEquip::ConnectClientEquip(INotify* notifyParam)
 {
-    m_NotifyB = notifyParam;
+    m_ClientNotify = notifyParam;
 }
 
 void CEquip::NotifyDisconnecting(INotify* notifyParam)
 {
     // RVA 0x3afe0: clears the first matching sink only.
-    if (m_NotifyA == notifyParam) {
-        m_NotifyA = nullptr;
+    if (m_ServerNotify == notifyParam) {
+        m_ServerNotify = nullptr;
         return;
     }
-    if (m_NotifyB == notifyParam) {
-        m_NotifyB = nullptr;
+    if (m_ClientNotify == notifyParam) {
+        m_ClientNotify = nullptr;
     }
 }
 
 // RVA 0x3b010
 void CEquip::Notify(INotify::Event code, void* param)
 {
-    if (m_NotifyA != nullptr)
-        m_NotifyA->Notify(code, param);
-    if (m_NotifyB != nullptr)
-        m_NotifyB->Notify(code, param);
+    if (m_ServerNotify != nullptr)
+        m_ServerNotify->Notify(code, param);
+    if (m_ClientNotify != nullptr)
+        m_ClientNotify->Notify(code, param);
 }
 
 bool CEquip::IsActive() const

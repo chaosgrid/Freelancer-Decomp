@@ -59,7 +59,7 @@ private:
     float m_StartDist;                  // +0x08 (+0x1A4) ctor 1500 / start_dist
     AsteroidBillboardRock* m_Rocks;    // +0x0C (+0x1A8) FUN_0054de10 operator new
     int m_Count;                        // +0x10 (+0x1AC) count
-    int m_RockCount;                    // +0x14 (+0x1B0) ftol(Count * m_QualityA), ctor 100
+    int m_RockCount;                    // +0x14 (+0x1B0) ftol(Count * m_CountScale), ctor 100
     Universe::IZone* m_ZoneRef;         // +0x18 (+0x1B4)
     float m_DensityScale;               // +0x1C (+0x1B8) rocks with Phase above it are culled
     TexShape const* m_Shape;           // +0x20 (+0x1BC) shape
@@ -85,8 +85,8 @@ private:
     float m_ColorShift1;
     float m_ColorShift2;
     float m_AmbientIntensity;           // +0x70 (+0x20C)
-    float m_QualityA;                   // +0x74 (+0x210) FUN_00550000
-    float m_QualityB;                   // +0x78 (+0x214)
+    float m_CountScale;                   // +0x74 (+0x210) FUN_00550000
+    float m_StartDistScale;                   // +0x78 (+0x214)
     unsigned char m_Parsed;            // +0x7C (+0x218) FUN_0054dbe0; FUN_0054de10 builds no rocks
                                       //        while it is clear
 
@@ -289,6 +289,7 @@ private:
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
+    // The diffuse colour's red, green and blue components.
     float GetDiffuseColor0() const { return m_DiffuseColor0; }
     float GetDiffuseColor1() const { return m_DiffuseColor1; }
     float GetDiffuseColor2() const { return m_DiffuseColor2; }

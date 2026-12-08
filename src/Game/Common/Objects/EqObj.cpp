@@ -1320,7 +1320,7 @@ void CEqObj::UpdateDockingAnimations(float dt)
     }
 }
 
-void CEqObj::DestroyEquipment(DamageList const& damage, bool param2)
+void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
 {
     // FUN_062abaa0
     for (DamageEntry const& entry : damage.Entries)
@@ -1342,7 +1342,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool param2)
             CAttachedEquip* attached = CAttachedEquip::Cast(equip);
             if (attached != nullptr)
             {
-                if (entry.Fate == DamageEntry::SubObjFate::SEPARATED && !param2)
+                if (entry.Fate == DamageEntry::SubObjFate::SEPARATED && !allowSeparation)
                 {
                     attached->SetFate(DamageEntry::SubObjFate::HEALTH_PROXY);
                     equip->Destroy();
@@ -1366,11 +1366,11 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool param2)
     }
 }
 
-void CEqObj::DestroySubObjs(DamageList const& list, bool param2)
+void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
 {
     // FUN_062aba50
-    DestroyEquipment(list, param2);
-    m_ArchGroups.DestroyGroups(list, param2);
+    DestroyEquipment(list, allowSeparation);
+    m_ArchGroups.DestroyGroups(list, allowSeparation);
 }
 
 // FUN_062aa190 (the IObjDB overload).

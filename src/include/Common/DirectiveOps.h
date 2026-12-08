@@ -442,7 +442,7 @@ public:
 struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 {
     int32_t  FlagID;               // +0x0C  2      (validate: != 2)
-    uint8_t  Value;               // +0x10  0     (+0x11..+0x13 padding)
+    uint8_t  Enabled;               // +0x10  0     (+0x11..+0x13 padding)
 
     CSetFlagParams();
     CSetFlagParams(CSetFlagParams const& other);

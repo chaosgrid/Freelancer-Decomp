@@ -60,7 +60,7 @@ struct MissionVendorOfferDescription
     FmtStr Title;
     FmtStr Description;
     FmtStr Briefing;
-    unsigned IconTextureID;
+    unsigned Reward;
     // +0x5c. pub::GF::MissionVendorOfferCreate reads it (.text:06d1834a
     // `MOV EAX,[ESI+0x5c]`) and hands it to BaseDB as the record's session
     // filter (0 = every session). init() does not touch it.
@@ -318,7 +318,7 @@ public:
     int Key;                // +0x00  default -1; 0 right after init(); handle id once registered
     unsigned RoomID;        // +0x04  from AmbientScriptDescription::RoomId
     unsigned ScriptID;      // +0x08  from AmbientScriptDescription::ScriptId
-    bool Flag;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
+    bool SoundsUseFade;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
     char* Name;             // +0x10  heap-owned (malloc_strcpy/malloc_strfree)
 };
 

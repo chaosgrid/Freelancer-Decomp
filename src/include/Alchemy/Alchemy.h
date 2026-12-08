@@ -119,8 +119,8 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) = 0;             // 36 RET 8
     virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                  // 37 +0x94
     virtual Genresult DACOM_API Slot38() = 0;                                   // 38 RET 4
-    virtual Genresult DACOM_API GetFlagA() = 0;                                 // 39 RET 4
-    virtual Genresult DACOM_API GetFlagB() = 0;                                 // 40 RET 4
+    virtual Genresult DACOM_API GetUseDynamicVB() = 0;                                 // 39 RET 4
+    virtual Genresult DACOM_API GetCopyToDynamicVB() = 0;                                 // 40 RET 4
 };
 
 // The mesh appearance's instance object. Retail's only implementation is freelancer.exe's

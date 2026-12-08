@@ -122,10 +122,10 @@ namespace
 } // namespace
 
 // FUN_065f36c0 (thiscall on the instance: Parts, Arg3, Arg4). Returns 1.
-bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg4)
+bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript)
 {
-    ForwardSink = static_cast<IChannelSink*>(arg3);
-    DefaultScript = arg4;
+    ForwardSink = static_cast<IChannelSink*>(forwardSink);
+    DefaultScript = defaultScript;
     PartCount = parts->Count;
     int* block = (int*)new unsigned char[(size_t)PartCount * sizeof(DeformPart) + 4];
     *block = PartCount;
@@ -950,7 +950,7 @@ struct IkPlayHeader
 static_assert(sizeof(IkPlayHeader) == 7 * 4, "play header is seven dwords");
 
 // FUN_065f5400 (thiscall on the instance: Desc, PlayExtra).
-IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* playExtra)
+IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blendDuration)
 {
     const DeformAimDesc* const aim = reinterpret_cast<const DeformAimDesc*>(desc);
     int bindB = -1;
@@ -1016,9 +1016,9 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
 
     // operator new 0x44 (not cleared), then the inlined constructor (vtable 06601340).
     CIkEvent* event = new CIkEvent;
-    event->m_TargetB = aim->TargetOrient;
+    event->m_TargetOrientation = aim->TargetOrient;
     event->m_StateFlags = (unsigned char)(event->m_StateFlags & (unsigned char)~IK_STATE_STOPPED);
-    event->m_TargetA = aim->TargetPos;
+    event->m_TargetPosition = aim->TargetPos;
     event->m_ApplyTick = 0;
     node->Event = event;
     event->m_Owner = node;
@@ -1048,7 +1048,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     playHeader.StartTime = 0.0f;
     playHeader.LoopFlags = (aim->Flags >> 1) & 0x80;
     playHeader.Rate = 1.0f;
-    playHeader.BlendDuration = playExtra;
+    playHeader.BlendDuration = blendDuration;
     playHeader.Scale = 1.0f;
     playHeader.TranslationScale = 1.0f;
     playHeader.PlayTransform = nullptr;

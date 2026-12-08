@@ -62,12 +62,12 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
     , m_TotalLaunchElapsed(0.0f)
     , m_LaunchTimeout(0.0f)
     , m_LaunchOffset{}
-    , m_DockPointC{}
+    , m_DockPoint2{}
     , m_LaunchBasis{}
-    , m_DockPointB{}
-    , m_ApproachBasis2{}
-    , m_DockPointA{}
-    , m_ApproachBasis3{}
+    , m_DockPoint1{}
+    , m_DockPoint1Basis{}
+    , m_DockMount{}
+    , m_DockMountBasis{}
     , m_LaunchThrottleScale(15.0f)
     , m_HalfThrottleOnExit(0)
     , m_FlipHeadingOnExit(0)
@@ -98,7 +98,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // A player-flown ship gets a 15-second launch timeout, an NPC 60.
-    m_LaunchTimeout = NestedNavQuery0xbc() ? 15.0f : 60.0f;
+    m_LaunchTimeout = IsSelfPlayer() ? 15.0f : 60.0f;
 
     return true;
 }
@@ -266,9 +266,9 @@ int CLaunchBehavior::Update()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        PushApproachBasisToSubObjectB(&m_ApproachBasis2[0]);
+        PushApproachBasisToSubObjectB(&m_DockPoint1Basis[0]);
         TickSubObject(&m_Face, m_DeltaTime);
-        SetApproachOffset(&m_DockPointB);
+        SetApproachOffset(&m_DockPoint1);
         SetApproachSpeedParam(5.0f);
         ReleaseApproachStep(MOVE_MODE_TRADELANE);
         SetApproachThrottleScale(m_LaunchThrottleScale);
@@ -288,14 +288,14 @@ int CLaunchBehavior::Update()
     {
         PushApproachBasisToSubObjectB(&m_LaunchBasis[0]);
         TickSubObject(&m_Face, m_DeltaTime);
-        SetApproachOffset(&m_DockPointC);
+        SetApproachOffset(&m_DockPoint2);
         SetApproachMode(MOVE_STOP_FLY_THROUGH);
         int tickResult = TickSubObject(&m_Move, m_DeltaTime);
 
         // Delta1 is stored to float.
-        float const delta1X = m_DockPointC.x - m_DockPointB.x;
-        float const delta1Y = m_DockPointC.y - m_DockPointB.y;
-        float const delta1Z = m_DockPointC.z - m_DockPointB.z;
+        float const delta1X = m_DockPoint2.x - m_DockPoint1.x;
+        float const delta1Y = m_DockPoint2.y - m_DockPoint1.y;
+        float const delta1Z = m_DockPoint2.z - m_DockPoint1.z;
 
         // The inlined FUN_062e6d40 cache refresh.
         SystemManager* const sys = m_SysMgr;
@@ -303,9 +303,9 @@ int CLaunchBehavior::Update()
 
         // Delta2 is loaded unconditionally and never stored; a tick result of 1 then skips
         // the dot test.
-        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPointC.x;
-        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPointC.y;
-        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPointC.z;
+        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPoint2.x;
+        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPoint2.y;
+        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPoint2.z;
         if (tickResult != 1)
         {
             // Continue only on a strictly positive dot (DAT_06399408 = 0.0f).
@@ -379,7 +379,7 @@ IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirec
 // SetContext()'s m_LaunchTimeout selector: is_player() on SystemManager+0x1580 (retail spells
 // the single load as `ADD EAX,0x14fc; MOV EAX,[EAX+0x84]`), no null test. FaceBehavior::Update
 // has the identical chain (062c8e0a, 062c92d8).
-bool CLaunchBehavior::NestedNavQuery0xbc()
+bool CLaunchBehavior::IsSelfPlayer()
 {
     SystemManager const* const sys = m_SysMgr;
     return sys->SelfTarget.Iface->IsPlayer();
@@ -402,11 +402,11 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     owner->GetDockHardpoints(m_DockPortIndex, nullptr,
                                              &xformA, &xformB, &xformC, nullptr);
 
-    m_DockPointA = xformA.translation;
-    std::memcpy(m_ApproachBasis3, &xformA.rotation, sizeof(m_ApproachBasis3));
-    m_DockPointB = xformB.translation;
-    std::memcpy(m_ApproachBasis2, &xformB.rotation, sizeof(m_ApproachBasis2));
-    m_DockPointC = xformC.translation;
+    m_DockMount = xformA.translation;
+    std::memcpy(m_DockMountBasis, &xformA.rotation, sizeof(m_DockMountBasis));
+    m_DockPoint1 = xformB.translation;
+    std::memcpy(m_DockPoint1Basis, &xformB.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint2 = xformC.translation;
     std::memcpy(m_LaunchBasis, &xformC.rotation, sizeof(m_LaunchBasis));
 
     Vector hardpointPos;
@@ -440,8 +440,8 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 // terminal's dock hardpoints (same mapping as case 2), decides whether the approach is
 // already straight enough to skip the alignment stage, then special-cases the terminal type.
 //   Dir1 = normalize(B - A), Dir2 = normalize(C - B)
-//   Dot1 = Dir1 . Dir2, Dot2 = m_ApproachBasis2.z . Dir1 (both stored to float)
-//   Dir3 = normalize(m_ApproachBasis3.z + m_ApproachBasis2.z + m_LaunchBasis.z)
+//   Dot1 = Dir1 . Dir2, Dot2 = m_DockPoint1Basis.z . Dir1 (both stored to float)
+//   Dir3 = normalize(m_DockMountBasis.z + m_DockPoint1Basis.z + m_LaunchBasis.z)
 //   Dot3 = Dir1 . Dir3 (left unrounded)
 // m_StraightLaunch needs all three strictly above 0.999 / 0.99 / 0.9999 (doubles
 // DAT_0639fd40 / DAT_0639dfe8 / DAT_0639fd38); unordered clears it.
@@ -459,32 +459,32 @@ bool CLaunchBehavior::StartLaunchSequence()
     Transform xformC;
     owner->GetDockHardpoints(m_DockPortIndex, &type,
                                              &xformA, &xformB, &xformC, nullptr);
-    m_DockPointA = xformA.translation;
-    std::memcpy(m_ApproachBasis3, &xformA.rotation, sizeof(m_ApproachBasis3));
-    m_DockPointB = xformB.translation;
-    std::memcpy(m_ApproachBasis2, &xformB.rotation, sizeof(m_ApproachBasis2));
-    m_DockPointC = xformC.translation;
+    m_DockMount = xformA.translation;
+    std::memcpy(m_DockMountBasis, &xformA.rotation, sizeof(m_DockMountBasis));
+    m_DockPoint1 = xformB.translation;
+    std::memcpy(m_DockPoint1Basis, &xformB.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint2 = xformC.translation;
     std::memcpy(m_LaunchBasis, &xformC.rotation, sizeof(m_LaunchBasis));
 
     Vector scratch;
-    scratch.x = m_DockPointB.x - m_DockPointA.x;
-    scratch.y = m_DockPointB.y - m_DockPointA.y;
-    scratch.z = m_DockPointB.z - m_DockPointA.z;
+    scratch.x = m_DockPoint1.x - m_DockMount.x;
+    scratch.y = m_DockPoint1.y - m_DockMount.y;
+    scratch.z = m_DockPoint1.z - m_DockMount.z;
     Vector dir1;
     VecNormalize3(&scratch, &dir1);                                              // FUN_062e1680
 
-    scratch.x = m_DockPointC.x - m_DockPointB.x;
-    scratch.y = m_DockPointC.y - m_DockPointB.y;
-    scratch.z = m_DockPointC.z - m_DockPointB.z;
+    scratch.x = m_DockPoint2.x - m_DockPoint1.x;
+    scratch.y = m_DockPoint2.y - m_DockPoint1.y;
+    scratch.z = m_DockPoint2.z - m_DockPoint1.z;
     Vector dir2;
     VecNormalize3(&scratch, &dir2);
 
     float const dot1 = ClampedDot3(dir1, dir2);                                  // FUN_062e1630
 
     Vector basis2Z;
-    basis2Z.x = m_ApproachBasis2[0].z;
-    basis2Z.y = m_ApproachBasis2[1].z;
-    basis2Z.z = m_ApproachBasis2[2].z;
+    basis2Z.x = m_DockPoint1Basis[0].z;
+    basis2Z.y = m_DockPoint1Basis[1].z;
+    basis2Z.z = m_DockPoint1Basis[2].z;
     float const dot2 = ClampedDot3(basis2Z, dir1);
 
     Vector launchZ;
@@ -492,9 +492,9 @@ bool CLaunchBehavior::StartLaunchSequence()
     launchZ.y = m_LaunchBasis[1].z;
     launchZ.z = m_LaunchBasis[2].z;
     Vector basis3Z;
-    basis3Z.x = m_ApproachBasis3[0].z;
-    basis3Z.y = m_ApproachBasis3[1].z;
-    basis3Z.z = m_ApproachBasis3[2].z;
+    basis3Z.x = m_DockMountBasis[0].z;
+    basis3Z.y = m_DockMountBasis[1].z;
+    basis3Z.z = m_DockMountBasis[2].z;
     Vector sum;
     sum.x = basis3Z.x + basis2Z.x;                                               // FUN_062887d0
     sum.y = basis3Z.y + basis2Z.y;
@@ -525,10 +525,10 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_RING:
     case TERM_JUMP:
     case TERM_AIRLOCK:
-        // m_ApproachBasis3 gets the inlined rotation with the double DAT_0639e2d0; the other
+        // m_DockMountBasis gets the inlined rotation with the double DAT_0639e2d0; the other
         // two go through FUN_062ce320 with the float immediate 0x40490fdb.
-        RotateBasisRowsXZ(m_ApproachBasis3, 3.1415927410125732);                  // DAT_0639e2d0
-        RotateBasisRowsXZ(m_ApproachBasis2, (double)3.14159274f);
+        RotateBasisRowsXZ(m_DockMountBasis, 3.1415927410125732);                  // DAT_0639e2d0
+        RotateBasisRowsXZ(m_DockPoint1Basis, (double)3.14159274f);
         RotateBasisRowsXZ(m_LaunchBasis, (double)3.14159274f);
         return true;
     case TERM_PAD:

@@ -1815,7 +1815,7 @@ CActSetFlee::CActSetFlee(CMissionScript* inMission)
     , m_Mode(SET_FLEE_CLEAR)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Distance(0.0f)
-    , m_Flag(0)
+    , m_Dock(0)
 {
     m_Npc.Clear();
     m_Target.Clear();
@@ -1838,14 +1838,14 @@ void CActSetFlee::Parse(INIReader& reader)
         float const x = reader.GetValueFloat(2);
         m_Position = {x, y, z};
         m_Distance = reader.GetValueFloat(5);
-        m_Flag = reader.GetValueBool(6) ? 1 : 0;
+        m_Dock = reader.GetValueBool(6) ? 1 : 0;
         return;
     }
     if (m_Mode == SET_FLEE_OBJECT)
     {
         m_Target = reader.GetValueString(2);
         m_Distance = reader.GetValueFloat(3);
-        m_Flag = reader.GetValueBool(4) ? 1 : 0;
+        m_Dock = reader.GetValueBool(4) ? 1 : 0;
     }
 }
 
@@ -1864,7 +1864,7 @@ bool CActSetFlee::Execute()
     {
         unsigned int const targetID = m_Mission->GetLabelObjectID(&m_Target);
         if ((targetID & ID_VALUE_MASK) != 0)
-            ship->SetFleeObject(&targetID, &m_Distance, m_Flag != 0);
+            ship->SetFleeObject(&targetID, &m_Distance, m_Dock != 0);
         return true;
     }
     if (m_Mode == SET_FLEE_CLEAR)

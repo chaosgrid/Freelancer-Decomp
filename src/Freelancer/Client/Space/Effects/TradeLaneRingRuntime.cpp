@@ -404,7 +404,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
 // FUN_005145a0 -- the enter effect, once (+0x185 bit 1; bits
 // 0..1 set): tl_player_enter for the player when it names one, else tl_ship_enter; identity
 // at the ship's engine index, factory DAT_00674c60, no companion out.
-void TradeLaneRingRuntime::Oneshot145A0(CClientGameobj* ship)
+void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
@@ -430,7 +430,7 @@ void TradeLaneRingRuntime::Oneshot145A0(CClientGameobj* ship)
 // into the tunnel companion +0x174. Anyone else: tl_ship_travel on DAT_00674c60, identity at
 // the ship's engine index, into the lane companion +0x164. FUN_005142e0 inlines this whole
 // body through FUN_00514070.
-void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
+void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
@@ -468,7 +468,7 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
 // tl_ship_splash in world space at the ring's lane hardpoint for the side in +0x184 bit 0
 // (FUN_00514110, then DAT_006751f8's TransformXform with the ring's transform), factory
 // DAT_00674c60 through FUN_00503f40, no companion out.
-void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
+void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if ((shipGameobj->GetTradeLaneOneshotFlags() & 1) != 0)
@@ -621,7 +621,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
         if (old == this)
         {
             if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                Oneshot14750(ship);
+                PlayTravelEffect(ship);
             return;
         }
         TlShipListNode* const node = old->FindShipNode(ship->GetID());
@@ -640,7 +640,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
     shipGameobj->TradeLaneRing = this;
     shipGameobj->ClearTradeLaneOneshotFlags(5);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-        Oneshot14750(ship);
+        PlayTravelEffect(ship);
     PushShipID(ship->GetID());
 }
 
@@ -701,9 +701,9 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 
         if (ratio < companion->SecsBeforeEnter)
         {
-            Oneshot145A0(ship);
+            PlayEnterEffect(ship);
             if (g_TlStartTravelOnEnter != 0)
-                Oneshot14750(ship);
+                PlayTravelEffect(ship);
         }
 
         if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) == 0)
@@ -721,7 +721,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (nextRing != nullptr)
         {
             if (ratio < companion->SecsBeforeSplash)
-                Oneshot14960(ship);
+                PlaySplashEffect(ship);
         }
         else if (ratio < companion->SecsBeforeExit)
         {
@@ -1092,7 +1092,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
         if (current == newRing)
         {
             if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                newRing->Oneshot14750(ship);
+                newRing->PlayTravelEffect(ship);
             return true;
         }
         TlShipLeaveCurrentRing(ship);
@@ -1101,7 +1101,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
     shipGameobj->TradeLaneRing = newRing;
     shipGameobj->ClearTradeLaneOneshotFlags(5);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-        newRing->Oneshot14750(ship);
+        newRing->PlayTravelEffect(ship);
     newRing->PushShipID(ship->GetID());
     return true;
 }

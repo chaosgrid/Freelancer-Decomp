@@ -92,7 +92,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         static_cast<pub::Controller::TimerExpired const*>(parms);
     for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
     {
-        if (it->TimerID != timer->Param1)
+        if (it->TimerID != timer->TimerID)
             continue;
         CContentNpcShip* ship = it->Ship;
         switch (it->Kind)
@@ -177,8 +177,8 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     }
 
     pub::Controller::TimerExpired timer;
-    timer.Param1 = id;
-    timer.Param2 = 0;
+    timer.TimerID = id;
+    timer.UserData = 0;
     m_LastLeadProgress = 0;
     m_LastFollowStatus = 0;
     m_LastTetherStatus = 0;
@@ -215,8 +215,8 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     }
 
     pub::Controller::TimerExpired timer;
-    timer.Param1 = id;
-    timer.Param2 = 0;
+    timer.TimerID = id;
+    timer.UserData = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     m_LastLeadProgress = progress;
 }
@@ -249,8 +249,8 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
     }
 
     pub::Controller::TimerExpired timer;
-    timer.Param1 = id;
-    timer.Param2 = 0;
+    timer.TimerID = id;
+    timer.UserData = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     m_LastTetherStatus = status;
 }

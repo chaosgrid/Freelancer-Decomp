@@ -139,8 +139,8 @@ inline void RmRefRelease(CRmOffer* object)
 // 06fbc6cc: [0] scalar deleting dtor FUN_06f89210; ctor FUN_06f891a0, dtor FUN_06f89230).
 // The values are owned: the dtor deletes each through its vtable slot 0 before the tree is
 // freed. Filled by FUN_06f9dee0 (CRandomMissionGenerator, insert
-// FUN_06f21210, signed keys) with the TU61 objectives CRmObjectiveType2 (0x5c, ctor
-// FUN_06f855f0) and CRmObjectiveType3 (0x70, ctor FUN_06f858c0), RandomMissionRuntime.h.
+// FUN_06f21210, signed keys) with the TU61 objectives CRmObjectiveNavMarker (0x5c, ctor
+// FUN_06f855f0) and CRmObjectiveTargets (0x70, ctor FUN_06f858c0), RandomMissionRuntime.h.
 // ---------------------------------------------------------------------------------------
 class CRmObjectiveMap
 {

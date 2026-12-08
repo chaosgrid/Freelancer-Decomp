@@ -132,8 +132,8 @@ namespace
     void SetFactionNameTimer(unsigned int messageID, unsigned int group)
     {
         pub::Controller::TimerExpired timer;
-        timer.Param1 = messageID;
-        timer.Param2 = group;
+        timer.TimerID = messageID;
+        timer.UserData = group;
         pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
@@ -666,18 +666,18 @@ void FactionNames::ReleaseFormationDesig(int desig, int number, bool immediate)
 // FUN_06f513c0.
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
 {
-    unsigned int const group = timer->Param2;
-    if (timer->Param1 == FACTION_NAME_MSG_PILOT)
+    unsigned int const group = timer->UserData;
+    if (timer->TimerID == FACTION_NAME_MSG_PILOT)
     {
         FactionNames* names = GetFactionNames(&group);
         names->ReleaseFirstPendingPilotName();
     }
-    else if (timer->Param1 == FACTION_NAME_MSG_LARGE_SHIP)
+    else if (timer->TimerID == FACTION_NAME_MSG_LARGE_SHIP)
     {
         FactionNames* names = GetFactionNames(&group);
         names->ReleaseFirstPendingLargeShipName();
     }
-    else if (timer->Param1 == FACTION_NAME_MSG_FORMATION)
+    else if (timer->TimerID == FACTION_NAME_MSG_FORMATION)
     {
         FactionNames* names = GetFactionNames(&group);
         names->ReleaseFirstPendingFormationDesig();

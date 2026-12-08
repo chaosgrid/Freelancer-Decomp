@@ -68,7 +68,7 @@ struct RngRequest
 {
     unsigned int Magic;
     unsigned int Flags;
-    unsigned int Data;
+    unsigned int Seed;
     unsigned int Length;
 };
 
@@ -548,8 +548,8 @@ namespace
 
     // 0x06acca22. RET 0xC. Magic other than 0x10 returns 0.
     // Bit 0 of Flags selects GatherRngBytes; otherwise the pool stream is used.
-    // When Data and Length are both non-zero they are stirred in and then the
-    // pool prefix is copied over that buffer. The return is the fill result.
+    // When Seed and Length are both non-zero they are stirred in and then the
+    // pool prefix is copied over the seed buffer. The return is the fill result.
     int __stdcall FillRngBuffer(RngRequest* request, unsigned char* output, unsigned int length)
     {
         unsigned int* dataSlot = 0;
@@ -559,9 +559,9 @@ namespace
         {
             return 0;
         }
-        if (request->Data != 0 && request->Length != 0)
+        if (request->Seed != 0 && request->Length != 0)
         {
-            dataSlot = &request->Data;
+            dataSlot = &request->Seed;
             lengthSlot = &request->Length;
         }
         StirRngSeed(dataSlot, lengthSlot);
@@ -587,7 +587,7 @@ void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, un
     RngRequest request;
     request.Magic = 0;
     request.Flags = 0;
-    request.Data = 0;
+    request.Seed = 0;
     request.Length = 0;
     request.Magic = 0x10;
     if (seed == 0 || seedLength == 0)
@@ -595,7 +595,7 @@ void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, un
         FillRngBuffer(&request, output, length);
         return;
     }
-    request.Data = *seed;
+    request.Seed = *seed;
     request.Length = *seedLength;
     FillRngBuffer(&request, output, length);
     *seedLength = request.Length;

@@ -116,13 +116,13 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(Aggdesc* desc) override;
 
         Genresult DACOM_API Slot38() override { return GR_OK; }
-        Genresult DACOM_API GetFlagA() override
+        Genresult DACOM_API GetUseDynamicVB() override
         {
-            return (Genresult)g_DrawFlagA;
+            return (Genresult)g_UseDynamicVB;
         }
-        Genresult DACOM_API GetFlagB() override
+        Genresult DACOM_API GetCopyToDynamicVB() override
         {
-            return (Genresult)g_DrawFlagB;
+            return (Genresult)g_CopyToDynamicVB;
         }
 
     private:

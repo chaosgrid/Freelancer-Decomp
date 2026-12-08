@@ -425,8 +425,8 @@ namespace
     {
         out->x = x;
         out->y = y;
-        out->z = rec.DepthA;
-        out->Rhw = rec.DepthB;
+        out->z = rec.z;
+        out->Rhw = rec.rhw;
         out->Color = rec.ColorBits;
         out->Specular = 0;
         out->u = u;
@@ -646,8 +646,8 @@ namespace
         rec.y0 = y0;
         rec.x1 = x1;
         rec.y1 = y1;
-        rec.DepthA = depthA;
-        rec.DepthB = invDepth;
+        rec.z = depthA;
+        rec.rhw = invDepth;
         rec.u0 = u0;
         rec.v0 = v0;
         rec.u1 = u1;
@@ -797,8 +797,8 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
         rec.y0 = y0;
         rec.x1 = x1;
         rec.y1 = y1;
-        rec.DepthA = depthA;
-        rec.DepthB = invDepth;
+        rec.z = depthA;
+        rec.rhw = invDepth;
         rec.u0 = clipU0;
         rec.v0 = clipV0;
         rec.u1 = clipU1;
@@ -1050,8 +1050,8 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
             rec.y0 = y0;
             rec.x1 = x1;
             rec.y1 = y1;
-            rec.DepthA = 1.0f;
-            rec.DepthB = 1.0f;
+            rec.z = 1.0f;
+            rec.rhw = 1.0f;
             rec.u0 = u0;
             rec.v0 = v0;
             rec.u1 = u1;

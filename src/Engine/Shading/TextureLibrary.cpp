@@ -96,12 +96,12 @@ namespace
         g_FormatMaps.clear();
     }
 
-    void FormatMapAppend(int field0, int field1, int field2, int field3, int field4, int field5,
+    void FormatMapAppend(int bitsPerPixel, int redBits, int greenBits, int blueBits, int alphaBits, int field5,
                          unsigned long fourCc)
     {
         TextureFormatMap entry;
         std::memset(&entry, 0, sizeof(entry));
-        const int fields[6] = {field0, field1, field2, field3, field4, field5};
+        const int fields[6] = {bitsPerPixel, redBits, greenBits, blueBits, alphaBits, field5};
         for (int index = 0; index < 6; ++index)
         {
             if (fields[index] >= 0)

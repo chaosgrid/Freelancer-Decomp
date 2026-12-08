@@ -245,17 +245,17 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                                 &hardpointOrientation);
                 }
 
-                PlaceLaunchedShip(&params, &targetType, info.Value, &hardpointPosition,
+                PlaceLaunchedShip(&params, &targetType, info.Type, &hardpointPosition,
                                   &hardpointOrientation);
-                bool openTerminal = !(info.Value == TERM_PAD || info.Value == TERM_MOOR_SMALL ||
-                                       info.Value == TERM_MOOR_MEDIUM ||
-                                       info.Value == TERM_MOOR_LARGE);
+                bool openTerminal = !(info.Type == TERM_PAD || info.Type == TERM_MOOR_SMALL ||
+                                       info.Type == TERM_MOOR_MEDIUM ||
+                                       info.Type == TERM_MOOR_LARGE);
                 if (params.Longevity != -1.0f || openTerminal)
                 {
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
                     static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
-                        dockTargetID, dockIndex, (int)info.Value);
+                        dockTargetID, dockIndex, (int)info.Type);
                     AddLeadingDirective(&params, directive);
                 }
             }
@@ -303,7 +303,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 CGcsLaunchEvent event;
                 event.System = params.System;
                 pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
-                event.TerminalType = info.Value;
+                event.TerminalType = info.Type;
                 event.Speaker = entry.DockTargetID;
                 event.DockIndex = entry.DockIndex;
                 event.Listener = ship->SpaceObjID;

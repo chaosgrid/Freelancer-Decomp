@@ -162,7 +162,7 @@ CNNNavMap::CNNNavMap()
 
     // Retail re-stores the holders' instance slot (already -1).
     m_ZoomedMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    m_ZoomedMapMesh2.EngineInstance = -1;
+    m_ZoomedViewMapMesh.EngineInstance = -1;
     m_PrettyMapMesh.EngineInstance = (intptr_t)(-1);
     m_CachedObjectID = 0xffffffff;
     m_HoveredObjective = -1;
@@ -313,8 +313,8 @@ CNNNavMap::~CNNNavMap()
 
     if (m_ZoomedMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
         m_ZoomedMapMesh.ReleaseWithAnim();
-    if (m_ZoomedMapMesh2.EngineInstance != INVALID_INSTANCE_INDEX)
-        m_ZoomedMapMesh2.ReleaseWithAnim();
+    if (m_ZoomedViewMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
+        m_ZoomedViewMapMesh.ReleaseWithAnim();
     if (m_PrettyMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
         m_PrettyMapMesh.ReleaseWithAnim();
     if (m_GroupMarkerMesh.EngineInstance != INVALID_INSTANCE_INDEX)
@@ -985,7 +985,7 @@ void CNNNavMap::LoadMapResources()
 
     m_ZoomedMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\zoomedmap_liberty.3db", 0,
                                true);
-    m_ZoomedMapMesh2.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\zoomedmap_liberty.3db", 0,
+    m_ZoomedViewMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\zoomedmap_liberty.3db", 0,
                                 true);
     m_PrettyMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_prettymap.3db", 0, true);
 
@@ -1002,8 +1002,8 @@ void CNNNavMap::LoadMapResources()
     engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
 
     // The second one only positioned.
-    engine->SetInstancePosition(m_ZoomedMapMesh2.EngineInstance, &m_MeshPosition);
-    engine->UpdateInstance(m_ZoomedMapMesh2.EngineInstance, 0, nullptr);
+    engine->SetInstancePosition(m_ZoomedViewMapMesh.EngineInstance, &m_MeshPosition);
+    engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, nullptr);
 
     // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (double constants
     // DAT_005d3c50 / DAT_005d3c48).
@@ -1184,7 +1184,7 @@ void CNNNavMap::BuildUniverseItems()
     BuildJumpLinks();
 }
 
-NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, float arg6,
+NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, float size,
                                      char const* meshName, int stridName, int idsInfo,
                                      float heading, unsigned id, unsigned char visit)
 {
@@ -1193,7 +1193,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
 
     item->Position = {x, y, z};
     item->Type = type;
-    item->Size = arg6;
+    item->Size = size;
     item->Kind = kind;
     item->StridName = stridName;
     item->Heading = heading;
@@ -1203,7 +1203,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     item->System = nullptr;
     item->Variant = 0;
     item->Ordinal = 0;
-    item->RestSize = arg6;
+    item->RestSize = size;
     item->Visit = visit;
 
     char path[0x104];

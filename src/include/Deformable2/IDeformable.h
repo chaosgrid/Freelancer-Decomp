@@ -73,12 +73,12 @@ struct DeformPartTable
 // IDeformable — 39 slots (docs/re/deformable2.md). Facet at object+0.
 struct IDeformable : IDAComponent
 {
-    virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* arg3,
-                                       void* arg4, void* arg5) = 0;                      // 3
+    virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
+                                       void* defaultScript, void* arg5) = 0;                      // 3
     virtual Genresult DACOM_API CreateUnused(void* a, void* b, void* c, void* d, void* e,
                                               void* f, void* g) = 0;                     // 4 always -1
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
-                                            void* arg3, void* arg4, void* arg5) = 0;     // 5
+                                            void* forwardSink, void* defaultScript, void* arg5) = 0;     // 5
     virtual Genresult DACOM_API Destroy(void* instance) = 0;                              // 6
     virtual Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* argC,
                                       void* argD, void* argE, void* argF, void* argG, void* argH,
@@ -89,7 +89,7 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;                          // 9
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;         // 10
     virtual Genresult DACOM_API StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                          void* arg3) = 0;                              // 11
+                                          void* blendDuration) = 0;                              // 11
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;                // 12
     virtual Genresult DACOM_API Unused13(void* a) = 0;                                  // 13
     virtual Genresult DACOM_API Unused14(void* a) = 0;                                  // 14

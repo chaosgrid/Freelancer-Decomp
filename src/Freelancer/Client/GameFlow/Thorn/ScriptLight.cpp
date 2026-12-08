@@ -105,13 +105,13 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     *field = nullptr;
 }
 
-bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* dir3,
+bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
 {
     // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
     // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
     // every value left on the stack stays a double.
-    if (d3d->Type == LIGHT_DIRECTIONAL)
+    if (light->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
         *outScore = 3.0f;
@@ -119,7 +119,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
     }
 
     // Only an exact zero (not a NaN) is "not taken".
-    double const rangeSq = static_cast<double>(d3d->Range) * static_cast<double>(d3d->Range);
+    double const rangeSq = static_cast<double>(light->Range) * static_cast<double>(light->Range);
     if (rangeSq == 0.0)
     {
         *outScore = 0.0f;
@@ -137,7 +137,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
 
     // 2.0f is DAT_005d55b4; a point light keeps it.
     double base = 2.0;
-    if (d3d->Type != LIGHT_POINT)
+    if (light->Type != LIGHT_POINT)
     {
         // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
         if (!(distSq < 1e-5))
@@ -148,7 +148,7 @@ bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* d
             double const cosAngle = dot / sqrt(distSq);
             float const cosAngleStored = static_cast<float>(cosAngle);
             // 2.0 is kept only when the angle is strictly inside the half cone.
-            double const cosHalfPhi = cos(static_cast<double>(d3d->Phi) * 0.5);
+            double const cosHalfPhi = cos(static_cast<double>(light->Phi) * 0.5);
             if (!(cosAngle > cosHalfPhi))
                 base = cosAngleStored;
         }

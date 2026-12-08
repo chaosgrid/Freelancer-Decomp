@@ -29,8 +29,8 @@ struct ScreenQuadRecord
     float y0;       // +0x04
     float x1;       // +0x08
     float y1;       // +0x0c
-    float DepthA;   // +0x10  (1 - scale*near); HUD bars use 1.0
-    float DepthB;   // +0x14
+    float z;   // +0x10  (1 - scale*near); HUD bars use 1.0
+    float rhw;   // +0x14
     float u0;       // +0x18
     float v0;       // +0x1c
     float u1;       // +0x20

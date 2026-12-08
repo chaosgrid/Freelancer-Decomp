@@ -17,8 +17,8 @@ struct BatchRecord
 {
     unsigned long InternalFlags; // +0x00
     MaterialSubmitContext Context; // +0x04, borrowed views into this queued record
-    Transform MatrixDataA;       // +0x28
-    Transform MatrixDataB;       // +0x58
+    Transform World;       // +0x28
+    Transform View;       // +0x58
     Transform Combined;          // +0x88
     unsigned long PrimType;                // +0xB8
     unsigned long Start;         // +0xBC

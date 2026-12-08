@@ -71,9 +71,9 @@ enum class Message : int
     // objects, MissionObject treats it as the ship's jump.
     SHIP_LEFT_SYSTEM        = 0x25,
     JUMP_IN_COMPLETE        = 0x26, // Ship (vtable slot 0x74): JumpInCompleteMessage (Cnd_JumpInComplete)
-    // TODO(name): StarSystem dock-list update: DockEventMessage; SpaceSupport ends the ship's
-    // docking when land is set.
-    Msg0x27               = 0x27,
+    // StarSystem's dock queue served an entry: DockEventMessage (the ship landed, or docked
+    // with a target); SpaceSupport ends the ship's docking when Land is set.
+    DOCK_EVENT             = 0x27,
     LAUNCH_COMPLETE        = 0x28, // Ship (vtable slot 0x70): LaunchCompleteMessage (Cnd_LaunchComplete)
     LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
     LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: LocationMessage (Cnd_LocExit)
@@ -123,7 +123,7 @@ enum class Message : int
 // player ID read from message 7. Server forwards it unchanged.
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
 struct CStoryCreateParms final : CCreateParms { unsigned int PlayerID; };
-struct TimerExpired { unsigned int Param1; unsigned int Param2; };
+struct TimerExpired { unsigned int TimerID; unsigned int UserData; };
 
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
 SERVER_API void __cdecl Destroy(unsigned int flid);

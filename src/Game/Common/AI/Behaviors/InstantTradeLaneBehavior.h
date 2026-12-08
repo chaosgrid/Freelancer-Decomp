@@ -132,7 +132,7 @@ public:
     // RequestCB slot 0, LAB_062cf150 (47 instructions): `this` arrives adjusted to +0x2c.
     // Param3 != -1 -> m_LaneRequestActive = 1, m_LaneState = 3; else m_LaneState = 6 and, with m_LaneRequestActive, the same
     // RequestCancel as HandleTargetEvent.
-    bool OnResult(int param1, int param2, int param3) override;
+    bool OnResult(int param1, int param2, int arg3) override;
 
     // ------------------------------------------------------------------
     // Fields; retail size 0x5c. +0x04..+0x29 is Behavior's; +0x2c is

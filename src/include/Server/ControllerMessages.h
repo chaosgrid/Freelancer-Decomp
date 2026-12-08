@@ -241,7 +241,7 @@ struct JumpInCompleteMessage
     unsigned int ShipID;        // +0x04
 };
 
-// Msg0x27: CStarSystem::ProcessDockQueue, a docking ship's queue entry is served (land: the
+// DOCK_EVENT: CStarSystem::ProcessDockQueue, a docking ship's queue entry is served (land: the
 // ship has landed and its docking ends).
 struct DockEventMessage
 {
@@ -440,7 +440,7 @@ struct LeadObjectMessage
     unsigned int ShipID;        // +0x00 the NPC ship that leads
     unsigned int WatchedID;     // +0x04 the object it leads (GuideBehavior's watched object)
     unsigned int Progress;      // +0x08 pub::AI::CContentCallback::LeadProgressType
-    float Value;                // +0x0c
+    float Value;                // +0x0c CContentCallback::LeadObjectEvent's value
     Vector Position;            // +0x10
 };
 

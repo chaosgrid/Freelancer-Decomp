@@ -183,7 +183,7 @@ void CBuzzBehavior::RecomputeApproach()
     m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
                              head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
     // FUN_062d8950 writes +0xd4, which is m_CorkscrewThrottle.z, not a field of its own.
-    m_Dodge.SetVectorCcZ(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
+    m_Dodge.SetCorkscrewRollThrottle(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
     // The only byte-sized copy in the chain.
     m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
     m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
@@ -256,7 +256,7 @@ void CBuzzBehavior::AcquireLockEffects()
     m_Face.SetWatchObject(target);   // FUN_062d7510
 
     // FUN_062e8840 gates FUN_062d7640.
-    if (CheckNavHelperFlagA(m_SysMgr))
+    if (IsRollDamageTimerActive(m_SysMgr))
     {
         Vector const worldUp{ 0.0f, 0.0f, 1.0f };
         m_Face.SetUpVector(worldUp);
@@ -468,7 +468,7 @@ int CBuzzBehavior::Update()
                         m_Face.SetTurnThrottle(1.0f);   // FUN_062d9490
 
                         // FUN_062e8840 gates FUN_062d7640 (FaceIdea::SetUpVector).
-                        if (CheckNavHelperFlagA(m_SysMgr))
+                        if (IsRollDamageTimerActive(m_SysMgr))
                         {
                             Vector const worldUp{ 0.0f, 0.0f, 1.0f };
                             m_Face.SetUpVector(worldUp);
@@ -517,11 +517,11 @@ int CBuzzBehavior::Update()
                 FormationLeaderState& leaderRec = m_SysMgr->FormationLeaders;
                 if (pers.FormationParams.BreakApartFormationOnBuzzHeadToward != 0)     // [0x17ec]
                 {
-                    leaderRec.NotifyFormationLeader1(pers.FormationParams.BreakFormationOnBuzzHeadTowardTime);
+                    leaderRec.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnBuzzHeadTowardTime);
                 }
                 if (pers.FormationParams.RegroupFormationOnBuzzHeadToward != 0)        // [0x17f4]
                 {
-                    leaderRec.NotifyFormationLeader2();
+                    leaderRec.NotifyLeaderRegroup();
                 }
             }
         }
@@ -540,7 +540,7 @@ int CBuzzBehavior::Update()
                 m_Move.Commit();
 
                 // FUN_062e8850.
-                if (CheckNavHelperFlagB(m_SysMgr))
+                if (IsAfterburnerDamageTimerActive(m_SysMgr))
                 {
                     m_Afterburner.Update(m_DeltaTime);
                 }
@@ -552,12 +552,12 @@ int CBuzzBehavior::Update()
 
                 if (pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0)
                 {
-                    m_SysMgr->FormationLeaders.NotifyFormationLeader1(
+                    m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(
                         pers.FormationParams.BreakFormationOnBuzzPassByTime);
                 }
                 if (pers.FormationParams.RegroupFormationOnBuzzPassBy != 0)
                 {
-                    m_SysMgr->FormationLeaders.NotifyFormationLeader2();
+                    m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
                 }
                 if (pers.BuzzPassParams.BuzzDropBombOnPassBy != 0)
                 {
@@ -762,12 +762,12 @@ bool CBuzzBehavior::CheckNavHelperTimeout(SystemManager* sysMgr)
     return sysMgr->Timers.IsTimer0Active();   // FUN_062e8810
 }
 
-bool CBuzzBehavior::CheckNavHelperFlagA(SystemManager* sysMgr)
+bool CBuzzBehavior::IsRollDamageTimerActive(SystemManager* sysMgr)
 {
     return sysMgr->Timers.IsTimer5Active();   // FUN_062e8840
 }
 
-bool CBuzzBehavior::CheckNavHelperFlagB(SystemManager* sysMgr)
+bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
 {
     return sysMgr->Timers.IsTimer4Active();   // FUN_062e8850
 }

@@ -177,8 +177,8 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     record.y0 = fy0;
     record.x1 = fx1;
     record.y1 = fy1;
-    record.DepthA = 1.0f;
-    record.DepthB = 1.0f;
+    record.z = 1.0f;
+    record.rhw = 1.0f;
     record.u0 = u0;
     record.v0 = v0;
     record.u1 = u1;

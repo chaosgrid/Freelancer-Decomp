@@ -115,13 +115,13 @@ void CGameLight::Disable()
         GameLightCallDestroy(this);
 }
 
-void CGameLight::SetFreeMotionOffset(float const* offset3)
+void CGameLight::SetFreeMotionOffset(float const* offset)
 {
     // FUN_005377a0: Light+0x120, the free-motion velocity FUN_00537860 integrates. No null
     // tests.
-    m_VelocityX = offset3[0];
-    m_VelocityY = offset3[1];
-    m_VelocityZ = offset3[2];
+    m_VelocityX = offset[0];
+    m_VelocityY = offset[1];
+    m_VelocityZ = offset[2];
 }
 
 void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)

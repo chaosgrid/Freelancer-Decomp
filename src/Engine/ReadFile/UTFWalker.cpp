@@ -149,8 +149,8 @@ namespace
     }
 } // namespace
 
-UTFWalker::UTFWalker(bool node2CIn)
-    : m_Node2C(node2CIn), m_View(nullptr), m_RootHandle(nullptr), m_Strings(nullptr),
+UTFWalker::UTFWalker(bool largeNodes)
+    : m_LargeNodes(largeNodes), m_View(nullptr), m_RootHandle(nullptr), m_Strings(nullptr),
       m_FreeCount(0), m_LastError(0)
 {
     std::memset(&m_FirstBlock, 0, sizeof(m_FirstBlock));
@@ -169,14 +169,14 @@ UTFWalker::~UTFWalker()
 
 bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize)
 {
-    if (!m_Node2C &&
+    if (!m_LargeNodes &&
         GetFileTime(file, &m_ArchiveTimes[0], &m_ArchiveTimes[1], &m_ArchiveTimes[2]) == 0)
         return false;
     const unsigned char* header = static_cast<const unsigned char*>(mapView);
     if (header == nullptr || mapSize <= 0x38)
         return false;
     m_View = header;
-    if (ReadUTFDword(header, 0x14) != (m_Node2C ? 0x2Cu : 0x0Cu))
+    if (ReadUTFDword(header, 0x14) != (m_LargeNodes ? 0x2Cu : 0x0Cu))
         return false;
     const unsigned long treeOffset = ReadUTFDword(header, 0x08);
     const unsigned long stringOffset = ReadUTFDword(header, 0x18);
@@ -296,7 +296,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     const unsigned char* root = m_RootHandle->Node;
     const unsigned char* first = nullptr;
     unsigned long remaining = 0;
-    if (m_Node2C)
+    if (m_LargeNodes)
         first = root + ReadUTFDword(node, 0x10);
     else
     {
@@ -382,7 +382,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     }
 
     const unsigned char* record = slot->Next;
-    if (m_Node2C)
+    if (m_LargeNodes)
     {
         // 06b71d25..06b71d98: raw flags, the packed times, size +0x1c.
         out->dwFileAttributes = ReadUTFDword(record, 0x08);
@@ -440,7 +440,7 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
 {
     if (handleValue == 0)
         return false;
-    if (!m_Node2C)
+    if (!m_LargeNodes)
     {
         if (creation != nullptr)
             *creation = m_ArchiveTimes[0];
@@ -466,14 +466,14 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
 
 bool UTFWalker::IsDirectoryRecord(const unsigned char* record) const
 {
-    if (m_Node2C)
+    if (m_LargeNodes)
         return (record[8] & 0x10) != 0;
     return (ReadUTFDword(record, 0) >> 31) != 0;
 }
 
 const char* UTFWalker::RecordName(const unsigned char* record) const
 {
-    if (m_Node2C)
+    if (m_LargeNodes)
         return m_Strings + ReadUTFDword(record, 0x04);
     return m_Strings + (ReadUTFDword(record, 0) & 0x7FFFFFFF) + 4;
 }
@@ -491,7 +491,7 @@ const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
 const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char* directory) const
 {
     const unsigned char* root = m_RootHandle->Node;
-    if (m_Node2C)
+    if (m_LargeNodes)
     {
         const unsigned char* record = root + ReadUTFDword(directory, 0x10);
         while (record != root)
@@ -561,7 +561,7 @@ UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
         }
     }
     UTFHandle handle;
-    handle.Node2C = m_Node2C;
+    handle.LargeNodes = m_LargeNodes;
     handle.Node = node;
     handle.Position = 0;
     m_Handles.push_back(handle);
@@ -584,7 +584,7 @@ UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
 
 void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
-    if (m_Node2C)
+    if (m_LargeNodes)
     {
         slot->Next = m_RootHandle->Node + ReadUTFDword(slot->Next, 0);
         return;

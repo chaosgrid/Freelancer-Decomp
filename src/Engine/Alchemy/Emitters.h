@@ -33,9 +33,9 @@
 // sets below hold them; the reader fills the ramps in place through the getters.
 namespace AlchemyImpl
 {
-    __declspec(noinline) Genresult ForwardEmitterPad46(
+    __declspec(noinline) Genresult ForwardTestParticleSpawn(
         IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan);
-    __declspec(noinline) Genresult ForwardEmitterPad47(
+    __declspec(noinline) Genresult ForwardSpawnParticle(
         IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan);
 
     // FUN_062455b0 (set vtable 0x0624fe18, table .data 0x06257700). Set-proper offsets:

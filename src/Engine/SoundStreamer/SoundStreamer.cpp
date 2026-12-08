@@ -115,10 +115,10 @@ namespace
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
 // FDUMP is DACOM's statically initialised handler (DefaultFdump); retail calls through the import
-// with no null test. Reports the StreamingSound source (g_RetailSource).
+// with no null test. Reports the StreamingSound source (g_SourcePath).
 void Fdump(unsigned int flags, int line, const char* message)
 {
-    FdumpAt((int)flags, g_RetailSource, line, message);
+    FdumpAt((int)flags, g_SourcePath, line, message);
 }
 
 CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}

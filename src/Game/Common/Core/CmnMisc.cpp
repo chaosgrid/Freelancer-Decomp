@@ -595,7 +595,7 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     return result;
 }
 
-Vector __cdecl RandomSphereConstrained2(Vector const& dir, float minAngle, float maxAngle)
+Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
 {
     // FUN_0631e050. A random direction at an angle in [MinAngle, MaxAngle) from +z, spun about
     // z, then rotated so that +z maps onto Dir -- unless Dir is already within the 0.998 dot

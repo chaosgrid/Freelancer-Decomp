@@ -13,37 +13,37 @@ namespace
     // A std::vector<unsigned>-shaped object (DAT_006728cc..d4) behind a leading flag byte
     // (DAT_006728c8); static init LAB_004c5630, atexit LAB_004c5660. Read by HUD_ContactList and
     // HUD_Target through size() + at(); IClient slot 120 clears and fills it.
-    struct RetailU32QueueStub
+    struct FormationMemberList
     {
         bool Flag = false;
         std::vector<unsigned> Items;
     };
-    RetailU32QueueStub g_RetailU32Queue;
+    FormationMemberList g_FormationMembers;
 } // namespace
 
 // FUN_004c5680 -- clear() without releasing storage.
-void RetailU32QueueClear()
+void ClearFormationMembers()
 {
-    g_RetailU32Queue.Items.clear();
+    g_FormationMembers.Items.clear();
 }
 
 // FUN_004c56b0.
-void RetailU32QueuePushBack(unsigned value)
+void AddFormationMember(unsigned value)
 {
-    g_RetailU32Queue.Items.push_back(value);
+    g_FormationMembers.Items.push_back(value);
 }
 
 // FUN_004c5890.
-unsigned RetailU32QueueSize()
+unsigned GetFormationMemberCount()
 {
-    return (unsigned)g_RetailU32Queue.Items.size();
+    return (unsigned)g_FormationMembers.Items.size();
 }
 
 // FUN_004c58b0 -- out of range gives 0. A negative int converts to an unsigned above any size,
 // so the one unsigned compare covers retail's two tests.
-unsigned RetailU32QueueAt(unsigned index)
+unsigned GetFormationMemberID(unsigned index)
 {
-    if (index >= g_RetailU32Queue.Items.size())
+    if (index >= g_FormationMembers.Items.size())
         return 0;
-    return g_RetailU32Queue.Items[index];
+    return g_FormationMembers.Items[index];
 }

@@ -511,8 +511,8 @@ namespace AlchemyImpl
 
         std::memcpy(six, &placed, sizeof(placed));
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
-        if (ForwardEmitterPad46(appearance, six, ageOffset, m_InitLifeSpan) >= 0)
-            ForwardEmitterPad47(AsFXNode(m_AssociatedAppearance), six, ageOffset, m_InitLifeSpan);
+        if (ForwardTestParticleSpawn(appearance, six, ageOffset, m_InitLifeSpan) >= 0)
+            ForwardSpawnParticle(AsFXNode(m_AssociatedAppearance), six, ageOffset, m_InitLifeSpan);
     }
 
     // ---- CFXConeEmitter -------------------------------------------------------

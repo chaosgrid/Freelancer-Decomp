@@ -1073,16 +1073,16 @@ namespace
 } // namespace
 
 // FUN_00550000 -- the two quality scalars, then EnsureRocks, which rebuilds the rock
-// array at the new m_QualityA / m_QualityB. Called from the [AsteroidBillboards] header (before
+// array at the new m_CountScale / m_StartDistScale. Called from the [AsteroidBillboards] header (before
 // ParseINI, m_Parsed still 0, so the rebuild only frees) and from the detail slider
 // (FCliAsteroid::ApplyDetail).
 void AsteroidBillboardBlock::SetQuality(float detail)
 {
     // 0.25 at DAT_005c94f8.
-    m_QualityA = (1.0f - detail) * 0.25f + detail;
+    m_CountScale = (1.0f - detail) * 0.25f + detail;
     // d*d stays unrounded; 0.75 at DAT_005c8930.
     double const detailSq = (double)detail * detail;
-    m_QualityB = (float)((1.0 - detailSq) * 0.75 + detailSq);
+    m_StartDistScale = (float)((1.0 - detailSq) * 0.75 + detailSq);
     EnsureRocks();
 }
 
@@ -1185,7 +1185,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     if (m_Parsed == 0)
         return;
 
-    m_RockCount = (int)((double)m_Count * m_QualityA);
+    m_RockCount = (int)((double)m_Count * m_CountScale);
     if (m_RockCount <= 0)
     {
         // An error, not a return -- the allocation still happens.
@@ -1222,7 +1222,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     // Only for start_dist > 0 (NaN skips). T = tan(35 degrees, DAT_005e0b00).
     if (m_StartDist > 0.0f)
     {
-        double const a = (double)m_QualityB * m_StartDist;
+        double const a = (double)m_StartDistScale * m_StartDist;
         double const t = tan(0.6108652353286743);
         double const r = a * t / (1.0 - t);
         m_SphereRadius = (float)r;

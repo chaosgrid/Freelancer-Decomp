@@ -126,9 +126,9 @@ struct AtlasFontSelection
     HDC Dc;
     HGDIOBJ Previous;
 
-    AtlasFontSelection(HDC inDc, HGDIOBJ font)
-        : Dc(inDc)
-        , Previous(SelectObject(inDc, font))
+    AtlasFontSelection(HDC deviceContext, HGDIOBJ font)
+        : Dc(deviceContext)
+        , Previous(SelectObject(deviceContext, font))
     {
     }
 

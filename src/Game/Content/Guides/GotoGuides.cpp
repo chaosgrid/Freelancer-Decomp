@@ -903,7 +903,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
         }
         break;
-    case Message::Msg0x27:
+    case Message::DOCK_EVENT:
     {
         if (m_State != GOTO_DOCK_GUIDE_DOCKING)
         {

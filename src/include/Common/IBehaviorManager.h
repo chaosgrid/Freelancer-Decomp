@@ -107,8 +107,8 @@ struct NotificationNode
     NotificationNode* Next;     // +0x00  intrusive list link
     NotificationNode* Prev;     // +0x04  intrusive list link
     NotificationMode Mode;       // +0x08
-    BaseWatcher WatcherA;         // +0x0C .. +0x13
-    BaseWatcher WatcherB;         // +0x14 .. +0x1B
+    BaseWatcher QueueTarget;         // +0x0C .. +0x13
+    BaseWatcher InsertTarget;         // +0x14 .. +0x1B
     FormationNotification Extra; // +0x1C  forwarded verbatim (see notes above)
     float Timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
 };
@@ -453,10 +453,10 @@ public:
     // +0xBC: m_LockManeuversByte (bool written by lock_maneuvers)
     // +0xC0: m_CurrentBehaviorIndex (int, -1 = none)
     // +0xC4..+0xCF: CurrentDirective storage (IDirectiveInfo copied as 3 dwords)
-    // +0xD0: m_BehaviorTimerA (float)
-    // +0xD4: m_BehaviorTimerB (float)
+    // +0xD0: m_ReevaluateTimer (float)
+    // +0xD4: m_BehaviorDeltaTime (float)
     // +0xD8: m_BehaviorDirty (byte)
-    // +0xDC: m_BehaviorTimerC (float)
+    // +0xDC: m_ElapsedTime (float)
     // +0xF0: m_OwnerWatcher (BaseWatcher)
     // +0xF8: m_ScanState (byte): the attack/scan state UpdateBehaviorTick last reported through
     //        ContentCallback::scan_state_change
@@ -506,16 +506,16 @@ private:
     unsigned char m_LockManeuversByte;    // +0xBC
     int m_CurrentBehaviorIndex;           // +0xC0
     IDirectiveInfo m_DirectiveStorage;    // +0xC4 .. +0xCF (IDirectiveInfo copy)
-    // Timer trio of UpdateBehaviorTick's dispatch: m_BehaviorTimerA accumulates Dt and wraps
+    // Timer trio of UpdateBehaviorTick's dispatch: m_ReevaluateTimer accumulates Dt and wraps
     // via fmodf(Timer, 3.0f) (DAT_063a0340) once it reaches 3.0f (`TEST AH,0x1`, i.e. >=,
     // unlike m_AttackOverrideTimer's strict >), and is reset to 0 whenever
-    // m_CurrentBehaviorIndex == 6. m_BehaviorTimerB and m_BehaviorTimerC accumulate Dt; the
-    // dispatch tail also reads and resets m_BehaviorTimerB.
-    float m_BehaviorTimerA;               // +0xD0
-    float m_BehaviorTimerB;               // +0xD4
+    // m_CurrentBehaviorIndex == 6. m_BehaviorDeltaTime and m_ElapsedTime accumulate Dt; the
+    // dispatch tail also reads and resets m_BehaviorDeltaTime.
+    float m_ReevaluateTimer;               // +0xD0
+    float m_BehaviorDeltaTime;               // +0xD4
     unsigned char m_BehaviorDirty;        // +0xD8
     // The original has 3 bytes of alignment here (+0xD9) that nothing writes or reads.
-    float m_BehaviorTimerC;               // +0xDC
+    float m_ElapsedTime;               // +0xDC
     // Timer pair gating UpdateBehaviorTick's periodic UpdateAttackTargetOverride: the
     // timer accumulates Dt (FADD [this+0xe0]); once past m_AttackOverridePeriod (FCOMP
     // [this+0xe4]) it is wrapped via fmodf and Sys->Targeting.UpdateAttackTargetOverride()
@@ -622,13 +622,13 @@ struct IBehaviorManager::LayoutCheck
                   "IBehaviorManager+0xE4 AttackOverridePeriod");
     static_assert(offsetof(IBehaviorManager, m_DirectiveStorage) == 0xC4,
                   "IBehaviorManager+0xC4 DirectiveStorage");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerA) == 0xD0,
+    static_assert(offsetof(IBehaviorManager, m_ReevaluateTimer) == 0xD0,
                   "IBehaviorManager+0xD0 BehaviorTimerA");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerB) == 0xD4,
+    static_assert(offsetof(IBehaviorManager, m_BehaviorDeltaTime) == 0xD4,
                   "IBehaviorManager+0xD4 BehaviorTimerB");
     static_assert(offsetof(IBehaviorManager, m_BehaviorDirty) == 0xD8,
                   "IBehaviorManager+0xD8 BehaviorDirty");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerC) == 0xDC,
+    static_assert(offsetof(IBehaviorManager, m_ElapsedTime) == 0xDC,
                   "IBehaviorManager+0xDC BehaviorTimerC");
     static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
                   "IBehaviorManager+0xF8 bScanState");

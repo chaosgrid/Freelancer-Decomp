@@ -95,11 +95,11 @@ public:
                       Formation* inFormation);
     // FUN_06f576f0. GameSupport msg 0x16 sets {entry ring, last or first ring of the lane in
     // the travel direction}; msg 0x17 clears both.
-    void SetTradeLaneRings(unsigned int const* value120, unsigned int const* value124);
+    void SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing);
     // FUN_06f57710.
     bool IsInTradeLane() const;
     // FUN_06f57720.
-    void GetTradeLaneRings(unsigned int* out120, unsigned int* out124) const;
+    void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;
     // FUN_06f57740: cancel the AI directive, release and drop every queued directive.
     void CancelDirectives();
     // FUN_06f577d0.

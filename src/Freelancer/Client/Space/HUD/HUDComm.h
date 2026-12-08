@@ -365,16 +365,16 @@ public:
     // CommComplete(sender, receiver, last text id, Msg->Result).
     static void CommCancelled(CommMessage const* msg);
 
-    CommChannel const& GetChannelA() const { return m_ChannelA; }
-    CommChannel& GetChannelA() { return m_ChannelA; }
-    CommChannel const& GetChannelB() const { return m_ChannelB; }
-    CommChannel& GetChannelB() { return m_ChannelB; }
+    CommChannel const& GetPlayerChannel() const { return m_PlayerChannel; }
+    CommChannel& GetPlayerChannel() { return m_PlayerChannel; }
+    CommChannel const& GetOtherChannel() const { return m_OtherChannel; }
+    CommChannel& GetOtherChannel() { return m_OtherChannel; }
 
 private:
-    CommChannel m_ChannelA;            // +0x0b4
-    CommChannel m_ChannelB;            // +0x284
-    CommSlot m_SlotA;                  // +0x454
-    CommSlot m_SlotB;                  // +0x464
+    CommChannel m_PlayerChannel;            // +0x0b4
+    CommChannel m_OtherChannel;            // +0x284
+    CommSlot m_PlayerSlot;                  // +0x454
+    CommSlot m_OtherSlot;                  // +0x464
     TextureRef m_Backdrop;             // +0x474 "backdrop"
     Matrix m_SpeakerRotate;            // +0x47c "speaker_rotate"
     Vector m_MaleOffset;               // +0x4a0

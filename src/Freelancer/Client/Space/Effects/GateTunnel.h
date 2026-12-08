@@ -7,10 +7,10 @@
 
 // Class GateTunnel: operator new(0x2b8), constructor FUN_004fee30, vtable 0x005da71c
 //   slot 0 FUN_004ff070  scalar deleting destructor (body FUN_004ff0d0)
-//   slot 1 FUN_00501080  EnterState0 -- reset the clocks and the ship
-//   slot 2 LAB_005010b0  EnterState1 -- rebuild every curve, create the tunnel light
-//   slot 3 LAB_00501290  EnterState2 -- restart the speed clock
-//   slot 4 FUN_005012a0  EnterState3 -- release the tunnel light
+//   slot 1 FUN_00501080  EnterIdleState -- reset the clocks and the ship
+//   slot 2 LAB_005010b0  EnterJumpOutState -- rebuild every curve, create the tunnel light
+//   slot 3 LAB_00501290  EnterInTunnelState -- restart the speed clock
+//   slot 4 FUN_005012a0  EnterJumpInState -- release the tunnel light
 // and its members SetState FUN_004ff360, SetShip FUN_004ff3b0, Update FUN_004ff3c0, Draw
 // FUN_004ffab0 (+ BuildFrame FUN_004ffbb0, EmitLayer FUN_004ffe50), RebuildPath FUN_00500a80,
 // RebuildColorOffsets FUN_00500de0. The nine 0x28-byte spline curves are GateTunnelCurve
@@ -130,10 +130,10 @@ struct CGateTunnel
     // slot 0: FUN_004ff070 / FUN_004ff0d0.
     virtual ~CGateTunnel();
     // slots 1..4, reached through SetState.
-    virtual void EnterState0();
-    virtual void EnterState1();
-    virtual void EnterState2();
-    virtual void EnterState3();
+    virtual void EnterIdleState();
+    virtual void EnterJumpOutState();
+    virtual void EnterInTunnelState();
+    virtual void EnterJumpInState();
 
     CGateTunnel(CGateTunnel const&) = delete;
     CGateTunnel& operator=(CGateTunnel const&) = delete;

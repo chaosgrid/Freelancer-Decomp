@@ -366,11 +366,11 @@ public:
     // [12] LAB_06f8a590: false in states 5, 6 and 7 (the mission save asks it).
     virtual bool CanSave();
     // [13] LAB_06f71100 (ICF, the TU57 trigger body): state 0 and an enter event -> state 1.
-    virtual bool OnState0(CSMEventData const* event, int const& state);
+    virtual bool OnIdle(CSMEventData const* event, int const& state);
     // [14] LAB_06f8a610: state 1 and RM_MSG_START_MACHINE for this state -> state 2.
-    virtual bool OnState1(CSMEventData const* event, int const& state);
+    virtual bool OnWaitStart(CSMEventData const* event, int const& state);
     // [15] LAB_06f8a670: state 2 and an enter event -> state 3.
-    virtual bool OnState2(CSMEventData const* event, int const& state);
+    virtual bool OnStarted(CSMEventData const* event, int const& state);
     // [16] FUN_06f8b160: slot 18 for every mission player in this machine's system; then
     // m_ObjectivesChanged = 0.
     virtual void RefreshObjectives();

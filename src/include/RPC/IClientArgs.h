@@ -322,8 +322,8 @@ struct ServerSetMissionObjectivesInfo {
     unsigned int MissionID;                // +0x00
     ServerMissionObjectiveEntry* Entries;  // +0x04
     unsigned int Count;                     // +0x08
-    FmtStr TextA;                           // +0x0c
-    FmtStr TextB;                           // +0x24
+    FmtStr Title;                           // +0x0c
+    FmtStr Description;                           // +0x24
     unsigned char MissionType;               // +0x3c
     unsigned char Pad_0x3d[3];              // +0x3d
 };

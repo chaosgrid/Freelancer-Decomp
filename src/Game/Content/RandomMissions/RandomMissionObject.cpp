@@ -228,26 +228,26 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     std::list<CMissionObjective*>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
-        if ((*it)->GetType() == NNOBJ_TYPE8)
+        if ((*it)->GetType() == NNOBJ_COUNT)
             break;
     }
     if (it != list.end())
     {
-        CNNObjectiveType8* existing = static_cast<CNNObjectiveType8*>(*it);
-        if (m_PlayerCount <= 0 || existing->Value == (unsigned int)(m_PlayerCount - 1))
+        CNNObjectiveCount* existing = static_cast<CNNObjectiveCount*>(*it);
+        if (m_PlayerCount <= 0 || existing->Count == (unsigned int)(m_PlayerCount - 1))
             return *changed;
 
-        existing->Value = (unsigned int)(m_PlayerCount - 1);
+        existing->Count = (unsigned int)(m_PlayerCount - 1);
         existing->Objective.Type |= 0x50;
         existing->BuildDescription();
         *changed = true;
         return *changed;
     }
-    CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->GetObjectives().Add(8, this));
+    CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(player->GetObjectives().Add(8, this));
     created->Objective.Type = 0x58;
     created->Hidden = 0;
     created->IDs = 0x331a;
-    created->Value = (unsigned int)(m_PlayerCount - 1);
+    created->Count = (unsigned int)(m_PlayerCount - 1);
     created->BuildDescription();
     *changed = true;
     return *changed;
@@ -429,11 +429,11 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         if (list->IsEmpty())
             return *changed;
         CMissionObjective* front = list->GetFront();
-        if (front->GetType() != NNOBJ_TYPE5)
+        if (front->GetType() != NNOBJ_PATH)
             return *changed;
         Vector now;
         state->GetPosition(&now);
-        CNNObjectiveType5 const* leg = static_cast<CNNObjectiveType5 const*>(front);
+        CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
         Vector const legPoint = leg->GetMarker().Position;
         // FUN_06eb7810: each difference is stored as a float; the sum y*y + z*z + x*x stays
         // on the x87 stack. Unordered keeps the objective.

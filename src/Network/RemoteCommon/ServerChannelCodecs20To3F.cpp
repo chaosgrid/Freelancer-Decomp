@@ -467,7 +467,7 @@ CServerSetMissionObjectivesPacket::CServerSetMissionObjectivesPacket()
     Count = 0;
 }
 
-// RC 06b44d20 / RS 06bdaad0: the records here; textB and textA free themselves.
+// RC 06b44d20 / RS 06bdaad0: the records here; Description and Title free themselves.
 CServerSetMissionObjectivesPacket::~CServerSetMissionObjectivesPacket() {
     for (std::list<RPCServerMissionObjectiveRecord*>::iterator it = Objectives.begin();
          it != Objectives.end(); ++it) {
@@ -508,10 +508,10 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     if (!stream.Put(&MissionID, 4)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Count, 4)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&MissionType, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TextA.Size, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(TextA.Data, TextA.Size)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TextB.Size, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(TextB.Data, TextB.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Title.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutBlock(Title.Data, Title.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Description.Size, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.PutBlock(Description.Data, Description.Size)) return PACKET_ENCODE_OVERFLOW;
     if (Count != 0) {
         for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it = Objectives.begin();
              it != Objectives.end(); ++it) {
@@ -534,8 +534,8 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     if (!stream.Get(&MissionID, 4)) return MarshalError;
     if (!stream.Get(&Count, 4)) return MarshalError;
     if (!stream.Get(&MissionType, 4)) return MarshalError;
-    if (RPCWireDecodeOwnedBlock(*this, stream, TextA.Size, TextA.Data) != 0) return PACKET_DECODE_OVERRUN;
-    if (RPCWireDecodeOwnedBlock(*this, stream, TextB.Size, TextB.Data) != 0) return PACKET_DECODE_OVERRUN;
+    if (RPCWireDecodeOwnedBlock(*this, stream, Title.Size, Title.Data) != 0) return PACKET_DECODE_OVERRUN;
+    if (RPCWireDecodeOwnedBlock(*this, stream, Description.Size, Description.Data) != 0) return PACKET_DECODE_OVERRUN;
     for (unsigned int index = 0; index < Count; ++index) {
         RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
             ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));

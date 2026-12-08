@@ -43,7 +43,7 @@ struct GFScriptSequence
     // from the file when none is given. No capacity check (retail).
     void AddScript(char const* file, int inKind, Csys const* inFrame, IScriptEngine* inEngine);
     // FUN_00454f30 (thiscall, RET 0x14) -- +0xc8..+0xd0 and the two text blocks.
-    void SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& textA, FmtStr const& textB);
+    void SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName, FmtStr const& dialogDescription);
     // FUN_00454f80 -- play: the setup (FUN_00455290), the first script, active.
     void Play();
     // FUN_00454fb0 (thiscall, RET 4) -- start entry Index.
@@ -119,7 +119,7 @@ struct GFScriptSequence
     void SetSkippable(unsigned char skippable) { m_Skippable = skippable; }
     void SetTransition(unsigned char transition) { m_Transition = transition; }
     void SetCallback(StopCallback callback) { m_Callback = callback; }
-    void SetCallbackA(void* callbackA) { m_CallbackA = callbackA; }
+    void SetCallbackContext(void* callbackA) { m_CallbackContext = callbackA; }
     void SetCallbackB(void* callbackB) { m_CallbackB = callbackB; }
     void SetRTCID(unsigned rtcID) { m_RTCID = rtcID; }
     void SetLocation(unsigned location) { m_Location = location; }
@@ -151,7 +151,7 @@ private:
                                    // skip_transition_scripts option (FUN_00454910) StartEntry
                                    // (FUN_00454fb0) starts such a skippable sequence skipped
     StopCallback m_Callback;        // +0x18 called at the stop with (+0x1c, +0x20, bArg)
-    void* m_CallbackA;               // +0x1c
+    void* m_CallbackContext;               // +0x1c
     void* m_CallbackB;               // +0x20
     unsigned m_RTCID;                // +0x24 non-zero: IServer::RTCDone(session, it) at the stop
                                    //       (slot 69, +0x114); FUN_00435dd0 sets ScriptBehavior
@@ -186,8 +186,8 @@ private:
                                    //       FUN_00455fc0)
     int m_OfferID;                   // +0xcc IServer::MissionResponse offer id (FUN_004559b0)
     int m_OfferKind;                 // +0xd0 its pub::Controller::MissionOfferKind
-    FmtStr m_DialogTextA;            // +0xd4 the offer text of a bribe, a mission, an info offer
-    FmtStr m_DialogTextB;            // +0xec the offer text of a rumor; the info text (info entry)
+    FmtStr m_DialogName;            // +0xd4 the offer text of a bribe, a mission, an info offer
+    FmtStr m_DialogDescription;            // +0xec the offer text of a rumor; the info text (info entry)
     unsigned char m_OfferShown;     // +0x104 the kind-1 NN_OfferDialog is up
     unsigned char m_OfferAnswered;  // +0x105 FUN_004559b0 sent the answer
     unsigned char m_OfferAccepted;  // +0x106 the answer was Accept

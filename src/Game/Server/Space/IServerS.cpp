@@ -254,7 +254,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     // fails; the port starts it at zero.
     Vector hpPos;
     hpPos = {0.0f, 0.0f, 0.0f};
-    HardpointPositionA(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
+    HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
     // FUN_06d00830.
     unsigned int launchObjID = 0;

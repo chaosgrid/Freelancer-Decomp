@@ -8,7 +8,7 @@
 // Retail: Common.dll (062e6af0..062e8970).
 
 #include "Common/SystemManager.h"
-#include "Behavior.h" // SystemManagerTimerTable::MissileWithinReaction00/04/08 declarations
+#include "Behavior.h" // SystemManagerTimerTable::IsMissileWithinEvade*Time declarations
 #include "Common/IObjInspectImpl.h"   // IObjRW, IObjInspect::get_id
 #include "Common/IObjDB.h"  // IObjDB::FindByID
 #include "Common/AISteer.h" // SustainedThresholdTimer
@@ -151,7 +151,7 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned 
 
 // FUN_062e8910 / 062e8940 / 062e8970 -- see Behavior.h. Each needs Best > 0, then is
 // true on less or equal (false on greater or unordered).
-bool SystemManagerTimerTable::MissileWithinReaction00() const
+bool SystemManagerTimerTable::IsMissileWithinEvadeBreakTime() const
 {
     float const best = m_BestValueSoFar;
     if (!(best > 0.0f))
@@ -159,7 +159,7 @@ bool SystemManagerTimerTable::MissileWithinReaction00() const
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeBreakMissileReactionTime;   // +0x17b4
 }
 
-bool SystemManagerTimerTable::MissileWithinReaction04() const
+bool SystemManagerTimerTable::IsMissileWithinEvadeSlideTime() const
 {
     float const best = m_BestValueSoFar;
     if (!(best > 0.0f))
@@ -167,7 +167,7 @@ bool SystemManagerTimerTable::MissileWithinReaction04() const
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeSlideMissileReactionTime;   // +0x17b8
 }
 
-bool SystemManagerTimerTable::MissileWithinReaction08() const
+bool SystemManagerTimerTable::IsMissileWithinEvadeAfterburnTime() const
 {
     float const best = m_BestValueSoFar;
     if (!(best > 0.0f))

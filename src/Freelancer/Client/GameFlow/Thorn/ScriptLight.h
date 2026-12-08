@@ -73,7 +73,7 @@ void GFLightWrapperDestroy(GFLightWrapper** field);
 // Directional: 3.0, taken. Range 0: 0, not taken. Point: 2 - dist^2/range^2. Spot: the same,
 // unless Pos3 lies outside the half cone (cos(Phi/2)), when the cosine of the angle replaces
 // the 2. Radius is passed by retail and never read.
-bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* dir3,
+bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float radius, float* outScore);
 
 // FUN_00557170 (cdecl) -- every wrapper of List that holds a light of this Group and scores,

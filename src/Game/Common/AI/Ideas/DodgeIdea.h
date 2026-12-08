@@ -64,8 +64,8 @@ public:
     void SetThrottle(float value) { m_Throttle = value; }
     void SetDodgeStyle(int value) { m_DodgeStyle = value; }
     void SetSlideThrottle(float value) { m_SlideThrottle = value; }
-    void SetVectorCcX(float value) { m_CorkscrewThrottle.x = value; }
-    void SetVectorCcZ(float value) { m_CorkscrewThrottle.z = value; }
+    void SetCorkscrewTurnThrottle(float value) { m_CorkscrewThrottle.x = value; }
+    void SetCorkscrewRollThrottle(float value) { m_CorkscrewThrottle.z = value; }
     void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
 
     // The picker's watcher, weights and watched object.

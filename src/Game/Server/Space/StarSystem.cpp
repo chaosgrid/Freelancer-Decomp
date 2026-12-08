@@ -970,7 +970,7 @@ void CStarSystem::ProcessDockQueue()
             event.BaseID = node->Entry.BaseID;
             event.TargetID = targetID;
             event.Land = true;
-            Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
+            Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
 
             // CSimple::OwnerPlayer read without a null test.
             unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
@@ -991,7 +991,7 @@ void CStarSystem::ProcessDockQueue()
             event.BaseID = node->Entry.BaseID;
             event.TargetID = targetID;
             event.Land = false;
-            Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
+            Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
         }
 
         node = node->Next;

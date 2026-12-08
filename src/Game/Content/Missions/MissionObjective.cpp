@@ -390,20 +390,20 @@ CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f19cd0 case 5.
-CNNObjectiveType5::CNNObjectiveType5(CMissionObject* inMission)
+CNNObjectivePath::CNNObjectivePath(CMissionObject* inMission)
     : CMissionObjective(inMission)
     , m_RepInstance(-1)
     , m_SystemID(0)
 {
 }
 
-void CNNObjectiveType5::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
-void CNNObjectiveType5::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
-bool CNNObjectiveType5::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
+void CNNObjectivePath::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // LAB_06ee99a0.
-int CNNObjectiveType5::GetType() { return NNOBJ_TYPE5; }
+int CNNObjectivePath::GetType() { return NNOBJ_PATH; }
 // FUN_06f1a280: new(0x54).
-CMissionObjective* CNNObjectiveType5::Clone() { return new CNNObjectiveType5(*this); }
+CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
 // FUN_06f19cd0 case 6.
 CNNObjectiveType6::CNNObjectiveType6(CMissionObject* inMission)
@@ -426,22 +426,22 @@ CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*th
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f19cd0 case 7 (base ctor inlined).
-CNNObjectiveType7::CNNObjectiveType7(CMissionObject* inMission)
+CNNObjectiveText::CNNObjectiveText(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
 }
 
 // FUN_06f1a560 (deleting form 06f1a540).
-CNNObjectiveType7::~CNNObjectiveType7()
+CNNObjectiveText::~CNNObjectiveText()
 {
 }
 
 // FUN_06ebf6f0.
-void CNNObjectiveType7::Parse(INIReader* reader) { (void)reader; }
-void CNNObjectiveType7::Save(FILE* file) { (void)file; }
+void CNNObjectiveText::Parse(INIReader* reader) { (void)reader; }
+void CNNObjectiveText::Save(FILE* file) { (void)file; }
 
 // LAB_06f1b1e0.
-bool CNNObjectiveType7::BuildDescription()
+bool CNNObjectiveText::BuildDescription()
 {
     DestroyAndZero(Objective.Description);
     Objective.Description = m_Text;
@@ -449,41 +449,41 @@ bool CNNObjectiveType7::BuildDescription()
 }
 
 // LAB_06f250d0.
-int CNNObjectiveType7::GetType() { return NNOBJ_TYPE7; }
+int CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
 
 // FUN_06f1a3e0: new(0x50).
-CMissionObjective* CNNObjectiveType7::Clone() { return new CNNObjectiveType7(*this); }
+CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
 
 // ---------------------------------------------------------------------------------------
 // Type 8 (vtable 06fb8c40)
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f19cd0 case 8.
-CNNObjectiveType8::CNNObjectiveType8(CMissionObject* inMission)
+CNNObjectiveCount::CNNObjectiveCount(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
 }
 
 // FUN_06ebf6f0.
-void CNNObjectiveType8::Parse(INIReader* reader) { (void)reader; }
-void CNNObjectiveType8::Save(FILE* file) { (void)file; }
+void CNNObjectiveCount::Parse(INIReader* reader) { (void)reader; }
+void CNNObjectiveCount::Save(FILE* file) { (void)file; }
 
 // LAB_06f1b210.
-bool CNNObjectiveType8::BuildDescription()
+bool CNNObjectiveCount::BuildDescription()
 {
     FmtStr& description = Objective.Description;
     DestroyAndZero(description);
     description.BeginMadLib((unsigned int)IDs);
-    description.AppendInt(Value);
+    description.AppendInt(Count);
     description.EndMadLib();
     return true;
 }
 
 // LAB_06f1a480.
-int CNNObjectiveType8::GetType() { return NNOBJ_TYPE8; }
+int CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
 
 // FUN_06f1a490: new(0x3c).
-CMissionObjective* CNNObjectiveType8::Clone() { return new CNNObjectiveType8(*this); }
+CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
 
 // ---------------------------------------------------------------------------------------
 // Factory, [NNObjective] load/save
@@ -506,17 +506,17 @@ bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionO
     case NNOBJ_REP_INST:
         *out = new CNNObjectiveRepInst(mission);
         break;
-    case NNOBJ_TYPE5:
-        *out = new CNNObjectiveType5(mission);
+    case NNOBJ_PATH:
+        *out = new CNNObjectivePath(mission);
         break;
     case NNOBJ_TYPE6:
         *out = new CNNObjectiveType6(mission);
         break;
-    case NNOBJ_TYPE7:
-        *out = new CNNObjectiveType7(mission);
+    case NNOBJ_TEXT:
+        *out = new CNNObjectiveText(mission);
         break;
-    case NNOBJ_TYPE8:
-        *out = new CNNObjectiveType8(mission);
+    case NNOBJ_COUNT:
+        *out = new CNNObjectiveCount(mission);
         break;
     default:
         break;

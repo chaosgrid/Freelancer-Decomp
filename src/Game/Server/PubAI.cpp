@@ -61,11 +61,11 @@ namespace AI {
 // SubmitDirective builds the IDirectiveInfo at S+0x10: the DirectiveInfoKind, Priority =
 // BaseOp::Priority, BehaviorId (-1 until a branch sets it). Common's own
 // builders use the same three words (e.g. LaunchAction.cpp).
-static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int opField08,
+static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
                                                unsigned int behaviorID) {
     IDirectiveInfo dir;
     dir.Kind = kind;
-    dir.Priority = (pub::AI::DirectivePriority)opField08;
+    dir.Priority = (pub::AI::DirectivePriority)priority;
     dir.BehaviorID = behaviorID;
     return dir;
 }
@@ -155,11 +155,11 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == 0) {
         // Byte PathfindManager+0x245 (PathfindManager.h m_ObstacleAvoidanceEnabled).
-        behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Value);
+        behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
     } else if (params->FlagID == 1) {
         // Byte SystemManager+0x11c0 == gunGroups (+0x12c) + 0x1094, the "fire control
         // active" byte AIFireControl.cpp tests.
-        behavior->GetSys()->GunGroups.SetEnabled(params->Value);
+        behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
     }
     return (OpRtype)4;
 

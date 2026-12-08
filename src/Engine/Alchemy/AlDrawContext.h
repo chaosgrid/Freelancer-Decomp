@@ -114,8 +114,8 @@ namespace AlchemyImpl
     extern void* g_VBHandle;                // DAT_0625791c
     extern ICamera* g_DrawCookie;            // DAT_06257908
     extern unsigned long g_DrawCounters[9];       // DAT_062578e4
-    extern unsigned char g_DrawFlagA;             // DAT_06255060
-    extern unsigned char g_DrawFlagB;             // DAT_06255061
+    extern unsigned char g_UseDynamicVB;             // DAT_06255060
+    extern unsigned char g_CopyToDynamicVB;             // DAT_06255061
 
     extern BatchList g_BatchLists[];
 

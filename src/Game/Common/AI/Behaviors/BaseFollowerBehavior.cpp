@@ -373,9 +373,9 @@ int CBaseFollowerBehavior::OnUpdate()
     // Retail calls gate B twice on the same path; not folded, since it dispatches a
     // virtual and is not provably side-effect-free.
     bool reachedPayload = false;
-    if (!rec->FollowerDirectiveGateA() || rec->FollowerDirectiveGateB())
+    if (!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime())
     {
-        if (rec->FollowerDirectiveGateB() &&
+        if (rec->IsWithinFormationExitTime() &&
             sys->PersonalityData.JobParams.ForceAttackFormation != 0)   // Sys+0x1958
         {
             reachedPayload = true;

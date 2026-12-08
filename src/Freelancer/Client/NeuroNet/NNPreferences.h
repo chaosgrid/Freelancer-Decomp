@@ -190,7 +190,7 @@ private:
     std::vector<PrefOption> m_UnusedC;   // +0x54c (retail +0x554)
     CUIScroll* m_VideoModeCycle;       // +0x55c (retail +0x564) "video_mode_cycle"
     CWireStaticControl* m_VideoBox;    // +0x560 (retail +0x568)
-    CWireStaticControl* m_VideoBox2;   // +0x564 (retail +0x56c)
+    CWireStaticControl* m_VideoBox2;   // +0x564 (retail +0x56c) "video_mode_box2"
     CNNTextControl* m_VideoModeText;   // +0x568 (retail +0x570)
     CNNTextControl* m_OptTitleText[14];   // +0x56c (retail +0x574)
     CNNTextControl* m_OptText[14];        // +0x5a4 (retail +0x5ac)

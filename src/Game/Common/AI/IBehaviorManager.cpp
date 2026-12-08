@@ -78,7 +78,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // so the port is deterministic; every store retail does make follows, in retail order.
     // Retail vptr 063a037c; the compiler installs the port's one-slot vftable (OnEvent).
     memset(m_BehaviorScores, 0, sizeof(m_BehaviorScores));
-    m_BehaviorTimerC = 0.0f;
+    m_ElapsedTime = 0.0f;
     m_ScanState = 0;
     for (int index = 0; index < 21; ++index)
         m_BehaviorDispatchTable[index] = nullptr;
@@ -140,12 +140,12 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     // Three phase offsets, each `(float)rand() * (1/32768) (DAT_063997d0) * Period`, rand()
     // called in this order. Periods: 3.0f (DAT_063a0340), 0.2f (DAT_063a0344), 1.0f.
-    // m_BehaviorTimerC and the attack period are rewritten between the draws; the period ends
+    // m_ElapsedTime and the attack period are rewritten between the draws; the period ends
     // as DAT_063a0348 == 1.0f.
-    m_BehaviorTimerA = (float)std::rand() * (1.0f / 32768.0f) * 3.0f;
-    m_BehaviorTimerC = 0.0f;
+    m_ReevaluateTimer = (float)std::rand() * (1.0f / 32768.0f) * 3.0f;
+    m_ElapsedTime = 0.0f;
     m_AttackOverridePeriod = 1.0f;
-    m_BehaviorTimerB = (float)std::rand() * (1.0f / 32768.0f) * 0.2f;
+    m_BehaviorDeltaTime = (float)std::rand() * (1.0f / 32768.0f) * 0.2f;
     m_AttackOverrideTimer = (float)std::rand() * (1.0f / 32768.0f) * 1.0f;
     m_AttackOverridePeriod = 1.0f;
 
@@ -271,13 +271,13 @@ EvaluateResult IBehaviorManager::ExternalPlayerEvaluate(int playerIndex)
 {
     // 0x062d3f40, RET 4. When the player may use the maneuver, tail-jumps into
     // m_BehaviorDispatchTable[PlayerIndex]'s evaluate (+0x18) with the raw dword at +0xdc
-    // (m_BehaviorTimerC) replacing the argument; no null test on the entry.
+    // (m_ElapsedTime) replacing the argument; no null test on the entry.
     if (!((m_LockManeuversByte == 0 || playerIndex == m_CurrentBehaviorIndex) &&
         ((m_ManeuverMask & (2u << ((unsigned int)playerIndex & 0x1f))) == 0)))
         return EVAL_SKIP;
 
     CBehavior* const current = m_BehaviorDispatchTable[playerIndex];
-    unsigned int const contextParam = BitCast<unsigned int>(m_BehaviorTimerC);
+    unsigned int const contextParam = BitCast<unsigned int>(m_ElapsedTime);
     return current->Evaluate(contextParam);
 }
 
@@ -861,8 +861,8 @@ void IBehaviorManager::ReleaseNotificationWatchers(NotificationNode* node)
     // FUN_062d46f0: set_pointer(nullptr) on each non-null watcher, via the public set().
     // Reverse member order, as retail's inlined payload dtor: watcherB (node+0x14) first, then
     // watcherA (node+0xC).
-    node->WatcherB.Set(nullptr);
-    node->WatcherA.Set(nullptr);
+    node->InsertTarget.Set(nullptr);
+    node->QueueTarget.Set(nullptr);
 }
 
 void IBehaviorManager::ClearNotificationQueue()
@@ -910,11 +910,11 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
         // callees is the immediate path, never another queue insert.
         if (cur->Mode == NOTIFICATION_MODE_QUEUE)
         {
-            QueueNotification(WatchedObject(cur->WatcherA), cur->Extra, 0.0f);
+            QueueNotification(WatchedObject(cur->QueueTarget), cur->Extra, 0.0f);
         }
         else if (cur->Mode == NOTIFICATION_MODE_INSERT)
         {
-            InsertNotification(WatchedObject(cur->WatcherB), cur->Extra, 0.0f);
+            InsertNotification(WatchedObject(cur->InsertTarget), cur->Extra, 0.0f);
         }
         // Mode >= 2: the node is simply retired.
 
@@ -941,8 +941,8 @@ void IBehaviorManager::QueueNotification(IObjRW* target, FormationNotification e
         // it with FUN_062d4d60.
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
         node->Mode = NOTIFICATION_MODE_QUEUE;
-        node->WatcherA.Set(target);
-        node->WatcherB.Set(nullptr);
+        node->QueueTarget.Set(target);
+        node->InsertTarget.Set(nullptr);
         node->Extra = extra;
         node->Timer = duration;
         return;
@@ -974,8 +974,8 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
         // tests the watched pointer - 8, which cannot be null then).
         CWatchable const* selfWatched = m_OwnerWatcher.Target();
         bool const selfValid = (selfWatched != nullptr);
-        node->WatcherA.Set(selfValid ? selfWatched : nullptr);
-        node->WatcherB.Set(target);
+        node->QueueTarget.Set(selfValid ? selfWatched : nullptr);
+        node->InsertTarget.Set(target);
         node->Extra = extra;
         node->Timer = duration;
         return;
@@ -1148,22 +1148,23 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // SetCurrentBehavior.
     // ========================================================================
 
-    // m_BehaviorTimerA/B/C accumulators (see IObjInspectImpl.h). A's sum is stored first, then
-    // wrapped with fmod once it reaches 3.0f (DAT_063a0340). The new C is kept in a local for
+    // The three accumulators m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime (see
+    // IBehaviorManager.h). The reevaluation timer's sum is stored first, then wrapped with fmod
+    // once it reaches 3.0f (DAT_063a0340). The new elapsed time is kept in a local for
     // OnEvaluateReadiness. Unordered does not wrap; fmod runs on the rounded value.
-    bool timerAWrapped = false;
+    bool reevaluateTimerWrapped = false;
     bool reevaluate = false;
-    float const newTimerC = dt + m_BehaviorTimerC;
+    float const newElapsedTime = dt + m_ElapsedTime;
     {
-        double const newTimerAExt = (double)dt + m_BehaviorTimerA;
-        float const newTimerA = (float)newTimerAExt;
-        m_BehaviorTimerA = newTimerA;
-        m_BehaviorTimerB = dt + m_BehaviorTimerB;
-        m_BehaviorTimerC = newTimerC;
-        if (newTimerAExt >= 3.0)
+        double const newReevaluateTimerExt = (double)dt + m_ReevaluateTimer;
+        float const newReevaluateTimer = (float)newReevaluateTimerExt;
+        m_ReevaluateTimer = newReevaluateTimer;
+        m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
+        m_ElapsedTime = newElapsedTime;
+        if (newReevaluateTimerExt >= 3.0)
         {
-            m_BehaviorTimerA = (float)std::fmod((double)newTimerA, 3.0);
-            timerAWrapped = true;
+            m_ReevaluateTimer = (float)std::fmod((double)newReevaluateTimer, 3.0);
+            reevaluateTimerWrapped = true;
             reevaluate = true;
         }
     }
@@ -1171,12 +1172,12 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // Retail keeps this in the dead Dt parameter slot.
     bool const directiveArmed = (m_DirectiveStorage.Kind != DIRECTIVE_INFO_CANCEL) && (m_DirectiveStorage.Priority == pub::AI::DIR_PRI_NONE);
 
-    // Idle always resets m_BehaviorTimerA and counts as a wrap.
+    // Idle always resets m_ReevaluateTimer and counts as a wrap.
     bool currentIsIndex6 = false;
     if (m_CurrentBehaviorIndex == BEHAVIOR_IDLE)
     {
-        timerAWrapped = true;
-        m_BehaviorTimerA = 0.0f;
+        reevaluateTimerWrapped = true;
+        m_ReevaluateTimer = 0.0f;
         reevaluate = true;
         currentIsIndex6 = true;
     }
@@ -1194,9 +1195,9 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
     // On a timer wrap, poll the active behavior. BEHAVIOR_READINESS_DONE ends the behavior:
     // back to m_DefaultBehaviorIndex plus a m_DirectiveCallbacks[] fan-out.
-    if (timerAWrapped)
+    if (reevaluateTimerWrapped)
     {
-        int const polled = currentBehavior->OnEvaluateReadiness(newTimerC);
+        int const polled = currentBehavior->OnEvaluateReadiness(newElapsedTime);
 
         // An armed directive suppresses the wrap-driven re-evaluation.
         if (!currentIsIndex6 && directiveArmed)
@@ -1365,7 +1366,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
             // Retail polls without a null check. NOT_READY..DONE are rejected below; anything
             // else keeps the weight.
-            int const verdict = candidate->OnEvaluateReadiness(m_BehaviorTimerC);
+            int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
             float value;
             if (verdict == BEHAVIOR_READINESS_SELECT)
                 value = 1.0f;
@@ -1453,16 +1454,16 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         }
     }
 
-    // Hand the accumulated m_BehaviorTimerB to the active behavior every 0.2s (DAT_063a0344),
+    // Hand the accumulated m_BehaviorDeltaTime to the active behavior every 0.2s (DAT_063a0344),
     // or at once when m_BehaviorDirty is set or this tick re-evaluated. Retail reads the table
     // entry with no range or null test.
     CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     {
-        if (m_BehaviorTimerB >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
+        if (m_BehaviorDeltaTime >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
         {
-            tickBehavior->SetDeltaTime(m_BehaviorTimerB);
+            tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
             tickBehavior->OnUpdate();
-            m_BehaviorTimerB = 0.0f;
+            m_BehaviorDeltaTime = 0.0f;
             m_BehaviorDirty = 0;
         }
 

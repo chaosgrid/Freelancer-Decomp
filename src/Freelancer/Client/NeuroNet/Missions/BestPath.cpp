@@ -274,7 +274,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
     // once -- without FUN_004bcbf0.
-    unsigned const titleMadLib = info->TextA.GetMadLibID();
+    unsigned const titleMadLib = info->Title.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
         (info->MissionType == 7 || info->MissionType == 8))
         return;
@@ -296,9 +296,9 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
             path.Waypoints.push_back(record);
         }
 
-        path.Title = info->TextA;
+        path.Title = info->Title;
         path.MissionType = info->MissionType;
-        path.Text = info->TextB;
+        path.Text = info->Description;
     }
 
     BestPathObjectivesChanged(); // FUN_004bcbf0

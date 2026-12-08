@@ -167,7 +167,7 @@ public:
     void AnimDetach();
 
     // FUN_005377a0 — copy velocity/offset float[3] into GameLight+0x120.
-    void SetFreeMotionOffset(float const* offset3);
+    void SetFreeMotionOffset(float const* offset);
 
     // FUN_005377c0 -- bind to EngineIndex with LocalXform as the local frame, place the light
     // at the instance's world transform times it, zero the free-motion velocity. No null

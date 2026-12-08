@@ -235,7 +235,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                 }
                 CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
                 return true;
-            case Message::Msg0x27:
+            case Message::DOCK_EVENT:
                 CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
                 return true;
             case Message::GROUP_MEMBER_LEFT:

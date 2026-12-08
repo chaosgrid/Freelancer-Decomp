@@ -11,7 +11,7 @@
 
 // DodgeMissileIdea::m_Mode (+0x1c), set by EvadeBehavior::OnUpdate's mode 4 from which of the
 // Personality MissileReaction EvadeBreak / EvadeSlide / EvadeAfterburn reaction times the
-// incoming missile is inside (SystemManagerTimerTable::MissileWithinReaction00 / 04 / 08).
+// incoming missile is inside (SystemManagerTimerTable::IsMissileWithinEvade*Time).
 enum DodgeMissileMode
 {
     DODGE_MISSILE_AFTERBURN = 0,   // zero steering command, thrusters on

@@ -258,11 +258,11 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
 
 // IObjAffect::RequestCB override, the secondary vtable's single slot (LAB_062cf150); retail
 // recovers the outer object from the adjusted `this`.
-bool CInstantTradeLaneBehavior::OnResult(int /*Param1*/, int /*Param2*/, int param3)
+bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int arg3)
 {
     m_Flag55 = 0;
 
-    if (param3 != -1)
+    if (arg3 != -1)
     {
         m_LaneRequestActive = 1;
         m_LaneState = ITL_STATE_ENTER;

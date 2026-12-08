@@ -2170,7 +2170,7 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
 }
 
 // RP8: FDirectX8::GetDeviceInfo. The record keeps RP8's D3D8 shape (Rp9Adapter).
-Genresult DACOM_API CDirectX9::GetDeviceInfo(void* out520)
+Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
 {
     // FUN_06d082d1.
     const Genresult ready =
@@ -2181,7 +2181,7 @@ Genresult DACOM_API CDirectX9::GetDeviceInfo(void* out520)
     const unsigned long count = (unsigned long)(adapters.size());
     if (m_AdapterIndex >= count)
         return GR_GENERIC;
-    memcpy(out520, &adapters[m_AdapterIndex], sizeof(Rp9Adapter));
+    memcpy(adapterOut, &adapters[m_AdapterIndex], sizeof(Rp9Adapter));
     return GR_OK;
 }
 

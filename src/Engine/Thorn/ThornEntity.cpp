@@ -1020,9 +1020,9 @@ void CThornEntity::BindMotionPathFromDescObject()
 // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
 // optional output pointers, and push the colour to the light control on
 // mask bit 1.
-void CThornEntity::ApplySceneBlob(const void* blob15, unsigned char mask)
+void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
 {
-    const unsigned char* source = static_cast<const unsigned char*>(blob15);
+    const unsigned char* source = static_cast<const unsigned char*>(sceneBlob);
     for (int index = 0; index < 15; ++index)
     {
         unsigned int word;

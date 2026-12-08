@@ -1824,7 +1824,7 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
     sequence->SetRestoreCamera(0);
     sequence->SetPriority(1);
     sequence->SetCallback(&CNavBar::ScriptDone);
-    sequence->SetCallbackA(this);
+    sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
     sequence->Play();
     SetClientMouseCursorDrawFlag(0);

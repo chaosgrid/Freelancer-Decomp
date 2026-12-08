@@ -288,10 +288,10 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     }
     const MaDelta& delta = block->Deltas[m_Frame];
     // Retail rounds B and D to float before use; C and the A product stay double.
-    const float valueB = (float)((double)delta.RateB * m_Time + keyB);
-    const double valueC = (double)delta.RateC * m_Time + keyC;
-    const float valueD = (float)((double)delta.RateD * m_Time + keyD);
-    const double valueAProduct = (double)delta.RateA * m_Time;
+    const float valueB = (float)((double)delta.VOffsetRate * m_Time + keyB);
+    const double valueC = (double)delta.UScaleRate * m_Time + keyC;
+    const float valueD = (float)((double)delta.VScaleRate * m_Time + keyD);
+    const double valueAProduct = (double)delta.UOffsetRate * m_Time;
     out[6] = valueB;
     out[2] = (float)(valueAProduct + keyA);
     out[0] = (float)(valueC + 1.0); // DAT_06ed2bd8 = double 1

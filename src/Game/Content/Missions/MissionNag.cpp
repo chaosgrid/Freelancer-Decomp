@@ -212,7 +212,7 @@ CMissionNagDist::CMissionNagDist()
     MessageIDs.push_back(pub::Controller::Message::TIMER_EXPIRED);
     MessageIDs.push_back(pub::Controller::Message::TRADELANE_ENTER);
     MessageIDs.push_back(pub::Controller::Message::DOCK_COMPLETE);
-    MessageIDs.push_back(pub::Controller::Message::Msg0x27);
+    MessageIDs.push_back(pub::Controller::Message::DOCK_EVENT);
 }
 
 // LAB_06ecf5b0 (SetDesiredMissionState = mission vtbl +0x74).
@@ -254,8 +254,8 @@ void CMissionNagDist::StartTimer()
     g_ContentNextUniqueID = id + 1;
     TimerID = id;
     pub::Controller::TimerExpired timer;
-    timer.Param1 = id;
-    timer.Param2 = 0;
+    timer.TimerID = id;
+    timer.UserData = 0;
     pub::SetTimer(Mission->ControllerID, timer, 20.0f);
 }
 
@@ -318,7 +318,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // check and is still farther than Distance (unordered disarms); otherwise disarm.
         if (Armed == 0)
             return true;
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->Param1 != TimerID)
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != TimerID)
             return true;
         float const lastX = (float)((double)LastPosition.x - Position.x);
         float const lastY = (float)((double)LastPosition.y - Position.y);
@@ -415,7 +415,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         Done = 1;
         return true;
     }
-    if (messageID != Message::Msg0x27)
+    if (messageID != Message::DOCK_EVENT)
         return true;
 
     // The player's ship docks with the target: a station whose docking target is the entry's

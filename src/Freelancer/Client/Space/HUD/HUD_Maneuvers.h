@@ -106,7 +106,7 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     // IObjAffect::RequestCB slot 0 LAB_004d9410 (RET 0xc) -- the formation request's answer.
-    bool OnResult(int param1, int param2, int param3) override;
+    bool OnResult(int requestType, int response, int arg3) override;
 
     // FUN_004d8e20 (thiscall, RET 8) -- put the player ship on behaviour BehaviorId (a
     // directive through IBehaviorManager::set_current_directive) and tell the server

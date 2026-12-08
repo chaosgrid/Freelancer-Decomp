@@ -45,8 +45,8 @@ namespace pub {
 
 // pub::ReportFreeTerminal -- retail .text:06cffd10 (RVA 0x1fd10, ordinal 363). The first
 // argument is never read.
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int p1, int p2) {
-    g_ReportedFreeTerminal = p2;
+SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex) {
+    g_ReportedFreeTerminal = terminalIndex;
     return 0;
 }
 

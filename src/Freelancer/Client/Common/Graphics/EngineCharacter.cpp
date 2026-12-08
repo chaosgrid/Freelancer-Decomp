@@ -431,8 +431,8 @@ bool EngineCharacterBody::IsPlaybackIdle() const
     return running == 0;
 }
 
-bool EngineCharacterBody::PlayAnimation(char const* name, unsigned arg2, float arg3, float arg4,
-                                         int arg5)
+bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float blendDuration, float speed,
+                                         int flags)
 {
     // FUN_00560ab0. FUN_004cba10's body first.
     GetRootTransform(&m_RootTransform);
@@ -464,10 +464,10 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned arg2, float a
     // IDeformable::Play takes every trailing argument as a dword; a float goes through as its
     // bit pattern.
     Genresult const result = DALib::g_Deform->Play(m_Deformable, &m_AnimIDs[slot], script,
-                                                 const_cast<char*>(name), BitCast<void*>(arg2),
-                                                 BitCast<void*>(arg3), BitCast<void*>(arg4),
+                                                 const_cast<char*>(name), BitCast<void*>(time),
+                                                 BitCast<void*>(blendDuration), BitCast<void*>(speed),
                                                  BitCast<void*>(1.0f),
-                                                 BitCast<void*>((unsigned)arg5),
+                                                 BitCast<void*>((unsigned)flags),
                                                  BitCast<void*>(-1.0f), nullptr);
     if (result != 0)
     {

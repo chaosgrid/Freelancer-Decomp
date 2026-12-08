@@ -265,7 +265,7 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* inMissi
     outDescription->Description.EndMadLib();
 
     outDescription->Briefing = inMission->Description;
-    outDescription->IconTextureID = (unsigned int)inMission->Reward;
+    outDescription->Reward = (unsigned int)inMission->Reward;
     outDescription->Filter = inMission->PlayerID;
 }
 

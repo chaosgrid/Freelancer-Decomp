@@ -69,8 +69,8 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     m_PendingMessages.insert(where, copy);
 
     pub::Controller::TimerExpired timer;
-    timer.Param1 = m_TimerID;
-    timer.Param2 = 0;
+    timer.TimerID = m_TimerID;
+    timer.UserData = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
@@ -114,7 +114,7 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 // exactly one timer.
 void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {
-    if (timer->Param1 != m_TimerID)
+    if (timer->TimerID != m_TimerID)
         return;
 
     std::list<CStateMachineMessage*>::iterator first = m_PendingMessages.begin();

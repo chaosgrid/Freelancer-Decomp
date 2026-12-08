@@ -341,7 +341,7 @@ private:
     float m_CameraFromZNear;              // +0x1390
     float m_CameraFromZFar;               // +0x1394
     RoomCameraDoneCallback m_CameraDone; // +0x1398
-    void* m_CameraDoneA;                  // +0x139c
+    void* m_CameraDoneContext;                  // +0x139c
     void* m_CameraDoneB;                  // +0x13a0
     // +0x13a4 -- the "Camera_Track_%d" step of FUN_0044bfd0 (CRoomRuntime::TrackScriptCamera).
     int m_TrackCameraIndex;                   // +0x13a4
@@ -406,8 +406,8 @@ public:
     bool SnapCamera(char const* cameraName);
     bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* a, void* b);
     void UpdateCameraMove(float delta);
-    bool TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void* a, void* b,
-                           unsigned char arg4);
+    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* a, void* b,
+                           unsigned char repeatIfThere);
 
     // FUN_0044ad70 (thiscall) -- +0x516 = 1: the room update runs the room characters' start script
     // again. Caller: the Gf script sequence stop FUN_004554c0.

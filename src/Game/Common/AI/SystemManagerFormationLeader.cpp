@@ -672,7 +672,7 @@ bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
 }
 
 // FUN_062ecc00, RET 0. Gate B.
-bool FormationLeaderState::FollowerDirectiveGateB() const
+bool FormationLeaderState::IsWithinFormationExitTime() const
 {
     SystemManager* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
@@ -740,7 +740,7 @@ namespace
 } // namespace
 
 // FUN_062ecc60, RET 4.
-void FormationLeaderState::NotifyFormationLeader1(float delay)
+void FormationLeaderState::NotifyLeaderBreakApart(float delay)
 {
     IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
@@ -752,7 +752,7 @@ void FormationLeaderState::NotifyFormationLeader1(float delay)
 }
 
 // FUN_062ecce0, RET 0.
-void FormationLeaderState::NotifyFormationLeader2()
+void FormationLeaderState::NotifyLeaderRegroup()
 {
     IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)

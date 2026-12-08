@@ -167,8 +167,8 @@ void CEvadeBehavior::OnEngage()
 
     m_Dodge.SetTurnThrottle(d.EvadeDodgeTurnThrottle);                  // FUN_062d8910 +0x90 <- 0x15bc
     m_Dodge.SetSlideThrottle(d.EvadeDodgeSlideThrottle);                // FUN_062d8930 +0xc8 <- 0x15b8
-    m_Dodge.SetVectorCcX(d.EvadeDodgeCorkscrewTurnThrottle);           // FUN_062d8940 +0xcc <- 0x15c0
-    m_Dodge.SetVectorCcZ(d.EvadeDodgeCorkscrewRollThrottle);           // FUN_062d8950 +0xd4 <- 0x15c4
+    m_Dodge.SetCorkscrewTurnThrottle(d.EvadeDodgeCorkscrewTurnThrottle);           // FUN_062d8940 +0xcc <- 0x15c0
+    m_Dodge.SetCorkscrewRollThrottle(d.EvadeDodgeCorkscrewRollThrottle);           // FUN_062d8950 +0xd4 <- 0x15c4
     m_Dodge.SetRollFlipDirection(d.EvadeDodgeCorkscrewRollFlipDirection); // FUN_062d8960 +0xd8 <- byte 0x15c8
     m_Dodge.SetPickerWeights(d.EvadeDodgeDirectionWeightLeft, d.EvadeDodgeDirectionWeightRight,
                             d.EvadeDodgeDirectionWeightUp, d.EvadeDodgeDirectionWeightDown);  // FUN_062d76b0 on +0x44
@@ -381,16 +381,16 @@ int CEvadeBehavior::OnUpdate()
         if (m_EvadeMode == EVADE_MODE_DODGE)
         {
             if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)   // Sys+0x17fd
-                m_SysMgr->FormationLeaders.NotifyFormationLeader1(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
+                m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
             if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)      // Sys+0x1804
-                m_SysMgr->FormationLeaders.NotifyFormationLeader2();
+                m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
         }
         if (m_EvadeMode == EVADE_MODE_BREAK)
         {
             if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)   // Sys+0x1805
-                m_SysMgr->FormationLeaders.NotifyFormationLeader1(pers.FormationParams.BreakFormationOnEvadeBreakTime);
+                m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeBreakTime);
             if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)      // Sys+0x180c
-                m_SysMgr->FormationLeaders.NotifyFormationLeader2();
+                m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
         }
         OnDisengage();                                                    // virtual, slot 4
     }
@@ -488,11 +488,11 @@ int CEvadeBehavior::OnUpdate()
         // the Personality::MissileReaction range it falls inside.
         void* const missileRaw = *reinterpret_cast<void* const*>(sys->Timers.GetBestCandidateWatcherBytes());
         DodgeMissileMode mode;
-        if (sys->Timers.MissileWithinReaction00())        // FUN_062e8910
+        if (sys->Timers.IsMissileWithinEvadeBreakTime())        // FUN_062e8910
             mode = DODGE_MISSILE_BREAK;
-        else if (sys->Timers.MissileWithinReaction04())   // FUN_062e8940
+        else if (sys->Timers.IsMissileWithinEvadeSlideTime())   // FUN_062e8940
             mode = DODGE_MISSILE_SLIDE;
-        else if (sys->Timers.MissileWithinReaction08())   // FUN_062e8970
+        else if (sys->Timers.IsMissileWithinEvadeAfterburnTime())   // FUN_062e8970
             mode = DODGE_MISSILE_AFTERBURN;
         else
         {

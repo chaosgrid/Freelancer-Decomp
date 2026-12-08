@@ -755,10 +755,10 @@ bool ArchGroupManager::DestroyDeadGroups()
     return true;
 }
 
-bool ArchGroupManager::DestroyGroups(DamageList const& list, bool param2)
+bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparation)
 {
     // FUN_062a1960. Param2 selects between two pushes of the same value, so it has no effect.
-    (void)param2;
+    (void)allowSeparation;
 
     for (std::list<DamageEntry>::const_iterator entryIt = list.Entries.begin(); entryIt != list.Entries.end(); ++entryIt)
     {

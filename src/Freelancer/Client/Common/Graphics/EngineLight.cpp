@@ -531,12 +531,12 @@ unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rg
     return out4;
 }
 
-float* EngineLightUnpackColorBytes(unsigned char const* bytes3, float* outRGB3)
+float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3)
 {
     // FUN_00411c80 — __thiscall on the bytes, RET 4.
-    outRGB3[0] = (float)bytes3[0] * (1.f / 255.f);
-    outRGB3[1] = (float)bytes3[1] * (1.f / 255.f);
-    outRGB3[2] = (float)bytes3[2] * (1.f / 255.f);
+    outRGB3[0] = (float)rgbBytes[0] * (1.f / 255.f);
+    outRGB3[1] = (float)rgbBytes[1] * (1.f / 255.f);
+    outRGB3[2] = (float)rgbBytes[2] * (1.f / 255.f);
     return outRGB3;
 }
 

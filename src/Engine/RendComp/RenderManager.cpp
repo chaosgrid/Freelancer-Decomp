@@ -55,9 +55,9 @@ public:
     int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
     int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
     int DACOM_API DestroyInstance(InstanceIndex instance) override;
-    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg2) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
-    int DACOM_API Notify(void* arg1) override;
+    int DACOM_API Notify(void* arg) override;
 
     int DACOM_API QueryGeometry(ArchetypeIndex a, float lod, void* c, void* d, void* e, int* f, void* g) override;
     int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) override;
@@ -651,10 +651,10 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
 }
 
 // LAB_06c32a40 (IEngineComponent slot 10).
-int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* arg2)
+int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* arg)
 {
     for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
-        walk->Plugin->UpdateMeshInstance(instance, arg2);
+        walk->Plugin->UpdateMeshInstance(instance, arg);
     return 0;
 }
 
@@ -677,10 +677,10 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
 }
 
 // LAB_06c324f0 (IEngineComponent slot 12).
-int DACOM_API CRenderManager::Notify(void* arg1)
+int DACOM_API CRenderManager::Notify(void* arg)
 {
     for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
-        walk->Plugin->UpdateMeshInstances(arg1);
+        walk->Plugin->UpdateMeshInstances(arg);
     return 0;
 }
 

@@ -156,7 +156,7 @@ GFScriptSequence::GFScriptSequence()
       m_Skippable(1),
       m_Transition(0),
       m_Callback(nullptr),
-      m_CallbackA(nullptr),
+      m_CallbackContext(nullptr),
       m_CallbackB(nullptr),
       m_RTCID(0),
       m_Location(0),
@@ -212,8 +212,8 @@ GFScriptSequence::~GFScriptSequence()
         StopPlayback(1);
     delete[] m_Entries;
     m_Entries = nullptr;
-    m_DialogTextA.Destroy();
-    m_DialogTextB.Destroy();
+    m_DialogName.Destroy();
+    m_DialogDescription.Destroy();
     if (m_OfferDialog != nullptr)
         delete m_OfferDialog;
     m_OfferDialog = nullptr;
@@ -267,14 +267,14 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
 }
 
 // FUN_00454f30.
-void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& textA,
-                                  FmtStr const& textB)
+void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName,
+                                  FmtStr const& dialogDescription)
 {
     m_OfferType = inOfferType;
     m_OfferID = inOfferID;
     m_OfferKind = inOfferKind;
-    m_DialogTextA = textA;
-    m_DialogTextB = textB;
+    m_DialogName = dialogName;
+    m_DialogDescription = dialogDescription;
 }
 
 // FUN_00454f80.
@@ -373,11 +373,11 @@ void GFScriptSequence::StartEntry(int index)
 
     unsigned id = 0;
     unsigned char flags = 0;
-    if (KnowledgeMapLookupFmtStr(&m_DialogTextB, &id, &flags))
+    if (KnowledgeMapLookupFmtStr(&m_DialogDescription, &id, &flags))
         NavMapRequestFocus(id, (flags & 0x20) != 0 ? 1 : 0);
     m_InfoDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
-    m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogTextB, true, &GFScriptSequence::OnInfoDialogClosed, this);
+    m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
     if (m_Letterbox != 0)
     {
         SetLetterboxTarget(0.0f, 3.0f);
@@ -557,7 +557,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
     if (m_Callback != nullptr)
-        m_Callback(m_CallbackA, m_CallbackB, arg);
+        m_Callback(m_CallbackContext, m_CallbackB, arg);
 }
 
 // FUN_004557d0. Caller: IClient slot 114 (LAB_0053e370) on DAT_00673350.
@@ -592,26 +592,26 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
     if (m_OfferType == DIALOG_BRIBE)
     {
         type = OFFER_DIALOG_BRIBE;
-        text = m_DialogTextA;
+        text = m_DialogName;
     }
     else if (m_OfferType == DIALOG_RUMOR)
     {
         type = OFFER_DIALOG_RUMOR;
-        text = m_DialogTextB;
+        text = m_DialogDescription;
     }
     else if (m_OfferType == DIALOG_MISSION)
     {
         type = OFFER_DIALOG_MISSION;
-        text = m_DialogTextA;
+        text = m_DialogName;
     }
     else if (m_OfferType == DIALOG_INFO)
     {
         type = OFFER_DIALOG_INFO_OFFER;
-        text = m_DialogTextA;
+        text = m_DialogName;
     }
     else
     {
-        text = m_DialogTextA;
+        text = m_DialogName;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", g_ScriptSequenceFile,
               0x38b, m_OfferType);
     }

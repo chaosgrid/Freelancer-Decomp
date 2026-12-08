@@ -2084,8 +2084,8 @@ namespace
         live->MissionID = source->MissionID;
         live->MissionType = source->MissionType;                   // zero-extended
         // Size at +0x08/+0x10, block at +0x0c/+0x14.
-        live->TextABuffer = RPCFlattenFmtStr(source->TextA, live->TextASize);
-        live->TextBBuffer = RPCFlattenFmtStr(source->TextB, live->TextBSize);
+        live->TextABuffer = RPCFlattenFmtStr(source->Title, live->TextASize);
+        live->TextBBuffer = RPCFlattenFmtStr(source->Description, live->TextBSize);
         // The dword count at arg+0x08 is the only bound; the entry array is read untested.
         const unsigned int count = source->Count;
         for (unsigned int i = 0; i < count; ++i) {
@@ -2121,8 +2121,8 @@ namespace
         info.Pad_0x3d[1] = 0;
         info.Pad_0x3d[2] = 0;
 
-        RPCUnflattenFmtStr(info.TextA, wire->TextABuffer, wire->TextASize);
-        RPCUnflattenFmtStr(info.TextB, wire->TextBBuffer, wire->TextBSize);
+        RPCUnflattenFmtStr(info.Title, wire->TextABuffer, wire->TextASize);
+        RPCUnflattenFmtStr(info.Description, wire->TextBBuffer, wire->TextBSize);
 
         ServerMissionObjectiveEntry* entries = nullptr;
         const unsigned int count = wire->Count;

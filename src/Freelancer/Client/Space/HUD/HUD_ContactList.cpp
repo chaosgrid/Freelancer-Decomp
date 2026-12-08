@@ -27,7 +27,7 @@
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
 #include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Space/PlayerGroup.h"         // RetailU32QueueSize / At (FUN_004c5890 / 004c58b0)
+#include "Space/PlayerGroup.h"         // GetFormationMemberCount / GetFormationMemberID (FUN_004c5890 / 004c58b0)
 #include "Common/MiscUtil.h"
 #include "Interface/Controls/NNButtonControl.h"       // CNNButtonControl::MontageTile (+0x338)
 #include "Interface/Controls/ButtonMontage.h"         // FindButtonMontageTile (FUN_0055a360)
@@ -1173,18 +1173,18 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
     {
         // Multiplayer: the group member ids (FUN_004c5890 / FUN_004c58b0). Without a
         // formation leader the list is shown only when the player heads the group.
-        int const memberCount = (int)RetailU32QueueSize();
+        int const memberCount = (int)GetFormationMemberCount();
         bool show = true;
         if (WatchedObject(playerShip->GetFormationLeader()) ==
             nullptr)
         {
-            show = memberCount != 0 && RetailU32QueueAt(0) == playerShip->GetID();
+            show = memberCount != 0 && GetFormationMemberID(0) == playerShip->GetID();
         }
         if (show)
         {
             for (int member = 0; member < memberCount; ++member)
             {
-                unsigned const memberID = RetailU32QueueAt((unsigned)member);
+                unsigned const memberID = GetFormationMemberID((unsigned)member);
                 if (memberID == 0)
                 {
                     continue;

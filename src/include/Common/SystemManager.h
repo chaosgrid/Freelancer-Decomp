@@ -491,9 +491,9 @@ public:
     // clear selects SweptSphereCollisionTime.
     IObjInspect* FindClosestObstacleToAvoid(unsigned excludeID, unsigned typeMask);
 
-    bool MissileWithinReaction00() const;
-    bool MissileWithinReaction04() const;
-    bool MissileWithinReaction08() const;
+    bool IsMissileWithinEvadeBreakTime() const;
+    bool IsMissileWithinEvadeSlideTime() const;
+    bool IsMissileWithinEvadeAfterburnTime() const;
 
     // FUN_062e77e0, __thiscall(this = the list), no
     // arguments. `m_Built = 0; Targets.End = Targets.Begin` -- the same inlined, never-iterating
@@ -1005,7 +1005,7 @@ public:
     // FUN_062ecb20 / FUN_062ecc00. Retail meaning unknown; the predicates are written out at
     // the definitions.
     bool FollowerDirectiveGateA() const;
-    bool FollowerDirectiveGateB() const;
+    bool IsWithinFormationExitTime() const;
 
     // FUN_062ecc50: +0xC3 = Value.
     void SetForceAttackFormation(unsigned char value);
@@ -1014,8 +1014,8 @@ public:
     // QueueNotification(Leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0) and then (Leader,
     // FORMATION_NOTIFY_SET_ATTACK, Delay) when Delay > 0 / only (Leader,
     // FORMATION_NOTIFY_SET_ATTACK, 0) from the owning IBehaviorManager.
-    void NotifyFormationLeader1(float delay);
-    void NotifyFormationLeader2();
+    void NotifyLeaderBreakApart(float delay);
+    void NotifyLeaderRegroup();
 
     // FUN_062ecd30: +0xC6 = 1, then the owning ship's IObjAffect slot 0x60
     // (1, &ExternalIface id, -1).

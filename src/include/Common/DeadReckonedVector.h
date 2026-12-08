@@ -20,7 +20,7 @@
 // through its last 3 position samples (unevenly spaced in time), then, so a
 // freshly-arrived sample doesn't make the visual position pop, blends from the
 // previously-rendered position/velocity into that new quadratic over a short
-// "converge" window via a second quadratic (m_Velocity2/m_Acceleration2) anchored
+// "converge" window via a second quadratic (m_BlendVelocity/m_BlendAcceleration) anchored
 // at m_BlendBasePosition. AddSample 0x06290af0, ProjectVelocity 0x062916e0,
 // GetProjectedPosition 0x062917b0, Doit 0x062917c0.
 //
@@ -128,10 +128,10 @@ private:
     Vector m_ProjectedPosition;     // +0x60 rendered/output position (what GetProjectedPosition returns)
     Vector m_TrackedPosition;       // +0x6c raw target-quadratic position, kept current every Doit
     Vector m_Velocity;              // +0x78 target quadratic's linear coefficient (evaluated at m_BasePosition)
-    Vector m_Velocity2;             // +0x84 corrective quadratic's linear coefficient (evaluated at m_BlendBasePosition)
+    Vector m_BlendVelocity;             // +0x84 corrective quadratic's linear coefficient (evaluated at m_BlendBasePosition)
     Vector m_ConvergedVelocity;     // +0x90 last "0.5*Accel*t^2 + Velocity" reading; feeds the m_SampleCount==0 fallback
     Vector m_Acceleration;          // +0x9c target quadratic's quadratic coefficient
-    Vector m_Acceleration2;         // +0xa8 corrective quadratic's quadratic coefficient
+    Vector m_BlendAcceleration;         // +0xa8 corrective quadratic's quadratic coefficient
     int m_SampleCount;              // +0xb4 total samples ever added (unbounded; gates AddSample's 0/1/2+ cases)
     double m_ConvergeWindow;        // +0xb8 current blend duration (ConvergeTime() getter); dt between the 2 newest samples, sometimes capped by m_MaxCorrectiveTime
     double m_ElapsedTime;           // +0xc0 time accumulated via Doit since the last AddSample

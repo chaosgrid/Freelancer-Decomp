@@ -361,7 +361,7 @@ public:
     Genresult DACOM_API ShutdownPipeline() override;
     Genresult DACOM_API SetPipelineState(int id, int value) override;
     Genresult DACOM_API GetPipelineState(int id, int* out) override;
-    Genresult DACOM_API GetDeviceInfo(void* out520) override;
+    Genresult DACOM_API GetDeviceInfo(void* adapterOut) override;
     Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) override;
     Genresult DACOM_API GetDisplayModeCount(unsigned int* out) override;
     Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) override;

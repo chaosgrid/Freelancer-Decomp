@@ -296,10 +296,10 @@ struct MaDelta
     float Duration; // +0 slot 5 tick
     // Per-second change of the matching MaKey value (FillUVMatrix): A and B are
     // offsets, C and D are scales less one.
-    float RateA; // +4
-    float RateB; // +8
-    float RateC; // +C
-    float RateD; // +10
+    float UOffsetRate; // +4
+    float VOffsetRate; // +8
+    float UScaleRate; // +C
+    float VScaleRate; // +10
 };
 
 static_assert(sizeof(MaDelta) == 0x14, "FMaDelta 0x14");

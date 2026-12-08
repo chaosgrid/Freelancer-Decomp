@@ -303,10 +303,10 @@ static_assert(sizeof(PayloadCommonActivateThrusters) == 0x08, "ACTIVATETHRUSTERS
 // Each FmtStr is sized, allocated and FmtStr::flatten'ed (COMMON.DLL); the receiver
 // unflattens it.
 struct PayloadCommonPopUpDialog {
-    unsigned int SizeA;     // +0x00  flattened size of the 1st FmtStr
-    void* BufferA;          // +0x04  flattened bytes of the 1st FmtStr
-    unsigned int SizeB;     // +0x08  flattened size of the 2nd FmtStr
-    void* BufferB;          // +0x0c  flattened bytes of the 2nd FmtStr
+    unsigned int TitleSize;     // +0x00  flattened size of the 1st FmtStr
+    void* TitleData;          // +0x04  flattened bytes of the 1st FmtStr
+    unsigned int TextSize;     // +0x08  flattened size of the 2nd FmtStr
+    void* TextData;          // +0x0c  flattened bytes of the 2nd FmtStr
     // +0x10  button bits (1 yes, 2 no, 4 later, 8 ok/close): server -> client the buttons
     // to show (freelancer.exe NnMissionMessagePopUp), client -> server the one clicked
     // (IServerImpl::PopUpDialog's only field).

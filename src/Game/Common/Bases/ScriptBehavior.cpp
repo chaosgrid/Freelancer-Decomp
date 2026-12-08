@@ -62,9 +62,9 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     }
     for (int i = 0; i < 32; ++i)
     {
-        StringArray2Dword[i] = other.StringArray2Dword[i];
+        ScriptKinds[i] = other.ScriptKinds[i];
     }
-    StringArray2Count = other.StringArray2Count;
+    ScriptCount = other.ScriptCount;
     DialogType = other.DialogType;
     OfferID = other.OfferID;
     OfferKind = other.OfferKind;
@@ -98,11 +98,11 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
         MallocStrcpy(&StringArray[i], other.StringArray[i]);
     }
 
-    StringArray2Count = other.StringArray2Count;
-    for (int i = 0; i < StringArray2Count; ++i)
+    ScriptCount = other.ScriptCount;
+    for (int i = 0; i < ScriptCount; ++i)
     {
         MallocStrcpy(&ScriptFiles[i], other.ScriptFiles[i]);
-        StringArray2Dword[i] = other.StringArray2Dword[i];
+        ScriptKinds[i] = other.ScriptKinds[i];
     }
 
     DialogType = other.DialogType;
@@ -137,9 +137,9 @@ void ScriptBehavior::Clear()
     for (int i = 0; i < 32; ++i)
     {
         ScriptFiles[i] = nullptr;
-        StringArray2Dword[i] = 0;
+        ScriptKinds[i] = 0;
     }
-    StringArray2Count = 0;
+    ScriptCount = 0;
     DialogType = 0;
     OfferID = 0;
     OfferKind = 0;
@@ -195,11 +195,11 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
         MallocStrcpy(&StringArray[i], desc.StringArray[i]);
     }
 
-    StringArray2Count = desc.StringArray2Count;
-    for (int i = 0; i < StringArray2Count; ++i)
+    ScriptCount = desc.ScriptCount;
+    for (int i = 0; i < ScriptCount; ++i)
     {
         MallocStrcpy(&ScriptFiles[i], desc.ScriptFiles[i]);
-        StringArray2Dword[i] = desc.StringArray2Dword[i];
+        ScriptKinds[i] = desc.ScriptKinds[i];
     }
 
     DialogType = desc.DialogType;
@@ -227,11 +227,11 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
         buf->PutVoid(&IDArray[i], 4);
         buf->PutString(StringArray[i]);
     }
-    buf->PutVoid(&StringArray2Count, 4);
-    for (int i = 0; i < StringArray2Count; ++i)
+    buf->PutVoid(&ScriptCount, 4);
+    for (int i = 0; i < ScriptCount; ++i)
     {
         buf->PutString(ScriptFiles[i]);
-        buf->PutVoid(&StringArray2Dword[i], 4);
+        buf->PutVoid(&ScriptKinds[i], 4);
     }
     buf->PutVoid(&DialogType, 4);
     buf->PutVoid(&OfferID, 4);
@@ -278,15 +278,15 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
         StringArray[i] = buf->GetString();
     }
     buf->GetVoid(&scratch, 4);
-    StringArray2Count = (int)scratch;
-    // The same for the second pair (0632e28f): StringArray2Dword[32] is the count itself.
-    if (StringArray2Count > 32)
-        StringArray2Count = 32;
-    for (int i = 0; i < StringArray2Count; ++i)
+    ScriptCount = (int)scratch;
+    // The same for the second pair (0632e28f): ScriptKinds[32] is the count itself.
+    if (ScriptCount > 32)
+        ScriptCount = 32;
+    for (int i = 0; i < ScriptCount; ++i)
     {
         ScriptFiles[i] = buf->GetString();
         buf->GetVoid(&scratch, 4);
-        StringArray2Dword[i] = scratch;
+        ScriptKinds[i] = scratch;
     }
     buf->GetVoid(&scratch, 4);
     DialogType = scratch;

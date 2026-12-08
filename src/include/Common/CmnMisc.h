@@ -168,7 +168,7 @@ COMMON_API Vector __cdecl RandomInsideRing(float outer, float inner, float halfH
 // retail: random_sphere_constrained
 COMMON_API Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle);
 // retail: random_sphere_constrained_2
-COMMON_API Vector __cdecl RandomSphereConstrained2(Vector const& dir, float minAngle, float maxAngle);
+COMMON_API Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle);
 
 // Safe string ops. Size is sizeof(Dest) in BYTES for all three (safe_wcscpy divides by 2
 // internally to get a wchar_t count, matching 0x06304840's `Size >> 1`).

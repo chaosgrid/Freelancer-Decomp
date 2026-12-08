@@ -25,7 +25,7 @@ static const char g_ComponentName[] = "SoundManager";
 
 
 // s_C:\work\... at .data:06eea070 (21 FDUMP sites in SoundMan.cpp code).
-static const char g_RetailSource[] =
+static const char g_SourcePath[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundManager\\SoundMan.cpp";
 // .data:06eeadd4 - the statically linked WavLib (FDUMP sites 06ee867d, 8812, 883f, 88f8).
 static const char g_WavLibSource[] =

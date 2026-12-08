@@ -65,7 +65,7 @@ enum WireState
 };
 
 // WireStaticControl::m_FlushFlags (+0x35d) bits.
-enum WireState2
+enum WireFlushFlags
 {
     WIRE2_FLUSH_BATCHERS = 0x01,    // flush both line batchers at the end of Draw
 };
@@ -128,7 +128,7 @@ public:
     unsigned char GetWireState() const { return m_WireState; }
     // Clears the given WireState bits.
     void ClearWireState(unsigned char flags) { m_WireState = (unsigned char)(m_WireState & ~flags); }
-    // Sets the given WireState2 bits.
+    // Sets the given WireFlushFlags bits.
     void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
     // Copies the four RGBA bytes at rgba into the colour.
     void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
@@ -143,7 +143,7 @@ protected:
     Matrix m_WireOrientation;        // +0x32c
     Vector m_WireCenter;           // +0x350
     unsigned char m_WireState;       // +0x35c
-    unsigned char m_FlushFlags;      // +0x35d WireState2 bits
+    unsigned char m_FlushFlags;      // +0x35d WireFlushFlags bits
     unsigned char m_Blink;          // +0x35e
     unsigned char m_BlinkPhase;     // +0x35f
     float m_BlinkTimer;              // +0x360

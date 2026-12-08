@@ -182,8 +182,8 @@ private:
     // The three SysMgr+0x34 byte probes: the timer table's IsTimer0/5/4Active
     // (FUN_062e8810 / 062e8840 / 062e8850, each `MOV AL,byte ptr [ECX+disp]; RET`).
     static bool CheckNavHelperTimeout(SystemManager* sysMgr);    // FUN_062e8810(SysMgr+0x34)
-    static bool CheckNavHelperFlagA(SystemManager* sysMgr);      // FUN_062e8840(SysMgr+0x34)
-    static bool CheckNavHelperFlagB(SystemManager* sysMgr);      // FUN_062e8850(SysMgr+0x34)
+    static bool IsRollDamageTimerActive(SystemManager* sysMgr);      // FUN_062e8840(SysMgr+0x34)
+    static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);      // FUN_062e8850(SysMgr+0x34)
 
     // The two "fetch a 3x3 basis" vcalls -- slot 3, get_transform(), whose
     // Transform begins with its 3x3 Matrix. Retail reads the result at +0x8,

@@ -166,8 +166,8 @@ private:
     bool m_Committed;                       // +0x48 FUN_062ed780 sets it on the close-range commit (.text:062ed975)
     float m_CommitTimer;                     // +0x4C UpdateCommitTimer accumulates it
     int m_SelectionPriority;                 // +0x50 FUN_062ed780 stores the chosen tier's priority (.text:062edfaa)
-    int m_NumCandidatesA;                    // +0x54 FUN_062ed780 per-tick candidate counters (ctor 0)
-    int m_NumCandidatesB;                    // +0x58
+    int m_NumHostileCandidates;                    // +0x54 FUN_062ed780 per-tick candidate counters (ctor 0)
+    int m_NumMaxHostileCandidates;                    // +0x58
     int m_NumSelected;                       // +0x5C
     bool m_SelectedIsPlayer;                // +0x60 FUN_062ed780 sets it when the pick is_player() (.text:062edf94)
     int m_TargetedEnemyCount;                // +0x64 ctor 0

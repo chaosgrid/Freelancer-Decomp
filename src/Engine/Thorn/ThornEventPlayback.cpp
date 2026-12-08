@@ -1102,7 +1102,7 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
         m_LightControl->GetCutoff(&live.ScriptCutoff);
         m_LightControl->GetInfinite(&live.Infinite);
         m_LightControl->GetOn(&live.On);
-        ConvertCompactLightRetail(reinterpret_cast<const unsigned char*>(&live),
+        ConvertCompactLightBytes(reinterpret_cast<const unsigned char*>(&live),
                                   reinterpret_cast<unsigned char*>(&live.Type));
     }
     return live;

@@ -348,7 +348,7 @@ public:
 // The runtime machine keeps the objectives of its offer components (CRmObjectiveMap) in its
 // +0x7c vector and turns each into a mission objective through slot 6. Derived vtables
 // 06fbc710 (11 slots; ctors FUN_06f855f0 from a text, FUN_06f90a50) and, below it, 06fbc73c
-// (13 slots, CRmObjectiveType3) and 06fbc770 (12 slots, CRmObjectiveType4).
+// (13 slots, CRmObjectiveTargets) and 06fbc770 (12 slots, CRmObjectiveCountdown).
 // ---------------------------------------------------------------------------------------
 class CMissionObject;               // MissionObject.h
 class CMissionObjective;            // MissionObjective.h
@@ -423,13 +423,13 @@ private:
 // text by slot 2. Ctors FUN_06f855f0 (from a text) and FUN_06f90a50 (empty); neither writes
 // the marker.
 // ---------------------------------------------------------------------------------------
-class CRmObjectiveType2 : public CRmObjective
+class CRmObjectiveNavMarker : public CRmObjective
 {
 public:
     // FUN_06f90a50: the CRmObjective defaults, vtable 06fbc710.
-    CRmObjectiveType2() = default;
+    CRmObjectiveNavMarker() = default;
     // FUN_06f855f0: the defaults, then StrId and Params of Source.
-    explicit CRmObjectiveType2(CRmParamText const* source);
+    explicit CRmObjectiveNavMarker(CRmParamText const* source);
 
     // Slot 2, LAB_06f860a0: CRmParamText::Build, and when the text was rebuilt the marker
     // appended after end_mad_lib.
@@ -461,16 +461,16 @@ protected:
 struct CContentPlayerState;         // ContentPlayerState.h
 class CRmRecordList;                // RandomMissionMachine.h
 
-class CRmObjectiveType3 : public CRmObjectiveType2
+class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
-    // FUN_06f858c0: as CRmObjectiveType2's; +0x6c not written (the port starts it null).
-    explicit CRmObjectiveType3(CRmParamText const* source);
+    // FUN_06f858c0: as CRmObjectiveNavMarker's; +0x6c not written (the port starts it null).
+    explicit CRmObjectiveTargets(CRmParamText const* source);
     // FUN_06f85f60: every id unmarked for every player of Players.
-    ~CRmObjectiveType3() override;
+    ~CRmObjectiveTargets() override;
 
     // Slot 2 of 06fbc73c is CRmParamText's LAB_06f84740 (no nav marker), not
-    // CRmObjectiveType2's 06f860a0.
+    // CRmObjectiveNavMarker's 06f860a0.
     FmtStr* Build(IRmTextParamSource* source) override
     {
         return CRmParamText::Build(source);
@@ -504,10 +504,10 @@ private:
 // operator new(0x60), FUN_06f90a50, m_ObjectiveType 0xda). No ctor or dtor of its own: slot 0
 // is CRmParamText's deleting dtor FUN_06f86100.
 // ---------------------------------------------------------------------------------------
-class CRmObjectiveType4 : public CRmObjectiveType2
+class CRmObjectiveCountdown : public CRmObjectiveNavMarker
 {
 public:
-    // Slot 4 of 06fbc770 is CRmObjective's FUN_06f85440 (not CRmObjectiveType2's 06f85790): a
+    // Slot 4 of 06fbc770 is CRmObjective's FUN_06f85440 (not CRmObjectiveNavMarker's 06f85790): a
     // clone is a plain 0x48 CRmObjective (GetType 1).
     CRmObjective* Clone() const override
     {

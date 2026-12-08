@@ -72,18 +72,18 @@ struct CScriptCamObjectTransform : CScriptCamSink
 {
 private:
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
-    BaseWatcher    m_Watched;         // +0x08  BaseWatcher on the driven object
-    Transform      m_TransformA;      // +0x10  identity rotation, zero translation
-    Matrix         m_OrientationB;    // +0x40  identity
-    Vector          m_PositionB;    // +0x64  zero
+    BaseWatcher    m_Watched;             // +0x08  BaseWatcher on the driven object
+    Transform      m_ReferenceFrame;      // +0x10  the frame Get* report in; identity
+    Matrix         m_ObjectOrientation;   // +0x40  the object's last orientation; identity
+    Vector         m_ObjectPosition;      // +0x64  the object's last position; zero
 
 public:
     CScriptCamObjectTransform();
 
     BaseWatcher const& GetWatched() const { return m_Watched; }
     BaseWatcher& GetWatched() { return m_Watched; }
-    void SetOrientationA(Matrix const& value) { m_TransformA.rotation = value; }
-    void SetPositionA(Vector const& value) { m_TransformA.translation = value; }
+    void SetReferenceOrientation(Matrix const& value) { m_ReferenceFrame.rotation = value; }
+    void SetReferencePosition(Vector const& value) { m_ReferenceFrame.translation = value; }
 
     // Both setters are LAB_00451370, a `return 0` stub shared by twenty-one vtable slots across
     // the exe: this sink silently discards everything written to it.

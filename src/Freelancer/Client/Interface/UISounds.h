@@ -64,7 +64,7 @@ int FindUISoundSlot(const char* name);
 void PlayUISoundSlot(unsigned int slot);
 // FUN_00564650 -- as PlayUISoundSlot, with a play key whose +4 flag byte has bit 0 set.
 // Callers: NN_Preferences::SetSliderOption and one more site (0x0058b147).
-void PlayUISoundSlotFlag1(unsigned int slot);
+void PlayUISoundSlotLooped(unsigned int slot);
 // FUN_005645c0 -- rewind a live source of this slot, else start one.
 void PlayOrRewindUISoundSlot(unsigned int slot);
 // FUN_005646e0 -- stop every live source of the cached archetype (an empty slot is passed

@@ -119,7 +119,7 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
     payload.RangeMax = (float)maximum;
     payload.Page = (float)page;
     payload.Step = 1.0f;
-    payload.Flag = horizontal;
+    payload.Horizontal = horizontal;
     CUIScroll* const scroll = static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this,
                                                                       &payload));
     if (scroll != nullptr)
@@ -143,7 +143,7 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     payload.RangeMax = (float)maximum;
     payload.Page = (float)page;
     payload.Step = 1.0f;
-    payload.Flag = horizontal;
+    payload.Horizontal = horizontal;
     CUIScroll* const cycle = static_cast<CUIScroll*>(WinFactoryCreate(name, "UICycle", this,
                                                                      &payload));
     if (cycle != nullptr)

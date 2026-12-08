@@ -237,7 +237,7 @@ bool CObjListAvoidance::Execute(CContentShipBase* ship)
 void CObjListAvoidance::Parse(INIReader* reader)
 {
     m_Op.FlagID = 0;
-    m_Op.Value = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
+    m_Op.Enabled = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
 }
 
 // 06ea1450.
@@ -250,7 +250,7 @@ int CObjListAvoidance::GetType()
 void CObjListAvoidance::SetAvoidance(bool avoid)
 {
     m_Op.FlagID = 0;
-    m_Op.Value = avoid ? 1 : 0;
+    m_Op.Enabled = avoid ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------

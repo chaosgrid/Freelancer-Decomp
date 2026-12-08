@@ -198,11 +198,11 @@ bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 
 // IObjAffect::RequestCB override on the secondary vtable, LAB_062c53f0. Retail's `this` is the
 // secondary base (outer - 0x2c).
-bool CDockBehavior::OnResult(int requestEvent, int param2, int dockPortIndex)
+bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 {
     if (requestEvent == REQUEST_EVENT_DOCK)
     {
-        if (param2 == DOCK_HOST_RESPONSE_BUSY)
+        if (response == DOCK_HOST_RESPONSE_BUSY)
             return true;
 
         m_DockPortIndex = dockPortIndex;   // outer+0x43c
@@ -229,7 +229,7 @@ bool CDockBehavior::OnResult(int requestEvent, int param2, int dockPortIndex)
     if (requestEvent != REQUEST_EVENT_TRADELANE)
         return false;
 
-    if (param2 == DOCK_HOST_RESPONSE_PROCEED)
+    if (response == DOCK_HOST_RESPONSE_PROCEED)
     {
         if (dockPortIndex == -1)
         {
@@ -241,7 +241,7 @@ bool CDockBehavior::OnResult(int requestEvent, int param2, int dockPortIndex)
         EnterState(DOCK_STATE_OUTER_POINT);
         return false;
     }
-    if (param2 == DOCK_HOST_RESPONSE_ACCESS_DENIED)
+    if (response == DOCK_HOST_RESPONSE_ACCESS_DENIED)
     {
         EnterState(DOCK_STATE_FAILED);
         m_RequestPending = 0;

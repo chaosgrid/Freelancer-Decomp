@@ -621,13 +621,13 @@ namespace
     // ===========================================================================
     bool MarshalPopUpDialog(CCommonPopUpDialogPacket& packet,
                             const unsigned int* args, unsigned int argCount) {
-        const FmtStr* sourceA = reinterpret_cast<const FmtStr*>(args[1]);
-        const FmtStr* sourceB = reinterpret_cast<const FmtStr*>(args[2]);
+        const FmtStr* title = reinterpret_cast<const FmtStr*>(args[1]);
+        const FmtStr* text = reinterpret_cast<const FmtStr*>(args[2]);
         PayloadCommonPopUpDialog wire;
-        wire.SizeA = 0;
-        wire.SizeB = 0;
-        wire.BufferA = RPCFlattenFmtStr(*sourceA, wire.SizeA);
-        wire.BufferB = RPCFlattenFmtStr(*sourceB, wire.SizeB);
+        wire.TitleSize = 0;
+        wire.TextSize = 0;
+        wire.TitleData = RPCFlattenFmtStr(*title, wire.TitleSize);
+        wire.TextData = RPCFlattenFmtStr(*text, wire.TextSize);
         wire.Buttons = args[3];
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -635,11 +635,11 @@ namespace
     bool DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* client,
                             IChatClient*) {
         const PayloadCommonPopUpDialog& wire = packet.Wire;
-        FmtStr textA;
-        FmtStr textB;
-        RPCUnflattenFmtStr(textA, wire.BufferA, wire.SizeA);
-        RPCUnflattenFmtStr(textB, wire.BufferB, wire.SizeB);
-        client->SendCommonPopUpDialog(1, textA, textB, wire.Buttons);
+        FmtStr title;
+        FmtStr text;
+        RPCUnflattenFmtStr(title, wire.TitleData, wire.TitleSize);
+        RPCUnflattenFmtStr(text, wire.TextData, wire.TextSize);
+        client->SendCommonPopUpDialog(1, title, text, wire.Buttons);
         return true;
     }
 

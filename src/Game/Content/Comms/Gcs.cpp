@@ -434,8 +434,8 @@ void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* ph
     // FUN_06ee9b70.
     m_RecentHails.push_back(std::make_pair(*phantom, *ship));
     pub::Controller::TimerExpired timer;
-    timer.Param1 = GCS_DOCK_HAIL_TIMER_ID;
-    timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
+    timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
+    timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
     pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
 }
 
@@ -447,10 +447,10 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     {
     case Message::TIMER_EXPIRED:
     {
-        // Our timer drops the oldest recent hail (not the entry its param2 points to).
+        // Our timer drops the oldest recent hail (not the entry its UserData points to).
         pub::Controller::TimerExpired const* timer =
             static_cast<pub::Controller::TimerExpired const*>(parms);
-        if (timer->Param1 == GCS_DOCK_HAIL_TIMER_ID)
+        if (timer->TimerID == GCS_DOCK_HAIL_TIMER_ID)
             m_RecentHails.erase(m_RecentHails.begin());
         return;
     }
@@ -489,8 +489,8 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     // Remembered for 30 s.
     m_RecentHails.push_back(std::make_pair(touch->Phantom, touch->ObjectID));
     pub::Controller::TimerExpired timer;
-    timer.Param1 = GCS_DOCK_HAIL_TIMER_ID;
-    timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
+    timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
+    timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
 
     // Only a SpacePop NPC ship outside a formation group is hailed (the system record is

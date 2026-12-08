@@ -25,7 +25,8 @@ class CMissionObject;
 // Slots 1-5 are purecall (LAB_06fa9030) in the base. Eight derived classes, one per type id
 // (slot 4), are built by the factory FUN_06f19cd0; the INI [NNObjective] loader
 // (FUN_06f1a630) names types 1-4 "base", "navmarker", "ids", "rep_inst". Retail has no RTTI for
-// them; the port names 1-4 after those keys and 5-8 by their type id.
+// them; the port names 1-4 after those keys, 5, 7 and 8 after what they hold, and 6 (the same
+// body as 5, created by nothing) by its type id.
 // ---------------------------------------------------------------------------------------
 // CMissionObjective::GetType ids = the cases of the factory FUN_06f19cd0 (CreateMissionObjective).
 // 1-4 are named after the [NNObjective] "type" keywords (FUN_06f1a630), 5-8 after their classes.
@@ -35,10 +36,10 @@ enum MissionObjectiveType
     NNOBJ_NAVMARKER = 2,     // "navmarker", CNNObjectiveNavMarker
     NNOBJ_IDS = 3,           // "ids", CNNObjectiveIDs
     NNOBJ_REP_INST = 4,      // "rep_inst", CNNObjectiveRepInst
-    NNOBJ_TYPE5 = 5,         // CNNObjectiveType5 (the slot 11 path objectives)
+    NNOBJ_PATH = 5,         // CNNObjectivePath (the slot 11 path objectives)
     NNOBJ_TYPE6 = 6,         // CNNObjectiveType6
-    NNOBJ_TYPE7 = 7,         // CNNObjectiveType7 (a ready FmtStr)
-    NNOBJ_TYPE8 = 8,         // CNNObjectiveType8 (one int)
+    NNOBJ_TEXT = 7,         // CNNObjectiveText (a ready FmtStr)
+    NNOBJ_COUNT = 8,         // CNNObjectiveCount (one int)
 };
 
 class CMissionObjective
@@ -165,11 +166,11 @@ private:
 // code (FUN_06f19cd0 with 5 from the slot 11 path builder LAB_06f1b9f0). Both derive straight
 // from the base: the type 6 clone FUN_06f1a330 stores 06fb8ccc then 06fb8c78 with no 06fb8c94
 // in between (retail keeps even the dead base vtable stores), so there is no 5 -> 6 base.
-class CNNObjectiveType5 : public CMissionObjective
+class CNNObjectivePath : public CMissionObjective
 {
 public:
     // FUN_06f19cd0 case 5/6.
-    explicit CNNObjectiveType5(CMissionObject* inMission);
+    explicit CNNObjectivePath(CMissionObject* inMission);
     void Parse(INIReader* reader) override;              // LAB_06f1b030
     void Save(FILE* file) override;                       // LAB_06f1b0d0
     bool BuildDescription() override;                     // LAB_06f1b150
@@ -207,12 +208,12 @@ private:
 
 // Type 7, vtable 06fb8c5c, 0x50 bytes: a ready FmtStr at +0x38; slots 1/2 are FUN_06ebf6f0
 // (no-ops). Destructor FUN_06f1a560 (deleting 06f1a540).
-class CNNObjectiveType7 : public CMissionObjective
+class CNNObjectiveText : public CMissionObjective
 {
 public:
     // FUN_06f19cd0 case 7 (base ctor inlined), FmtStr inline ctor FUN_06eac680 at +0x38.
-    explicit CNNObjectiveType7(CMissionObject* inMission);
-    ~CNNObjectiveType7() override;
+    explicit CNNObjectiveText(CMissionObject* inMission);
+    ~CNNObjectiveText() override;
     void Parse(INIReader* reader) override;              // FUN_06ebf6f0
     void Save(FILE* file) override;                       // FUN_06ebf6f0
     bool BuildDescription() override;                     // LAB_06f1b1e0
@@ -226,10 +227,10 @@ private:
 };
 
 // Type 8, vtable 06fb8c40, 0x3c bytes: one int appended to the mad lib; slots 1/2 FUN_06ebf6f0.
-class CNNObjectiveType8 : public CMissionObjective
+class CNNObjectiveCount : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveType8(CMissionObject* inMission); // FUN_06f19cd0 case 8
+    explicit CNNObjectiveCount(CMissionObject* inMission); // FUN_06f19cd0 case 8
     void Parse(INIReader* reader) override;              // FUN_06ebf6f0
     void Save(FILE* file) override;                       // FUN_06ebf6f0
     bool BuildDescription() override;                     // LAB_06f1b210
@@ -237,7 +238,7 @@ public:
     CMissionObjective* Clone() override;                  // FUN_06f1a490
 
 
-    unsigned int Value;                                   // +0x38
+    unsigned int Count;                                   // +0x38
 };
 
 // FUN_06f19cd0 (cdecl): new objective of Type (1..8) into *Out, true when *Out is non-null.

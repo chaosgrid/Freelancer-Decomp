@@ -298,10 +298,10 @@ void CTradeEquipListLine::SetHighlight(unsigned char on)
     // FUN_004bee70.
     unsigned char const bit2 = (unsigned char)(on << 2);
     unsigned char const bit3 = (unsigned char)(on << 3);
-    IconFrame->SetButtonBits2(MergeBits(IconFrame->GetButtonBits2(), bit2, 0x04));
-    IconFrame->SetButtonBits2(MergeBits(IconFrame->GetButtonBits2(), bit3, 0x08));
-    InfoFrame->SetButtonBits2(MergeBits(InfoFrame->GetButtonBits2(), bit2, 0x04));
-    InfoFrame->SetButtonBits2(MergeBits(InfoFrame->GetButtonBits2(), bit3, 0x08));
+    IconFrame->SetButtonOptionBits(MergeBits(IconFrame->GetButtonOptionBits(), bit2, 0x04));
+    IconFrame->SetButtonOptionBits(MergeBits(IconFrame->GetButtonOptionBits(), bit3, 0x08));
+    InfoFrame->SetButtonOptionBits(MergeBits(InfoFrame->GetButtonOptionBits(), bit2, 0x04));
+    InfoFrame->SetButtonOptionBits(MergeBits(InfoFrame->GetButtonOptionBits(), bit3, 0x08));
 }
 
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)

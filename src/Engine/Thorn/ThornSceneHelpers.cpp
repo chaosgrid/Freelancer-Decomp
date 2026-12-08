@@ -281,7 +281,7 @@ void WriteBlobInt(unsigned char* blob, unsigned int offset, int value)
 // FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
 // record (+0x00..+0x64). ThornLightProps is a port-side normalized record,
 // so its adapter is kept separate from this raw-layout code.
-void ConvertCompactLightRetail(const unsigned char* source, unsigned char* target)
+void ConvertCompactLightBytes(const unsigned char* source, unsigned char* target)
 {
     const float LIGHT_PI = 3.14159274101257324f;             // 0x40490fdb
     const double LIGHT_PI_DOUBLE = 3.1415927410125732421875; // 0x400921fb60000000
@@ -351,7 +351,7 @@ void ConvertCompactLight(ThornLightProps* blob)
     unsigned char source[0x28];
     std::memcpy(source, blob, sizeof(source));
     ThornLightTarget target;
-    ConvertCompactLightRetail(source, target.Bytes);
+    ConvertCompactLightBytes(source, target.Bytes);
     blob->Type = ReadBlobInt(target.Bytes, 0x00);
     for (int index = 0; index < 4; ++index)
         blob->Diffuse[index] = ReadBlobFloat(target.Bytes, (unsigned int)(0x04 + index * 4));

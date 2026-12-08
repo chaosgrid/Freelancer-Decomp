@@ -134,7 +134,7 @@ void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
     Title = desc.Title;
     Description = desc.Description;
     Briefing = desc.Briefing;
-    Reward = desc.IconTextureID;
+    Reward = desc.Reward;
 }
 
 // .text:0631aa50
@@ -567,7 +567,7 @@ AmbientScriptProperties::AmbientScriptProperties()
     : Key(-1)
     , RoomID(0)
     , ScriptID(0)
-    , Flag(true)
+    , SoundsUseFade(true)
     , Name(nullptr)
 {
 }
@@ -584,7 +584,7 @@ void AmbientScriptProperties::Clear()
     Key = -1;
     RoomID = 0;
     ScriptID = 0;
-    Flag = true;
+    SoundsUseFade = true;
     Name = nullptr;
 }
 
@@ -609,7 +609,7 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
     Key = other.Key;
     RoomID = other.RoomID;
     ScriptID = other.ScriptID;
-    Flag = other.Flag;
+    SoundsUseFade = other.SoundsUseFade;
     MallocStrcpy(&Name, other.Name);
     return *this;
 }
@@ -624,10 +624,10 @@ void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
     RoomID = 0;
     ScriptID = 0;
     Key = 0;
-    Flag = true;
+    SoundsUseFade = true;
     RoomID = desc.RoomID;
     ScriptID = desc.ScriptID;
-    Flag = (unsigned char)desc.Flags != 0;
+    SoundsUseFade = (unsigned char)desc.Flags != 0;
     MallocStrcpy(&Name, desc.Name);
 }
 
@@ -637,7 +637,7 @@ void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&Key, 4);
     buf->PutVoid(&RoomID, 4);
     buf->PutVoid(&ScriptID, 4);
-    buf->PutBool(Flag);
+    buf->PutBool(SoundsUseFade);
     buf->PutString(Name);
 }
 
@@ -652,7 +652,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
     RoomID = scratch;
     buf->GetVoid(&scratch, 4);
     ScriptID = scratch;
-    Flag = buf->GetBool();
+    SoundsUseFade = buf->GetBool();
     Name = buf->GetString();
 }
 

@@ -708,9 +708,9 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
     ServerSetMissionObjectivesInfo payload;
     payload.MissionID = missionID;
     payload.Count = count;
-    payload.TextA = title;
+    payload.Title = title;
     payload.MissionType = type;
-    payload.TextB = desc;
+    payload.Description = desc;
 
     ServerMissionObjectiveEntry* entries = nullptr;
     if (count != 0) {

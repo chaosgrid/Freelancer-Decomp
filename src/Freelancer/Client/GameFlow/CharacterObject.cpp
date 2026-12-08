@@ -871,7 +871,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     sequence->SetHoldTime(0);
     sequence->SetPriority(0);
     sequence->SetCallback(nullptr);
-    sequence->SetCallbackA(nullptr);
+    sequence->SetCallbackContext(nullptr);
     sequence->SetCallbackB(nullptr);
     if (placementName != nullptr)
         sequence->SetName(placementName);
@@ -1251,12 +1251,12 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.Orient);
     int index = 0;
-    for (index = 0; index < behavior->StringArray2Count; ++index)
+    for (index = 0; index < behavior->ScriptCount; ++index)
     {
         char const* const file = behavior->ScriptFiles[index];
         if (file == nullptr || file[0] == '\0')
             continue;
-        sequence->AddScript(file, (int)behavior->StringArray2Dword[index], &frame,
+        sequence->AddScript(file, (int)behavior->ScriptKinds[index], &frame,
                             nullptr);
     }
 
@@ -1294,7 +1294,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     sequence->SetCallbackB(nullptr);
     sequence->SetDuckAmbient(1);
     sequence->SetDuckMusic(1);
-    sequence->SetCallbackA(callbackA);
+    sequence->SetCallbackContext(callbackA);
     sequence->SetLocation(behavior->RelocateLocationID);
     sequence->SetSkippable(behavior->GenericScript);
     sequence->SetRTCID(behavior->RTCID);

@@ -28,7 +28,7 @@ enum CharacterDialogType
     DIALOG_STORY = 5,
 };
 
-// The value paired with each script of a behavior (stringArray2Dword): Content's bar and generic
+// The value paired with each script of a behavior (ScriptKinds): Content's bar and generic
 // scripts give it, and the client's GFScriptSequence plays the entry by it (Entry::m_Kind).
 enum ScriptEntryKind
 {
@@ -53,13 +53,13 @@ struct CharacterBehaviorDescription
     // bytes) are not written.
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
-          IDArrayCount(0), StringArray2Count(0), DialogType(0), OfferID(0), OfferKind(0),
+          IDArrayCount(0), ScriptCount(0), DialogType(0), OfferID(0), OfferKind(0),
           RtcID(0), Filter(0)
     {
         for (int index = 0; index < 32; ++index)
         {
             ScriptFiles[index] = nullptr;
-            StringArray2Dword[index] = 0;
+            ScriptKinds[index] = 0;
         }
     }
     // Content.dll FUN_06eacae0 (callers 06f011cb and the inlined copy at 06ea9e86-06ea9ecc):
@@ -81,8 +81,8 @@ struct CharacterBehaviorDescription
     char const* StringArray[32];  // +0x94 .. +0x113
     int IDArrayCount;             // +0x114
     char const* ScriptFiles[32]; // +0x118 .. +0x197
-    unsigned StringArray2Dword[32]; // +0x198 .. +0x217
-    int StringArray2Count;        // +0x218
+    unsigned ScriptKinds[32]; // +0x198 .. +0x217
+    int ScriptCount;        // +0x218
     unsigned DialogType;          // +0x21C
     unsigned OfferID;             // +0x220 echoed by the client in IServer::MissionResponse
     unsigned OfferKind;           // +0x224 pub::Controller::MissionOfferKind
@@ -142,9 +142,9 @@ public:
     // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
     char* ScriptFiles[32];         // +0x11C
-    unsigned StringArray2Dword[32]; // +0x19C  per-entry value paired with ScriptFiles[i] -- retail
+    unsigned ScriptKinds[32]; // +0x19C  per-entry value paired with ScriptFiles[i] -- retail
                                      // marshal/unmarshal round-trips this; it must not be dropped.
-    int StringArray2Count;        // +0x21C
+    int ScriptCount;        // +0x21C
     unsigned DialogType;          // +0x220
     unsigned OfferID;             // +0x224
     unsigned OfferKind;           // +0x228

@@ -81,7 +81,7 @@ struct UIPayloadScrollCycle
     float RangeMax;          // +0x0C 6th float
     float Page;              // +0x10 7th float
     float Step;              // +0x14 8th float
-    unsigned char Flag;      // +0x18 trailing %d != 0 (0 when absent)
+    unsigned char Horizontal;      // +0x18 trailing %d != 0 (0 when absent)
 };
 
 // What GetPageData returns (&desc+0x0c) and UIPage::MasterWin keeps at +0x84.

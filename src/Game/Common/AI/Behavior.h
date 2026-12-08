@@ -132,8 +132,8 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 // Sole caller ThrustManager::SetNudgeDirection (FUN_062e8ce0).
 Transform const* Behavior_GetTransform(IObjInspect const* node);
 
-// FUN_062ecb20 (FollowerDirectiveGateA), FUN_062ecc60 / FUN_062ecce0 (NotifyFormationLeader1 /
-// 2) and FUN_062ecc50 (SetFlagC3) are thiscall on the 0xC8-byte block at SystemManager+0x1364:
+// FUN_062ecb20 (FollowerDirectiveGateA), FUN_062ecc60 / FUN_062ecce0 (NotifyLeaderBreakApart /
+// NotifyLeaderRegroup) and FUN_062ecc50 (SetFlagC3) are thiscall on the 0xC8-byte block at SystemManager+0x1364:
 // FormationLeaderState members (SystemManager.h, SystemManagerFormationLeader.cpp).
 // Notify callers: EvadeBehavior::OnUpdate (.text:062c7e80/062c7ebc, 062c7e98/062c7ed4) and
 // BuzzBehavior::Update (.text:062c64ec/062c67be, 062c6506/062c67d4); SetFlagC3's:

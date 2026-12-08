@@ -106,19 +106,19 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
         // its rotation's [0][0] / [1][1] = m_ZoomScale * 5/43 (the rest of the rotation kept).
         float const scale = (float)(zoom * (double)NAV_MAP_ZOOMED_MESH_SCALE);
         Transform xform;
-        xform = *engine->GetInstanceTransform(m_ZoomedMapMesh2.EngineInstance);
+        xform = *engine->GetInstanceTransform(m_ZoomedViewMapMesh.EngineInstance);
         xform.rotation.e[0][0] = scale;
         xform.rotation.e[1][1] = scale;
         xform.translation.x = (float)((double)m_ZoomedMeshPosition.x + panX);
         xform.translation.y = (float)((double)m_ZoomedMeshPosition.y + panY);
         xform.translation.z = m_ZoomedMeshPosition.z;
-        engine->SetInstanceMatrix(m_ZoomedMapMesh2.EngineInstance, &xform);
+        engine->SetInstanceMatrix(m_ZoomedViewMapMesh.EngineInstance, &xform);
 
         // White, the alpha through a byte.
-        m_ZoomedMapMesh2.SetUserFloat(0, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(1, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(2, 1.0f);
-        m_ZoomedMapMesh2.SetUserFloat(4, NavMapAlphaByte(alpha));
+        m_ZoomedViewMapMesh.SetUserFloat(0, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(1, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(2, 1.0f);
+        m_ZoomedViewMapMesh.SetUserFloat(4, NavMapAlphaByte(alpha));
         return;
     }
 

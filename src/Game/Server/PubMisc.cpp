@@ -50,8 +50,8 @@ struct TimerNode {
     unsigned int TargetController; // +0x08  target controller flid
     // +0x0c/+0x10 are pub::Controller::TimerExpired's two dwords, copied by pub::SetTimer
     // and handed back to the controller as the message payload when the timer fires.
-    unsigned int Param1;          // +0x0C
-    unsigned int Param2;          // +0x10
+    unsigned int TimerID;          // +0x0C
+    unsigned int UserData;          // +0x10
     float RemainingTime;          // +0x14  countdown
 };
 
@@ -127,7 +127,7 @@ void Server_TimerFiring(float dt) {
         TimerNode* timer = expired[i];
         // Delivered to the timer's own controller, not broadcast.
         Server_ControllerDispatch(timer->TargetController, pub::Controller::Message::TIMER_EXPIRED,
-                                  &timer->Param1);
+                                  &timer->TimerID);
         TimerListRemove(timer);
         g_TimerCount--;
         free(timer);
@@ -232,7 +232,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
     if (!loaded)
         return -2;
 
-    bool found = HardpointPositionA(engineIndex, name, &outPos, &outRot);
+    bool found = HardpointPositionLocal(engineIndex, name, &outPos, &outRot);
     // IEngine::ReleaseHandle (+0x3C) straight on DALib::g_Engine, no null check.
     DALib::g_Engine->ReleaseHandle(engineIndex);
     return found ? 0 : -3;
@@ -695,13 +695,13 @@ namespace
 // pub::SetTimer's body -- retail 0x06d5ee00: a 0x18-byte node pushed at the END of the
 // timer list. Retail checks ONLY Timeout < 0 (-4); neither the Flid nor the allocation is
 // checked.
-extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int param1,
-                                                 unsigned int param2, float timeout) {
+extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
+                                                 unsigned int userData, float timeout) {
     if (timeout < 0.0f) return -4;
     TimerNode* node = static_cast<TimerNode*>(malloc(sizeof(TimerNode)));
     node->TargetController = flid;
-    node->Param1 = param1;
-    node->Param2 = param2;
+    node->TimerID = timerID;
+    node->UserData = userData;
     node->RemainingTime = timeout;
     TimerListInsertBefore(&g_TimerListSentinel, node);
     g_TimerCount++;
@@ -715,7 +715,7 @@ namespace pub {
 // Nothing is sent at insert time; message 0x3e goes to that one controller when the tick
 // (0x06d5df60) expires the timer.
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout) {
-    return Server_ControllerSetTimer(flid, timer.Param1, timer.Param2, timeout);
+    return Server_ControllerSetTimer(flid, timer.TimerID, timer.UserData, timeout);
 }
 
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname) {

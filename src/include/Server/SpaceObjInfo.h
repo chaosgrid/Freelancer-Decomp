@@ -213,10 +213,10 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, E
 // TerminalInfo — output struct for GetTerminalInfo; 0x24 bytes.
 struct TerminalInfo {
     char Name[0x20];                // +0x00: terminal name string (max 31 chars + null)
-    unsigned int Value;             // +0x20: terminal value dword
+    unsigned int Type;              // +0x20: the docking sphere's type (TERM_*)
 };
 
-// Server.dll 0x19900. Value is the docking sphere's type.
+// Server.dll 0x19900. Fills the docking sphere's name and type.
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objID, int index, TerminalInfo& outInfo);
 
 // PosSelectionType — position selection algorithm for GetEmptyPos: the offset is placed on a

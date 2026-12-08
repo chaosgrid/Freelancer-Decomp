@@ -259,7 +259,7 @@ public:
     int GetVibe() const;  // retail: get_vibe
     // 0x062aba50 (?destroy_sub_objs@CEqObj@@UAEXABUDamageList@@_N@Z). Forwards to the private
     // destroy_equipment() helper below, then CArchGroupManager::DestroyGroups(List, Param2).
-    virtual void DestroySubObjs(DamageList const& list, bool param2);  // retail: destroy_sub_objs
+    virtual void DestroySubObjs(DamageList const& list, bool allowSeparation);  // retail: destroy_sub_objs
     // 0x062aba80 (?enumerate_sub_objs@CEqObj@@UBEHXZ). Sum of external+internal
     // attached-equipment counts plus the live arch-group count -- the total number of
     // destructible sub-objects this CEqObj currently exposes.
@@ -302,7 +302,7 @@ private:
     // 0x062aab50, private in retail. Called from update() every tick; see EqObj.cpp.
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
     // 0x062abaa0, private in retail. Called by destroy_sub_objs(); see EqObj.cpp.
-    void DestroyEquipment(DamageList const& damage, bool param2);  // retail: destroy_equipment
+    void DestroyEquipment(DamageList const& damage, bool allowSeparation);  // retail: destroy_equipment
 
 public:
     EquipManager const& GetEquipManager() const { return m_EquipManager; }

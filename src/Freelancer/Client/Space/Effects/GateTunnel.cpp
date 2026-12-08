@@ -284,7 +284,7 @@ CGateTunnel::CGateTunnel()
     m_State = GATE_TUNNEL_STATE_IDLE;
 
     // Slot 1, through the vtable just stored.
-    EnterState0();
+    EnterIdleState();
     m_Light = nullptr;
 }
 
@@ -314,7 +314,7 @@ CGateTunnel::~CGateTunnel()
     // member destruction.
 }
 
-void CGateTunnel::EnterState0()
+void CGateTunnel::EnterIdleState()
 {
     // FUN_00501080.
     m_State = GATE_TUNNEL_STATE_IDLE;
@@ -324,7 +324,7 @@ void CGateTunnel::EnterState0()
     m_Ship = nullptr;
 }
 
-void CGateTunnel::EnterState1()
+void CGateTunnel::EnterJumpOutState()
 {
     // LAB_005010b0: every curve rebuilt from scratch.
     m_SpeedClock = 0.0f;
@@ -368,13 +368,13 @@ void CGateTunnel::EnterState1()
         GameLightVirtualDisable(m_Light);
 }
 
-void CGateTunnel::EnterState2()
+void CGateTunnel::EnterInTunnelState()
 {
     // LAB_00501290.
     m_SpeedClock = 0.0f;
 }
 
-void CGateTunnel::EnterState3()
+void CGateTunnel::EnterJumpInState()
 {
     // FUN_005012a0.
     if (m_Light == nullptr)
@@ -393,16 +393,16 @@ void CGateTunnel::SetState(GateTunnelState newState)
     switch (newState)
     {
     case GATE_TUNNEL_STATE_IDLE:
-        EnterState0();
+        EnterIdleState();
         break;
     case GATE_TUNNEL_STATE_JUMP_OUT:
-        EnterState1();
+        EnterJumpOutState();
         break;
     case GATE_TUNNEL_STATE_IN_TUNNEL:
-        EnterState2();
+        EnterInTunnelState();
         break;
     case GATE_TUNNEL_STATE_JUMP_IN:
-        EnterState3();
+        EnterJumpInState();
         break;
     default:
         break;

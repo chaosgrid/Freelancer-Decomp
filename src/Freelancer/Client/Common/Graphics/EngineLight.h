@@ -247,7 +247,7 @@ void EngineLightInit(CEngineLight* light, int lightType);
 // order (Out4[i] from Rgb3[i]) and set Out4[3] = 0xFF. Returns Out4.
 unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3);
 // FUN_00411c80 — Bytes3[i] / 255 into OutRgb3[i]. Returns OutRgb3.
-float* EngineLightUnpackColorBytes(unsigned char const* bytes3, float* outRGB3);
+float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3);
 // FUN_00411cd0 — parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,
 // "DIRECTIONAL"->3, anything else logs an FDUMP error and returns -1.
 int EngineLightParseType(char const* text);

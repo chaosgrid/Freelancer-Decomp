@@ -229,7 +229,7 @@ namespace
         return std::fabs((double)w) < 1.0;
     }
 
-    void QuatLogRetail(Quaternion& dst, const Quaternion& q, bool roundScale)
+    void QuatLog(Quaternion& dst, const Quaternion& q, bool roundScale)
     {
         if (!IsQuatLogAccepted(q.w))
         {
@@ -317,7 +317,7 @@ namespace
 
     void QuatLog(Quaternion& dst, const Quaternion& q)
     {
-        QuatLogRetail(dst, q, false);
+        QuatLog(dst, q, false);
     }
 
     // The first inline exp (06f21970) differs from standalone FUN_06f24670: it keeps the norm
@@ -377,7 +377,7 @@ namespace
     // FUN_06f24670 rounds the norm before FSIN. The first inline exp
     // in FUN_06f21770 keeps it extended for FSIN, but division/FCOS
     // still use its explicit float copy in both paths.
-    void QuatExpRetail(Quaternion& dst, const Quaternion& q, bool keepNormForSin)
+    void QuatExp(Quaternion& dst, const Quaternion& q, bool keepNormForSin)
     {
         const float epsilon = QUAT_SIN_EPS;
         float norm;
@@ -448,7 +448,7 @@ namespace
 
     void QuatExp(Quaternion& dst, const Quaternion& q)
     {
-        QuatExpRetail(dst, q, false);
+        QuatExp(dst, q, false);
     }
 
     // Retail (FUN_06f249c0, inlined in FUN_06f21770) never tests the MulQuat result before
@@ -458,7 +458,7 @@ namespace
         Quaternion product;
         CoreQuatMul(product, invCenter, neighbor);
         if (roundScale)
-            QuatLogRetail(dst, product, true);
+            QuatLog(dst, product, true);
         else
             QuatLog(dst, product);
     }

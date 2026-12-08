@@ -215,8 +215,8 @@ CTargetManager::CTargetManager()
     // FUN_062ed570. Only these are written; Owner, m_AttackState, m_AggressionRatio,
     // m_SubtargetDistanceSq, m_NumForcedTargets, m_ForcedTargets, m_AnchorPosition, m_Committed,
     // m_CommitTimer and m_SelectionPriority are left as the allocation found them.
-    m_NumCandidatesA = 0;
-    m_NumCandidatesB = 0;
+    m_NumHostileCandidates = 0;
+    m_NumMaxHostileCandidates = 0;
     m_NumSelected = 0;
     m_SelectedIsPlayer = false;
     m_TargetedEnemyCount = 0;
@@ -694,8 +694,8 @@ void CTargetManager::UpdateAttackTargetOverride()
     // Sys+0x1584, the personality; jobParams is at +0x2A0 (Sys+0x1824).
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
-    m_NumCandidatesA = 0;
-    m_NumCandidatesB = 0;
+    m_NumHostileCandidates = 0;
+    m_NumMaxHostileCandidates = 0;
     m_NumSelected = 0;
     m_SelectedIsPlayer = false;
     m_TargetedEnemyCount = 0;
@@ -834,14 +834,14 @@ void CTargetManager::UpdateAttackTargetOverride()
             {
                 continue;
             }
-            ++m_NumCandidatesA;
+            ++m_NumHostileCandidates;
 
             // Only maximally hostile entries (.rdata:063a0804) reach the proximity test.
             if (!(attitude <= -1.0f))
             {
                 continue;
             }
-            ++m_NumCandidatesB;
+            ++m_NumMaxHostileCandidates;
 
             Vector const& elemPos = elem->Iface->GetTransform().translation;
 

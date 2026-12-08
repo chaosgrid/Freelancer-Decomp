@@ -373,7 +373,7 @@ bool CDirectiveGuideOp::Validate()
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
     , FlagID(2)
-    , Value(0){
+    , Enabled(0){
 }
 
 CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;

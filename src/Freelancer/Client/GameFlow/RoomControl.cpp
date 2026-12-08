@@ -728,7 +728,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     float const fromZFar = SetCameraMoveEnds(info);
     m_CameraFromZFar = fromZFar;
     m_CameraDone = done;
-    m_CameraDoneA = a;
+    m_CameraDoneContext = a;
     m_CameraDoneB = b;
 
     // When the camera is already there (a NaN keeps the move) the move is dropped again. The far
@@ -776,7 +776,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
         ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                              m_CameraToZNear, m_CameraToZFar);
         if (m_CameraDone != nullptr)
-            m_CameraDone(m_CameraDoneA, m_CameraDoneB, 0);
+            m_CameraDone(m_CameraDoneContext, m_CameraDoneB, 0);
         return;
     }
 
@@ -845,19 +845,19 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
                          m_CameraToZFar);
     if (m_CameraDone != nullptr)
-        m_CameraDone(m_CameraDoneA, m_CameraDoneB, 0);
+        m_CameraDone(m_CameraDoneContext, m_CameraDoneB, 0);
     return true;
 }
 
-bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void* a, void* b,
-                                     unsigned char arg4)
+bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* a, void* b,
+                                     unsigned char repeatIfThere)
 {
     // FUN_0044bfd0 -- a step along the room's numbered "Camera_Track_%d" cameras, +0x13a4 the
     // current number (0 = none yet). Only Arg0's low byte is tested: set steps
     // forward, clear backward. bArg4: when the camera already stands on the chosen one
     // (FUN_0044bd50), the step is repeated from there with bArg4 clear, and that answer is
     // returned. Otherwise the answer is FUN_0044ba60's move to it.
-    bool const forward = (unsigned char)arg0 != 0;
+    bool const forward = (unsigned char)stepForward != 0;
     char const* const FIRST_TRACK = "Camera_Track_1"; // s_Camera_Track_1_005cb893+1
     char name[0x100];
 
@@ -865,8 +865,8 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
     {
         // The first step goes to Camera_Track_1.
         m_TrackCameraIndex = 1;
-        if (arg4 != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(arg0, done, a, b, 0);
+        if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
+            return TrackScriptCamera(stepForward, done, a, b, 0);
         return TrackCamera(FIRST_TRACK, done, a, b);
     }
 
@@ -874,14 +874,14 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
     {
         m_TrackCameraIndex += 1;
         sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
-        if (arg4 != 0 && IsCameraAt(name))
-            return TrackScriptCamera(arg0, done, a, b, 0);
+        if (repeatIfThere != 0 && IsCameraAt(name))
+            return TrackScriptCamera(stepForward, done, a, b, 0);
         if (TrackCamera(name, done, a, b))
             return true;
         // No such camera, or already there -> back to 1.
         m_TrackCameraIndex = 1;
-        if (arg4 != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(arg0, done, a, b, 0);
+        if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
+            return TrackScriptCamera(stepForward, done, a, b, 0);
         return TrackCamera(FIRST_TRACK, done, a, b);
     }
 
@@ -902,7 +902,7 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
 
     // The repeat passes Arg0 = 0 (backward).
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
-    if (arg4 != 0 && IsCameraAt(name))
+    if (repeatIfThere != 0 && IsCameraAt(name))
         return TrackScriptCamera(0, done, a, b, 0);
     return TrackCamera(name, done, a, b);
 }
@@ -1230,7 +1230,7 @@ void CRoomRuntime::StartScenes()
                 continue;
             MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->Name);
             m_SceneAmbientFlag[m_SceneAmbientCount] =
-                (unsigned char)script->Flag;
+                (unsigned char)script->SoundsUseFade;
             ++m_SceneAmbientCount;
         }
         else if (script->ScriptID == AMBIENT_SCRIPT_TRAFFIC)
@@ -1239,7 +1239,7 @@ void CRoomRuntime::StartScenes()
                 continue;
             MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->Name);
             m_SceneTrafficFlag[m_SceneTrafficCount] =
-                (unsigned char)script->Flag;
+                (unsigned char)script->SoundsUseFade;
             ++m_SceneTrafficCount;
         }
         else if (script->ScriptID == AMBIENT_SCRIPT_ONCE)
@@ -1248,7 +1248,7 @@ void CRoomRuntime::StartScenes()
                 continue;
             MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->Name);
             m_SceneOnceFlag[m_SceneOnceCount] =
-                (unsigned char)script->Flag;
+                (unsigned char)script->SoundsUseFade;
             ++m_SceneOnceCount;
         }
     }

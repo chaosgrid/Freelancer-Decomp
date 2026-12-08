@@ -34,8 +34,8 @@ namespace
     {
         float t;
         float Value;
-        float Extra0;
-        float Extra1;
+        float TangentIn;
+        float TangentOut;
         int ID;
     };
 
@@ -660,8 +660,8 @@ namespace
             }
             key->t = targetT;
             key->Value = f1;
-            key->Extra1 = f3;
-            key->Extra0 = f2;
+            key->TangentOut = f3;
+            key->TangentIn = f2;
             Rebuild();
             return 1;
         }
@@ -676,8 +676,8 @@ namespace
             // field reads as in retail.
             BitCopy(*out0, key->t);
             BitCopy(*out1, key->Value);
-            BitCopy(*out2, key->Extra0);
-            BitCopy(*out3, key->Extra1);
+            BitCopy(*out2, key->TangentIn);
+            BitCopy(*out3, key->TangentOut);
             return 1;
         }
 
@@ -717,8 +717,8 @@ namespace
             // Raw DWORD copies, as retail (2edc0).
             BitCopy(record->t, f0);
             BitCopy(record->Value, f1);
-            BitCopy(record->Extra0, f2);
-            BitCopy(record->Extra1, f3);
+            BitCopy(record->TangentIn, f2);
+            BitCopy(record->TangentOut, f3);
             record->ID = returnedID;
             // No local payload cleanup in retail if list/map allocation throws.
             m_EvaluationKeys.push_back(*record);
@@ -820,8 +820,8 @@ namespace
                 // loads belong to 33df0, not this temporary-record assembly.
                 BitCopy(record.Value, key->Value);
                 BitCopy(record.t, key->t);
-                BitCopy(record.MIn, key->Extra0);
-                BitCopy(record.MOut, key->Extra1);
+                BitCopy(record.MIn, key->TangentIn);
+                BitCopy(record.MOut, key->TangentOut);
                 InsertDerivedRecord(record);
                 ApplyHermiteTangents(m_Knots, m_KnotCount, m_Spec->HermiteMode);
             }
@@ -906,13 +906,13 @@ namespace
             ParamKey* first = new ParamKey;
             first->t = 0.0f;
             first->Value = 0.0f;
-            first->Extra0 = 0.0f;
-            first->Extra1 = 0.0f;
+            first->TangentIn = 0.0f;
+            first->TangentOut = 0.0f;
             ParamKey* second = new ParamKey;
             second->t = 1.0f;
             second->Value = 1.0f;
-            second->Extra0 = 0.0f;
-            second->Extra1 = 0.0f;
+            second->TangentIn = 0.0f;
+            second->TangentOut = 0.0f;
             first->ID = 0;
             second->ID = 1;
             m_EvaluationKeys.push_back(*first);

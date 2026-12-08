@@ -655,7 +655,7 @@ namespace
             pub::SpaceObj::Destroy(left->ShipID, DESTROY_VANISH);
             break;
         }
-        case Message::Msg0x27:
+        case Message::DOCK_EVENT:
         {
             // Landed: the ship's docking ends; otherwise its dock terminal is marked.
             pub::Controller::DockEventMessage const* const dock =
@@ -886,7 +886,7 @@ namespace
         pub::SpaceObj::TerminalInfo info;
         pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
         event.Speaker = entry.DockTargetID;
-        event.TerminalType = info.Value;
+        event.TerminalType = info.Type;
         event.Listener = entry.ShipID;
         event.DockIndex = entry.DockIndex;
         g_GcsConversations.QueueConversation(&event);                      // FUN_06ee8d70
@@ -951,9 +951,9 @@ namespace
     {
         // The music timer cancels the player's music; any other timer goes to the faction
         // name queues (FUN_06f513c0) and the message router.
-        if (timer->Param1 == g_SpaceSupportMusicTimerID)
+        if (timer->TimerID == g_SpaceSupportMusicTimerID)
         {
-            pub::Audio::CancelMusic(timer->Param2);
+            pub::Audio::CancelMusic(timer->UserData);
             return;
         }
         HandleFactionNameTimer(timer);

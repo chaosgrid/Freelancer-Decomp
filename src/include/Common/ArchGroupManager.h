@@ -204,7 +204,7 @@ public:
     // 0x062a1960. Kills groups named by List's ArchGroupID entries, then
     // sweeps Groups for anything left in the Killed state and destroys it (same tail as
     // DestroyDeadGroups, but this also runs DestroyLowerGroups first, see .cpp).
-    bool DestroyGroups(DamageList const& list, bool param2);
+    bool DestroyGroups(DamageList const& list, bool allowSeparation);
     ArchGroup* FindByID(unsigned short groupID);
     ArchGroup const* FindByID(unsigned short groupID) const;  // retail QBE overload, same body .text:062a1540
     // .text:06263bb0 (ICF fold): Count at +0x14.

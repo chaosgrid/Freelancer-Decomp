@@ -66,8 +66,8 @@ namespace AlchemyImpl
     // rect appearance's camera-facing axis.
     ICamera* g_DrawCookie = nullptr;           // DAT_06257908
     unsigned long g_DrawCounters[9] = {};      // DAT_062578e4
-    unsigned char g_DrawFlagA = 1;             // DAT_06255060
-    unsigned char g_DrawFlagB = 1;             // DAT_06255061
+    unsigned char g_UseDynamicVB = 1;             // DAT_06255060
+    unsigned char g_CopyToDynamicVB = 1;             // DAT_06255061
 
 
     BatchList g_BatchLists[BATCH_LIST_COUNT] = {};

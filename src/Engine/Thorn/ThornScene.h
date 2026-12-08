@@ -176,7 +176,7 @@ public:
     // GET the packed fog block into live blob word 7 (+0x138).
     void CaptureSceneFog();
     // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6, light colour on mask bit 1.
-    void ApplySceneBlob(const void* blob15, unsigned char mask);
+    void ApplySceneBlob(const void* sceneBlob, unsigned char mask);
     // SCENE: GET the ambient colour into live blob words 0..2.
     void RefreshSceneAmbient();
     // FUN_06f43560: the runtime particle-system sparam, then the control.

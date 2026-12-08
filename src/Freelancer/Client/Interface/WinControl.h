@@ -116,7 +116,7 @@ enum WinButtonProperty
     BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *A = the toggle state
     BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // state = (A == 0) ? 1 : 0
     BUTTON_TOGGLE_PROP_SOUNDS = 0x31,         // A, B = the sound names of the two states (null keeps)
-    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // A != 0 sets, 0 clears ButtonBits2 kButtonNoMeshRender
+    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // A != 0 sets, 0 clears ButtonOptionBits kButtonNoMeshRender
     BUTTON_PROP_GLOW = 0x35,           // A != 0
     BUTTON_PROP_SPIN = 0x36,           // A == 1
 };
@@ -169,7 +169,7 @@ enum WinSharedProperty
     // border unless A's high word is set; ShipViewControl keeps A's low word as m_ViewFlags 8.
     WIN_PROP_RENDER_FLAGS = 0x19,
     WIN_PROP_COLOUR = 0x33,        // A -> the colour dword; B == 1 turns the colour override on
-    WIN_PROP_DRAW_INACTIVE = 0x34,  // A != 0: CNNButtonControl ButtonBits2 0x10, WireStaticControl
+    WIN_PROP_DRAW_INACTIVE = 0x34,  // A != 0: CNNButtonControl ButtonOptionBits 0x10, WireStaticControl
                                   // WIRE_DRAW_INACTIVE
     // The NeuroNet panels (NN_News, NN_Repair, NN_MissionVendor, NN_ShipTrader): closed from
     // outside (the NavBar, FUN_0043e600), so without their close callback.

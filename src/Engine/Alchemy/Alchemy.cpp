@@ -631,8 +631,8 @@ namespace AlchemyImpl
     Genresult DACOM_API CAlchemy::SetDrawFlags(unsigned char* pair)
     {
         const unsigned char* bytes = static_cast<const unsigned char*>(pair);
-        g_DrawFlagA = bytes[0] != 0 ? 1 : 0;
-        g_DrawFlagB = bytes[1] != 0 ? 1 : 0;
+        g_UseDynamicVB = bytes[0] != 0 ? 1 : 0;
+        g_CopyToDynamicVB = bytes[1] != 0 ? 1 : 0;
         return GR_OK;
     }
 

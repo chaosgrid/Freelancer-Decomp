@@ -419,7 +419,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
         if (active == m_ActiveObjectives.end())
         {
             // The component's objective marks the members; AddObjective is inlined in retail.
-            static_cast<CRmObjectiveType3*>(map->Objectives[key])
+            static_cast<CRmObjectiveTargets*>(map->Objectives[key])
                 ->SetTargetRecords(members, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
             AddObjective(key, static_cast<CRmObjective*>(map->Objectives[key]));
         }
@@ -427,7 +427,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
         {
             // The active objective marks every alive flagged ship of the kind.
             CRmRecordList sameKind = m_Ships->Query(flagged->Kind, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-            static_cast<CRmObjectiveType3*>(*active)
+            static_cast<CRmObjectiveTargets*>(*active)
                 ->SetTargetRecords(&sameKind, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
             RebuildObjective((*active)->Key);
         }
@@ -468,17 +468,17 @@ bool CRmVignetteMachine::OnStateEvent(CSMEventData const* event, int const& stat
     // States 0..2 are the base's slots 13..15, their result dropped.
     if (state == RM_STATE_IDLE)
     {
-        OnState0(event, state);
+        OnIdle(event, state);
         return false;
     }
     if (state == RM_STATE_WAIT_START)
     {
-        OnState1(event, state);
+        OnWaitStart(event, state);
         return false;
     }
     if (state == RM_STATE_STARTED)
     {
-        OnState2(event, state);
+        OnStarted(event, state);
         return false;
     }
     if (state == RM_STATE_START)
@@ -581,7 +581,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 
     // Controller message 0x27 (a ship docked): in single player, once the area was reached, a
     // mapped player's dock fails the mission (13).
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::Msg0x27))
+    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::DOCK_EVENT))
     {
         if (!pub::SinglePlayer())
             return true;
@@ -628,7 +628,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         if (active != m_ActiveObjectives.end())
         {
             CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
-            static_cast<CRmObjectiveType3*>(*active)
+            static_cast<CRmObjectiveTargets*>(*active)
                 ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
             RebuildObjective((*active)->Key);
         }
@@ -636,7 +636,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         {
             CRmRecordList critical;
             critical.Records.push_back(record);
-            static_cast<CRmObjectiveType3*>(RmComponentObjective(&m_VignetteOffer->General, key))
+            static_cast<CRmObjectiveTargets*>(RmComponentObjective(&m_VignetteOffer->General, key))
                 ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
             AddObjective(key, static_cast<CRmObjective*>(
                                   RmComponentObjective(&m_VignetteOffer->General, key)));
@@ -681,7 +681,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         m_LeftAreaTime = (float)GetContentGameTime();
         m_VignetteOffer->General.SendConversations(
             RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->Activator));
-        CRmObjectiveType4* countdown = new CRmObjectiveType4();
+        CRmObjectiveCountdown* countdown = new CRmObjectiveCountdown();
         countdown->SetObjectiveType(0xda);
         countdown->StrID = 
             RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;
@@ -760,7 +760,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         if (!(remaining > 0.0))
             return true;
         unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
-        static_cast<CRmObjectiveType4*>(countdown)
+        static_cast<CRmObjectiveCountdown*>(countdown)
             ->SetCountdown((int)remaining, systemID, 0x44d, m_Position);
         InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
         CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
@@ -792,7 +792,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     {
         unsigned int const systemID = vignette->MissionSystem->GetSystemID();
         CRmParamText* const guide = RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_PRE_BATTLE);
-        static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d,
+        static_cast<CRmObjectiveNavMarker*>(guide)->SetMarker(systemID, 0x44d,
                                                           vignette->TargetShips.Position);
         AddObjective(RM_OBJ_GUIDE_TO_PRE_BATTLE, static_cast<CRmObjective*>(guide));
         SetState(RM_STATE_PRE_BATTLE);
@@ -803,7 +803,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
         unsigned int const systemID = vignette->MissionSystem->GetSystemID();
         CRmParamText* const guide =
             RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_MAIN_BATTLE);
-        static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d, *center);
+        static_cast<CRmObjectiveNavMarker*>(guide)->SetMarker(systemID, 0x44d, *center);
         AddObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, static_cast<CRmObjective*>(guide));
         SetState(RM_STATE_APPROACH_MAIN);
     }
@@ -949,7 +949,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
         CRmParamText* const guide =
             RmComponentObjective(&m_VignetteOffer->TargetShips, RM_OBJ_GUIDE_TO_MAIN_FROM_PRE);
-        static_cast<CRmObjectiveType2*>(guide)->SetMarker(systemID, 0x44d, *center);
+        static_cast<CRmObjectiveNavMarker*>(guide)->SetMarker(systemID, 0x44d, *center);
         InsertObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, static_cast<CRmObjective*>(guide),
                         m_ActiveObjectives.begin());
         SetState(RM_STATE_APPROACH_MAIN);
@@ -1234,7 +1234,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         {
             CRmParamText* const kill =
                 RmComponentObjective(&m_VignetteOffer->Solars, RM_OBJ_KILL_OTHER_SOLARS);
-            static_cast<CRmObjectiveType3*>(kill)->SetTargetRecords(
+            static_cast<CRmObjectiveTargets*>(kill)->SetTargetRecords(
                 &others, GetMissionPlayers(), 2, m_VignetteOffer->MissionSystem->GetSystemID(), m_Position);
             AddObjective(RM_OBJ_KILL_OTHER_SOLARS, static_cast<CRmObjective*>(kill));
         }
@@ -1243,7 +1243,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         {
             CRmParamText* const kill =
                 RmComponentObjective(&m_VignetteOffer->Solars, RM_OBJ_KILL_BIG_SOLAR);
-            static_cast<CRmObjectiveType3*>(kill)->SetTargetRecords(
+            static_cast<CRmObjectiveTargets*>(kill)->SetTargetRecords(
                 &big, GetMissionPlayers(), 2, m_VignetteOffer->MissionSystem->GetSystemID(), m_Position);
             AddObjective(RM_OBJ_KILL_BIG_SOLAR, static_cast<CRmObjective*>(kill));
         }
@@ -1351,7 +1351,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     // Controller message 0x27 is taken (the "any state" dock failure does not apply here).
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
         return true;
-    if (RmControllerOf(event, Message::Msg0x27) != nullptr)
+    if (RmControllerOf(event, Message::DOCK_EVENT) != nullptr)
         return true;
 
     // A mapped player with a ship left (DAT_06fd3b70): the critical loot he holds is dropped
@@ -1432,7 +1432,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         std::vector<unsigned int> dock;
         dock.push_back(dockID);
         CRmParamText* const returnObject = RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_LOOT);
-        static_cast<CRmObjectiveType3*>(returnObject)->SetTargets(
+        static_cast<CRmObjectiveTargets*>(returnObject)->SetTargets(
             &dock, GetMissionPlayers(), base->GetSystemInfo()->GetSystemID(), where);
         AddObjective(RM_OBJ_RETURN_LOOT, static_cast<CRmObjective*>(returnObject));
         return true;
@@ -1459,7 +1459,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             single.Records.push_back(record);
             CRmParamText* const tractor =
                 RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_TRACTOR_LOOT);
-            static_cast<CRmObjectiveType3*>(tractor)->SetTargetRecords(
+            static_cast<CRmObjectiveTargets*>(tractor)->SetTargetRecords(
                 &single, GetMissionPlayers(), 2, systemID, where);
             AddObjective(RM_OBJ_TRACTOR_LOOT, static_cast<CRmObjective*>(tractor));
             return true;
@@ -1475,7 +1475,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             FindObjective(mode == RM_CRITICAL_LOOT_DESTROY ? RM_OBJ_DESTROY_LOOT : RM_OBJ_TRACTOR_LOOT);
         CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, 2, 0, 2, 0);
         CRmObjective* const objective = *active;
-        static_cast<CRmObjectiveType3*>(objective)
+        static_cast<CRmObjectiveTargets*>(objective)
             ->SetTargetRecords(&critical, GetMissionPlayers(), 2, systemID, where);
         RebuildObjective(objective->Key);
         return true;

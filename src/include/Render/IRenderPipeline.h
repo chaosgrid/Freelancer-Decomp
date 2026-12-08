@@ -41,7 +41,7 @@ struct IRenderPipeline : IDAComponent
     // slot 6 FUN_06d0823e
     virtual Genresult DACOM_API GetPipelineState(int id, int* out) = 0;
     // slot 7 FUN_06d082d1
-    virtual Genresult DACOM_API GetDeviceInfo(void* out520) = 0;
+    virtual Genresult DACOM_API GetDeviceInfo(void* adapterOut) = 0;
     // slot 8 FUN_06d083d2
     virtual Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) = 0;
     // slot 9 FUN_06d08461

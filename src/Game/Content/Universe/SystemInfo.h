@@ -204,7 +204,7 @@ public:
     CContentSpaceObj* FindSpaceObjByNickname(char const* nickname);
     // FUN_06f72980: every object of m_SpaceObjs, every solar NPC and every player's ship gets
     // SendPendingComm(Arg1, Key, 1). Caller SpaceSupport.
-    void SendPendingComms(unsigned int arg1, unsigned int unused2, unsigned int key);
+    void SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key);
 
     // FUN_06f72dd0: true when the ship of a player of Players is within *Radius
     // of Point (squared distance <= Radius^2, compared against the float square); then

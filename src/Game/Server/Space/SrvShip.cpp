@@ -496,11 +496,11 @@ void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 // 0) and is dropped when it answers false; with none, the client is told
 // (IClient +0x14c, OwnerPlayer read unguarded) and m_DockInUse (+0x98) becomes
 // (RequestType == REQUEST_EVENT_DOCK && Response == DOCK_HOST_RESPONSE_BUSY).
-void CSrvShip::RequestReturned(int requestType, int response, int arg3)
+void CSrvShip::RequestReturned(int requestType, int response, int extra)
 {
     if (m_PendingRequest != nullptr)
     {
-        if (!m_PendingRequest->OnResult(requestType, response, arg3))
+        if (!m_PendingRequest->OnResult(requestType, response, extra))
         {
             m_PendingRequest = nullptr;
             m_DockInUse = 0;
@@ -509,7 +509,7 @@ void CSrvShip::RequestReturned(int requestType, int response, int arg3)
     }
     unsigned int ownerPlayer = Csimple()->GetOwnerPlayer();
     unsigned int const id = GetID();
-    g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, arg3);
+    g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
     m_DockInUse = 0;
     if (requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY)
         m_DockInUse = 1;

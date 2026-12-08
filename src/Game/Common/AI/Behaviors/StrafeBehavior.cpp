@@ -378,7 +378,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         // >= and unordered take the else arm.
         if (distance < targetExtent)
         {
-            m_StrafeDir = RandomSphereConstrained2(toTarget, 0.0f, 0.15707964f);   // 0x3e20d97c
+            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, 0.15707964f);   // 0x3e20d97c
         }
         else
         {
@@ -388,7 +388,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
             NormalizeByVectorLengthX87(m_StrafeDir);
-            m_StrafeDir = RandomSphereConstrained2(m_StrafeDir, 0.0f, 0.34906587f);  // 0x3eb2b8c3
+            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, 0.34906587f);  // 0x3eb2b8c3
         }
 
         // Flatten to the horizontal plane and renormalise.

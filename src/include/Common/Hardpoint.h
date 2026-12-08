@@ -73,9 +73,9 @@ private:
     // retail: fill_hardpoints_callback
     static void __cdecl FillHardpointsCallback(long instance, void* context);
     // retail: hardpoint_callback1
-    static void __cdecl HardpointCallback1(char const* name, void* context);
+    static void __cdecl CountHardpointNameCallback(char const* name, void* context);
     // retail: hardpoint_callback2
-    static void __cdecl HardpointCallback2(char const* name, void* context);
+    static void __cdecl FillHardpointNameCallback(char const* name, void* context);
 
     // +0x00 is the vftable pointer (virtual destructor).
     int m_Count;                  // +0x04

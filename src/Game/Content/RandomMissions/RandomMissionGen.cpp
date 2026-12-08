@@ -2827,13 +2827,13 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
         if (key == RM_OBJ_GUIDE_TO_MAIN_BATTLE || key == RM_OBJ_GUIDE_TO_PRE_BATTLE ||
             key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
         {
-            CRmObjectiveType2* const guide = new CRmObjectiveType2(&it->second);
+            CRmObjectiveNavMarker* const guide = new CRmObjectiveNavMarker(&it->second);
             guide->SetMarker(query->DestSys, 0x44d, query->ObjectivePos);
             objective = guide;
         }
         else
         {
-            objective = new CRmObjectiveType3(&it->second);
+            objective = new CRmObjectiveTargets(&it->second);
         }
 
         CRmObjectiveMap* map = nullptr;

@@ -604,8 +604,8 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
                     record.y0 = shadowY0;
                     record.x1 = shadowX1;
                     record.y1 = shadowY1;
-                    record.DepthA = 1.0f;
-                    record.DepthB = 1.0f;
+                    record.z = 1.0f;
+                    record.rhw = 1.0f;
                     record.u0 = shadowU0;
                     record.v0 = shadowV0;
                     record.u1 = shadowU1;
@@ -623,8 +623,8 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
             record.y0 = clipY0;
             record.x1 = x1;
             record.y1 = y1;
-            record.DepthA = 1.0f;
-            record.DepthB = 1.0f;
+            record.z = 1.0f;
+            record.rhw = 1.0f;
             record.u0 = u0;
             record.v0 = v0;
             record.u1 = u1;
@@ -1754,8 +1754,8 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
                 record.y0 = shadowY0;
                 record.x1 = shadowX1;
                 record.y1 = clipY1;
-                record.DepthA = 1.0f;
-                record.DepthB = 1.0f;
+                record.z = 1.0f;
+                record.rhw = 1.0f;
                 record.u0 = shadowU0;
                 record.v0 = clipV0;
                 record.u1 = shadowU1;
@@ -1779,8 +1779,8 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
         record.y0 = clipY0;
         record.x1 = penX;
         record.y1 = glyphY1;
-        record.DepthA = 1.0f;
-        record.DepthB = 1.0f;
+        record.z = 1.0f;
+        record.rhw = 1.0f;
         record.u0 = uv.u0;
         record.v0 = clipV0;
         record.u1 = uv.u1;

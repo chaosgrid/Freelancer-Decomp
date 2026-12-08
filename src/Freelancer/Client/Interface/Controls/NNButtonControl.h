@@ -60,8 +60,8 @@ enum ButtonBits : unsigned char
     BUTTON_DOUBLE_CLICK = 0x80       // the press was a double click
 };
 
-// Bits of CNNButtonControl::m_ButtonBits2 (+0x331).
-enum ButtonBits2 : unsigned char
+// Bits of CNNButtonControl::m_ButtonOptionBits (+0x331).
+enum ButtonOptionBits : unsigned char
 {
     BUTTON_NO_MESH_RENDER = 0x01,      // INI "no_mesh_render"
     BUTTON_ENABLED = 0x02,
@@ -118,8 +118,8 @@ public:
     // than through SetProperty (CTradeEquipListLine, NN_Trade).
     unsigned char GetButtonBits() const { return m_ButtonBits; }
     void SetButtonBits(unsigned char value) { m_ButtonBits = value; }
-    unsigned char GetButtonBits2() const { return m_ButtonBits2; }
-    void SetButtonBits2(unsigned char value) { m_ButtonBits2 = value; }
+    unsigned char GetButtonOptionBits() const { return m_ButtonOptionBits; }
+    void SetButtonOptionBits(unsigned char value) { m_ButtonOptionBits = value; }
     void SetGlow(unsigned char value) { m_Glow = value; }
     void SetUseColour(unsigned char value) { m_UseColour = value; }
     // Copies the four RGBA bytes at rgba into the colour.
@@ -128,7 +128,7 @@ public:
 protected:
     int m_ToolTip2IDs;               // +0x32c
     unsigned char m_ButtonBits;      // +0x330
-    unsigned char m_ButtonBits2;     // +0x331
+    unsigned char m_ButtonOptionBits;     // +0x331
     unsigned char m_Spin;           // +0x332
     unsigned char m_Blink;          // +0x333
     unsigned char m_BlinkPhase;     // +0x334

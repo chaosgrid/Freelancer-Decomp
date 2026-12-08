@@ -152,9 +152,9 @@ namespace
         }
     }
 
-    void MakeIdentityView(Transform* view12)
+    void MakeIdentityView(Transform* view)
     {
-        TransformSetIdentity(*view12);
+        TransformSetIdentity(*view);
     }
 
     // Retail re-reads +0xc0 each time it needs the object.

@@ -28,8 +28,8 @@ void MissionNNPath::StartTimer()
     g_ContentNextUniqueID = id + 1;
     m_TimerID = id;
     pub::Controller::TimerExpired timer;
-    timer.Param1 = id;
-    timer.Param2 = 0;
+    timer.TimerID = id;
+    timer.UserData = 0;
     pub::SetTimer(m_Mission->ControllerID, timer, 1.0f);
 }
 
@@ -132,7 +132,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
 
     case Message::TIMER_EXPIRED:
         // This path's timer, not while docked.
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->Param1 != m_TimerID ||
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != m_TimerID ||
             m_State == NN_PATH_SUSPENDED)
             return m_State;
         break;

@@ -114,7 +114,7 @@ void WriteBlobInt(unsigned char* blob, unsigned int offset, int value);
 // FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
 // record (+0x00..+0x64). ThornLightProps is a port-side normalized record,
 // so its adapter is kept separate from this raw-layout code.
-void ConvertCompactLightRetail(const unsigned char* source, unsigned char* target);
+void ConvertCompactLightBytes(const unsigned char* source, unsigned char* target);
 
 void ConvertCompactLight(ThornLightProps* blob);
 

@@ -256,8 +256,8 @@ protected:
 
 private:
     unsigned m_Type;                    // +0x14
-    INotify* m_NotifyA;                 // +0x18
-    INotify* m_NotifyB;                 // +0x1c
+    INotify* m_ServerNotify;                 // +0x18
+    INotify* m_ClientNotify;                 // +0x1c
 
 private:
     // ??0CEquip@@AAE@XZ (listing 0x26d60): private default constructor.

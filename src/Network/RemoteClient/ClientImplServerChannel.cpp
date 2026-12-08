@@ -447,7 +447,7 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
 }
 
 // RC 06b36ae0, IClient +0x120: SETMISSIONOBJECTIVES 0x35. +0x20 = [info], +0x24 = byte
-// [info+0x3c] zero-extended; textA / textB from info+0x0c / info+0x24; one 0xc record per entry
+// [info+0x3c] zero-extended; Title / Description from info+0x0c / info+0x24; one 0xc record per entry
 // (count [info+8], state = entry byte +0x18), the null test only skips the zeroing; 06b44e20
 // appends. Client id by reference.
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
@@ -457,12 +457,12 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
         return;
     packet->MissionID = info.MissionID;
     packet->MissionType = info.MissionType;
-    packet->TextA.Size = RPCGetFlattenedFmtStrSize(info.TextA);
-    packet->TextA.Data = static_cast<unsigned char*>(::operator new(packet->TextA.Size, std::nothrow));
-    info.TextA.Flatten(packet->TextA.Data, packet->TextA.Size);
-    packet->TextB.Size = RPCGetFlattenedFmtStrSize(info.TextB);
-    packet->TextB.Data = static_cast<unsigned char*>(::operator new(packet->TextB.Size, std::nothrow));
-    info.TextB.Flatten(packet->TextB.Data, packet->TextB.Size);
+    packet->Title.Size = RPCGetFlattenedFmtStrSize(info.Title);
+    packet->Title.Data = static_cast<unsigned char*>(::operator new(packet->Title.Size, std::nothrow));
+    info.Title.Flatten(packet->Title.Data, packet->Title.Size);
+    packet->Description.Size = RPCGetFlattenedFmtStrSize(info.Description);
+    packet->Description.Data = static_cast<unsigned char*>(::operator new(packet->Description.Size, std::nothrow));
+    info.Description.Flatten(packet->Description.Data, packet->Description.Size);
     for (unsigned int index = 0; index < info.Count; ++index) {
         RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
             ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));

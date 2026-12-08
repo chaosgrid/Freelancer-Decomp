@@ -185,7 +185,7 @@ public:
     unsigned int ShipID;
     unsigned int TargetID;
     unsigned int SecondID;
-    unsigned char Flag;
+    unsigned char Flag;    // IServer::RequestEvent's flag
 };
 
 class CRequestCancelPacket : public CDAPacket {

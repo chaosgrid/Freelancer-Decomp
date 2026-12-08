@@ -1,8 +1,8 @@
 // Engine-instance helpers: the instance hierarchy and the hardpoints of an instance.
 //
 // Hierarchy::GetDepth, IsDescendant, GetRoot and FindChild, the CompoundInstance walkers,
-// hardpoint queries (HardpointPosition[A], HardpointToObject, NumHardpoints) and
-// JointEnumCallback. Engine instance handles are long (InstanceIndex, -1 = none).
+// hardpoint queries (HardpointPosition, HardpointPositionLocal, HardpointToObject,
+// NumHardpoints) and JointEnumCallback. Engine instance handles are long (InstanceIndex, -1 = none).
 //
 // FindHardpoint / _OS / _PS resolve a named hardpoint of an instance (the _OS and _PS forms also
 // return its frame, in object space or in the space of the instance searched from);
@@ -92,7 +92,7 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
     return true;
 }
 
-// HardpointPositionA is defined after JointEnumCallback, whose list it walks.
+// HardpointPositionLocal is defined after JointEnumCallback, whose list it walks.
 
 // Helpers local to this file.
 namespace
@@ -405,15 +405,15 @@ struct JointInfo;
 // Types and helpers local to this file.
 namespace
 {
-    // JointEnumCallback (FUN_0630e7f0) is push_back on a VC6 std::list of {Param1, Param2,
-    // JointInfo copy} records that HardpointPositionA builds on its stack. The JointInfo is the
+    // JointEnumCallback (FUN_0630e7f0) is push_back on a VC6 std::list of {Parent, Child,
+    // JointInfo copy} records that HardpointPositionLocal builds on its stack. The JointInfo is the
     // engine's joint block; it is copied as bytes (zeroes for a null Joint) and never read.
     struct JointEnumNode
     {
         JointEnumNode* Next;            // +0x00
         JointEnumNode* Prev;            // +0x04
-        long Param1;                    // +0x08  the parent handle the engine passed
-        long Param2;                    // +0x0c  the child handle
+        long Parent;                    // +0x08  the parent handle the engine passed
+        long Child;                     // +0x0c  the child handle
         EngineJointBlock JointCopy;     // +0x10
     };
 
@@ -425,7 +425,7 @@ namespace
     };
 } // namespace
 
-COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct JointInfo const* joint, void* context)
+COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointInfo const* joint, void* context)
 {
     EngineJointBlock jointCopy;
     if (joint != nullptr)
@@ -441,15 +441,15 @@ COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct Joint
     newNode->Prev = (oldPrev != nullptr) ? oldPrev : newNode;
     headNode->Prev = newNode;
     newNode->Prev->Next = newNode;
-    newNode->Param1 = param1;
-    newNode->Param2 = param2;
+    newNode->Parent = parent;
+    newNode->Child = child;
     memcpy(&newNode->JointCopy, &jointCopy, sizeof(jointCopy));
 
     ++ctx->Count;
     return true;
 }
 
-bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
+bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
     // FUN_0630eda0. A compound archetype (Engine +0x4c) recurses into its children (+0x54)
     // in order; otherwise IHardpoint +0xc on Instance. The outputs are archetype-local, with no
@@ -470,7 +470,7 @@ bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPo
 
         for (JointEnumNode* node = children.Head->Next; node != children.Head; node = node->Next)
         {
-            if (HardpointPositionA(node->Param2, hpName, outPos, outOrient))
+            if (HardpointPositionLocal(node->Child, hpName, outPos, outOrient))
             {
                 found = true;
                 break;
@@ -777,7 +777,7 @@ HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 }
 
 // 06334810
-void CHardpointSummary::HardpointCallback1(char const* name, void* context)
+void CHardpointSummary::CountHardpointNameCallback(char const* name, void* context)
 {
     (void)name;
     CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
@@ -788,7 +788,7 @@ void CHardpointSummary::HardpointCallback1(char const* name, void* context)
 void CHardpointSummary::CountHardpointsCallback(long instance, void* context)
 {
     const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
-    DALib::g_Hardpoint->EnumerateHardpoints(&HardpointCallback1, part, context);
+    DALib::g_Hardpoint->EnumerateHardpoints(&CountHardpointNameCallback, part, context);
     DALib::g_Engine->ReleaseHandle(part);
 }
 
@@ -801,7 +801,7 @@ void CHardpointSummary::CountHardpoints(long instance)
 
 // 06334880. The info is copied only when the low byte of the lookup result is non-zero. No
 // bounds or null tests.
-void CHardpointSummary::HardpointCallback2(char const* name, void* context)
+void CHardpointSummary::FillHardpointNameCallback(char const* name, void* context)
 {
     CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
     MallocStrcpy(const_cast<char**>(&self->m_Names[self->m_FillCursor]), name);
@@ -825,7 +825,7 @@ void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
     CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
     self->m_FillInstance = instance;
     self->m_FillPart = part;
-    DALib::g_Hardpoint->EnumerateHardpoints(&HardpointCallback2, part, context);
+    DALib::g_Hardpoint->EnumerateHardpoints(&FillHardpointNameCallback, part, context);
     DALib::g_Engine->ReleaseHandle(part);
 }
 

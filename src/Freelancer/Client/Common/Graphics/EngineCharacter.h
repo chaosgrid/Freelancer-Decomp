@@ -163,12 +163,13 @@ struct EngineCharacterBody
     bool IsPlaybackIdle() const;
     // FUN_00560ab0 (thiscall, RET 0x14; CharCreate.cpp's copy of the EngineCharacter.h inline
     // HUD_Comm also inlines) -- m_RootTransform refreshed from the root bone
-    // (IEngine slot 40), then with a non-empty Name: the first free playback slot takes the name,
+    // (IEngine slot 40), then with a non-empty name: the first free playback slot takes the name,
     // gf\CharacterInfo.cpp's script for it (FUN_004356c0 / FUN_00434e90) and IDeformable slot 7
-    // Play(instance, &m_AnimIDs[slot], script, Name, Arg2, Arg3, Arg4, 1.0f, Arg5, -1.0f, 0);
+    // Play(instance, &m_AnimIDs[slot], script, name, time, blendDuration, speed, 1.0f, flags,
+    // -1.0f, 0);
     // a failure FDUMPs (0x100002, line 0x1f7). True when Play returned 0. No free slot: nothing
     // is played and false is returned (retail writes slot -1).
-    bool PlayAnimation(char const* name, unsigned arg2, float arg3, float arg4, int arg5);
+    bool PlayAnimation(char const* name, unsigned time, float blendDuration, float speed, int flags);
 
     void* GetDeformable() const { return m_Deformable; }
     int GetAnimID(int index) const { return m_AnimIDs[index]; }

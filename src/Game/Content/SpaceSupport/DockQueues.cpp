@@ -176,7 +176,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
     unsigned int dockTargetID = it->DockTargetID;
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(it->DockTargetID, it->DockIndex, info);
-    if (info.Value == TERM_JUMP || info.Value == TERM_AIRLOCK)
+    if (info.Type == TERM_JUMP || info.Type == TERM_AIRLOCK)
         CancelShipDocking(ship->SpaceObjID, dockTargetID, false);
 }
 
@@ -195,7 +195,7 @@ bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dock
         {
             pub::SpaceObj::TerminalInfo info;
             pub::SpaceObj::GetTerminalInfo(it->DockTargetID, *dockIndex, info);
-            *outTerminalType = info.Value;
+            *outTerminalType = info.Type;
         }
         return true;
     }
@@ -391,7 +391,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                 {
                     pub::SpaceObj::TerminalInfo info;
                     pub::SpaceObj::GetTerminalInfo(wait->DockTargetID, dockIndex, info);
-                    event.DockType = info.Value;
+                    event.DockType = info.Type;
                 }
                 else
                 {
@@ -563,7 +563,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
         bool anyFits = false;
         do
         {
-            if (DoesTerminalFitClasses(info.Value, classIDs))
+            if (DoesTerminalFitClasses(info.Type, classIDs))
             {
                 anyFits = true;
                 if (!IsDockTerminalInUse(*dockTargetID, index))
@@ -584,7 +584,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
             *dockIndex = -1;
             return DOCK_HOST_RESPONSE_NO_TERMINAL;
         }
-        if (!DoesTerminalFitClasses(info.Value, classIDs))
+        if (!DoesTerminalFitClasses(info.Type, classIDs))
         {
             *dockIndex = -1;
             return DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL;
@@ -663,7 +663,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     if (pub::SpaceObj::GetLocation(*shipID, shipPosition, shipOrientation) != 0)
         return false;
 
-    switch (info.Value)
+    switch (info.Type)
     {
     case TERM_BERTH:
     case TERM_MOOR_SMALL:
@@ -800,7 +800,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
     int const dockIndex = it->DockIndex;
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(it->DockTargetID, dockIndex, info);
-    if (info.Value != TERM_JUMP && info.Value != TERM_AIRLOCK)
+    if (info.Type != TERM_JUMP && info.Type != TERM_AIRLOCK)
         return;
 
     DockQueueEntry entry;
@@ -838,7 +838,7 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
         {
             pub::SpaceObj::TerminalInfo info;
             pub::SpaceObj::GetTerminalInfo(request->DockTargetID, dockIndex, info);
-            event.DockType = info.Value;
+            event.DockType = info.Type;
         }
         else
         {
@@ -1088,13 +1088,13 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
         return false;
     for (;;)
     {
-        switch (info.Value)
+        switch (info.Type)
         {
         case TERM_JUMP:
         case TERM_AIRLOCK:
             return true;
         default:
-            if (DoesTerminalFitClasses(info.Value, classIDs))
+            if (DoesTerminalFitClasses(info.Type, classIDs))
                 return true;
             break;
         }

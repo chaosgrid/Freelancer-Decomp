@@ -245,7 +245,7 @@ void MissionVendorOfferDescription::Init()
     Title.Reset();
     Description.Reset();
     Briefing.Reset();
-    IconTextureID = 0;
+    Reward = 0;
     Filter = 0;
 }
 

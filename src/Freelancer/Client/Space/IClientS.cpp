@@ -42,7 +42,7 @@
 #include "Space/HUD/WeaponGroups.h"        // g_WeaponGroups (DAT_00674c0c)
 #include "Common/MiscUtil.h"
 #include "Common/Audio/ClientSoundArch.h"          // LookupClientSoundArch / PlayClientSoundArch
-#include "PlayerGroup.h"          // RetailU32QueueClear / PushBack (slot 120)
+#include "PlayerGroup.h"          // ClearFormationMembers / AddFormationMember (slot 120)
 #include "NeuroNet/Chat/ChatInit.h"                // ChatSetServerMotd (slot 115), player info (117..119)
 #include "GameFlow/Thorn/Script.h"         // GFScriptSequence::OnMissionOfferAnswered (FUN_004557d0)
 #include "NeuroNet/NNMessaging.h"             // NNVoiceEnqueue (FUN_00489e80)
@@ -1960,10 +1960,10 @@ void IClientImpl::SendServerMiscObjUpdateFormation(unsigned int /*ClientId*/,
     {
         return;
     }
-    RetailU32QueueClear();
+    ClearFormationMembers();
     for (unsigned int index = 0; index < memberIDs.size(); ++index)
     {
-        RetailU32QueuePushBack(memberIDs[index]);
+        AddFormationMember(memberIDs[index]);
     }
 }
 

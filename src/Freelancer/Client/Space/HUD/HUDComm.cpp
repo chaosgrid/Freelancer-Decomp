@@ -1512,12 +1512,12 @@ void CommDrawStatic(int const* rect)
 CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndCommButton(nullptr)
 {
     // FUN_004cd350.
-    m_SlotA.Inbox = nullptr;
-    m_SlotA.Channel = nullptr;
-    m_SlotA.Priority = 0;
-    m_SlotA.Active = 0;
-    m_SlotA.Deferred = 0;
-    m_SlotB = m_SlotA;
+    m_PlayerSlot.Inbox = nullptr;
+    m_PlayerSlot.Channel = nullptr;
+    m_PlayerSlot.Priority = 0;
+    m_PlayerSlot.Active = 0;
+    m_PlayerSlot.Deferred = 0;
+    m_OtherSlot = m_PlayerSlot;
     // Retail leaves these until the ini sets them; the port zeroes them.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
@@ -1535,7 +1535,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
 
     while (reader.ReadValue())
     {
-        if (m_ChannelA.m_Window.ReadINI(reader))
+        if (m_PlayerChannel.m_Window.ReadINI(reader))
         {
             continue;
         }
@@ -1599,15 +1599,15 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     }
 
     // Channel A takes the receiver's pose, and its window a fixed spot.
-    m_ChannelA.m_SpeakerRotate = m_SpeakerRotate;
-    m_ChannelA.m_MaleOffset = m_MaleOffset;
-    m_ChannelA.m_FemaleOffset = m_FemaleOffset;
-    m_ChannelA.m_Window.WinPos = {-1.068f, 0.65f, -2.392f};
+    m_PlayerChannel.m_SpeakerRotate = m_SpeakerRotate;
+    m_PlayerChannel.m_MaleOffset = m_MaleOffset;
+    m_PlayerChannel.m_FemaleOffset = m_FemaleOffset;
+    m_PlayerChannel.m_Window.WinPos = {-1.068f, 0.65f, -2.392f};
 
-    m_SlotA.Channel = &m_ChannelA;
-    m_SlotA.Inbox = &g_CommInboxPlayer;
-    m_SlotB.Inbox = &g_CommInboxOther;
-    m_SlotB.Channel = &m_ChannelB;
+    m_PlayerSlot.Channel = &m_PlayerChannel;
+    m_PlayerSlot.Inbox = &g_CommInboxPlayer;
+    m_OtherSlot.Inbox = &g_CommInboxOther;
+    m_OtherSlot.Channel = &m_OtherChannel;
     g_CommDuck.TargetDB = 0.0f;
     g_CommDuck.CurrentDB = 0.0f;
     g_CommDuck.FadeRemaining = -1.0f;
@@ -1667,8 +1667,8 @@ void CHUD_Receiver::UpdateInactive()
 void CHUD_Receiver::Update()
 {
     // FUN_004cd9d0. No null test on the button.
-    if (m_ChannelA.m_Window.Open != 0 &&
-        (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_ChannelA.m_NoPortrait == 1))
+    if (m_PlayerChannel.m_Window.Open != 0 &&
+        (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait == 1))
     {
         m_LowEndCommButton->ShowAndActivate();
     }
@@ -1699,15 +1699,15 @@ void CHUD_Receiver::Update()
     float const dt = (float)GetClientFrameTimeCapped(); // FUN_0042d680
     // Slot A is FUN_004ce4c0 inlined, with FUN_004cdf40 called for the
     // head's priority where the out-of-line copy inlines it; the two bodies are the same.
-    UpdateSlot(&m_SlotA, dt);
-    UpdateSlot(&m_SlotB, dt);
+    UpdateSlot(&m_PlayerSlot, dt);
+    UpdateSlot(&m_OtherSlot, dt);
     ClientSoundFadeDB(g_CommDuck.CurrentDB, g_CommDuck.TargetDB, dt, &g_CommDuck.FadeRemaining,
                       &g_CommDuck.CurrentDB); // FUN_00427940
-    if (m_SlotB.Channel != nullptr)
+    if (m_OtherSlot.Channel != nullptr)
     {
-        m_SlotB.Channel->m_DuckDB = g_CommDuck.CurrentDB;
+        m_OtherSlot.Channel->m_DuckDB = g_CommDuck.CurrentDB;
     }
-    m_ChannelA.WindowTick(dt, &m_Camera);
+    m_PlayerChannel.WindowTick(dt, &m_Camera);
 }
 
 void CHUD_Receiver::Draw()
@@ -1727,24 +1727,24 @@ void CHUD_Receiver::Draw()
     }
     void* const backdropTexture = m_Backdrop.GetGPUHandle(0);
     CEngineLight* const portraitLight = m_Light;
-    if (m_ChannelA.m_Window.Open != 0)
+    if (m_PlayerChannel.m_Window.Open != 0)
     {
-        m_ChannelA.DrawFrame();
+        m_PlayerChannel.DrawFrame();
         if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
         {
             ICamera* const win3DCam = AsCamera(Win3DGetCamera());
-            if (m_ChannelA.m_Body != nullptr && m_ChannelA.m_Body->GetDeformable() != nullptr)
+            if (m_PlayerChannel.m_Body != nullptr && m_PlayerChannel.m_Body->GetDeformable() != nullptr)
             {
-                m_ChannelA.DrawPortrait(&m_Camera, portraitLight, backdropTexture);
+                m_PlayerChannel.DrawPortrait(&m_Camera, portraitLight, backdropTexture);
                 Win3DSetViewport(win3DCam, g_HUDCommCpp, 0x6ee);
             }
             Win3DSetViewport(win3DCam, g_HUDCommCpp, 0xbd8);
-            m_ChannelA.m_Window.DrawCorners();
+            m_PlayerChannel.m_Window.DrawCorners();
             Win3DSetOrtho2D();
             Win3DDisable(WIN3D_CULL_FACE);
-            if (m_ChannelA.m_Window.StaticFlag != 0)
+            if (m_PlayerChannel.m_Window.StaticFlag != 0)
             {
-                CommDrawStatic(m_ChannelA.m_Window.Rect);
+                CommDrawStatic(m_PlayerChannel.m_Window.Rect);
             }
         }
         ICamera* const win3DCam = AsCamera(Win3DGetCamera());
@@ -1988,14 +1988,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
     }
 
     // The watcher at +0x284 first.
-    CSimple const* const first = SimpleOfWatchable(instance->GetChannelB().GetSpeaker().Target());
+    CSimple const* const first = SimpleOfWatchable(instance->GetOtherChannel().GetSpeaker().Target());
     if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
     // Then the watcher at +0xb4.
-    CSimple const* const second = SimpleOfWatchable(instance->GetChannelA().GetSpeaker().Target());
+    CSimple const* const second = SimpleOfWatchable(instance->GetPlayerChannel().GetSpeaker().Target());
     if (second != nullptr && second->GetID() == objectID)
     {
         return true;
@@ -2011,7 +2011,7 @@ bool HUDCommIsWindowOpen()
     {
         return false;
     }
-    unsigned char const open = instance->GetChannelA().GetWindow().Open;
+    unsigned char const open = instance->GetPlayerChannel().GetWindow().Open;
     return !IsLetterboxVisible() && open != 0;
 }
 

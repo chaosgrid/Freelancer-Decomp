@@ -48,14 +48,14 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
 // Handle to an in-place archive record; a null Node marks a released handle.
 struct UTFHandle
 {
-    bool Node2C;
+    bool LargeNodes;
     const unsigned char* Node;   // +0x04
     unsigned long Position;      // +0x08
 
     // Slot 1: 06b73e50 (byte [node+8] >> 4 & 1) / 06b73e90 (node[0] >> 31).
     bool IsDirectory() const
     {
-        if (Node2C)
+        if (LargeNodes)
             return ((Node[8] >> 4) & 1) != 0;
         return (ReadUTFDword(Node, 0) >> 31) != 0;
     }
@@ -63,13 +63,13 @@ struct UTFHandle
     // Slot 2: 06b73e30 (node +0x1c) / 06b73e70 (node +8).
     unsigned long Size() const
     {
-        return ReadUTFDword(Node, Node2C ? 0x1Cu : 0x08u);
+        return ReadUTFDword(Node, LargeNodes ? 0x1Cu : 0x08u);
     }
 
     // Slot 3: 06b73e40 (node +0x10) / 06b73e80 (node +4).
     unsigned long DataOffset() const
     {
-        return ReadUTFDword(Node, Node2C ? 0x10u : 0x04u);
+        return ReadUTFDword(Node, LargeNodes ? 0x10u : 0x04u);
     }
 };
 
@@ -109,7 +109,7 @@ struct DosMapToken
 class UTFWalker
 {
 public:
-    explicit UTFWalker(bool node2CIn);
+    explicit UTFWalker(bool largeNodes);
 
     // Destroy owned find blocks; the handle list releases its own nodes.
     ~UTFWalker();
@@ -183,7 +183,7 @@ private:
 
     void AdvanceSlot(UTFFindSlot* slot) const;
 
-    bool m_Node2C;
+    bool m_LargeNodes;
     const unsigned char* m_View;        // +0x04
     UTFHandle* m_RootHandle;           // +0x08 (0x2C) / +0x0C (0x0C)
     const char* m_Strings;              // +0x0C (0x2C) / +0x08 (0x0C)
@@ -262,9 +262,9 @@ public:
                          FILETIME* writeOut) override;
     // DOS LAB_06b75e90 / UTF LAB_06b73d40: m_LastError=5, return 0.
     int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override;
-    int DACOM_API CreateMapping(unsigned long fileKey, unsigned long a2, unsigned long a3, unsigned long a4,
-                         unsigned long a5, unsigned long a6) override;
-    int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long a3,
+    int DACOM_API CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
+                         unsigned long maxSizeLow, unsigned long name) override;
+    int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
                          unsigned long offLow, unsigned long byteCount) override;
 
     // DOS LAB_06b75350: always 1. Does not UnmapViewOfFile.

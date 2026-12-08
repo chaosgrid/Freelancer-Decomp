@@ -15,7 +15,7 @@
 #include "Network/LoginMgr.h"             // g_Server (DAT_0067ecd0)
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"       // BindClientBackgroundMusic (FUN_00428ba0)
-#include "Interface/UISounds.h"          // PlayUISoundSlot / PlayUISoundSlotFlag1 / StopUISoundSlot
+#include "Interface/UISounds.h"          // PlayUISoundSlot / PlayUISoundSlotLooped / StopUISoundSlot
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNModal.h"              // g_NNScreenUp (DAT_0067dcc8), NNModalResumeGame
 #include "Interface/Controls/CargoBarControl.h"
@@ -1283,7 +1283,7 @@ void CNNPreferences::LeaveInterfacePage()
     for (int index = 0; index < 14; ++index)
     {
         HideOptionRow(index);
-        m_OptToggle[index]->SetButtonBits2((unsigned char)(m_OptToggle[index]->GetButtonBits2() | BUTTON_ENABLED));
+        m_OptToggle[index]->SetButtonOptionBits((unsigned char)(m_OptToggle[index]->GetButtonOptionBits() | BUTTON_ENABLED));
     }
     m_VideoModeCycle->HideAndDeactivate();
     m_VideoBox->HideAndDeactivate();
@@ -1386,7 +1386,7 @@ void CNNPreferences::GotoRequestedPage()
             for (int index = 0; index < 5; ++index)
             {
                 CNNButtonControl* const button = m_PageButtons[slide[index]];
-                button->SetButtonBits2((unsigned char)(button->GetButtonBits2() & ~BUTTON_ENABLED));
+                button->SetButtonOptionBits((unsigned char)(button->GetButtonOptionBits() & ~BUTTON_ENABLED));
             }
             LeaveCurrentPage();
             SavePerfOptions(g_PerfOptionsFile);
@@ -2055,7 +2055,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     if (id == 0x581)
     {
         if (row >= 0)
-            PlayUISoundSlotFlag1(0x1e);
+            PlayUISoundSlotLooped(0x1e);
     }
     else if (id > 0x581)
     {
@@ -2114,12 +2114,12 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         else if (id == 0x583)
         {
             if (row >= 0)
-                PlayUISoundSlotFlag1(0x21);
+                PlayUISoundSlotLooped(0x21);
         }
         else if (id == 0x584)
         {
             if (row >= 0)
-                PlayUISoundSlotFlag1(0x22);
+                PlayUISoundSlotLooped(0x22);
         }
     }
     else
@@ -2167,7 +2167,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         }
         case 0x538:
             if (row >= 0)
-                PlayUISoundSlotFlag1(0x1f);
+                PlayUISoundSlotLooped(0x1f);
             break;
         case 0x539:
         {
@@ -2177,7 +2177,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // The music preview plays only when no background music is bound.
             ISoundSource* source = nullptr;
             if (!BindClientBackgroundMusic(&source)) // FUN_00428ba0
-                PlayUISoundSlotFlag1(0x20);
+                PlayUISoundSlotLooped(0x20);
             else
                 source->Release(); // vt+8
             break;
@@ -2521,12 +2521,12 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     if (greyed)
     {
         toggle->SetUseColour(1);
-        toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() & ~BUTTON_ENABLED));
+        toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() & ~BUTTON_ENABLED));
     }
     else
     {
         toggle->SetUseColour(0);
-        toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() | BUTTON_ENABLED));
+        toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() | BUTTON_ENABLED));
     }
     m_ScrollTextLeft[index]->SetTextColour(colour);
     m_ScrollTextRight[index]->SetTextColour(colour);
@@ -2553,7 +2553,7 @@ void CNNPreferences::RefreshRows(int id)
     {
         bool disabled = false;
         if (m_SeedMode == 0)
-            m_OptToggle[index]->SetButtonBits2((unsigned char)(m_OptToggle[index]->GetButtonBits2() | BUTTON_ENABLED));
+            m_OptToggle[index]->SetButtonOptionBits((unsigned char)(m_OptToggle[index]->GetButtonOptionBits() | BUTTON_ENABLED));
         // Only the id and the three bytes are reset; pages 1..3 copy the row.
         row.ID = -1;
         row.Slider = 0;

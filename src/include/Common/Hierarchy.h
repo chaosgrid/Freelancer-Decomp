@@ -31,7 +31,8 @@ namespace Hierarchy
     COMMON_API int __cdecl GetDepth(long parentInst, long childInst);
 }
 COMMON_API bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
-COMMON_API bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
+// retail: HardpointPositionA
+COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);
 

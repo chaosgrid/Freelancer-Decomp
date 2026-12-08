@@ -105,12 +105,12 @@ RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& sour
 }
 
 BatchRecord::BatchRecord()
-    : InternalFlags(0), Context(), MatrixDataA(), MatrixDataB(), Combined(), PrimType(0), Start(0),
+    : InternalFlags(0), Context(), World(), View(), Combined(), PrimType(0), Start(0),
       Count(0), IBStart(0), IndexSpan(0), VertexBufferListing(), IndexBufferScratch(), Flags(0),
       RecordTag(nullptr), RecordTagContext(nullptr), SortDepth(nullptr)
 {
-    Context.World = &MatrixDataA;
-    Context.View = &MatrixDataB;
+    Context.World = &World;
+    Context.View = &View;
 }
 
 BatchBin::BatchBin() : OrderKey(0), SortKind(0), RecordCount(0) {}
@@ -658,8 +658,8 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
             m_Pipeline->SetModelview(&record.Combined);
         else
         {
-            m_Pipeline->SetWorld(&record.MatrixDataA);
-            m_Pipeline->SetView(&record.MatrixDataB);
+            m_Pipeline->SetWorld(&record.World);
+            m_Pipeline->SetView(&record.View);
         }
         if (active != item.Batched || (item.MaterialFlags & 0x20) != 0)
         {
@@ -855,8 +855,8 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     // Retail re-reads World/View after the math call.
-    record.MatrixDataA = *source->World;
-    record.MatrixDataB = *source->View;
+    record.World = *source->World;
+    record.View = *source->View;
     if ((queuedFlags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
         const VBListing* listing = source->VertexListing;

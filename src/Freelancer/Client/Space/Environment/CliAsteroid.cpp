@@ -334,8 +334,8 @@ CliAsteroid::CliAsteroid()
     m_Billboard.m_NearFadeEnd = 2000.0f;
     m_Billboard.m_NearFadeStart = 1500.0f;
     m_Billboard.m_AmbientIntensity = 1.0f;
-    m_Billboard.m_QualityA = 1.0f;
-    m_Billboard.m_QualityB = 1.0f;
+    m_Billboard.m_CountScale = 1.0f;
+    m_Billboard.m_StartDistScale = 1.0f;
     m_Billboard.m_Parsed = 0;
 
     m_DynamicAsteroids.Begin = nullptr;

@@ -121,10 +121,10 @@ namespace
     // mixed rounding (the x offset is used unrounded once, the y offset is float(float(cos) * W)).
     struct NavMapBand
     {
-        float Near1[2]; // From + side (x unrounded side, y rounded)
-        float Far1[2];  // To + side (both rounded)
-        float Near2[2]; // From - side
-        float Far2[2];  // To - side
+        float FromPlus[2]; // From + side (x unrounded side, y rounded)
+        float ToPlus[2];  // To + side (both rounded)
+        float FromMinus[2]; // From - side
+        float ToMinus[2];  // To - side
     };
 
     NavMapBand MakeBand(float const* from, float const* to, float width)
@@ -140,16 +140,16 @@ namespace
         float const sideYF =
             (float)((double)cosF * (double)width);
         NavMapBand band;
-        band.Near1[0] = (float)(sideX + (double)from[0]);
-        band.Near1[1] = (float)((double)sideYF + (double)from[1]);
-        band.Far1[0] = (float)((double)sideXF + (double)to[0]);
-        band.Far1[1] = (float)((double)sideYF + (double)to[1]);
+        band.FromPlus[0] = (float)(sideX + (double)from[0]);
+        band.FromPlus[1] = (float)((double)sideYF + (double)from[1]);
+        band.ToPlus[0] = (float)((double)sideXF + (double)to[0]);
+        band.ToPlus[1] = (float)((double)sideYF + (double)to[1]);
         // The other side, from the rounded
         // offsets.
-        band.Near2[0] = (float)((double)from[0] - (double)sideXF);
-        band.Near2[1] = (float)((double)from[1] - (double)sideYF);
-        band.Far2[0] = (float)((double)to[0] - (double)sideXF);
-        band.Far2[1] = (float)((double)to[1] - (double)sideYF);
+        band.FromMinus[0] = (float)((double)from[0] - (double)sideXF);
+        band.FromMinus[1] = (float)((double)from[1] - (double)sideYF);
+        band.ToMinus[0] = (float)((double)to[0] - (double)sideXF);
+        band.ToMinus[1] = (float)((double)to[1] - (double)sideYF);
         return band;
     }
 
@@ -165,7 +165,7 @@ namespace
         Win3DVertex3f(from[0], from[1], from[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
+        Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
@@ -173,16 +173,16 @@ namespace
         Win3DVertex3f(to[0], to[1], to[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(band.Far1[0], band.Far1[1], to[2]);
+        Win3DVertex3f(band.ToPlus[0], band.ToPlus[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
+        Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
 
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 0.0f);
         Win3DVertex3f(from[0], from[1], from[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
+        Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
         BandColor(centerRGBA);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
@@ -190,9 +190,9 @@ namespace
         Win3DVertex3f(to[0], to[1], to[2]);
         BandColor(edgeRGBA);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(band.Far2[0], band.Far2[1], to[2]);
+        Win3DVertex3f(band.ToMinus[0], band.ToMinus[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
+        Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
     }
 
     // The mesh draw every map piece goes through: IRenderer2 slot 7 (Camera, instance, 1.0f,
@@ -243,24 +243,24 @@ void NavMapDrawBand(float const* from, float const* to, unsigned char const* cen
     BandColor(centerRGBA);
     Win3DVertex3f(from[0], from[1], from[2]); // FUN_00421cc0
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
+    Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
     BandColor(centerRGBA);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.Far1[0], band.Far1[1], to[2]);
-    Win3DVertex3f(band.Near1[0], band.Near1[1], from[2]);
+    Win3DVertex3f(band.ToPlus[0], band.ToPlus[1], to[2]);
+    Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
 
     BandColor(centerRGBA);
     Win3DVertex3f(from[0], from[1], from[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
+    Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
     BandColor(centerRGBA);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
     BandColor(edgeRGBA);
-    Win3DVertex3f(band.Far2[0], band.Far2[1], to[2]);
-    Win3DVertex3f(band.Near2[0], band.Near2[1], from[2]);
+    Win3DVertex3f(band.ToMinus[0], band.ToMinus[1], to[2]);
+    Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
 }
 
 // ----------------------------------------------------------------------------------------
@@ -371,7 +371,7 @@ void CNNNavMap::Draw()
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM || (m_TransitionView == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE))
             DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            DrawHolder(&m_ZoomedMapMesh2, &m_Camera, 0x300);
+            DrawHolder(&m_ZoomedViewMapMesh, &m_Camera, 0x300);
 
         // The lines under the markers.
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)

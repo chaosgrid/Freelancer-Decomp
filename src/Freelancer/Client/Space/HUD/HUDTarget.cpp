@@ -118,7 +118,7 @@ namespace
 
     // CClientGameobj +0x44 bit 0 -- the value of the client gameobj's slot +0x158 (a one-byte
     // getter); +0xa8 -- bWatchListed, a byte FUN_004d4c70 and HUD_Target::Update read.
-    bool GameobjFlag44(CClientGameobj const* gameobj)
+    bool IsGameobjDead(CClientGameobj const* gameobj)
     {
         return (gameobj->GetFlags() & 1) != 0;
     }
@@ -1195,12 +1195,12 @@ void CHUDTarget::Update()
             }
             else
             {
-                int const members = (int)RetailU32QueueSize();
+                int const members = (int)GetFormationMemberCount();
                 // Retail tests the watched pointer (+0x1b8) and the IObjRW 8 below it for null.
                 uintptr_t const rawLeader =
                     reinterpret_cast<uintptr_t>(ship->GetFormationLeader().Target());
                 bool count = rawLeader != 0 && rawLeader != 8;
-                if (!count && members != 0 && RetailU32QueueAt(0) == ship->GetID())
+                if (!count && members != 0 && GetFormationMemberID(0) == ship->GetID())
                 {
                     count = true;
                 }
@@ -1210,7 +1210,7 @@ void CHUDTarget::Update()
                     bool foundPlayer = false;
                     for (int index = 0; index < members; ++index)
                     {
-                        unsigned const memberID = RetailU32QueueAt((unsigned)index);
+                        unsigned const memberID = GetFormationMemberID((unsigned)index);
                         if (memberID != 0 && ClientObjDB_FindObject(memberID, 1) != nullptr)
                         {
                             if (memberID == player->GetID())
@@ -1955,7 +1955,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
         // The view's client object gone, or its gameobj slot +0x158 (byte +0x44 bit 0) set:
         // clear the player's target.
         CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), 0);
-        if (gameobj == nullptr || GameobjFlag44(gameobj))
+        if (gameobj == nullptr || IsGameobjDead(gameobj))
         {
             ClearTargetOf(WatchedObject(CHUDItem::m_Target));
         }

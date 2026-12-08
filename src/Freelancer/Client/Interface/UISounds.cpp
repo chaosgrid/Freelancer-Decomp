@@ -114,7 +114,7 @@ void PlayUISoundSlot(unsigned int slot)
     PlayClientSoundArchIfIdle(g_UISoundTable[slot], nullptr, nullptr);
 }
 
-void PlayUISoundSlotFlag1(unsigned int slot)
+void PlayUISoundSlotLooped(unsigned int slot)
 {
     // FUN_00564650: a 0x18-byte play key, the +0x04 byte (flags & 0xf8) | 1. Deviation: retail
     // keeps bits 3..7 of that byte and the dword's upper three bytes from stack garbage; the port

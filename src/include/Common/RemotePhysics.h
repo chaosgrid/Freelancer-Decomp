@@ -155,7 +155,7 @@ public:
     // dead-reckoned state. Param1/Param2 are two independently sampled positions (their
     // separation scales the tolerance); Param3 is the orientation checked against the
     // tracked basis vectors. Details on the implementation.
-    bool CheckForSync(Vector const& param1, Vector const& param2, Quaternion const& param3);
+    bool CheckForSync(Vector const& observerPosition, Vector const& position, Quaternion const& orientation);
 
     // Common.dll.c 0x31d70: re-primes the trailing scratch/sync fields (sample count,
     // simulation time, sync backoff) without touching the DRV sub-objects or m_Logging.

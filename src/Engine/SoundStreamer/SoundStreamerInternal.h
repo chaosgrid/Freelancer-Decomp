@@ -24,7 +24,7 @@ static const unsigned long REGISTER_PRIORITY = 0x40000000;
 static const char g_ComponentName[] = "SoundStreamer";
 
 // .data:06efe070: __FILE__ of the StreamingSound handle code.
-static const char g_RetailSource[] =
+static const char g_SourcePath[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\NewStream.cpp";
 // .data:06efe320: __FILE__ of the streamer object code (device init 06ef2e00, CreateStream
 // 06ef3060).

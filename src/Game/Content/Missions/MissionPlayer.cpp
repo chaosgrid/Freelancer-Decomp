@@ -163,7 +163,7 @@ void CMissionPlayer::SendPlaceholderObjective()
     MissionOwnedObjectiveList temp;
 
     CMissionObjective* placeholder = nullptr;
-    CreateMissionObjective(NNOBJ_TYPE7, m_Mission, &placeholder);
+    CreateMissionObjective(NNOBJ_TEXT, m_Mission, &placeholder);
     if (placeholder != nullptr)
         temp.PushBack(placeholder);
     placeholder->Objective.Type = 0x89;

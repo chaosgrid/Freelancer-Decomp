@@ -89,8 +89,8 @@ struct IkDlsFrame
     int CounterFloor;        // [0xa8] / [0x9c]
     float Alpha;             // [0x20] / [0x28]
     float Accum;             // [0x1c] / [0x24]
-    Vector TargetPos;        // [0x68] / [0x5c]  m_TargetA, copied when pos
-    Matrix TargetMat;        // [0x2d0] / [0x2c4] m_TargetB, copied when ori
+    Vector TargetPos;        // [0x68] / [0x5c]  m_TargetPosition, copied when pos
+    Matrix TargetMat;        // [0x2d0] / [0x2c4] m_TargetOrientation, copied when ori
     Quaternion TargetQ;      // [0x124] / [0x118]
     Vector Held3;            // [0xac] / [0xac]
     IkDlsJacobian Block;    // [0x2f4] / [0x2e8]
@@ -809,14 +809,14 @@ void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
         trans.e[2][2] = local.e[2][2];
         AcquireMathEngine()->MulMatrix(local,
                                        trans,
-                                       *m_TargetB);
+                                       *m_TargetOrientation);
     }
     else
     {
         const Vector* pos = g_Engine->GetInstancePosition(joint);
         Vector p;
         IkCopy3(&p, pos);
-        const Vector* target = m_TargetA;
+        const Vector* target = m_TargetPosition;
         Vector diff;
         const Vector* src = target;
         if ((m_AimFlags & IK_AIM_TARGET_IS_POINT) != 0)
@@ -1520,9 +1520,9 @@ void CIkEvent::SolveDls()
 
     frame.EndIndex = m_JointCount;
     if (frame.Pos)
-        IkCopy3(&frame.TargetPos, m_TargetA);
+        IkCopy3(&frame.TargetPos, m_TargetPosition);
     if (frame.Ori)
-        IkCopy9(&frame.TargetMat, m_TargetB);
+        IkCopy9(&frame.TargetMat, m_TargetOrientation);
     bool need = false;
     if (frame.Pos)
     {
@@ -1610,9 +1610,9 @@ void CIkEvent::SolveDlsAlt()
 
     frame.EndIndex = m_JointCount;
     if (frame.Pos)
-        IkCopy3(&frame.TargetPos, m_TargetA);
+        IkCopy3(&frame.TargetPos, m_TargetPosition);
     if (frame.Ori)
-        IkCopy9(&frame.TargetMat, m_TargetB);
+        IkCopy9(&frame.TargetMat, m_TargetOrientation);
     bool need = false;
     if (frame.Pos)
     {

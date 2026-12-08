@@ -424,9 +424,9 @@ void CRemotePhysicsSimulation::Doit(double dt)
 //   4. the world-Y basis error exceeds 0.5 * BlendScale.
 // Retail quirk kept: reason 1 doubles the backoff and returns without reseeding it; reasons
 // 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not resync).
-bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
-                                            Vector const& param2,
-                                            Quaternion const& param3)
+bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
+                                            Vector const& position,
+                                            Quaternion const& orientation)
 {
     if (m_SimulationTime > m_SyncBackoff)
     {
@@ -439,9 +439,9 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
     double blendScale = 1.0;
     {
         // Retail keeps these at x87 extended precision; double is the closest available.
-        double const dx = (double)param1.x - param2.x;
-        double const dy = (double)param1.y - param2.y;
-        double const dz = (double)param1.z - param2.z;
+        double const dx = (double)observerPosition.x - position.x;
+        double const dy = (double)observerPosition.y - position.y;
+        double const dz = (double)observerPosition.z - position.z;
         // Retail's summation order: (Dz^2 + Dx^2) + Dy^2.
         double const sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
         if (sampleDist > 500.0)
@@ -457,9 +457,9 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
     bool forceSync = false;
     {
         Vector const& tracked = m_PositionDRV.GetTrackedPosition();
-        float const ex = param2.x - tracked.x;
-        float const ey = param2.y - tracked.y;
-        float const ez = param2.z - tracked.z;
+        float const ex = position.x - tracked.x;
+        float const ey = position.y - tracked.y;
+        float const ez = position.z - tracked.z;
         // (Ey^2 + Ez^2) + Ex^2.
         double const posError = sqrt(((double)ey * ey + (double)ez * ez) + (double)ex * ex);
         if (posError > g_RemoteSyncPositionTolerance * blendScale)
@@ -471,7 +471,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
         // The engine is not tested for null.
         Matrix basis;
         CI3DMathEngine* const math = Acquire3DMathEngine();
-        math->QuaternionToMatrix(basis, param3);
+        math->QuaternionToMatrix(basis, orientation);
 
         // One product reused for both axis tests.
         double const axisThreshold = g_RemoteSyncOrientTolerance * blendScale;

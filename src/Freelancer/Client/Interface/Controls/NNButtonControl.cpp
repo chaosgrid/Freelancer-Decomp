@@ -263,7 +263,7 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
 CNNButtonControl::CNNButtonControl()
     : m_ToolTip2IDs(0)
     , m_ButtonBits(0)
-    , m_ButtonBits2(0)
+    , m_ButtonOptionBits(0)
     , m_Spin(0)
     , m_Blink(0)
     , m_BlinkPhase(0)
@@ -287,7 +287,7 @@ CNNButtonControl::CNNButtonControl()
     m_Colour[2] = 0;
     m_Colour[3] = 0;
     m_ButtonBits = (unsigned char)(m_ButtonBits & BUTTON_DOUBLE_CLICK);
-    m_ButtonBits2 = (unsigned char)((m_ButtonBits2 & ~(BUTTON_NO_MESH_RENDER | BUTTON_DRAW_WHILE_INACTIVE)) |
+    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~(BUTTON_NO_MESH_RENDER | BUTTON_DRAW_WHILE_INACTIVE)) |
         BUTTON_ENABLED | BUTTON_LIGHT_WHILE_PRESSED | BUTTON_PULSE_WHEN_HOVERED);
 }
 
@@ -442,7 +442,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             if (ini->IsValue("no_mesh_render"))
             {
                 unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? BUTTON_NO_MESH_RENDER : 0;
-                m_ButtonBits2 = (unsigned char)((m_ButtonBits2 & ~BUTTON_NO_MESH_RENDER) | bit);
+                m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | bit);
                 continue;
             }
             if (ini->IsValue("action_button"))
@@ -547,7 +547,7 @@ void CNNButtonControl::Draw()
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if ((m_ButtonBits2 & BUTTON_DRAW_WHILE_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
+    if ((m_ButtonOptionBits & BUTTON_DRAW_WHILE_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
         return;
     if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
@@ -608,13 +608,13 @@ void CNNButtonControl::Draw()
         SetRGBA(glow, 0x80, 0x80, 0x80, 0xff);
         SetRGBA(body, 0x80, 0x80, 0x80, 0xff);
     }
-    else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonBits2 & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
+    else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonOptionBits & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
     {
         // Selected, or lit while pressed: yellow.
         SetRGBA(glow, 0xff, 0xff, 0x00, 0xff);
         SetRGBA(body, 0xff, 0xff, 0x00, 0xff);
     }
-    else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 || ((m_ButtonBits & BUTTON_HOVERED) != 0 && (m_ButtonBits2 & BUTTON_PULSE_WHEN_HOVERED) != 0))
+    else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 || ((m_ButtonBits & BUTTON_HOVERED) != 0 && (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
     {
         // Focused, or hovered with the hover pulse on: two FUN_00561da0 samples.
         unsigned long pulse = 0;
@@ -638,7 +638,7 @@ void CNNButtonControl::Draw()
     }
 
     // The body, unless no_mesh_render.
-    if ((m_ButtonBits2 & BUTTON_NO_MESH_RENDER) == 0)
+    if ((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) == 0)
     {
         if (m_Spin != 0 && (m_ButtonBits & BUTTON_HOVERED) != 0)
         {
@@ -655,7 +655,7 @@ void CNNButtonControl::Draw()
     }
 
     Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
-    if (((m_ButtonBits2 & BUTTON_NO_MESH_RENDER) != 0 || m_Glow != 0) && HasInstance(this))
+    if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow != 0) && HasInstance(this))
     {
         m_GlowARGB = ((unsigned long)glow[3] << 24) |
                    ((unsigned long)glow[0] << 16) |
@@ -680,7 +680,7 @@ void CNNButtonControl::MouseEnter(Vector const* /*Ray*/)
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_HOVERED);
-    if ((m_ButtonBits2 & BUTTON_ENABLED) != 0)
+    if ((m_ButtonOptionBits & BUTTON_ENABLED) != 0)
         PlayUIRolloverSound(); // FUN_00564700
 }
 
@@ -696,7 +696,7 @@ void CNNButtonControl::MouseLeave(Vector const* /*Ray*/)
 bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_0055b950 (RET 4).
-    if ((m_ButtonBits2 & BUTTON_ENABLED) == 0)
+    if ((m_ButtonOptionBits & BUTTON_ENABLED) == 0)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does
     // not hold it ignores the event.
@@ -824,14 +824,14 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         *reinterpret_cast<int*>(a) = m_CommandID;
         return 0;
     case BUTTON_PROP_NO_MESH_RENDER:
-        m_ButtonBits2 = (unsigned char)((m_ButtonBits2 & ~BUTTON_NO_MESH_RENDER) | (a != 0 ? BUTTON_NO_MESH_RENDER : 0));
+        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (a != 0 ? BUTTON_NO_MESH_RENDER : 0));
         return 0;
     case WIN_PROP_COLOUR:
         memcpy(m_Colour, reinterpret_cast<void const*>(a), sizeof(m_Colour));
         m_UseColour = (b == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
-        m_ButtonBits2 = (unsigned char)((m_ButtonBits2 & ~BUTTON_DRAW_WHILE_INACTIVE) | (a != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
+        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) | (a != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
         return 0;
     case BUTTON_PROP_GLOW:
         m_Glow = (a != 0) ? 1 : 0;
@@ -917,7 +917,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     HalfExtents = *newHalfExtents;
-    m_ButtonBits2 = (unsigned char)((m_ButtonBits2 & ~BUTTON_NO_MESH_RENDER) | (noMeshRender & BUTTON_NO_MESH_RENDER));
+    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (noMeshRender & BUTTON_NO_MESH_RENDER));
     m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | ((actionButton << 3) & BUTTON_ACTION));
     m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | ((noColorChange << 5) & BUTTON_NO_COLOR_CHANGE));
     m_NoZEnable = newNoZEnable;

@@ -780,7 +780,7 @@ private:
     Vector m_Position;          // +0x44 SET_POS f2..f4 (not set by the ctor)
     FixedString<0x30> m_Target;     // +0x50 SET_OBJ s2
     float m_Distance;           // +0x84 f5 / f3 (not set by the ctor)
-    unsigned char m_Flag;      // +0x88 b6 / b4 (not set by the ctor); SetFleeObject's third
+    unsigned char m_Dock;      // +0x88 b6 / b4 (not set by the ctor); SetFleeObject's third
 };
 
 // Act_SetLifeTime: new(0x44), ctor FUN_06ec8dd0, vtable 06fb5c88.

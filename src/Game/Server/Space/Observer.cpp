@@ -1033,8 +1033,8 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 
 // FUN_06cf6fc0 (thiscall on the view) -- "this object has landed". The LAND twin of the
 // function above: same tracked-list drop, no set clear, no latch.
-void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* arg2,
-                                unsigned int const* arg3)
+void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
+                                unsigned int const* baseID)
 {
     // As above: one hit at most, +0x2f0 read before the null test, size-- unguarded.
     bool wasCreatedOnClient = false;
@@ -1055,8 +1055,8 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* ar
     // Built before either test.
     ServerLandInfo wire;
     wire.ShipID = *objID;
-    wire.DockID = *arg2;
-    wire.BaseID = *arg3;
+    wire.DockID = *dockTargetID;
+    wire.BaseID = *baseID;
 
     // A record never created on the client only goes out for this player's own ship.
     PlayerData& owner = g_Players[m_PlayerID];

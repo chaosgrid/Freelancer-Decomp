@@ -575,7 +575,7 @@ SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, int level);
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int p1, int p2);
+SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
 
 namespace Market {
@@ -732,7 +732,7 @@ namespace SpaceObj {
     struct CargoDesc;
 
     // Server.dll .text:06cf8700. Content passes a duration stored in its list node.
-    SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool param3,
+    SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
                                         float duration);
     // Content calls (id, false, true, 1.0f) for a critical loot.
     SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible,

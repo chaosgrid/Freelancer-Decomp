@@ -473,8 +473,8 @@ public:
     // caller is the per-system step FUN_06d0be50 (StarSystem::update in StarSystem.cpp),
     // walking the dock queue (SystemDockNode below). Arg2 is the id from a vtable +0x20
     // get_id (0 if none) and Arg3 is the dock node's +0x18.
-    void OnObjectLanded(unsigned int const* objID, unsigned int const* arg2,
-                          unsigned int const* arg3);
+    void OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
+                          unsigned int const* baseID);
 
     // ---------------------------------------------------------------------------
     // The five "tell this client the object exists" notifiers, and the six of the
@@ -1318,7 +1318,7 @@ public:
     void NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                bool activate, int const& sourceClient);
     // FUN_06d0e580 (RET 0x10) -- IClient +0x08 (XActivateCruise). Ship slot_50.
-    void NotifyCruise(unsigned int const& objID, bool engage, bool arg2,
+    void NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                        int const& sourceClient);
     // FUN_06d0e600 (RET 0xc) -- IClient +0x0c (XActivateThrusters). Ship slot_54.
     void NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient);

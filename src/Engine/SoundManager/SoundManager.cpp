@@ -91,7 +91,7 @@ namespace
     // statically to DefaultFdump.
     void Fdump(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, g_RetailSource, line, message);
+        FdumpAt((int)flags, g_SourcePath, line, message);
     }
 
     void FdumpCouldntCreateArchetype(int line, int archID)

@@ -930,7 +930,7 @@ public:
     // OnResult gets the three arguments and a false answer clears the request;
     // without one the owner's client is told through IClient +0x14c (SendServerRequestReturned,
     // REQUEST_RETURNED) and Field_0x98 is re-armed for (0, 3).
-    void RequestReturned(int requestType, int response, int arg3);
+    void RequestReturned(int requestType, int response, int extra);
 
     // Ship::AllocateEquipID -- retail FUN_06d01c30 (.text:06d01c30), a plain
     // non-virtual thiscall with no stack arguments. The name is retail's own:

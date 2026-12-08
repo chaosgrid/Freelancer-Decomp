@@ -46,7 +46,7 @@ namespace PhySys
         // Slot 5, FUN_06285fa0
         void get_all_terminal_ledges(IVP_SurfaceManager_OutList* outList) override;
         // Slot 6, FUN_06285e80: Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
-        void insert_all_ledges_hitting_ray(IVP_Ray_Solver* param1, IVP_Real_Object* param2) override;
+        void insert_all_ledges_hitting_ray(IVP_Ray_Solver* raySolver, IVP_Real_Object* realObject) override;
 
         CObject* GetOwner() const { return m_Owner; }
 
@@ -115,10 +115,10 @@ void PhySys::CPhySurfaceManager::get_all_terminal_ledges(IVP_SurfaceManager_OutL
 }
 
 // Instead of the base's plain IVP_Ray_Solver_Os, a masked one over this manager's surface.
-void PhySys::CPhySurfaceManager::insert_all_ledges_hitting_ray(IVP_Ray_Solver* param1, IVP_Real_Object* param2)
+void PhySys::CPhySurfaceManager::insert_all_ledges_hitting_ray(IVP_Ray_Solver* raySolver, IVP_Real_Object* realObject)
 {
     // The IVP base declares the slot with void* parameters (ivp_surman_polygon.h).
-    CRaySolverMaskedSurface solver(param1, param2, this);
+    CRaySolverMaskedSurface solver(raySolver, realObject, this);
     solver.check_ray_against_compact_surface(compact_surface);
 }
 

@@ -121,21 +121,21 @@ namespace
 // ---------------------------------------------------------------------------
 // The group verbs. Every reply goes to the client as an 8-byte control block
 // on the group-control channel: IChatClient::SendCommonChatMsg(recipient, 0x00010004, 8,
-// &{Type, Param}).
+// &{Type, ClientID}).
 // ---------------------------------------------------------------------------
 struct ChatGroupControl {
-    unsigned int Type;    // +0x00
-    unsigned int Param;   // +0x04, a ushort zero-extended
+    unsigned int Type;        // +0x00
+    unsigned int ClientID;    // +0x04, a ushort zero-extended
 };
 
 // Helpers local to this file.
 namespace
 {
-    void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int param)
+    void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int clientID)
     {
         ChatGroupControl payload;
         payload.Type = type;
-        payload.Param = param & 0xffff;
+        payload.ClientID = clientID & 0xffff;
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
                                                   ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }

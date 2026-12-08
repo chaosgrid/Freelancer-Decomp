@@ -37,8 +37,8 @@ enum LaunchState
     LAUNCH_STATE_DWELL = 1,          // waits m_LaunchDwellDuration in the bay
     LAUNCH_STATE_PLAN_APPROACH = 2,   // ComputeLaunchApproachTransform (the dock hardpoints)
     LAUNCH_STATE_AWAIT_PORT = 3,      // m_DockPortIndex >= 0 starts the launch sequence, -1 retries, -2 gives up
-    LAUNCH_STATE_EXIT_BAY = 4,        // flies out through m_DockPointB
-    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_DockPointC; leaves, or turns around when m_FlipHeadingOnExit
+    LAUNCH_STATE_EXIT_BAY = 4,        // flies out through m_DockPoint1
+    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_DockPoint2; leaves, or turns around when m_FlipHeadingOnExit
     LAUNCH_STATE_TURN_AROUND = 6,     // faces m_LaunchBasis, then leaves
 };
 
@@ -68,7 +68,7 @@ public:
     // Slot 1, LAB_062cd790 (45 instructions): BindContext (FUN_062d2090); false -> false.
     // Otherwise Move.SetContext(m_OwnerContext, SysMgr, manager) (manager is
     // kept in a register across the bind), FUN_062d5980(&Move, 0), the same SetContext
-    // on Face, and m_LaunchTimeout = NestedNavQuery0xbc() ? 15.0f : 60.0f
+    // on Face, and m_LaunchTimeout = IsSelfPlayer() ? 15.0f : 60.0f
     // (0x41700000 / 0x42700000).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
@@ -128,7 +128,7 @@ private:
     // ---- Update() (slot 7) payload helpers. SysMgr is the SystemManager. ----
 
     // is_player() (vt+0xbc) on SystemManager::ExternalIface (+0x1580).
-    bool NestedNavQuery0xbc();
+    bool IsSelfPlayer();
 
     // Case 2 payload, .text:062cda2f-062cdbdd:
     //   * m_TargetWatcher's object -> get_dock_hardpoints (vt+0xc8): six pushes at
@@ -138,8 +138,8 @@ private:
     //   * FUN_06391cf0 = Acquire3DMathEngine (cached in DAT_063fc538); its vt+0x38
     //     TransposeTransform yields m_LaunchOffset (.text:062cdbbe-062cdbd1).
     // Populates
-    // m_DockPointA/m_ApproachBasis3 from XformA, m_DockPointB/m_ApproachBasis2 from XformB and
-    // m_DockPointC/m_LaunchBasis from XformC, then (only when get_hardpoint FAILS) m_LaunchOffset
+    // m_DockMount/m_DockMountBasis from XformA, m_DockPoint1/m_DockPoint1Basis from XformB and
+    // m_DockPoint2/m_LaunchBasis from XformC, then (only when get_hardpoint FAILS) m_LaunchOffset
     // and MoveIdea::m_Offset via FUN_062d5a80.
     void ComputeLaunchApproachTransform();
     // case 3: FUN_062cdfa0(this) -- re-reads the dock hardpoints, sets m_StraightLaunch
@@ -205,13 +205,13 @@ private:
     // ComputeLaunchApproachTransform() (and StartLaunchSequence()).
     // ------------------------------------------------------------------
     Vector m_LaunchOffset;             // +0x190. The TransposeTransform result.
-    Vector m_DockPointC;             // +0x19c. From XformC; also written by case 5.
+    Vector m_DockPoint2;             // +0x19c. From XformC; also written by case 5.
     Vector m_LaunchBasis[3];       // +0x1a8. XformC's basis (9-dword REP MOVSD); case 5 rotates it
                                   // by pi in the (x,z) plane.
-    Vector m_DockPointB;             // +0x1cc. From XformB.
-    Vector m_ApproachBasis2[3];    // +0x1d8. XformB's basis.
-    Vector m_DockPointA;             // +0x1fc. From XformA.
-    Vector m_ApproachBasis3[3];    // +0x208. XformA's basis; ends at m_LaunchThrottleScale.
+    Vector m_DockPoint1;             // +0x1cc. From XformB.
+    Vector m_DockPoint1Basis[3];    // +0x1d8. XformB's basis.
+    Vector m_DockMount;             // +0x1fc. From XformA.
+    Vector m_DockMountBasis[3];    // +0x208. XformA's basis; ends at m_LaunchThrottleScale.
     float m_LaunchThrottleScale;              // +0x22c. Ctor 15.0f; case 4 passes it to
                                   // SetApproachThrottleScale().
     unsigned char m_HalfThrottleOnExit;       // +0x230. Zeroed by ctor.

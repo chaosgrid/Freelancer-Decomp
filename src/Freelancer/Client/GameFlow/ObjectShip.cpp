@@ -687,7 +687,7 @@ void CObjectShip::PlayLaunchScript()
     sequence->SetPriority(1);
     sequence->SetTransition(1);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
-    sequence->SetCallbackA(this);
+    sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
@@ -710,7 +710,7 @@ void CObjectShip::PlayLandingScript(char const* script)
     sequence->SetRestoreCamera(1);
     sequence->SetPriority(1);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
-    sequence->SetCallbackA(this);
+    sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
     sequence->SetPropsToRoom(1);
     sequence->Play();
