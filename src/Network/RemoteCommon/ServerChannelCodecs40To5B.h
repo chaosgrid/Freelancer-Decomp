@@ -351,9 +351,9 @@ constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
 // 0x4f FLPACKET_SERVER_SENDCOMM. RC factory 06b4ccd0 / ctor 06b4cd10 / deleting dtor
 // 06b4cd50 (body 06b4cd70), RS 06be78d0 / 06be7910 / 06be7950 (body 06be7970); RC and RS are
-// identical except where Decode says so. Size 0x78, every field at its retail offset: the
-// accessory loop of the sender runs past body.AccessoryIDs when the count exceeds 8 and lands
-// on the members that follow, as retail's does; the decoder fails such a count. The ctor
+// identical except where Decode says so. Size 0x78, every field at its retail offset. The
+// sender copies at most 8 accessory ids (retail's runs past body.AccessoryIDs onto the members
+// that follow when the count exceeds 8); the decoder fails such a count. The ctor
 // zeroes the four part ids, the accessory count and the owned array pointer and sets +0x74 to
 // 1; the rest is left as operator new leaves it. Wire: three dwords, the byte +0x74; when it
 // is not 0 the part ids 0 and 1, the accessory count as a byte and that many accessory ids;

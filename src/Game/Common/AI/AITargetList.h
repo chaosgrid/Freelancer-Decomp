@@ -53,12 +53,6 @@ AITargetList* GetAITargetList(SystemManager* sys);
 // Vector mechanics
 // ----------------------------------------------------------------------------
 
-// FUN_062ed0d0, thiscall(this=the vector).
-// `(End - Begin) / 0x88`, i.e. size(), with retail's null-Begin early-out.
-// The IMUL-by-0x78787879/SAR-6/sign-correct sequence is the standard MSVC
-// signed-divide-by-0x88 reciprocal idiom.
-unsigned ElemVectorSize(void const* vectorHeader);
-
 // FUN_062ed100, __stdcall, 3 stack args
 // (RET 0xc). Element-wise `rep movsd` copy of [SrcBegin, SrcEnd) into
 // DestBegin at the 0x88 stride.

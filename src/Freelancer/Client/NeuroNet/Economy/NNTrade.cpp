@@ -1389,12 +1389,14 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     g_Server->DelTradeEquip(session, moved); // IServer +0x150
 
                     EquipDescList& offer = m_CenterList->GetItems();
-                    EquipDesc* const before = offer.FindEquipmentItem(moved.ID);
                     offer.RemoveEquipmentItem(moved.ID, moved.Count);
                     m_CenterList->SetCargoVolume(offer.GetCargoSpaceOccupied());
                     EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
                     RefreshTradeListRange(m_CenterList);
-                    unmark = (after != nullptr) ? before : nullptr;
+                    // The mark is cleared on the first entry with the id that is left after the
+                    // remove. The original keeps the entry found before the remove, which the remove
+                    // frees when a second entry has the same id.
+                    unmark = after;
 
                     EquipDesc copy(moved);
                     SetTradeMark(&copy, 0);
@@ -1438,12 +1440,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 RefreshTradeListRange(m_CenterList);
 
                 EquipDescList& cargo = m_PlayerList->GetItems();
-                EquipDesc* const before = cargo.FindEquipmentItem(moved.ID);
                 cargo.RemoveEquipmentItem(moved.ID, moved.Count);
                 m_PlayerList->SetCargoVolume(cargo.GetCargoSpaceOccupied());
                 EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
                 RefreshTradeListRange(m_PlayerList);
-                unmark = (after != nullptr) ? before : nullptr;
+                // As above: the entry left after the remove, where the original keeps the one
+                // found before it.
+                unmark = after;
 
                 CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
                 if (object != nullptr)

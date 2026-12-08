@@ -639,9 +639,11 @@ void PlayerData::ReloadSavedCharacter(char const* fileName) {
 bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID) {
     std::string fileName;
     if (name[0] != '\0') {
-        // A fixed 0x200-byte copy, cut at the first '.'.
+        // The name is copied up to the buffer's size and terminated, then cut at the first '.'.
+        // The original copies a fixed 0x200 bytes and reads past the end of a shorter name.
         char copy[0x200];
-        memcpy(copy, name, sizeof(copy));
+        strncpy(copy, name, sizeof(copy) - 1);
+        copy[sizeof(copy) - 1] = '\0';
         char* dot = strchr(copy, '.');
         if (dot != nullptr)
             *dot = '\0';

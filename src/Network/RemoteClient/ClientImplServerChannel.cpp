@@ -1105,16 +1105,11 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
     }
 }
 
-// RC 06b34a80, 0x4f SENDCOMM, by value (23 argument dwords). Retail copies the by-value Costume
-// (13 dwords) to a stack local and the accessory loop reads ids[i] = local[4 + i] for i < the
-// count (stored to +0x5c first and re-read each pass, signed), unbounded. Past the local lies
-// retail's own frame -- the return address, then the 23 argument dwords -- so frame reproduces
-// that memory for counts up to 33: i = 8 rewrites the count with itself, i = 9 writes the
-// return-address slot into +0x60 (overwritten by captionIDs, so 0 here), i = 10 puts clientID into
-// +0x64, which is then handed to operator delete, as retail does. Counts above 33 read past
-// frame as retail reads past its caller's arguments (undefined; writes past the 0x78-byte packet
-// already start at i = 15 in both). m_TextIDs: new(textCount * 4) with no null test, signed
-// bound; duration through x87.
+// RC 06b34a80, 0x4f SENDCOMM, by value (23 argument dwords). The accessory ids are copied from
+// the costume, at most as many as the costume holds, and the packet carries that bounded count.
+// The original copies as many as the costume's count says, unbounded, so a count above 8 reads
+// past the costume into its own stack frame and writes past the accessory array of the packet.
+// m_TextIDs: new(textCount * 4) with no null test, signed bound; duration through x87.
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
@@ -1125,34 +1120,16 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->SenderID = senderID;
     packet->ReceiverID = receiverID;
     packet->VoiceID = voiceID;
-    // The retail frame image as raw dwords: the costume local, the return-address slot,
-    // then the 23 argument dwords (the costume a second time among them). The pointer,
-    // float and bool arguments enter as their stack-slot bits; the bool's slot holds 0/1
-    // here where retail's upper three bytes are whatever its caller pushed (frame[36] is
-    // read only at a count of 33).
-    static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
-    unsigned int frame[37];
-    std::memcpy(&frame[0], &commCostume, sizeof(Costume));
-    frame[13] = 0;
-    frame[14] = clientID;
-    frame[15] = senderID;
-    frame[16] = receiverID;
-    frame[17] = voiceID;
-    std::memcpy(&frame[18], &commCostume, sizeof(Costume));
-    frame[31] = captionIDs;
-    frame[32] = (unsigned int)reinterpret_cast<uintptr_t>(textIDs);
-    frame[33] = (unsigned int)textCount;
-    frame[34] = permutationIDs;
-    frame[35] = BitCast<unsigned int>(duration);
-    frame[36] = (unsigned int)receiverIsOwnShip;
     packet->Body.PartIDs[0] = commCostume.PartIDs[0];
     packet->Body.PartIDs[1] = commCostume.PartIDs[1];
     packet->Body.PartIDs[2] = commCostume.PartIDs[2];
     packet->Body.PartIDs[3] = commCostume.PartIDs[3];
-    packet->Body.AccessoryCount = commCostume.AccessoryCount;
-    unsigned int* ids = &packet->Body.AccessoryIDs[0];
-    for (int index = 0; index < (int)packet->Body.AccessoryCount; ++index) {
-        ids[index] = frame[4 + index];
+    // The costume and the packet have the same number of accessory slots.
+    unsigned int const accessoryCount = (commCostume.AccessoryCount < RPC_COSTUME_ACCESSORY_SLOTS)
+        ? commCostume.AccessoryCount : RPC_COSTUME_ACCESSORY_SLOTS;
+    packet->Body.AccessoryCount = accessoryCount;
+    for (unsigned int index = 0; index < accessoryCount; ++index) {
+        packet->Body.AccessoryIDs[index] = commCostume.AccessoryIDs[index];
     }
     packet->CaptionIDs = captionIDs;
     if (packet->TextIDs != nullptr) ::operator delete(packet->TextIDs);

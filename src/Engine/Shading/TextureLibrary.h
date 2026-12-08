@@ -113,7 +113,7 @@ public:
     Genresult DACOM_API SetGroupName(int id, const char* name) override;
     Genresult DACOM_API GetGroupName(int id, char* buf, unsigned long size) override;
     Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) override;
-    Genresult DACOM_API FindTextureByCRC(void* query, void** outTex) override;
+    Genresult DACOM_API FindTextureByCRC(const NameKey* query, void** outTex) override;
     Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) override;
     Genresult DACOM_API ReleaseTextureRecord(void* record) override;
     Genresult DACOM_API AddRefByID(int id) override;

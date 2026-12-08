@@ -974,8 +974,8 @@ namespace
 
         ShadowTextureScope texture(m_TextureLibrary);
         unsigned long handle = 0;
-        unsigned long crc[2] = {(unsigned long)("efxshadow"), DACOM_CRC::GetCRC32("efxshadow")};
-        const Genresult found = texture.Library->FindTextureByCRC(crc, &texture.Record);
+        NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
+        const Genresult found = texture.Library->FindTextureByCRC(&query, &texture.Record);
         if (found < 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",

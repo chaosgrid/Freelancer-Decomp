@@ -158,13 +158,15 @@ namespace
         return &static_cast<CSimple*>(object)->GetSelfWatchable();
     }
 
-    // The last text id, or the caption ids when there are none. A count above 16 reads past
-    // the text id array.
+    // The last text id, or the caption ids when there are none. A count above 16 answers the
+    // last entry of the array; the original reads past the array there.
     unsigned LastTextID(CommMessage const* msg)
     {
         if (msg->TextCount == 0)
             return msg->CaptionIDs;
-        return msg->TextIDs[msg->TextCount - 1];
+        int const slots = (int)(sizeof(msg->TextIDs) / sizeof(msg->TextIDs[0]));
+        int const last = (msg->TextCount < slots) ? msg->TextCount - 1 : slots - 1;
+        return msg->TextIDs[last];
     }
 
     // FUN_00428680 on a VoiceMsg archetype: retail passes the VoiceMsg itself (an

@@ -4,7 +4,6 @@
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera, ctor 0x0051ad30).
 
 #include "RearViewCamera.h"
-#include "Space/SceneObjDraw.h"
 
 #include "FirstPersonCamera.h"  // g_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
 

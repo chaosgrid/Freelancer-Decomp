@@ -7,7 +7,6 @@
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera, ctor 0x00518600).
 
 #include "ThirdPersonCamera.h"
-#include "Space/SceneObjDraw.h"
 
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj::m_JumpState
 #include "Interface/EventHandler.h"    // CEventHandler::RegisterEvent (FUN_005760d0)

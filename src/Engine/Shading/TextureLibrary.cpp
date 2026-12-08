@@ -1490,10 +1490,10 @@ Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsig
     return GR_GENERIC;
 }
 
-Genresult DACOM_API CTextureLibrary::FindTextureByCRC(void* query, void** outTex)
+Genresult DACOM_API CTextureLibrary::FindTextureByCRC(const NameKey* query, void** outTex)
 {
     // LAB_06ec2810: CRC at Query+4, looked up in the name tree (+0x54, FUN_06ecaa00).
-    const unsigned long crc = static_cast<const NameKey*>(query)->CRC;
+    const unsigned long crc = query->CRC;
     TextureEntry* entry = FindEntryByCRC(crc);
     if (entry == nullptr)
         return GR_GENERIC;
@@ -1634,9 +1634,8 @@ Genresult DACOM_API CTextureLibrary::FindOrCreateByName(const char* name, void**
         return GR_GENERIC;
     TextureEntry* entry;
     CreateTextureRecord(0, name, &entry, false);
-    const unsigned long query[2] = { 0, DACOM_CRC::GetCRC32(name) };
-    // The query stays read-only; the shared lookup has an opaque mutable signature.
-    return FindTextureByCRC(const_cast<unsigned long*>(query), outTex);
+    const NameKey query = { nullptr, DACOM_CRC::GetCRC32(name) };
+    return FindTextureByCRC(&query, outTex);
 }
 
 Genresult DACOM_API CTextureLibrary::CreatePlaybackGroup(void* sourceRecord, int* outID)

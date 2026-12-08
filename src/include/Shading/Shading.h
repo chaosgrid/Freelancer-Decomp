@@ -230,7 +230,7 @@ struct ITextureLibrary2 : IDAComponent
     // 11 +0x2C LAB_06ec2760: find-or-create by name, returns via slot-12 style handle (§15.1).
     virtual Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) = 0;
     // 12 +0x30 LAB_06ec2810 RET 0xC: Query+4 = CRC, *OutTex = texture object (node+0x10).
-    virtual Genresult DACOM_API FindTextureByCRC(void* query, void** outTex) = 0;
+    virtual Genresult DACOM_API FindTextureByCRC(const NameKey* query, void** outTex) = 0;
     // 13 +0x34 LAB_06ec3050: AddRef SourceRecord, hand back an id for slots 29–43.
     virtual Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) = 0;
     // 14 +0x38 LAB_06ec2870: DecRef a texture RECORD pointer (FUN_06ec0bd0(record, flag=1)).
