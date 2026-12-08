@@ -233,7 +233,7 @@ struct IParamCurve : IDAComponent
     // 12: Evaluate((Elapsed % Period) / Period), signed IDIV (2f810).
     virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;          // 12 RET 8
     virtual void DACOM_API Rebuild() = 0;                                        // 13 RET 0
-    virtual void* DACOM_API Slot14Dtor(unsigned char deleteFlag) = 0;            // 14
+    virtual ~IParamCurve() {}
     virtual int DACOM_API Slot15PersistStub(void* unused) = 0;                   // 15 RET 4 → 0
     virtual int DACOM_API Slot16PersistStub(void* unused) = 0;                   // 16 RET 4 → 0
     virtual void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) = 0;

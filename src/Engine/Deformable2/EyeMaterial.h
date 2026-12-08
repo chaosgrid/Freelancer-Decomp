@@ -152,7 +152,6 @@ public:
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override; // LAB_065fed30
     Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;    // FUN_065ff060
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;        // LAB_065ff1f0
-    void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override; // FUN_06600a30
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;                           // FUN_06600ba0
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;                           // FUN_06600ba0
     Genresult __thiscall Setup() override;                                     // LAB_065ff250

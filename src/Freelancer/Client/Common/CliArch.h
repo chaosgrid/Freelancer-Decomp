@@ -121,7 +121,6 @@ namespace Archetype
         void FreeResources() override;
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
-        void* ScalarDeletingDtor(unsigned flags) override;
         void RealizeMaterials() override;
         void ReleaseResources() override;
         void LoadHitEffects(unsigned arg) override;
@@ -172,8 +171,6 @@ namespace Archetype
         bool BuildMaterialCache(bool applyNow); // FUN_00407100
         void PushResolvedEntry(CliMaterialEntry* entry);
         void FreeVectorBuffers();
-        // Not an ICliObj slot — appended after Slot13 so retail 0–13 stay aligned.
-        virtual void DestroyMostDerived();
     };
 
     // Retail CliShip — operator_new(0x88), cockpit CacheString at +0x60.
@@ -187,11 +184,6 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-
-    protected:
-        void DestroyMostDerived() override;
-
-    public:
         // Retail has a dword at +0x54 that its ctor leaves uninitialised and only the member-wise
         // copy in Inherit (00407b67) touches; the port leaves it out, so the members below sit 4
         // lower than in retail.
@@ -232,9 +224,6 @@ namespace Archetype
         {
             return m_ShapeNameText;
         }
-
-    protected:
-        void DestroyMostDerived() override;
 
     private:
         IDString m_OpenSound;        // +0x54 open_sound
@@ -399,7 +388,7 @@ namespace Archetype
 
     // Retail Archetype::CliMunition : CliProj (vtable 005c8420), sizeof 0x84, factory type
     // 0x1F at 0040cbbd. Slots: Read 004083a0, Redefine 004084b0, Inherit 00408520,
-    // Load 004081c0, scalar dtor 0040d1c0 (body 0040d1e0), Slot11 004089a0.
+    // Load 004081c0, destructor 0040d1e0, Slot11 004089a0.
     // Hit-effect CreateID list at +0x64; live EffectArch* at +0x74.
     class CCliMunitionArchetype : public CCliProjArchetype
     {
@@ -419,8 +408,6 @@ namespace Archetype
         CacheString const& GetHPTrailParent() const { return m_HPTrailParent; }
 
     protected:
-        void DestroyMostDerived() override;
-
         void ReleaseLiveEffects();
         void RebuildLiveEffects(unsigned arg);
 
@@ -459,8 +446,8 @@ namespace Archetype
     };
 
     // Retail Archetype::CliEQShieldGenerator (vtable 005c7cfc), sizeof 0x70, factory type 0xE
-    // at 0040cdba. Slots: Read 004098b0, Redefine 00409bd0, Inherit 00409c80, scalar
-    // dtor 00409780 (body 004097a0), Slot12 00409fb0, Slot13 0040a010. The +0x60 vector holds
+    // at 0040cdba. Slots: Read 004098b0, Redefine 00409bd0, Inherit 00409c80,
+    // destructor 004097a0, Slot12 00409fb0, Slot13 0040a010. The +0x60 vector holds
     // the same 0x24-byte records as CliRoot's surface_hit_effects list at +0x40.
     class CCliShieldGeneratorArchetype : public CCliObjArchetype
     {
@@ -481,9 +468,6 @@ namespace Archetype
         IDString const& GetCollapseParticle() const { return m_CollapseParticle; }
         IDString const& GetCollapseSound() const { return m_CollapseSound; }
         IDString const& GetRebuiltSound() const { return m_RebuiltSound; }
-
-    protected:
-        void DestroyMostDerived() override;
 
     private:
         IDString m_CollapseParticle;                       // +0x54 "shield_collapse_particle"

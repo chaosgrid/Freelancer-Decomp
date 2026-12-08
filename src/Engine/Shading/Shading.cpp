@@ -54,7 +54,7 @@ namespace
             {
                 if (materialDesc->InnerOut != nullptr)
                     *materialDesc->InnerOut = nullptr;
-                material->ScalarDeletingDestructor(1);
+                delete material;
                 *instance = nullptr;
                 return result;
             }

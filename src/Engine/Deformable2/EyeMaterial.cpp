@@ -472,15 +472,6 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
     m_Name = nullptr;
 }
 
-void* __thiscall CEyeMaterialImpl::ScalarDeletingDestructor(unsigned char deleteFlag)
-{
-    if ((deleteFlag & 1) != 0)
-        delete this;
-    else
-        this->~CEyeMaterialImpl();
-    return this;
-}
-
 Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 {
     if (outer == nullptr)
@@ -1186,14 +1177,14 @@ unsigned long DACOM_API CEyeMaterialInner::AddRef()
 
 unsigned long DACOM_API CEyeMaterialInner::Release()
 {
-    // LAB_066009d0: reaching 0 re-arms the count to 1 and deletes the owner through slot 21.
+    // LAB_066009d0: reaching 0 re-arms the count to 1 and deletes the owner.
     if (m_RefCount > 0)
         m_RefCount -= 1;
     if (m_RefCount != 0)
         return m_RefCount;
     m_RefCount = 1;
     if (m_Owner != nullptr)
-        m_Owner->ScalarDeletingDestructor(1);
+        delete m_Owner;
     return 0;
 }
 
@@ -1485,7 +1476,7 @@ Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** ou
     }
     if (aggregate->InnerOut != nullptr)
         *aggregate->InnerOut = nullptr;
-    object->ScalarDeletingDestructor(1); // +0x54
+    delete object;
     *out = nullptr;
     return result;
 }

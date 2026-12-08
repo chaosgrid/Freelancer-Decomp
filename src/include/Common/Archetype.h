@@ -317,7 +317,7 @@ namespace Archetype
         virtual void FreeResources() = 0;                   // 6 +0x18  thunk → Slot11
         virtual void Inherit(ICliObj* donor) = 0;           // 7 +0x1C
         virtual unsigned long Load(int loadMode) = 0;       // 8 +0x20  LAB_00407380
-        virtual void* ScalarDeletingDtor(unsigned flags) = 0;           // 9 +0x24  FUN_00406940 scalar dtor
+        virtual ~ICliObj() {}                                           // 9 +0x24
         virtual void RealizeMaterials() = 0;                          // 10 +0x28 FUN_00407320
         virtual void ReleaseResources() = 0;                          // 11 +0x2C FUN_00406d20
         virtual void LoadHitEffects(unsigned arg) = 0;              // 12 +0x30 FUN_004074f0

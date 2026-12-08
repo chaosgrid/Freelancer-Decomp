@@ -84,7 +84,7 @@ namespace
         object = g_PlayerObject;
         if (object != nullptr)
         {
-            object->ScalarDelete(1);
+            delete object;
         }
         g_PlayerObject = nullptr;
     }

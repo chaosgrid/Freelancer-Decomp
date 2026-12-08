@@ -595,7 +595,7 @@ namespace
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
         // Release is cloned the same way (LAB_06f33710, LAB_06f33800, LAB_06f338f0,
-        // LAB_06f339e0, LAB_06f33ad0, ...): count at +0x3c, teardown through vtable+0x38.
+        // LAB_06f339e0, LAB_06f33ad0, ...): count at +0x3c; at zero the curve is deleted.
         unsigned long DACOM_API Release() override
         {
             // Only a positive count is decremented; zero still tears down.
@@ -604,7 +604,7 @@ namespace
             if (m_RefCount == 0)
             {
                 m_RefCount = 1;
-                Slot14Dtor(1);
+                delete this;
                 return 0;
             }
             return m_RefCount;
@@ -825,16 +825,6 @@ namespace
                 InsertDerivedRecord(record);
                 ApplyHermiteTangents(m_Knots, m_KnotCount, m_Spec->HermiteMode);
             }
-        }
-
-        void* DACOM_API Slot14Dtor(unsigned char deleteFlag) override
-        {
-            // 330e0 always runs the destructor; only bit0 releases storage.
-            void* result = this;
-            this->~CParamCurve();
-            if ((deleteFlag & 1) != 0)
-                ::operator delete(result);
-            return result;
         }
 
         int DACOM_API Slot15PersistStub(void* /*Unused*/) override { return 0; }

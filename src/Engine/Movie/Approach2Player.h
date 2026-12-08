@@ -33,12 +33,11 @@ private:
     void  GrowInstall(uint8_t* block, uint32_t capacity);
 };
 
-// PTR_LAB_06ada20c. Eleven thiscall slots. Slots after the scalar delete call __amsg_exit.
-// Destroy writes this vtable over the derived one; the compiler emits it for this base.
+// PTR_LAB_06ada20c. Eleven thiscall slots. Slots after the destructor call __amsg_exit.
 // Retail size 0x4.
 struct CApproach2Base
 {
-    virtual CApproach2Base* ScalarDelete(uint8_t flags);
+    virtual ~CApproach2Base() {}
     virtual void DestroyWindows();
     virtual bool OpenFile(const char* file);
     virtual void Play(int unused);
@@ -51,20 +50,19 @@ struct CApproach2Base
     virtual void Nop28();
 
     CApproach2Base() {}
+
+    // Players live on movie.dll's own heap (MovieOperatorNew) and go back to it.
+    static void operator delete(void* block);
 };
 
 // PTR_FUN_06ada1e0. Same eleven slots. Retail operator new(0x20), then this constructor.
 // Padding at +0x0E and string +0x01..+0x03 is not written.
 struct CApproach2Player : CApproach2Base
 {
-    enum VtableOnly { VTABLE_ONLY };
-
     CApproach2Player();
-    // Body is empty. The prologue only stores this class's vtable, which is what
-    // 0x06ac1120 does with `mov [this], PTR_FUN_06ada1e0` before it touches the fields.
-    CApproach2Player(VtableOnly) {}
+    // Destroys the MCI child window and releases the path.
+    ~CApproach2Player() override;
 
-    CApproach2Base* ScalarDelete(uint8_t flags) override;
     void DestroyWindows() override;
     bool OpenFile(const char* file) override;
     void Play(int unused) override;
@@ -76,7 +74,6 @@ struct CApproach2Player : CApproach2Base
     void Nop24() override;
     void Nop28() override;
 
-    void Destroy();
     bool Open(HWND hwnd, const RECT* clientRect, const char* path);
     LRESULT HandleParentMessage(UINT message, WPARAM wParam, LPARAM lParam);
 

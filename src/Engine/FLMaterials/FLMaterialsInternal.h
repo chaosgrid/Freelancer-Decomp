@@ -545,16 +545,6 @@ public:
             *desc->InnerOut = &m_Inner;
     }
 
-    void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
-    {
-        // Destruction runs once; bit 0 selects deallocation. Return the original address.
-        void* storage = this;
-        this->~CFlmMaterialObject();
-        if ((deleteFlag & 1) != 0)
-            ::operator delete(storage);
-        return storage;
-    }
-
 private:
     IDAComponent* m_ControllingOuter;
     CMaterialImpl::CInner m_Inner;

@@ -63,6 +63,8 @@ public:
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06eb23c0
 
+    ~CMaterial() noexcept(false);
+
     struct LayoutCheck;
 
 protected:
@@ -89,7 +91,6 @@ protected:
     unsigned char m_Alphatest;    // +65
 
     CMaterial();
-    ~CMaterial() noexcept(false);
 
     Genresult InitializeOwnedSchema();
     Genresult LoadDeclaredSchema(IFileSystem* fileSystem);
@@ -567,16 +568,6 @@ public:
             *desc->InnerOut = &m_Inner;
     }
 
-    void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
-    {
-        void* storage = this;
-        this->~CMaterialObject();
-        // Destruction has already run; the flag selects deallocation only.
-        if ((deleteFlag & 1) != 0)
-            ::operator delete(storage);
-        return storage;
-    }
-
 private:
     IDAComponent* m_Outer;  // the controlling outer: the aggregating component, or Inner
     CMaterialInner m_Inner;
@@ -640,7 +631,6 @@ public:
     Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     const char* __thiscall ClassName() override;
-    void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
     Genresult __thiscall Setup() override;

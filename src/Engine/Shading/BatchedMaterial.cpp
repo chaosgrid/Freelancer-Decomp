@@ -415,16 +415,6 @@ const char* __thiscall CBatchedMaterial::ClassName()
     return "BatchedMaterial";
 }
 
-void* __thiscall CBatchedMaterial::ScalarDeletingDestructor(unsigned char deleteFlag)
-{
-    if ((deleteFlag & 1) != 0)
-    {
-        delete this;
-        return nullptr;
-    }
-    return this;
-}
-
 Genresult __thiscall CBatchedMaterial::InitializeFromDescriptor(void* arg)
 {
     return GR_OK;

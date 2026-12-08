@@ -298,7 +298,8 @@ namespace
 
         // FUN_0044fd00.
         unsigned char __thiscall IsFadedOut() override { return 0; }
-        void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override;
+        // A source that still plays is stopped, then the live count drops by one.
+        ~CSoundSource() override;
         // FUN_00429690 (RET 8): slot 31 with the listener, then the negation of slot 29. The
         // time step is not read.
         unsigned char __thiscall Update(const Vector* listener, float /*DeltaSeconds*/) override
@@ -310,8 +311,10 @@ namespace
         // The stop path once the source is known to be playing (inlined in FUN_004293e0,
         // FUN_004290a0, FUN_00429140 and FUN_0042a0c0).
         void StopLinked();
-        // FUN_00429140 -- the Sound::Source destructor body every slot 41 runs.
-        void Teardown();
+
+        // FUN_00428fc0: the block goes back to the pool of its size (0x30, 0x40, 0x64), any
+        // other size to free(), matching SoundSourceAlloc.
+        static void operator delete(void* block, size_t size);
 
         // m_Pitch (SetPitch is the slot 38 setter).
         void StorePitch(float value) { m_Pitch = value; }
@@ -398,7 +401,6 @@ namespace
         void __thiscall SetPan(float newPan) override;
         void __thiscall SetLooping(unsigned char looping) override;
         unsigned char __thiscall IsFadedOut() override;
-        void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override;
         unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) override;
 
         // FUN_0042a420 -- the stream's volume from the dB terms.
@@ -458,7 +460,6 @@ namespace
         void __thiscall SetPose(int attachHandle, const Transform* pose) override;
         // LAB_00428810 -- slot 39.
         int __thiscall GetAttachHandle() override { return m_Source3DID; }
-        void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override;
 
         // LAB_0042a020 (RET 8).
         unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) override
@@ -724,14 +725,13 @@ namespace
 
     unsigned long DACOM_API CSoundSource::Release()
     {
-        // FUN_00429c70 -- no floor; at exactly zero, slot 41 (the scalar deleting destructor;
-        // CliThrusterSound overrides it). The destructor of a still-playing source releases the
-        // list's reference once more (FUN_004290a0) and so takes the count below zero -- no
-        // second destroy.
+        // FUN_00429c70 -- no floor; at exactly zero the source is deleted. The destructor of a
+        // still-playing source releases the list's reference once more and so takes the count
+        // below zero -- no second destroy.
         --m_RefCount;
         int const remaining = m_RefCount;
         if (remaining == 0)
-            ScalarDeletingDestructor(1);
+            delete this;
         return (unsigned long)remaining;
     }
 
@@ -1106,41 +1106,6 @@ namespace
         }
         DALib::g_Sound->PlayInstanceBuffer(this);
         m_PauseTick = 0;
-    }
-
-    // FUN_004290a0 -- slot 41 of Sound::Source: the destructor body (FUN_00429140's, inlined:
-    // Teardown) always, then with bit 0 the block back to the 0x30 pool DAT_00667a44.
-    // Returns this.
-    void* __thiscall CSoundSource::ScalarDeletingDestructor(unsigned char deleteFlag)
-    {
-        void* const self = this;
-        Teardown();
-        if ((deleteFlag & 1) != 0)
-            g_SourceHeap.Free(self);
-        return self;
-    }
-
-    // FUN_00428820 -- slot 41 of Sound::Source3D: FUN_00429140, then with bit 0 Heap::Free on
-    // the 0x64 pool DAT_00667a34. Returns this.
-    void* __thiscall CSpatialSource::ScalarDeletingDestructor(unsigned char deleteFlag)
-    {
-        void* const self = this;
-        Teardown();
-        if ((deleteFlag & 1) != 0)
-            g_Source3DHeap.Free(self);
-        return self;
-    }
-
-    // FUN_004288b0 -- slot 41 of Sound::StreamedSource: FUN_00429140 (the base body -- the
-    // stream handle at +0x30 is not touched), then with bit 0 Heap::Free on the 0x40 pool
-    // DAT_00667a24. Returns this.
-    void* __thiscall CStreamedSource::ScalarDeletingDestructor(unsigned char deleteFlag)
-    {
-        void* const self = this;
-        Teardown();
-        if ((deleteFlag & 1) != 0)
-            g_StreamedHeap.Free(self);
-        return self;
     }
 
     // FUN_0042bf90 — resolve this archetype's lod link. Flag 0x20000000 means "already
@@ -1685,14 +1650,12 @@ namespace
         Release();
     }
 
-    // The Sound::Source destructor body FUN_00429140 (inlined again in FUN_004290a0), shared by
-    // every slot 41 so a derived class (CliThrusterSound FUN_0052f0a0, the engine emitter
-    // FUN_00527b20) can run it and then free its own block: a source that still has a node
-    // (FUN_00429910 called through the Sound::Source table) takes the stop body,
-    // then DAT_00667cbc drops by one. Retail has reinstalled the Sound::Source table first, so
-    // the stop body's vt+8 is always FUN_00429c70; every class here shares that Release, and the
-    // count is already at zero on this path, so the call only takes it to -1.
-    void CSoundSource::Teardown()
+    // FUN_00429140 -- the Sound::Source destructor, also run by the derived destructors: a
+    // source that still has a node takes the stop body, then DAT_00667cbc drops by one. The
+    // stop body's Release is FUN_00429c70 for every class, and the count is already at zero on
+    // this path, so the call only takes it to -1. The stream handle of a streamed source is not
+    // touched.
+    CSoundSource::~CSoundSource()
     {
         if (m_ListNode != nullptr)
             StopLinked();
@@ -1827,6 +1790,11 @@ namespace
             return;
         }
         free(ptr);
+    }
+
+    void CSoundSource::operator delete(void* block, size_t size)
+    {
+        SoundSourceFree(block, (unsigned)size);
     }
 
     // --- Sound::StreamedSource (vtable 0x005ca05c) ---
@@ -2355,7 +2323,7 @@ namespace
     // The engine equipment's sound emitter (vtable 005dd084, built by FUN_00527a70 into a
     // FUN_00428f80(0x68) block, i.e. malloc): a Sound::Source3D grown by one field, the
     // archetype it holds a reference on at +0x64. Against Source3D's table (005c9efc) it
-    // replaces slot 41 only.
+    // replaces the destructor only.
     struct CEquipSoundEmitter : CSpatialSource
     {
         // FUN_00527a70 -- Acquire with no null test and its result dropped.
@@ -2365,19 +2333,12 @@ namespace
             m_EmitterArch->Acquire();
         }
 
-        // FUN_00527b00 -- slot 41: the body FUN_00527b20, then the 0x68 free (FUN_00428fc0)
-        // when bit 0 is set; returns this either way.
-        void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
+        // FUN_00527b20 -- the Stop body FUN_004293e0 called directly, the archetype released
+        // (no null test), then the Sound::Source destructor.
+        ~CEquipSoundEmitter() override
         {
-            // FUN_00527b20 -- the Stop body FUN_004293e0 called directly, the archetype
-            // released (no null test), then the Sound::Source destructor FUN_00429140.
             CSoundSource::Stop();
             m_EmitterArch->Release();
-            Teardown();
-            void* const self = this;
-            if ((deleteFlag & 1) != 0)
-                SoundSourceFree(self, 0x68);
-            return self;
         }
 
         Archetype::ISound* GetEmitterArch() const { return m_EmitterArch; }
@@ -2431,18 +2392,13 @@ namespace
             *out = velocity;
             return GR_OK;
         }
-        // FUN_0052f080 -- slot 41, body FUN_0052f0a0.
-        void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
+        // FUN_0052f0a0 -- both archetypes released, then the Sound::Source destructor.
+        ~CThrusterSoundSource() override
         {
             if (m_ExteriorArch != nullptr)
                 m_ExteriorArch->Release();
             if (m_InteriorArch != nullptr)
                 m_InteriorArch->Release();
-            Teardown();
-            void* const self = this;
-            if ((deleteFlag & 1) != 0)
-                SoundSourceFree(self, 0x50);
-            return self;
         }
 
         // The field stores at the head of FUN_0052efb0 (after its FUN_00429040(1)); the

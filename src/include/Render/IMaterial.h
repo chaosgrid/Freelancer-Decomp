@@ -51,7 +51,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
     virtual const char* __thiscall ClassName() = 0;
-    virtual void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) = 0;
+    virtual ~IMaterial() noexcept(false) {}
     virtual Genresult __thiscall InitializeFromDescriptor(void* arg) = 0;
     virtual Genresult __thiscall ApplyInitialRenderStates(void* arg) = 0;
     virtual Genresult __thiscall Setup() = 0;

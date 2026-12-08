@@ -605,12 +605,12 @@ namespace Archetype
 
     void CCliObjArchetype::Release()
     {
-        // FUN_00406b60: --ref; at 0 → Slot11 then ScalarDeletingDtor(1).
+        // FUN_00406b60: --ref; at 0 → Slot11, then the companion is deleted.
         m_RefCount -= 1;
         if (m_RefCount == 0)
         {
             ReleaseResources();
-            ScalarDeletingDtor(1);
+            delete this;
         }
     }
 
@@ -934,20 +934,6 @@ namespace Archetype
         m_StateFlags = (unsigned char)(m_StateFlags & ~CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
     }
 
-    void CCliObjArchetype::DestroyMostDerived()
-    {
-        this->~CCliObjArchetype();
-    }
-
-    void* CCliObjArchetype::ScalarDeletingDtor(unsigned flags)
-    {
-        // FUN_00406940: dtor body then optional operator delete.
-        DestroyMostDerived();
-        if ((flags & 1) != 0)
-            ::operator delete(this);
-        return this;
-    }
-
     // Helpers local to this file.
     namespace
     {
@@ -1142,11 +1128,6 @@ namespace Archetype
         return false;
     }
 
-    void CCliShipArchetype::DestroyMostDerived()
-    {
-        this->~CCliShipArchetype();
-    }
-
     void CCliShipArchetype::Redefine(ICliObj* donor)
     {
         // FUN_00407830 — base LOD redefine then ship cam/id fields.
@@ -1221,11 +1202,6 @@ namespace Archetype
         memcpy(m_ShapeNameText, src, len);
         m_ShapeNameText[len] = '\0';
         m_ShapeNameLen = len;
-    }
-
-    void CCliSolarArchetype::DestroyMostDerived()
-    {
-        this->~CCliSolarArchetype();
     }
 
     // retail FUN_00407bd0.
@@ -1985,11 +1961,6 @@ namespace Archetype
         m_HitEffectIDs.Capacity = nullptr;
     }
 
-    void CCliMunitionArchetype::DestroyMostDerived()
-    {
-        this->~CCliMunitionArchetype();
-    }
-
     // Inlined in FUN_004089a0 and in Load: release every live EffectArch, then erase.
     void CCliMunitionArchetype::ReleaseLiveEffects()
     {
@@ -2196,11 +2167,6 @@ namespace Archetype
         m_ShieldHitEffects.Begin = nullptr;
         m_ShieldHitEffects.End = nullptr;
         m_ShieldHitEffects.Capacity = nullptr;
-    }
-
-    void CCliShieldGeneratorArchetype::DestroyMostDerived()
-    {
-        this->~CCliShieldGeneratorArchetype();
     }
 
     // LAB_004098b0.

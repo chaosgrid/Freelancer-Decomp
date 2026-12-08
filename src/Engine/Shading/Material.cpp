@@ -1147,7 +1147,7 @@ unsigned long DACOM_API CMaterialInner::Release()
     if (remaining == 0)
     {
         m_RefCount = 1;
-        m_Owner->ScalarDeletingDestructor(1);
+        delete m_Owner;
     }
     return remaining;
 }

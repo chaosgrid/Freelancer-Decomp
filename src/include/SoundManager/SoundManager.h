@@ -202,9 +202,8 @@ struct ISoundSource : IDAComponent
     // 40 +0xA0 FUN_0044fd00 -- `XOR AL,AL; RET`. Bare RET, no arguments, always false; the
     // same folded stub sits in 20 other vtables.
     virtual unsigned char __thiscall IsFadedOut() = 0;
-    // 41 +0xA4 FUN_00428820 RET 0x4 -- MSVC's scalar deleting destructor (the base class uses
-    // its own, FUN_004290a0, which reinstalls PTR_LAB_005c9fac first).
-    virtual void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) = 0;
+    // 41 +0xA4 -- the destructor.
+    virtual ~ISoundSource() {}
     // 42 +0xA8 RET 0x8 -- two arguments, and the second is a float. Source3D's LAB_0042a020
     // integrates the velocity triple at +0x48 into the position at +0x30 by that delta, then
     // calls its own slot 31 with the first argument and slot 29 (IsFinished), returning the

@@ -85,7 +85,7 @@ namespace
             {
                 if (agg->InnerOut != nullptr)
                     *agg->InnerOut = nullptr;
-                object->ScalarDeletingDestructor(1);
+                delete object;
                 *instance = nullptr;
                 return result;
             }

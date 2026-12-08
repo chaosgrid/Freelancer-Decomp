@@ -11,7 +11,6 @@
 #include "MoviePlayer.h"
 #include "Runtime.h"
 
-#include <new>
 #include <string.h>
 #include <vfw.h>
 
@@ -32,21 +31,16 @@ namespace
     // DAT_06ada238 is four zero bytes. MCIWndCreateA reads it as an empty C string.
     const char g_Approach2EmptyFile[4] = { 0, 0, 0, 0 };
 
-    // PTR_LAB_06ada20c slots after the scalar delete. Retail stores one __amsg_exit address in every slot.
+    // PTR_LAB_06ada20c slots after the destructor. Retail stores one __amsg_exit address in every slot.
     void Approach2BaseAbort()
     {
         MovieAbortRuntime();
     }
 } // namespace
 
-CApproach2Base* CApproach2Base::ScalarDelete(uint8_t flags)
+void CApproach2Base::operator delete(void* block)
 {
-    new (this) CApproach2Base;
-    if ((flags & 1) != 0)
-    {
-        MovieOperatorDelete(this);
-    }
-    return this;
+    MovieOperatorDelete(block);
 }
 
 void CApproach2Base::DestroyWindows() { Approach2BaseAbort(); }
@@ -138,21 +132,9 @@ CApproach2Player::CApproach2Player()
     m_ParentWindow = nullptr;
 }
 
-// 0x06ac1100. Scalar deleting destructor.
-CApproach2Base* CApproach2Player::ScalarDelete(uint8_t flags)
-{
-    Destroy();
-    if ((flags & 1) != 0)
-    {
-        MovieOperatorDelete(this);
-    }
-    return this;
-}
-
 // 0x06ac1120. Destroy the MCI child and release the VC6 path.
-void CApproach2Player::Destroy()
+CApproach2Player::~CApproach2Player()
 {
-    new (this) CApproach2Player(CApproach2Player::VTABLE_ONLY);
     if (m_ParentWindow != nullptr)
     {
         DestroyWindow(m_MciWindow);
@@ -170,7 +152,6 @@ void CApproach2Player::Destroy()
             m_Path.Ptr = nullptr;
             m_Path.Length = 0;
             m_Path.Capacity = 0;
-            new (this) CApproach2Base;
             return;
         }
         MovieOperatorDelete(text - 1);
@@ -179,7 +160,6 @@ void CApproach2Player::Destroy()
     m_Path.Ptr = nullptr;
     m_Path.Length = 0;
     m_Path.Capacity = 0;
-    new (this) CApproach2Base;
 }
 
 // 0x06ac1190. Parent window procedure body. WM_CREATE creates the MCI child.
