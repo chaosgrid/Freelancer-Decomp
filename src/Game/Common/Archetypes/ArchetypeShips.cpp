@@ -522,8 +522,8 @@ namespace Archetype
             {
                 GroupFuse fuse;
                 fuse.Fuse.ID = CreateID(reader.GetValueString(0));
-                fuse.Value1 = reader.GetValueFloat(1);
-                fuse.Value2 = reader.GetValueFloat(2);
+                fuse.StartOffset = reader.GetValueFloat(1);
+                fuse.HitPointThreshold = reader.GetValueFloat(2);
                 group->Fuses.Items->push_back(fuse);
                 group->Fuses.Count = (unsigned)group->Fuses.Items->size();
             }
@@ -672,8 +672,8 @@ namespace Archetype
             // Parsed as ReadCollisionGroup's "fuse" case; stored in the Fuses vector (+0x74).
             GroupFuse fuse;
             fuse.Fuse.ID = CreateID(reader.GetValueString(0));
-            fuse.Value1 = reader.GetValueFloat(1);
-            fuse.Value2 = reader.GetValueFloat(2);
+            fuse.StartOffset = reader.GetValueFloat(1);
+            fuse.HitPointThreshold = reader.GetValueFloat(2);
             Fuses->push_back(fuse);
             return true;
         }

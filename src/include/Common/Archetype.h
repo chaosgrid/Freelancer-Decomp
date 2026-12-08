@@ -453,8 +453,8 @@ namespace Archetype
     struct GroupFuse
     {
         IDString Fuse;
-        float Value1;
-        float Value2;
+        float StartOffset;       // fuse time the ignition starts at (first number)
+        float HitPointThreshold; // hit points at or below which the fuse is lit (second number)
     };
 
     // Archetype::DamageObjInfoList -- retail's list of DamageObjInfo (a class, per the mangling:

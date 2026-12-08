@@ -815,15 +815,15 @@ void CSrvEqObj::CheckFuses()
     RebuildServerEquip();                                        // vt +0x1dc
 
     // The archetype's fuse list (Archetype::EqObj +0x74): hull hit points <=
-    // value2 (unordered skips) lights the fuse at Value1.
+    // HitPointThreshold (unordered skips) lights the fuse at StartOffset.
     CEqObj* const ce = Ceqobj();
     std::vector<Archetype::GroupFuse> const& archFuses = *ce->Eqobjarch()->Fuses;
     for (std::vector<Archetype::GroupFuse>::const_iterator it = archFuses.begin();
          it != archFuses.end(); ++it)
     {
-        if (ce->GetHitPts() > it->Value2)
+        if (ce->GetHitPts() > it->HitPointThreshold)
             continue;
-        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->Value1, -1.0f); // vt +0x1e4
+        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, -1.0f); // vt +0x1e4
     }
 
     // Every arch group's own FuseIgnitions, same test on the group's hit
@@ -836,9 +836,9 @@ void CSrvEqObj::CheckFuses()
         for (std::vector<Archetype::GroupFuse>::const_iterator it = groupFuses.begin();
              it != groupFuses.end(); ++it)
         {
-            if (group->GetHitPoints() > it->Value2)
+            if (group->GetHitPoints() > it->HitPointThreshold)
                 continue;
-            LightFuse(0, it->Fuse, group->GetID(), it->Value1, -1.0f);
+            LightFuse(0, it->Fuse, group->GetID(), it->StartOffset, -1.0f);
         }
     }
 }

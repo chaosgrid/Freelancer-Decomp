@@ -2991,12 +2991,12 @@ namespace
             for (size_t index = 0; index < list.size(); ++index)
             {
                 Archetype::GroupFuse const& node = list[index];
-                // Hit points re-read per node; hp <= Value1 ignites (NaN does not). The host's
-                // own Ignite slot (a ship runs FUN_00545a90).
-                if (static_cast<CSimple*>(obj)->GetHitPts() <= node.Value1)
+                // Hit points re-read per node; hp <= HitPointThreshold ignites at StartOffset
+                // (NaN does not). The host's own Ignite slot (a ship runs FUN_00545a90).
+                if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
                 {
                     static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
-                                                                   node.Value2, -1.0f);
+                                                                   node.StartOffset, -1.0f);
                 }
                 // FUN_00432240 find in DAT_00675400.
                 CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
@@ -3018,10 +3018,10 @@ namespace
                 {
                     Archetype::GroupFuse const& node = items[index];
                     // As above, on the group's hit points and its arch id (no test).
-                    if (group->GetHitPoints() <= node.Value1)
+                    if (group->GetHitPoints() <= node.HitPointThreshold)
                     {
                         static_cast<CClientEquippedObj*>(host)->LightFuse(
-                            0, &node.Fuse, group->GetID(), node.Value2, -1.0f);
+                            0, &node.Fuse, group->GetID(), node.StartOffset, -1.0f);
                     }
                     // FUN_0052c7a0 (a find) in DAT_00675400.
                     CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);

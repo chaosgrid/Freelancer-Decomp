@@ -1234,7 +1234,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
 
 // The light/unlight pass ApplyRootEntry and ApplyGroupEntry share (both
 // inline it): damage (hit points dropping from Before to After) lights every
-// fuse whose threshold value2 lies in [After, Before); healing unlights every
+// fuse whose HitPointThreshold lies in [After, Before); healing unlights every
 // fuse whose threshold lies in [Before, After). Before is re-read for every
 // node (LightFuse / UnlightFuse may change it).
 template <typename FReadHitPtsType>
@@ -1245,21 +1245,21 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
     {
         if (readHitPts() > after)
         {
-            if (!(readHitPts() > it->Value2))
+            if (!(readHitPts() > it->HitPointThreshold))
                 continue;
             // Skips "less" and unordered alike.
-            if (!(it->Value2 >= after))
+            if (!(it->HitPointThreshold >= after))
                 continue;
-            LightFuse(inflictorID, it->Fuse, subObjID, it->Value1, -1.0f);
+            LightFuse(inflictorID, it->Fuse, subObjID, it->StartOffset, -1.0f);
         }
         else
         {
-            if (!(it->Value2 < after))
+            if (!(it->HitPointThreshold < after))
                 continue;
             // Skips "greater" and unordered alike.
-            if (!(readHitPts() <= it->Value2))
+            if (!(readHitPts() <= it->HitPointThreshold))
                 continue;
-            UnlightFuse(it->Fuse, subObjID, it->Value1);
+            UnlightFuse(it->Fuse, subObjID, it->StartOffset);
         }
     }
 }
