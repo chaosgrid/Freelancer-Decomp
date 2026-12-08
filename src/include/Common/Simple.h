@@ -110,7 +110,7 @@ public:
     Universe::IZone* GetCurrentZone() const { return m_CurrentZone; }
     float GetZoneImmersion() const { return m_ZoneImmersion; }
 
-private:
+protected:
     // +0x9c. Every CSimple can be watched through this embedded Watchable; watchers recover
     // the CSimple by subtracting 0x9c (TractorArm::GetTarget/SetTarget, CEGun's lock).
     CWatchable m_SelfWatchable;    // +0x9c
@@ -125,7 +125,6 @@ private:
     unsigned m_OwnerPlayer;       // +0xb4
     float m_HitPts;               // +0xb8
 
-protected:
     // +0xbc (0x14 bytes in retail): the set of damaged-object hardpoint names already attached
     // to this object -- a VC6 std::set<CacheString> (allocator byte +0xbc, _Head +0xc0, _Nil
     // +0xc4, _Multi byte +0xc8, _Size +0xcc). Identified from its two users:
@@ -145,11 +144,8 @@ protected:
         }
     };
     std::set<CacheString, CacheStringLess> m_AttachedDamageObjs; // +0xbc
-
-private:
     unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)]; // keeps +0xd0
 
-protected:
     // +0xd0 / +0xdc: the lazily-cached center of mass and radius. cache_physical_props
     // (0x062b5ed0) writes both; get_physical_radius_r reads them and recomputes while
     // m_CachedRadius is the ctor's -1.0f sentinel.

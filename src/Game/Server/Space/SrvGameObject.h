@@ -294,7 +294,7 @@ public:
     // FUN_06cef3b0(obj, player_id, mark_type), so it holds player ids; FUN_06cef450
     // answers "has that player marked this object?". The answer is a wire field of
     // CREATELOOT (+0x08), CREATESHIP and CREATESOLAR (+0xA8).
-private:
+protected:
     std::list<unsigned int> m_MarkedByPlayers;
 
 public:
@@ -316,7 +316,6 @@ protected:
     // above 0; read by EqObj::update and StarSystem.
     double m_LastDamageTime;
 
-private:
     // retail +0x2c/+0x30/+0x34 -- VC6 std::list of 0x14-byte nodes (0x0c of
     // value): the active invincibility commands, one per Type. Built by the ctor
     // (`PUSH 0x14` / operator new), maintained only by SetInvincible (+0x194),

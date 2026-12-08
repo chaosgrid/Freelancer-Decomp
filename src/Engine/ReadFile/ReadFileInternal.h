@@ -382,16 +382,10 @@ public:
         m_PathPrefix = 0;
     }
 
-private:
+protected:
     unsigned long m_RefCount;
-
-protected:
     char m_RootPath[264];
-
-private:
     IFileSystem* m_NestedChild;
-
-protected:
     unsigned long m_PathPrefix;
 
 public:
@@ -408,8 +402,6 @@ protected:
     // Retail DOS +0x128: 1 once this instance is bound to one file (or to a nested
     // parent file); CDosFileSystem::CreateInstance refuses to run on such an instance.
     unsigned long m_FileInstance;
-
-private:
     std::map<unsigned long, DosOpenFile*> m_OpenFiles;
     std::vector<DosMapToken*> m_MapTokens;
 };

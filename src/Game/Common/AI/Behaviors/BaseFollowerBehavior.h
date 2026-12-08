@@ -109,7 +109,6 @@ protected:
     CMatchThrottle2Idea m_MatchThrottle; // +0x34 (ctor FUN_062d5aa0)
     CFaceIdea m_Face;                  // +0x90 (ctor FUN_062d6750)
     CMoveIdea m_Move;                  // +0x150 (ctor FUN_062d4e60)
-private:
     CBreakAwayIdea m_BreakAway;        // +0x1c8 (ctor FUN_062d8970)
     CAfterburnerIdea m_Afterburner;    // +0x264 (ctor FUN_062da500)
     // +0x278 / +0x27c: the manager's own Dock (m_BehaviorDispatchTable[7], Manager+0x190) and
@@ -118,20 +117,16 @@ private:
     // to their +0x1c and dispatches slots 3/4/7/10, the manager's own protocol.
     CBehavior* m_DockDelegate;         // +0x278
     CBehavior* m_GotoDelegate;         // +0x27c
-protected:
     unsigned char m_LeftTradeLane;      // +0x280: OnEvent sets it when the owner left a trade lane
     unsigned char m_InTradeLane;        // +0x281: go_tradelane accepted the record's lane order (returned 0)
-private:
     unsigned char m_DockDelegateActive; // +0x282: m_DockDelegate is running
     // +0x283: OnEngage sets it for a player owner; OnUpdate's one catch-up goto to a distant,
     // slow leader runs while it is set and clears it.
     unsigned char m_PlayerCatchUp;
     unsigned char m_GotoDelegateActive; // +0x284: m_GotoDelegate is running
-protected:
     unsigned char m_LeaderLeftSystem; // +0x285: the leader left through a gate (record +0xb0 consumed); OnUpdate then
                                      // returns busy
     // The original has an int here (+0x288) that OnEngage() zeroes; nothing reads it.
-protected:
     unsigned char m_KeepThrottleOnCommit; // +0x28c: restored into m_MatchThrottle's m_KeepThrottleOnCommit after
                                          // FollowBehavior's forced Commit
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);

@@ -128,40 +128,24 @@ public:
 protected:
     int m_ToolTip2IDs;               // +0x32c
     unsigned char m_ButtonBits;      // +0x330
-
-private:
     unsigned char m_ButtonBits2;     // +0x331
     unsigned char m_Spin;           // +0x332
-
-protected:
     unsigned char m_Blink;          // +0x333
     unsigned char m_BlinkPhase;     // +0x334
     unsigned char m_MontageMode;     // +0x335
-
-private:
     unsigned char m_UseColour;      // +0x336
     unsigned char m_Glow;           // +0x337
 public:
     ButtonMontageTile* MontageTile; // +0x338
-private:
+protected:
     float m_SpinAngle;               // +0x33c
     float m_SpinSpeed;               // +0x340
-
-protected:
     float m_BlinkTimer;              // +0x344
     unsigned long m_GlowARGB;        // +0x348
-
-private:
     int m_CommandID;                 // +0x34c
-
-protected:
     std::string m_Mesh2;             // retail +0x350 (VC6 std::string)
     std::string m_SoundName;         // retail +0x360 (VC6 std::string)
-
-private:
     unsigned char m_Colour[4];       // retail +0x370
-
-protected:
     int m_UISoundSlot;               // retail +0x374
 
 private:

@@ -343,22 +343,16 @@ protected:
 public:
     unsigned char GetExpanded() const { return m_Expanded; }
 
-private:
+protected:
     float m_ViewRadius;                  // +0x388
     Vector m_ViewCenter;                // +0x38c
-
-protected:
     BaseWatcher m_ViewObject;            // +0x398
     PartCache m_PartCache;              // +0x3a0
     unsigned short m_SubTargetID;        // +0x3b4
     // CGameCamera is 4 bytes smaller than retail's, so the members after it sit 4 lower than in
     // retail (retail offsets in brackets).
     CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4ac (retail .. +0x4b0)
-
-private:
     unsigned char m_SubTargetPickEnabled; // +0x4ac (retail +0x4b0)
-
-protected:
     Vector m_HitCenter;                 // +0x4b0 (retail +0x4b4)  derived ctors (HUD_Target {-0.387, -0.29, -1})
     float m_HitHalfWidth;                // +0x4bc (retail +0x4c0)  HUD_Target 0.11
     float m_HitHalfHeight;               // +0x4c0 (retail +0x4c4)  HUD_Target 0.11

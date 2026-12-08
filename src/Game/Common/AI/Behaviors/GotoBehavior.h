@@ -76,11 +76,9 @@ protected:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
     CMoveIdea m_Move;               // +0x2c, ends +0xa4 (watcher at +0x40)
-private:
     CFaceIdea m_Face;               // +0xa4, ends +0x164 (watcher at +0xb8)
     CSplineMoveIdea m_SplineMove;        // +0x164, ends +0x2d8 (watchers at +0x18c / +0x204)
 
-protected:
     // +0x2d8..+0x2e0: the steering triple SetDirection (FUN_062fe970) writes -- -Dir.y and
     // -Dir.x scaled by 1/turn-sensitivity and clamped to [-1,1], then -Dir.z
     // (FSTP dword at .text:062fe9cb/062fe9de/062feaca).
@@ -98,26 +96,20 @@ protected:
     unsigned char m_BrakeReverse;        // +0x2ec. BrakeReverse() state (FreeFlight OnEngage: owner throttle < 0);
                                         // player goto then reverses
     // The original has a float here (+0x2f0) that the constructor sets to 1.5f; nothing reads it.
-protected:
     int m_GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors m_GotoOp's
                                    // m_GotoKind (0/1/2) into it.
-private:
     // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.P2 here (.text:062fe750-062fe763);
     // Update mirrors other points into it. Not written by the ctor (value-initialised here).
     Vector m_ActiveTargetPos;
-protected:
     // +0x304..+0x30c: the goto destination point. OnApplyDirective's case 1 copies m_GotoOp.Destination
     // here (.text:062fe76b-062fe783); FreeFlightBehavior::OnEngage sets all three to 1e6f.
     // The ctor zeroes them.
     Vector m_Destination;
-private:
     BaseWatcher m_DestinationWatcher;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
                                   // unwatched via set(nullptr) by the real destructor.
     ICRSplineSegment m_Spline;    // +0x318 (ends +0x358). Real, already-ported type
                                   // (ICRSplineSegment.h).
-protected:
     float m_ArrivalRange;             // +0x358. Set to 200.0f by ctor (retail: 0x43480000).
-private:
     float m_MaxSpeed;               // +0x35c. Set to -1.0f by ctor (retail: 0xbf800000); OnApplyDirective: m_GotoOp.m_MaxSpeed.
     float m_MaxThrottle;                // +0x360. Set to 1.0f by ctor (retail: 0x3f800000).
     // +0x364: Update()'s "far enough to cruise" byte -- written only at .text:062fe237 as
@@ -125,10 +117,8 @@ private:
     // retail's ctor (value-initialised here).
     unsigned char m_FarEnoughToCruise; // +0x364. Update: (clearance > 1750.0f) taken once per goto; the cruise wish when
                                       // not forced
-protected:
     unsigned char m_CruiseRangePending; // +0x365. Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then
                                        // clears it
-private:
     unsigned char m_FlyThrough;          // +0x366. Zeroed by ctor. OnApplyDirective: m_GotoOp.m_FlyThrough.
     // The original has a byte here (+0x367) that SetContext sets to 1 and OnApplyDirective to the
     // goto op's Field59; nothing reads it.

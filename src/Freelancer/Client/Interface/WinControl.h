@@ -463,32 +463,21 @@ protected:
     int m_ToolTipIDs;                 // +0x0cc
     char m_MeshPath[0x100];           // +0x0d0
     char m_HardpointName[0x100];      // +0x1d0
-
-private:
     unsigned char m_Captured;        // +0x2d0
-
-protected:
     unsigned char m_NoZEnable;       // +0x2d1
     unsigned char m_Field2d2;         // +0x2d2 -- property 9 (FUN_005a13c0) and 1 by several subclasses; never read in
                                     // the exe
-
-private:
     unsigned char m_IdentityHitOrientation; // +0x2d3
     // +0x2d4 -- not written by the ctor and never read by WinControl itself: the HUD panels park
     // a child's rest Offset here (HUD_Target 0x004e0ee0.., HUD_ContactList 0x004d38e7) and hand
     // it to ButtonMover as the slide start (0x0045ce55, 0x004e4188).
     Vector m_HomeOffset;
 
-protected:
     // +0x2e0 -- ctor {0, 0, 10000.0f}; the ButtonControl, StaticControl, TextControl and
     // WireStaticControl SetPosition overrides store their NewPosition here. No reader found.
     Vector m_RequestedPosition;
-
-private:
     int m_UserData;                   // +0x2ec -- ctor 0
     void* m_OwnerData;                 // +0x2f0 -- ctor 0
-
-protected:
     unsigned char m_PositionFlags;   // +0x2f4 -- bit0: instance position includes +0xa8
     // +0x2f8: the orientation and position of the hardpoint this control is attached to, as
     // GetHardpointTransform fills them.

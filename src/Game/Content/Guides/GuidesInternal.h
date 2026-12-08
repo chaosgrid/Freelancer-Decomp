@@ -539,30 +539,21 @@ protected:
     // m_Directive takes NewObject (AssignDirective), then List takes one more reference.
     void KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list);
 
-private:
     Vector m_FirstPosition = {};                   // +0x118 desc +0x124 (SetGuide follow offset)
-protected:
     Vector m_Destination = {};                     // +0x124 desc +0x130
-private:
     float m_Range = 0.0f;                          // +0x130 desc +0x13c
-protected:
     FixedString<0x30> m_TargetName;                    // +0x134 desc +0x140
     unsigned int m_TargetID = 0;                   // +0x168 FindObjectIDByName(m_TargetName)
-private:
     unsigned char m_Cruise = 0;                   // +0x16c desc +0x174 -> SetGuide m_Cruise
     unsigned char m_NoCruise = 0;                 // +0x16d desc +0x175 -> SetGuide m_NoCruise
     unsigned char m_StartFollowing = 1;               // +0x16e desc +0x176 -> SetGuide m_StartFollowing
     // +0x170: the last directive handed out; a ref-holding member, released after +0x180 and
     // +0x1a0 (member order).
     RefHandle<CObjListDirective> m_Directive;
-protected:
     int m_State = 1;                               // +0x174 1..10 (dock guide also 12, 13)
     int m_PrevState = 0;                           // +0x178
-private:
     int m_Priority = 0;                            // +0x17c desc +0x114 -> Op.Priority
-protected:
     std::list<NNPathLeg> m_Path;                  // +0x180
-private:
     Vector m_Waypoint = {};                        // +0x18c (not set by the ctor in retail)
     float m_Timer = 0.0f;                          // +0x198 state 3 nag timer
     int m_NagCount = 0;                            // +0x19c state 3 "get going" count

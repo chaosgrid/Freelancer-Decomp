@@ -316,7 +316,7 @@ public:
     unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }
 
-private:
+protected:
     EquipManager m_EquipManager;     // +0xe4
     int m_VibeID;                   // +0x104  Reputation group id (get_vibe returns int; -1 = none)
     // +0x108..+0x13b: the object's space costume (13 dwords: four part ids, eight accessory
@@ -326,13 +326,11 @@ private:
     Costume m_SpaceCostume;
 public:
     unsigned VoiceID;             // +0x13c  SendComm's default voice (06cf930c)
-private:
+protected:
     // +0x140: the cloak fraction 0..1 (get_cloak_percentage 06287230 returns it; CECloakingDevice
     // update 06294738 stores cloak_percent() here; >= 1.0 = fully cloaked).
     float m_CloakPercent;
     ArchGroupManager m_ArchGroups; // +0x144
-
-protected:
     unsigned char m_WeaponsOffline; // +0x15c  CELauncher::IsDisabled gate (+0x15d..: padding)
     unsigned m_DockingBaseID;       // +0x160
 
@@ -356,8 +354,6 @@ public:
 
 protected:
     unsigned m_DockingPointBaseID;  // +0x164
-
-private:
     struct INotify* m_Notify;       // +0x168
     // get_explosion_dmg_bounding_sphere's lazy cache (0x062abd50/0x062abda0). Both
     // accessors are const in retail (QBE/IBE...const), so the cache fields are mutable.

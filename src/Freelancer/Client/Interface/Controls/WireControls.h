@@ -140,34 +140,20 @@ protected:
     // A non-empty name replaces the sound name and its UI sound slot is looked up.
     void StoreSoundName(char const* newSoundName);
 
-private:
     Matrix m_WireOrientation;        // +0x32c
     Vector m_WireCenter;           // +0x350
-
-protected:
     unsigned char m_WireState;       // +0x35c
-
-private:
     unsigned char m_FlushFlags;      // +0x35d WireState2 bits
     unsigned char m_Blink;          // +0x35e
     unsigned char m_BlinkPhase;     // +0x35f
     float m_BlinkTimer;              // +0x360
     int m_ToolTipAux;                // +0x364 -- not written by any WireStaticControl code
-
-protected:
     std::string m_SoundName;         // retail +0x368 (VC6 std::string)
-
-private:
     unsigned char m_Colour[4];       // retail +0x378
     unsigned char m_UseColour;      // retail +0x37c
-
-protected:
     int m_SoundSlot;                 // retail +0x380
-
-private:
     unsigned m_EdgeMask;             // retail +0x384
 
-protected:
     // The blink half of both slot 11 overrides (inlined in each in retail).
     void UpdateBlink();
 

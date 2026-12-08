@@ -240,7 +240,7 @@ struct CMissionScript : CMissionObject
     unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
     float GetElapsedTime() const { return m_ElapsedTime; }
 
-private:
+protected:
     // Trigger engine members.
     TriggerMap m_TriggerMap;                                   // +0x1b0 all triggers by id
     std::list<TriggerMap::iterator> m_ActiveTriggers;          // +0x1c4 active (map nodes)
@@ -252,16 +252,13 @@ public:
     // Act_NagDistTowards / Act_NagDistLeaving insert, Act_NagOff erases, FUN_06ecef10 gets the
     // messages, slot 22 / the dtor delete every value). MissionNag.h.
     std::map<unsigned int, CMissionNag*> Nags;
-private:
+protected:
     unsigned char m_NagClamp = 0;                               // +0x218 (ctor 0)
     MissionNNPath m_NNPath;                                    // +0x21c (0x88 bytes)
     IStoryMissionEvents* m_StoryEvents;                         // +0x2a4 = CreateParms +8
-
-protected:
     int m_PreviousMissionState;                                 // +0x2a8 (ctor 2)
     int m_MissionState;                                         // +0x2ac desired (ctor 2)
 
-private:
     // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730). The ctor's 0
     // (06eb7793) is the only write in content.dll; the port's ctor stores freelancer.ini
     // [Developer] missions_cannot_fail there (ContentMissionsCannotFail).
@@ -315,7 +312,7 @@ private:
 public:
     // +0x310 (head +0x314, size +0x318): ambient scenes.
     std::list<MissionAmbientScene> AmbientScenes;
-private:
+protected:
     // +0x31c: costumes of the [Dialog] "line = ..., Player" speakers (FUN_06eb84c0, unique by
     // FUN_06eb8ef0), sent as CostumeHint on space enter (FUN_06eba720).
     std::vector<Costume> m_DialogCostumes;

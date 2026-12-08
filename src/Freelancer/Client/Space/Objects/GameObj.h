@@ -374,12 +374,10 @@ public:
     int JumpInComplete(unsigned systemID) override;
 
     // ---- data (IObjInspectImpl ends at +0x14) ---------------------------------------
-private:
+protected:
     CClientGameobj* m_ListNext;          // +0x14  ObjDB bucket link (FUN_00542350 / 00542390)
     CClientGameobj* m_ListPrev;          // +0x18
     ClientGameobjKind m_ManagerKind;    // +0x1c  ObjDB bucket (1 ship, 2 solar, 3 beam, ...)
-
-protected:
     ActionDB m_Actions;                  // +0x20  update(Dt) by slot 93, add by slot 108
     GameobjEffectList m_EffectList;     // +0x28
     float m_NebulaUpdateTimer;                  // +0x34  ctor 0; slot 100 sets 10.0f; Ship ctor rand()/32768
@@ -387,8 +385,6 @@ protected:
     float m_NebulaFogFactor;             // +0x3c  its fog factor; both feed FUN_005554d0
     Archetype::Explosion* m_ExplosionArch; // +0x40 slot 92 resolves; the dtor releases
     unsigned char m_Flags;               // +0x44  bit0 slot 86/87, bit1 slot 88/89, bit2 slot 85
-
-private:
     FontString m_HUDLabel;            // +0x48  FUN_004144b0; FUN_0053a9e0 returns its address
     int m_HUDLabelSurfaceWidth;                    // +0x7c  surface width DAT_00610850 (FUN_0053aa10 / 0053a9f0)
     unsigned char m_SoundAllocatorByte;  // +0x80  the ctor copies the kind's low byte here
@@ -400,7 +396,6 @@ private:
     int m_AttitudeCountdown;             // +0xa0  ctor -1
     unsigned char m_FactionDiscovered;          // +0xa4  FUN_0053a9c0 get / FUN_0053a9d0 set
 
-protected:
     // +0xa8 -- Port layout: in retail sizeof(GameObject) is 0xa8 and +0xa8 is the first derived
     // field of Simple (bWatchListed), MedAsteroid (bInstantKill), DynamicAsteroid (Owner) and
     // Debris (DeathMethod). PostCreateInit (FUN_00539740) tests type & 0x107ffdff before reading
