@@ -1293,12 +1293,12 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
 {
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
-    EngineComponentDesc* extended = reinterpret_cast<EngineComponentDesc*>(desc);
-    if (extended->Size != sizeof(EngineComponentDesc) || std::strcmp(extended->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
+    EngineComponentDesc* extended = static_cast<EngineComponentDesc*>(desc);
 
     CDeformableObject* object =
         new (std::nothrow) CDeformableObject();

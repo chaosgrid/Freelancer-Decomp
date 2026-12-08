@@ -656,13 +656,13 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
 {
     Genresult result = GR_OK;
     CDirectX9* object = nullptr;
-    AggregatedComponentDesc* ext = reinterpret_cast<AggregatedComponentDesc*>(desc);
-    if (ext->Size != 0x14 || std::strcmp(ext->InterfaceName, m_Name) != 0)
+    if (desc->Size != 0x14 || std::strcmp(desc->InterfaceName, m_Name) != 0)
     {
         result = GR_INTERFACE_UNSUPPORTED;
     }
     else
     {
+        AggregatedComponentDesc* ext = static_cast<AggregatedComponentDesc*>(desc);
         // RP8 allocates the retail object size kRp8ObjectSize (0x230C); RP9's object is its own.
         void* memory = calloc(sizeof(CDirectX9), 1);
         if (memory != nullptr)

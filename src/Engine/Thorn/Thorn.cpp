@@ -70,12 +70,12 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            AggregatedComponentDesc* extended = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (std::strcmp(extended->InterfaceName, Name) != 0)
+            if (std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* extended = static_cast<AggregatedComponentDesc*>(desc);
 
             IDAComponent* object = nullptr;
             IDAComponent* inner = nullptr;

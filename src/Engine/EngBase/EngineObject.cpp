@@ -699,7 +699,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         desc.SystemContainer = systemContainer;
 
         const char* status = g_StatusFailed;
-        if (dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created) >= 0)
+        if (dacom->CreateInstance(&desc, &created) >= 0)
         {
             status = g_StatusOk;
             BuildNodeName(nodeName, name);
@@ -801,7 +801,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
         Aggdesc desc;
         desc.Size = AGG_DESC_SIZE_SEARCH_PATH;
         desc.InterfaceName = g_NameSearchPath;
-        if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+        if (DACOM_Acquire()->CreateInstance(&desc,
                                             (void**)(&created)) >= 0)
         {
             (static_cast<ISearchPath*>((void*)created))->SetPath(path);

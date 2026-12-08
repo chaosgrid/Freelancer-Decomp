@@ -658,7 +658,7 @@ namespace AlchemyImpl
 
     Genresult CAlchemy::AcquirePipelineInterfaces(Aggdesc* desc)
     {
-        g_PipelineOuter = reinterpret_cast<AggregatedComponentDesc*>(desc)->Outer;
+        g_PipelineOuter = static_cast<AggregatedComponentDesc*>(desc)->Outer;
         g_InitializedAlchemy = this;
         Genresult result = g_PipelineOuter->QueryInterface(
             Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));

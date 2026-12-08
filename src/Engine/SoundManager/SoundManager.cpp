@@ -990,12 +990,12 @@ CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(g_Componen
 Genresult DACOM_API CSoundManagerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
     // FUN_06ee8310. No null checks on Desc, its name or Instance.
-    AggregatedComponentDesc* soundDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-    if (soundDesc->Size != AGG_DESC_SIZE || strcmp(soundDesc->InterfaceName, Name) != 0)
+    if (desc->Size != AGG_DESC_SIZE || strcmp(desc->InterfaceName, Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
+    AggregatedComponentDesc* soundDesc = static_cast<AggregatedComponentDesc*>(desc);
 
     // calloc: every field FUN_06ee1b40 does not store (m_DeviceGUID +0x38, m_Window retail +0xF4, ...)
     // starts zeroed.

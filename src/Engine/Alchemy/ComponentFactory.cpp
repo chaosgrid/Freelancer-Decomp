@@ -167,7 +167,7 @@ namespace AlchemyImpl
         const char* requestedName = nullptr;
         if (desc->Size == m_Spec.RequiredSize)
         {
-            requestedName = reinterpret_cast<Aggdesc*>(desc)->InterfaceName;
+            requestedName = desc->InterfaceName;
         }
         else
         {
@@ -191,7 +191,7 @@ namespace AlchemyImpl
         if (m_Spec.Kind == KIND_ALCHEMY)
         {
             CAlchemy* alchemy = static_cast<CAlchemy*>(object);
-            AggregatedComponentDesc* aggregate = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);
             alchemy->SetController(aggregate->Outer);
             if (aggregate->Outer != nullptr)
                 *aggregate->InnerOut = alchemy->InnerUnknown();
@@ -208,7 +208,7 @@ namespace AlchemyImpl
         else if (m_Spec.Kind == KIND_FX_RUNTIME)
         {
             CFXRuntime* runtime = static_cast<CFXRuntime*>(object);
-            AggregatedComponentDesc* aggregate = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);
             runtime->SetController(aggregate->Outer);
             if (aggregate->Outer != nullptr)
                 *aggregate->InnerOut = runtime->InnerUnknown();
@@ -276,7 +276,7 @@ namespace AlchemyImpl
             // returned with *Instance = 0.
             CGenericFXObjectBase* const node = static_cast<CGenericFXObjectBase*>(object);
             const Genresult initResult =
-                node->InitializeFromFactory(reinterpret_cast<const Aggdesc*>(desc));
+                node->InitializeFromFactory(desc);
             if (initResult != GR_OK)
             {
                 object->Release();
@@ -317,7 +317,7 @@ namespace AlchemyImpl
             // Non-aggregation private descriptors retain their separate
             // initialization contract; Alchemy/Runtime inner outputs are
             // handled before Initialize above.
-            AggregatedComponentDesc* extended = reinterpret_cast<AggregatedComponentDesc*>(desc);
+            AggregatedComponentDesc* extended = static_cast<AggregatedComponentDesc*>(desc);
             if (extended->InnerOut != nullptr)
                 *extended->InnerOut = object;
         }

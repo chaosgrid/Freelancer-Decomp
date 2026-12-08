@@ -1063,12 +1063,12 @@ int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 // FUN_06c34b90 (factory table 06c367e8 slot 3).
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    EngineComponentDesc* extended = reinterpret_cast<EngineComponentDesc*>(desc);
-    if (extended->Size != 0x18 || std::strcmp(extended->InterfaceName, Name) != 0)
+    if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
+    EngineComponentDesc* extended = static_cast<EngineComponentDesc*>(desc);
 
     CRenderManager* object = new (std::nothrow) CRenderManager();
     if (object == nullptr)

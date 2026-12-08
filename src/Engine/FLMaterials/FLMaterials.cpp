@@ -66,12 +66,12 @@ namespace
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            AggregatedComponentDesc* agg = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (std::strcmp(agg->InterfaceName, Name) != 0)
+            if (std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* agg = static_cast<AggregatedComponentDesc*>(desc);
 
             CFlmMaterialObject<MaterialType>* object = new (std::nothrow) CFlmMaterialObject<MaterialType>();
             if (object == nullptr)
@@ -108,12 +108,12 @@ namespace
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            EngineComponentDesc* agg = reinterpret_cast<EngineComponentDesc*>(desc);
-            if (std::strcmp(agg->InterfaceName, Name) != 0)
+            if (std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
             return FlmCreateAppearanceInstance(agg, instance);
         }
     };

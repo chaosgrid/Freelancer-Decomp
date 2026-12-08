@@ -63,7 +63,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
     desc.InnerOut = &owner->m_InnerController;
     desc.Value = nullptr;
     void* created = nullptr;
-    const Genresult result = DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
+    const Genresult result = DACOM_Acquire()->CreateInstance(&desc, &created);
     if (result >= 0)
     {
         if (owner->m_InnerController->QueryInterface(Iids::g_Material,

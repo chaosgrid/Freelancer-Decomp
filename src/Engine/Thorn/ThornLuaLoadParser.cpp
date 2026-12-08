@@ -188,7 +188,7 @@ namespace
         desc.Outer = nullptr;
         desc.InnerOut = nullptr;
         desc.Value = 0;
-        if (manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+        if (manager->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&component.Object)) == GR_OK)
         {
             if (component.Object->QueryInterface(Iids::g_ParamCurve,
@@ -425,7 +425,7 @@ namespace
         creation.Outer = nullptr;
         creation.InnerOut = nullptr;
         creation.Value = 0;
-        const Genresult created = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&creation),
+        const Genresult created = manager->CreateInstance(&creation,
                                                           reinterpret_cast<void**>(&component.Object));
         if (created != GR_OK && !explicitType)
             return;

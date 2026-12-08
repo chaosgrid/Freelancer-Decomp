@@ -389,7 +389,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     // Neither the instance nor any result is tested.
     void* instance = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
+    manager->CreateInstance(&desc, &instance);
 
     IDAComponent* const component = reinterpret_cast<IDAComponent*>(instance);
     component->QueryInterface(Iids::g_ScriptEngine, reinterpret_cast<void**>(&m_Script));

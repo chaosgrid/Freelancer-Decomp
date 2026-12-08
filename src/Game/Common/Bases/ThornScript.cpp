@@ -91,7 +91,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
     desc.Value = 0;
 
     void* instance = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
+    manager->CreateInstance(&desc, &instance);
 
     void* queried = nullptr;
     IDAComponent* const component = static_cast<IDAComponent*>(instance);

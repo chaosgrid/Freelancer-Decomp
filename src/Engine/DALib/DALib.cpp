@@ -140,7 +140,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     {
         AggregatedComponentDesc desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
         IDAComponent* system = nullptr;
-        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&system)) ==
+        if (g_Dacom->CreateInstance(&desc, (void**)(&system)) ==
             GR_OK)
         {
             IAggregateComponent* aggregate = nullptr;
@@ -217,7 +217,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     // container is NULL here when the SystemContainer failed.
     {
         AggregatedComponentDesc desc = {8, "Engine", nullptr, nullptr, nullptr};
-        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Engine)) ==
+        if (g_Dacom->CreateInstance(&desc, (void**)(&g_Engine)) ==
             GR_OK)
         {
             g_Engine->LoadEngineComponents(container);
@@ -233,7 +233,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
         AggregatedComponentDesc desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
-        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+        if (g_Dacom->CreateInstance(&desc,
                                   (void**)(&g_FxEffectLibrary)) == GR_OK)
         {
             g_FxEffectLibrary->BindAlchemy(g_Alchemy, g_Alchemy);

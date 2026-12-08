@@ -35,13 +35,13 @@ namespace
 
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            AggregatedComponentDesc* materialDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (materialDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(materialDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* materialDesc = static_cast<AggregatedComponentDesc*>(desc);
             CMaterialObject<MaterialType>* material = new (std::nothrow) CMaterialObject<MaterialType>();
             if (material == nullptr)
             {
@@ -72,13 +72,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
-            AggregatedComponentDesc* batchedDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (batchedDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(batchedDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* batchedDesc = static_cast<AggregatedComponentDesc*>(desc);
             CBatchedMaterial* batched = new (std::nothrow) CBatchedMaterial();
             if (batched == nullptr)
             {
@@ -109,13 +109,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
-            AggregatedComponentDesc* textureDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (textureDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(textureDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* textureDesc = static_cast<AggregatedComponentDesc*>(desc);
             CTextureLibrary* texture = new (std::nothrow) CTextureLibrary();
             if (texture == nullptr)
             {
@@ -146,13 +146,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_06ec6d40.
-            AggregatedComponentDesc* animationDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (animationDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(animationDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* animationDesc = static_cast<AggregatedComponentDesc*>(desc);
             CMaterialAnimation* animation = new (std::nothrow) CMaterialAnimation();
             if (animation == nullptr)
             {
@@ -174,13 +174,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
-            AggregatedComponentDesc* batcherDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (batcherDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(batcherDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* batcherDesc = static_cast<AggregatedComponentDesc*>(desc);
             CMaterialBatcher* batcher = new (std::nothrow) CMaterialBatcher();
             if (batcher == nullptr)
             {
@@ -212,13 +212,13 @@ namespace
         {
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.
-            AggregatedComponentDesc* libraryDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-            if (libraryDesc->Size != sizeof(AggregatedComponentDesc) ||
-                std::strcmp(libraryDesc->InterfaceName, Name) != 0)
+            if (desc->Size != sizeof(AggregatedComponentDesc) ||
+                std::strcmp(desc->InterfaceName, Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
+            AggregatedComponentDesc* libraryDesc = static_cast<AggregatedComponentDesc*>(desc);
             CMaterialLibrary* library = new (std::nothrow) CMaterialLibrary();
             if (library == nullptr)
             {

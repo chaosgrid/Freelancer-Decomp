@@ -966,7 +966,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     IMaterial* material = nullptr;
     MaterialLibraryRecord* record = nullptr;
     const Genresult result = DACOM_Acquire()->CreateInstance(
-        reinterpret_cast<Aggdesc*>(&desc), (void**)&created);
+        &desc, (void**)&created);
     if (result < 0)
     {
         char message[0x2000];
@@ -1042,7 +1042,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     IMaterial* material = nullptr;
     IBatchedMaterial* batched = nullptr;
     MaterialLibraryRecord* record = nullptr;
-    if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+    if (DACOM_Acquire()->CreateInstance(&desc,
                                       (void**)&created) < 0)
         return record;
 

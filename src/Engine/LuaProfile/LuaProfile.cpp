@@ -573,12 +573,12 @@ CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
 
 Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggregatedComponentDesc* luaDesc = reinterpret_cast<AggregatedComponentDesc*>(desc);
-    if (luaDesc->Size != AGG_DESC_SIZE || !ExactMatch(luaDesc->InterfaceName, Name))
+    if (desc->Size != AGG_DESC_SIZE || !ExactMatch(desc->InterfaceName, Name))
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
+    AggregatedComponentDesc* luaDesc = static_cast<AggregatedComponentDesc*>(desc);
 
     // Zero-filled storage, as retail.
     void* memory = calloc(sizeof(CFLuaObject), 1);
