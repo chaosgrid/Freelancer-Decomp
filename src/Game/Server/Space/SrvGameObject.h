@@ -1588,7 +1588,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 // IServerImpl::PlayerLaunch (.text:06cefcbd). Retail name not recovered.
 // OutObjId gets the object the ship launches from (0 when none), OutKind the
 // launch_pos index (-1 when the ship is not launched from an object), OutPos /
-// OutOrient the launch transform. Clears Players[PlayerId].m_ExitedBaseID when
+// OutOrient the launch transform. Clears Players[PlayerId].ExitedBaseID when
 // the player was in a base. Defined in src/Game/Server/Space/ObjectLookup.cpp.
 // ---------------------------------------------------------------------------
 class Quaternion;

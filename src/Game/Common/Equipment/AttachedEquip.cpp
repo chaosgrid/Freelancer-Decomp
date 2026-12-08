@@ -143,7 +143,7 @@ bool CAttachedEquip::Connect(char const* hpName)
     CObject* const parent = (CObject*)(
         DALib::g_Engine->GetInstanceUserData(GetConnectionIndex()));
     // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
-    PhyArch::Part const* const part = parent->GetPhyPart();
+    PhyArch::Part const* const part = parent->PhyPart;
     if (part != nullptr &&
         std::find(part->HardpointIDs.begin(), part->HardpointIDs.end(), hpCRC) !=
             part->HardpointIDs.end())

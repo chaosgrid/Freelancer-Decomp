@@ -9,7 +9,7 @@
 
 // ----------------------------------------------------------------------------
 // ICRSplineSegment -- 0x063327e0-0x06332eab. A 4-point uniform Catmull-Rom
-// spline segment: m_P1..m_P2 is the interpolated curve, m_P0/m_P3 are the neighboring
+// spline segment: P1..P2 is the interpolated curve, P0/P3 are the neighboring
 // control points that only shape the incoming/outgoing tangent.
 //
 // Retail embeds it at outer+0xc6, +0xd2 and +0x348 of three unrelated objects; its six
@@ -24,22 +24,11 @@ struct COMMON_API ICRSplineSegment
     // VC6 had none, and retail exports exactly the copy assignment.
     ICRSplineSegment& operator=(ICRSplineSegment const&) = default;
 
-    Vector const& GetP0() const { return m_P0; }
-    Vector const& GetP1() const { return m_P1; }
-    Vector const& GetP2() const { return m_P2; }
-    Vector const& GetP3() const { return m_P3; }
-    // The control points are filled one component at a time (computed coordinates, raw float
-    // bits from a directive).
-    Vector& GetMutableP0() { return m_P0; }
-    Vector& GetMutableP1() { return m_P1; }
-    Vector& GetMutableP2() { return m_P2; }
-    Vector& GetMutableP3() { return m_P3; }
-
+    Vector P0;             // +0x00  neighbor control point before the segment
+    Vector P1;              // +0x0C  segment start -- calculate_spline_vector(0) == P1
+    Vector P2;              // +0x18  segment end   -- calculate_spline_vector(1) == P2
+    Vector P3;              // +0x24  neighbor control point after the segment
 private:
-    Vector m_P0;             // +0x00  neighbor control point before the segment
-    Vector m_P1;              // +0x0C  segment start -- calculate_spline_vector(0) == m_P1
-    Vector m_P2;              // +0x18  segment end   -- calculate_spline_vector(1) == m_P2
-    Vector m_P3;              // +0x24  neighbor control point after the segment
     float m_ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
     unsigned m_SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
 
@@ -49,12 +38,12 @@ private:
 
 public:
 
-    // 0x063327e0. Retail only sets m_SampleCount; m_P0..m_P3/m_ArcLength/Reserved38 stay
-    // uninitialized, so callers must fill in m_P0..m_P3 before evaluating the curve.
+    // 0x063327e0. Retail only sets m_SampleCount; P0..P3/m_ArcLength/Reserved38 stay
+    // uninitialized, so callers must fill in P0..P3 before evaluating the curve.
     ICRSplineSegment() : m_SampleCount(20) {}
 
-    // 0x063327f0. Uniform Catmull-Rom basis at T (0 == m_P1, 1 == m_P2):
-    //   0.5 * ( 2*m_P1 + T*(m_P2-m_P0) + T^2*(2*m_P0-5*m_P1+4*m_P2-m_P3) + T^3*(-m_P0+3*m_P1-3*m_P2+m_P3) )
+    // 0x063327f0. Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
+    //   0.5 * ( 2*P1 + T*(P2-P0) + T^2*(2*P0-5*P1+4*P2-P3) + T^3*(-P0+3*P1-3*P2+P3) )
     // Terms in retail's order and stores (ICRSplineSegment.cpp).
     Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
 
@@ -64,11 +53,11 @@ public:
 
     // 0x06332c60. Sums m_SampleCount chord lengths (T = i/m_SampleCount, i in [1, m_SampleCount])
     // into m_ArcLength. Retail quirk kept: the first chord starts from the raw control point
-    // m_P0, not from calculate_spline_vector(0) == m_P1 (compare get_spline_length).
+    // P0, not from calculate_spline_vector(0) == P1 (compare get_spline_length).
     void CalculateArclength();  // retail: calculate_arclength
 
     // 0x06332d30. Same integration as calculate_arclength, but the running chord starts
-    // from m_P1 and the sum is returned rather than stored.
+    // from P1 and the sum is returned rather than stored.
     float GetSplineLength();  // retail: get_spline_length
 
     // 0x06332df0. A coarse one-directional line search, not a closest-point solve:

@@ -312,7 +312,7 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
         return true;
 
     PlayerData& player = g_Players[ownerPlayer];
-    if (player.GetShipObjectID() == ownerID)
+    if (player.ShipObjectID == ownerID)
     {
         Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
         if (projectile->RequiresAmmo)

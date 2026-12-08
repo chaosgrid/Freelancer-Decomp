@@ -49,8 +49,8 @@ public:
     // Slot 0, FUN_062d9c80, RET 0xc.
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
 
-    // Slot 1, LAB_062d9d00, RET 4. Follows the spline: steers the embedded Move to its m_P2
-    // and the embedded Face to the far point (or the m_P2->m_P3 chord), and commits itself
+    // Slot 1, LAB_062d9d00, RET 4. Follows the spline: steers the embedded Move to its P2
+    // and the embedded Face to the far point (or the P2->P3 chord), and commits itself
     // once the end is reached. 3 = not ready, 0 = steering, 1 = done.
     int Update(float deltaTime) override;
 

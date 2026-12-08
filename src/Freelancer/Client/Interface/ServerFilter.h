@@ -25,31 +25,24 @@ public:
     // version ranges compare unsigned.
     virtual bool Match(ServerInfo const& server) const;
 
-    unsigned char GetFilterPing() const { return m_FilterPing; }
-    void SetFilterPing(unsigned char filterPing) { m_FilterPing = filterPing; }
-    unsigned char GetFilterKnown() const { return m_FilterKnown; }
-    void SetFilterKnown(unsigned char filterKnown) { m_FilterKnown = filterKnown; }
-    unsigned char GetFilterVersion() const { return m_FilterVersion; }
-    void SetFilterVersion(unsigned char filterVersion) { m_FilterVersion = filterVersion; }
-    unsigned char GetFilterPassword() const { return m_FilterPassword; }
-    void SetFilterPassword(unsigned char filterPassword) { m_FilterPassword = filterPassword; }
-    unsigned char GetFilterLan() const { return m_FilterLan; }
-    void SetFilterLan(unsigned char filterLan) { m_FilterLan = filterLan; }
     void SetPingMin(unsigned pingMin) { m_PingMin = pingMin; }
-    unsigned GetPingMax() const { return m_PingMax; }
-    void SetPingMax(unsigned pingMax) { m_PingMax = pingMax; }
     void SetVersionMin(unsigned versionMin) { m_VersionMin = versionMin; }
     void SetVersionMax(unsigned versionMax) { m_VersionMax = versionMax; }
 
+public:
+    unsigned char FilterPing;      // +0x04
+    unsigned char FilterKnown;     // +0x05
+    unsigned char FilterVersion;   // +0x06
 private:
-    unsigned char m_FilterPing;      // +0x04
-    unsigned char m_FilterKnown;     // +0x05
-    unsigned char m_FilterVersion;   // +0x06
     unsigned char m_FilterAllowNewPlayers;   // +0x07
-    unsigned char m_FilterPassword;  // +0x08
-    unsigned char m_FilterLan;   // +0x09
+public:
+    unsigned char FilterPassword;  // +0x08
+    unsigned char FilterLan;   // +0x09
+private:
     unsigned m_PingMin;               // +0x0c -- 0
-    unsigned m_PingMax;               // +0x10 -- 1000
+public:
+    unsigned PingMax;               // +0x10 -- 1000
+private:
     unsigned char m_KnownLogin;       // +0x14 -- 1
     unsigned m_VersionMin;            // +0x18 -- DAT_0067ecb8
     unsigned m_VersionMax;            // +0x1c -- DAT_0067ecb8

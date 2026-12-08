@@ -76,25 +76,14 @@ public:
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
-    CaseInsensitiveWString const& GetName() const { return m_Name; }
-    // For PlayerDB's account functions, which take the name by non-const reference.
-    CaseInsensitiveWString& GetMutableName() { return m_Name; }
     std::string const& GetDirectoryPath() const { return m_DirectoryPath; }
     void SetDirectoryPath(char const* value) { m_DirectoryPath = value; }
     std::list<CaseInsensitiveWString> const& GetCharacters() const { return m_Characters; }
     // Appends a character name to the account's list.
     void AddCharacter(CaseInsensitiveWString const& name) { m_Characters.push_back(name); }
     void AddCharacter(CaseInsensitiveWString&& name) { m_Characters.push_back(std::move(name)); }
-    bool IsLocked() const { return m_Locked; }
-    void SetLocked(bool value) { m_Locked = value; }
-    bool IsNotBanned() const { return m_NotBanned; }
-    void SetNotBanned(bool value) { m_NotBanned = value; }
-    bool IsAdmin() const { return m_Admin; }
-    void SetAdmin(bool value) { m_Admin = value; }
-    unsigned int GetClientID() const { return m_ClientID; }
-    void SetClientID(unsigned int value) { m_ClientID = value; }
 
-private:
+public:
     // Member order is retail's 0x38-byte layout, from the default ctor (.text:06d567d0):
     //   +0x00  vftable
     //   +0x04  basic_string<G, ci_wchar_traits>  the account name (same type as the
@@ -106,7 +95,8 @@ private:
     //   +0x32  bool  admin                  (ctor 0)
     //   +0x34  unsigned int client id       (ctor 0)
     // The containers are the modern std ones (no retail ABI). Retail has no password member.
-    CaseInsensitiveWString m_Name;
+    CaseInsensitiveWString Name;
+private:
     // +0x14: the account's own directory on disk. Written by the internal-login helper
     // FUN_06d48e80 and read back by PlayerDB::logout for its FDUMP line.
     std::string m_DirectoryPath;
@@ -117,20 +107,21 @@ private:
     // (0x06d56bd0) hashes EVERY entry back into a "<hash>.fl" through
     // FUN_06d46370 before comparing it with the id it was given.
     std::list<CaseInsensitiveWString> m_Characters;
+public:
     // +0x30: set by PlayerDB::LockAccountAccess (.text:06d52a78), cleared by
     // UnlockAccountAccess (.text:06d52ad1); FUN_06d48e80 refuses a login with 7
     // while it is set (.text:06d48f4e).
-    bool m_Locked;
+    bool Locked;
     // +0x31: 1 = the account may log in. InitFromFolder clears it when a
     // "banned" file exists (.text:06d56b73); FUN_06d48e80 returns 0 when it is
     // clear (.text:06d48f5c); GetAccountBanned returns its negation (SETZ at
     // .text:06d52028).
-    bool m_NotBanned;
+    bool NotBanned;
     // +0x32: InitFromFolder sets it for an "admin" file (.text:06d56bad);
     // GetAccountAdminRights returns it (.text:06d52781).
-    bool m_Admin;
+    bool Admin;
     // +0x34: the logged-in client, 0 when none (FUN_06d48e80 .text:06d48f7b).
-    unsigned int m_ClientID;
+    unsigned int ClientID;
 };
 
 // ============================================================================

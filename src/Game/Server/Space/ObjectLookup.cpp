@@ -61,7 +61,7 @@ void Server_CleanupPhysics() {
 // storage through the iterator's node pointer (MSVC-STL specific: _Ptr, _Myval) and runs
 // the same body on it.
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
-    unsigned int const systemID = slot.GetSystemID();
+    unsigned int const systemID = slot.SystemID;
     if ((systemID & 0x3fffffff) == 0) {
         return;
     }
@@ -80,8 +80,8 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
 
     slot.FlushPendingVisits();
 
-    if (slot.GetSystemID() != 0) {
-        slot.SetSystemID(0);
+    if (slot.SystemID != 0) {
+        slot.SystemID = 0;
         pub::Controller::SystemExitMessage payload;
         // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
         payload.SystemID = system.GetSystemInfo()->NicknameID;
@@ -358,19 +358,19 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     *outObjID = 0;
     *outKind = -1;
 
-    if ((g_Players[playerID].GetExitedBaseID() & 0x3fffffff) != 0)
+    if ((g_Players[playerID].ExitedBaseID & 0x3fffffff) != 0)
     {
         std::list<CSrvGameObject*> rings;
-        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].GetSystemID());
-        system->CollectDockableSolars(rings, g_Players[playerID].GetExitedBaseID());
+        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
+        system->CollectDockableSolars(rings, g_Players[playerID].ExitedBaseID);
 
         if (rings.size() == 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
                   "E:\\FL\\Scratch\\Source\\Server\\space\\ServerSpace.cpp", 0x1a3,
-                  g_Players[playerID].GetExitedBaseID());
+                  g_Players[playerID].ExitedBaseID);
 
-            CSrvGameObject* const base = system->FindObject(g_Players[playerID].GetExitedBaseID());
+            CSrvGameObject* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
             CObject* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
             Vector const& basePos = baseSimple->GetPosition();
@@ -439,14 +439,14 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             *outOrient = orient;
         }
 
-        g_Players[playerID].SetExitedBaseID(0);
+        g_Players[playerID].ExitedBaseID = 0;
         return;                                  // the list's erase + head free (~list)
     }
 
     IDString const& startingRing = g_Players[playerID].GetStartingRing();
     if (!startingRing.IsEmpty())
     {
-        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].GetSystemID());
+        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
         CSrvGameObject* const found = system->FindSolar(&startingRing.ID);
         CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
@@ -464,9 +464,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     }
 
     PlayerData& slot = g_Players[playerID];
-    *outPos = slot.GetInitialPos();
+    *outPos = slot.InitialPos;
     Quaternion orient;
     Server_MathEngine()->MatrixToQuaternion(
-        orient, slot.GetInitialOrnt());
+        orient, slot.InitialOrnt);
     *outOrient = orient;
 }

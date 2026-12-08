@@ -400,7 +400,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Props = desc.Props;
     m_Placement = desc.Placement;
     m_PlacementIndex = desc.PlacementIndex;
-    m_SharedDeform = (m_Props.GetCharType() == SETPOINT_CHAR_PC) ? 1 : 0;
+    m_SharedDeform = (m_Props.CharType == SETPOINT_CHAR_PC) ? 1 : 0;
     m_Role = CHARACTER_ROLE_NONE;
 
     // The role from the placement's setpoint segment.
@@ -421,14 +421,14 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // The head is costume part 0, the body part 1.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     Bodypart const* bodyParts[4];
-    bodyParts[1] = descs->FindBodypart(1, m_Props.GetCost().PartIDs[0]);
-    bodyParts[0] = descs->FindBodypart(0, m_Props.GetCost().PartIDs[1]);
-    bodyParts[2] = descs->FindBodypart(2, m_Props.GetCost().PartIDs[2]);
-    bodyParts[3] = descs->FindBodypart(3, m_Props.GetCost().PartIDs[3]);
+    bodyParts[1] = descs->FindBodypart(1, m_Props.Cost.PartIDs[0]);
+    bodyParts[0] = descs->FindBodypart(0, m_Props.Cost.PartIDs[1]);
+    bodyParts[2] = descs->FindBodypart(2, m_Props.Cost.PartIDs[2]);
+    bodyParts[3] = descs->FindBodypart(3, m_Props.Cost.PartIDs[3]);
     Accessory const* accessories[MAX_ACCESSORIES];
     int index = 0;
-    for (index = 0; index < (int)m_Props.GetCost().AccessoryCount; ++index)
-        accessories[index] = descs->FindAccessory(m_Props.GetCost().AccessoryIDs[index]);
+    for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
+        accessories[index] = descs->FindAccessory(m_Props.Cost.AccessoryIDs[index]);
 
     // The body -- built for this character, or the shared one (built the first time) copied in.
     if (m_SharedDeform == 0)
@@ -465,7 +465,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // Each accessory with a mesh: loaded (FUN_0041c540, the material entries into RoomObject
     // +0x20) and its accessoryHardpoint connected to the body's characterHardpoint (IHardpoint
     // slot 6) when both exist.
-    for (index = 0; index < (int)m_Props.GetCost().AccessoryCount; ++index)
+    for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
     {
         Accessory const* const found = accessories[index];
         if (found == nullptr || found->Mesh.empty())
@@ -514,7 +514,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         delete[] paths.Begin;
     }
 
-    m_AccessoryCount = (int)m_Props.GetCost().AccessoryCount;
+    m_AccessoryCount = (int)m_Props.Cost.AccessoryCount;
     RefreshLoadingProgress();
 
     // The hotspot is enabled only with a behaviour or a role (FUN_00445a60, inlined).
@@ -527,16 +527,16 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     // The record's ids (FUN_0041c770), else its wide name.
     m_DisplayName = nullptr;
-    if (m_Props.GetNameIDs() != 0)
-        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.GetNameIDs());
+    if (m_Props.NameIDs != 0)
+        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
     else
-        MallocWstrcpy(&m_DisplayName, m_Props.GetNameWide());
+        MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
 
     // No self-update until the room starts it; the idle script (+0x1ac) becomes the own script
     // unless it already is.
     SetNoUpdate(1);
     unsigned char const spatial = desc.ScriptSpatial;
-    char const* const idleScript = m_Props.GetScript();
+    char const* const idleScript = m_Props.Script;
     bool same = false;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
@@ -796,7 +796,7 @@ void CCharacterObject::RestartOwnScript()
         return;
     }
     // The idle script, unless it already is the own one.
-    char const* const idleScript = m_Props.GetScript();
+    char const* const idleScript = m_Props.Script;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
     {
@@ -906,7 +906,7 @@ void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatia
 void CCharacterObject::UpdateHotspotEnabled()
 {
     // FUN_00445a60: no behaviour (+0x1b0 == -1) and no role -> disabled.
-    if (m_Props.GetBehaviorID() == 0xffffffff && m_Role == CHARACTER_ROLE_NONE)
+    if (m_Props.BehaviorID == 0xffffffff && m_Role == CHARACTER_ROLE_NONE)
     {
         m_Hotspot->Enabled = 0;
         return;
@@ -930,7 +930,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Poi
 
     // With a behaviour the room knows, the cursor by its kind; an unknown kind keeps the role's
     // cursor.
-    unsigned const behaviorID = m_Props.GetBehaviorID();
+    unsigned const behaviorID = m_Props.BehaviorID;
     if (behaviorID != 0xffffffff)
     {
         MetaNode<ScriptBehavior>* const node =
@@ -983,7 +983,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     // The character's faction (+0x164) marked met in the visit map (flags | 0x41, the server
     // told) unless bit 0 is already set.
-    unsigned const faction = m_Props.GetFactionID();
+    unsigned const faction = m_Props.FactionID;
     if (faction != 0xffffffff)
     {
         unsigned char flags = 0;
@@ -1000,9 +1000,9 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     // With a behaviour, its script (FUN_00435dd0, the dealer opened when it stops) and the
     // server told (IServer slot 41).
-    if (m_Props.GetBehaviorID() != 0xffffffff)
+    if (m_Props.BehaviorID != 0xffffffff)
     {
-        StartCharacterBehaviorScript(this, GetOwner(), m_Placement, m_Props.GetBehaviorID(),
+        StartCharacterBehaviorScript(this, GetOwner(), m_Placement, m_Props.BehaviorID,
                                      &OnBehaviorScriptStopped, this);
         GetLocalServerInterface()->GFObjSelect(m_Props.GetKey(),
                                                GetPlayerConnectionID());
@@ -1118,7 +1118,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     // two strings as fields.
 
     // DAT_005cbb64 / DAT_005cbb5c.
-    int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.GetCost());
+    int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
         strcpy(g_BgcsContextBuffer, "gcs_ml_");
     else if (gender == GENDER_FEMALE)
@@ -1186,7 +1186,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     FixedString<16> nickname;
     nickname.Length = 0;
     nickname.Data[0] = '\0';
-    Reputation::GetNickname(nickname, m_Props.GetFactionID());
+    Reputation::GetNickname(nickname, m_Props.FactionID);
     strcat(g_BgcsContextBuffer, nickname.Data);
     return g_BgcsContextBuffer;
 }

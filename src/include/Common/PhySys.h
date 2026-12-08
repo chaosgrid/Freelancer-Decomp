@@ -266,7 +266,7 @@ namespace PhySys
         Vector Normal;             // +0x10
         // +0x1c: a part id, not a distance. FUN_0628d1a0 stores the IVP hit's +0x14 object's
         // +4 dword here, or 0 when that pointer is null (.text:0628d3da..0628d3e8); the exe's
-        // camera ray pick FUN_0051ddd0 matches it against the CObject m_PartMap's partID words
+        // camera ray pick FUN_0051ddd0 matches it against the CObject PartMap's partID words
         // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
         unsigned PartID;           // +0x1c
     };
@@ -553,7 +553,7 @@ namespace Collision
 // Both unlink InstanceId's joint from its parent instance. When the instance is its owning
 // CObject's own root: DetachInstanceInPlace releases that object, DetachInstance makes it a free
 // physics body (PhySys::Detach) and returns it. Otherwise the instance is a sub-part of the owner:
-// DetachInstanceInPlace erases the m_PartMap entries below it and destroys the instance,
+// DetachInstanceInPlace erases the PartMap entries below it and destroys the instance,
 // DetachInstance splits it off into a new object (FUN_0628a0c0, PhySys_SplitInstance).
 // Bodies: src/Game/Common/Physics/PhySysBuild.cpp (end of file).
 void __cdecl DetachInstanceInPlace(long instanceID);

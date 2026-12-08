@@ -55,8 +55,8 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 
         NpcNameParams name;
 
-        std::map<unsigned int, MsnNpc>::iterator npcIt = m_MissionNpcs.find(ship->NpcID.ID);
-        if (npcIt == m_MissionNpcs.end())
+        std::map<unsigned int, MsnNpc>::iterator npcIt = MissionNpcs.find(ship->NpcID.ID);
+        if (npcIt == MissionNpcs.end())
         {
             // No such [NPC]: the new block is dropped again (the size test is retail's).
             if (!blocks.empty())
@@ -438,8 +438,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         m_LabelObjects.insert(std::make_pair(*label, solar->SpaceObjID));
 
     // [Invulnerables] rows of this nickname (strcmp).
-    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
-    for (; invIt != m_Invulnerables.end(); ++invIt)
+    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
+    for (; invIt != Invulnerables.end(); ++invIt)
     {
         if (std::strcmp(solar->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
@@ -447,8 +447,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     }
 
     // [Decloaked] rows of this nickname.
-    std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
-    for (; decIt != m_DecloakedNames.end(); ++decIt)
+    std::list<FixedString<0x30>>::iterator decIt = DecloakedNames.begin();
+    for (; decIt != DecloakedNames.end(); ++decIt)
     {
         if (std::strcmp(solar->Nickname.Data, decIt->Data) != 0)
             continue;
@@ -514,8 +514,8 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     for (; label != loot->LabelIDs.end(); ++label)
         m_LabelObjects.insert(std::make_pair(*label, loot->SpaceObjID));
 
-    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
-    for (; invIt != m_Invulnerables.end(); ++invIt)
+    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
+    for (; invIt != Invulnerables.end(); ++invIt)
     {
         if (std::strcmp(loot->Nickname.Data, invIt->Nickname.Data) != 0)
             continue;
@@ -527,8 +527,8 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
     bool result = false;
-    std::list<MissionSolar>::iterator solar = m_MissionSolars.begin();
-    for (; solar != m_MissionSolars.end(); ++solar)
+    std::list<MissionSolar>::iterator solar = MissionSolars.begin();
+    for (; solar != MissionSolars.end(); ++solar)
     {
         // Every record of that nickname, not only the first.
         if (_stricmp(solar->Nickname.Data, name->Data) != 0)
@@ -551,8 +551,8 @@ bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform 
 // FUN_06f171a0 (TU58 FUN_06f746f0). The cached player state is not null-tested.
 void CMissionObject::DestroyMissionObjects()
 {
-    std::list<MissionSolar>::iterator it = m_MissionSolars.begin();
-    for (; it != m_MissionSolars.end(); ++it)
+    std::list<MissionSolar>::iterator it = MissionSolars.begin();
+    for (; it != MissionSolars.end(); ++it)
         it->Spawned = 0;
     CSystemInfo* system = m_PlayerState->GetSystemRecord();
     if (system != nullptr)
@@ -566,16 +566,16 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
     unsigned int npcID = npc->GetSpaceObjID();
     m_NpcObjects.emplace(npcID, npc);
 
-    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
-    for (; invIt != m_Invulnerables.end(); ++invIt)
+    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
+    for (; invIt != Invulnerables.end(); ++invIt)
     {
         if (std::strcmp(npc->GetNickname().Data, invIt->Nickname.Data) != 0)
             continue;
         pub::SpaceObj::SetInvincible(npcID, true, invIt->PlayerCanDamage != 0, invIt->MaxHPLoss);
     }
 
-    std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
-    for (; decIt != m_DecloakedNames.end(); ++decIt)
+    std::list<FixedString<0x30>>::iterator decIt = DecloakedNames.begin();
+    for (; decIt != DecloakedNames.end(); ++decIt)
     {
         if (std::strcmp(npc->GetNickname().Data, decIt->Data) != 0)
             continue;

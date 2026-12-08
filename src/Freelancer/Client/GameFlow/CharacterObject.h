@@ -203,7 +203,7 @@ private:
     int m_AccessoryCount;                // +0x2f0
     CCharacterHotspot* m_Hotspot;        // +0x2f4
     unsigned char m_Hovered;            // +0x2f8 the mouse is over the hotspot (name tooltip)
-    wchar_t* m_DisplayName;              // +0x2fc Props.NameIds as ids, or Props.m_NameWide
+    wchar_t* m_DisplayName;              // +0x2fc Props.NameIds as ids, or Props.NameWide
     int m_Role;                          // +0x300 CharacterRole
     CHardpointSummary m_Hardpoints;       // +0x304 the body's hardpoints
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES]; // +0x324

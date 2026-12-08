@@ -154,14 +154,14 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
 
     // The IVP_Controller subobject is at offset 0, so a null stays null.
     IVP_Controller* const asController = controller;
-    object->SetGolemController(asController);
+    object->GolemController = asController;
 }
 
 // FUN_06285b00. No dynamic cast: whatever controller is there is taken to be a
 // CRemotePhysicsController. Object is not null-tested.
 void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time)
 {
-    IVP_Controller* const rc = object->GetGolemController();
+    IVP_Controller* const rc = object->GolemController;
     if (rc != nullptr)
     {
         CRemotePhysicsSimulation* const sim =
@@ -173,11 +173,11 @@ void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const&
 // FUN_06285b30. Object is not null-tested.
 void __cdecl PhySys::RCEnd(CSimple* object)
 {
-    IVP_Controller* const rc = object->GetGolemController();
+    IVP_Controller* const rc = object->GolemController;
     if (rc != nullptr)
     {
         delete rc;
-        object->SetGolemController(nullptr);
+        object->GolemController = nullptr;
     }
 }
 

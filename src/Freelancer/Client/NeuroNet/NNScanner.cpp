@@ -70,8 +70,8 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
             m_JettisonButton->Hide();
         if (m_PlayerCash != nullptr)
             m_PlayerCash->Hide();
-        if (m_Ship.GetToggle() != nullptr)
-            m_Ship.GetToggle()->Hide();
+        if (m_Ship.Toggle != nullptr)
+            m_Ship.Toggle->Hide();
         if (m_CargoLabel != nullptr)
             m_CargoLabel->Hide();
         if (m_FullCargoBar != nullptr)
@@ -124,7 +124,7 @@ void CNNScanner::Update()
     // FUN_0047ba90: the scanned ship, else the selected item's archetype, or 0.
     unsigned infoArchID = 0;
     if (m_ShowShipInfoCard != 0)
-        infoArchID = m_Ship.GetShipArchID();
+        infoArchID = m_Ship.ShipArchID;
     else if (selected != nullptr)
         infoArchID = selected->ArchID;
     ShowInfoCard(infoArchID, 0);
@@ -190,7 +190,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
         // The clear runs first, so A == &m_ScannedCargo leaves the list empty, as in retail.
-        m_Ship.SetShipArchID((unsigned)b);
+        m_Ship.ShipArchID = (unsigned)b;
         m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);
         if (source != &m_ScannedCargo)

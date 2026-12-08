@@ -17,7 +17,7 @@
 #include "Common/ELauncher.h"
 #include "Common/INIReader.h"              // StringAlloc (by-name / by-hardpoint slots, DumpCargo)
 #include "Server/Pub.h"
-#include "Server/PlayerData.h"  // PlayerData::ShouldQueueVisit / QueueVisit / GetDifficultyScale
+#include "Server/PlayerData.h"  // PlayerData::ShouldQueueVisit / QueueVisit / DifficultyScale
 #include "Common/EShield.h"
 #include "Common/Solar.h"
 #include <list>
@@ -764,7 +764,7 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
         // (PlayerData+0x3c4).
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            amount = player->GetDifficultyScale() * amount;
+            amount = player->DifficultyScale * amount;
 
         // Armour (type 0x1000000) divides by its hit_pts_scale (Armor+0x70).
         CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
@@ -803,7 +803,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
             applied = damage;
             PlayerData* const player = PlayerOfShip();
             if (player != nullptr)
-                applied = (double)player->GetDifficultyScale() * damage;
+                applied = (double)player->DifficultyScale * damage;
         }
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
@@ -870,7 +870,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
         double applied = damage;
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            applied = (double)player->GetDifficultyScale() * damage;
+            applied = (double)player->DifficultyScale * damage;
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
     }
@@ -990,7 +990,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
             applied = ownedScaled;
             PlayerData* const player = PlayerOfShip();
             if (player != nullptr)
-                applied = (double)player->GetDifficultyScale() * ownedScaled;
+                applied = (double)player->DifficultyScale * ownedScaled;
         }
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
@@ -1133,7 +1133,7 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
         double applied = damage;
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            applied = (double)player->GetDifficultyScale() * damage;
+            applied = (double)player->DifficultyScale * damage;
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
     }

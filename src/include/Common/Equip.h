@@ -369,8 +369,8 @@ private:
     long m_EngineInstanceID;            // +0x04  -1
     unsigned m_HPCRC;                   // +0x08
     unsigned char m_Collisions;        // +0x0c
-    // +0x0d: caches the is_shield_part-style byte (CObject m_PartMap word[2]) of this
-    // attachment's m_PartMap entry across EnableCollisions(false)/(true) (.text:06293815 /
+    // +0x0d: caches the is_shield_part-style byte (CObject PartMap word[2]) of this
+    // attachment's PartMap entry across EnableCollisions(false)/(true) (.text:06293815 /
     // 0629386c). The copy ctor/operator= copy this byte but not +0x0e/+0x0f.
     unsigned char m_CachedShieldFlag;   // +0x0d
     // +0x0e..+0x0f: alignment padding; retail never writes or copies it.

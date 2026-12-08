@@ -528,14 +528,11 @@ public:
     void ApplyIkPayload(const FDescriptorType* descriptor);
 
     void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
-    int GetStartTimeMs() const { return m_StartTimeMs; }
-    int& GetMutableStartTimeMs() { return m_StartTimeMs; }
     int GetUniqueID() const { return m_UniqueID; }
     int GetType() const { return m_Type; }
     int GetPrimaryIndex() const { return m_PrimaryIndex; }
     int GetSecondaryIndex() const { return m_SecondaryIndex; }
     int GetEndTimeMs() const { return m_EndTimeMs; }
-    const ThornEventDesc& GetSetCameraDesc() const { return m_SetCameraDesc; }
     void SetTargetType(int value) { m_TargetType = value; }
     void AddPsysMaskBits(int bits) { m_PsysMask |= bits; }
     void AddAudioMaskBits(int bits) { m_AudioMask |= bits; }
@@ -552,15 +549,6 @@ public:
     void PublishFloorTargetPart(const char* name);
 
     // The script loader fills these through pointers.
-    ThornUserEventDesc& GetMutableUserEventDesc() { return m_UserEventDesc; }
-    ThornFogEventDesc& GetMutableFogDesc() { return m_FogDesc; }
-    ThornPsysPropEventDesc& GetMutablePsysPropDesc() { return m_PsysPropDesc; }
-    ThornAudioPropEventDesc& GetMutableAudioPropDesc() { return m_AudioPropDesc; }
-    ThornLightEventDesc& GetMutableLightDesc() { return m_LightDesc; }
-    ThornReverbEventDesc& GetMutableReverbDesc() { return m_ReverbDesc; }
-    ThornCameraEventDesc& GetMutableCameraDesc() { return m_CameraDesc; }
-    ThornEventDesc& GetMutableSetCameraDesc() { return m_SetCameraDesc; }
-    ThornFloorEventDesc& GetMutableFloorDesc() { return m_FloorDesc; }
     float* GetMutableCamTarget() { return m_CamTarget; }
     int& GetMutableLightMask() { return m_LightMask; }
     ThornLightProps& GetMutableLightTarget() { return m_LightTarget; }
@@ -577,7 +565,9 @@ private:
     unsigned char m_OwnsParentCsys;
     const unsigned int* m_SceneUpAxis;
     const unsigned int* m_SceneFrontAxis;
-    int m_StartTimeMs;
+public:
+    int StartTimeMs;
+private:
     int m_UniqueID;
     int m_Type;
     int m_PrimaryIndex;
@@ -587,17 +577,19 @@ private:
     const bool m_FloorEventOwner;
     // Type the event was constructed as; Type may change later.
     const int m_NativeEventType;
+public:
     // Per-type descriptor storage; Desc/ParamCurve/... below reference the
     // one selected at construction.
-    ThornUserEventDesc m_UserEventDesc;
-    ThornFogEventDesc m_FogDesc;
-    ThornPsysPropEventDesc m_PsysPropDesc;
-    ThornAudioPropEventDesc m_AudioPropDesc;
-    ThornLightEventDesc m_LightDesc;
-    ThornReverbEventDesc m_ReverbDesc;
-    ThornCameraEventDesc m_CameraDesc;
-    ThornEventDesc m_SetCameraDesc; // Type 2, common words only (FUN_06f44e60).
-    ThornFloorEventDesc m_FloorDesc; // Type 18, 56 bytes (FUN_06f49570).
+    ThornUserEventDesc UserEventDesc;
+    ThornFogEventDesc FogDesc;
+    ThornPsysPropEventDesc PsysPropDesc;
+    ThornAudioPropEventDesc AudioPropDesc;
+    ThornLightEventDesc LightDesc;
+    ThornReverbEventDesc ReverbDesc;
+    ThornCameraEventDesc CameraDesc;
+    ThornEventDesc SetCameraDesc; // Type 2, common words only (FUN_06f44e60).
+    ThornFloorEventDesc FloorDesc; // Type 18, 56 bytes (FUN_06f49570).
+private:
     ThornPathEventDesc m_PathDesc; // Type 6, 76 bytes (FUN_06f450a0).
     IParamCurve*& m_ParamCurve;
     ThornEventDesc& m_Desc;

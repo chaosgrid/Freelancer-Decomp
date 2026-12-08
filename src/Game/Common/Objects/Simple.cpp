@@ -286,7 +286,7 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
     if (IsMPServer() && m_OwnerPlayer != 0)
     {
         CRemotePhysicsController* const remote =
-            dynamic_cast<CRemotePhysicsController*>(GetGolemController());
+            dynamic_cast<CRemotePhysicsController*>(GolemController);
         if (remote != nullptr)
         {
             // No client sample yet: only the zone is cleared; the interference is kept.

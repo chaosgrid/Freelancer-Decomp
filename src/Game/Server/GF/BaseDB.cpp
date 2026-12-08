@@ -118,7 +118,7 @@ void CCharacterRecord::SendUpdate(unsigned int sessionID)
 // LAB_06d11910 (IClient +0x74).
 void CCharacterRecord::SendDestroy(unsigned int sessionID)
 {
-    g_ClientInterface->SendServerGFDestroyCharacter(sessionID, m_Props.GetRoomID(), m_Props.GetKey());
+    g_ClientInterface->SendServerGFDestroyCharacter(sessionID, m_Props.RoomID, m_Props.GetKey());
 }
 
 // FUN_06d11950 (IClient +0x80).
@@ -308,30 +308,30 @@ void RoomEntry::Enter(unsigned int sessionID)
     int const handle = g_CharacterHandles.Allocate();
     CCharacterRecord* record = new CCharacterRecord();     // new(0x70)
     record->GetProps().SetKey((unsigned int)handle);
-    record->GetProps().SetSessionID(sessionID);
-    record->GetProps().SetRoomID(m_RoomID);
-    record->GetProps().SetNameIDs(0);
-    record->GetProps().SetFactionID(0xffffffff);
+    record->GetProps().SessionID = sessionID;
+    record->GetProps().RoomID = m_RoomID;
+    record->GetProps().NameIDs = 0;
+    record->GetProps().FactionID = 0xffffffff;
     PlayerData& slot = g_Players[sessionID];
-    MallocWstrcpy(&record->GetProps().GetMutableNameWide(), slot.GetCharacterName());
+    MallocWstrcpy(&record->GetProps().NameWide, slot.GetCharacterName());
 
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
-    Costume const source = slot.GetCostume();
-    record->GetProps().GetMutableCost().PartIDs[0] = source.PartIDs[0];
-    record->GetProps().GetMutableCost().PartIDs[1] = source.PartIDs[1];
-    record->GetProps().GetMutableCost().PartIDs[2] = source.PartIDs[2];
-    record->GetProps().GetMutableCost().PartIDs[3] = source.PartIDs[3];
-    record->GetProps().GetMutableCost().AccessoryCount = source.AccessoryCount;
-    for (int index = 0; index < (int)record->GetProps().GetMutableCost().AccessoryCount; ++index)
-        record->GetProps().GetMutableCost().AccessoryIDs[index] = source.AccessoryIDs[index];
+    Costume const source = slot.BaseCostume;
+    record->GetProps().Cost.PartIDs[0] = source.PartIDs[0];
+    record->GetProps().Cost.PartIDs[1] = source.PartIDs[1];
+    record->GetProps().Cost.PartIDs[2] = source.PartIDs[2];
+    record->GetProps().Cost.PartIDs[3] = source.PartIDs[3];
+    record->GetProps().Cost.AccessoryCount = source.AccessoryCount;
+    for (int index = 0; index < (int)record->GetProps().Cost.AccessoryCount; ++index)
+        record->GetProps().Cost.AccessoryIDs[index] = source.AccessoryIDs[index];
 
-    MallocStrcpy(&record->GetProps().GetMutableScript(), "scripts\\extras\\player_fidget.thn");
-    record->GetProps().SetBehaviorID(0xffffffff);
-    record->GetProps().SetVoiceID(CreateID(slot.GetVoice()));
-    record->GetProps().SetNameAnsi(nullptr);
-    record->GetProps().SetCharType(SETPOINT_CHAR_PC);
-    record->GetProps().SetPosture(SETPOINT_POSTURE_STAND);
+    MallocStrcpy(&record->GetProps().Script, "scripts\\extras\\player_fidget.thn");
+    record->GetProps().BehaviorID = 0xffffffff;
+    record->GetProps().VoiceID = CreateID(slot.GetVoice());
+    record->GetProps().NameAnsi = nullptr;
+    record->GetProps().CharType = SETPOINT_CHAR_PC;
+    record->GetProps().Posture = SETPOINT_POSTURE_STAND;
     // Sent to every session of the room that the filter (FUN_06d11b50, inlined) admits.
     m_Characters.Add(record, 0);
 }
@@ -349,7 +349,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     // index at -1 and retail reads placements[-1] regardless; no name at all keeps the
     // posture at -1.
     unsigned int posture = 0xffffffff;
-    char const* const placementName = props.GetNameAnsi();
+    char const* const placementName = props.NameAnsi;
     if (placementName != nullptr)
     {
         int found = -1;
@@ -378,17 +378,17 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
         while (m_Characters.GetRecords().Traverse(node, true))
         {
             CCharacterRecord const* const other = node->Data;
-            if (other->GetProps().GetNameAnsi() == nullptr || foundName == nullptr)
+            if (other->GetProps().NameAnsi == nullptr || foundName == nullptr)
                 continue;
-            if (_stricmp(other->GetProps().GetNameAnsi(), foundName) != 0)
+            if (_stricmp(other->GetProps().NameAnsi, foundName) != 0)
                 continue;
             if (recordFilter == 0 || other->GetFilter() == 0 || other->GetFilter() == recordFilter)
                 break;
         }
     }
 
-    record->GetProps().SetCharType(SETPOINT_CHAR_NPC);
-    record->GetProps().SetPosture(posture);
+    record->GetProps().CharType = SETPOINT_CHAR_NPC;
+    record->GetProps().Posture = posture;
     m_Characters.Add(record, recordFilter);
     return handle;
 }
@@ -425,9 +425,9 @@ unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int 
     while (m_Characters.GetRecords().Traverse(node, true))
     {
         CCharacterRecord const* const record = node->Data;
-        if (record->GetProps().GetNameAnsi() == nullptr || placementName == nullptr)
+        if (record->GetProps().NameAnsi == nullptr || placementName == nullptr)
             continue;
-        if (_stricmp(record->GetProps().GetNameAnsi(), placementName) != 0)
+        if (_stricmp(record->GetProps().NameAnsi, placementName) != 0)
             continue;
         if (sessionFilter == 0 || record->GetFilter() == 0 || record->GetFilter() == sessionFilter)
             return record->GetProps().GetKey();
@@ -812,7 +812,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     MetaNode<CCharacterRecord>* node = nullptr;
     while (room->GetCharacters().GetRecords().Traverse(node, true))
     {
-        if (node->Data->GetProps().GetSessionID() == sessionID)
+        if (node->Data->GetProps().SessionID == sessionID)
         {
             handle = node->Data->GetProps().GetKey();
             break;
@@ -928,11 +928,11 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
 int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
     RoomEntry* room = nullptr;
-    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.GetRoomID());
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.RoomID);
     if (it != m_LocationMap.end())
         room = it->second;
     else
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.GetRoomID());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.RoomID);
     int const handle = room->CreateCharacter(props, recordFilter);
     m_CharacterMap.insert(std::map<unsigned int, RoomEntry*>::value_type((unsigned int)handle, room));
     return handle;
@@ -983,7 +983,7 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
             break;
         }
     }
-    record->GetProps().SetBehaviorID((unsigned int)behavior);
+    record->GetProps().BehaviorID = (unsigned int)behavior;
     record->SetDirty(true);
 }
 

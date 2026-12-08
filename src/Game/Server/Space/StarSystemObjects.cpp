@@ -708,7 +708,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         if (copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
-                g_Players[copy.OwnerPlayer].GetGroup();
+                g_Players[copy.OwnerPlayer].Group;
             if (group != nullptr)
             {
                 unsigned int const groupID = group->GetID();
@@ -759,7 +759,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         PlayerSlot* const slot = PlayerDB_GetPlayer(sessionID);
 
         // Only when the destroyed object IS the session's current ship.
-        if (slot != nullptr && slot->GetShipObjectID() == objID)
+        if (slot != nullptr && slot->ShipObjectID == objID)
         {
             slot->TerminateTrade();
             // Retail passes true: the partner's inbound
@@ -768,9 +768,9 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
             // Only Kind == 1 zeroes the health.
             if (kind == DESTROY_FUSE)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
-            slot->SetShipObjectID(0);
+            slot->ShipObjectID = 0;
             pub::Controller::SpaceExitMessage payload;
-            payload.SystemID = slot->GetSystemID();
+            payload.SystemID = slot->SystemID;
             payload.PlayerID = sessionID;
             Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, &payload);
         }
@@ -928,7 +928,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 
     bool const mirror =
         g_Players.IsValid(ownerPlayer) &&
-        g_Players[ownerPlayer].GetShipObjectID() == objID &&
+        g_Players[ownerPlayer].ShipObjectID == objID &&
         eqObj != nullptr;
 
     if (mirror) {

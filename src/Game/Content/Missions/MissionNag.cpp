@@ -34,8 +34,8 @@ namespace
         CMissionShip* const slot = mission->FindMissionShip(speaker);
         if (slot == nullptr)
             return nullptr;
-        std::map<unsigned int, MsnNpc>::iterator it = mission->GetMutableMissionNpcs().find(slot->NpcID.ID);
-        if (it == mission->GetMutableMissionNpcs().end())
+        std::map<unsigned int, MsnNpc>::iterator it = mission->MissionNpcs.find(slot->NpcID.ID);
+        if (it == mission->MissionNpcs.end())
             return nullptr;
         return &it->second;
     }

@@ -604,7 +604,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
     if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
         // The mode is set before the controller exists.
-        object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_GOLEM);
+        object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_GOLEM;
 
         // Default-construct the tuning struct, then overwrite it from the GOLEM_* globals.
         FLControllerGolemParms golemParms;
@@ -626,7 +626,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         // operator_new(0xd0). Retail stores a null result and then calls set_target_position
         // on it, a crash reproduced with nothrow.
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->GetBodyPtr(), golemParms);
-        object->SetGolemController(golem);
+        object->GolemController = golem;
 
         // No miss test on the system lookup, as in retail.
         IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
@@ -649,7 +649,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
     if (parms.Type != PhySys::ANIM_TECHNIQUE_MERGED)
         return;
 
-    object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_MERGED);
+    object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
 
     // FUN_06343700(Root body, Object body, -1.0f).
     CObject* const root = GetRoot(object);

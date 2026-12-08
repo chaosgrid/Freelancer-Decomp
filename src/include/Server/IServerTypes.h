@@ -285,7 +285,7 @@ enum LoginStatus : unsigned char
                                 //   created (the single-player client then logs in again
                                 //   asking for it to be created)
     LOGIN_ACCEPTED = 3,
-    LOGIN_ACCOUNT_LOCKED = 7,    // PlayerData::LoginAccount: CAccount::m_Locked
+    LOGIN_ACCOUNT_LOCKED = 7,    // PlayerData::LoginAccount: CAccount::Locked
 };
 
 // InvincibilityReason — SPRequestInvincibility's 3rd argument, and the key of the server's

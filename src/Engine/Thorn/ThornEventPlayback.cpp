@@ -1187,7 +1187,7 @@ float CThornEvent::EvaluateProgress(int timeMs) const
     if (m_UserDescriptorOwner)
         return 0.0f;
     // LAB_06f4a490: SET MONITOR's progress is +0, no curve call.
-    if (&m_Desc == &m_SetCameraDesc)
+    if (&m_Desc == &SetCameraDesc)
         return 0.0f;
     // FUN_06f49b90: the unbound quotient stays extended.
     const int duration = m_Desc.DurationMs;
@@ -1794,15 +1794,15 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         return HrToAl(primary->GetPsysControl()->Start());
     }
-    if (&m_Desc == &m_FloorDesc.Common)
+    if (&m_Desc == &FloorDesc.Common)
         return StartFloorHeightAnim(scene);
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &ReverbDesc.Common)
         return StartReverbPropAnim(scene);
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &FogDesc.Common)
         return StartFogPropAnim(scene);
-    if (&m_Desc == &m_PsysPropDesc.Common)
+    if (&m_Desc == &PsysPropDesc.Common)
         return StartPsysPropAnim(scene);
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &AudioPropDesc.Common)
         return StartAudioPropAnim(scene);
     // Port-only check: the original has no such report, and the scene loop rejects event types
     // outside 1..19 before it calls Start, so the scene loop never reaches this branch.
@@ -1819,7 +1819,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         IUserEventControl* control = primary->GetUserEventControl();
         // Retail passes event +0x28 directly, not through the GetDesc virtual.
-        return HrToAl(control->StartUserEvent(&m_UserEventDesc));
+        return HrToAl(control->StartUserEvent(&UserEventDesc));
     }
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
         return StartCameraPropAnim(scene);
@@ -2021,17 +2021,17 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
     // These Stop slots return 0 without touching the scene: FOG LAB_06f4a6b0,
     // REVERB LAB_06f4a6e0, CAMERA LAB_06f4a520, LIGHT LAB_06f4a4f0, SET
     // MONITOR LAB_06f4a480.
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &FogDesc.Common)
         return 0;
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &ReverbDesc.Common)
         return 0;
-    if (&m_Desc == &m_CameraDesc.Common)
+    if (&m_Desc == &CameraDesc.Common)
         return 0;
-    if (&m_Desc == &m_LightDesc.Common)
+    if (&m_Desc == &LightDesc.Common)
         return 0;
-    if (&m_Desc == &m_SetCameraDesc)
+    if (&m_Desc == &SetCameraDesc)
         return 0;
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &AudioPropDesc.Common)
         return 0;
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
@@ -2039,7 +2039,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
         if (primary != nullptr && primary->GetUserEventControl() != nullptr)
         {
             IUserEventControl* control = primary->GetUserEventControl();
-                control->StopUserEvent(&m_UserEventDesc);
+                control->StopUserEvent(&UserEventDesc);
         }
         return 0;
     }
@@ -2567,17 +2567,17 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
     if (m_UserDescriptorOwner)
         return RetailStillRunningPredicate(timeMs, m_EndTimeMs);
     // LAB_06f44fb0: SET MONITOR is one-shot; its tick returns 0.
-    if (&m_Desc == &m_SetCameraDesc)
+    if (&m_Desc == &SetCameraDesc)
         return 0;
     if (m_FloorEventOwner)
         return TickFloorHeightAnim(timeMs, scene);
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &ReverbDesc.Common)
         return TickReverbPropAnim(timeMs, scene);
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &FogDesc.Common)
         return TickFogPropAnim(timeMs, scene);
-    if (&m_Desc == &m_PsysPropDesc.Common)
+    if (&m_Desc == &PsysPropDesc.Common)
         return TickPsysPropAnim(timeMs, scene);
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &AudioPropDesc.Common)
         return TickAudioPropAnim(timeMs, scene);
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
         return TickCameraPropAnim(timeMs, scene);

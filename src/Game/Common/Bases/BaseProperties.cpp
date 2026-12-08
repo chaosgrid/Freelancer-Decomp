@@ -401,19 +401,19 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // count; retail leaves Cost.AccessoryIDs uninitialised, the port zeroes them too.
 CharacterProperties::CharacterProperties()
     : m_Key(0)
-    , m_SessionID(0)
-    , m_RoomID(0)
-    , m_NameIDs(0)
-    , m_FactionID(0xffffffff)
-    , m_NameWide(nullptr)
-    , m_NameAnsi(nullptr)
-    , m_CharType(0)
-    , m_Posture(0)
-    , m_Script(nullptr)
-    , m_BehaviorID(0xffffffff)
-    , m_VoiceID(0)
+    , SessionID(0)
+    , RoomID(0)
+    , NameIDs(0)
+    , FactionID(0xffffffff)
+    , NameWide(nullptr)
+    , NameAnsi(nullptr)
+    , CharType(0)
+    , Posture(0)
+    , Script(nullptr)
+    , BehaviorID(0xffffffff)
+    , VoiceID(0)
 {
-    memset(&m_Cost, 0, sizeof(m_Cost));
+    memset(&Cost, 0, sizeof(Cost));
 }
 
 // .text:0632d8d0 (one body with destroy()).
@@ -428,18 +428,18 @@ CharacterProperties::~CharacterProperties()
 CharacterProperties& CharacterProperties::operator=(CharacterProperties const& other)
 {
     m_Key = other.m_Key;
-    m_SessionID = other.m_SessionID;
-    m_RoomID = other.m_RoomID;
-    m_NameIDs = other.m_NameIDs;
-    m_FactionID = other.m_FactionID;
-    MallocWstrcpy(&m_NameWide, other.m_NameWide);
-    MallocStrcpy(&m_NameAnsi, other.m_NameAnsi);
-    m_CharType = other.m_CharType;
-    m_Posture = other.m_Posture;
-    AssignCostume(m_Cost, other.m_Cost);
-    MallocStrcpy(&m_Script, other.m_Script);
-    m_BehaviorID = other.m_BehaviorID;
-    m_VoiceID = other.m_VoiceID;
+    SessionID = other.SessionID;
+    RoomID = other.RoomID;
+    NameIDs = other.NameIDs;
+    FactionID = other.FactionID;
+    MallocWstrcpy(&NameWide, other.NameWide);
+    MallocStrcpy(&NameAnsi, other.NameAnsi);
+    CharType = other.CharType;
+    Posture = other.Posture;
+    AssignCostume(Cost, other.Cost);
+    MallocStrcpy(&Script, other.Script);
+    BehaviorID = other.BehaviorID;
+    VoiceID = other.VoiceID;
     return *this;
 }
 
@@ -447,12 +447,12 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
 // as malloc_strfree), +0x18 and +0x58; no other field is touched.
 void CharacterProperties::Destroy()
 {
-    MallocWstrfree(&m_NameWide);
-    MallocStrfree(&m_NameAnsi);
-    MallocStrfree(&m_Script);
-    m_NameWide = nullptr;
-    m_Script = nullptr;
-    m_NameAnsi = nullptr;
+    MallocWstrfree(&NameWide);
+    MallocStrfree(&NameAnsi);
+    MallocStrfree(&Script);
+    NameWide = nullptr;
+    Script = nullptr;
+    NameAnsi = nullptr;
 }
 
 unsigned long CharacterProperties::GetKey() const
@@ -460,41 +460,41 @@ unsigned long CharacterProperties::GetKey() const
     return m_Key;
 }
 
-// .text:0632dc10. No destroy(): m_NameWide is set to null and the two strings are duplicated
+// .text:0632dc10. No destroy(): NameWide is set to null and the two strings are duplicated
 // over the old pointers, so init() on a populated record leaks them, as in retail.
 void CharacterProperties::Init(CharacterDescription const& desc)
 {
     m_Key = 0;
-    m_SessionID = 0;
-    m_RoomID = desc.RoomID;
-    m_NameIDs = desc.NameIDs;
-    m_FactionID = desc.FactionID;
-    m_NameWide = nullptr;
-    MallocStrcpy(&m_NameAnsi, desc.Location);
-    m_CharType = 0;
-    m_Posture = 0;
-    AssignCostume(m_Cost, desc.Cost);
-    MallocStrcpy(&m_Script, desc.Script);
-    m_BehaviorID = desc.BehaviorID;
-    m_VoiceID = desc.VoiceID;
+    SessionID = 0;
+    RoomID = desc.RoomID;
+    NameIDs = desc.NameIDs;
+    FactionID = desc.FactionID;
+    NameWide = nullptr;
+    MallocStrcpy(&NameAnsi, desc.Location);
+    CharType = 0;
+    Posture = 0;
+    AssignCostume(Cost, desc.Cost);
+    MallocStrcpy(&Script, desc.Script);
+    BehaviorID = desc.BehaviorID;
+    VoiceID = desc.VoiceID;
 }
 
 // .text:0632d910
 void CharacterProperties::Marshal(MarshalBuffer* buf) const
 {
     buf->PutVoid(&m_Key, 4);
-    buf->PutVoid(&m_SessionID, 4);
-    buf->PutVoid(&m_RoomID, 4);
-    buf->PutVoid(&m_NameIDs, 4);
-    buf->PutVoid(&m_FactionID, 4);
-    buf->PutWstring(m_NameWide);
-    buf->PutCostume(m_Cost);
-    buf->PutString(m_Script);
-    buf->PutVoid(&m_BehaviorID, 4);
-    buf->PutString(m_NameAnsi);
-    buf->PutVoid(&m_CharType, 4);
-    buf->PutVoid(&m_Posture, 4);
-    buf->PutVoid(&m_VoiceID, 4);
+    buf->PutVoid(&SessionID, 4);
+    buf->PutVoid(&RoomID, 4);
+    buf->PutVoid(&NameIDs, 4);
+    buf->PutVoid(&FactionID, 4);
+    buf->PutWstring(NameWide);
+    buf->PutCostume(Cost);
+    buf->PutString(Script);
+    buf->PutVoid(&BehaviorID, 4);
+    buf->PutString(NameAnsi);
+    buf->PutVoid(&CharType, 4);
+    buf->PutVoid(&Posture, 4);
+    buf->PutVoid(&VoiceID, 4);
 }
 
 // .text:0632da10. The same stack-cell quirk as MissionVendorProperties::unmarshal. The strings
@@ -505,25 +505,25 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, 4);
     m_Key = scratch;
     buf->GetVoid(&scratch, 4);
-    m_SessionID = scratch;
+    SessionID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_RoomID = scratch;
+    RoomID = scratch;
     buf->GetVoid(&scratch, 4);
-    m_NameIDs = scratch;
+    NameIDs = scratch;
     buf->GetVoid(&scratch, 4);
-    m_FactionID = scratch;
-    m_NameWide = buf->GetWstring();
-    AssignCostume(m_Cost, buf->GetCostume());
-    m_Script = buf->GetString();
+    FactionID = scratch;
+    NameWide = buf->GetWstring();
+    AssignCostume(Cost, buf->GetCostume());
+    Script = buf->GetString();
     buf->GetVoid(&scratch, 4);
-    m_BehaviorID = scratch;
-    m_NameAnsi = buf->GetString();
+    BehaviorID = scratch;
+    NameAnsi = buf->GetString();
     buf->GetVoid(&scratch, 4);
-    m_CharType = scratch;
+    CharType = scratch;
     buf->GetVoid(&scratch, 4);
-    m_Posture = scratch;
+    Posture = scratch;
     buf->GetVoid(&scratch, 4);
-    m_VoiceID = scratch;
+    VoiceID = scratch;
 }
 
 // ---------------------------------------------------------------------------

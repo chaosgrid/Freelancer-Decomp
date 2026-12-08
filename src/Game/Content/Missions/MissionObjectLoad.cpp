@@ -596,18 +596,18 @@ void CMissionObject::LoadMission(INIReader* reader)
         if (reader->IsHeader("MsnLoot"))
         {
             // The keys write the new last record.
-            m_MissionLoots.push_back(MissionLoot());
-            LoadMissionLootValues(reader, &m_MissionLoots.back());
+            MissionLoots.push_back(MissionLoot());
+            LoadMissionLootValues(reader, &MissionLoots.back());
         }
         else if (reader->IsHeader("MsnSolar"))
         {
-            m_MissionSolars.push_back(MissionSolar());
-            LoadMissionSolarValues(reader, &m_MissionSolars.back());
+            MissionSolars.push_back(MissionSolar());
+            LoadMissionSolarValues(reader, &MissionSolars.back());
         }
         else if (reader->IsHeader("MsnShip") || reader->IsHeader("MsnFormation"))
         {
-            m_MissionShips.push_back(MissionShipGroup());
-            LoadMissionShipValues(reader, &m_MissionShips.back(), &m_MissionShips);
+            MissionShips.push_back(MissionShipGroup());
+            LoadMissionShipValues(reader, &MissionShips.back(), &MissionShips);
         }
         else if (reader->IsHeader("MsnRandEnc"))
         {
@@ -661,7 +661,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                     record.Params->Player = m_PlayerState;
                 }
             }
-            m_RandEncs.push_back(record);
+            RandEncs.push_back(record);
         }
         else if (reader->IsHeader("ObjList"))
         {

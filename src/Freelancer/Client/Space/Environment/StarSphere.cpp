@@ -428,7 +428,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             CObject* const obj = hit.Object;
 
             // Skip a hit on a shield part. The hit's +0x1c is the part id
-            // (compared to m_PartMap[0] in 12-byte entries, byte +8 = is_shield_part) -- the
+            // (compared to PartMap[0] in 12-byte entries, byte +8 = is_shield_part) -- the
             // same scan CObject::is_shield_part does, inlined in retail.
             unsigned const partID = hit.PartID;
             if (obj->IsShieldPart(partID))

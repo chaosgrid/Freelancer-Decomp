@@ -10,14 +10,14 @@
 
 // FUN_005628e0.
 CServerFilter::CServerFilter()
-    : m_FilterPing(0)
-    , m_FilterKnown(0)
-    , m_FilterVersion(0)
+    : FilterPing(0)
+    , FilterKnown(0)
+    , FilterVersion(0)
     , m_FilterAllowNewPlayers(0)
-    , m_FilterPassword(0)
-    , m_FilterLan(0)
+    , FilterPassword(0)
+    , FilterLan(0)
     , m_PingMin(0)
-    , m_PingMax(1000)
+    , PingMax(1000)
     , m_KnownLogin(1)
     , m_VersionMin(g_Client.PackedVersion)
     , m_VersionMax(g_Client.PackedVersion)
@@ -30,14 +30,14 @@ CServerFilter::CServerFilter()
 // FUN_00562930.
 CServerFilter& CServerFilter::operator=(CServerFilter const& other)
 {
-    m_FilterPing = other.m_FilterPing;
-    m_FilterKnown = other.m_FilterKnown;
-    m_FilterVersion = other.m_FilterVersion;
+    FilterPing = other.FilterPing;
+    FilterKnown = other.FilterKnown;
+    FilterVersion = other.FilterVersion;
     m_FilterAllowNewPlayers = other.m_FilterAllowNewPlayers;
-    m_FilterPassword = other.m_FilterPassword;
-    m_FilterLan = other.m_FilterLan;
+    FilterPassword = other.FilterPassword;
+    FilterLan = other.FilterLan;
     m_PingMin = other.m_PingMin;
-    m_PingMax = other.m_PingMax;
+    PingMax = other.PingMax;
     m_KnownLogin = other.m_KnownLogin;
     m_VersionMin = other.m_VersionMin;
     m_VersionMax = other.m_VersionMax;
@@ -50,28 +50,28 @@ CServerFilter& CServerFilter::operator=(CServerFilter const& other)
 // FUN_00562990.
 bool CServerFilter::Match(ServerInfo const& server) const
 {
-    if (m_FilterPing)
+    if (FilterPing)
     {
         unsigned const ping = (unsigned)server.Ping;
-        if (ping > m_PingMax || ping < m_PingMin)
+        if (ping > PingMax || ping < m_PingMin)
             return false;
     }
-    if (m_FilterKnown)
+    if (FilterKnown)
     {
         unsigned char const known = g_LoginMgr.IsKnownLogin(server) ? 1 : 0;
         if (known != m_KnownLogin)
             return false;
     }
-    if (m_FilterVersion)
+    if (FilterVersion)
     {
         if (server.Version > m_VersionMax || server.Version < m_VersionMin)
             return false;
     }
     if (m_FilterAllowNewPlayers && server.AllowNewPlayers != m_AllowNewPlayers)
         return false;
-    if (m_FilterPassword && server.Password != m_Password)
+    if (FilterPassword && server.Password != m_Password)
         return false;
-    if (m_FilterLan && server.Lan != m_Lan)
+    if (FilterLan && server.Lan != m_Lan)
         return false;
     return true;
 }

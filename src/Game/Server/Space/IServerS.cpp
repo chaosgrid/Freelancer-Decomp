@@ -57,12 +57,12 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a base, in a ship.
-    if ((p->GetCurrentBase() & 0x3fffffff) != 0) return;
-    if ((p->GetShipObjectID() & 0x3fffffff) == 0) return;
+    if ((p->CurrentBase & 0x3fffffff) != 0) return;
+    if ((p->ShipObjectID & 0x3fffffff) == 0) return;
     // Retail (06cef6b2..06cef6c8) reads the found object's m_DockedObjID as a Ship's after an
     // owner test that the session's mines, missiles and countermeasures pass as well; the
     // port takes only the session's own ship.
-    if (shipID != p->GetShipObjectID()) return;
+    if (shipID != p->ShipObjectID) return;
 
     // A miss or a null system (in transit) ends it. Obj is not null-tested.
     CSrvGameObject* obj = nullptr;
@@ -150,7 +150,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     destSys->AddShip(obj, &parms, pos, orient);
     destSys->ArriveShip(obj, arrival, pos, orient);
 
-    p->SetSystemID(destSystemID);
+    p->SystemID = destSystemID;
 
     // Controller event 0x3b. Retail calls the arrival object's get_id with no null
     // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
@@ -167,15 +167,15 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 }
 
 // RequestCreateShip -- retail .text:06cef9e0: reserves the ship id in +0x3E8
-// m_CreatedShipID (which PlayerLaunch checks) and answers with IClient
+// CreatedShipID (which PlayerLaunch checks) and answers with IClient
 // SendServerRequestCreateShipResp, no null test. Retail's null-CFLIDMaker path stores
 // `sid & 0xffffff00` as both flid and flag; for every session id below 0x100 that is
 // the 0 / false the port passes.
 void IServerImpl::RequestCreateShip(unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* p = &g_Players[sessionID];
-    if ((p->GetCreatedShipID() & 0x3fffffff) != 0) {
-        g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, p->GetCreatedShipID());
+    if ((p->CreatedShipID & 0x3fffffff) != 0) {
+        g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, p->CreatedShipID);
         return;
     }
     unsigned int flid = 0;
@@ -185,7 +185,7 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID) {
         flid = maker->AllocateObjectID();
         flag = (flid != 0) ? 1u : 0u;
     }
-    p->SetCreatedShipID(flid);
+    p->CreatedShipID = flid;
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, flag != 0, flid);
 }
 
@@ -220,11 +220,11 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a ship, and ship_id must be the ship RequestCreateShip reserved (+0x3E8).
-    if ((p->GetShipObjectID() & 0x3fffffff) != 0) return; // Already in ship
-    if ((p->GetCreatedShipID() & 0x3fffffff) == 0) return; // No ship reserved
-    if (shipID != p->GetCreatedShipID()) return; // Ship ID mismatch
+    if ((p->ShipObjectID & 0x3fffffff) != 0) return; // Already in ship
+    if ((p->CreatedShipID & 0x3fffffff) == 0) return; // No ship reserved
+    if (shipID != p->CreatedShipID) return; // Ship ID mismatch
 
-    CStarSystem* const sys = SysDB_LookupSystem(p->GetSystemID());
+    CStarSystem* const sys = SysDB_LookupSystem(p->SystemID);
     if (sys == nullptr) return;
     // Retail loads the hull below without a test (06cefc6f..06cefc7e); a ship archetype that
     // does not resolve (ReqShipArch accepts 0) refuses the launch here, before the player
@@ -235,8 +235,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     sys->AddPlayer(sessionID);
 
-    // Controller event 6 with m_ExitedBaseID (the base the session just left).
-    pub::Controller::PlayerLaunchMessage msg6 = { sessionID, p->GetExitedBaseID() };
+    // Controller event 6 with ExitedBaseID (the base the session just left).
+    pub::Controller::PlayerLaunchMessage msg6 = { sessionID, p->ExitedBaseID };
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &msg6);
 
     // FUN_06cf0330 (the CShipCreateInfo constructor).
@@ -338,7 +338,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
         raw->BeamObject(req.Position, launchOrient, false);
     }
 
-    p->SetShipObjectID(req.ObjID);
+    p->ShipObjectID = req.ObjID;
 
     // Controller event 0x36.
     pub::Controller::SpaceEnterMessage msg36;
@@ -371,7 +371,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    if ((p->GetShipObjectID() & 0x3fffffff) == 0) return;
+    if ((p->ShipObjectID & 0x3fffffff) == 0) return;
     double const health = (double)p->GetRelativeHealth();   // FUN_06d4ed00
     // x87 compare against 0.0001 (.rdata:06d65190): an unordered health continues.
     if (health < 0.0001 || health == 0.0001) return;
@@ -520,7 +520,7 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThruste
 // with no PlayerDB::is_valid; the SYSTEM out is tested, not the object. Controller event
 // 0x16 and SendCommonGoTradeLane are StarSystem::NotifyGoTradelane's (FUN_06d0df40) work.
 void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info) {
-    if (info.ObjectID != g_Players[playerID].GetShipObjectID()) return;
+    if (info.ObjectID != g_Players[playerID].ShipObjectID) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, sys))
@@ -534,7 +534,7 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
 // Slot 7: StopTradelane -- retail .text:06cf0af0; as GoTradelane, ending in
 // StarSystem::NotifyStopTradelane (FUN_06d0e120).
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
-    if (shipID != g_Players[sessionID].GetShipObjectID()) return;
+    if (shipID != g_Players[sessionID].ShipObjectID) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(shipID, obj, sys))
@@ -740,7 +740,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    CPlayerGroup* group = p->GetGroup();
+    CPlayerGroup* group = p->Group;
     if (!group) {
         // A bare 4-byte block holding 0, handed over as above.
         unsigned int* empty = static_cast<unsigned int*>(::operator new(4));
@@ -764,14 +764,14 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
         if (memberID == sessionID) continue;
         // Retail indexes Players[member] directly, no logged-in test.
         PlayerSlot* member = &g_Players[memberID];
-        entry->SystemID = member->GetSystemID();
+        entry->SystemID = member->SystemID;
         entry->RepVibe = (unsigned int)member->GetRepVibe();
-        if (member->GetShipObjectID() != 0) {
+        if (member->ShipObjectID != 0) {
             entry->BaseID = 0;
             // No null test on the system lookup.
             CStarSystem* const memberSystem = SysDB_LookupSystem(entry->SystemID);
             CSrvGameObject* const memberShip =
-                memberSystem->FindObject(member->GetShipObjectID(), OBJ_SHIP_MASK);
+                memberSystem->FindObject(member->ShipObjectID, OBJ_SHIP_MASK);
             if (memberShip == nullptr) {
                 entry->Position = {0.0f, 0.0f, 0.0f};
             } else {
@@ -779,7 +779,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
             }
         } else {
             // Only baseID is written; position stays as operator new left it.
-            entry->BaseID = member->GetCurrentBase();
+            entry->BaseID = member->CurrentBase;
         }
         ++entry;
     }
@@ -887,7 +887,7 @@ void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data,
 }
 
 // RequestRankLevel -- retail .text:06cf1260: IClient slot 99
-// (FLPACKET_COMMON_REQUEST_RANK_LEVEL) with a 4-byte block holding m_RankLevel (+0x284,
+// (FLPACKET_COMMON_REQUEST_RANK_LEVEL) with a 4-byte block holding RankLevel (+0x284,
 // FUN_06d4ec00) in single player, else 0xffffffff. The block is handed over: rpclocal's
 // sender (0x06d8b890) marks the packet as owning it.
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int dataLen) {
@@ -895,7 +895,7 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
     if (!p) return;
     unsigned int* const rankBlock = static_cast<unsigned int*>(::operator new(4));
     if (SinglePlayer()) {
-        *rankBlock = p->GetRankLevel();
+        *rankBlock = p->RankLevel;
     } else {
         *rankBlock = 0xFFFFFFFF;
     }
@@ -936,7 +936,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
                                 InvincibilityReason reason, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    if (p->GetShipObjectID() != shipID) return;
+    if (p->ShipObjectID != shipID) return;
 
     Invincibility cmd = {};
     cmd.Type = (unsigned int)reason;
@@ -952,7 +952,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
         int const reasonValue = (int)reason;
         if (reasonValue == INVINCIBILITY_DOCKING)
         {
-            CStarSystem* const system = SysDB_LookupSystem(p->GetSystemID());
+            CStarSystem* const system = SysDB_LookupSystem(p->SystemID);
             if (system == nullptr)
                 return;
             bool queued = false;
@@ -1022,7 +1022,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     PlayerData& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
-    if (!Server_FindObject(slot.GetShipObjectID(), shipObj, system)) return;
+    if (!Server_FindObject(slot.ShipObjectID, shipObj, system)) return;
 
     Universe::IBase const* const base = Universe::GetBase(baseID);
     if (base == nullptr) return;
@@ -1033,7 +1033,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     system->QueueDock(shipObj, nullptr, &baseID, &land);
 
     // A base in the player's current system is landed by the next regular update.
-    if (base->SystemID == slot.GetSystemID()) return;
+    if (base->SystemID == slot.SystemID) return;
 
     // Otherwise update the ship's system right now with 0.2f: the dock queue is
     // processed, the LAND goes out and the player leaves that system.
@@ -1047,7 +1047,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     leaveEvent.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
 
-    g_Players[sessionID].SetSystemID(leaveEvent.ToSystemID);
+    g_Players[sessionID].SystemID = leaveEvent.ToSystemID;
 
     // Value-initialised: arrivalObjID and position are zero.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
@@ -1082,10 +1082,10 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     }
 
     PlayerSlot* const p = &g_Players[sessionID];            // raw
-    if (p->GetTradeOffer() != nullptr)
+    if (p->TradeOffer != nullptr)
         TerminateTrade(sessionID, 4);                     // falls through
 
-    if (target->GetTradeOffer() != nullptr) {
+    if (target->TradeOffer != nullptr) {
         g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, 6);
         return;
     }
@@ -1100,13 +1100,13 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     targetOffer->SetTargetPlayerID(sessionID);
     targetOffer->SetTargetOffer(sourceOffer);
 
-    g_Players[sessionID].SetTradeOffer(sourceOffer);
-    g_Players[targetID].SetTradeOffer(targetOffer);
+    g_Players[sessionID].TradeOffer = sourceOffer;
+    g_Players[targetID].TradeOffer = targetOffer;
 
     StopTradeRequest(targetID);
 
-    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(sessionID, g_Players[targetID].GetShipObjectID());
-    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetID, g_Players[sessionID].GetShipObjectID());
+    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(sessionID, g_Players[targetID].ShipObjectID);
+    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetID, g_Players[sessionID].ShipObjectID);
 }
 
 // Slot 80: TerminateTrade -- retail .text:06cf1990. The partner slot is indexed raw;
@@ -1115,13 +1115,13 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    CPlayerTradeOffer* const offer = p->GetTradeOffer();
+    CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer != nullptr) {
         unsigned int const partnerID = offer->GetTargetPlayerID();
-        p->SetTradeOffer(nullptr);
+        p->TradeOffer = nullptr;
         CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
         if (partnerID != 0 && partnerOffer != nullptr) {
-            g_Players[partnerID].SetTradeOffer(nullptr);
+            g_Players[partnerID].TradeOffer = nullptr;
             delete partnerOffer;
             g_ClientInterface->SendCommonPlayerTradeTerminateTrade(partnerID, reason);
         }
@@ -1143,7 +1143,7 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->GetTradeOffer();
+    CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) return;
 
     offer->SetAccepted(accepted);
@@ -1151,9 +1151,9 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     unsigned int const partnerID = offer->GetTargetPlayerID();
     PlayerSlot& own = g_Players[sessionID];
     PlayerSlot& partner = g_Players[partnerID];                                 // raw
-    g_ClientInterface->SendCommonPlayerTradeAcceptTrade(partnerID, own.GetShipObjectID(), accepted);
+    g_ClientInterface->SendCommonPlayerTradeAcceptTrade(partnerID, own.ShipObjectID, accepted);
 
-    CPlayerTradeOffer* const partnerOffer = partner.GetTradeOffer();
+    CPlayerTradeOffer* const partnerOffer = partner.TradeOffer;
     if (!partnerOffer->GetAccepted()) return;
     if (!offer->GetAccepted()) return;
 
@@ -1169,9 +1169,9 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     CSrvGameObject* ownObj = nullptr;
     CSrvGameObject* partnerObj = nullptr;
     CStarSystem* lookupSystem = nullptr;
-    if (!Server_FindObject(own.GetShipObjectID(), ownObj, lookupSystem))
+    if (!Server_FindObject(own.ShipObjectID, ownObj, lookupSystem))
         ownObj = nullptr;
-    if (!Server_FindObject(partner.GetShipObjectID(), partnerObj, lookupSystem))
+    if (!Server_FindObject(partner.ShipObjectID, partnerObj, lookupSystem))
         partnerObj = nullptr;
 
     CShip* ownShip = nullptr;
@@ -1283,7 +1283,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->GetTradeOffer();
+    CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1294,9 +1294,9 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     offer->SetMoneyOffered(money);
     offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeSetTradeMoney(
-        sessionID, g_Players[sessionID].GetShipObjectID(), money);
+        sessionID, g_Players[sessionID].ShipObjectID, money);
     g_ClientInterface->SendCommonPlayerTradeSetTradeMoney(
-        offer->GetTargetPlayerID(), g_Players[sessionID].GetShipObjectID(), money);
+        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, money);
 }
 
 // Slot 83: AddTradeEquip -- retail .text:06cf20e0, as SetTradeMoney. The
@@ -1304,7 +1304,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->GetTradeOffer();
+    CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1315,16 +1315,16 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
     offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        sessionID, g_Players[sessionID].GetShipObjectID(), equip);
+        sessionID, g_Players[sessionID].ShipObjectID, equip);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        offer->GetTargetPlayerID(), g_Players[sessionID].GetShipObjectID(), equip);
+        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
 // Slot 84: DelTradeEquip -- retail .text:06cf21c0, as AddTradeEquip.
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    CPlayerTradeOffer* const offer = p->GetTradeOffer();
+    CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1338,9 +1338,9 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
         list.RemoveEquipmentItem(hit->ID, equip.Count);
     offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
-        sessionID, g_Players[sessionID].GetShipObjectID(), equip);
+        sessionID, g_Players[sessionID].ShipObjectID, equip);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
-        offer->GetTargetPlayerID(), g_Players[sessionID].GetShipObjectID(), equip);
+        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
 // Slot 85: RequestTrade -- retail .text:06cf22c0. FUN_06d50920 is
@@ -1350,7 +1350,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
     if (!p) return;
     PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) return;
-    if (g_Players[sessionID].GetTradeOffer() != nullptr) return;
+    if (g_Players[sessionID].TradeOffer != nullptr) return;
     if (g_Players[targetID].GetTradeRequestPartner() == sessionID) {
         InitiateTrade(sessionID, targetID);
         return;

@@ -83,11 +83,11 @@ void CChoosePlayerDlg::OnOK()
 		CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
 		if (account != nullptr)
 		{
-			CChatAccountDlg* chat = CChatAccountDlg::FindByName(account->GetMutableName());
+			CChatAccountDlg* chat = CChatAccountDlg::FindByName(account->Name);
 			if (chat == nullptr)
 			{
 				chat = new CChatAccountDlg(nullptr);
-				chat->AssignAccountName(account->GetName());
+				chat->AssignAccountName(account->Name);
 				chat->Create(CChatAccountDlg::IDD, nullptr);
 				chat->ShowWindow(SW_SHOW);
 			}

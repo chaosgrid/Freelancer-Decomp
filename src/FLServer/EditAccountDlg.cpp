@@ -41,14 +41,14 @@ BOOL CEditAccountDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	LockServer();
-	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->GetName().c_str());
+	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->Name.c_str());
 	std::list<CaseInsensitiveWString>::const_iterator character = m_Account->GetCharacters().begin();
 	while (character != m_Account->GetCharacters().end())
 	{
 		m_CharacterList.AddItem(character->c_str(), 0);
 		++character;
 	}
-	::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->IsNotBanned(), 0);
+	::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->NotBanned, 0);
 	UnlockServer();
 	return TRUE;
 }
@@ -106,16 +106,16 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 }
 
 // .text:004096e0 — the "Banned" box is applied only when it differs from the account's state
-// (m_NotBanned equal to the check state means they disagree).
+// (NotBanned equal to the check state means they disagree).
 void CEditAccountDlg::OnOK()
 {
 	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
 	LockServer();
-	if (m_Account->IsNotBanned() == banned)
+	if (m_Account->NotBanned == banned)
 	{
-		g_Players.LockAccountAccess(m_Account->GetMutableName());
-		g_Players.BanAccount(m_Account->GetMutableName(), banned);
-		g_Players.UnlockAccountAccess(m_Account->GetMutableName());
+		g_Players.LockAccountAccess(m_Account->Name);
+		g_Players.BanAccount(m_Account->Name, banned);
+		g_Players.UnlockAccountAccess(m_Account->Name);
 	}
 	UnlockServer();
 	CDialog::OnOK();
@@ -127,13 +127,13 @@ void CEditAccountDlg::OnOK()
 void CEditAccountDlg::OnKickAccount()
 {
 	LockServer();
-	g_Players.LockAccountAccess(m_Account->GetMutableName());
+	g_Players.LockAccountAccess(m_Account->Name);
 	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	if (m_Account->IsNotBanned() == banned)
+	if (m_Account->NotBanned == banned)
 	{
-		g_Players.BanAccount(m_Account->GetMutableName(), banned);
+		g_Players.BanAccount(m_Account->Name, banned);
 	}
-	g_Players.UnlockAccountAccess(m_Account->GetMutableName());
+	g_Players.UnlockAccountAccess(m_Account->Name);
 	UnlockServer();
 	EndDialog(IDCANCEL);
 }

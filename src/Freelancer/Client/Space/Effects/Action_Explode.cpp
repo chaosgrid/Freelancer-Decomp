@@ -434,7 +434,7 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
     // is released.
     if (pieces.size() < (unsigned)maxPieces)
     {
-        if (owner->GetPhysicsControlMode() == 2)
+        if (owner->PhysicsControlMode == 2)
         {
             PhySys::DetachParms parms;
             std::memset(&parms, 0, sizeof(parms));

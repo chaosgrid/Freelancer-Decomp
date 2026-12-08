@@ -247,10 +247,10 @@ void CObserver::Update(double dt)
     m_ElapsedTime += dt;
 
     // Refresh the observer's position (View+0x3c) from the player's ship
-    // (PlayerData::m_ShipObjectID). No PlayerDB::is_valid: the slot is indexed raw off
+    // (PlayerData::ShipObjectID). No PlayerDB::is_valid: the slot is indexed raw off
     // Players. The lookup is FUN_06d006c0; a failed lookup skips the copy.
     {
-        unsigned int const shipID = g_Players[playerID].GetShipObjectID();
+        unsigned int const shipID = g_Players[playerID].ShipObjectID;
         CSrvGameObject* const self = Server_LookupGameObject(shipID);
         if (self != nullptr)
             this->m_Position = self->GetPosition();
@@ -856,7 +856,7 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
     }
 
     bool const receiverIsOwnShip =
-        receiverID == g_Players[m_PlayerID].GetShipObjectID();
+        receiverID == g_Players[m_PlayerID].ShipObjectID;
     static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
     g_ClientInterface->SendServerSendComm(m_PlayerID, senderID, receiverID, voiceID,
                                            cost, captionIDs, textIDs, textCount, permutationIDs, duration,
@@ -1019,7 +1019,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
     m_PendingDamageIDs.clear();
 
     // The latch: the player's own ship (raw slot, no is_valid).
-    if (*objID == g_Players[m_PlayerID].GetShipObjectID())
+    if (*objID == g_Players[m_PlayerID].ShipObjectID)
         m_ShipGone = 1;
 
     // Sent when EITHER the dropped record had been created on the client OR m_ShipGone is set.
@@ -1060,11 +1060,11 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* ar
 
     // A record never created on the client only goes out for this player's own ship.
     PlayerData& owner = g_Players[m_PlayerID];
-    if (!wasCreatedOnClient && wire.ShipID != owner.GetShipObjectID())
+    if (!wasCreatedOnClient && wire.ShipID != owner.ShipObjectID)
         return;
 
     // Outside single player, the player's own ship landing autosaves the slot.
-    if (!SinglePlayer() && *objID == owner.GetShipObjectID())
+    if (!SinglePlayer() && *objID == owner.ShipObjectID)
         owner.AutoSave();                                 // FUN_06d4c430
 
     g_ClientInterface->SendServerLand(m_PlayerID, wire);
@@ -1179,8 +1179,8 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // Group mates see each other further. Both slots are indexed raw (no is_valid). A group
     // mate outside 10000 falls through to the stranger test, which it then fails as well.
-    void const* const myGroup = g_Players[m_PlayerID].GetGroup();
-    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].GetGroup()) {
+    void const* const myGroup = g_Players[m_PlayerID].Group;
+    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
         if (distSq <= VIEW_RADIUS_SQ_GROUP_MATE)
             return true;
     }

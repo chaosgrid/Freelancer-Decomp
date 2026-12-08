@@ -154,12 +154,12 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
-    joiner.SetGroup(this);
+    joiner.Group = this;
     unsigned int joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
     // Stamp the group on the joiner's ship.
-    CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.GetShipObjectID());
+    CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -168,9 +168,9 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
     const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(m_GroupID);
-    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.GetSystemID());
+    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.SystemID);
     if (system != SysDB::g_SysMap.end())
-        system->second.SendGroupChange(joiner.GetShipObjectID());
+        system->second.SendGroupChange(joiner.ShipObjectID);
     return true;
 }
 
@@ -216,10 +216,10 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, 0);
-    leaver.SetGroup(nullptr);
+    leaver.Group = nullptr;
 
     // Clear the group on the leaver's ship.
-    CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.GetShipObjectID());
+    CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -228,9 +228,9 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
     const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(0);
-    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.GetSystemID());
+    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.SystemID);
     if (system != SysDB::g_SysMap.end())
-        system->second.SendGroupChange(leaver.GetShipObjectID());
+        system->second.SendGroupChange(leaver.ShipObjectID);
     return true;
 }
 

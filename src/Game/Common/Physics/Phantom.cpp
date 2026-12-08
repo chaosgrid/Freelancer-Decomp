@@ -313,11 +313,11 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
     CObject* const owner = oldPhantom->GetOwner();
     if (owner != nullptr)
     {
-        std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
-        while (it != owner->GetMutablePhantoms().end() && *it != handle)
+        std::list<void*>::iterator it = owner->Phantoms.begin();
+        while (it != owner->Phantoms.end() && *it != handle)
             ++it;
-        if (it != owner->GetMutablePhantoms().end())
-            owner->GetMutablePhantoms().erase(it);
+        if (it != owner->Phantoms.end())
+            owner->Phantoms.erase(it);
     }
 
     delete oldPhantom;
@@ -362,10 +362,10 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     // Retail quirk kept: the erase does not test for "not found", so when Handle is not in the
     // list retail unlinks and frees the list head itself. Owner is also left set.
     CObject* const owner = detachedPhantom->GetOwner();
-    std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
-    while (it != owner->GetMutablePhantoms().end() && *it != handle)
+    std::list<void*>::iterator it = owner->Phantoms.begin();
+    while (it != owner->Phantoms.end() && *it != handle)
         ++it;
-    owner->GetMutablePhantoms().erase(it);
+    owner->Phantoms.erase(it);
 
     IVP_Split_Object_From_Core(detachedPhantom->GetBody(), &vpRealObjectConstructionTemplate);   // FUN_06343940
     return 0;

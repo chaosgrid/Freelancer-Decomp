@@ -39,24 +39,24 @@ class IClient;
 
 // CAccount::CAccount -- retail .text:06d567d0, ordinal 4.
 CAccount::CAccount()
-    : m_Name()
+    : Name()
     , m_DirectoryPath()
     , m_Characters()
-    , m_Locked(false)
-    , m_NotBanned(true)
-    , m_Admin(false)
-    , m_ClientID(0) {
+    , Locked(false)
+    , NotBanned(true)
+    , Admin(false)
+    , ClientID(0) {
 }
 
 // Retail .text:06ce1620: member-wise copy in declaration order.
 CAccount::CAccount(const CAccount& other)
-    : m_Name(other.m_Name)
+    : Name(other.Name)
     , m_DirectoryPath(other.m_DirectoryPath)
     , m_Characters(other.m_Characters)
-    , m_Locked(other.m_Locked)
-    , m_NotBanned(other.m_NotBanned)
-    , m_Admin(other.m_Admin)
-    , m_ClientID(other.m_ClientID) {
+    , Locked(other.Locked)
+    , NotBanned(other.NotBanned)
+    , Admin(other.Admin)
+    , ClientID(other.ClientID) {
 }
 
 CAccount::~CAccount() {
@@ -65,13 +65,13 @@ CAccount::~CAccount() {
 // Retail .text:06ce1740. No whole-object `this != &Other` test: each member's own
 // assignment handles aliasing, then the scalars are copied unconditionally.
 CAccount& CAccount::operator=(const CAccount& other) {
-    m_Name = other.m_Name;
+    Name = other.Name;
     m_DirectoryPath = other.m_DirectoryPath;
     m_Characters = other.m_Characters;
-    m_Locked = other.m_Locked;
-    m_NotBanned = other.m_NotBanned;
-    m_Admin = other.m_Admin;
-    m_ClientID = other.m_ClientID;
+    Locked = other.Locked;
+    NotBanned = other.NotBanned;
+    Admin = other.Admin;
+    ClientID = other.ClientID;
     return *this;
 }
 
@@ -95,20 +95,20 @@ void CAccount::InitFromFolder(const char* folderPath) {
         unsigned short const xorKey = AccountNameFileXorKey();
         for (size_t i = 0; i < count; ++i)
             decoded[i] = (wchar_t)(raw[i] ^ xorKey);
-        m_Name.assign(decoded, wcslen(decoded));
+        Name.assign(decoded, wcslen(decoded));
     }
 
     _makepath(path, nullptr, folderPath, "banned", nullptr);
     file = fopen(path, "rb");
     if (file != nullptr) {
-        m_NotBanned = false;
+        NotBanned = false;
         fclose(file);
     }
 
     _makepath(path, nullptr, folderPath, "admin", nullptr);
     file = fopen(path, "rb");
     if (file != nullptr) {
-        m_Admin = true;
+        Admin = true;
         fclose(file);
     }
 }
@@ -116,11 +116,11 @@ void CAccount::InitFromFolder(const char* folderPath) {
 // CAccount::ForceLogout -- retail .text:06d56dd0, ordinal 134: IClient slot 17 with no null
 // test on the interface; the stored id is not cleared.
 void CAccount::ForceLogout() {
-    if (m_ClientID == 0) {
+    if (ClientID == 0) {
         return;
     }
     extern IClient* g_ClientInterface;
-    g_ClientInterface->DisconnectClient(m_ClientID);
+    g_ClientInterface->DisconnectClient(ClientID);
 }
 
 // CAccount::AppendCharacterNames -- retail .text:06ce1050, ordinal 60: empty (ICF-folded).
@@ -145,9 +145,9 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
 
         char dirName[260];
         if (IsMPServer())
-            Server_AccountDirName(dirName, m_Name.c_str());
+            Server_AccountDirName(dirName, Name.c_str());
         else
-            wcstombs(dirName, m_Name.c_str(), 0x104);
+            wcstombs(dirName, Name.c_str(), 0x104);
         char accountPath[260];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
         Server_AccountDirName(hash, it->c_str());

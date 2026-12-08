@@ -645,10 +645,10 @@ namespace
         // CObject::part_to_inst inlined on the PART. No entry, or an entry of -1, falls back to
         // the part's own engine instance.
         long inst = part->GetIndex();
-        if (part->GetSurfaceManager() != nullptr)
+        if (part->SurfaceManager != nullptr)
         {
-            for (std::vector<PartMapEntry>::const_iterator entry = part->GetPartMap().begin();
-                 entry != part->GetPartMap().end(); ++entry)
+            for (std::vector<PartMapEntry>::const_iterator entry = part->PartMap.begin();
+                 entry != part->PartMap.end(); ++entry)
             {
                 if (entry->PartID == partID)
                 {

@@ -351,7 +351,7 @@ private:
                                 // reset to -1 by RecomputeApproach().
     int m_TerminalType;       // +0x440. Cleared by RecomputeApproach()/Disengage().
     // +0x444: a Vector offset from m_DestPoint. SetContext zeroes its three dwords;
-    // BuildFinalApproachSpline (.text:062c57a4) adds it to m_DestPoint for the spline's m_P2.
+    // BuildFinalApproachSpline (.text:062c57a4) adds it to m_DestPoint for the spline's P2.
     Vector m_DestPointOffset;
 
 public:

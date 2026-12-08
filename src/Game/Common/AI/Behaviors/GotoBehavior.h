@@ -102,7 +102,7 @@ protected:
     int m_GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors m_GotoOp's
                                    // m_GotoKind (0/1/2) into it.
 private:
-    // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.m_P2 here (.text:062fe750-062fe763);
+    // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.P2 here (.text:062fe750-062fe763);
     // Update mirrors other points into it. Not written by the ctor (value-initialised here).
     Vector m_ActiveTargetPos;
 protected:

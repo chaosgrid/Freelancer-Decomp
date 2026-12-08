@@ -1,7 +1,7 @@
 // CPlayerTradeOffer: one player's side of a trade in progress.
 //
 // Retail sizeof 0x24; Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps
-// them in PlayerData::m_TradeOffer (+0x3CC). +0x10 is a VC6 std::list<EquipDesc> in retail; the
+// them in PlayerData::TradeOffer (+0x3CC). +0x10 is a VC6 std::list<EquipDesc> in retail; the
 // port's EquipDescList uses the current CRT's std::list, so the size differs, which is harmless
 // because all access goes through named members.
 //
@@ -14,7 +14,7 @@
 
 // CPlayerTradeOffer -- retail sizeof 0x24, one per player while a trade is in progress.
 // Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps them in
-// PlayerData::m_TradeOffer (+0x3CC). Layout from the copy ctor (0x0631d630), operator=
+// PlayerData::TradeOffer (+0x3CC). Layout from the copy ctor (0x0631d630), operator=
 // (0x0631d720), the default ctor (0x0631d8a0) and the dtor (0x0631d8e0); the vftable's sole
 // slot is the deleting destructor. +0x10 is a VC6 std::list<EquipDesc> in retail; the port's
 // EquipDescList uses the current CRT's std::list, so the port's size differs. Harmless:

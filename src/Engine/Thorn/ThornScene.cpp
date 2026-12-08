@@ -77,8 +77,8 @@ namespace
     void InsertMasterEvent(CThornEvent** slot, CThornEvent* event)
     {
         while (event != nullptr && slot[-1] != nullptr &&
-               (unsigned int)event->GetStartTimeMs() <
-                   (unsigned int)slot[-1]->GetStartTimeMs())
+               (unsigned int)event->StartTimeMs <
+                   (unsigned int)slot[-1]->StartTimeMs)
         {
             *slot = slot[-1];
             --slot;
@@ -96,8 +96,8 @@ namespace
             CThornEvent* event = nodes[index];
             CThornEvent** slot = nodes + index;
             if (event == nullptr || nodes[0] == nullptr ||
-                (unsigned int)nodes[0]->GetStartTimeMs() <=
-                    (unsigned int)event->GetStartTimeMs())
+                (unsigned int)nodes[0]->StartTimeMs <=
+                    (unsigned int)event->StartTimeMs)
             {
                 InsertMasterEvent(slot, event);
             }
@@ -114,8 +114,8 @@ namespace
     bool MasterEventPrecedes(const CThornEvent* left, const CThornEvent* right)
     {
         return left != nullptr && right != nullptr &&
-               (unsigned int)left->GetStartTimeMs() <
-                   (unsigned int)right->GetStartTimeMs();
+               (unsigned int)left->StartTimeMs <
+                   (unsigned int)right->StartTimeMs;
     }
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
@@ -126,13 +126,13 @@ namespace
         {
             if (second != nullptr)
             {
-                const unsigned int firstKey = (unsigned int)first->GetStartTimeMs();
-                const unsigned int secondKey = (unsigned int)second->GetStartTimeMs();
+                const unsigned int firstKey = (unsigned int)first->StartTimeMs;
+                const unsigned int secondKey = (unsigned int)second->StartTimeMs;
                 if (firstKey < secondKey)
                 {
                     if (third == nullptr)
                         return first;
-                    const unsigned int thirdKey = (unsigned int)third->GetStartTimeMs();
+                    const unsigned int thirdKey = (unsigned int)third->StartTimeMs;
                     if (secondKey < thirdKey)
                         return second;
                     if (thirdKey <= firstKey)
@@ -164,8 +164,8 @@ namespace
         {
             CThornEvent* leftNode = *left;
             while (leftNode != nullptr && pivot != nullptr &&
-                   (unsigned int)leftNode->GetStartTimeMs() <
-                   (unsigned int)pivot->GetStartTimeMs())
+                   (unsigned int)leftNode->StartTimeMs <
+                   (unsigned int)pivot->StartTimeMs)
             {
                 left = left + 1;
                 leftNode = *left;
@@ -177,8 +177,8 @@ namespace
                 if (pivot == nullptr || *right == nullptr)
                     break;
             }
-            while ((unsigned int)pivot->GetStartTimeMs() <
-                   (unsigned int)(*right)->GetStartTimeMs());
+            while ((unsigned int)pivot->StartTimeMs <
+                   (unsigned int)(*right)->StartTimeMs);
 
             if (right <= left)
                 return left;
@@ -808,9 +808,9 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
     BindEventSceneAxes(event);
     // Insert after equal start times (unsigned compare).
     int pos = 0;
-    const unsigned int startKey = (unsigned int)event->GetStartTimeMs();
+    const unsigned int startKey = (unsigned int)event->StartTimeMs;
     while (pos < m_MasterCount &&
-           (unsigned int)m_Master[pos]->GetStartTimeMs() <= startKey)
+           (unsigned int)m_Master[pos]->StartTimeMs <= startKey)
         ++pos;
 
     // As in retail, a failed grow leaks the event.
@@ -990,16 +990,16 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
     // prefix before it is not erased.
     int takeFrom = 0;
     while (takeFrom < m_PendingCount &&
-           (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() <
+           (unsigned int)m_Pending[takeFrom]->StartTimeMs <
                (unsigned int)oldTime)
         ++takeFrom;
     if (takeFrom >= m_PendingCount ||
-        (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() >
+        (unsigned int)m_Pending[takeFrom]->StartTimeMs >
             (unsigned int)newTime)
         return;
     int takeTo = takeFrom;
     while (takeTo < m_PendingCount &&
-           (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <=
+           (unsigned int)m_Pending[takeTo]->StartTimeMs <=
                (unsigned int)newTime)
         ++takeTo;
     CThornEvent** selectedBegin = m_Pending + takeFrom;
@@ -1018,11 +1018,11 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
                 continue;
             CThornEvent* event = *pendingSlot;
 
-            DrainTimedStops(&event->GetMutableStartTimeMs(), true, &updatedTimes);
-            if (updatedTimes.find(event->GetStartTimeMs()) == updatedTimes.end())
+            DrainTimedStops(&event->StartTimeMs, true, &updatedTimes);
+            if (updatedTimes.find(event->StartTimeMs) == updatedTimes.end())
             {
-                UpdateActive(event->GetStartTimeMs());
-                updatedTimes.insert(event->GetStartTimeMs());
+                UpdateActive(event->StartTimeMs);
+                updatedTimes.insert(event->StartTimeMs);
             }
 
             // Retail rejects types outside 1..19 here, before Start. Type is

@@ -622,18 +622,10 @@ public:
     FmtStr& GetMutableMissionOffer() { return m_MissionOffer; }
     unsigned char GetMissionType() const { return m_MissionType; }
     void SetObjectiveResendTimer(float value) { m_ObjectiveResendTimer = value; }
-    std::list<MissionRandEnc>& GetMutableRandEncs() { return m_RandEncs; }
     std::map<unsigned int, CContentNpcShip*> const& GetNpcObjects() const { return m_NpcObjects; }
     std::multimap<unsigned int, unsigned int> const& GetLabelObjects() const { return m_LabelObjects; }
     std::map<unsigned int, MissionDirectiveList> const& GetObjLists() const { return m_ObjLists; }
     std::map<unsigned int, MissionMetaBehaviorList> const& GetMetaBehaviors() const { return m_MetaBehaviors; }
-    std::list<MissionInvulnerable>& GetMutableInvulnerables() { return m_Invulnerables; }
-    std::list<FixedString<0x30>>& GetMutableDecloakedNames() { return m_DecloakedNames; }
-    std::map<unsigned int, MsnNpc>& GetMutableMissionNpcs() { return m_MissionNpcs; }
-    std::list<MissionShipGroup>& GetMutableMissionShips() { return m_MissionShips; }
-    std::list<MissionSolar>& GetMutableMissionSolars() { return m_MissionSolars; }
-    std::list<MissionLoot>& GetMutableMissionLoots() { return m_MissionLoots; }
-    std::vector<int>& GetMutableSolarReps() { return m_SolarReps; }
 
 private:
     // FUN_06f172f0's [Mission] section: mission_title, mission_offer, reward, npc_ship_file.
@@ -687,15 +679,17 @@ private:
     // FUN_06f145d0 (message 0x36).
     std::list<MissionRandEncRespawn> m_RandEncRespawns;
 
-protected:
-    std::list<MissionRandEnc> m_RandEncs;             // +0x98 [MsnRandEnc] (not loaded, see the type)
+public:
+    std::list<MissionRandEnc> RandEncs;             // +0x98 [MsnRandEnc] (not loaded, see the type)
 
 private:
     // +0xa4 live NPC objects by SpaceObj id (FUN_06f14780 insert).
     std::map<unsigned int, CContentNpcShip*> m_NpcObjects;
-    std::list<MissionShipGroup> m_MissionShips;        // +0xb8 [MsnShip] / [MsnFormation]
-    std::list<MissionSolar> m_MissionSolars;           // +0xc4 [MsnSolar]
-    std::list<MissionLoot> m_MissionLoots;             // +0xd0 [MsnLoot]
+public:
+    std::list<MissionShipGroup> MissionShips;        // +0xb8 [MsnShip] / [MsnFormation]
+    std::list<MissionSolar> MissionSolars;           // +0xc4 [MsnSolar]
+    std::list<MissionLoot> MissionLoots;             // +0xd0 [MsnLoot]
+private:
     // +0xdc: the players whose ship is docking or docked, for whom the ship's destruction is no
     // mission failure. FUN_06f0f150 appends the player of the ship of every dock event (message
     // 0x27, a landing or a mooring) and erases it again on space enter (0x36, its playerID) and
@@ -723,21 +717,22 @@ private:
 
 protected:
     std::list<FixedString<0x30>> m_MarkObjNames;           // +0x140 [MarkObj]
-    std::list<MissionInvulnerable> m_Invulnerables;    // +0x14c [Invulnerables]
-    std::list<FixedString<0x30>> m_DecloakedNames;          // +0x158 [Decloaked]
+public:
+    std::list<MissionInvulnerable> Invulnerables;    // +0x14c [Invulnerables]
+    std::list<FixedString<0x30>> DecloakedNames;          // +0x158 [Decloaked]
 
 private:
     // +0x164 vector: the attitudes taken by the snapshot FUN_06f11ff0 / read by FUN_06f12e10,
     // set again by FUN_06f12c10 (message 0x36), saved as [MsnVibeInfo].
     std::vector<MissionVibeInfo> m_VibeInfos;
+public:
     // +0x174 vector<int>: solar reputations - TU21 FUN_06ec9b30 appends
     // pub::SpaceObj::GetSolarRep(obj) once each.
-    std::vector<int> m_SolarReps;
+    std::vector<int> SolarReps;
 
-protected:
     // +0x184 map<uint, MsnNpc> (ctor FUN_06f1f0c0): the mission ini's [NPC] blocks by nickname
     // id, inserted by FUN_06eb84c0; FUN_06f155f0 reads the costume.
-    std::map<unsigned int, MsnNpc> m_MissionNpcs;
+    std::map<unsigned int, MsnNpc> MissionNpcs;
 
 private:
     // +0x198 (ctor FUN_06f1d4f0): the [Mission] npc_ship_file table (FUN_06f32510).

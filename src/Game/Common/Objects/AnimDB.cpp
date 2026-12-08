@@ -75,12 +75,12 @@ static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset in C
 
 static int GetTransformMode(CObject const* obj)
 {
-    return obj->GetPhysicsControlMode();
+    return obj->PhysicsControlMode;
 }
 
 static IVP_Controller* GetGolemController(CObject const* obj)
 {
-    return obj->GetGolemController();
+    return obj->GolemController;
 }
 
 // ============================================================================
@@ -402,7 +402,7 @@ void __cdecl Update(float dt)
     //   B. VChannel list: Tick each channel, same V1 insert (no MixerWalk) and V2 insert.
     //   C. Engine->UpdateInstance for every id in V1.
     //   D. Every member of every V2 entry, plus its engine child subtree, goes into V3.
-    //   E. Push each V3 object's transform into physics by m_PhysicsControlMode.
+    //   E. Push each V3 object's transform into physics by PhysicsControlMode.
     //   F. Clear the VChannel list (FUN_0627f190): Add(VChannel*) registration is per frame.
     //   G. Erase every map entry for which FilterObjects(key) is non-zero.
     // Retail has no early-out and no null checks on Root, the members, DALib::g_Anim,

@@ -76,12 +76,12 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 {
 	bool bold;
-	if (!account->IsNotBanned())
+	if (!account->NotBanned)
 	{
 		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0xff, 0, 0));
 		bold = true;
 	}
-	else if (account->IsAdmin())
+	else if (account->Admin)
 	{
 		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0, 0x80, 0));
 		bold = true;
@@ -92,7 +92,7 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 		bold = false;
 	}
 	m_AccountList.SetItemBold((DWORD_PTR)account, bold);
-	m_AccountList.SetItemItalic((DWORD_PTR)account, account->GetClientID() != 0);
+	m_AccountList.SetItemItalic((DWORD_PTR)account, account->ClientID != 0);
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
@@ -108,7 +108,7 @@ void CAccountsDlg::RefreshAccountList()
 	while (it != g_Players.GetAccountNameMap().end())
 	{
 		CAccount* account = it->second;
-		m_AccountList.AddItem(account->GetName().c_str(), (DWORD_PTR)account);
+		m_AccountList.AddItem(account->Name.c_str(), (DWORD_PTR)account);
 		DWORD_PTR row = 1;
 		std::list<CaseInsensitiveWString>::const_iterator character = account->GetCharacters().begin();
 		while (character != account->GetCharacters().end())
@@ -235,9 +235,9 @@ void CAccountsDlg::OnDeleteCharacter()
 
 	LockServer();
 	CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
-	g_Players.LockAccountAccess(account->GetMutableName());
+	g_Players.LockAccountAccess(account->Name);
 	g_Players.DeleteCharacterFromName(characterName);
-	g_Players.UnlockAccountAccess(account->GetMutableName());
+	g_Players.UnlockAccountAccess(account->Name);
 	UnlockServer();
 
 	::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);
@@ -261,7 +261,7 @@ void CAccountsDlg::OnDeleteAccount()
 	}
 	LockServer();
 	CAccount* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA, selection, 0));
-	g_Players.DeleteAccount(account->GetMutableName());
+	g_Players.DeleteAccount(account->Name);
 	UnlockServer();
 	RefreshAccountList();
 	OnSelChangeList();

@@ -175,8 +175,8 @@ MissionRandEncRespawn::MissionRandEncRespawn()
 // FUN_06f15790: per record, first its nickname, then each ship's.
 MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const* nickname)
 {
-    std::list<MissionShipGroup>::iterator it = m_MissionShips.begin();
-    for (; it != m_MissionShips.end(); ++it)
+    std::list<MissionShipGroup>::iterator it = MissionShips.begin();
+    for (; it != MissionShips.end(); ++it)
     {
         if (_stricmp(it->Nickname.Data, nickname->Data) == 0)
             return &*it;
@@ -281,13 +281,13 @@ void CMissionObject::SnapshotMissionObjects()
         }
 
         // A random-encounter ship: the first [MsnRandEnc] whose id it carries.
-        std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
-        for (; encIt != m_RandEncs.end(); ++encIt)
+        std::list<MissionRandEnc>::iterator encIt = RandEncs.begin();
+        for (; encIt != RandEncs.end(); ++encIt)
         {
             if (npc->HasLabel(encIt->NicknameID.ID))
                 break;
         }
-        if (encIt == m_RandEncs.end())
+        if (encIt == RandEncs.end())
             continue;
 
         // Every record of the ship's formation group counts it.
@@ -433,8 +433,8 @@ void CMissionObject::SnapshotMissionObjects()
     }
 
     // The spawned [MsnSolar]s of the player's system, by name.
-    std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
-    for (; solarIt != m_MissionSolars.end(); ++solarIt)
+    std::list<MissionSolar>::iterator solarIt = MissionSolars.begin();
+    for (; solarIt != MissionSolars.end(); ++solarIt)
     {
         if (playerSystem == nullptr)
             continue;
@@ -500,8 +500,8 @@ void CMissionObject::SnapshotVibeInfos()
         }
 
         // Towards every spawned solar of the player's system.
-        std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
-        for (; solarIt != m_MissionSolars.end(); ++solarIt)
+        std::list<MissionSolar>::iterator solarIt = MissionSolars.begin();
+        for (; solarIt != MissionSolars.end(); ++solarIt)
         {
             if (playerSystem->GetSystemID() != solarIt->SystemID)
                 continue;
@@ -520,8 +520,8 @@ void CMissionObject::SnapshotVibeInfos()
         // Both ways with every +0x174 reputation.
         int npcRep = -1;
         pub::SpaceObj::GetRep(npcIt->first, npcRep);
-        std::vector<int>::iterator repIt = m_SolarReps.begin();
-        for (; repIt != m_SolarReps.end(); ++repIt)
+        std::vector<int>::iterator repIt = SolarReps.begin();
+        for (; repIt != SolarReps.end(); ++repIt)
         {
             // {"", npc, rep, -1}: the reputation towards the NPC.
             MissionVibeInfo towards = {};
@@ -542,8 +542,8 @@ void CMissionObject::SnapshotVibeInfos()
     }
 
     // Every spawned solar of the player's system.
-    std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
-    for (; solarIt != m_MissionSolars.end(); ++solarIt)
+    std::list<MissionSolar>::iterator solarIt = MissionSolars.begin();
+    for (; solarIt != MissionSolars.end(); ++solarIt)
     {
         if (playerSystem->GetSystemID() != solarIt->SystemID)
             continue;
@@ -584,8 +584,8 @@ void CMissionObject::SnapshotVibeInfos()
         }
 
         // Towards every spawned solar of the player's system (itself included).
-        std::list<MissionSolar>::iterator otherIt = m_MissionSolars.begin();
-        for (; otherIt != m_MissionSolars.end(); ++otherIt)
+        std::list<MissionSolar>::iterator otherIt = MissionSolars.begin();
+        for (; otherIt != MissionSolars.end(); ++otherIt)
         {
             if (playerSystem->GetSystemID() != otherIt->SystemID)
                 continue;
@@ -604,8 +604,8 @@ void CMissionObject::SnapshotVibeInfos()
         // Both ways with every +0x174 reputation.
         int solarRep = -1;
         pub::SpaceObj::GetRep(solarIt->SpaceObjID, solarRep);
-        std::vector<int>::iterator repIt = m_SolarReps.begin();
-        for (; repIt != m_SolarReps.end(); ++repIt)
+        std::vector<int>::iterator repIt = SolarReps.begin();
+        for (; repIt != SolarReps.end(); ++repIt)
         {
             // {"", solar, rep, -1}.
             MissionVibeInfo towards = {};
@@ -628,8 +628,8 @@ void CMissionObject::SnapshotVibeInfos()
     // Every +0x174 reputation towards the player.
     int playerRep = -1;
     pub::Player::GetRep(m_PlayerID, playerRep);
-    std::vector<int>::iterator repIt = m_SolarReps.begin();
-    for (; repIt != m_SolarReps.end(); ++repIt)
+    std::vector<int>::iterator repIt = SolarReps.begin();
+    for (; repIt != SolarReps.end(); ++repIt)
     {
         MissionVibeInfo row = {};
         row.RepA = *repIt;
@@ -753,17 +753,17 @@ void CMissionObject::SaveMission(FILE* file)
     for (; markIt != m_MarkObjNames.end(); ++markIt)
         std::fprintf(file, "name = %s\n", markIt->Data);
 
-    if (!m_Invulnerables.empty())
+    if (!Invulnerables.empty())
         std::fprintf(file, "\n[Invulnerables]\n");
-    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
-    for (; invIt != m_Invulnerables.end(); ++invIt)
+    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
+    for (; invIt != Invulnerables.end(); ++invIt)
         std::fprintf(file, "invulnerable = %s, %f, %d\n", invIt->Nickname.Data,
                      (double)invIt->MaxHPLoss, invIt->PlayerCanDamage != 0 ? 1 : 0);
 
-    if (!m_DecloakedNames.empty())
+    if (!DecloakedNames.empty())
         std::fprintf(file, "\n[Decloaked]\n");
-    std::list<FixedString<0x30>>::iterator decloakIt = m_DecloakedNames.begin();
-    for (; decloakIt != m_DecloakedNames.end(); ++decloakIt)
+    std::list<FixedString<0x30>>::iterator decloakIt = DecloakedNames.begin();
+    for (; decloakIt != DecloakedNames.end(); ++decloakIt)
         std::fprintf(file, "decloaked= %s\n", decloakIt->Data);
 
     // An empty name is written "empty".
@@ -789,8 +789,8 @@ void CMissionObject::SaveMission(FILE* file)
 // FUN_06f11f70. Params is not null-tested.
 void CMissionObject::SaveRandEncs(FILE* file)
 {
-    std::list<MissionRandEnc>::iterator it = m_RandEncs.begin();
-    for (; it != m_RandEncs.end(); ++it)
+    std::list<MissionRandEnc>::iterator it = RandEncs.begin();
+    for (; it != RandEncs.end(); ++it)
     {
         std::fprintf(file, "[RandomEncounter]\n");
         std::fprintf(file, "nickname = %s\n", it->Nickname.Data);
@@ -1032,7 +1032,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                 row.Nickname = reader->GetIndexedValue(0);
                 row.MaxHPLoss = maxHPLoss;
                 row.PlayerCanDamage = playerCanDamage ? 1 : 0;
-                m_Invulnerables.push_back(row);
+                Invulnerables.push_back(row);
             }
         }
         else if (reader->IsHeader("Decloaked"))
@@ -1043,7 +1043,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                     continue;
                 FixedString<0x30> name;
                 name = reader->GetValueString(0);
-                m_DecloakedNames.push_back(name);
+                DecloakedNames.push_back(name);
             }
         }
         else if (reader->IsHeader("MsnVibeInfo"))
@@ -1070,8 +1070,8 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
         {
             if (_stricmp(nickname, "RandomMission") == 0)
                 continue;
-            std::list<MissionRandEnc>::iterator it = m_RandEncs.begin();
-            for (; it != m_RandEncs.end(); ++it)
+            std::list<MissionRandEnc>::iterator it = RandEncs.begin();
+            for (; it != RandEncs.end(); ++it)
             {
                 if (_stricmp(it->Nickname.Data, nickname) != 0)
                     continue;
@@ -1122,7 +1122,7 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
             // No null test, as in retail.
             record.Params->ControllerID = m_ControllerID;
             record.Params->Player = m_PlayerState;
-            m_RandEncs.push_back(record);
+            RandEncs.push_back(record);
         }
     }
 }
@@ -1142,11 +1142,11 @@ void CMissionObject::LoadVibeInfos(INIReader* reader)
         if (_stricmp(reader->GetValueString(0), "empty") != 0)
             row.ObjectA = reader->GetValueString(0);
         else
-            AppendUnique(&m_SolarReps, reader->GetValueInt(2));
+            AppendUnique(&SolarReps, reader->GetValueInt(2));
         if (_stricmp(reader->GetValueString(1), "empty") != 0)
             row.ObjectB = reader->GetValueString(1);
         else
-            AppendUnique(&m_SolarReps, reader->GetValueInt(3));
+            AppendUnique(&SolarReps, reader->GetValueInt(3));
         row.RepA = reader->GetValueInt(2);
         row.RepB = reader->GetValueInt(3);
         row.Attitude = reader->GetValueFloat(4);

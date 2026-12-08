@@ -462,8 +462,8 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
     if (vpRealObjectConstructionTemplate->Material == nullptr)
         vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
 
-    // Object->m_SurfaceManager is the one BuildPartIVP_Real stores.
-    IVP_Polygon* const body = m_Environment->create_polygon(object->GetSurfaceManager(), vpRealObjectConstructionTemplate,
+    // Object->SurfaceManager is the one BuildPartIVP_Real stores.
+    IVP_Polygon* const body = m_Environment->create_polygon(object->SurfaceManager, vpRealObjectConstructionTemplate,
                                                           &rotation, &position);
 
     object->SetBody(body, m_SystemID);

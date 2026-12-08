@@ -175,11 +175,11 @@ CObject::CObject(Class objectClass)
     this->m_ObjectClass = objectClass;
     m_PhysicsSystemID = 0;
     m_BodyPtr = nullptr;
-    m_PhyPart = nullptr;
-    m_SurfaceManager = nullptr;
-    m_GolemController = nullptr;
-    m_PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
-    m_CollisionStateMgr = nullptr;
+    PhyPart = nullptr;
+    SurfaceManager = nullptr;
+    GolemController = nullptr;
+    PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
+    CollisionStateMgr = nullptr;
     m_Archetype = nullptr;
     m_RefCount = 0;
 }
@@ -192,13 +192,13 @@ CObject::CObject(CObject const& other)
     , m_ObjectClass(other.m_ObjectClass)
     , m_PhysicsSystemID(other.m_PhysicsSystemID)
     , m_BodyPtr(other.m_BodyPtr)
-    , m_PhyPart(other.m_PhyPart)
-    , m_SurfaceManager(other.m_SurfaceManager)
-    , m_GolemController(other.m_GolemController)
-    , m_PartMap(other.m_PartMap)
-    , m_PhysicsControlMode(other.m_PhysicsControlMode)
-    , m_Phantoms(other.m_Phantoms)
-    , m_CollisionStateMgr(other.m_CollisionStateMgr)
+    , PhyPart(other.PhyPart)
+    , SurfaceManager(other.SurfaceManager)
+    , GolemController(other.GolemController)
+    , PartMap(other.PartMap)
+    , PhysicsControlMode(other.PhysicsControlMode)
+    , Phantoms(other.Phantoms)
+    , CollisionStateMgr(other.CollisionStateMgr)
     , m_Archetype(other.m_Archetype)
     , m_Advisors(other.m_Advisors)
     , m_RefCount(other.m_RefCount)
@@ -218,8 +218,8 @@ CObject::~CObject()
     for (std::list<CBase*>::iterator it = m_Advisors.begin(); it != m_Advisors.end(); ++it)
         (*it)->NotifyOfDestruction(this);
     // DetachPhantom unlinks the node itself.
-    while (!m_Phantoms.empty())
-        PhySys::DetachPhantom(m_Phantoms.front());
+    while (!Phantoms.empty())
+        PhySys::DetachPhantom(Phantoms.front());
     PhySys::DeactivatePhysics(this);
     if (m_Archetype != nullptr)
     {
@@ -469,11 +469,11 @@ void CObject::Open(Archetype::CRootArchetype* arch)
 
 int CObject::Update(float dt, unsigned flags)
 {
-    // FUN_062af420. m_CollisionStateMgr is +0x84.
+    // FUN_062af420. CollisionStateMgr is +0x84.
     (void)flags;
     if (m_BodyPtr != nullptr)
     {
-        PhySys::CPhyCollisionStateManager* mgr = m_CollisionStateMgr;
+        PhySys::CPhyCollisionStateManager* mgr = CollisionStateMgr;
         if (mgr != nullptr)
             mgr->Update(dt);
     }
@@ -543,7 +543,7 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     {
         CObject* const obj = *it;
         if (PhySys::GetCollisionState(obj))
-            obj->m_CollisionStateMgr->GetIntrudingCobjs(true, out);
+            obj->CollisionStateMgr->GetIntrudingCobjs(true, out);
     }
 }
 
@@ -620,10 +620,10 @@ void CObject::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 
 long CObject::PartToInst(unsigned partID) const
 {
-    // FUN_0627d1e0. Without a m_SurfaceManager (+0x5c) the object's own instance.
-    if (m_SurfaceManager == nullptr)
+    // FUN_0627d1e0. Without a SurfaceManager (+0x5c) the object's own instance.
+    if (SurfaceManager == nullptr)
         return m_EngineInstanceID;
-    for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
+    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->PartID == partID)
             return it->EngineInstanceID;
@@ -665,8 +665,8 @@ void CObject::AddImpulse(Vector const& impulse, Vector const& point)
 
 unsigned CObject::InstToPart(long engineInst) const
 {
-    // FUN_0627d220. No m_SurfaceManager test, unlike part_to_inst.
-    for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
+    // FUN_0627d220. No SurfaceManager test, unlike part_to_inst.
+    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->EngineInstanceID == engineInst)
             return it->PartID;
@@ -677,7 +677,7 @@ unsigned CObject::InstToPart(long engineInst) const
 bool CObject::IsShieldPart(unsigned partID) const
 {
     // FUN_0627d250
-    for (std::vector<PartMapEntry>::const_iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
+    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->PartID == partID)
             return it->ShieldPart != 0;
@@ -688,7 +688,7 @@ bool CObject::IsShieldPart(unsigned partID) const
 bool CObject::FlagPartAsShield(unsigned partID)
 {
     // FUN_062ad4c0
-    for (std::vector<PartMapEntry>::iterator it = m_PartMap.begin(); it != m_PartMap.end(); ++it)
+    for (std::vector<PartMapEntry>::iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->PartID == partID)
         {
@@ -701,11 +701,11 @@ bool CObject::FlagPartAsShield(unsigned partID)
 
 bool CObject::GetSurfaceExtents(Vector& outMin, Vector& outMax) const
 {
-    // FUN_062ad470. m_PhyPart +0x58, its extents at +0x08 / +0x14.
-    if (m_PhyPart == nullptr)
+    // FUN_062ad470. PhyPart +0x58, its extents at +0x08 / +0x14.
+    if (PhyPart == nullptr)
         return false;
-    outMin = m_PhyPart->ExtentsMin;
-    outMax = m_PhyPart->ExtentsMax;
+    outMin = PhyPart->ExtentsMin;
+    outMax = PhyPart->ExtentsMax;
     return true;
 }
 

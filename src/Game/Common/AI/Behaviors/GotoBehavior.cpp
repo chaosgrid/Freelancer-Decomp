@@ -387,7 +387,7 @@ int CGotoBehavior::Update()
     if (m_GotoKind == GOTO_KIND_SPLINE)
     {
         // The lead point is the spline's end point (+0x330).
-        m_ActiveTargetPos = m_Spline.GetP2();
+        m_ActiveTargetPos = m_Spline.P2;
         m_SplineMove.SetBankBlendCap(throttle);
 
         if (WatchedObject(m_ProxWatcher.GetWatcher()) != nullptr)
@@ -624,22 +624,22 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         break;
     case GOTO_KIND_SPLINE:
         // The op holds the control points as float bits, copied unchanged.
-        BitCopy(m_Spline.GetMutableP0().x, op.SplineP0X);
-        BitCopy(m_Spline.GetMutableP0().y, op.SplineP0Y);
-        BitCopy(m_Spline.GetMutableP0().z, op.SplineP0Z);
-        BitCopy(m_Spline.GetMutableP1().x, op.SplineP1X);
-        BitCopy(m_Spline.GetMutableP1().y, op.SplineP1Y);
-        BitCopy(m_Spline.GetMutableP1().z, op.SplineP1Z);
-        BitCopy(m_Spline.GetMutableP2().x, op.SplineP2X);
-        BitCopy(m_Spline.GetMutableP2().y, op.SplineP2Y);
-        BitCopy(m_Spline.GetMutableP2().z, op.SplineP2Z);
-        BitCopy(m_Spline.GetMutableP3().x, op.SplineP3X);
-        BitCopy(m_Spline.GetMutableP3().y, op.SplineP3Y);
-        BitCopy(m_Spline.GetMutableP3().z, op.SplineP3Z);
+        BitCopy(m_Spline.P0.x, op.SplineP0X);
+        BitCopy(m_Spline.P0.y, op.SplineP0Y);
+        BitCopy(m_Spline.P0.z, op.SplineP0Z);
+        BitCopy(m_Spline.P1.x, op.SplineP1X);
+        BitCopy(m_Spline.P1.y, op.SplineP1Y);
+        BitCopy(m_Spline.P1.z, op.SplineP1Z);
+        BitCopy(m_Spline.P2.x, op.SplineP2X);
+        BitCopy(m_Spline.P2.y, op.SplineP2Y);
+        BitCopy(m_Spline.P2.z, op.SplineP2Z);
+        BitCopy(m_Spline.P3.x, op.SplineP3X);
+        BitCopy(m_Spline.P3.y, op.SplineP3Y);
+        BitCopy(m_Spline.P3.z, op.SplineP3Z);
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);                              // FUN_062da380
         m_SplineMove.SetWideMode(op.GotoCruise);                        // FUN_062da410 (raw byte)
-        m_ActiveTargetPos = m_Spline.GetP2();
+        m_ActiveTargetPos = m_Spline.P2;
         break;
     default:
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

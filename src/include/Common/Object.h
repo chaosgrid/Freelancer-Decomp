@@ -30,12 +30,12 @@
 struct IObjRW;
 struct CSolar;
 class IBehaviorManager;
-class IVP_SurfaceManager;           // CObject::m_SurfaceManager (+0x5c)
+class IVP_SurfaceManager;           // CObject::SurfaceManager (+0x5c)
 class IVP_Real_Object;              // CObject::m_BodyPtr (+0x54)
-class IVP_Controller;               // CObject::m_GolemController (+0x60)
+class IVP_Controller;               // CObject::GolemController (+0x60)
 namespace PhySys
 {
-    class CPhyCollisionStateManager;  // CObject::m_CollisionStateMgr (+0x84)
+    class CPhyCollisionStateManager;  // CObject::CollisionStateMgr (+0x84)
 }
 
 #include <cmath>
@@ -45,7 +45,7 @@ namespace PhySys
 #include <set>
 #include <vector>
 
-// One CObject::m_PartMap element (0xc bytes, stride read off part_to_inst .text:0627d1e0 and
+// One CObject::PartMap element (0xc bytes, stride read off part_to_inst .text:0627d1e0 and
 // FUN_0628f700): the part id (hardpoint CRC), its engine instance, and the is_shield_part
 // flag in the low byte of the third word (is_shield_part reads, flag_part_as_shield writes
 // only that byte).
@@ -253,8 +253,8 @@ public:
     virtual Vector GetCenterOfMass() const;  // retail: get_center_of_mass
     // Listing 0x4da60. Returns mass from IVP body or archetype.
     virtual float GetMass() const;  // retail: get_mass
-    // 0x4d470, vtable+0x70. Reads the two Vectors at m_PhyPart+8/+0x14 into OutMin/OutMax;
-    // false if m_PhyPart (+0x58) is null.
+    // 0x4d470, vtable+0x70. Reads the two Vectors at PhyPart+8/+0x14 into OutMin/OutMax;
+    // false if PhyPart (+0x58) is null.
     // retail: get_surface_extents
     virtual bool GetSurfaceExtents(Vector& outMin, Vector& outMax) const;
     virtual void UnmakePhysical();  // retail: unmake_physical
@@ -277,9 +277,9 @@ public:
     void AddImpulse(Vector const& impulse, Vector const& point);  // retail: add_impulse
     // Listing 0x1d220. Reverse lookup of part_to_inst: engine instance -> part index, or 0.
     unsigned InstToPart(long engineInst) const;  // retail: inst_to_part
-    // Listing 0x1d250. True if the m_PartMap entry for PartId has its shield-part byte set.
+    // Listing 0x1d250. True if the PartMap entry for PartId has its shield-part byte set.
     bool IsShieldPart(unsigned partID) const;  // retail: is_shield_part
-    // 0x4d4c0. Same m_PartMap scan as is_shield_part, but sets the
+    // 0x4d4c0. Same PartMap scan as is_shield_part, but sets the
     // shield-part byte to 1 on a match instead of reading it. False if PartId isn't found.
     bool FlagPartAsShield(unsigned partID);  // retail: flag_part_as_shield
 
@@ -315,25 +315,8 @@ public:
         m_BodyPtr = nullptr;
         m_PhysicsSystemID = 0;
     }
-    PhyArch::Part const* GetPhyPart() const { return m_PhyPart; }
-    void SetPhyPart(PhyArch::Part const* part) { m_PhyPart = part; }
-    IVP_SurfaceManager* GetSurfaceManager() const { return m_SurfaceManager; }
-    void SetSurfaceManager(IVP_SurfaceManager* manager) { m_SurfaceManager = manager; }
-    IVP_Controller* GetGolemController() const { return m_GolemController; }
-    void SetGolemController(IVP_Controller* controller) { m_GolemController = controller; }
-    std::vector<PartMapEntry> const& GetPartMap() const { return m_PartMap; }
-    std::vector<PartMapEntry>& GetMutablePartMap() { return m_PartMap; }
-    void AddPartMapEntry(PartMapEntry const& entry) { m_PartMap.push_back(entry); }
-    int GetPhysicsControlMode() const { return m_PhysicsControlMode; }
-    void SetPhysicsControlMode(int mode) { m_PhysicsControlMode = mode; }
-    std::list<void*> const& GetPhantoms() const { return m_Phantoms; }
-    std::list<void*>& GetMutablePhantoms() { return m_Phantoms; }
-    void AddPhantom(void* phantom) { m_Phantoms.push_back(phantom); }
-    PhySys::CPhyCollisionStateManager* GetCollisionStateMgr() const { return m_CollisionStateMgr; }
-    void SetCollisionStateMgr(PhySys::CPhyCollisionStateManager* manager)
-    {
-        m_CollisionStateMgr = manager;
-    }
+    void AddPartMapEntry(PartMapEntry const& entry) { PartMap.push_back(entry); }
+    void AddPhantom(void* phantom) { Phantoms.push_back(phantom); }
 
 private:
     Class m_ObjectClass;                  // +0x4c
@@ -345,17 +328,18 @@ private:
     // Copied from PhySys::CreateParms::SystemId (+0x14).
     unsigned m_PhysicsSystemID;           // +0x50
     IVP_Real_Object* m_BodyPtr;           // +0x54  IVP physics body, null if not physical
+public:
     // +0x58: the object's physics part (Archetype-owned, not freed by ~CObject), or null.
     // Written by PhySys::BuildPartIVP_Real (.text:06289138) and the part-instance builder
     // (.text:0628a14d, Root::get_phy_part or PhyArch::GetDefaultPart); zeroed by the ctor
     // (.text:062af317). get_surface_extents reads its extentsMin/extentsMax (+0x08/+0x14),
     // CAttachedEquip::Connect its hardpoint id list.
-    PhyArch::Part const* m_PhyPart;       // +0x58
+    PhyArch::Part const* PhyPart;       // +0x58
     // +0x5c: the IVP surface manager of this object's compound (part-mapped) body, or null.
     // PhySys::BuildPartIVP_Real (FUN_06289100) stores it, FUN_0628c7b0 hands it to the IVP
     // polygon creation, and part_to_inst only tests it for 0 (.text:0627d1e0: no surface
     // manager -> EngineInstanceId).
-    IVP_SurfaceManager* m_SurfaceManager;
+    IVP_SurfaceManager* SurfaceManager;
     // +0x60: the PhySys "golem" force controller, or null. A 0xd0-byte heap object (vtable
     // .rdata:0x0639c1c8) allocated by FUN_06288e60, the tail of PhySys::BuildIVP_Real, only
     // for control mode 1, initialised from the GOLEM_* factors. AnimDB::Update drives it
@@ -364,7 +348,7 @@ private:
     // (PhySys::GetVelocity .text:0628580f, CSimple::update_zones .text:062b5d38). It holds
     // a FLControllerGolem (AttachGolemController) or a CRemotePhysicsController
     // (PhySys::RCBegin), both IVP_Controller at offset 0.
-    IVP_Controller* m_GolemController;    // +0x60
+    IVP_Controller* GolemController;    // +0x60
     // +0x64: std::vector<PartMapEntry> (VC6 layout: allocator byte +0x64, _First +0x68,
     // _Last +0x6c, _End +0x70). The ctor zeroes the three pointers (.text:062af327..062af32d;
     // the byte at +0x64 is the allocator, copied from an uninitialised temporary); the copy in
@@ -372,24 +356,25 @@ private:
     // count, operator_new(n*0xc), FUN_06282dc0 element copy); ~CObject frees _First
     // (.text:062af5c9..062af5df). FUN_0628f700 (vector::_Insert_n) appends at _Last from the
     // non-physical attachment paths.
-    std::vector<PartMapEntry> m_PartMap; // +0x64 .. +0x73
+    std::vector<PartMapEntry> PartMap; // +0x64 .. +0x73
     // +0x74: retail's anim_technique, a PhySys::AnimTechnique: none, golem (driven by
-    // m_GolemController) or merged (the body merged into the root's core), set from
+    // GolemController) or merged (the body merged into the root's core), set from
     // PhySys::CreateParms+0x18 by FUN_06288e60 (.text:06288e99 / 06288edd). AnimDB::Update
-    // dispatches on it (.text:0627e12a): golem drives m_GolemController, merged m_BodyPtr
+    // dispatches on it (.text:0627e12a): golem drives GolemController, merged m_BodyPtr
     // (FUN_06343cc0).
-    int m_PhysicsControlMode;             // +0x74
+    int PhysicsControlMode;             // +0x74
     // +0x78: std::list<void*> of the PhySys phantoms attached to this object (VC6 layout:
     // allocator byte +0x78, _Myhead +0x7c, _Mysize +0x80). The ctor builds the empty head
     // (.text:062af337..062af351); PhySys::AttachPhantom push_backs the phantom and sets
     // phantom+0x14 = this (.text:0628b5cc..0628b5ff); ~CObject calls PhySys::DetachPhantom on
     // the front element until the list is empty (.text:062af4f3..062af513), then frees the
     // head (.text:062af59f..062af5c6). Deep-copied by CSimple's copy ctor (FUN_062819b0).
-    std::list<void*> m_Phantoms;          // +0x78 .. +0x83
+    std::list<void*> Phantoms;          // +0x78 .. +0x83
     // +0x84: the object's PhySys collision-state manager (operator_new(0x14) in the PhySys
     // build paths, freed by PhySys::UnMakePhysical); CObject::update forwards to it. Zeroed by
     // the ctor (.text:062af357), copied as a dword.
-    PhySys::CPhyCollisionStateManager* m_CollisionStateMgr; // +0x84
+    PhySys::CPhyCollisionStateManager* CollisionStateMgr; // +0x84
+private:
     Archetype::CRootArchetype* m_Archetype;         // +0x88  copied as a raw pointer in the copy ctor (no
                                          // AddRef observed at the copy site).
     // +0x8c: std::list<CBase*> of advisors (VC6 layout: allocator byte +0x8c, _Myhead +0x90,
@@ -411,12 +396,12 @@ struct CObject::LayoutCheck
     static_assert(offsetof(CObject, m_ObjectClass) == 0x4c, "CObject+0x4c Class");
     static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
     static_assert(offsetof(CObject, m_BodyPtr) == 0x54, "CObject+0x54 IVP body");
-    static_assert(offsetof(CObject, m_SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
-    static_assert(offsetof(CObject, m_GolemController) == 0x60, "CObject+0x60 golem force controller");
-    static_assert(offsetof(CObject, m_PartMap) == 0x64, "CObject+0x64 part map vector");
-    static_assert(offsetof(CObject, m_PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
-    static_assert(offsetof(CObject, m_Phantoms) == 0x78, "CObject+0x78 phantom list");
-    static_assert(offsetof(CObject, m_CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
+    static_assert(offsetof(CObject, SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
+    static_assert(offsetof(CObject, GolemController) == 0x60, "CObject+0x60 golem force controller");
+    static_assert(offsetof(CObject, PartMap) == 0x64, "CObject+0x64 part map vector");
+    static_assert(offsetof(CObject, PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
+    static_assert(offsetof(CObject, Phantoms) == 0x78, "CObject+0x78 phantom list");
+    static_assert(offsetof(CObject, CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
     static_assert(offsetof(CObject, m_Archetype) == 0x88, "CObject+0x88 archetype");
     static_assert(offsetof(CObject, m_Advisors) == 0x8c, "CObject+0x8c advisor list");
     static_assert(offsetof(CObject, m_RefCount) == 0x98, "CObject+0x98 refcount");

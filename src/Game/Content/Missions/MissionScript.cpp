@@ -842,7 +842,7 @@ void CMissionScript::EndMission()
         (*activeIt)->second.Condition->OnMissionEnd();
     ReleaseRTCScripts();
     m_FriendlyFireOffLabels.clear();
-    m_RandEncs.clear();
+    RandEncs.clear();
     // The global dialog map DAT_06fcf260 (TU28).
     g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
@@ -858,8 +858,8 @@ void CMissionScript::EndMission()
         m_PlayerState->SetTradelaneAccess(1, nullptr);
         pub::Audio::CancelMusic(m_PlayerID);
     }
-    m_Invulnerables.clear();
-    m_DecloakedNames.clear();
+    Invulnerables.clear();
+    DecloakedNames.clear();
     m_MarkObjNames.clear();
     CMissionObject::EndMission();
 }
@@ -896,7 +896,7 @@ void CMissionScript::LoadMission(INIReader* reader)
             IDString nickname;
             nickname.Clear();
             LoadMsnNpc(&nickname, &npc, reader);
-            m_MissionNpcs.insert(std::map<unsigned int, MsnNpc>::value_type(nickname.ID, npc));
+            MissionNpcs.insert(std::map<unsigned int, MsnNpc>::value_type(nickname.ID, npc));
             continue;
         }
         if (!reader->IsHeader("Dialog"))

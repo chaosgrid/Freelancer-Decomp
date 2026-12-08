@@ -441,18 +441,18 @@ PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
     return *this;
 }
 
-// FUN_06d18880 -- the UNDOCK: BaseDB::ExitLocation / UnloadBase, then m_CurrentBase and
-// m_CurrentLocation zeroed on both paths.
+// FUN_06d18880 -- the UNDOCK: BaseDB::ExitLocation / UnloadBase, then CurrentBase and
+// CurrentLocation zeroed on both paths.
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID) {
-    if ((slot.GetCurrentBase() & 0x3fffffff) != 0) {
-        if ((slot.GetCurrentLocation() & 0x3fffffff) != 0) {
-            GetBaseDB()->ExitLocation(sessionID, slot.GetCurrentLocation());
+    if ((slot.CurrentBase & 0x3fffffff) != 0) {
+        if ((slot.CurrentLocation & 0x3fffffff) != 0) {
+            GetBaseDB()->ExitLocation(sessionID, slot.CurrentLocation);
         }
-        GetBaseDB()->UnloadBase(sessionID, slot.GetCurrentBase());
+        GetBaseDB()->UnloadBase(sessionID, slot.CurrentBase);
     }
-    slot.SetCurrentBase(0);
-    slot.SetCurrentLocation(0);
-    // Retail does NOT touch +0x3F4 (m_EnteredBaseID) here.
+    slot.CurrentBase = 0;
+    slot.CurrentLocation = 0;
+    // Retail does NOT touch +0x3F4 (EnteredBaseID) here.
 }
 
 unsigned int PlayerDB::GetMaxPlayerCount() {
@@ -480,7 +480,7 @@ bool PlayerDB::IsValid(const unsigned int& id) {
 // the player id, the SECOND the ship flid.
 bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) {
     if (!IsValid(playerID)) return false;
-    return m_PlayerArray[playerID - 1].GetShipObjectID() == shipFlid;
+    return m_PlayerArray[playerID - 1].ShipObjectID == shipFlid;
 }
 
 PlayerData& PlayerDB::operator[](const unsigned int& id) {
@@ -622,7 +622,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
             // the insert, so a second directory with the same account name REPLACES the
             // first entry (the first CAccount is orphaned) and its *.fl files are still
             // registered below.
-            m_AccountNameMap[account->GetName()] = account;
+            m_AccountNameMap[account->Name] = account;
 
             // Every "<dir>\*.fl" save file.
             char fileSearch[260];
@@ -796,7 +796,7 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
     }
 
     // CAccount+0x31 is the "not banned" byte.
-    account->SetNotBanned(!ban);
+    account->NotBanned = !ban;
     return true;
 }
 
@@ -807,7 +807,7 @@ bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName) {
         return false;
     }
     CAccount* account = it->second;
-    return account->IsNotBanned() == false;
+    return account->NotBanned == false;
 }
 
 // PlayerDB::DeleteAccount -- retail 0x72040 (ordinal 98).
@@ -821,9 +821,9 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
     }
 
     // Retail drops the account's live client (IClient slot 17) before touching the disk.
-    if (account != nullptr && account->GetClientID() != 0) {
+    if (account != nullptr && account->ClientID != 0) {
         extern IClient* g_ClientInterface;
-        g_ClientInterface->DisconnectClient(account->GetClientID());
+        g_ClientInterface->DisconnectClient(account->ClientID);
     }
 
     char accountDir[260];
@@ -935,7 +935,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     newAccount->InitFromFolder(accountDir);
 
     // Keyed by the ACCOUNT's own name.
-    m_AccountNameMap[newAccount->GetName()] = newAccount;
+    m_AccountNameMap[newAccount->Name] = newAccount;
 
     return true;
 }
@@ -945,7 +945,7 @@ bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it != m_AccountNameMap.end() && it->second != nullptr) {
-        return it->second->IsAdmin();
+        return it->second->Admin;
     }
     return false;
 }
@@ -1010,13 +1010,13 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
         FILE* file = fopen(adminFilePath, "wb");
         if (file != nullptr) {
             fclose(file);
-            account->SetAdmin(admin);                                     // account+0x32
+            account->Admin = admin;                                     // account+0x32
             return true;
         }
     } else {
         _unlink(adminFilePath);
     }
-    account->SetAdmin(admin);
+    account->Admin = admin;
     return true;
 }
 
@@ -1031,12 +1031,12 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString& name) {
 
     CAccount* account = it->second;
 
-    if (account->GetClientID() != 0) {
+    if (account->ClientID != 0) {
         extern IClient* g_ClientInterface;
-        g_ClientInterface->DisconnectClient(account->GetClientID());
+        g_ClientInterface->DisconnectClient(account->ClientID);
     }
 
-    account->SetLocked(true);
+    account->Locked = true;
 }
 
 // PlayerDB::UnlockAccountAccess -- retail RVA 0x72A80, ordinal 469: CAccount+0x30 = 0.
@@ -1050,7 +1050,7 @@ void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& charName) {
 
     CAccount* account = it->second;
     if (account != nullptr) {
-        account->SetLocked(false);
+        account->Locked = false;
     }
 }
 
@@ -1491,13 +1491,13 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
 
     // Vestigial in retail: leaving the system has already zeroed system_id, so this guard
     // cannot pass in a normal teardown. Kept for shape.
-    unsigned int systemField = slot.GetSystemID();
+    unsigned int systemField = slot.SystemID;
     if ((systemField & 0x3fffffff) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    if (slot.GetTradeOffer() != nullptr) {
+    if (slot.TradeOffer != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 }
@@ -1518,14 +1518,14 @@ void PlayerDB::Logout(unsigned int sessionID) {
     PlayerDB_LeaveBase(slot, sessionID);
 
     // (3) Event 0x3a, vestigial as in cleanup.
-    unsigned int systemField = slot.GetSystemID();
+    unsigned int systemField = slot.SystemID;
     if ((systemField & 0x3fffffff) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // (4)
-    if (slot.GetTradeOffer() != nullptr) {
+    if (slot.TradeOffer != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -1537,8 +1537,8 @@ void PlayerDB::Logout(unsigned int sessionID) {
     ++g_ServerStats.LogoutCount;
 
     // (7) Tell the player's group, if any (+0x404).
-    if (slot.GetGroup() != nullptr) {
-        slot.GetGroup()->HandleClientLogout(sessionID);
+    if (slot.Group != nullptr) {
+        slot.Group->HandleClientLogout(sessionID);
     }
 
     // (8) Every OTHER occupied session drops this player from its player list
@@ -1597,7 +1597,7 @@ unsigned int PlayerDB::CountPlayersInSystem(int systemID) {
     if (!m_PlayerArray) return 0;
     for (unsigned int index = 0; index < m_MaxPlayers; ++index) {
         const PlayerData& slot = m_PlayerArray[index];
-        if (slot.GetClientID() != 0 && (int)slot.GetSystemID() == systemID) {
+        if (slot.GetClientID() != 0 && (int)slot.SystemID == systemID) {
             count++;
         }
     }
@@ -1620,7 +1620,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
 
 unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].GetGroup();
+    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;
     if (groupPtr != nullptr) {
         CPlayerGroup* group = groupPtr;
         return group->GetID();

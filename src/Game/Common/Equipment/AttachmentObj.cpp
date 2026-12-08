@@ -40,12 +40,12 @@ namespace
     // shield byte handed back; false when there is none. No null check on Owner.
     bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
-        for (std::vector<PartMapEntry>::iterator it = owner->GetMutablePartMap().begin(); it != owner->GetMutablePartMap().end(); ++it)
+        for (std::vector<PartMapEntry>::iterator it = owner->PartMap.begin(); it != owner->PartMap.end(); ++it)
         {
             if (it->EngineInstanceID == instanceID)
             {
                 outFlag = it->ShieldPart;
-                owner->GetMutablePartMap().erase(it);
+                owner->PartMap.erase(it);
                 return true;
             }
         }
@@ -205,7 +205,7 @@ CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& othe
 CNonPhysAttachment::~CNonPhysAttachment()
 {
     // FUN_06292bf0, ICF-folded with ~CAttachmentObj. The engine instance is not destroyed: on a
-    // FATE_STAY disconnect it stays a child of the owner's instance (with its m_PartMap entry) and
+    // FATE_STAY disconnect it stays a child of the owner's instance (with its PartMap entry) and
     // goes away with the owner's instance tree.
 }
 
@@ -292,13 +292,13 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         CObject* parentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(inst));
         if (parentObj != nullptr)
         {
-            // Erase the first m_PartMap entry whose PartId (hardpoint CRC) is m_HPCRC.
-            for (std::vector<PartMapEntry>::iterator it = parentObj->GetMutablePartMap().begin();
-                 it != parentObj->GetMutablePartMap().end(); ++it)
+            // Erase the first PartMap entry whose PartId (hardpoint CRC) is m_HPCRC.
+            for (std::vector<PartMapEntry>::iterator it = parentObj->PartMap.begin();
+                 it != parentObj->PartMap.end(); ++it)
             {
                 if (it->PartID == m_HPCRC)
                 {
-                    parentObj->GetMutablePartMap().erase(it);
+                    parentObj->PartMap.erase(it);
                     break;
                 }
             }

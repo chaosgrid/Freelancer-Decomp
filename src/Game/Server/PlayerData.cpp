@@ -55,14 +55,14 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     }
     CAccount* account = m_Account;
     if (account != nullptr) {
-        if (account->IsLocked())
+        if (account->Locked)
             return LOGIN_ACCOUNT_LOCKED;
-        if (!account->IsNotBanned())
+        if (!account->NotBanned)
             return LOGIN_BANNED;
     }
     m_ClientID = sessionID;
     if (account != nullptr)
-        account->SetClientID(sessionID);
+        account->ClientID = sessionID;
     wcscpy(m_AccountName, info.AccountName);
 
     unsigned char result = 6;
@@ -102,31 +102,31 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
         }
     }
 
-    m_SystemID = 0;
-    m_ShipObjectID = 0;
-    m_CreatedShipID = 0;
-    m_CurrentBase = 0;
-    m_EnteredBaseID = 0;
+    SystemID = 0;
+    ShipObjectID = 0;
+    CreatedShipID = 0;
+    CurrentBase = 0;
+    EnteredBaseID = 0;
     m_LastBaseID = 0;
-    m_CurrentLocation = 0;
+    CurrentLocation = 0;
     m_CharacterID = 0;
     {
         CaseInsensitiveWString loginName(info.AccountName, wcslen(info.AccountName));
         m_Account = g_Players.FindAccountFromName(loginName);
     }
-    m_ExitedBaseID = 0;
+    ExitedBaseID = 0;
     return result;
 }
 
 // PlayerData::teardown -- retail FUN_06d49230: the prologue that touches other slots and
 // subsystems, then the field wipe.
 //  (a) the OUTBOUND trade request (+0x3D0): IClient slot 108 to the partner with
-//      Players[slot->m_ClientID].m_ShipObjectID (indexed by client id, NOT session id),
+//      Players[slot->m_ClientID].ShipObjectID (indexed by client id, NOT session id),
 //      and our id pulled out of the partner's inbound list;
 //  (b) every INBOUND request: a requester whose own +0x3D0 is set gets the same
 //      notification and its +0x3D0 cleared; then the list is erased;
 //  (c) the reputation vibe freed (-1, not 0, is the empty sentinel);
-//  (d) the CAccount marked logged out (m_ClientID = 0);
+//  (d) the CAccount marked logged out (ClientID = 0);
 //  (e) SubObjectID::EquipIdMaker::Reset (+0x3C8).
 void PlayerData::Teardown() {
     PlayerDB& db = g_Players;
@@ -135,7 +135,7 @@ void PlayerData::Teardown() {
     if (m_TradeRequestPartner != 0) {
         unsigned int const partner = m_TradeRequestPartner;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
-                                                                  db[m_ClientID].m_ShipObjectID);
+                                                                  db[m_ClientID].ShipObjectID);
         // FUN_06d571a0 = list::remove(value): EVERY node equal to our client id goes.
         std::vector<unsigned int>& partnerInbound = db[partner].m_InboundTradeRequests;
         for (size_t index = 0; index < partnerInbound.size();) {
@@ -154,7 +154,7 @@ void PlayerData::Teardown() {
         PlayerData& requesterSlot = db[m_InboundTradeRequests[index]];
         if (requesterSlot.m_TradeRequestPartner == 0) continue;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(requesterSlot.m_TradeRequestPartner,
-                                                                  db[requesterSlot.m_ClientID].m_ShipObjectID);
+                                                                  db[requesterSlot.m_ClientID].ShipObjectID);
         requesterSlot.m_TradeRequestPartner = 0;
     }
     m_InboundTradeRequests.clear();
@@ -175,15 +175,15 @@ void PlayerData::Teardown() {
     std::memset(&m_ComCostume, 0xcd, sizeof(m_ComCostume));
     m_VoiceLength = 0;
     m_Voice[0] = '\0';
-    std::memset(&m_Costume, 0xcd, sizeof(m_Costume));
-    m_InitialPos = {0.0f, 0.0f, 0.0f};
+    std::memset(&BaseCostume, 0xcd, sizeof(BaseCostume));
+    InitialPos = {0.0f, 0.0f, 0.0f};
     for (int cell = 0; cell < 9; ++cell)
-        (&m_InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
+        (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
     // 0x29a (666), the retail fill value.
     m_Cash = 0x29a;
-    m_NumKills = 0;
-    m_NumMissionSuccesses = 0;
-    m_NumMissionFailures = 0;
+    NumKills = 0;
+    NumMissionSuccesses = 0;
+    NumMissionFailures = 0;
     m_SkipNextAutosave = 0;
     m_SaveFailureCount = 0;
     m_ClientID = 0;
@@ -192,72 +192,72 @@ void PlayerData::Teardown() {
     // (d) m_Account itself is NOT cleared.
     CAccount* account = m_Account;
     if (account != nullptr) {
-        account->SetClientID(0);
+        account->ClientID = 0;
     }
 
     // (e) Reset stores 0x21.
     m_EquipIDMaker.Reset();
 
-    m_SystemID = 0;
-    m_ShipObjectID = 0;
-    m_CreatedShipID = 0;
-    m_CurrentBase = 0;
-    m_EnteredBaseID = 0;
+    SystemID = 0;
+    ShipObjectID = 0;
+    CreatedShipID = 0;
+    CurrentBase = 0;
+    EnteredBaseID = 0;
     m_LastBaseID = 0;
-    m_CurrentLocation = 0;
+    CurrentLocation = 0;
     m_CharacterID = 0;
-    m_ExitedBaseID = 0;
+    ExitedBaseID = 0;
     m_StartingRing.ID = CreateID("NO WHERE");
     m_SelectedCharacter.Invalidate();
     // m_GroupMissionID (+0x408) is left alone.
-    m_Group = nullptr;
+    Group = nullptr;
     m_GroupMissionSetBy = 0;
     m_VisitMap.clear();
-    // Not touched by retail: m_RankLevel, +0x288, m_TotalEarned, the equipment
+    // Not touched by retail: RankLevel, +0x288, m_TotalEarned, the equipment
     // snapshot, m_WeaponGroupName, m_MissionLog, m_InterfaceState, the pending
-    // visits vector, m_DifficultyScale, m_TradeOffer, m_GroupMissionID.
+    // visits vector, DifficultyScale, TradeOffer, m_GroupMissionID.
 }
 
 // PlayerData::PlayerData -- retail FUN_06d494f0, run by PlayerDB::init's __vec_new helper
 // FUN_06d601a8. Retail leaves as operator new returned: AccountName (+0x00),
-// m_MoneyNeededToNextRank (+0x288), both costumes' accessory ids, cash (+0x31c), the
+// MoneyNeededToNextRank (+0x288), both costumes' accessory ids, cash (+0x31c), the
 // three mission counters (+0x334..+0x33c), m_SkipNextAutosave (+0x340), m_InterfaceState
-// (+0x39c), system_id (+0x3e0), m_CurrentBase (+0x3ec), m_LastBaseID (+0x3f0),
-// m_CurrentLocation (+0x3f8), Field_0x3FC and m_ExitedBaseID (+0x410). The port zeroes them
+// (+0x39c), system_id (+0x3e0), CurrentBase (+0x3ec), m_LastBaseID (+0x3f0),
+// CurrentLocation (+0x3f8), Field_0x3FC and ExitedBaseID (+0x410). The port zeroes them
 // so a fresh slot is deterministic (as SavedCharacter's constructor does).
 PlayerData::PlayerData()
-    : m_CurrentLocation(0), m_CurrentBase(0), m_Cash(0), m_SystemID(0), m_ShipArchetype(0),
-      m_EnteredBaseID(0), m_Equipment(), m_CollisionGroups(), m_EquipSnapshotArch(0),
-      m_EquipSnapshot(), m_VoiceLength(0), m_RankLevel(0), m_MoneyNeededToNextRank(0),
-      m_DifficultyScale(1.0f), m_NumKills(0), m_NumMissionSuccesses(0),
-      m_NumMissionFailures(0), m_RepVibe(-1), m_RelativeHealth(0.0f), m_Group(nullptr),
+    : CurrentLocation(0), CurrentBase(0), m_Cash(0), SystemID(0), m_ShipArchetype(0),
+      EnteredBaseID(0), m_Equipment(), m_CollisionGroups(), m_EquipSnapshotArch(0),
+      m_EquipSnapshot(), m_VoiceLength(0), RankLevel(0), MoneyNeededToNextRank(0),
+      DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
+      NumMissionFailures(0), m_RepVibe(-1), m_RelativeHealth(0.0f), Group(nullptr),
       m_GroupMissionID(0), m_GroupMissionSetBy(0), m_TotalEarned(0), m_ClientID(0),
       m_CheatReported(0), m_SkipNextAutosave(0), m_SaveFailureCount(0), m_StartingRing{0},
       m_SelectedCharacter(), m_WeaponGroupName(), m_InterfaceState(0), m_MissionLog(),
-      m_VisitMap(), m_VisitedStates(), m_EquipIDMaker(), m_TradeOffer(nullptr),
-      m_TradeRequestPartner(0), m_InboundTradeRequests(), m_ShipObjectID(0),
-      m_LastBaseID(0), m_Account(nullptr), m_SavedCharacters(), m_CreatedShipID(0),
-      m_CharacterID(0), m_ExitedBaseID(0) {
+      m_VisitMap(), m_VisitedStates(), m_EquipIDMaker(), TradeOffer(nullptr),
+      m_TradeRequestPartner(0), m_InboundTradeRequests(), ShipObjectID(0),
+      m_LastBaseID(0), m_Account(nullptr), m_SavedCharacters(), CreatedShipID(0),
+      m_CharacterID(0), ExitedBaseID(0) {
     for (int part = 0; part < 4; ++part) {
         m_ComCostume.PartIDs[part] = 0;
-        m_Costume.PartIDs[part] = 0;
+        BaseCostume.PartIDs[part] = 0;
     }
     m_ComCostume.AccessoryCount = 0;
-    m_Costume.AccessoryCount = 0;
+    BaseCostume.AccessoryCount = 0;
     m_Voice[0] = '\0';
     // Not written by retail: zeroed for determinism only.
     for (int accessory = 0; accessory < 8; ++accessory) {
         m_ComCostume.AccessoryIDs[accessory] = 0;
-        m_Costume.AccessoryIDs[accessory] = 0;
+        BaseCostume.AccessoryIDs[accessory] = 0;
     }
     for (size_t index = 1; index < sizeof(m_Voice); ++index)
         m_Voice[index] = '\0';
     for (size_t index = 0; index < sizeof(m_AccountName) / sizeof(m_AccountName[0]); ++index)
         m_AccountName[index] = L'\0';
     // Zero Vector, identity 3x3.
-    m_InitialPos = {0.0f, 0.0f, 0.0f};
+    InitialPos = {0.0f, 0.0f, 0.0f};
     for (int cell = 0; cell < 9; ++cell)
-        (&m_InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
+        (&InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
 }
 
 // PlayerData::CheckPositionBound -- retail FUN_06d498f0 (thiscall). Outside single player, a
@@ -268,7 +268,7 @@ PlayerData::PlayerData()
 bool PlayerData::CheckPositionBound(Vector const* position) {
     if (SinglePlayer())
         return true;
-    CSrvGameObject* const shipObj = Server_LookupLiveObject(m_ShipObjectID);
+    CSrvGameObject* const shipObj = Server_LookupLiveObject(ShipObjectID);
     if (shipObj == nullptr)
         return true;
     double const x = position->x;
@@ -277,7 +277,7 @@ bool PlayerData::CheckPositionBound(Vector const* position) {
     double const distSq = x * x + y * y + z * z;
     if (!(distSq > 562500000000.0))
         return true;
-    shipObj->Destroy(DESTROY_FUSE, m_ShipObjectID);
+    shipObj->Destroy(DESTROY_FUSE, ShipObjectID);
     return false;
 }
 
@@ -320,13 +320,13 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
         PlayerDB_LeaveSystem(owner, sessionID);
         PlayerDB_LeaveBase(owner, sessionID);
 
-        unsigned int const systemField = owner.m_SystemID;
+        unsigned int const systemField = owner.SystemID;
         if ((systemField & 0x3fffffff) != 0) {
             pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
         }
 
-        if (owner.m_TradeOffer != nullptr)
+        if (owner.TradeOffer != nullptr)
             GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -485,7 +485,7 @@ void PlayerData::ReloadShipData() {
               "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0x70e,
               "reload_ship_data() is not valid in singleplayer\n");
     }
-    m_CurrentBase = m_LastBaseID;
+    CurrentBase = m_LastBaseID;
 
     PlayerData::SavedCharacter& record =
         m_SavedCharacters[m_SelectedCharacter];
@@ -536,19 +536,19 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
     PlayerDB_LeaveBase(owner, sessionID);
 
     // Vestigial, as in cleanup / logout.
-    unsigned int const systemField = owner.m_SystemID;
+    unsigned int const systemField = owner.SystemID;
     if ((systemField & 0x3fffffff) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    if (owner.m_TradeOffer != nullptr)
+    if (owner.TradeOffer != nullptr)
         GetServerInterface()->TerminateTrade(sessionID, 4);
 
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
-    if (owner.m_Group != nullptr)
-        owner.m_Group->HandleClientLogout(sessionID);
+    if (owner.Group != nullptr)
+        owner.Group->HandleClientLogout(sessionID);
 
     // No null test on the interface.
     unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
@@ -581,21 +581,21 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
         PlayerData& owner = g_Players[sessionID];
 
         unsigned int ownGroupID = 0;
-        if (g_Players.IsValid(sessionID) && owner.m_Group != nullptr)
-            ownGroupID = owner.m_Group->GetID();
+        if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
+            ownGroupID = owner.Group->GetID();
 
         // Only when a character is already selected.
         if (m_SelectedCharacter.Buffer[0] != '\0') {
             PlayerDB_LeaveSystem(owner, sessionID);
             PlayerDB_LeaveBase(owner, sessionID);
 
-            unsigned int const systemField = owner.m_SystemID;
+            unsigned int const systemField = owner.SystemID;
             if ((systemField & 0x3fffffff) != 0) {
                 pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
                 Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
             }
 
-            if (owner.m_TradeOffer != nullptr)
+            if (owner.TradeOffer != nullptr)
                 GetServerInterface()->TerminateTrade(sessionID, 4);
 
             // Re-selecting the same character skips the player-list removal.
@@ -603,8 +603,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
                 // The cached group id drops to 0.
-                if (owner.m_Group != nullptr) {
-                    owner.m_Group->HandleClientLogout(sessionID);
+                if (owner.Group != nullptr) {
+                    owner.Group->HandleClientLogout(sessionID);
                     ownGroupID = 0;
                 }
 
@@ -640,8 +640,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             ::Reputation::Vibe::GetRank(otherVibe, otherRank);
 
             unsigned int otherGroupID = 0;
-            if (g_Players.IsValid(other) && otherSlot.m_Group != nullptr)
-                otherGroupID = otherSlot.m_Group->GetID();
+            if (g_Players.IsValid(other) && otherSlot.Group != nullptr)
+                otherGroupID = otherSlot.Group->GetID();
 
             // Tell the selecting session about everyone else.
             if (other != sessionID) {
@@ -660,7 +660,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
                                                                 (int)otherRank);
                 g_ClientInterface->SendServerMiscObjUpdateSystem(sessionID, other,
-                                                                  otherSlot.m_SystemID);
+                                                                  otherSlot.SystemID);
             }
 
             // Tell session i (the selecting one included) about the new character, from
@@ -835,7 +835,7 @@ bool PlayerData::HoldOverCapacity() const {
 // the base's stored price ((float)(int)(Price * price_mult), computed at load) on a hit,
 // the nominal GoodInfo price on a miss.
 int PlayerData::TotalEquipmentValue() const {
-    if (m_CurrentBase == 0)
+    if (CurrentBase == 0)
         return 0;
 
     int total = m_Cash;
@@ -848,7 +848,7 @@ int PlayerData::TotalEquipmentValue() const {
             continue;
 
         float price = 0.0f;
-        pub::Market::GetPrice(m_CurrentBase, goodID, price);
+        pub::Market::GetPrice(CurrentBase, goodID, price);
 
         int value = 0;
         if (ArchIsCombinable(item.ArchID)) {
@@ -877,7 +877,7 @@ int PlayerData::TotalEquipmentValue() const {
             // GoodInfo+0x48 is the good's OWN Id (the market map key,
             // BaseDataList::load_market_data); find_by_ship_arch returns the
             // `shiphull` good, which carries the price.
-            pub::Market::GetPrice(m_CurrentBase, shipGood->ID, hullPrice);
+            pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
             hullValue = (int)(0.8f * hullPrice);
             if (hullValue > CASH_CEILING)
                 return CASH_CEILING;
@@ -967,11 +967,11 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
 // or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
 // list contains it.
 bool PlayerData::EquipmentNotSoldOnBase() const {
-    if (m_CurrentBase == 0)
+    if (CurrentBase == 0)
         return false;
     // Only FindBase's result is tested (a miss FDUMPs inside it); the BaseData* at
     // entry+0x04 is read untested.
-    BaseEntry* base = GetBaseDB()->FindBase(m_CurrentBase);
+    BaseEntry* base = GetBaseDB()->FindBase(CurrentBase);
     if (base == nullptr)
         return false;
     BaseData const& data = *base->GetData();
@@ -1059,7 +1059,7 @@ bool PlayerData::CheckForCheats() {
         return true;
 
     // The whole check needs a base to price against.
-    if (m_CurrentBase == 0)
+    if (CurrentBase == 0)
         return false;
 
     CheatReason reason = CHEAT_REASON_NONE;
@@ -1356,7 +1356,7 @@ void PlayerData::SetTradeRequest(unsigned int targetID) {
 
     target.m_InboundTradeRequests.push_back(m_ClientID);
     m_TradeRequestPartner = targetID;
-    g_ClientInterface->SendCommonPlayerTradeRequestTrade(targetID, m_ShipObjectID);
+    g_ClientInterface->SendCommonPlayerTradeRequestTrade(targetID, ShipObjectID);
 }
 
 // PlayerData::CancelTradeRequest -- retail FUN_06d50a40 (thiscall, ONE stack argument).
@@ -1369,7 +1369,7 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {
 
     // MY ship object id, not the partner's.
     g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(m_TradeRequestPartner,
-                                                                m_ShipObjectID);
+                                                                ShipObjectID);
 
     if (dropPartnerEntry) {
         PlayerSlot* const partner = PlayerDB_GetPlayer(m_TradeRequestPartner);
@@ -1391,7 +1391,7 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {
 // PlayerData::TerminateTrade -- retail FUN_06d50af0 (thiscall, no arguments); four call
 // sites, one of them StarSystem::OnObjectDestroyed.
 void PlayerData::TerminateTrade() {
-    if (m_TradeOffer == nullptr)
+    if (TradeOffer == nullptr)
         return;
     GetServerInterface()->TerminateTrade(m_ClientID, 0);
 }

@@ -725,7 +725,7 @@ void CStarSystem::SendChangedAffiliations()
     {
         unsigned int const client = it->first;
         PlayerData& slot = g_Players[client];
-        unsigned int const ship = slot.GetShipObjectID();
+        unsigned int const ship = slot.ShipObjectID;
         int const vibe = slot.GetRepVibe();
         unsigned int affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
@@ -770,7 +770,7 @@ void CStarSystem::UpdateNearShips(float step)
          node != m_PlayerListHead;
          node = node->Next)
     {
-        unsigned int const shipID = g_Players[node->View.GetPlayerID()].GetShipObjectID();
+        unsigned int const shipID = g_Players[node->View.GetPlayerID()].ShipObjectID;
         CSrvGameObject* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -1289,7 +1289,7 @@ void Server_StepSystems(float dt) {
     PlayerData* player = g_Players.TraverseActive(nullptr);
     while (player != nullptr)
     {
-        const unsigned int sysID = player->GetSystemID();
+        const unsigned int sysID = player->SystemID;
 
         bool already = false;
         for (size_t i = 0; i < steppedSystems.size(); ++i)

@@ -684,10 +684,10 @@ void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
 {
     // FUN_0043abf0. The room entry is looked up a second time (FUN_0041bd10) for the
     // RoomControl update (FUN_00449e60).
-    FLocationRoomState* const state = FindClientLocationRoomState(character.GetRoomID());
+    FLocationRoomState* const state = FindClientLocationRoomState(character.RoomID);
     if (state != nullptr)
         state->Characters.Upsert(character);
-    FLocationRoomEntry* const entry = FindLocationRoomEntry(character.GetRoomID());
+    FLocationRoomEntry* const entry = FindLocationRoomEntry(character.RoomID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->UpdateCharacter(character);
 }

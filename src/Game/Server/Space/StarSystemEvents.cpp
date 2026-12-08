@@ -433,7 +433,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
         unsigned int const playerID = node->View.GetPlayerID();
         if (!g_Players.IsValid(playerID))
             continue;
-        unsigned int const shipID = g_Players[playerID].GetShipObjectID();
+        unsigned int const shipID = g_Players[playerID].ShipObjectID;
 
         if (noSender) {
             if (SinglePlayer() || receiverID == shipID || broadcast)
@@ -803,7 +803,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     PlayerSlot* slot = (sessionID != 0) ? PlayerDB_GetPlayer(sessionID) : nullptr;
-    if (slot != nullptr && (slot->GetClientID() == 0 || slot->GetShipObjectID() != objID))
+    if (slot != nullptr && (slot->GetClientID() == 0 || slot->ShipObjectID != objID))
         slot = nullptr;
 
     if (combined)

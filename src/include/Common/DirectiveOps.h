@@ -68,8 +68,8 @@ public:
     int32_t GotoKind;              // +0x0C  3
     Vector  Destination;           // +0x10  0,0,0 (validate rejects NaN components)
     int32_t TargetID;              // +0x1C  0     object to fly to (validate: no Destination with it)
-    // +0x20..+0x4C: the spline's four control points as float bits, in memory order m_P1, m_P2,
-    // m_P0, m_P3 (GotoBehavior builds the ICRSplineSegment from +0x38 / +0x20 / +0x2c / +0x44).
+    // +0x20..+0x4C: the spline's four control points as float bits, in memory order P1, P2,
+    // P0, P3 (GotoBehavior builds the ICRSplineSegment from +0x38 / +0x20 / +0x2c / +0x44).
     uint32_t SplineP1X;            // +0x20  0
     uint32_t SplineP1Y;            // +0x24  0
     uint32_t SplineP1Z;            // +0x28  0

@@ -40,9 +40,9 @@ Vector ICRSplineSegment::CalculateSplineVector(float t)
     float const t3 = (float)((double)t * t * t);
 
     Vector result;
-    result.x = SplineComponent(m_P0.x, m_P1.x, m_P2.x, m_P3.x, t, t2, t3);
-    result.y = SplineComponent(m_P0.y, m_P1.y, m_P2.y, m_P3.y, t, t2, t3);
-    result.z = SplineComponent(m_P0.z, m_P1.z, m_P2.z, m_P3.z, t, t2, t3);
+    result.x = SplineComponent(P0.x, P1.x, P2.x, P3.x, t, t2, t3);
+    result.y = SplineComponent(P0.y, P1.y, P2.y, P3.y, t, t2, t3);
+    result.z = SplineComponent(P0.z, P1.z, P2.z, P3.z, t, t2, t3);
     return result;
 }
 
@@ -70,7 +70,7 @@ Vector ICRSplineSegment::CalculateSplineTangent(float t)
 void ICRSplineSegment::CalculateArclength()
 {
     // 06332c60. The first chord is measured from the raw P0, not from spline(0) == P1.
-    float prevX = m_P0.x, prevY = m_P0.y, prevZ = m_P0.z;
+    float prevX = P0.x, prevY = P0.y, prevZ = P0.z;
     float const step = (float)(1.0 / (double)m_SampleCount);
     m_ArcLength = 0.0f;
     for (unsigned i = 1; i <= m_SampleCount; ++i)
@@ -89,7 +89,7 @@ void ICRSplineSegment::CalculateArclength()
 float ICRSplineSegment::GetSplineLength()
 {
     // 06332d30. The first chord is measured from P1 here, unlike calculate_arclength.
-    float prevX = m_P1.x, prevY = m_P1.y, prevZ = m_P1.z;
+    float prevX = P1.x, prevY = P1.y, prevZ = P1.z;
     float total = 0.0f;
     for (unsigned i = 1; i <= m_SampleCount; ++i)
     {

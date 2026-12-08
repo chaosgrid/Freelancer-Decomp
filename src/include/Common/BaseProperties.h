@@ -274,31 +274,6 @@ public:
 
 public:
     void SetKey(unsigned value) { m_Key = value; }
-    unsigned GetSessionID() const { return m_SessionID; }
-    void SetSessionID(unsigned value) { m_SessionID = value; }
-    unsigned GetRoomID() const { return m_RoomID; }
-    void SetRoomID(unsigned value) { m_RoomID = value; }
-    unsigned GetNameIDs() const { return m_NameIDs; }
-    void SetNameIDs(unsigned value) { m_NameIDs = value; }
-    unsigned GetFactionID() const { return m_FactionID; }
-    void SetFactionID(unsigned value) { m_FactionID = value; }
-    wchar_t* GetNameWide() const { return m_NameWide; }
-    char* GetNameAnsi() const { return m_NameAnsi; }
-    void SetNameAnsi(char* value) { m_NameAnsi = value; }
-    unsigned GetCharType() const { return m_CharType; }
-    void SetCharType(unsigned value) { m_CharType = value; }
-    unsigned GetPosture() const { return m_Posture; }
-    void SetPosture(unsigned value) { m_Posture = value; }
-    const Costume& GetCost() const { return m_Cost; }
-    char* GetScript() const { return m_Script; }
-    unsigned GetBehaviorID() const { return m_BehaviorID; }
-    void SetBehaviorID(unsigned value) { m_BehaviorID = value; }
-    unsigned GetVoiceID() const { return m_VoiceID; }
-    void SetVoiceID(unsigned value) { m_VoiceID = value; }
-    // For the functions that fill these members in place (MallocStrcpy, a costume lookup).
-    wchar_t*& GetMutableNameWide() { return m_NameWide; }
-    Costume& GetMutableCost() { return m_Cost; }
-    char*& GetMutableScript() { return m_Script; }
 
 private:
     // Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
@@ -309,27 +284,28 @@ private:
     //   +0x08 the room (FUN_06d14870 .text:06d1487b keys the LOCATION map by it),
     //   +0x5c the script-behaviour handle (FUN_06d14ac0 .text:06d14b5f).
     unsigned m_Key;               // +0x00
-    unsigned m_SessionID;         // +0x04
-    unsigned m_RoomID;            // +0x08
+public:
+    unsigned SessionID;         // +0x04
+    unsigned RoomID;            // +0x08
     // +0x0C / +0x10 / +0x58: init fills them from CharacterDescription's VoiceId / FactionId / Script, and freelancer.exe's
     // CharacterObject reads +0x0C as the ids of the name it shows (FUN_00444290 0x004447f6,
     // FUN_0041c770), +0x10 as the faction marked met on a click (FUN_00445c10 0x00445c32 and
     // FUN_00445720 0x004459ee), and +0x58 as the idle script it plays (0x00444812).
-    unsigned m_NameIDs;           // +0x0C
-    unsigned m_FactionID;         // +0x10
-    wchar_t* m_NameWide;          // +0x14  wide string
-    // +0x1c / +0x20 / +0x60: Server's BaseDB stores m_CharType 1 for a player (.text:06d1201a) and 0 for a placed character
+    unsigned NameIDs;           // +0x0C
+    unsigned FactionID;         // +0x10
+    wchar_t* NameWide;          // +0x14  wide string
+    // +0x1c / +0x20 / +0x60: Server's BaseDB stores CharType 1 for a player (.text:06d1201a) and 0 for a placed character
     // (.text:06d121fb), with the placement's posture (.text:06d12202); freelancer.exe's
     // RoomControl matches both against the placement's char type and posture, and
-    // CharacterObject treats m_CharType 1 as the shared-deform player. VoiceId is
+    // CharacterObject treats CharType 1 as the shared-deform player. VoiceId is
     // CreateID(voice) on the server (.text:06d12005) and Content's voice on a bar character.
-    char* m_NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
-    unsigned m_CharType;          // +0x1C
-    unsigned m_Posture;           // +0x20
-    Costume m_Cost;               // +0x24  4+8+1 dwords = 0x34 bytes
-    char* m_Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
-    unsigned m_BehaviorID;        // +0x5C
-    unsigned m_VoiceID;           // +0x60
+    char* NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
+    unsigned CharType;          // +0x1C
+    unsigned Posture;           // +0x20
+    Costume Cost;               // +0x24  4+8+1 dwords = 0x34 bytes
+    char* Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
+    unsigned BehaviorID;        // +0x5C
+    unsigned VoiceID;           // +0x60
 };
 
 // AmbientScriptDescription — input to pub::GF::AmbientScriptCreate.

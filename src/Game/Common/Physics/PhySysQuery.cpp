@@ -94,7 +94,7 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
     {
         // A CRemotePhysicsController (dynamic_cast, as retail's __RTDynamicCast) answers with
         // its own velocity; any other controller, or none, falls through to the core.
-        IVP_Controller* const rc = object->GetGolemController();
+        IVP_Controller* const rc = object->GolemController;
         if (rc != nullptr)
         {
             CRemotePhysicsController* const remote = dynamic_cast<CRemotePhysicsController*>(rc);
@@ -196,7 +196,7 @@ bool __cdecl PhySys::GetCollisionState(CObject const* object)
 {
     if (object->GetBodyPtr() == nullptr)
         return false;
-    return object->GetCollisionStateMgr()->GetDesiredCollisionState();
+    return object->CollisionStateMgr->GetDesiredCollisionState();
 }
 
 // FUN_062858e0
@@ -204,7 +204,7 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
 {
     if (object->GetBodyPtr() == nullptr)
         return;
-    object->GetCollisionStateMgr()->EnableCollisions(enable, true);
+    object->CollisionStateMgr->EnableCollisions(enable, true);
 }
 
 // FUN_06284e10. Nothing tested.
@@ -232,7 +232,7 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
     object->GetBodyPtr()->get_m_world_f_object_AT(&world);
 
     Vector result;
-    IVP_SurfaceManager* const manager = object->GetSurfaceManager();
+    IVP_SurfaceManager* const manager = object->SurfaceManager;
     if (manager == nullptr)
     {
         // The body origin.
@@ -281,8 +281,8 @@ namespace
         {
             float massCenter[3];
             float radiusDeviation;
-            object->GetSurfaceManager()->get_mass_center(massCenter);
-            object->GetSurfaceManager()->get_radius_and_radius_dev_to_given_center(massCenter, &shapeRadius,
+            object->SurfaceManager->get_mass_center(massCenter);
+            object->SurfaceManager->get_radius_and_radius_dev_to_given_center(massCenter, &shapeRadius,
                                                                               &radiusDeviation);
         }
         else if (body->object_type == IVP_BALL)
@@ -319,11 +319,11 @@ namespace
         float radius;                                       // the UseHull slot
         BitCopy(radius, useHullSlot);
         uint32_t objectSlot = (uint32_t)(uintptr_t)object; // its low byte is the flag
-        switch (object->GetPhysicsControlMode())
+        switch (object->PhysicsControlMode)
         {
         case PhySys::ANIM_TECHNIQUE_NONE:
             // With phantoms attached the body radius, else the core's.
-            if (!object->GetPhantoms().empty())
+            if (!object->Phantoms.empty())
             {
                 PhySys_GetBodyRadius(object, &radius);
                 objectSlot = (objectSlot & ~0xffu) | 1u;
@@ -458,10 +458,10 @@ namespace
 
         // Each attached phantom keeps its offset: Local = transpose(old Orientation) *
         // (PhantomPos - old m_WorldPosition), NewPos = NewXform * Local.
-        if (!object->GetPhantoms().empty())
+        if (!object->Phantoms.empty())
         {
             Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
-            for (std::list<void*>::const_iterator it = object->GetPhantoms().begin(); it != object->GetPhantoms().end(); ++it)
+            for (std::list<void*>::const_iterator it = object->Phantoms.begin(); it != object->Phantoms.end(); ++it)
             {
                 Vector phantomPosition;
                 PhySys_GetPhantomPosition(*it, &phantomPosition);
@@ -512,11 +512,11 @@ namespace
             Transform childNew;
             math->MulTransform(childNew, *newXform, relative);
 
-            if (childObject->GetPhysicsControlMode() == PhySys::ANIM_TECHNIQUE_GOLEM)
+            if (childObject->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_GOLEM)
             {
                 PhySys_BeamObject(childObject, &childNew, optimize);
             }
-            else if (childObject->GetPhysicsControlMode() == PhySys::ANIM_TECHNIQUE_MERGED)
+            else if (childObject->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
             {
                 childObject->SetTransform(childNew);
                 PhySys_UpdateJointedChildren(childInstance, childObject);

@@ -655,8 +655,8 @@ void CActDisableEnc::Parse(INIReader& reader)
 // walked.
 bool CActDisableEnc::Execute()
 {
-    std::list<MissionRandEnc>::iterator it = m_Mission->GetMutableRandEncs().begin();
-    for (; it != m_Mission->GetMutableRandEncs().end(); ++it)
+    std::list<MissionRandEnc>::iterator it = m_Mission->RandEncs.begin();
+    for (; it != m_Mission->RandEncs.end(); ++it)
     {
         if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
             it->Enabled = 0;
@@ -681,8 +681,8 @@ void CActEnableEnc::Parse(INIReader& reader)
 // LAB_06ec8620. Reset is Populator vtbl +0x14.
 bool CActEnableEnc::Execute()
 {
-    std::list<MissionRandEnc>::iterator it = m_Mission->GetMutableRandEncs().begin();
-    for (; it != m_Mission->GetMutableRandEncs().end(); ++it)
+    std::list<MissionRandEnc>::iterator it = m_Mission->RandEncs.begin();
+    for (; it != m_Mission->RandEncs.end(); ++it)
     {
         if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
         {
@@ -1385,9 +1385,9 @@ bool CActCloak::Execute()
     while (member != m_Mission->GetLabelObjects().upper_bound(key))
     {
         FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
-        std::list<FixedString<0x30>>::iterator listed = m_Mission->GetMutableDecloakedNames().begin();
+        std::list<FixedString<0x30>>::iterator listed = m_Mission->DecloakedNames.begin();
         bool listedFlag = false;
-        while (listed != m_Mission->GetMutableDecloakedNames().end())
+        while (listed != m_Mission->DecloakedNames.end())
         {
             if (strcmp(listed->Data, name.Data) == 0)
             {
@@ -1399,11 +1399,11 @@ bool CActCloak::Execute()
         if (m_Cloak != 0)
         {
             if (listedFlag)
-                m_Mission->GetMutableDecloakedNames().erase(listed);
+                m_Mission->DecloakedNames.erase(listed);
         }
         else if (!listedFlag)
         {
-            m_Mission->GetMutableDecloakedNames().push_back(name);
+            m_Mission->DecloakedNames.push_back(name);
         }
 
         pub::SpaceObj::EQInfo info;
@@ -2067,8 +2067,8 @@ bool CActInvulnerable::Execute()
                                                         m_PlayerCanDamage != 0, m_MaxHPLoss);
         FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
         bool listedFlag = false;
-        std::list<MissionInvulnerable>::iterator listed = m_Mission->GetMutableInvulnerables().begin();
-        for (; listed != m_Mission->GetMutableInvulnerables().end(); ++listed)
+        std::list<MissionInvulnerable>::iterator listed = m_Mission->Invulnerables.begin();
+        for (; listed != m_Mission->Invulnerables.end(); ++listed)
         {
             if (strcmp(listed->Nickname.Data, name.Data) == 0)
             {
@@ -2084,12 +2084,12 @@ bool CActInvulnerable::Execute()
                 record.Nickname = name;
                 record.MaxHPLoss = m_MaxHPLoss;
                 record.PlayerCanDamage = m_PlayerCanDamage;
-                m_Mission->GetMutableInvulnerables().push_back(record);
+                m_Mission->Invulnerables.push_back(record);
             }
         }
         else if (listedFlag)
         {
-            m_Mission->GetMutableInvulnerables().erase(listed);
+            m_Mission->Invulnerables.erase(listed);
         }
         // Retail makes the lookup (FUN_06f156b0) and drops the result.
         if (result != 0)
@@ -2991,11 +2991,11 @@ namespace
             return;
         int rep = -1;
         pub::SpaceObj::GetSolarRep(objID, rep);
-        std::vector<int>::iterator it = script->GetMutableSolarReps().begin();
-        while (it != script->GetMutableSolarReps().end() && *it != rep)
+        std::vector<int>::iterator it = script->SolarReps.begin();
+        while (it != script->SolarReps.end() && *it != rep)
             ++it;
-        if (it == script->GetMutableSolarReps().end())
-            script->GetMutableSolarReps().push_back(rep);
+        if (it == script->SolarReps.end())
+            script->SolarReps.push_back(rep);
     }
 
     // The value parse shared by the four vibe Acts (IsNumberText = FUN_06f1d430).
@@ -3110,8 +3110,8 @@ bool CActSetVibeLbl::Execute()
             if ((npcA->GetSpaceObjID() & ID_VALUE_MASK) != 0 && (npcB->GetSpaceObjID() & ID_VALUE_MASK) != 0)
                 m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), npcB->GetSpaceObjID(), m_Lo, m_Hi);
         }
-        std::list<MissionSolar>::iterator sIt = m_Mission->GetMutableMissionSolars().begin();
-        for (; sIt != m_Mission->GetMutableMissionSolars().end(); ++sIt)
+        std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
+        for (; sIt != m_Mission->MissionSolars.end(); ++sIt)
         {
             if (!sIt->HasLabel(&m_LabelB))
                 continue;
@@ -3119,8 +3119,8 @@ bool CActSetVibeLbl::Execute()
                 m_Mission->SetObjectVibe(npcA->GetSpaceObjID(), sIt->SpaceObjID, m_Lo, m_Hi);
         }
     }
-    std::list<MissionSolar>::iterator sIt = m_Mission->GetMutableMissionSolars().begin();
-    for (; sIt != m_Mission->GetMutableMissionSolars().end(); ++sIt)
+    std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
+    for (; sIt != m_Mission->MissionSolars.end(); ++sIt)
     {
         if (!sIt->HasLabel(&m_LabelA))
             continue;
@@ -3231,8 +3231,8 @@ namespace
     std::list<MissionShipGroup>::iterator FindShipGroup(CMissionScript* script,
                                                          FixedString<0x30> const* name)
     {
-        std::list<MissionShipGroup>::iterator it = script->GetMutableMissionShips().begin();
-        for (; it != script->GetMutableMissionShips().end(); ++it)
+        std::list<MissionShipGroup>::iterator it = script->MissionShips.begin();
+        for (; it != script->MissionShips.end(); ++it)
         {
             if (strcmp(name->Data, it->Nickname.Data) == 0)
                 break;
@@ -3359,7 +3359,7 @@ void CActSpawnShip::Parse(INIReader& reader)
 bool CActSpawnShip::Execute()
 {
     std::list<MissionShipGroup>::iterator it = FindShipGroup(m_Mission, &m_Name);
-    if (it == m_Mission->GetMutableMissionShips().end())
+    if (it == m_Mission->MissionShips.end())
         return true;
     MissionShipGroup group = *it;
     std::vector<CMissionShip>::iterator slot = group.Ships.begin();
@@ -3428,8 +3428,8 @@ void CActSpawnShipRel::Parse(INIReader& reader)
 // per slot) spawns a copy holding only that slot; the walk goes on after a match.
 bool CActSpawnShipRel::Execute()
 {
-    std::list<MissionShipGroup>::iterator it = m_Mission->GetMutableMissionShips().begin();
-    for (; it != m_Mission->GetMutableMissionShips().end(); ++it)
+    std::list<MissionShipGroup>::iterator it = m_Mission->MissionShips.begin();
+    for (; it != m_Mission->MissionShips.end(); ++it)
     {
         std::vector<CMissionShip>::iterator slot = it->Ships.begin();
         for (; slot != it->Ships.end(); ++slot)
@@ -3504,13 +3504,13 @@ void CActSpawnSolar::Parse(INIReader& reader)
 // record's (+0x41c) is copied into the action's own placement and stays there.
 bool CActSpawnSolar::Execute()
 {
-    std::list<MissionSolar>::iterator it = m_Mission->GetMutableMissionSolars().begin();
-    for (; it != m_Mission->GetMutableMissionSolars().end(); ++it)
+    std::list<MissionSolar>::iterator it = m_Mission->MissionSolars.begin();
+    for (; it != m_Mission->MissionSolars.end(); ++it)
     {
         if (strcmp(it->Nickname.Data, m_Name.Data) == 0)
             break;
     }
-    if (it == m_Mission->GetMutableMissionSolars().end())
+    if (it == m_Mission->MissionSolars.end())
         return true;
     if (m_Position != 0)
     {
@@ -3544,7 +3544,7 @@ void CActSpawnFormation::Parse(INIReader& reader)
 bool CActSpawnFormation::Execute()
 {
     std::list<MissionShipGroup>::iterator it = FindShipGroup(m_Mission, &m_Name);
-    if (it == m_Mission->GetMutableMissionShips().end())
+    if (it == m_Mission->MissionShips.end())
         return true;
     std::vector<CMissionShip>::iterator slot = it->Ships.begin();
     for (; slot != it->Ships.end(); ++slot)
@@ -3581,13 +3581,13 @@ void CActSpawnLoot::Parse(INIReader& reader)
 // FUN_06ec75d0 (the +0xd0 list; SpawnMissionLoot = FUN_06f16fa0).
 bool CActSpawnLoot::Execute()
 {
-    std::list<MissionLoot>::iterator it = m_Mission->GetMutableMissionLoots().begin();
-    for (; it != m_Mission->GetMutableMissionLoots().end(); ++it)
+    std::list<MissionLoot>::iterator it = m_Mission->MissionLoots.begin();
+    for (; it != m_Mission->MissionLoots.end(); ++it)
     {
         if (strcmp(m_Name.Data, it->Nickname.Data) == 0)
             break;
     }
-    if (it == m_Mission->GetMutableMissionLoots().end())
+    if (it == m_Mission->MissionLoots.end())
         return true;
     if (m_Position == 0)
     {

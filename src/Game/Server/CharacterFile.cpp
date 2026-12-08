@@ -708,7 +708,7 @@ bool PlayerData::AutoSave() {
     if (IsMPServer()) {
         if (IsMPServer() && !m_SelectedCharacter.IsValid())
             return false;
-        if (m_SystemID == 0)                                        // +0x3e0
+        if (SystemID == 0)                                        // +0x3e0
             return false;
     }
 
@@ -731,8 +731,8 @@ bool PlayerData::AutoSave() {
 
     // Single player. Universe::IBase vt+0x54 is the port's IBase::AutosaveForbidden.
     bool allowed = true;
-    if ((m_CurrentBase & 0x3fffffff) != 0) {
-        Universe::IBase const* base = Universe::GetBase(m_CurrentBase);
+    if ((CurrentBase & 0x3fffffff) != 0) {
+        Universe::IBase const* base = Universe::GetBase(CurrentBase);
         if (base->AutosaveForbidden)
             allowed = false;
     }
@@ -954,7 +954,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     // The reputation block: one Reputation::Vibe::Get on PlayerData::m_RepVibe (+0x318) and
     // four keys off its out-parameters. `name` is the vibe's display name (not the
-    // character name); `rank` is overridden in SP from m_RankLevel (+0x284); `house` is the
+    // character name); `rank` is overridden in SP from RankLevel (+0x284); `house` is the
     // per-group line; `rep_group` is written once, only for a valid affiliation.
     // The Relation array (group_count() * 8) and the rank/count live at function scope:
     // the MP record refresh at the end reads them again before retail frees the array.
@@ -985,7 +985,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         }
 
         if (SinglePlayer())
-            rank = m_RankLevel;
+            rank = RankLevel;
         fprintf(out, "%s = %u\n", "rank", rank);
 
         // The bound is the byte counter Vibe::Get filled.
@@ -1009,9 +1009,9 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     // Retail order: money first. Offsets +0x31c, +0x334, +0x338, +0x33c.
     fprintf(out, "%s = %d\n", "money", m_Cash);
-    fprintf(out, "%s = %d\n", "num_kills", m_NumKills);
-    fprintf(out, "%s = %d\n", "num_misn_successes", m_NumMissionSuccesses);
-    fprintf(out, "%s = %d\n", "num_misn_failures", m_NumMissionFailures);
+    fprintf(out, "%s = %d\n", "num_kills", NumKills);
+    fprintf(out, "%s = %d\n", "num_misn_successes", NumMissionSuccesses);
+    fprintf(out, "%s = %d\n", "num_misn_failures", NumMissionFailures);
 
     fprintf(out, "\n");
 
@@ -1019,19 +1019,19 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "%s = %s\n", "voice", m_Voice);
 
     Server_WriteCostume(writer, "com_", m_ComCostume);
-    Server_WriteCostume(writer, "", m_Costume);
+    Server_WriteCostume(writer, "", BaseCostume);
 
     fprintf(out, "\n");
 
     // `system` of PlayerData+0x3E0. Retail does not null-check get_system; the nickname
     // is ISystem+0x50 (SYSTEM vtable slot 2).
     {
-        Universe::ISystem const* sys = Universe::GetSystem(m_SystemID);
+        Universe::ISystem const* sys = Universe::GetSystem(SystemID);
         fprintf(out, "%s = %s\n", "system", sys->Nickname);
     }
 
     // The base / position branch (.text:06d4d46a). With no live ship and no object bits in
-    // m_CurrentBase (+0x3ec), m_CurrentBase is refilled from m_LastBaseID (+0x3f0) first.
+    // CurrentBase (+0x3ec), CurrentBase is refilled from m_LastBaseID (+0x3f0) first.
     //
     // SavedPos/SavedOrient are written only by the `pos`/`rotate` arm, but the MP record
     // refresh at the end reads them whether or not it ran. Retail zeroes the position
@@ -1041,10 +1041,10 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     Vector savedPos = { 0.0f, 0.0f, 0.0f };
     Matrix savedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     {
-        if (m_ShipObjectID == 0 && (m_CurrentBase & 0x3fffffff) == 0)
-            m_CurrentBase = m_LastBaseID;
+        if (ShipObjectID == 0 && (CurrentBase & 0x3fffffff) == 0)
+            CurrentBase = m_LastBaseID;
 
-        Universe::IBase* base = Universe::GetBase(m_CurrentBase);
+        Universe::IBase* base = Universe::GetBase(CurrentBase);
         if (base != nullptr) {
             // IBase+0x8 nickname (BASE vtable slot 1); retail does not null-test it.
             fprintf(out, "%s = %s\n", "base", base->Nickname);
@@ -1071,7 +1071,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             //   else    : A = atan2(-E12, E11), B = atan2(-E20, H), C = 0
             // each times DAT_06d6b69c (57.2957763671875f), printed as degrees in order
             // A, B, C; the loader feeds them to EulerMatrix, which takes degrees.
-            CSrvGameObject* const liveObj = Server_LookupLiveObject(m_ShipObjectID);
+            CSrvGameObject* const liveObj = Server_LookupLiveObject(ShipObjectID);
             if (liveObj != nullptr) {
                 // Position source: SP -> get_position. MP -> the CShip's
                 // CRemotePhysicsController (__RTDynamicCast of the controller at ship+0x60):
@@ -1089,7 +1089,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                             ? cobj
                             : nullptr;
                     IVP_Controller* const rc =
-                        static_cast<IVP_Controller*>(ship->GetGolemController());
+                        static_cast<IVP_Controller*>(ship->GolemController);
                     CRemotePhysicsController* const remote =
                         dynamic_cast<CRemotePhysicsController*>(rc);
                     if (remote != nullptr) {
@@ -1143,8 +1143,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     }
 
     // +0x3F8, only when non-zero.
-    if (m_CurrentLocation != 0)
-        fprintf(out, "%s = %u\n", "location", m_CurrentLocation);
+    if (CurrentLocation != 0)
+        fprintf(out, "%s = %u\n", "location", CurrentLocation);
 
     // m_ShipArchetype / hull_status / collision_group, all gated on the archetype resolving.
     if (m_ShipArchetype != 0) {
@@ -1384,13 +1384,13 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         record.EquipIDGenerator = m_EquipIDMaker;
         record.CollisionGroups = m_CollisionGroups;
         record.Money = m_Cash;
-        record.NumKills = m_NumKills;
-        record.NumMissionSuccesses = m_NumMissionSuccesses;
-        record.NumMissionFailures = m_NumMissionFailures;
+        record.NumKills = NumKills;
+        record.NumMissionSuccesses = NumMissionSuccesses;
+        record.NumMissionFailures = NumMissionFailures;
         record.Rank = rank;
         record.Visits = m_VisitMap;
         record.WeaponGroups = m_WeaponGroupName;
-        record.BaseID = m_CurrentBase;
+        record.BaseID = CurrentBase;
         record.LastBaseID = m_LastBaseID;
         record.Position.x = savedPos.x;
         record.Position.y = savedPos.y;
@@ -1398,8 +1398,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         for (int i = 0; i < 9; ++i)
             record.Orientation.e[i / 3][i % 3] = savedOrient.e[i / 3][i % 3];
         record.ShipArchetype = m_ShipArchetype;
-        record.LocationID = m_CurrentLocation;
-        record.SystemID = m_SystemID;
+        record.LocationID = CurrentLocation;
+        record.SystemID = SystemID;
         record.MissionLog = m_MissionLog;
         record.StartingRing = m_StartingRing.ID;
 
@@ -1414,7 +1414,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             record.Voice.Data[voiceLen] = '\0';
             record.Voice.Length = (unsigned)voiceLen;
         }
-        Server_CopyCostumeCounted(record.BaseCostume, m_Costume);
+        Server_CopyCostumeCounted(record.BaseCostume, BaseCostume);
         record.InterfaceValue = m_InterfaceState;
 
         record.Relations.clear();
@@ -1432,15 +1432,15 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 // ===========================================================================
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID) {
-    m_CurrentBase = record.BaseID;                                  // +0x3ec
+    CurrentBase = record.BaseID;                                  // +0x3ec
     m_LastBaseID = record.LastBaseID;                              // +0x3f0
-    m_CurrentLocation = record.LocationID;                          // +0x3f8
+    CurrentLocation = record.LocationID;                          // +0x3f8
     if ((record.BaseID & 0x3fffffff) != 0) {
         m_LastBaseID = record.BaseID;
         // IBase vt+0x10 is the port's IBase::SystemId.
-        m_SystemID = Universe::GetBase(record.BaseID)->SystemID;
+        SystemID = Universe::GetBase(record.BaseID)->SystemID;
     } else {
-        m_SystemID = record.SystemID;
+        SystemID = record.SystemID;
     }
 
     // The rep vibe is rebuilt.
@@ -1469,13 +1469,13 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     // The base costume, same shape.
     for (int part = 0; part < 4; ++part)
-        m_Costume.PartIDs[part] = record.BaseCostume.PartIDs[part];
-    m_Costume.AccessoryCount = record.BaseCostume.AccessoryCount;
-    for (int i = 0; i < (int)m_Costume.AccessoryCount; ++i)
-        m_Costume.AccessoryIDs[i] = record.BaseCostume.AccessoryIDs[i];
+        BaseCostume.PartIDs[part] = record.BaseCostume.PartIDs[part];
+    BaseCostume.AccessoryCount = record.BaseCostume.AccessoryCount;
+    for (int i = 0; i < (int)BaseCostume.AccessoryCount; ++i)
+        BaseCostume.AccessoryIDs[i] = record.BaseCostume.AccessoryIDs[i];
 
-    m_InitialPos = record.Position;
-    m_InitialOrnt = record.Orientation;
+    InitialPos = record.Position;
+    InitialOrnt = record.Orientation;
 
     m_ShipArchetype = record.ShipArchetype;                         // +0x264
     m_RelativeHealth = record.HullStatus;                           // +0x268
@@ -1484,18 +1484,18 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     m_Cash = record.Money;                                           // +0x31c
     m_EquipIDMaker = record.EquipIDGenerator;                          // +0x3c8
-    m_NumKills = record.NumKills;                                   // +0x334
-    m_NumMissionSuccesses = record.NumMissionSuccesses;            // +0x338
-    m_NumMissionFailures = record.NumMissionFailures;              // +0x33c
+    NumKills = record.NumKills;                                   // +0x334
+    NumMissionSuccesses = record.NumMissionSuccesses;            // +0x338
+    NumMissionFailures = record.NumMissionFailures;              // +0x33c
     m_SaveFailureCount = 0;                                        // +0x344
-    m_CurrentLocation = 0;                                          // +0x3f8, after the copy above
+    CurrentLocation = 0;                                          // +0x3f8, after the copy above
     m_CharacterID = 0;
-    m_ShipObjectID = 0;                                            // +0x3e4
-    m_CreatedShipID = 0;                                           // +0x3e8
-    m_ExitedBaseID = 0;                                            // +0x410
+    ShipObjectID = 0;                                            // +0x3e4
+    CreatedShipID = 0;                                           // +0x3e8
+    ExitedBaseID = 0;                                            // +0x410
     m_SkipNextAutosave = 0;                                        // +0x340
     m_StartingRing.ID = record.StartingRing;                           // +0x414
-    m_RankLevel = record.Rank;                                      // +0x284
+    RankLevel = record.Rank;                                      // +0x284
 
     m_WeaponGroupName = record.WeaponGroups;                       // +0x380
     m_VisitMap = record.Visits;                                     // +0x3a0

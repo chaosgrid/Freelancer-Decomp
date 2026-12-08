@@ -31,17 +31,17 @@
 // ---------------------------------------------------------------------------------------------
 
 InventoryShipModel::InventoryShipModel()
-    : m_ShipView(nullptr)
+    : ShipView(nullptr)
     , m_NameText(nullptr)
-    , m_DamageBar(nullptr)
+    , DamageBar(nullptr)
     , m_Frame(nullptr)
-    , m_Toggle(nullptr)
-    , m_ShipArchID(0)
+    , Toggle(nullptr)
+    , ShipArchID(0)
     , m_Loadout()
     , m_DPConnect(0)
 {
     // FUN_004c6140. Retail leaves +0x10 and +0x14 unwritten; the port zeroes them with the rest.
-    m_InfoText = nullptr;
+    InfoText = nullptr;
 
     // FUN_004c6250 inlined; the list is still empty and the view null.
     Clear();
@@ -57,21 +57,21 @@ void InventoryShipModel::Clear()
     // FUN_004c6250.
     m_Loadout.Clear();
     m_DPConnect = 0;
-    if (m_ShipView != nullptr)
+    if (ShipView != nullptr)
     {
-        m_ShipView->SelectGood(0, false);
-        m_ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectGood(0, false);
+        ShipView->SelectInstance(-1, false, 0);
     }
 }
 
 void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char newDPConnect)
 {
     // FUN_004c62b0 (RET 8).
-    if (m_ShipView != nullptr)
-        m_ShipView->Reset(); // FUN_00583b90
-    if (m_ShipArchID == 0)
+    if (ShipView != nullptr)
+        ShipView->Reset(); // FUN_00583b90
+    if (ShipArchID == 0)
         return;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_ShipArchID);
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(ShipArchID);
     if (shipArch == nullptr)
         return;
 
@@ -79,10 +79,10 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     Clear();
 
     m_DPConnect = newDPConnect;
-    if (m_ShipView != nullptr)
+    if (ShipView != nullptr)
     {
-        m_ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0); // FUN_00585a90
-        m_ShipView->LoadEquipment(source);                          // FUN_005850f0
+        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0); // FUN_00585a90
+        ShipView->LoadEquipment(source);                          // FUN_005850f0
     }
 
     SortFrom(source);
@@ -98,13 +98,13 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
         m_NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->IDsName, 0);
 
     // The x87 product of two floats is exact in double, as it is in extended precision.
-    if (m_DamageBar == nullptr)
+    if (DamageBar == nullptr)
         return;
 
     int const health = (int)((double)GetPlayerHealthScaleRetail() *
                                         100.0); // FUN_004c4f70, DAT_005ca230
-    m_DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
-    m_DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
+    DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+    DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
 }
 
 void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const
@@ -112,9 +112,9 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
     // FUN_004c63e0 (RET 8). The ship lookup is not null-tested.
     *outCapacity = 0.0f;
     *outUsed = 0.0f;
-    if (m_ShipArchID == 0)
+    if (ShipArchID == 0)
         return;
-    *outCapacity = Archetype::GetShip(m_ShipArchID)->HoldSize;
+    *outCapacity = Archetype::GetShip(ShipArchID)->HoldSize;
     *outUsed = m_Loadout.GetCargoSpaceOccupied();
 }
 
@@ -142,8 +142,8 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     else
         item.SetCount((int)(have - take));
 
-    if (m_ShipView != nullptr)
-        m_ShipView->LoadEquipment(&m_Loadout);
+    if (ShipView != nullptr)
+        ShipView->LoadEquipment(&m_Loadout);
     return true;
 }
 
@@ -169,7 +169,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
                                     bool playSound)
 {
     // FUN_004c6530 (RET 0x10).
-    if (desc == nullptr || m_ShipView == nullptr)
+    if (desc == nullptr || ShipView == nullptr)
         return false;
 
     // Hold check: the volume is taken for at least one unit; both sides are truncated and
@@ -190,9 +190,9 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         (unsigned)(int)((double)units * volume);
     float capacity = 0.0f;
     double used = 0.0;
-    if (m_ShipArchID != 0)
+    if (ShipArchID != 0)
     {
-        capacity = Archetype::GetShip(m_ShipArchID)->HoldSize; // not null-tested
+        capacity = Archetype::GetShip(ShipArchID)->HoldSize; // not null-tested
         used = m_Loadout.GetCargoSpaceOccupied();
     }
     unsigned const free = (unsigned)(int)(capacity - used);
@@ -223,7 +223,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     else
     {
         CHardpointSummary summary;
-        summary.AnalyzeInstance(m_ShipView->GetInstance());
+        summary.AnalyzeInstance(ShipView->GetInstance());
 
         if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         {
@@ -267,7 +267,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         }
     }
 
-    m_ShipView->LoadEquipment(&m_Loadout);
+    ShipView->LoadEquipment(&m_Loadout);
     desc->SetCount(saved);
     return true;
 }
@@ -317,7 +317,7 @@ void InventoryShipModel::PlayMountSound(unsigned archID)
 void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint)
 {
     // FUN_004c6910 (RET 8).
-    if (desc == nullptr || m_ShipView == nullptr)
+    if (desc == nullptr || ShipView == nullptr)
         return;
     if (_stricmp(desc->Hardpoint, hardpoint) == 0) // DACOM stricmp
         return;
@@ -327,7 +327,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     // Retail compares the caller's pointer, not the allocated one.
     if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
         desc->SetEquipped(true);
-    m_ShipView->LoadEquipment(&m_Loadout);
+    ShipView->LoadEquipment(&m_Loadout);
     if (desc->IsInternal())
     {
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
@@ -339,12 +339,12 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
 bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
 {
     // FUN_004c6a50 (RET 0xc).
-    if (m_ShipView == nullptr)
+    if (ShipView == nullptr)
         return false;
     if (item == nullptr)
     {
-        m_ShipView->SelectGood(0, false);
-        m_ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectGood(0, false);
+        ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
@@ -354,20 +354,20 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
         int const hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield); // FUN_00583690
-        m_ShipView->SelectHPClass(hpClass, weapon, shield, flag);             // FUN_00585cd0
-        m_ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectHPClass(hpClass, weapon, shield, flag);             // FUN_00585cd0
+        ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
     if (item->IsInternal())
     {
-        m_ShipView->SelectGood(0, flag);
-        m_ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectGood(0, flag);
+        ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
-    m_ShipView->SelectEquipDesc(item, flag);
-    m_ShipView->SelectInstance(m_ShipView->GetInstanceOnHardpoint(item->Hardpoint), true, 0);
+    ShipView->SelectEquipDesc(item, flag);
+    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint), true, 0);
     return true;
 }
 
@@ -408,11 +408,11 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         int const filter = NNItemFilterMode(item.ArchID); // FUN_0047e460
 
         // Usable: weapons / equipment need a free-able hardpoint, ammo a launcher in Source.
-        if (good != nullptr && m_ShipView != nullptr)
+        if (good != nullptr && ShipView != nullptr)
         {
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
             {
-                if (m_ShipView->FindHardpointForGood(good->ID, true) == nullptr) // FUN_00585f20
+                if (ShipView->FindHardpointForGood(good->ID, true) == nullptr) // FUN_00585f20
                     record.Usable = 0;
             }
             else if (filter == NN_FILTER_AMMO)
@@ -422,7 +422,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         }
 
         // Commodities sort by their name.
-        if (m_ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
+        if (ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
         {
             record.HasName = 1;
             GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
@@ -493,8 +493,8 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
 void InventoryShipModel::RefreshView()
 {
     // FUN_004c6e70
-    if (m_ShipView != nullptr)
-        m_ShipView->LoadEquipment(&m_Loadout);
+    if (ShipView != nullptr)
+        ShipView->LoadEquipment(&m_Loadout);
 }
 
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,

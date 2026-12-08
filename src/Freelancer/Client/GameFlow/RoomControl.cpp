@@ -264,19 +264,19 @@ namespace
                                             CharacterProperties const& props,
                                             CRoomRuntime* room)
     {
-        int charType = (int)props.GetCharType();
-        if (props.GetSessionID() != 0 && props.GetSessionID() != GetPlayerConnectionID())
+        int charType = (int)props.CharType;
+        if (props.SessionID != 0 && props.SessionID != GetPlayerConnectionID())
             charType = SETPOINT_CHAR_RPC;
 
         int found = -1;
         int index = 0;
-        if (props.GetNameAnsi() != nullptr && props.GetNameAnsi()[0] != '\0')
+        if (props.NameAnsi != nullptr && props.NameAnsi[0] != '\0')
         {
             for (index = 0; index < (int)placements.size(); ++index)
             {
                 if (placements[index].Character != nullptr)
                     continue;
-                if (placements[index].Info->IsNamed(props.GetNameAnsi()))
+                if (placements[index].Info->IsNamed(props.NameAnsi))
                 {
                     found = index;
                     break;
@@ -290,7 +290,7 @@ namespace
                 if (placements[index].Character != nullptr)
                     continue;
                 CharPlaceInfo const* const info = placements[index].Info;
-                if (charType == info->CharType && (int)props.GetPosture() == info->Posture)
+                if (charType == info->CharType && (int)props.Posture == info->Posture)
                 {
                     found = index;
                     break;
@@ -993,9 +993,9 @@ void CRoomRuntime::DeleteCharacter(int slot)
 void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
 {
     // FUN_00449e60. Only this room's records with a costume (FUN_00435b40).
-    if (props.GetRoomID() != m_RoomID)
+    if (props.RoomID != m_RoomID)
         return;
-    if (!CostumeHasParts(props.GetCost()))
+    if (!CostumeHasParts(props.Cost))
         return;
 
     int slot = 0;
@@ -1012,7 +1012,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         CCharacterObject* const character = m_Characters[slot];
         character->ReplaceProps(props);
         character->UpdateHotspotEnabled();
-        m_Characters[slot]->SetOwnScript(props.GetScript(), 0);
+        m_Characters[slot]->SetOwnScript(props.Script, 0);
         return;
     }
 
@@ -1105,7 +1105,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
             }
             ++step;
         }
-        unsigned const behaviorID = character->GetBehaviorID();
+        unsigned const behaviorID = character->BehaviorID;
         if (behaviorID == 0xffffffff)
             continue;
 

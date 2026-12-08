@@ -1359,17 +1359,17 @@ namespace
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
                                                &common);
-        temporary->GetMutableUserEventDesc().ExternalPayloadWord = 0; // 25f49, after typed ctor callbacks.
+        temporary->UserEventDesc.ExternalPayloadWord = 0; // 25f49, after typed ctor callbacks.
         if (lua_istable(props) != 0)
         {
             const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
             if (lua_isnil(stringObject) == 0 && g_LoadComContext != nullptr)
             {
-                ThornUserEventDesc* descriptor = &temporary->GetMutableUserEventDesc();
+                ThornUserEventDesc* descriptor = &temporary->UserEventDesc;
                 int resultID;
                 g_LoadScriptEngine->AddEvent(descriptor, &resultID);
                 // 25fc8 changes only the temporary packet after the published copy.
-                temporary->GetMutableUserEventDesc().Common.UniqueID = resultID;
+                temporary->UserEventDesc.Common.UniqueID = resultID;
                 const char* string = lua_getstring(stringObject);
                 // Retail leaves this context null, so the call never happens there; the port
                 // keeps it for modern context providers.
@@ -1399,7 +1399,7 @@ namespace
                 StoreLuaNumberFloat(sparam, &temporary->GetMutableSparamTarget());
             }
         }
-        ThornPsysPropEventDesc* descriptor = &temporary->GetMutablePsysPropDesc();
+        ThornPsysPropEventDesc* descriptor = &temporary->PsysPropDesc;
         int resultID;
         // 27b39 reads the module engine AFTER all property callbacks.
         g_LoadScriptEngine->AddEvent(descriptor, &resultID);
@@ -1483,7 +1483,7 @@ namespace
                 StoreLuaNumberFloat(rmix, &temporary->GetMutableAudioTarget().Rmix);
             }
         }
-        ThornEventDesc* descriptor = &temporary->GetMutableAudioPropDesc().Common;
+        ThornEventDesc* descriptor = &temporary->AudioPropDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1497,7 +1497,7 @@ namespace
             // mirror, deferred memcpy, or second Apply/Finalize callback.
             LoadFogKeys(fog, &temporary->GetMutableFogTarget(), &temporary->GetMutableFogMask());
         }
-        ThornEventDesc* descriptor = &temporary->GetMutableFogDesc().Common;
+        ThornEventDesc* descriptor = &temporary->FogDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1511,7 +1511,7 @@ namespace
             // 2687e calls this unconditionally after the accepted light table.
             ApplyLightEventPost(&temporary->GetMutableLightTarget(), &temporary->GetMutableLightMask());
         }
-        ThornEventDesc* descriptor = &temporary->GetMutableLightDesc().Common;
+        ThornEventDesc* descriptor = &temporary->LightDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1519,7 +1519,7 @@ namespace
     void ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_SET_CAMERA, &common);
-        ThornEventDesc* descriptor = &temporary->GetMutableSetCameraDesc();
+        ThornEventDesc* descriptor = &temporary->SetCameraDesc;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1542,7 +1542,7 @@ namespace
                 }
             }
         }
-        void* descriptor = &temporary->GetMutableCameraDesc().Common;
+        void* descriptor = &temporary->CameraDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1569,7 +1569,7 @@ namespace
         if (lua_isnil(targetType) == 0)
             temporary->SetTargetType(LuaNumberToRetailInt(targetType));
 
-        ThornEventDesc* descriptor = &temporary->GetMutableFloorDesc().Common;
+        ThornEventDesc* descriptor = &temporary->FloorDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1579,7 +1579,7 @@ namespace
         const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
         if (lua_istable(reverb) != 0)
             LoadReverbProps(reverb, &temporary->GetMutableReverbTarget(), &temporary->GetMutableReverbMask());
-        ThornEventDesc* descriptor = &temporary->GetMutableReverbDesc().Common;
+        ThornEventDesc* descriptor = &temporary->ReverbDesc.Common;
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
